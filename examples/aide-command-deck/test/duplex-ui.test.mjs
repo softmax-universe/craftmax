@@ -43,6 +43,7 @@ function harness({permission,fetcher,unsupported=false}={}) {
   const document=new Target(),nodes=new Map(['voice-record','voice-mute','voice-mic-mute','voice-wake-word','voice-mode','voice-status','voice-level','voice-barge'].map(id=>[id,new Target()]));document.getElementById=id=>nodes.get(id);
   const fetch=async(path,p)=>{calls.push({path,...p});if(fetcher){const value=await fetcher(path,p);if(value)return value;}
     if(path.endsWith('/session'))return Response.json({id:'session',expiresAt:Date.now()+900000,realtime:{value:'ek_ephemeral',expires_at:Date.now()/1000+60}});
+    if(path.endsWith('/prewarm'))return new Promise(()=>{}); // Never block microphone/session/VAD admission.
     if(path.endsWith('/turn'))return Response.json({accepted:true});if(path.endsWith('/end'))return Response.json({closed:true});
     assert.equal(path,'https://api.openai.com/v1/realtime/calls');return new Response('mock-answer');
   };
@@ -64,7 +65,7 @@ test('WebRTC uses only ephemeral credential, continuous echo-cancelled mic and l
   assert.equal(h.peers[0].local.sdp,'mock-offer');assert.equal(h.peers[0].remote.sdp,'mock-answer');assert.equal(h.tracks[0].stopped,undefined);
   assert.equal(h.nodes.get('voice-level').value,.5);assert.equal(h.raf.size,1);
   const sdp=h.calls.find(c=>c.path.startsWith('https:'));assert.equal(sdp.headers.Authorization,'Bearer ek_ephemeral');assert.equal(sdp.headers['Content-Type'],'application/sdp');assert.equal(sdp.redirect,'error');
-  assert.deepEqual(JSON.parse(h.calls[0].body),{consent:true});assert.equal(h.timers.size,1);
+  assert.deepEqual(JSON.parse(h.calls.find(c=>c.path.endsWith('/session')).body),{consent:true});assert.equal(h.timers.size,1);
   h.duplex.stop();assert.ok(h.tracks.every(t=>t.stopped));assert.ok(h.contexts.every(c=>c.closed));assert.equal(h.peers[0].connectionState,'closed');assert.equal(h.raf.size,0);assert.equal(h.timers.size,0);assert.equal(h.nodes.get('voice-level').value,0);
   assert.ok(h.calls.some(c=>c.path.endsWith('/end')));
 });
@@ -73,7 +74,7 @@ test('VAD barge-in cancels response and clears audio, never cancels or alters ac
   h.duplex.reply({text:'The build is still running.'});assert.equal(h.sent('response.create').length,1);
   h.event('response.created',{response:{id:'speech_response'}});
   h.event('response.output_item.added',{item:{type:'message',id:'speech'}});h.event('output_audio_buffer.started');assert.equal(h.contexts[0].volume.gain.value,1);
-  h.event('input_audio_buffer.speech_started');assert.equal(h.contexts[0].volume.gain.value,0);
+  h.event('input_audio_buffer.speech_started');assert.equal(h.calls.filter(c=>c.path.endsWith('/prewarm')).length,2);assert.equal(h.contexts[0].volume.gain.value,0);
   assert.equal(h.sent('response.cancel').length,1);assert.equal(h.sent('response.cancel')[0].response_id,'speech_response');assert.equal(h.sent('output_audio_buffer.clear').length,1);assert.equal(h.sent('conversation.item.truncate').length,0,'out-of-band speech has no default-conversation item to truncate');assert.equal(h.barges.at(-1),true);
   assert.deepEqual(job,{id:'build',status:'running',progress:42});assert.ok(h.calls.every(c=>!c.path.includes('/cancel')&&!c.path.includes('/action')));
   h.duplex.reply({text:'Must not overlap user speech'});assert.equal(h.sent('response.create').length,1);
@@ -112,7 +113,7 @@ test('Off/PTT/Duplex selector defaults off, keeps Duplex alive across blur/tab s
 });
 test('late permission or session response cannot resurrect old resources or stop a replacement session',async()=>{
   const permission=deferred();let oldStream;const h=harness({permission:stream=>{oldStream=stream;return permission.promise;}});
-  const first=h.duplex.start();h.duplex.stop();permission.resolve(oldStream);await first;assert.ok(h.tracks.every(t=>t.stopped));assert.equal(h.calls.length,0);
+  const first=h.duplex.start();h.duplex.stop();permission.resolve(oldStream);await first;assert.ok(h.tracks.every(t=>t.stopped));assert.deepEqual(h.calls.map(c=>c.path),['/api/voice/prewarm']);
   const delayed=deferred();let count=0;const next=harness({fetcher:async path=>path.endsWith('/session')&&++count===1?delayed.promise:null});
   const old=next.duplex.start();await flush();const newStart=next.duplex.start();await newStart;next.open();
   delayed.resolve(Response.json({id:'old-session',expiresAt:Date.now()+1000,realtime:{value:'old'}}));await old;
@@ -149,11 +150,13 @@ test('real HTTP deck controls retain an admitted pending helper action across VA
   const active=controls.action('mc.follow',{player:'owner'});assert.equal(active.accepted,true);assert.equal(acts.length,1);
   await h.connect();h.duplex.setMuted(false);h.duplex.reply({text:'Following is in progress.'});
   h.event('response.created',{response:{id:'r1'}});h.event('output_audio_buffer.started');h.event('input_audio_buffer.speech_started');
-  assert.equal(acts.length,1);assert.equal(rpc.length,0);assert.equal(store.snapshot().recent_events.filter(e=>e.type==='action.result').length,0,'real control continuation remains pending');
+  assert.equal(acts.filter(([op])=>op!=='mc.query').length,1);assert.deepEqual(acts[1],['mc.query','body',{what:'owner'},{deadline_s:2}]);assert.equal(rpc.length,0);assert.equal(store.snapshot().recent_events.filter(e=>e.type==='action.result').length,0,'real control continuation remains pending');
   h.event('input_audio_buffer.committed',{item_id:'user1'});h.event('conversation.item.input_audio_transcription.completed',{item_id:'user1',transcript:'What are you doing?'});
   // Await the actual HTTP admission, not an arbitrary sleep.
   await admitted.promise;assert.deepEqual(rpc.map(c=>c.method),['chat.send']);
-  assert.deepEqual(acts.map(a=>a[0]),['mc.follow','mc.query']);
+  assert.ok(acts.length>=3);assert.equal(acts[0][0],'mc.follow');
+  assert.ok(acts.slice(1).every(([op,,args])=>op==='mc.query' && args.what==='owner'));
+  assert.equal(acts.at(-1)[3].deadline_s,10,'admitted turn gets a fresh query after read-only prewarms');
   assert.deepEqual(acts[1][2],{what:'owner'});
   assert.equal(rpc[0].params.context.owner_snapshot,null);
   assert.equal(store.snapshot().recent_events.filter(e=>e.type==='action.result').length,0,'pose query must not settle the pending action');

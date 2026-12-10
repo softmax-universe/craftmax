@@ -14,10 +14,25 @@ export const buildSensor={name:'mc_build_status',description:'Pull bounded typed
   pull:{args:{type:'object',additionalProperties:false,required:['body','job_id'],properties:{body,job_id:{type:'string',maxLength:36},cursor:{type:'integer',minimum:0,maximum:4096,default:0}}}}};
 export const supportsBuild=route=>BUILD_OPS.every(op=>route?.capabilities.ops.includes(op));
 export class CreativeBuilds {
-  #connector;#approve;#jobs=new Map();#bodies=new Map();#pending=new Map();#closed=false;#dispatch=Promise.resolve();
-  constructor(connector,approve){if(typeof approve!=='function')throw invalid('invalid');this.#connector=connector;this.#approve=approve;}
+  #connector;#approve;#onOutcome;#jobs=new Map();#bodies=new Map();#pending=new Map();#closed=false;#dispatch=Promise.resolve();
+  constructor(connector,approve,{onOutcome}={}){
+    if(typeof approve!=='function'||onOutcome!==undefined&&typeof onOutcome!=='function')throw invalid('invalid');
+    this.#connector=connector;this.#approve=approve;this.#onOutcome=onOutcome;
+  }
+  #publish(job,route,landmark,owner) {
+    if(!this.#onOutcome)return;
+    // Snapshot pages retain controller-validated receipt/observation custody.
+    // Publish one aggregate per settled job, never one landmark per child act.
+    const first=job.snapshot(),cells=[];let page=first;
+    while(true) {
+      cells.push(...page.cells.filter(c=>['placed','observed-already-correct'].includes(c.outcome)&&c.receipt?.status==='done')
+        .map(({x,y,z,block})=>({x,y,z,block})));
+      if(page.next_cursor===null)break;page=job.snapshot(page.next_cursor);
+    }
+    this.#onOutcome({id:job.id,body:job.body,route,landmark,owner,cells,complete:first.done});
+  }
   active(body){const j=this.#bodies.get(body);return this.#pending.has(body)||j?.active===true||j?.cleanup===true;}
-  async start(envelope) {
+  async start(envelope,{landmark,owner}={}) {
     if(!object(envelope)||Object.keys(envelope).some(k=>!['body','deadline_s','source','placements','design','approval'].includes(k)))throw invalid('invalid');
     const {body,deadline_s=300,...args}=envelope,route=this.#connector.routes.get(body);
     if(this.#closed||!supportsBuild(route))throw invalid('not_found');
@@ -59,7 +74,11 @@ export class CreativeBuilds {
     if(!valid())throw invalid('approval_required');
     this.#jobs.set(job.id,job);this.#bodies.set(body,job);
     accepted=true;job.release=()=>lease.release?.();job.cleanup=!!lease.release;
-    void job.run().finally(()=>job.release()).then(()=>{job.cleanup=false;},()=>{job.cleanup=false;if(!job.nativeStopped)job.cleanupError=true;});return job.snapshot();
+    void job.run().finally(()=>{
+      // Memory is advisory: observer failure cannot alter consent cleanup or effects.
+      try {this.#publish(job,route,landmark,owner);} catch { /* Host owns diagnostics. */ }
+      return job.release();
+    }).then(()=>{job.cleanup=false;},()=>{job.cleanup=false;if(!job.nativeStopped)job.cleanupError=true;});return job.snapshot();
     } finally {if(this.#pending.get(body)===pending)this.#pending.delete(body);if(!accepted)await lease?.release?.();}
   }
   status(p) {

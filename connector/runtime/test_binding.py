@@ -670,6 +670,14 @@ runpy.run_path(sys.argv[0], run_name='__main__')
                 endpoint.start()
             start = time.monotonic()
             end = start + 5
+            # Let ready queue while the parent is busy. The first lease must
+            # leave in the same turn that consumes ready, not a later poll.
+            time.sleep(.5)
+            self.assertEqual(self.control(type='stats')['connections'], 0)
+            self.assertTrue(select.select([endpoint.process.stdout], [], [], 4)[0])
+            time.sleep(.5)
+            endpoint.poll()
+            self.assertGreater(endpoint.last_lease, 0)
             while not endpoint.routes:
                 endpoint.poll()
                 if time.monotonic() - start < .5:

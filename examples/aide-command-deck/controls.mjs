@@ -1,9 +1,10 @@
 // Trusted host-pinned controls. Admission is not world success; receipts stream separately.
 import { randomUUID } from 'node:crypto';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
+import { voiceReplyGuide } from '../../connector/aide2.mjs';
 import { freshOwnerCommand } from '../../connector/owner-grounding.mjs';
 export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
-  let inventory, submissionGeneration=0;
+  let inventory, warming, submissionGeneration=0;
   bridge?.on?.('grounding-result',event=>{
     const r=event.result, result=r?.result, c=event.custody;
     if(event.body!==body || !c || c.body!==body || c.owner!==owner || c.epoch!==bridge.epoch ||
@@ -35,17 +36,26 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
   };
   return {
     projectState,
-    async chat(text) {
+    async chat(text,{source}={}) {
       const generation=submissionGeneration;
       const command=await freshOwnerCommand({connector,bridge,relay,body,owner,valid:()=>generation===submissionGeneration});
       if(!command.current())throw Error('Owner context changed during command; not delivered');
-      return command.send(context=>admit('chat.send',{text,context}));
+      return command.send(context=>admit('chat.send',{text,context:{...context,...(source==='voice'?{source:'voice',reply_guidance:voiceReplyGuide}:{})}}));
     },
     cancel:()=>{
       const admission=admit('chat.cancel',{});
       submissionGeneration++; // Only an admitted Cancel fences pending submissions.
       bridge.cancelGrounding?.();
       return admission;
+    },
+    prewarm() {
+      live();
+      if(warming)return {accepted:true,coalesced:true};
+      // Read-only owner/gaze capture also prompts a fresh mc.state publication.
+      // Do not wait for Paper, synthesize state, interrupt work or retry a miss.
+      warming=Promise.resolve(connector.act('mc.query',body,{what:'owner'},{deadline_s:2}));
+      warming.catch(e=>sidecar.error({message:e.message})).finally(()=>{warming=undefined;});
+      return {accepted:true};
     },
     history:async()=>{
       let after_seq=0,result,messages=[];
