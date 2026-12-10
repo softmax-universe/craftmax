@@ -503,9 +503,9 @@
   },
   "skills/cogent/policy.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "88af25aa3c3d7515806aeafc3079fadfca7228e2d9afd6c29e44632660ca17cf",
-    "callsSignature": "503b7172d647c47091181d89e195b976f5a851c29991073a304c4c8a4f36121a",
-    "callCount": 154,
+    "executableSignature": "c1086ed7588da3ecac0c10dfffb80bc1a759c331517b4a7e7d0aa6bf0131d827",
+    "callsSignature": "d9cba74ee10f0c075a4aa857b88430bc7840473edadade81a783054a11aa7882",
+    "callCount": 158,
     "sendSites": [
       {
         "context": "<module>/runPolicy",
@@ -562,6 +562,12 @@
         "specifier": "./runner.mjs",
         "target": "skills/cogent/runner.mjs",
         "signature": "c421d074679a930c52eb3d103878643f052513350c511aacd3b675bd4b6bef6d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./verification.mjs",
+        "target": "skills/cogent/verification.mjs",
+        "signature": "17afeb06115818a4326b015c14a5597668b30a8d0fed08a5aa06068cd34b5d7a"
       },
       {
         "kind": "ImportDeclaration",
@@ -636,9 +642,9 @@
   },
   "skills/cogent/runner.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "fa74f59efde8f10ef849d030b9c01e6c702831e9a8a28d05d82fe8e13cebd2f0",
-    "callsSignature": "49d021894625974054c8e5b1dd9990426943f8fa3c4f80218a211374f8fbccf1",
-    "callCount": 59,
+    "executableSignature": "bb788834050adf4fc5e1f0a08591f08f450a2fb90a978efa5085dff47d8ea615",
+    "callsSignature": "2a6b745905a1aec803821836259646df888091e4f44ee2ec630947c361a88720",
+    "callCount": 62,
     "sendSites": [
       {
         "context": "<module>/MinecraftRunner/tick/raw",
@@ -688,7 +694,7 @@
         "kind": "ImportDeclaration",
         "specifier": "./verification.mjs",
         "target": "skills/cogent/verification.mjs",
-        "signature": "b2896635381e2962cc63c2dd9d1baf083f39f3c32eb360f3776c9011f5294856"
+        "signature": "ba7889933c5a2ab801b744f2354f7d93ccaff908d25322933d2b21bf6fbeeb11"
       }
     ]
   },
@@ -1046,7 +1052,7 @@
   },
   "skills/cogent/verification.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "4e85ce4ece84f4bca17449bc8e9a5c07ac6ab54d15b7a1b17b43a498d078ee19",
+    "executableSignature": "a071ea43d1faeca320b2acf8af51e942a61d03a3acf54a706f36572e85c4c700",
     "callsSignature": "7b18f3a37a8dd69b51a4e897bec2e21973840cb55ccc7fdb862889ea45e6aad4",
     "callCount": 27,
     "sendSites": [],

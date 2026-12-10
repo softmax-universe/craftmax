@@ -3,6 +3,13 @@ import { intentCells } from './intent.mjs';
 import { capability } from './adapter.mjs';
 import { validateContract, validateReceipt } from './schema.mjs';
 const key = p => `${p.x},${p.y},${p.z}`;
+// Recovery records uncertainty only; it never reconciles or replays the intent.
+export function recordInterruptedRun(state) {
+  state.status = 'outcome_unknown';
+  state.evidence = { task: state.task.id, skill: state.task.skill,
+    ...(state.binding.skillDigest ? { digest: state.binding.skillDigest } : {}),
+    outcome: 'unknown', reason: state.error ?? 'interrupted action' };
+}
 export async function readDestination(runner) {
   const { config, task } = runner;
   if (!config.container) throw new Error('verification unavailable: mc.view_container sensor mapping required');

@@ -4,7 +4,7 @@ import { checkTask, skills } from './library.mjs';
 import { OPTIONAL_OPERATIONS, survivalStateSchema, validateOptionalReceipt } from './survival-contract.mjs';
 import { validate } from './schema.mjs';
 import { skillAvailability, wave2Requirements } from './capabilities.mjs';
-import { prepareVerification, verifyCompletion } from './verification.mjs';
+import { prepareVerification, verifyCompletion, recordInterruptedRun } from './verification.mjs';
 
 // IO is the AIDE CLI boundary; fixtures use this same interface, not a different runner.
 export class MinecraftRunner {
@@ -20,7 +20,7 @@ export class MinecraftRunner {
     this.state = snapshot ? structuredClone(snapshot) : { task: this.task, binding, mem: {}, sequence: 0, last: null, status: 'running' };
     if (JSON.stringify(this.state.task) !== JSON.stringify(this.task)) throw new Error('checkpoint task does not match command');
     if (JSON.stringify(this.state.binding) !== JSON.stringify(binding)) throw new Error('checkpoint app/body/owner/capability binding changed; reconcile instead of resuming');
-    if (this.state.status === 'in_flight') this.state.status = 'outcome_unknown';
+    if (['in_flight', 'outcome_unknown'].includes(this.state.status)) recordInterruptedRun(this.state);
   }
   async checkpoint() {
     if (['done', 'failed', 'outcome_unknown'].includes(this.state.status)) {
@@ -64,7 +64,10 @@ export class MinecraftRunner {
     return obs;
   }
   async tick() {
-    if (this.state.status !== 'running') return this.result();
+    if (this.state.status !== 'running') {
+      if (this.state.status === 'outcome_unknown') await this.checkpoint();
+      return this.result();
+    }
     try {
       if (this.task.skill === 'haul') {
         if (!this.config.container) throw new Error('verification unavailable: mc.view_container sensor mapping required');
