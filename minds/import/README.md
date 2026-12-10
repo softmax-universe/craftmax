@@ -59,7 +59,10 @@ Suggested mechanism: conservative triangle/unit-cube separating-axis overlap,
 closest-surface barycentric colour/UV sampling, nearest-neighbour repeated PNG
 texels. Nearest palette uses CB-2 BUILD_PALETTE squared Euclidean sRGB byte
 distance; lexicographic block-ID breaks ties. This is not a perceptual colour
-metric or exact physically based glTF shading. Original render swatches remain
+metric or exact physically based glTF shading. GLB vertex colours and base factors
+stay linear through interpolation and decoded-texture modulation, then encode to
+sRGB bytes once for palette lookup; OBJ colours retain their byte-space convention.
+Original render swatches remain
 stable; additional CB-2 colours render from its canonical table.
 
 `hollow:true` keeps intersected surface cells. Otherwise boundary-air flood fill

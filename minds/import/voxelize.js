@@ -1,5 +1,6 @@
 import {BUILD_PALETTE} from '../core/build-palette.js';
 import {createArtifact} from '../design/index.js';
+import {linearByte} from './texture.js';
 const sub=(a,b)=>a.map((v,i)=>v-b[i]);
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -46,9 +47,12 @@ function colour(t,w) {
     const y=Math.min(height-1,Math.floor(((uv[1]%1+1)%1)*height));
     const n=4*(y*width+x);
     if(pixels[n+3]!==255)throw new TypeError('transparent texture cannot be voxelized as opaque blocks');
-    rgb=rgb.map((v,i)=>v*pixels[n+i]/255);
+    rgb=rgb.map((v,i)=>{
+      const s=pixels[n+i]/255;
+      return v*(t.colourSpace==='linear'?(s<=0.04045?s/12.92:((s+0.055)/1.055)**2.4):s);
+    });
   }
-  return rgb;
+  return t.colourSpace==='linear'?rgb.map(v=>linearByte(clamp(v))):rgb;
 }
 export function voxelize(triangles,{size,hollow=false},budget={check(){}}) {
   if(!Array.isArray(size)||size.length!==3||size.some(n=>!Number.isInteger(n)||n<1||n>128)||size.reduce((a,b)=>a*b,1)>4096)throw new RangeError('requested size must bound 1..4096 cells');

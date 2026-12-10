@@ -4,6 +4,7 @@ import { deflateSync } from 'node:zlib';
 import { parseOBJ } from '../import/parse-obj.js';
 import { parseGLB } from '../import/parse-glb.js';
 import { decodePNG } from '../import/texture.js';
+import { voxelize, nearestBlock } from '../import/voxelize.js';
 const bytes=s => Buffer.from(s);
 const noRead=async () => { throw new Error('unexpected read'); };
 function crc(b) {
@@ -59,7 +60,7 @@ test('strict bounded PNG decoder',() => {
 });
 test('GLB indexed positions, transform, linear base colour conversion',async () => {
   const {doc,bin}=fixture(), t=await parseGLB(glb(doc,bin),noRead);
-  assert.deepEqual(t[0].positions,[[2,3,4],[3,3,4],[2,4,4]]);assert.deepEqual(t[0].colours[0],[188,0,255]);
+  assert.deepEqual(t[0].positions,[[2,3,4],[3,3,4],[2,4,4]]);assert.equal(t[0].colourSpace,'linear');assert.deepEqual(t[0].colours[0],[0.5,0,1]);
 });
 test('GLB embedded PNG with UV and normalized COLOR_0',async () => {
   const {doc,bin}=fixture(), uv=Buffer.alloc(24), colours=Buffer.from([255,255,255,0,255,0,0,0,255]);
@@ -71,6 +72,24 @@ test('GLB embedded PNG with UV and normalized COLOR_0',async () => {
   Object.assign(doc.meshes[0].primitives[0].attributes,{TEXCOORD_0:2,COLOR_0:3});
   doc.images=[{bufferView:4,mimeType:'image/png'}];doc.textures=[{source:0}];doc.materials[0].pbrMetallicRoughness.baseColorTexture={index:0};
   const [t]=await parseGLB(glb(doc,all),noRead);assert.deepEqual(t.uvs,[[0,0],[1,0],[0,1]]);assert.deepEqual([...t.texture.pixels],[255,0,0,255]);assert.deepEqual(t.colours[1],[0,0,0]);
+});
+test('GLB interpolates linear vertex colours before sRGB encoding and texture modulation',async () => {
+  const {doc,bin}=fixture(), colours=Buffer.alloc(36);
+  // Cell centre projects to midpoint of the black/white edge: linear 0.5 -> sRGB 188.
+  [0,0,0,1,1,1,0,0,0].forEach((v,i)=>colours.writeFloatLE(v,i*4));
+  const all=Buffer.concat([bin,Buffer.alloc(2),colours]);
+  doc.buffers[0].byteLength=all.length;
+  doc.bufferViews.push({buffer:0,byteOffset:44,byteLength:36});
+  doc.accessors.push({bufferView:2,componentType:5126,count:3,type:'VEC3'});
+  doc.meshes[0].primitives[0].attributes.COLOR_0=2;
+  doc.materials[0].pbrMetallicRoughness.baseColorFactor=[1,1,1,1];
+  const [t]=await parseGLB(glb(doc,all),noRead);
+  const block=triangle=>voxelize([triangle],{size:[1,1,1]}).artifact.cells[0].block;
+  assert.equal(block(t),nearestBlock([188,188,188]).block);
+  assert.notEqual(block(t),nearestBlock([127.5,127.5,127.5]).block);
+  // The base-colour texel is sRGB: decode it before multiplying in linear space.
+  t.uvs=[[0,0],[0,0],[0,0]];t.texture={width:1,height:1,pixels:Uint8Array.from([128,128,128,255])};
+  assert.equal(block(t),nearestBlock([92,92,92]).block);
 });
 test('GLB rejects URI/sparse/bounds/indices/cycles/unsupported',async () => {
   for (const mutate of [d => {d.buffers[0].uri='local.bin';},d => {d.images=[{uri:'data:image/png;base64,AAAA'}];},

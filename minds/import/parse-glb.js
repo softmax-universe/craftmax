@@ -1,4 +1,4 @@
-import { bytesOf, textOf, parserContext, MAX_VERTICES, requireThat as need, decodePNG, linearByte } from './texture.js';
+import { bytesOf, textOf, parserContext, MAX_VERTICES, requireThat as need, decodePNG } from './texture.js';
 const identity = () => [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
 const integer = (v, lo, hi, label) => { need(Number.isSafeInteger(v) && v >= lo && v <= hi, `invalid ${label}`); return v; };
 function vector(v, length, label) {
@@ -163,10 +163,10 @@ export async function parseGLB(input, readResource, budget = {}) {
       const mat=material(prim.material); need(!mat.image || uvs, 'textured GLB needs UVs');
       for (let i=0;i<indices.length;i+=3) {
         ctx.check(); const ids=indices.slice(i,i+3).map(a => integer(a[0],0,positions.length-1,'vertex index'));
-        const t={positions:ids.map(j => position(matrix,positions[j])), colours:ids.map(j => {
+        const t={colourSpace:'linear',positions:ids.map(j => position(matrix,positions[j])), colours:ids.map(j => {
           const c=colours?.[j] ?? [1,1,1];
           need(c.every(v => v >= 0 && v <= 1) && (c.length !== 4 || c[3] === 1), 'invalid/transparent vertex colour');
-          return c.slice(0,3).map((v,k) => linearByte(v*mat.factor[k]));
+          return c.slice(0,3).map((v,k) => v*mat.factor[k]);
         })};
         if (uvs) t.uvs=ids.map(j => uvs[j]); if (mat.image) t.texture=mat.image;
         triangles.push(t);
