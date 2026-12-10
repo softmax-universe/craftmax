@@ -24,6 +24,7 @@ export function housekeeping(task) {
 export function hudLabel(view) {
   const task = (view.tasks ?? []).find(t => !housekeeping(t) && !inactive.has(t.status ?? t.state) &&
     t.loop?.phase !== 'ended' && (active.has(t.status ?? t.state) || !!t.loop?.phase));
+  if(view.status?.watchdog && (!task || task.id===view.status.watchdog.task_id))return view.status.watchdog.paused ? 'Paused: no net progress' : 'Stalled: pause unconfirmed';
   // Descriptions/chat/intent may contain raw session rules or multi-sentence
   // prompts, not a task title. Do not echo them into the ActionBar.
   // Tool-call activity is internal bookkeeping, not a player-facing intent.

@@ -86,6 +86,21 @@ via `toString()`. Run `node --test examples/aide-command-deck/test/*.test.mjs`.
 
 ## Suggested setup mechanism
 
+The launcher also overlays a per-launch local watchdog control coglet in memory;
+it does not rewrite the prepared registry or provider/model configuration. Every
+20 seconds it checks the last 30 completed, body- and task-attributed receipts
+for each in-progress task in the pinned conversation. A suffix of 15 zero-change
+or failed actions blocks that task through Factory, awaiting producer retirement
+before reporting a confirmed pause. Positive changes and unknown successful
+receipts break the suffix; admission/observation receipts do not count. Unrelated
+tasks continue. Unattributed work is never guessed into a task. A refused pause
+is reported as unconfirmed and retried through the same scoped route, never
+substituted with a global Controller stop. `watchdog.stall` reaches the bus,
+retained Deck stream and helper HUD; explicit resumed action clears its HUD flag.
+Run `node --test examples/aide-command-deck/test/watchdog.test.mjs` for fast offline
+policy tests; set `AIDE2_HARNESS_V4` with Node24.12+ to run native control-route
+tests in `test/watchdog-control.test.mjs` as well.
+
 Use Node >=24.12 (required by the v4 Controller), a checkout of
 `softmax-universe/aide-harness-v4`, and an already prepared workspace with
 `registry.json`, `coglets.git`, dependencies and configured Speaker/Factory model

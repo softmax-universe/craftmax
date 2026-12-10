@@ -19,8 +19,9 @@ import { createHudSync } from './hud.mjs';
 import { Rcon } from '../../driver/src/rcon.mjs';
 import {observeTraceConnector} from './trace.mjs';
 import {redactor} from '../../connector/security.mjs';
+import {prepareWatchdogControl,watchdogControllerClass,watchdogPause} from './watchdog-control.mjs';
 
-export async function launch(env = process.env) {
+export async function launch(env = process.env, {startWatchdog} = {}) {
   const harness = resolve(required(env,'AIDE2_HARNESS_V4'));
   const directory = resolve(required(env,'AIDE_WORKSPACE'));
   const body = required(env,'CRAFTMAX_BODY'), owner = required(env,'CRAFTMAX_OWNER');
@@ -31,7 +32,7 @@ export async function launch(env = process.env) {
   const traceConnector=observeTraceConnector(sidecar,body);
   const workspace = randomUUID(), token = randomUUID();
   const privateDir = mkdtempSync(join(tmpdir(),'craftmax-deck-'));
-  let handler, controller, bridge, relay, refreshTimer, hud;
+  let handler, controller, bridge, relay, refreshTimer, hud, watchdog;
   const syncHud = () => {
     if(bridge?.ready && bridge.connector.routes.has(body) && bridge.bodies.get(body)?.owner?.player === owner) hud?.syncHud(sidecar.view);
     else hud?.invalidate();
@@ -56,7 +57,7 @@ export async function launch(env = process.env) {
   if (!Number.isSafeInteger(port) || port < 0 || port > 65535) throw Error('Invalid COMMAND_DECK_PORT');
   let closing;
   const close = () => closing ??= (async() => {
-    clearInterval(refreshTimer);await hud?.close();sidecar.close();bridge?.stop();controller?.stop();relay?.close();
+    clearInterval(refreshTimer);await watchdog?.close();await hud?.close();sidecar.close();bridge?.stop();controller?.stop();relay?.close();
     server.closeAllConnections();await new Promise(resolve => server.close(resolve));
     rmSync(privateDir,{recursive:true,force:true});
   })();
@@ -83,10 +84,17 @@ export async function launch(env = process.env) {
       getState:()=>sidecar.snapshot().state,getTasks:()=>sidecar.snapshot().tasks,
       selectHelper:requested=>{if(requested!==body)throw Error('This deck is host-pinned; restart with another CRAFTMAX_BODY');return {body};}});
     const { Controller } = await import(pathToFileURL(join(harness,'controller/controller.ts')));
+    const watchdogControl = prepareWatchdogControl(directory);
+    const DeckController = watchdogControllerClass(Controller,watchdogControl);
     const before = process.env.AIDE_BOOTSTRAP;
     const observe = observeController(sidecar);
-    try {process.env.AIDE_BOOTSTRAP = bootstrap;controller = new Controller(directory,event=>{observe(event);syncHud();});}
+    try {process.env.AIDE_BOOTSTRAP = bootstrap;controller = new DeckController(directory,event=>{observe(event);syncHud();});}
     finally {if(before===undefined)delete process.env.AIDE_BOOTSTRAP;else process.env.AIDE_BOOTSTRAP=before;}
+    const pause = watchdogPause(controller,{token:watchdogControl.token,getThread:()=>sidecar.thread});
+    // The detector owns evidence/thresholds; its only producer-control authority
+    // is this scoped, acknowledged request to our registered local coglet.
+    startWatchdog ??= (await import('./watchdog.mjs')).startWatchdog;
+    watchdog = await startWatchdog({sidecar,pause,body,owner});
     // Relay credentialSource reads the private bootstrap on reconnect; never overwrite the user's file.
     bridge.on('status', status=>{syncHud();if(status.state==='ready')controls.history().then(syncHud).catch(e=>sidecar.error({message:e.message}));});
     bridge.start();
@@ -104,7 +112,7 @@ export async function launch(env = process.env) {
     };
     refreshTimer = setInterval(refresh,1000);await refresh();
     console.log(JSON.stringify({url:origin,body,mode:'aide2'}));
-    return {origin,close,bridge,sidecar,relay};
+    return {origin,close,bridge,sidecar,relay,watchdog};
   }catch(e){await close();throw e;}
 }
 export function replyModeForClass(dataClass) {return dataClass === 'adult' ? 'blocklist-moderation' : 'strict-allowlist';}

@@ -1,0 +1,168 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {randomUUID} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync,readFileSync,writeFileSync,mkdirSync,existsSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {pathToFileURL,fileURLToPath} from 'node:url';
+import {setImmediate as turn,setTimeout as delay} from 'node:timers/promises';
+import {controlHandler} from '../watchdog-control-coglet.mjs';
+import {prepareWatchdogControl,watchdogControllerClass,watchdogPause} from '../watchdog-control.mjs';
+
+const task={id:'task-one',status:'in_progress',goal_id:'goal-one',conversation_id:'deck-thread'};
+const goal={id:'goal-one',status:'active'};
+const event=(kind='task',id=kind==='goal'?goal.id:task.id)=>({type:'deck.watchdog.pause',id:'watchdog-request',params:{kind,id,thread:'deck-thread',token:'local-token'}});
+function rig({tasks=[task],goals=[goal],update=async()=>({})}={}) {
+  const calls=[];
+  const handle=controlHandler({token:'local-token',publish:async e=>{
+    calls.push(e);
+    const answer=e.type==='task.list'?{tasks}:e.type==='goal.list'?{goals}:e.type==='watchdog.stall'?{}:await update(e);
+    return {result:{'factory/orchestrator':answer}};
+  }});
+  return {handle,calls};
+}
+
+test('task pause publishes blocked with pinned identity and awaits retirement acknowledgement',async()=>{
+  let ack,done=false;
+  const {handle,calls}=rig({update:()=>new Promise(resolve=>{ack=resolve;})});
+  const pending=handle(event()).then(result=>{done=true;return result;});
+  await turn();assert.equal(done,false);
+  assert.deepEqual(calls.at(-1),{type:'task.update',id:'deck-watchdog:watchdog-request',params:{task_id:task.id,status:'blocked',conversation_id:'deck-thread'}});
+  ack({});
+  assert.deepEqual(await pending,{paused:true,kind:'task',id:task.id,status:'blocked',request_id:'deck-watchdog:watchdog-request'});
+});
+
+test('goal pause touches only its correlated goal, not tasks or unrelated work',async()=>{
+  const {handle,calls}=rig({tasks:[task,{id:'other',status:'in_progress',goal_id:'another-goal',conversation_id:'foreign'}]});
+  assert.equal((await handle(event('goal'))).paused,true);
+  assert.deepEqual(calls.filter(e=>e.type.endsWith('.update')).map(e=>[e.type,e.params]),[['goal.update',{goal_id:goal.id,status:'paused',conversation_id:'deck-thread'}]]);
+});
+
+test('foreign, mixed, missing and terminal targets fail closed without an update',async()=>{
+  for(const [tasks,goals,target,code] of [
+    [[{...task,conversation_id:'foreign'}],[goal],event(),'out_of_scope'],
+    [[task,{...task,id:'foreign',conversation_id:'foreign'}],[goal],event('goal'),'out_of_scope'],
+    [[],[goal],event('goal'),'out_of_scope'],
+    [[task],[],event('goal'),'not_found'],
+    [[{...task,status:'done'}],[goal],event(),'conflict'],
+  ]) {
+    const {handle,calls}=rig({tasks,goals});
+    await assert.rejects(handle(target),error=>error.code===code);
+    assert.equal(calls.some(e=>e.type.endsWith('.update')),false);
+  }
+});
+
+test('remote publishers, wrong capabilities and arbitrary patch fields have no authority',async()=>{
+  const {handle,calls}=rig();
+  await assert.rejects(handle(event(),'controller'),e=>e.code==='unsupported');
+  await assert.rejects(handle({...event(),params:{...event().params,token:'wrong'}}),e=>e.code==='unsupported');
+  await assert.rejects(handle({...event(),params:{...event().params,status:'active'}}),e=>e.code==='invalid');
+  assert.deepEqual(calls,[]);
+});
+
+test('absence of orchestrator acknowledgment and explicit Factory failures are errors',async()=>{
+  const missing=controlHandler({token:'local-token',publish:async()=>({result:{}})});
+  await assert.rejects(missing(event()),e=>e.code==='unavailable');
+  const failure={code:-32000,message:'Retirement fence unavailable',data:{code:'unavailable'}};
+  const refused=controlHandler({token:'local-token',publish:async e=>e.type==='task.list'?{result:{'factory/orchestrator':{tasks:[task]}}}:{error:failure}});
+  await assert.rejects(refused(event()),e=>e.code==='unavailable' && e.failure===failure);
+});
+
+test('host pause rejects missing thread, wrong target echoes and failed replies',async()=>{
+  let called=false;
+  const pause=watchdogPause({request:async()=>{called=true;}},{token:'local-token',getThread:()=>null});
+  await assert.rejects(pause({kind:'task',id:'task-one'}),/pinned conversation/);assert.equal(called,false);
+  for(const reply of [{result:{paused:true,kind:'task',id:'wrong',request_id:'id'}},{error:{message:'failed',data:{code:'conflict'}}}]) {
+    await assert.rejects(watchdogPause({request:async()=>reply},{token:'local-token',getThread:()=> 'deck-thread'})({kind:'task',id:'task-one'}));
+  }
+});
+
+const harness=resolve(process.env.AIDE2_HARNESS_V4 ?? fileURLToPath(new URL('../../../../harness',import.meta.url)));
+const harnessPresent=existsSync(join(harness,'controller/controller.ts'));
+test('real v4 Orchestrator update cannot resolve before its retirement fence', {skip:!harnessPresent},async t=>{
+  const {Orchestrator}=await import(pathToFileURL(join(harness,'orchestrator/orchestrator.ts')));
+  const {OrchestratorStore}=await import(pathToFileURL(join(harness,'orchestrator/store.ts')));
+  const store=new OrchestratorStore(':memory:');
+  const orchestrator=new Orchestrator(store);t.after(()=>orchestrator.closed());
+  const task_id=store.handle('task.create',randomUUID(),{title:'Owned',conversation_id:'deck-thread'},'speaker').task_id;
+  const stops=[];
+  orchestrator.publishNow=(e,answered)=>e.type==='coglet.start'?answered({result:{started:true}}):stops.push({e,answered});
+  await orchestrator.staff();
+  const handle=controlHandler({token:'local-token',publish:async e=>e.type==='watchdog.stall'?{result:{}}:({result:{'factory/orchestrator':await orchestrator.handle(e,'local-watchdog')}})});
+  let answered=false;
+  const paused=handle(event('task',task_id)).then(result=>{answered=true;return result;});
+  await turn();assert.equal(answered,false);assert.equal(stops.length,1);
+  assert.deepEqual(stops[0].e.params,{coglet:'builder',instance:task_id});
+  stops[0].answered({result:{stopped:true}});
+  await paused;assert.equal(answered,true);
+  const changes=store.db.prepare('SELECT event FROM outbox').all().map(row=>JSON.parse(row.event));
+  const change=changes.find(e=>e.type==='task.changed' && e.params.task.status==='blocked');
+  assert.equal(change.params.requested_by,'local-watchdog');
+  assert.equal(change.params.request_id,'deck-watchdog:watchdog-request');
+});
+
+function git(cwd,args,input) {
+  return execFileSync('git',['-c','core.hooksPath=/dev/null','-c','user.name=Test','-c','user.email=test@localhost',...args],{cwd,input,encoding:'utf8',stdio:['pipe','pipe','pipe']}).trim();
+}
+function commitFiles(store,files) {
+  const tree=git(store,['mktree'],Object.entries(files).map(([name,content])=>`100755 blob ${git(store,['hash-object','-w','--stdin'],content)}\t${name}\n`).join(''));
+  return git(store,['commit-tree',tree],'Watchdog test fixture\n');
+}
+
+for(const kind of ['goal','task'])test(`real Controller ${kind} pause preserves registry/configs and unrelated producer`, {skip:!harnessPresent,timeout:20000},async t=>{
+  const {Controller}=await import(pathToFileURL(join(harness,'controller/controller.ts')));
+  const {OrchestratorStore}=await import(pathToFileURL(join(harness,'orchestrator/store.ts')));
+  const directory=mkdtempSync(join(tmpdir(),'deck-watchdog-test-'));
+  t.after(()=>rmSync(directory,{recursive:true,force:true}));
+  const store=join(directory,'coglets.git');mkdirSync(store);git(store,['init','--bare','-q']);
+  const orchestratorCommit=commitFiles(store,Object.fromEntries(['orchestrator.ts','store.ts','coglet.ts'].map(file=>[file,readFileSync(join(harness,'orchestrator',file))])));
+  const builderCommit=commitFiles(store,{'builder.mjs':`#!/usr/bin/env node
+import {writeFileSync} from 'node:fs';
+writeFileSync(process.env.AIDE_COGLET_DATA+'/running','yes');
+process.stdin.resume();
+`});
+  const config={builder_limit:2,provider:{model:'unchanged-model',key:'unchanged-private-config'}};
+  const registry={factory:{config,members:{
+    orchestrator:{mode:'daemon',commit:orchestratorCommit,entrypoint:'orchestrator.ts',publishes:['coglet.start','coglet.stop','goal.changed','task.changed'],subscribes:['task.list','goal.list','task.update','goal.update']},
+    builder:{mode:'instanced',commit:builderCommit,entrypoint:'builder.mjs',publishes:[],subscribes:[]},
+  }}};
+  const registryBytes=JSON.stringify(registry,null,2);writeFileSync(join(directory,'registry.json'),registryBytes);
+  mkdirSync(join(directory,'data/factory/orchestrator'),{recursive:true});
+  const records=new OrchestratorStore(join(directory,'data/factory/orchestrator/orchestrator.sqlite'));
+  const goal_id=records.handle('goal.create',randomUUID(),{title:'Deck work'},'speaker').goal_id;
+  const task_id=records.handle('task.create',randomUUID(),{title:'Owned',goal_id,conversation_id:'deck-thread'},'speaker').task_id;
+  const other_id=records.handle('task.create',randomUUID(),{title:'Unrelated',conversation_id:'foreign-thread'},'speaker').task_id;
+  const otherBefore=records.read('task',other_id);records.db.close();
+  const control=prepareWatchdogControl(directory);
+  const DeckController=watchdogControllerClass(Controller,control);
+  const observed=[];
+  const beforeBootstrap=process.env.AIDE_BOOTSTRAP;
+  process.env.AIDE_BOOTSTRAP=join(directory,'no-bootstrap');
+  let controller;
+  try {controller=new DeckController(directory,e=>observed.push(e));}
+  finally {if(beforeBootstrap===undefined)delete process.env.AIDE_BOOTSTRAP;else process.env.AIDE_BOOTSTRAP=beforeBootstrap;}
+  t.after(()=>controller.stop());
+  const running=id=>existsSync(join(directory,'data/factory/builder',id,'running'));
+  for(let i=0;i<200 && !(running(task_id) && running(other_id));i++)await delay(20);
+  assert.ok(running(task_id));assert.ok(running(other_id));
+  // The prepared file remains byte-identical, even across the real reload path.
+  controller.reload();assert.equal(readFileSync(join(directory,'registry.json'),'utf8'),registryBytes);
+  assert.deepEqual(controller.registry['factory/orchestrator'].config,config);
+  const pause=watchdogPause(controller,{token:control.token,getThread:()=> 'deck-thread'});
+  const result=await pause({kind,id:kind==='goal'?goal_id:task_id});
+  assert.equal(result.paused,true);
+  assert.equal(existsSync(join(directory,'instances/factory/builder',task_id)),false);
+  assert.equal(existsSync(join(directory,'instances/factory/builder',other_id)),true);
+  assert.equal(running(task_id),true); // blocked/paused work is retained, not purged
+  const read=new OrchestratorStore(join(directory,'data/factory/orchestrator/orchestrator.sqlite'));t.after(()=>read.db.close());
+  assert.equal(read.read('goal',goal_id).status,kind==='goal'?'paused':'active');
+  assert.equal(read.read('task',task_id).status,kind==='task'?'blocked':'pending');
+  assert.deepEqual(read.read('task',other_id),otherBefore);
+  const publication=observed.find(e=>e.kind==='event' && e.name===control.name && e.event?.type===`${kind}.update`);
+  assert.equal(publication.event.params[`${kind}_id`],kind==='goal'?goal_id:task_id);
+  assert.equal(publication.event.id,result.request_id);
+  assert.ok(observed.some(e=>e.kind==='call.start' && e.name===control.name && e.event?.type==='deck.watchdog.pause'));
+  assert.equal(readFileSync(join(directory,'registry.json'),'utf8'),registryBytes);
+  await assert.rejects(pause({kind:'task',id:other_id}),e=>e.code==='out_of_scope');
+});

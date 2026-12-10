@@ -280,6 +280,14 @@
       }
     ]
   },
+  "connector/expected-delta.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "82c456f2b44761f50f167b751de571fdb93319e0c719c16730bd345620e7ce80",
+    "callsSignature": "eb40e1cc4fce5cec103de1f98ce213c2b669d661ffa81971e6389afc200fe21e",
+    "callCount": 25,
+    "sendSites": [],
+    "imports": []
+  },
   "connector/gateway/cogent.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "75d1c6f3eae16af72ec4ede38a6783e237b0483b57a7814286f7a0ff5fb61c03",
@@ -461,14 +469,6 @@
         "signature": "eca0d0fd3dd1936c58f09badd92dec441d3b05c9bc9b1cfa2beaa1bf24d7b105"
       }
     ]
-  },
-  "connector/expected-delta.mjs": {
-    "classification": "reviewed-runtime",
-    "executableSignature": "82c456f2b44761f50f167b751de571fdb93319e0c719c16730bd345620e7ce80",
-    "callsSignature": "eb40e1cc4fce5cec103de1f98ce213c2b669d661ffa81971e6389afc200fe21e",
-    "callCount": 25,
-    "sendSites": [],
-    "imports": []
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",

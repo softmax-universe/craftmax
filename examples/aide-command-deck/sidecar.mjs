@@ -188,6 +188,8 @@ export class Sidecar {
     }
     if (type === 'state.update') {const status={...v.status,...d.status};Object.assign(v,d);v.status=status;}
     if (type === 'hud.update') v.status.hud = d.text;
+    if (type === 'watchdog.stall') v.status.watchdog = d;
+    if (type === 'action.start' && v.status.watchdog?.paused && v.status.watchdog.task_id===d.task_id) delete v.status.watchdog;
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
@@ -326,7 +328,8 @@ export function observeController(sidecar) {
       const envelope = p.args ?? {};
       const {body,deadline_s,wait_for,...flatArgs} = envelope;
       const args = ['act','pull'].includes(event.type) ? envelope.args ?? flatArgs : p.args;
-      actions.set(id,{id,op,args,message_id,started:Date.now()});
+      const task_id=/^factory\/builder\/(.+)$/.exec(name ?? '')?.[1];
+      actions.set(id,{id,op,args,body:p.body ?? envelope.body,task_id,message_id,started:Date.now()});
       if(actions.size>500)actions.delete(actions.keys().next().value);
       sidecar.emit('action.start',{...actions.get(id),direction:'-> Paper',status:'running'});
     }

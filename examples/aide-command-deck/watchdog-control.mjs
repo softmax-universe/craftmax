@@ -1,0 +1,54 @@
+// Per-launch in-memory registration. Never rewrite a prepared registry or configs.
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+export function prepareWatchdogControl(directory) {
+  const name=`deck-watchdog-${randomUUID()}`, token=randomUUID();
+  const store=join(directory,'coglets.git');
+  const git=(args,input)=>execFileSync('git',['-c','core.hooksPath=/dev/null','-c','user.name=Command Deck','-c','user.email=deck@localhost',...args],
+    {cwd:store,input,encoding:'utf8',stdio:['pipe','pipe','pipe']}).trim();
+  const source=readFileSync(new URL('./watchdog-control-coglet.mjs',import.meta.url));
+  const blob=git(['hash-object','-w','--stdin'],source);
+  const tree=git(['mktree'],`100755 blob ${blob}\twatchdog-control-coglet.mjs\n`);
+  const commit=git(['commit-tree',tree], 'Registered local Command Deck watchdog control\n');
+  const registration={mode:'on-demand',commit,entrypoint:'watchdog-control-coglet.mjs',
+    subscribes:['deck.watchdog.pause'],publishes:['goal.list','task.list','goal.update','task.update','watchdog.stall'],
+    config:{token,orchestrator:'factory/orchestrator'}};
+  return {name,token,registration};
+}
+
+/**
+ * The current v4 constructor reads its registry via this ordinary runtime method.
+ * Overlay its validated result, including on reload, rather than swapping files
+ * even briefly. Fail closed if a future harness makes that extension unavailable.
+ */
+export function watchdogControllerClass(Controller,control) {
+  if(typeof Controller.prototype.read!=='function')throw Error('Harness does not support the local registry overlay');
+  return class DeckController extends Controller {
+    read() {
+      const entries=super.read();
+      if(Object.hasOwn(entries,control.name) || Object.values(entries).some(entry=>entry.subscribes.includes('deck.watchdog.pause')))
+        throw Error('Prepared registry already owns the watchdog control route');
+      return {...entries,[control.name]:control.registration};
+    }
+  };
+}
+
+/** `getThread` must return the launcher's pinned relay conversation, never input from HTTP. */
+export function watchdogPause(controller,{token,getThread}) {
+  return async ({kind,id}) => {
+    const thread=getThread();
+    if(!['goal','task'].includes(kind) || typeof id!=='string' || !id)throw Error('Expected a watchdog goal/task target');
+    if(typeof thread!=='string' || !thread)throw Error('Watchdog cannot pause without a pinned conversation');
+    const reply=await controller.request({type:'deck.watchdog.pause',id:randomUUID(),params:{kind,id,thread,token}});
+    if(reply?.error) {
+      const error=Error(reply.error.message);error.code=reply.error.data?.code ?? 'unavailable';throw error;
+    }
+    const result=reply?.result;
+    if(result?.paused!==true || result.kind!==kind || result.id!==id || typeof result.request_id!=='string')
+      throw Error('Watchdog retirement was not acknowledged');
+    return result;
+  };
+}
