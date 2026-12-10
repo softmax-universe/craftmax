@@ -63,7 +63,11 @@ export function retrieveSkills(instruction, { advertisedOps = [], limit = 3, lib
   const phrases = library === skills ? loadPhraseIndex() : [];
   const entries = skillIndex({ library, paramsBySkill }).flatMap(entry => variants[entry.id] && !Object.hasOwn(paramsBySkill, entry.id)
     ? variants[entry.id].map(v => ({ ...metadata(entry.id, library, v.params, v.description), params: v.params })) : [entry]);
-  const ranked = entries.filter(entry => entry.requiredOps.every(op => available.has(op))).map(entry => {
+  // These shipped strategies require goal=descend (and delve also targeted
+  // torch placement), neither expressible by the canonical mc.* contract.
+  // Operation-name presence is insufficient; keep them indexed, not recommended.
+  const ranked = entries.filter(entry => !['mine-down-safely', 'delve'].includes(entry.id)
+    && entry.requiredOps.every(op => available.has(op))).map(entry => {
     // Shared phrase headers describe all branches and would leak unavailable strategies.
     const words = tokens(`${entry.id} ${entry.description} ${variants[entry.id] ? '' : phrases.filter(p => p.skill === entry.id).map(p => p.phrase).join(' ')}`);
     const score = [...query].filter(word => words.has(word) && !['a', 'the', 'to', 'or', 'and', 'for', 'with', 'from', 'in', 'of'].includes(word)).length;

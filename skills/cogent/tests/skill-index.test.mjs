@@ -4,6 +4,24 @@ import { skillIndex, retrieveSkills } from '../skill-index.mjs';
 import { skills } from '../library.mjs';
 import { ALL_OPERATIONS } from '../adapter.mjs';
 import { createLLMProvider, synthesizeSkill } from '../synthesizer.mjs';
+import { advertisedOperations, skillAvailability } from '../capabilities.mjs';
+import { SurvivalAide, fullConfig } from './survival-fixture.mjs';
+
+test('production retrieval never recommends descent strategies unrepresentable by canonical capabilities', async () => {
+  const io = new SurvivalAide();
+  const advertisedOps = advertisedOperations(io.reg, fullConfig);
+  assert.ok(advertisedOps.includes('mc.explore'));
+  let input;
+  await synthesizeSkill({ request: { text: 'mine down safely descend delve diamond pickaxe iron' }, advertisedOps, maxAttempts: 1,
+    provider: async value => { input = value; throw new Error('stop before generation'); } });
+  for (const id of ['mine-down-safely', 'delve']) {
+    assert.equal(skillAvailability(id, { registry: io.reg, config: fullConfig }).supported, false);
+    assert.equal(input.relevantSkills.some(entry => entry.id === id), false, `recommended incompatible ${id}`);
+    assert.ok(skillIndex().some(entry => entry.id === id), 'incompatible strategies remain indexed');
+  }
+  assert.equal(skillAvailability('mine-iron', { registry: io.reg, config: fullConfig }).supported, true);
+  assert.ok(input.relevantSkills.some(entry => entry.id === 'mine-iron'), 'retain compatible mixed strategies');
+});
 
 test('every shipped skill has one-line indexed metadata and capability requirements', () => {
   const entries = skillIndex();

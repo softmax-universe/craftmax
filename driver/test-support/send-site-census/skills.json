@@ -773,9 +773,9 @@
   },
   "skills/cogent/skill-index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "f83db2f21c54b387f8fc8d4a75ab96d9df93c533001ae13e50ba38a044d5a1a9",
-    "callsSignature": "cfd9117cd0530d307898819c05db34766b03d1c8ed37c11b77caf4e170b3be24",
-    "callCount": 49,
+    "executableSignature": "72ffd133917227a4cb3350bbb167650c35fcb7d678430466104d4dafb244ad63",
+    "callsSignature": "f61bab02ed448c61b1bab62e440fbf2fe174a34178828a9938a9e034bbdd0c93",
+    "callCount": 50,
     "sendSites": [],
     "imports": [
       {
