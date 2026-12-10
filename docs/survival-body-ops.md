@@ -24,9 +24,9 @@ Reference Paper mechanism
 
 `optional-acts.torch`, `.harvest`, `.till_sow`, `.explore` are independent false-by-default configuration keys. The disposable launcher exposes `CRAFTMAX_TORCH`, `CRAFTMAX_HARVEST`, `CRAFTMAX_TILL_SOW`, `CRAFTMAX_EXPLORE`; restart applies them. Survival work shares TaskRunner's one slot, monotonic deadline, Stop, owner-away and kill fences. It does not add a strategy planner.
 
-The native port obtains crop drops from the server loot table. It emits ordinary owner-attributed break/place protection events, and a hoe interaction event before tilling. Placement listeners inspect a temporary proposed block, which is restored before snapshot revalidation. Only the final fenced commit updates world and inventory. These are reference-fixture mechanisms, not a required implementation for another adapter.
-
 Survival breaking (`survival-breaking`, false by default) is a separate host switch for the baseline `mc.dig` and for `mc.clear_area`, not an optional act. When on, the fixed plain-block list and the log-beside-a-build guard are replaced by a survival player's rules: any block with a non-negative hardness that is not air or a fluid, and that holds no items or bees, may be broken. The helper uses the carried item that makes the block drop, then the fastest; break time is 1.5 s per hardness point with that tool (5 s without the tool the block needs), divided by the tool's speed and scaled by `break-time-multiplier`. Drops are the server's own loot for that tool and must all fit, otherwise the dig is `rejected / inventory_full` and the block stays; the tool loses one durability. Neighbours update as for a player, and a waterlogged block leaves water. Claim, reach, sight and the owner-attributed `BlockBreakEvent` are unchanged, and placement is not affected (`creative-helper` still wins when set).
+
+The native port obtains crop drops from the server loot table. It emits ordinary owner-attributed break/place protection events, and a hoe interaction event before tilling. Placement listeners inspect a temporary proposed block, which is restored before snapshot revalidation. Only the final fenced commit updates world and inventory. These are reference-fixture mechanisms, not a required implementation for another adapter.
 
 Verification
 
