@@ -36,12 +36,18 @@ export class CreativeBuilds {
     if(this.#pending.get(body)!==pending)throw invalid("cancelled");
     if(!lease||typeof lease.valid!=='function'||lease.valid()!==true)throw invalid('approval_required');
     const valid=()=>!this.#closed&&this.#connector.routes.get(body)===route&&supportsBuild(route)&&lease.valid()===true;
-    let job;
+    let job,retireDispatch;
+    const retired=new Promise(r=>{retireDispatch=r;});
     const deliver=async(a,admit,safetyStop,internalBarrier=false)=>{
       // Serialize ordinary build deliveries across bodies, including awaited text
       // admission. Stop bypasses this lane, including a held child receipt.
       let release;
-      if(!safetyStop){const previous=this.#dispatch;this.#dispatch=new Promise(r=>{release=r;});await previous;}
+      if(!safetyStop){
+        const previous=this.#dispatch,finished=new Promise(r=>{release=r;});
+        // Retirement releases only this job's reservation, never a predecessor.
+        this.#dispatch=previous.then(()=>Promise.race([finished,retired]));
+        await previous;
+      }
       try {
         if(!safetyStop&&typeof lease.refresh==="function"&&await lease.refresh()!==true)return {source:"local"};
         const s=this.#connector.servers.get(route.server);
@@ -59,7 +65,7 @@ export class CreativeBuilds {
     job=new CreativeBuildJob({body,request,context:lease.context,valid,deliver,deadline_s});
     if(!valid())throw invalid('approval_required');
     this.#jobs.set(job.id,job);this.#bodies.set(body,job);
-    accepted=true;job.release=()=>lease.release?.();job.cleanup=!!lease.release;
+    accepted=true;job.retireDispatch=retireDispatch;job.release=()=>lease.release?.();job.cleanup=!!lease.release;
     void job.run().finally(()=>job.release()).then(()=>{job.cleanup=false;},()=>{job.cleanup=false;if(!job.nativeStopped)job.cleanupError=true;});return job.snapshot();
     } finally {if(this.#pending.get(body)===pending)this.#pending.delete(body);if(!accepted)await lease?.release?.();}
   }
@@ -79,7 +85,7 @@ export class CreativeBuilds {
     if(out?.source==='adapter'&&out.result?.status==='done'&&out.result.code==='stopped') {
       // A bare native Stop synchronously revokes all preview custody. Its
       // receipt is authoritative even when an earlier scoped release is held.
-      if(job){job.nativeStopped=true;job.cleanup=false;job.cleanupError=false;}
+      if(job){job.nativeStopped=true;job.cleanup=false;job.cleanupError=false;job.retireDispatch?.();}
       void Promise.resolve(job?.release?.()).catch(()=>{});return out;
     }
     const error=await cleanup;
@@ -93,7 +99,7 @@ export class CreativeBuilds {
     // Retain the old job's honest history, not its reservation on a new route.
     // In particular, an unconfirmed scoped Stop must not trap emergency Stop
     // behind the retired route's admission guard after this body reappears.
-    job?.halt('disconnected');void Promise.resolve(p?.cancel?.()).catch(()=>{});
+    job?.halt('disconnected');job?.retireDispatch?.();void Promise.resolve(p?.cancel?.()).catch(()=>{});
   }
-  close(){this.#closed=true;for(const b of this.#pending.keys())this.gone(b);for(const j of this.#jobs.values()){j.halt('disconnected');void Promise.resolve(j.release?.()).catch(()=>{});}}
+  close(){this.#closed=true;for(const b of this.#pending.keys())this.gone(b);for(const j of this.#jobs.values()){j.halt('disconnected');j.retireDispatch?.();void Promise.resolve(j.release?.()).catch(()=>{});}}
 }

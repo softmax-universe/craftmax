@@ -42,6 +42,33 @@ async function setup(t,{approve, maxRequests=1024,connectionRate=1000}={}) {
   const status=id=>relay.request('pull',{sensor:'mc_build_status',args:{body,job_id:id}});
   return {c,e,w,worlds,b,relay,start,status};
 }
+test('4096-cell CB-1 artifact crosses the actual AIDE socket within bounded ingress',async t=>{
+  const artifact=createArtifact(Array.from({length:4096},(_,i)=>({x:i%64,y:0,z:Math.floor(i/64),block:'minecraft:stone',part:'body'})));
+  const design={revision:artifact.revision,origin:{x:0,y:78,z:0},cells:artifact.cells};
+  let seen;
+  const {relay}=await setup(t,{approve:({request})=>{seen=request;return null;}});
+  const args={body,source,design,approval:'owner-approved'};
+  assert.ok(Buffer.byteLength(JSON.stringify(args))>65_536);
+  const out=await relay.request('act',{actuator:'mc_build',args});
+  assert.equal(out.error.data.code,'approval_required');
+  assert.equal(seen.placements.length,4096,'admitted to exact artifact validation, not disconnected');
+});
+test('confirmed Stop retires a held child lane before successor dispatch',async t=>{
+  const {start,b,e,relay}=await setup(t,{approve:()=>({context:contextFor(placements),valid:()=>true})});
+  const respond=e.respond;let release,held=false;
+  e.respond=async(ws,m)=>{
+    if(m.method==='mc.query'&&!held){held=true;await new Promise(r=>release=r);}
+    return respond(ws,m);
+  };
+  const old=(await start()).result.result;await until(()=>release);
+  const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+  assert.equal(stopped.result.result.result.code,'stopped');
+  const successor=(await start()).result.result;
+  assert.notEqual(successor.job_id,old.job_id);
+  await until(()=>e.applications.some(a=>a.method==='mc.place'));
+  assert.equal(b.builds.status({body,job_id:old.job_id}).done,false);
+  release();
+});
 test('catalog requires complete per-body capability set + trusted approval port; schemas self-contained',()=>{
   const connector={routes:new Map([[body,{capabilities:{ops:[...BUILD_OPS]}}]])};
   assert.equal(registration(connector).actuators.some(a=>a.name==='mc_build'),false);

@@ -7,7 +7,10 @@ import {previewApproval} from './creative-preview.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
 import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../driver/src/schema.mjs';
-import { parseFrame, IngressBudget } from './security.mjs';
+import { parseFrame, IngressBudget, WIRE_LIMITS } from './security.mjs';
+
+// A local composite can carry 4096 typed cells; adapter wire caps stay unchanged.
+const AIDE_LIMITS=Object.freeze({...WIRE_LIMITS,bytes:1_048_576,nodes:32_768});
 import { recipeArgs, queryRecipe } from './recipes.mjs';
 import { ownerPreemptionGuide } from './owner-preemption.mjs';
 
@@ -246,7 +249,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #dial() {
     if (!this.running || this.ws) return;
-    const ws = this.ws = new WebSocket(this.url, AIDE_SUBPROTOCOL, { maxPayload: 65_536, perMessageDeflate: false, handshakeTimeout: this.timeoutMs, autoPong: false });
+    const ws = this.ws = new WebSocket(this.url, AIDE_SUBPROTOCOL, { maxPayload: AIDE_LIMITS.bytes, perMessageDeflate: false, handshakeTimeout: this.timeoutMs, autoPong: false });
     const budget = new IngressBudget(100, 200);
     this.handshake = setTimeout(() => this.#disconnect(ws), this.timeoutMs);
     ws.on('open', () => { if (this.ws === ws) { this.connector.start(); this.#send({ auth: { token: this.#token } }); } });
@@ -254,7 +257,7 @@ export class Aide2Bridge extends EventEmitter {
       if (this.ws !== ws) return;
       try {
         if (!budget.accept()) throw Error('ingress');
-        const m = parseFrame(data, binary);
+        const m = parseFrame(data, binary,AIDE_LIMITS);
         if (!object(m)) throw Error('object required');
         this.#receive(m);
       } catch { this.#disconnect(ws); }
