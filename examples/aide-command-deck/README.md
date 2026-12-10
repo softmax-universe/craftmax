@@ -79,6 +79,16 @@ and projects public shared-thread history; it never sends history to the bridge.
 Factory observation is read-only and optional when its SQLite store is absent.
 Terminal transcript projections are cached; active transcripts remain live.
 
+Click the phase/elapsed/activity line in the mission strip to open Introspection
+inside Chat. It updates from builder sessions and the shared-thread slow loop,
+retaining only eight tool events/public summaries per source. Private thinking,
+prompts, tool arguments and results are not included in the activity feed.
+Builder success/failure counts describe tool receipts in the recorded window,
+not Minecraft completion; a truncated byte window is labeled partial. Slow-loop
+notices contain starts only, so their completion counts remain unavailable.
+The last-event age distinguishes quiet work from recent activity. Elapsed time
+is session/task elapsed, not an inferred per-phase duration.
+
 See also [AIDE fast loop](../aide-fast-loop/README.md) for the separate latency
 benchmark and its physical-proof boundaries, and [Connector](../../connector/README.md)
 for transport/owner-text custody. Do not attach two Connectors to one adapter:
