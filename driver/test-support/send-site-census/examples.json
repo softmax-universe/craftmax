@@ -125,6 +125,28 @@
       }
     ]
   },
+  "examples/aide-command-deck/fsf-events.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "0791bf52b481838a1f81f2fb18312847b9f07e6fa089f4d98f0332493f0b1268",
+    "callsSignature": "44d6fdf5038f9b640d44d48de278d56cb60962770e3cb8ebc824ea21e771b6ed",
+    "callCount": 21,
+    "sendSites": [
+      {
+        "context": "<module>/bindFsfEvents/emit",
+        "callee": "deliver",
+        "type": "CallExpression",
+        "signature": "cc6b922d5405cfa8d906269fd6fa1bd26bc90b909b6e5f4c10462bdb14fed70b"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "2f407bae0d4a899e2d1a0ac7cf1c8a44ed26587e7efca5f7dcc0ab9a80b45a79"
+      }
+    ]
+  },
   "examples/aide-command-deck/hud.mjs": {
     "classification": "fixture-only",
     "executableSignature": "1ce0944e4cd3a5ce8e9518b751587d41b9b2691337ebefb32ad1543dc316b933",
@@ -148,7 +170,7 @@
   },
   "examples/aide-command-deck/model-settings.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "e7ff0757ff2e2defd2b7f38bdb8182a0962938e793239e4b9dd1c353d1bbc279",
+    "executableSignature": "69c6a04d3230a166e98fd7144afcbb53e61f3c03157ff707273fc9b3c9a6b410",
     "callsSignature": "5894abd79c459b83b9beba922ced054f4be530b71e5e6b40cd33d65868a06118",
     "callCount": 68,
     "sendSites": [],
@@ -377,9 +399,9 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "a649fa9254bb5ed54c3ae134f586a8a0bcaa2506e9053346981bee5e529eee22",
-    "callsSignature": "c55ca521c1a71503b5dc2628cc06ec0e5238a21fc8575463a77e4656539d4cf1",
-    "callCount": 216,
+    "executableSignature": "0228656ce4d8ca8385db3eb8b27b62b2697abbe26730c5a168482ff0ca3b505d",
+    "callsSignature": "19a0c193d0af25242b94724da96f5815f20822f43fc1d4bbdec21941bef5e7b8",
+    "callCount": 277,
     "sendSites": [
       {
         "context": "<module>/Sidecar/emit",
@@ -448,6 +470,18 @@
         "specifier": "./model-settings.mjs",
         "target": "examples/aide-command-deck/model-settings.mjs",
         "signature": "0fcafaf23be29438c3c15ab76248886d42438c9f7a98f6344a8cad30e984f0e6"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/optional-acts.mjs",
+        "target": "driver/src/optional-acts.mjs",
+        "signature": "8fd682ed20e1efb38519efbad3d6e7306e64d0f1bba3ed12713889f711e8fb3f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/schema.mjs",
+        "target": "driver/src/schema.mjs",
+        "signature": "f17f581d67d094c8b78a6ad2d3042d203f6e871f49773726bd75cc06290249e6"
       }
     ]
   },
