@@ -89,6 +89,14 @@ test('settled jobs and Stop retire cached native work until a newer mc.state arr
     assert.equal(projectWork(v,[terminal],now).task,'mc.place');
   }
 });
+test('terminal controller reports supersede older pending status polls', () => {
+  for (const status of ['done','deadline','failed','cancelled']) {
+    const pending={body:'pip',op:'mc.clear_status',args:{job_id:'clear-1'},_event:'action.start',time:now-2000};
+    const result=projectWork(view(),[pending,action(status)],now);
+    assert.equal(result.task,'No current task reported');assert.doesNotMatch(result.fast,/^running /);
+    assert.equal(projectWork(view(),[pending,action(status),{...pending,time:now}],now).fast,'running mc.clear_status');
+  }
+});
 test('native task claims expire and require a valid observation clock', () => {
   for (const at of [undefined,null,NaN,'bad',now+1,now-30000,now-600000]) {
     const v=view();v.state={body:'pip',at,data:{task:'old'},activity:{operation:'mc.clear_area'}};

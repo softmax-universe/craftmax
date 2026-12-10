@@ -113,6 +113,23 @@ test('foreign controller receipts and offline or expired pending RPCs stay histo
   }
 });
 
+test('terminal controller polls retire older pending polls while retaining history',()=>{
+  for(const status of ['done','deadline','failed','cancelled']) {
+    const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const h=harness({boot});
+    h.event('action.start',{id:'older-poll',op:'mc.clear_status',body:'helper-a',args:{job_id:'j'},status:'running'},'start');
+    h.tick(1);
+    h.event('action.result',{id:'newer-poll',op:'mc.clear_status',body:'helper-a',receipt:{source:'controller',job_id:'j',status,done:status==='done'}},'result');
+    assert.equal(h.$('current-task').textContent,'No current task reported');
+    assert.doesNotMatch(h.$('loop-fast-val').textContent,/^running /);
+    assert.doesNotMatch(h.$('chat-list').textContent,/Working:/);
+    assert.match(h.$('chat-list').textContent,/older-poll/);
+    h.tick(1);h.event('action.start',{id:'new-work',op:'mc.build',body:'helper-a',status:'running'},'new');
+    assert.match(h.$('current-task').textContent,/running mc.build/);
+    assert.match(h.$('chat-list').textContent,/Working: mc.build/);
+  }
+});
+
 test('boot snapshot hydrates mission and vitals before SSE construction, even while Speaker busy',()=>{
   const h=harness();
   assert.equal(h.constructedWithTask,'Build shelter');

@@ -19,7 +19,8 @@ export function projectWork(overview, actions, now = Date.now()) {
   const fresh = action => { const age = now - new Date(action.time ?? action.started).getTime(); return Number.isFinite(age) && age >= 0 && age < 30000; };
   const controller = latest?.source === 'controller' && latest.status === 'running' && fresh(latest) ? latest : null;
   const stopIndex = selected.findLastIndex(action => action.op === 'mc.stop' && action.status === 'done');
-  const pending = selected.slice(stopIndex + 1).reverse().find(action => action._event === 'action.start' && fresh(action));
+  const pending = selected.slice(stopIndex + 1).reverse().find(action => action._event === 'action.start' && fresh(action)
+    && (!latest || stamp(action) > stamp(latest)));
   const connected = status.connected !== false;
   // A cached mc.state cannot resurrect work settled by a newer job/Stop receipt.
   const nativeCurrent = !latest || (Number.isFinite(reading?.at) && reading.at > stamp(latest));
