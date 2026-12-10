@@ -50,8 +50,8 @@ def main():
         return {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest() for path in source_paths}
     built_sources = source_hashes()
     # Never reuse a caller's server state, ports, or running process.
-    state = Path(tempfile.mkdtemp(prefix="custody-event-probe-"))
-    paper = state / "paper"
+    owned_state = Path(tempfile.mkdtemp(prefix="custody-event-probe-"))
+    paper = owned_state / "paper"
     paper.mkdir()
     (paper / ".custody-event-probe").write_text("disposable-event-probe\n")
     sockets = [socket.socket() for _ in range(3)]
@@ -66,7 +66,7 @@ def main():
     for key in list(env):
         if key.startswith("CRAFTMAX_") or key in {"PAPER_JAR", "JAVA", "ADAPTER_JAR", "WHITELIST", "ADAPTER_AUTH", "SERVER_NAME"}:
             del env[key]
-    env.update(CRAFTMAX_STATE=str(state), BIND="127.0.0.1", MC_PORT=str(ports[0]),
+    env.update(CRAFTMAX_STATE=str(owned_state), BIND="127.0.0.1", MC_PORT=str(ports[0]),
                RCON_PORT=str(ports[1]), ADAPTER_PORT=str(ports[2]), CRAFTMAX_STARTUP_SECONDS="420")
     # Do not inherit another agent/monitor. This test intentionally isolates the
     # event-only mechanism, not the incomplete generic startup transformer.
@@ -90,9 +90,9 @@ def main():
             warm["JAVA_TOOL_OPTIONS"] = "-XX:ActiveProcessorCount=2"
             subprocess.run([str(ROOT / "demo/server.sh"), "up"], cwd=ROOT, env=warm, check=True, timeout=480)
             subprocess.run([str(ROOT / "demo/server.sh"), "down"], cwd=ROOT, env=warm, check=True, timeout=60)
-            (state / "paper.log").rename(state / "prewarm.log")
+            (owned_state / "paper.log").rename(owned_state / "prewarm.log")
         subprocess.run([str(ROOT / "demo/server.sh"), "up"], cwd=ROOT, env=env, check=True, timeout=480)
-        log = state / "paper.log"
+        log = owned_state / "paper.log"
         deadline = time.monotonic() + args.probe_seconds
         while True:
             text = log.read_text(errors="replace")
@@ -276,7 +276,7 @@ def main():
                         raise AssertionError(f"missing/duplicate native {category} proof: {case}")
         result = {"result": "partial-native-fences-with-pdc-graph" if args.native else "event-only-custody-disproved", "productionGrants": False,
                   "serverSha256": actual_sha, "operations": operations, "observations": lines,
-                  "ownedState": str(state)}
+                  "ownedState": str(owned_state)}
         result["prewarmedOwnedWorld"] = args.prewarm
         result["probeDeadlineSeconds"] = args.probe_seconds
         if built_sources != source_hashes():
