@@ -4,8 +4,7 @@
 - Deck session trace: `examples/aide-command-deck/README.md`; bounded observation order, pinned Connector outcomes and successful HUD transport, not a durable audit.
 - FSF ingress: `examples/aide-command-deck/fsf-events.md`; opt-in Connector normalization only, no launcher cutover/native effects. Parent integration retains leases/IntentReport/Factory.
 - FSF: `examples/aide-command-deck/fsf-{events,body,intent}.md`; opt-in ingress/lease/read-only native mission projection, not native cutover. Runtime/Face wiring and Factory remain open; no v4 task shim.
-- Deck ActionBar intent is optional staff RCON (`RCON_PORT` + `RCON_PASSWORD`), pinned to live body/owner; active Paper actions retain display priority. No game actions use this transport.
-- Deck ActionBar intent is optional staff RCON (`RCON_PORT` + `RCON_PASSWORD`), pinned to live body/owner; external Face status wins over micro-actions. PTT overlays expire in 3s and yield on admission/clear. No game actions use this transport.
+- Deck ActionBar intent: optional staff RCON (`RCON_PORT` + `RCON_PASSWORD`), pinned live body/owner; active Paper actions retain priority, external Face status wins over micro-actions. PTT overlays expire in 3s/yield on admission/clear. No game actions use this transport.
 - CB-4: `minds/design/critique.README.md` owns host-only rendered critique. Every result remains a draft without stock, claim or build authority; recorded-only default, no live-model selection.
 - Owner pose event fields require `owner_snapshot_v1` on the first successful hello. Session projection precedes the state byte cap and preserves legacy interaction fields.
 - Clearing: `mc.query ground` reports local visible support, not natural terrain; structure clears fix `floor_y` at the confirmed surface and begin at surface+1. Minecraft guidance stays in CraftMax hello, never the generic harness.

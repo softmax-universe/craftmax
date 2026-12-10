@@ -87,6 +87,18 @@ test('AST census admits only exact reviewed module, invocation and import identi
   }
 });
 
+test('retained Paper state-ingress collectors stay exact-inventoried and product-unreachable', () => {
+  for (const name of ['contract', 'paper', 'proxy']) {
+    const file = `evals/stories/product-state-ingress-${name}.mjs`;
+    assert.equal(census.modules.get(file)?.classification, 'fixture-only', file);
+    assert(!census.reachable.has(file), file);
+    assert(reviewed[file], `missing exact inventory: ${file}`);
+    const changed = mutate({[host]: `import '../../${file}';`});
+    assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
+    rejected(mutate({[file]: 'export const escaped = socket => socket.send("unreviewed");'}), /unreviewed calls:/);
+  }
+});
+
 test('cogent pack and exact vendored parser bytes stay inventoried without admitting new senders', () => {
   for (const file of ['skills/cogent/policy.mjs', 'skills/cogent/runner.mjs', 'skills/cogent/schema.mjs']) {
     assert(reviewed[file], `missing in-repo pack inventory: ${file}`);
