@@ -45,6 +45,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private final ActionAudit audit;
     private VoiceBridge voice;
     private GhostPreviews previews;
+    private final HelperBubbles bubbles;
     private final DelegationCommands delegation;
     private String sessionId;
     private Endpoint endpoint;
@@ -57,6 +58,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private final String serverName, meshPeer, meshSide;
     HelperBodies(AdapterPlugin plugin) throws IOException {
         this.plugin = plugin;
+        bubbles = new HelperBubbles(plugin);
         maxHelpersPerOwner = plugin.getConfig().getInt("max-helpers-per-owner", 1);
         if (maxHelpersPerOwner < 1) throw new IllegalArgumentException("max-helpers-per-owner must be positive");
         golemVisual = GolemVisual.Mode.parse(plugin.getConfig().getString("golem.visual", "display"));
@@ -185,7 +187,6 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         // Register after initial chunk loading: load callbacks must not create rigs
         // that the startup stale-part sweep would immediately remove.
         plugin.getServer().getPluginManager().registerEvents(menus, plugin);
-        // Load known chunks so hello can announce all helpers, including ones far from spawn.
         var section = index.getConfigurationSection("helpers");
         if (section != null) for (String id : section.getKeys(false)) {
             String path = "helpers." + id;
@@ -193,6 +194,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (w != null) w.getChunkAt(index.getInt(path + ".cx"), index.getInt(path + ".cz"));
         }
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        bubbles.start();
         for (World w : Bukkit.getWorlds()) sweepParts(w.getEntities());
         for (World w : Bukkit.getWorlds()) for (Entity e : w.getEntities()) adopt(e);
     }
@@ -461,11 +463,12 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 b.entity.teleport(b.anchor);
             b.entity.setVelocity(new Vector());
             b.trackChunk();
+            bubbles.update(b.entity, b.player(), HelperHud.status(b.runner.activeId() != null, b.statusText, b.externalStatus),
+                b.externalStatus, plugin.getConfig().getBoolean("status-hud", true));
             if (plugin.getConfig().getBoolean("status-hud", true)) {
                 b.lastHud = HelperHud.renderStatus(b.player(), b.name, b.runner.activeId() != null,
                     b.statusText, b.externalStatus, b.lastHud, ticks);
             }
-            // Only independent periodic refresh samples owner pose.
             if (connection != null && endpoint.connected(connection) && ticks % 20 == 0 && !OwnerSnapshot.sameState(b.state(),b.lastState)) state(b);
             else if (b.statePending) state(b, false);
         }
@@ -530,8 +533,6 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                     al.getEquipment().setItemInMainHand(hand.isEmpty() ? new org.bukkit.inventory.ItemStack(Material.AIR)
                         : org.bukkit.inventory.ItemStack.deserializeBytes(Base64.getDecoder().decode(hand)));
                 });
-                // Do not publish appeared before arrived; the connector routes using
-                // arrived, and reconnect uses the normal appeared snapshot instead.
                 b = new Body(id, owner, name, entity);
                 if(row.path("inventory").isArray()) {
                     var encoded=row.path("inventory");
@@ -551,6 +552,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         delegation.close(); if (previews != null) previews.clear();
         if (voice != null) voice.shutdown();
         villagers.shutdown();
+        bubbles.shutdown();
         menus.closeAll();
         connection = null;
         for (Body b : bodies.values()) { b.runner.cancel("disconnected"); b.closeVisual(); b.untrack(); }
@@ -832,7 +834,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         String statusText = "waiting for orders.";
         String externalStatus = "";
         String lastHud = "";
-        void closeVisual() { if (visual != null) visual.close(); }
+        void closeVisual() { bubbles.remove(entity); if (visual != null) visual.close(); }
         final GroundNavigation ground;
         boolean walker() { return entity instanceof IronGolem; }
         String kind() { return walker()?"golem":"allay"; }
@@ -862,8 +864,6 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             this.id = id; this.owner = owner; this.name = name; this.entity = entity; anchor = entity.getLocation();
             inventory=new HelperInventory(plugin,entity);
             ground=entity instanceof IronGolem?new GroundNavigation(entity,this::canRoam):null;
-            // Persist identity/location even when policy forbids a chunk ticket.
-            // This also migrates pre-away indexes before an offline helper unloads.
             String path = "helpers." + id;
             index.set(path + ".owner", owner.toString()); index.set(path + ".name", name); index.set(path + ".world", entity.getWorld().getUID().toString());
             index.set(path + ".cx", anchor.getBlockX() >> 4); index.set(path + ".cz", anchor.getBlockZ() >> 4); save();
