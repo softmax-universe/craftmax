@@ -125,6 +125,28 @@
       }
     ]
   },
+  "examples/aide-command-deck/fsf-events.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "bdb01870b5be7d16858b5029bd1655d0039d0b1d98cec41a3dbd8b9ab3e152cf",
+    "callsSignature": "44d6fdf5038f9b640d44d48de278d56cb60962770e3cb8ebc824ea21e771b6ed",
+    "callCount": 21,
+    "sendSites": [
+      {
+        "context": "<module>/bindFsfEvents/emit",
+        "callee": "deliver",
+        "type": "CallExpression",
+        "signature": "cc6b922d5405cfa8d906269fd6fa1bd26bc90b909b6e5f4c10462bdb14fed70b"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "2f407bae0d4a899e2d1a0ac7cf1c8a44ed26587e7efca5f7dcc0ab9a80b45a79"
+      }
+    ]
+  },
   "examples/aide-command-deck/hud.mjs": {
     "classification": "fixture-only",
     "executableSignature": "0a97421196484403c32226993fa6107a714e21e219e54993c6cb1ffb4725fd20",

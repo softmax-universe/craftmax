@@ -1,4 +1,5 @@
 # CraftMax project notes
+- FSF ingress: `examples/aide-command-deck/fsf-events.md`; opt-in Connector normalization only, no launcher cutover/native effects. Parent integration retains leases/IntentReport/Factory.
 - Deck ActionBar intent is optional staff RCON (`RCON_PORT` + `RCON_PASSWORD`), pinned to live body/owner; active Paper actions retain display priority. No game actions use this transport.
 - CB-4: `minds/design/critique.README.md` owns host-only rendered critique. Every result remains a draft without stock, claim or build authority; recorded-only default, no live-model selection.
 - Owner pose event fields require `owner_snapshot_v1` on the first successful hello. Session projection precedes the state byte cap and preserves legacy interaction fields.
