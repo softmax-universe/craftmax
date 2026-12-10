@@ -553,9 +553,9 @@
   },
   "examples/aide-command-deck/voice.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "245ad94a082d16922f108d62e260a1f1e2467676575a81328fa2358628bdef96",
-    "callsSignature": "d8bc4f3207bddbb938d7470e85cdac53f4cb0df81aa22efae773554e1531a93d",
-    "callCount": 53,
+    "executableSignature": "f4b6af521d9272e75bdc8a1dc2f0b2399483a8e6f2fff7e645eca0e40254f628",
+    "callsSignature": "50c485f0f29dc7f1614e87e73a0c2a9b600f3fd4211fa8661842af3a6163d1f1",
+    "callCount": 67,
     "sendSites": [],
     "imports": [
       {
@@ -581,6 +581,18 @@
         "specifier": "./voice-session.mjs",
         "target": "examples/aide-command-deck/voice-session.mjs",
         "signature": "4223f87fa072d75eb43d371fba8b4e2977b74f228a02e14524bbd780f0776b7d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:stream",
+        "target": null,
+        "signature": "9779f2e748065ec649ee3251ea52937cdc23d0a162ba056268acae72ad2500ec"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:stream/promises",
+        "target": null,
+        "signature": "ce546842276431d09f149856a8005f89db17bff21499d7383ecb936b18d32e4f"
       }
     ]
   },
