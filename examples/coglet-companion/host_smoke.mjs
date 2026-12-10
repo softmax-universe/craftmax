@@ -37,7 +37,31 @@ try {
   await host.event('fast', event(slow, 'slow.step', step.action.args));
   assert.equal(outputs.at(-1).type, 'body.advance');
   assert.ok(host.trace().every(t => /^[a-f0-9]{64}$/.test(t.record_hash)));
-  console.log('PASS: real Node -> Fast route -> authored Slow intent -> Fast lease -> Slow step -> committed body.advance; no physical dispatch or completion claim');
+  const firstSay = event(user, 'face.say', { text: 'The native mission is moving.' });
+  await host.event('face', firstSay);
+  assert.equal(outputs.at(-1).type, 'speech.speak_chunk');
+  assert.equal(outputs.at(-1).action.args.text, firstSay.payload.text);
+  const firstHash = outputs.at(-1).record_hash;
+  const beforeDuplicate = outputs.length;
+  assert.equal((await host.event('face', firstSay)).replayed, true);
+  assert.equal(outputs.length, beforeDuplicate, 'same session repeated speech');
+  await host.event('face', event(user, 'face.say', { text: 'Still the same native guest.' }));
+  assert.equal(outputs.at(-1).action.args.text, 'Still the same native guest.');
+  assert.notEqual(outputs.at(-1).record_hash, firstHash);
+  await host.event('memory', event(user, 'memory.command', { version: 1, command: { op: 'query', text: 'mission', limit: 1 } }));
+  const lastMemory = host.trace().at(-1).record_hash;
+  host.close();
+  await new Promise(resolve => host.process.child.once('exit', resolve));
+  host = new CogletHost({ bin, stateRoot: root, timeoutMs: 30000, onOutput: o => outputs.push(o) });
+  await host.boot();
+  const afterRestart = outputs.length;
+  assert.equal((await host.event('face', firstSay)).replayed, true);
+  assert.equal(outputs.length, afterRestart, 'restart repeated speech');
+  await host.event('face', event(user, 'face.say', { text: 'Reopened without resetting guest step.' }));
+  assert.equal(outputs.at(-1).action.args.text, 'Reopened without resetting guest step.');
+  await host.event('memory', event(user, 'memory.command', { version: 1, command: { op: 'query', text: 'reopened mission', limit: 1 } }));
+  assert.notEqual(host.trace().at(-1).record_hash, lastMemory);
+  console.log('PASS: real Fast/Slow lease and body.advance output; recurring authenticated Face speech and Memory queries, same-session/restart speech replay fences. No physical dispatch or completion claim');
 } finally {
   host?.close();
   // Let the child release WAL/DB handles before deleting its isolated trial home.

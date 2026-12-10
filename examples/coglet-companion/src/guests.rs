@@ -2,13 +2,13 @@
 use super::*;
 use coglet_runtime::{NativeEngine, cbor, digest};
 
-const USER: &str = "hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
+pub(super) const USER: &str = "hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
 const WORLD: &str = "surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const FAST: &str = "coglet:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
 const SLOW: &str = "coglet:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const PLANNER: &str = "hub:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
 const NAMES: [&str; 4] = ["fast", "slow", "face", "memory"];
-fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
+pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
     let (bytes, raw_manifest): (&[u8], &str) = match name {
         "fast" => (include_bytes!("../.build/fast-loop.wasm"), include_str!("../.source/coglet/coglets/fast-loop/manifest.json")),
         "slow" => (include_bytes!("../.build/fast-loop-work.wasm"), include_str!("../.source/coglet/coglets/fast-loop-work/manifest.json")),
@@ -23,7 +23,7 @@ fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
         manifest["subscriptions"] = json!(["slow.intent", "slow.control", "slow.serving", "runtime.timer", "runtime.inbox"]);
         manifest["required_capabilities"] = json!(["intent.complete","llm.complete","slow.start","slow.step","slow.resume","slow.cancel","intent.report","memory.query","memory.write"]);
     }
-    let provenance = json!({"version":"0.1","source_commit":REVISION,"recipe_sha256":digest(b"pinned upstream guest cargo locked wasm32-wasip1"),"policy_sha256":digest(b"trusted-local bounded execution; no external dispatch"),"original_sha256":digest(bytes),"rewritten_sha256":digest(&code),"transform_sha256":digest(include_bytes!("normalize.rs"))});
+    let provenance = json!({"version":"2.0","source_tree":include_str!("../.build/source-tree.txt").trim(),"recipe_sha256":digest(b"pinned upstream guest cargo locked wasm32-wasip1"),"policy_sha256":digest(b"trusted-local bounded execution; no external dispatch"),"original_sha256":digest(bytes),"rewritten_sha256":digest(&code),"transform_sha256":digest(include_bytes!("normalize.rs"))});
     let mut files = BTreeMap::from([
         ("/code/bin/step.wasm".to_string(), hex::encode(&code)),
         ("/code/build/provenance.cbor".into(), hex::encode(cbor(&provenance)?)),
@@ -48,17 +48,9 @@ fn step(root: &Path, name: &str, event: Value, fresh: bool) -> Result<Value> {
     if runtime.queued() != 0 { return Err("recovered pending guest events require explicit reconciliation; no implicit replay".into()); }
     let mut engine = NativeEngine::new(code, &setup["manifest"]["budgets"], 32 * 1024 * 1024, 65536)?;
     let now = event["logical_time"].as_u64().ok_or("logical_time required")?;
-    let trace = if name == "memory" && fresh {
-        let id = "00000000000000000000000000000001";
-        let event = json!({"source":USER,"kind":"memory.command","seq":1,"logical_time":0,"correlation_id":id,"payload":{"version":1,"command":{"op":"query","text":"bootstrap","limit":1}}});
-        let inbox = format!("{}\n", serde_json::to_string(&json!({"index":0,"id":id,"sender":USER,"event":event})).map_err(|e| e.to_string())?);
-        runtime.seal_boundary(&json!("0123456789abcdef0123456789abcdef"), 0, &[json!({"actor":PLANNER,"audit_id":id,"ticket":null,"method":"hub.inbox","target":setup["manifest"]["id"],"path":"/data/inbox.jsonl","before":null,"after":hex::encode(inbox)})])?;
-        runtime.start_segment(&json!("11111111111111111111111111111111"))?;
-        "11111111111111111111111111111111".to_owned()
-    } else {
-        runtime.enqueue(event)?;
-        "0123456789abcdef0123456789abcdef".to_owned()
-    };
+    if !matches!(name, "fast" | "slow") { return Err("inbox guest requires authenticated receiver".into()); }
+    runtime.enqueue(event)?;
+    let trace = "0123456789abcdef0123456789abcdef";
     let context = json!({"trace_id":trace,"logical_time":now,"seed":7,"budgets":setup["manifest"]["budgets"],"grants":setup["manifest"]["required_capabilities"],"boundary":[]});
     let result = runtime.run_next(&context, &mut engine)?.ok_or("guest step absent")?;
     if result["journal"]["status"] != "committed" { return Err(format!("{name} guest did not commit: {}", result["journal"]["failure"])); }
@@ -68,7 +60,14 @@ fn step(root: &Path, name: &str, event: Value, fresh: bool) -> Result<Value> {
 pub fn initialize(root: &Path) -> Result<()> {
     let root = root.join("guests");
     std::fs::create_dir(&root).map_err(|e| e.to_string())?;
+    let mut inbox = crate::inbox::Host::new()?;
     for name in NAMES {
+        if matches!(name, "face" | "memory") {
+            inbox.provision(&root, name, true)?;
+            let (kind, payload) = if name == "memory" { ("memory.command", json!({"version":1,"command":{"op":"query","text":"bootstrap","limit":1}})) } else { ("host.bootstrap", json!({})) };
+            inbox.event(&root, name, json!({"source":USER,"kind":kind,"seq":0,"logical_time":0,"payload":payload,"correlation_id":"00000000000000000000000000000000"}))?;
+            continue;
+        }
         step(&root, name, json!({"source":WORLD,"kind":"world.observation","seq":0,"logical_time":0,"payload":{},"correlation_id":"00000000000000000000000000000000"}), true)?;
     }
     Ok(())

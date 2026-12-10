@@ -26,5 +26,6 @@ for guest in fast-loop fast-loop-work face memory; do
   [[ "$guest" != memory ]] || artifact=coglet_memory_guest.wasm
   cp "target/factory/wasm32-wasip1/release/$artifact" ".build/$guest.wasm"
 done
+python3 source_tree.py "$source_dir" > .build/source-tree.txt
 unset CARGO_TARGET_DIR RUSTFLAGS
 cargo build --locked "$@" >&2

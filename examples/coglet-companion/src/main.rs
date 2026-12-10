@@ -13,6 +13,7 @@ use std::{
 
 mod catalog;
 mod guests;
+mod inbox;
 mod normalize;
 mod provision;
 const REVISION: &str = "ec14f14f32c92c58e2412e94c305baea4963e6d8";
@@ -28,6 +29,7 @@ struct Config {
     grants: Vec<String>,
 }
 struct Companion {
+    guest_host: inbox::Host,
     runtime: RuntimeService,
     db: Database,
     catalog: Catalog,
@@ -88,6 +90,7 @@ impl Companion {
         verify_complete_history(&runtime, &db)?;
         db.check_factory_ticket_source(&config.source)?;
         Ok(Self {
+            guest_host: inbox::Host::new()?,
             runtime,
             db,
             catalog,
@@ -171,7 +174,7 @@ enum Request {
     },
 }
 fn run(root: PathBuf) -> Result<()> {
-    let mut companion = None;
+    let mut companion: Option<Companion> = None;
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
     loop {
@@ -195,8 +198,15 @@ fn run(root: PathBuf) -> Result<()> {
             .unwrap_or(Value::Null);
         let result = (|| match parsed.map_err(|e| e.to_string())? {
             Request::Event { _id: _, guest, event } => {
-                companion.as_ref().ok_or("not booted")?;
-                let result = guests::event(&root, &guest, event);
+                let owner = companion.as_mut().ok_or("not booted")?;
+                let result = if matches!(guest.as_str(), "face" | "memory") {
+                    let expected = match (guest.as_str(), event["kind"].as_str()) {
+                        ("face", Some("face.say")) | ("memory", Some("memory.command")) => guests::USER,
+                        _ => return Err("unbound guest inbox kind".into()),
+                    };
+                    if event["source"] != expected { return Err("inbox source differs from pinned binding".into()); }
+                    owner.guest_host.event(&root.join("guests"), &guest, event)
+                } else { guests::event(&root, &guest, event) };
                 if result.is_err() { companion.take(); }
                 result
             }

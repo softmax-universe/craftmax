@@ -163,3 +163,27 @@ make LLM requests, sign completion certificates, promote code, or provide the
 five-guest bridge. `queued`/`building`/`gate_running` are Factory ticket states,
 not evidence that a build, gate, Minecraft action, or human approval happened.
 Never expose this process to untrusted input as an authenticated ticket service.
+## Authenticated recurring inbox increment
+
+Face and Memory now use the pinned runtime's existing DeviceHandler receiver,
+not fabricated `runtime.inbox` events or per-message trace segmentation. The
+trusted-local bootstrap provisions private random instance identities, exact
+method grants and signed delegation (24-hour expiry, no automatic renewal),
+a signed root code patch, and the explicit per-guest kill switch. The receiver
+validates source/event equality, materializes inbox rows/wakes, pauses, and runs
+one managed native step while preserving the guest step counter and WAL. It
+rechecks the retained code patch, ABI, provenance, manifest grants and kill
+switch at execution. No socket, peer listener or public daemon API is added.
+
+The build records the complete pinned tracked source tree using ADR-0035 tree
+identity and provenance 2.0. Receiver restarts refuse missing WAL/authority and
+unexecuted retained inbox work rather than attributing it to a fresh event.
+Same-event managed-step receipt replay returns no redispatchable outputs,
+including after restart. The original receipt remains in native custody.
+
+`node host_smoke.mjs` additionally proves real recurring Face
+`speech.speak_chunk`, recurring Memory query commits, and same-session/restarted
+speech replay fences through Node. `cargo test --release --locked` tests the
+native kill gate and admitted-before-executed inbox crash fence. These are still
+bounded component proofs, not Minecraft planner/body-dispatch/product-cutover
+acceptance. The original Factory DB/WAL composition is unchanged.

@@ -9,7 +9,8 @@ BIN = pathlib.Path(os.environ.get("COGLET_BIN", str(pathlib.Path(__file__).paren
 with tempfile.TemporaryDirectory() as tmp:
     root = pathlib.Path(tmp) / "state"
     subprocess.run([str(BIN), "--init", "--approve-bootstrap", str(root)], check=True, capture_output=True, timeout=60)
-    assert all((root / "guests" / f"{name}.wal").is_file() for name in ["fast", "slow", "face", "memory"])
+    assert all((root / "guests" / f"{name}.wal").is_file() for name in ["fast", "slow"])
+    assert all(list((root / "guests" / f"{name}-receiver" / "wal").glob("*/state.wal")) for name in ["face", "memory"])
     def session(requests):
         result = subprocess.run([str(BIN), str(root)], input="".join(json.dumps(r)+"\n" for r in requests), text=True, capture_output=True, check=True, timeout=60)
         return [json.loads(line) for line in result.stdout.splitlines()]
