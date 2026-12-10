@@ -17,13 +17,19 @@ const hints = [
 ];
 export function classifyRequest({ request, recallResult, advertisedOps = [], skills = {} }) {
   const text = typeof request === 'string' ? request : request?.text ?? '';
-  const required = new Set(typeof request === 'object' ? request?.requiredOps ?? [] : []);
+  const explicitOps = typeof request === 'object' ? request?.requiredOps ?? [] : [];
+  const required = new Set(explicitOps);
   for (const op of text.match(/\bmc\.[a-z][a-z0-9_]*/g) ?? []) required.add(op);
-  for (const [pattern, ops] of hints) if (pattern.test(text)) for (const op of ops) required.add(op);
   const skillId = recallResult?.skillId ?? recallResult?.skill;
   const definition = Object.hasOwn(skills, skillId ?? '') ? skills[skillId] : null;
   // A rejected rough recall hit is not evidence of the request's body needs.
   const matchedOps = definition && recallResult?.coversIntent !== false ? skillRequirements(skillId, recallResult?.params, skills) : null;
+  // Hints describe a possible strategy, not mandatory body capabilities. A
+  // trusted resolver's nonempty requirements or exact recall takes precedence.
+  // Empty requirements retain prose discovery (policy also uses [] for unknowns).
+  if (!explicitOps.length && !(matchedOps && recallResult?.coversIntent === true)) {
+    for (const [pattern, ops] of hints) if (pattern.test(text)) for (const op of ops) required.add(op);
+  }
   if (matchedOps) for (const op of matchedOps) required.add(op);
   const available = new Set(advertisedOps);
   const missingOps = [...required].filter(op => !available.has(op)).sort();
