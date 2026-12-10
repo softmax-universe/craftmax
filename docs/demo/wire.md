@@ -134,7 +134,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.goto` | `x`, `y`, `z` **or** `player` (owner only); optional `r` (1 to 8, default 1) | The helper is within `r` blocks of the target (`arrived`) | `pos` (where it ended) |
 | `mc.follow` | `player` (owner), `dist`, `seconds` | The requested duration ends while it is following (`deadline_reached`); the runtime sends it again to keep following | `pos` |
 | `mc.dig` | `x`, `y`, `z`, optional `expectedBlock` | The block is air (`broken`) | `changed` (`[{pos, from, to}]`), inventory evidence |
-| `mc.place` | `x`, `y`, `z`, `block`, optional `face` | The block is there (`placed`) | `changed`, inventory evidence |
+| `mc.place` | `x`, `y`, `z`, `block`, optional `face`, optional `state` | The block is there (`placed`); `state` is a Bukkit block-data string or `[properties]` suffix matching `block`, with explicit properties overriding `face`. Invalid native properties reject `bad_args`. One cell per action, including door halves and bed parts. | `changed`, inventory evidence |
 | `mc.take` | `x`, `y`, `z`, `item`, `count` | At least one item moved from an authorized container (`taken`) | `item`, positive actual `count`, `held` (stack or null) |
 | `mc.store` | `x`, `y`, `z`, `item`, `count` | At least one held item moved into the container (`stored`) | `item`, positive actual `count`, `held` |
 | `mc.give` | `item`, `count` (integer 1–64) | Items transferred only to the authenticated helper owner (`given`) | `item`, positive actual `given` (1–64) |
@@ -390,6 +390,7 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 | `status` | `code` | Meaning |
 | --- | --- | --- |
 | `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed` | See the table above |
+| `rejected` | `bad_args` | Block-state properties are invalid or do not match the requested placement material |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
 | `rejected` | `owner_away` | Owner offline with away work off |

@@ -185,6 +185,23 @@ replies and an obedient fake. Exact required templates/silence, forbidden prose,
 model calls and mutation actions are code-graded at a 100% bar. These are reducer
 checks, not live-model accuracy or live-world integration.
 
+## Explicit block states (Paper)
+
+`mc.place` keeps `block` as a plain resource ID and accepts optional `state`,
+either a Bukkit block-data string such as
+`minecraft:oak_stairs[facing=north,half=top,shape=straight]` or a property suffix
+such as `[facing=east,open=false]` for an oak trapdoor. Bukkit validates property
+names and values; malformed/duplicate properties or a different material reject
+with `bad_args` before placement. Explicit properties override legacy `face`
+orientation; omitted properties retain that orientation. Existing plain-ID calls,
+material restrictions, inventory accounting and protection callbacks are unchanged.
+
+Placement still writes one cell: door halves (`half=lower|upper`) and bed parts
+(`part=foot|head`) must be placed separately under the normal safety rules.
+`mc.query nearest_blocks` includes a canonical Bukkit `state` string on observed
+blocks with properties, while `block` remains the plain resource ID. Periodic
+`mc.state` near/scan shapes remain unchanged. No hidden blocks become observable.
+
 ## Checked job programs (#88)
 
 `minds/programs/` adds an opt-in JSON program machine alongside, not in place of,
