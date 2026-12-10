@@ -79,7 +79,7 @@
 
 - Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests.
 - macOS PTT: `examples/macos-ptt/README.md`; tests `examples/macos-ptt/test/*.test.mjs`; native `launch.sh --check` is not acoustic proof. Foreground-only hold/focus discard/no retry; WAV≤1MB, server-only credentials.
-- Introspection `activity.mjs`: public text/tool names only (eight events), window-scoped builder counts, explicit byte truncation/unknown slow-loop counts. Pair Controller/relay deliveries; retain identical consecutive starts. Tests: Deck `activity.test.mjs`, `ui.test.mjs`.
+- Introspection: `activity.mjs` projects public text/tool names only (eight events); builder counts are window-scoped, byte truncation explicit, slow-loop counts unknown. Pair Controller/relay deliveries without collapsing consecutive identical tool starts. Fast regressions: `node --test examples/aide-command-deck/test/activity.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
 
 - Deck: `connector/paper/command-deck.md`; close setup driver; recorded Pi≠world. Tests: `examples/aide-command-deck/test/`; `AIDE2_HARNESS_V4`, Node24.12+. Pin thread/body/owner; intercept RPC before bridge, no shadow hello/turn lock.
 - Voice: Deck README; server-only keys, pinned chat, opt-in replies, no replay. Response-ID cancel, no out-of-band truncation; fence late audio/permission, close tracks/context. Mic mute sets track `enabled` even after late permission, independent of TTS/session/jobs. Pip filter before POST retains ignored IDs; not acoustic privacy. `outcome.mjs` uses inner status for stream/boot code/note chips, not RPC/follow observations.
