@@ -63,6 +63,22 @@ test('default model purpose cannot forge completion, explicit trusted template c
   },{purpose:'template'});
 });
 
+test('correlated proven pre-send refusal releases its reservation across gate restart',async t=>{
+  const {root,gate}=fixture(t);
+  const out=await gate.send(action(),context,async a=>({kind:'text.not_sent',body:a.body,correlation_id:a.correlation_id}),{purpose:'template'});
+  assert.equal(out.sent,false);assert.equal(out.rule,'not-sent');assert.equal(out.receipt,null);
+  const restarted=new OwnerReplyGate(root,'owner-A');
+  assert.equal((await restarted.send(action('h2','new'),context,async a=>receipt(a),{purpose:'template'})).sent,true);
+});
+
+test('mismatched local refusal cannot release an uncertain reservation',async t=>{
+  for(const field of ['body','correlation_id']) {
+    const {root,gate}=fixture(t);
+    await assert.rejects(gate.send(action(),context,async a=>({...a,kind:'text.not_sent',[field]:'wrong'}),{purpose:'template'}));
+    assert.equal(new OwnerReplyGate(root,'owner-A').filter(text,policy,'template').text,null);
+  }
+});
+
 test('timeout, rejected sender and mismatched receipt retain a durable uncertain-text fence',async t=>{
   for(const mode of ['throw','wrong-body','wrong-id','wrong-kind','malformed']) {
     const {root,gate}=fixture(t);

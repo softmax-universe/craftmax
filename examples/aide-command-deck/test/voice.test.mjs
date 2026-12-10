@@ -27,10 +27,15 @@ test('STT reuses server multipart transport and admits transcript through the pi
   }});
   const s=await serve(t,{transcribe},(...args)=>controls.chat(...args));
   const relay={ready:true,thread:'shared-thread',request:(method,params)=>{calls.push({method,params});return Promise.resolve({});}};
-  const controls=deckControls({sidecar:s.store,relay,body:'h_pinned',owner:'p_pinned',bridge:{ready:true,bodies:new Map([['h_pinned',{owner:{player:'p_pinned'}}]])},connector:{routes:new Map([['h_pinned',{}]])}});
+  const queries=[];
+  const controls=deckControls({sidecar:s.store,relay,body:'h_pinned',owner:'p_pinned',bridge:{ready:true,bodies:new Map([['h_pinned',{owner:{player:'p_pinned'}}]])},
+    connector:{routes:new Map([['h_pinned',{server:'paper'}]]),act:async(...args)=>{
+      queries.push(args);return {source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:null}}};
+    }}});
   const r=await s.post('stt',Buffer.from('mock webm bytes'));
   assert.equal(r.status,200);const receipt=await r.json();assert.equal(receipt.text,'Follow me');assert.equal(receipt.accepted,true);assert.equal(receipt.thread,'shared-thread');
-  assert.deepEqual(calls,[{method:'chat.send',params:{text:'Follow me',context:{body:'h_pinned',owner:'p_pinned',source:'voice',reply_guidance:voiceReplyGuide}}}]);
+  assert.deepEqual(queries,[['mc.query','h_pinned',{what:'owner'},{deadline_s:10}]]);
+  assert.deepEqual(calls,[{method:'chat.send',params:{text:'Follow me',context:{body:'h_pinned',owner:'p_pinned',server:'paper',owner_snapshot:null,source:'voice',reply_guidance:voiceReplyGuide}}}]);
   const {url,p}=requests[0];assert.equal(url,'https://api.openai.com/v1/audio/transcriptions');assert.equal(p.headers.Authorization,'Bearer server-only-key');assert.equal(p.redirect,'error');
   assert.equal(p.body.get('file').name,'turn.webm');assert.equal(p.body.get('file').type,'audio/webm');assert.equal(p.body.get('model'),'gpt-4o-mini-transcribe');assert.ok(p.signal instanceof AbortSignal);
   assert.doesNotMatch(JSON.stringify(await fetch(s.origin+'/api/overview').then(r=>r.json())),/server-only-key/);
