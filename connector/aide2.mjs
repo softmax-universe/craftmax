@@ -168,6 +168,7 @@ export function relayURL(platformURL, workspaceId) {
  */
 export class Aide2Bridge extends EventEmitter {
   #token;
+  #terminalRetries=new Set();
   constructor({ connector, platformURL, workspaceId, token, app, chatBody, chatOwner,
     reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024,
     emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval }) {
@@ -181,10 +182,10 @@ export class Aide2Bridge extends EventEmitter {
     if (!Number.isSafeInteger(emptyCatalogGraceMs) || emptyCatalogGraceMs < 0) throw Error('invalid bridge limit');
     Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, emptyCatalogGraceMs });
     if(buildApproval !== undefined && typeof buildApproval !== 'function')throw Error('invalid build approval port');
-    this.clears=new AreaClears(connector);
+    this.clears=new AreaClears(connector,this.#terminalSink());
     this.explicitBuildApproval=!!buildApproval;
     this.buildApproval=buildApproval??previewApproval(connector);
-    this.builds=new CreativeBuilds(connector,this.buildApproval);
+    this.builds=new CreativeBuilds(connector,this.buildApproval,this.#terminalSink());
     this.#token = token;
     this.running = false; this.epoch = 0; this.bound = false; this.present = null;
     this.registered = null; this.registering = false; this.emptyCatalogTimer = null;
@@ -196,7 +197,7 @@ export class Aide2Bridge extends EventEmitter {
   start() {
     if (this.running) return;
     this.running = true;
-    this.clears??=new AreaClears(this.connector);
+    this.clears??=new AreaClears(this.connector,this.#terminalSink());
     this.connector.on('notification', this.onNotification);
     this.connector.on('status', this.onStatus);
     this.connector.start(); this.#dial();
@@ -212,15 +213,16 @@ export class Aide2Bridge extends EventEmitter {
     this.subscriptions.clear();
   }
   #reset() {
+    for(const timer of this.#terminalRetries)clearTimeout(timer);this.#terminalRetries.clear();
     this.epoch++; this.ready = false; this.thread = null; this.chatSeq = 0;
     this.#clearSubscriptions();
     for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(refusal('closed')); }
     this.pending.clear(); this.answered.clear(); this.emergency=new Map();
     this.states.clear(); this.owners.clear(); this.bodies.clear();
     this.clears?.close();
-    this.clears=this.running?new AreaClears(this.connector):null;
+    this.clears=this.running?new AreaClears(this.connector,this.#terminalSink()):null;
     this.builds?.close();
-    this.builds=this.buildApproval ? new CreativeBuilds(this.connector,this.buildApproval) : null;
+    this.builds=this.buildApproval ? new CreativeBuilds(this.connector,this.buildApproval,this.#terminalSink()) : null;
     this.connector.stop();
   }
   #disconnect(expected = this.ws) {
@@ -235,6 +237,24 @@ export class Aide2Bridge extends EventEmitter {
     const text = JSON.stringify(frame);
     if (this.ws?.readyState !== WebSocket.OPEN || Buffer.byteLength(text) > Math.min(this.maxBytes ?? 1_048_576, 1_048_576) || this.ws.bufferedAmount + Buffer.byteLength(text) > 1_048_576) throw refusal('closed');
     this.ws.send(text);
+  }
+  #terminalSink() {
+    const epoch=this.epoch??0;
+    return event=>this.#jobEnded(event,epoch);
+  }
+  #jobEnded(event,epoch,attempt=0) {
+    // A terminal observation carries no owner text, routing fields or action
+    // authority. Retries are input-only and deduplicated by app + job upstream.
+    if(!this.ready||this.epoch!==epoch)return;
+    this.#request('controller.job.ended',event).then(()=>{
+      if(this.epoch===epoch)this.emit('job-ended',event);
+    }).catch(error=>{
+      if(this.epoch!==epoch||!this.ready)return;
+      if(attempt<7&&['timeout','busy','closed'].includes(error.code)) {
+        const timer=setTimeout(()=>{this.#terminalRetries.delete(timer);this.#jobEnded(event,epoch,attempt+1);},Math.min(2000,100*2**attempt));
+        this.#terminalRetries.add(timer);
+      } else this.emit('status',{state:'terminal-event-failed',job_id:event.job_id,code:error.code});
+    });
   }
   #request(method, params) {
     if (this.pending.size >= this.maxRequests) return Promise.reject(refusal('busy'));
