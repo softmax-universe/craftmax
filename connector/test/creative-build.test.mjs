@@ -14,7 +14,7 @@ import {CreativeBuilds} from '../creative-build.mjs';
 import {localBuildApproval} from '../../examples/aide-command-deck/build-approval.mjs';
 import {world,placements,source,body,contextFor} from '../../driver/test-support/creative-build-fixture.mjs';
 import {endpoint,until} from './endpoint.mjs';
-async function setup(t,{approve,nativeApproval=false,maxRequests=1024,connectionRate=1000,creative=false,dataClass='adult'}={}) {
+async function setup(t,{approve,buildConsentGuide,nativeApproval=false,maxRequests=1024,connectionRate=1000,creative=false,dataClass='adult'}={}) {
   const e=await endpoint(t,{limits:{actions_per_s_body:1000,actions_per_s_connection:connectionRate}}),w=world(),worlds=new Map([[body,w]]);
   const announced=JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/event.body.appeared.json',import.meta.url))).message;
   e.announce=(ws,b)=>{const m=structuredClone(announced);m.params.body=b;m.params.seq=++ws.seq;m.params.data.capabilities.ops=[...BUILD_OPS];
@@ -43,13 +43,57 @@ async function setup(t,{approve,nativeApproval=false,maxRequests=1024,connection
     if(consumed||request.approval!=='owner-approved'||request.digest!==w.request.digest)return null;
     consumed=true;return {context:contextFor(placements),valid:()=>true};
   });
-  const b=new Aide2Bridge({connector:c,platformURL:`http://127.0.0.1:${wss.address().port}`,workspaceId:'build',token:'fixture',...(nativeApproval?{}:{buildApproval}),maxRequests});
+  const b=new Aide2Bridge({connector:c,platformURL:`http://127.0.0.1:${wss.address().port}`,workspaceId:'build',token:'fixture',...(nativeApproval?{}:{buildApproval}),buildConsentGuide,maxRequests});
   t.after(async()=>{b.stop();for(const ws of wss.clients)ws.terminate();await new Promise(r=>wss.close(r));});b.start();
   await until(()=>b.ready&&relay.hello?.actuators.some(a=>a.name==='mc_build'));
   const start=(extra={},id)=>relay.request('act',{actuator:'mc_build',args:{body,source,placements,approval:'owner-approved',...extra}},id);
   const status=id=>relay.request('pull',{sensor:'mc_build_status',args:{body,job_id:id}});
   return {c,e,w,worlds,b,relay,start,status};
 }
+test('model Stop rejects trusted epochs in flat and nested shapes, including saturated ingress',async t=>{
+  const {relay,e,b}=await setup(t,{maxRequests:1});
+  // Saturation must not let a scoped model Stop use the emergency reserve.
+  b.answered.set('saturated',{result:{}});
+  for(const args of [{body,owner_stop_epoch:'stale'},{body,args:{owner_stop_epoch:'stale'}}]) {
+    const out=await relay.request('act',{actuator:'mc_stop',args});
+    assert.ok(out.error,JSON.stringify(out));
+    assert.equal(b.emergency.size,0);
+  }
+  assert.equal(e.applications.length,0);
+  b.answered.clear();
+  for(const args of [{body,owner_stop_epoch:'stale'},{body,args:{owner_stop_epoch:'stale'}}]) {
+    assert.equal((await relay.request('act',{actuator:'mc_stop',args})).error.data.code,'invalid');
+    b.answered.clear();
+  }
+  assert.equal(e.applications.length,0);
+  const stopped=await relay.request('act',{actuator:'mc_stop',args:{body}});
+  assert.equal(stopped.result.result.result.code,'stopped');
+  assert.deepEqual(e.applications.at(-1).params.args,{});
+});
+test('local consent omission cannot bypass the configured denying owner port',async t=>{
+  let approvals=0;
+  const {start,e}=await setup(t,{creative:true,buildConsentGuide:'standing consent',approve:()=>{approvals++;return null;}});
+  assert.equal((await start({source:undefined,approval:undefined})).error.data.code,'approval_required');
+  assert.equal((await start({source:undefined,approval:'local-auto'})).error.data.code,'approval_required');
+  assert.equal(approvals,1);assert.equal(e.applications.length,0);
+});
+test('local consent marker retains the pinned-owner authorized positive path',async t=>{
+  let approve;
+  const {start,b,c,e}=await setup(t,{creative:true,buildConsentGuide:'standing consent',approve:a=>approve(a)});
+  const owner='p_owner1',route=c.routes.get(body);
+  const host={ready:true,epoch:1,bodies:new Map([[body,{owner:{player:owner},capabilities:{moves:'fly',inventory_stacks:1}}]]),
+    states:new Map([[body,{data:{pos:{x:0,y:78,z:0},owner:{player:owner,online:true,stop_epoch:'one',presence_epoch:'present'}}}]])};
+  approve=localBuildApproval({env:{CRAFTMAX_AUTO_APPROVE_BUILD:'1'},body,owner,connector:c,getBridge:()=>host});
+  assert.equal((await start({source:undefined,approval:'fabricated'})).error.data.code,'approval_required');
+  assert.equal(e.applications.length,0);
+  const response=await start({source:undefined,approval:'local-auto'});
+  assert.ok(response.result,JSON.stringify(response));const job=response.result.result;
+  await until(()=>!b.builds.active(body));
+  assert.equal(b.builds.status({body,job_id:job.job_id}).done,true);
+  assert.equal(c.routes.get(body),route);
+  assert.equal(e.applications.filter(a=>a.method==='mc.place').length,24);
+  assert.equal(e.applications.some(a=>['mc.preview','mc.take','mc.store'].includes(a.method)),false);
+});
 test('adult creative sandbox builds directly without approval, preview or chest actions',async t=>{
   let approvals=0;
   const {start,status,e,w,b}=await setup(t,{creative:true,approve:()=>{approvals++;throw Error('must not consume approval');}});

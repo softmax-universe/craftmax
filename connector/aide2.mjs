@@ -495,7 +495,7 @@ export class Aide2Bridge extends EventEmitter {
     const {wait_for,...action}=m.params.args;
     if(wait_for !== undefined)return null;
     const p=normalizeAct(action);
-    if(!validateParams('mc.stop',p).ok || !this.connector.routes.get(p.body)?.capabilities.ops.includes('mc.stop'))return null;
+    if(!validateParams('mc.stop',p).ok || Object.hasOwn(p.args,'owner_stop_epoch') || !this.connector.routes.get(p.body)?.capabilities.ops.includes('mc.stop'))return null;
     const entries=[...this.emergency.values()];
     const prior=entries.filter(e=>e.body===p.body);
     if(prior.some(e=>!e.settled||e.confirmed)||prior.length>=8)return null;
@@ -555,6 +555,9 @@ export class Aide2Bridge extends EventEmitter {
       if(!this.builds)throw refusal('not_found');
       if(this.clears.active(params.args?.body))throw refusal('busy');
       const {action,landmark}=this.worldMemory&&object(params.args)?takeLandmark(params.args):{action:params.args};
+      // Local standing consent requires its marker; omission must not select
+      // the default adult-creative direct lease instead of the pinned port.
+      if(this.buildConsentGuide && object(action) && !Object.hasOwn(action,'approval'))throw refusal('approval_required');
       return {result:await this.builds.start(action,{landmark,owner:this.owners.get(action?.body),onEnded:this.#terminalSink(params.actuator)})};
     }
     const op = method === 'pull' ? (params.sensor === 'mc_query' ? 'mc.query' : null) : opNames().find(op => op !== 'mc.query' && aideName(op) === params.actuator);
@@ -565,7 +568,7 @@ export class Aide2Bridge extends EventEmitter {
     const { wait_for = 'completed', ...action } = named;
     if (!['started', 'completed'].includes(wait_for) || (op !== 'mc.follow' && envelope.wait_for !== undefined)) throw refusal('invalid');
     const p = method === 'act' ? normalizeAct(action) : action;
-    if (!validateParams(op, p).ok) throw refusal('invalid');
+    if (!validateParams(op, p).ok || op==='mc.stop' && Object.hasOwn(p.args,'owner_stop_epoch')) throw refusal('invalid');
     if(op==='mc.query' && p.args.what==='owner' && !this.#inOwnerScope(p.body))throw refusal('not_found');
     if(op === 'mc.preview' && !['show','begin','append','commit','status'].includes(p.args.op))throw refusal('not_found');
     if (wait_for === 'started' && p.deadline_s < p.args.seconds) throw refusal('invalid');

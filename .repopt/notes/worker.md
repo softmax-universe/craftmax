@@ -57,7 +57,7 @@
 - Basement/cargo/mesh: `project.md`, `minds/core/basement.README.md`; detailed acceptance lives in `project.md` and linked subsystem READMEs. Preserve native evidence, no synthetic qualification.
 - `connector/README.md`: `--suite wire-log` final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples. Hour (`#actual-wall-hour-measurement`): `paper:hour`3600s/`verify-hour.mjs`, smoke≠hour; detached durable host/every-exit raw evidence commit/push, not worker lease; no text bypass/retry.
 
-- Ops: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`, `project.md`. Trusted journals/digests; detailed acceptance lives in `project.md` and linked subsystem READMEs. Preserve native evidence, no synthetic qualification.
+- Ops: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`, `project.md`. Trusted journals/digests; acceptance: `project.md` and linked subsystem READMEs. Preserve native evidence, no synthetic qualification.
 
 
 - Preemption: `connector/owner-preemption.README.md`; cancel goal/tasks → producer fence → terminal Stop → replacement. Proven pre-send text refusals release only their own reservation; uncertain sends retain it. Regress Cancel → same target with a fresh shown receipt.
@@ -102,4 +102,4 @@
 - BQ entrance: inspect recessed planes; sealed frames separate enclosed interior/exterior. Narrow doorway lintels need material below both jamb tops, not ground-level infill or roof-only planes. Guard: `node --test evals/build-quality/test/capture.test.mjs` (rotated narrow/L-shape, missing wall/roof, internal-only door; isolated inclusive 8-cell/.95-fill/.02-silhouette boundaries).
 
 - Deck/World-Memory integration: fresh command queries≠voice prewarm; strip only flat app `landmark` metadata, never receipt-confirmed mutations.
-- Deck local-auto: opt-in; revoke custody loss; fence auto-Stop.
+- Deck local-auto: opt-in+marker; revoke custody loss; fence auto-Stop; no model epochs.
