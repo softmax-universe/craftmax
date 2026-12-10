@@ -83,8 +83,19 @@ final class HelperBubbles implements Listener {
         }
     }
 
+    static boolean isListening(String status) {
+        return status != null && (status.equals("Listening…") || status.equals("Listening...") || status.startsWith("Listening:"));
+    }
+
+    static boolean isThinking(String externalStatus) {
+        if (externalStatus == null) return false;
+        String trimmed = externalStatus.trim();
+        if (trimmed.isEmpty() || trimmed.equalsIgnoreCase("waiting for orders.") || isListening(trimmed)) return false;
+        return true;
+    }
+
     private static void lookAtOwner(Mob body, Player owner, String status) {
-        if (!(status.equals("Listening…") || status.equals("Listening...") || status.startsWith("Listening:"))) return;
+        if (!isListening(status)) return;
         Location eye = body.getEyeLocation();
         Location target = owner.getEyeLocation();
         if (eye.distanceSquared(target) > 64) return;

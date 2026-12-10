@@ -140,6 +140,13 @@ class HelperBubblesTest {
         }
         assertEquals("Listening…", HelperHud.bubbleText("Listening…"));
         assertTrue(HelperHud.bubbleText("x".repeat(200)).endsWith("…"));
+        assertTrue(HelperBubbles.isThinking("Thinking…"));
+        assertTrue(HelperBubbles.isThinking("Build large furnished house"));
+        assertFalse(HelperBubbles.isThinking("Listening…"));
+        assertFalse(HelperBubbles.isThinking("Listening: build a house"));
+        assertFalse(HelperBubbles.isThinking("waiting for orders."));
+        assertFalse(HelperBubbles.isThinking(""));
+        assertFalse(HelperBubbles.isThinking(null));
     }
 
     @Test void dismissDeathAndUnloadLeaveNoDisplayEvenAcrossChunks() {

@@ -453,8 +453,18 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             else b.runner.tick();
             if (b.visual != null && bodies.containsKey(b.id)) b.visual.tick(working && b.workRefusal() == null && !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy());
             if (!bodies.containsKey(b.id)) continue;
-            if (!b.walker() && b.runner.activeId() == null && b.entity.getLocation().distanceSquared(b.anchor) > 0.0001)
-                b.entity.teleport(b.anchor);
+            if (!b.walker() && b.runner.activeId() == null) {
+                if (HelperBubbles.isThinking(b.externalStatus)) {
+                    double bob = Math.sin(ticks * 0.35) * 0.22;
+                    Location anim = b.anchor.clone().add(0, bob, 0);
+                    if (anim.getBlock().getType().isSolid()) anim = b.anchor.clone();
+                    anim.setYaw((b.entity.getLocation().getYaw() + 14.0f) % 360.0f);
+                    anim.setPitch(0.0f);
+                    b.entity.teleport(anim);
+                } else if (b.entity.getLocation().distanceSquared(b.anchor) > 0.0001) {
+                    b.entity.teleport(b.anchor);
+                }
+            }
             b.entity.setVelocity(new Vector());
             b.trackChunk();
             bubbles.update(b.entity, b.player(), HelperHud.status(b.runner.activeId() != null, b.statusText, b.externalStatus),
