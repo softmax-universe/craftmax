@@ -58,6 +58,21 @@ test('BOM separates desired/correct/stock/shortage; missing or stale stock remai
  // CB-1 retains unsupported draft palette names; conversion still validates them.
  assert.deepEqual(createArtifact([{...origin,block:'minecraft:oak_door'}]).materials,{'minecraft:oak_door':1});
 });
+test('cave/void air destinations match executor occupancy, not supported placement',()=>{
+ const cells=[{...origin,block}];
+ for(const air of ['minecraft:cave_air','minecraft:void_air']) {
+  const s=snapshotsFor(cells);s.survey.cells.find(p=>cellKey(p)===cellKey(origin)).block=air;
+  const plan=preflightBuild(params(cells),s);
+  assert.equal(plan.complete,true);assert.equal(plan.status,'conflict');
+  assert.deepEqual(plan.order,[]);assert.deepEqual(plan.conflicts,cells);
+ }
+});
+test('mixed-material order is explicitly geometric, never an executor schedule',()=>{
+ const cells=[0,1,2].map(x=>({...origin,x,block:x===1?'minecraft:stone':block}));
+ const plan=preflightBuild(params(cells),snapshotsFor(cells));
+ assert.equal(plan.orderKind,'geometric-support');assert.equal(plan.reachability,'unavailable');
+ assert.equal(plan.executionAuthority,false);assert.deepEqual(plan.order.map(p=>p.x),[0,1,2]);
+});
 test('verification distinguishes total/correct/missing/wrong/unknown and stale evidence',()=>{
  const cells=[0,1,2,3].map(x=>({...origin,x,block}));
  const survey={fresh:true,revision:'s',cells:[cells[0],{...cells[1],block:'minecraft:air'},{...cells[2],block:'minecraft:stone'}]};

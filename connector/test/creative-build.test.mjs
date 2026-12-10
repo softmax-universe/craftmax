@@ -85,6 +85,17 @@ test('trusted preflight binds raw design origin/revision, not only normalized pl
  const request=buildRequest({source,design,approval:'a'});assert.deepEqual(request.designOrigin,design.origin);
 });
 
+test('equivalent reordered snapshot design keys admit exact approved geometry',async t=>{
+ const {start,status,w}=await setup(t,{approve:({request})=>{
+  const current=snapshotsFor(request.placements,{revision:request.digest,origin:request.designOrigin});
+  const {x,y,z}=current.design.origin;
+  current.design={origin:{z,y,x},revision:current.design.revision};
+  return {context:contextFor(placements),preflight:{report:preflightBuild({source,placements},current),current},valid:()=>true};
+ }});
+ const response=await start();assert.ok(response.result,JSON.stringify(response));
+ const id=response.result.result.job_id;await until(()=>w.cells.size===24);
+ await until(()=>!w.held);assert.equal((await status(id)).result.value.placed,24);
+});
 test('real AIDE WebSocket starts typed job, polls exact receipt-linked cells, and deduplicates request IDs',async t=>{
   const {start,status,w,e,relay}=await setup(t),id='same-request';
   const first=await start({},id);const r=first.result.result;assert.equal(r.source,'controller');assert.equal(r.done,false);

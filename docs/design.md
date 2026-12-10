@@ -785,6 +785,16 @@ the host server enforces every rule in its adapter (see [interface.md](interface
 
 ## Typed build execution (Part of #51)
 
+Snapshot preflight (#127) is shared by plain/typed builds and CB-1 material
+labels through `minds/core/build-plan.js`. It provides conservative support
+validation, a geometric (not runtime/reachability) order, dry BOM and cell-wise
+verification. Unknown/stale snapshots remain draft. Complete reports bind exact
+design revision/origin/source/cells and survey/claim/stock revisions and restrict
+admission only; absent/draft reports preserve legacy behavior. Connector dry
+builds send zero `mc.*` requests, including scans, and do not consume approval.
+Fresh runtime authority/support/reach/stock checks remain mandatory. See the
+[snapshot contract](../minds/core/build.README.md#snapshot-preflight-127).
+
 `minds/core/build.js` adds pure typed named shapes and explicit plain-block lists,
 required-act stack fetching, fresh supported-frontier observations, correct-cell
 skips and stop-fenced same-job restocking. Its contract and host tick envelope are

@@ -1,4 +1,5 @@
 # CraftMax project notes
+- Shared build preflight/BOM: `minds/core/build-plan.js`; CB-1 materials + CB-3 reuse it. Snapshot-only, unknown stays draft; complete exact-bound reports never replace execution authority or fresh adapter guards.
 - Owner pose event fields require `owner_snapshot_v1` on the first successful hello. Session projection precedes the state byte cap and preserves legacy interaction fields.
 - Clearing: `mc.query ground` reports local visible support, not natural terrain; structure clears fix `floor_y` at the confirmed surface and begin at surface+1. Minecraft guidance stays in CraftMax hello, never the generic harness.
 - Minecraft-specific v4/deck integration oracles live in `connector/{test/harness-boundary.test.mjs,paper/command-deck.md}`; the harness has only generic tools and its own CI boundary policy.

@@ -58,6 +58,8 @@ export function billOfMaterials(cells,survey,stock) {
   return {needs:sorted(needs),alreadyCorrect:sorted(alreadyCorrect),remaining:sorted(remaining),
     fromStock:sorted(fromStock),missing:sorted(missing),stockKnown,unknownCells};
 }
+// Geometric support witness, not an executor schedule: held stacks, observed
+// routes and runtime refusals can change actual placement order.
 export function simulateOrder(cells,survey,source={x:0,y:0,z:0}) {
   cells=cellsChecked(cells);if(!buildPosition(source))throw new TypeError('invalid planning source');
   const observed=observations(survey),targets=new Set(cells.map(cellKey));
@@ -68,7 +70,7 @@ export function simulateOrder(cells,survey,source={x:0,y:0,z:0}) {
   const solid=new Set([...observed].filter(([,b])=>terrainSupport(b)).map(([k])=>k));
   const correct=cells.filter(p=>observed.get(cellKey(p))===p.block);
   const pending=new Map(cells.filter(p=>observed.get(cellKey(p))!==p.block).map(p=>[cellKey(p),p]));
-  const air=p=>['minecraft:air','minecraft:cave_air','minecraft:void_air'].includes(observed.get(cellKey(p)));
+  const air=p=>observed.get(cellKey(p))==='minecraft:air';
   const order=[],conflicts=[...pending.values()].filter(p=>observed.has(cellKey(p))&&!air(p));
   const frontier=new Map([...pending].filter(([,p])=>air(p)&&neighbors(p).some(q=>solid.has(cellKey(q)))));
   let at=source;
@@ -81,7 +83,7 @@ export function simulateOrder(cells,survey,source={x:0,y:0,z:0}) {
   }
   const tail=[...pending.values()];
   return {complete,order,alreadyCorrect:correct,unsupported:complete&&!conflicts.length?tail:[],
-    unknown:complete?[]:tail,conflicts,reachability:'unavailable'};
+    unknown:complete?[]:tail,conflicts,orderKind:'geometric-support',reachability:'unavailable'};
 }
 export function validateSupport(cells,survey,source) {
   const out=simulateOrder(cells,survey,source);
@@ -95,7 +97,7 @@ export function preflightBuild(params,snapshots={}) {
   const binding={source:cell(params.source),cells,design:designKnown?{revision:design.revision,origin:cell(design.origin)}:null,
     surveyRevision:survey?.revision??null,claimRevision:claim?.revision??null,stockRevision:stock?.revision??null};
   const status=!complete?'draft':simulation.conflicts.length?'conflict':simulation.unsupported.length?'unsupported':'supported';
-  return {version:1,complete:!!complete,status,executionAuthority:false,reachability:'unavailable',binding,
+  return {version:1,complete:!!complete,status,executionAuthority:false,orderKind:simulation.orderKind,reachability:'unavailable',binding,
     bill,verification:verifyBuild(cells,survey),order:simulation.order,
     unsupported:simulation.unsupported,unknown:simulation.unknown,conflicts:simulation.conflicts};
 }

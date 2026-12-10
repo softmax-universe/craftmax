@@ -47,7 +47,8 @@ export class CreativeBuildJob {
       ||!Number.isInteger(maxActions)||maxActions<1||maxActions>32768)throw fail('invalid');
     if(preflight?.report?.complete===true) {
       const expected={revision:request.revision??request.digest,origin:request.designOrigin};
-      if(JSON.stringify(preflight.current?.design)!==JSON.stringify(expected))throw fail('preflight_mismatch');
+      const design=preflight.current?.design;
+      if(design?.revision!==expected.revision||!['x','y','z'].every(k=>design?.origin?.[k]===expected.origin[k]))throw fail('preflight_mismatch');
       const refusal=checkPreflight({source:request.source,placements:request.placements},preflight.report,preflight.current);
       if(refusal.code)throw Object.assign(fail(refusal.code),{diagnostics:refusal.cells??[]});
     }

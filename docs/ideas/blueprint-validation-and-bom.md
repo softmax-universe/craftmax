@@ -1,5 +1,5 @@
 ---
-status: idea
+status: shipped
 priority: medium
 issue: 127
 source: coworld-minecraft bot/blueprint/format.js (expand, validateBlueprint, findFloating, validateAgainstWorld, buildOrder, materialTotals, shoppingList, verify), bot/blueprint/executor.js (previewBlueprint, dry), bot/blueprint/bank.js
@@ -21,10 +21,10 @@ coworld-minecraft's `bot/blueprint/format.js` does this as pure functions over a
 
 - `minds/core/build-plan.js` (pure, under 500 lines, no clock or I/O), taking the same `placements` cells `expandBuild` produces:
   - `validateSupport(cells, survey)`: returns `floating` cells using the coworld support-chain rule against observed solid cells only; non-solid or unknown neighbours never count as support (matches the existing conservative classifier).
-  - `simulateOrder(cells, survey)`: the bottom-up nearest-first order `build.js` will use, plus any `unsupported` tail.
+  - `simulateOrder(cells, survey)`: a geometric support witness, plus any proven `unsupported` tail. This is not the executor schedule (held-material batching and fresh runtime observations can change it), and never proves reachability.
   - `billOfMaterials(cells, survey, stock)`: `{needs, alreadyCorrect, fromStock, missing}` where `fromStock` counts only fresh container views; no dig credit unless the plan includes clearing.
   - `verifyBuild(cells, observed)`: `{total, correct, missing, wrong, unknown, pct}`.
-- `build.js` refuses to start (code `unsupported_design`, cells listed, capped at 16) when `floating` or `unsupported` is non-empty. Execution-time frontier checks stay as they are.
+- `build.js` refuses to start (code `unsupported_design`, cells listed, capped at 16) only for a complete matching unsupported preflight. Bind exact design revision/origin, source/cells and supplied survey/claim/stock revisions. Unknown/stale evidence stays draft; legacy absent/incomplete preflight preserves admission. Planning grants no execution authority; fresh execution-time checks remain.
 - A `dry` flag on the connector-side build composite returns the plan, bill and order without sending any `mc.*` op. CB-1 calls `billOfMaterials` for its material label and CB-7 uses `verifyBuild` for its world rubric, so the creative pipeline and plain builds share one definition.
 
 ## What Not to Take / Non-Goals
@@ -36,8 +36,15 @@ coworld-minecraft's `bot/blueprint/format.js` does this as pure functions over a
 
 ## Acceptance Criteria
 
-- [ ] `node --test minds/test/build-plan.test.js`: a hut with a roof one cell above its walls passes; the same roof shifted up one cell reports every roof cell as floating; an L-shaped overhang that reaches ground through placed cells passes.
-- [ ] `buildStep` given a design with one floating cell returns `unsupported_design` and zero actions (assertion in `minds/test/build.test.js`).
-- [ ] `verifyBuild` never counts an unobserved cell as `missing` or `correct`; a cell observed as `stone` where `oak_planks` is wanted is `wrong`.
-- [ ] Dry run sends zero `mc.*` requests (connector test with a recording endpoint) and its bill matches `billOfMaterials` exactly.
-- [ ] `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test` passes; `minds/core/build-plan.js` stays under 500 lines.
+- [x] `node --test minds/test/build-plan.test.js`: a hut with a roof one cell above its walls passes; the same roof shifted up one cell reports every roof cell as floating; an L-shaped overhang that reaches ground through placed cells passes.
+- [x] `buildStep` with complete matching unsupported evidence returns `unsupported_design` and zero actions (`minds/test/build.test.js`); absent/draft reports retain legacy behavior.
+- [x] `verifyBuild` never counts an unobserved cell as `missing` or `correct`; observed stone where oak planks is wanted is wrong.
+- [x] Dry run sends zero `mc.*` requests, including missing/stale stock/survey, and its bill matches the pure reducer (`connector/test/creative-build.test.mjs`).
+- [x] Guarded full minds suite and <500-line pure module; see PR checks for final-head evidence.
+
+## Evidence & Outcome
+
+Shared reducer and host contract: [build.README.md](../../minds/core/build.README.md#snapshot-preflight-127).
+This slice does not implement creative critique, preview/ghost, clearing, fluids,
+reachability proof or a new wire operation. Complete means complete supplied
+snapshot evidence, never build permission or a ready-to-execute promise.
