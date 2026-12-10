@@ -80,6 +80,27 @@ test('pending mutations pace concurrent callers; only once-only terminal custody
   assert.equal(g.check(route, 'mc.dig', args).code, 'stall_detected');
 });
 
+test('optional mutations cap failures without inventing deltas for legitimate no-ops', () => {
+  for (const [op, value] of [['mc.till_sow', args], ['mc.ignite', args], ['mc.attack', {}],
+    ['mc.sleep', {}], ['mc.eat', {}], ['mc.torch', {}], ['mc.torch', { force: true }], ['mc.trade', { mode: 'buy' }]]) {
+    const g = new ExpectedDelta(), route = {};
+    for (let i = 0; i < 3; i++) attempt(g, route, op, value, receipt('rejected'));
+    assert.equal(g.check(route, op, value).code, 'stall_detected', op);
+  }
+  for (const [op, value, evidence] of [['mc.torch', {}, { placed: false }],
+    ['mc.attack', {}, { killed: false }], ['mc.till_sow', args, { pos: args }],
+    ['mc.trade', { mode: 'list' }, { delta: [] }]]) {
+    const g = new ExpectedDelta(), route = {};
+    for (let i = 0; i < 20; i++) attempt(g, route, op, value, { source: 'adapter', result: { status: 'done', evidence } });
+  }
+  for (const [op, value, evidence] of [['mc.torch', { force: true }, { placed: false }],
+    ['mc.trade', { mode: 'buy' }, { delta: [] }]]) {
+    const g = new ExpectedDelta(), route = {};
+    for (let i = 0; i < 3; i++) attempt(g, route, op, value, { source: 'adapter', result: { status: 'done', evidence } });
+    assert.equal(g.check(route, op, value).code, 'stall_detected', op);
+  }
+});
+
 test('local uncertainty is not a terminal receipt; protocol rejection is', () => {
   const g = new ExpectedDelta(), route = {};
   for (let i = 0; i < 10; i++) attempt(g, route, 'mc.dig', args, { source: 'local', result: { status: 'cancelled' } });

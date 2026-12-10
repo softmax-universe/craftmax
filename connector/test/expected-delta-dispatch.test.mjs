@@ -9,7 +9,7 @@ const result = (status = 'done', progress = false) => ({ status,
   evidence: status === 'done' ? { changed: progress ? [{ pos: args, from: 'minecraft:stone', to: 'minecraft:air' }] : [], held: null } : {},
 });
 async function setup(t, options = {}) {
-  const e = await endpoint(t, { bodies: [bodyId(1), bodyId(2)], ops: ['mc.dig', 'mc.stop', 'mc.query'] });
+  const e = await endpoint(t, { bodies: [bodyId(1), bodyId(2)], ops: ['mc.dig', 'mc.stop', 'mc.query', 'mc.till_sow', 'mc.torch'] });
   e.respond = (ws, m) => ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id,
     result: m.method === 'mc.stop' ? { status: 'done', code: 'stopped', note: '', evidence: { cancelled: null } } : result() }));
   let time = 0;
@@ -44,6 +44,16 @@ test('non-done receipts stop repeated native dispatch and cannot be bypassed wit
   for (let i = 0; i < 3; i++) assert.equal((await act()).source, 'adapter');
   assert.equal((await act('mc.dig', args, bodyId(1), { deadline_s: 20 })).result.code, 'stall_detected');
   assert.equal(e.applications.length, 3);
+});
+
+test('optional mutations also stop at three terminal refusals on the actual wire', async t => {
+  const { e, act } = await setup(t);
+  e.respond = (ws, m) => ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: result('rejected') }));
+  for (const [op, value] of [['mc.till_sow', { ...args, seed: 'minecraft:wheat_seeds' }], ['mc.torch', { force: true }]]) {
+    for (let i = 0; i < 3; i++) assert.equal((await act(op, value)).source, 'adapter');
+    for (let i = 0; i < 10; i++) assert.equal((await act(op, value)).result.code, 'stall_detected');
+    assert.equal(e.applications.filter(x => x.method === op).length, 3);
+  }
 });
 
 test('steady progress and a progress receipt after two surprises remain dispatchable', async t => {

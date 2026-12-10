@@ -32,9 +32,12 @@ receipt with non-`done` status, or an explicit zero mutation delta, is a surpris
 Protocol rejections count too; local pacing/disconnection is not an adapter receipt.
 
 `expected-delta.mjs` tracks block operations (dig/place/collect/clear_area/fill_area/
-blueprint/harvest/interact), inventory take/store/pickup/craft/smelt, and owner give.
-It uses `changed` array length/numeric value, `count`, or `given` respectively;
-missing evidence is not invented zero. A successful nonzero result resets the
+blueprint/harvest/interact), inventory take/store/pickup/craft/smelt/eat, owner give,
+and optional till_sow/ignite/attack/sleep/torch and trade buy (not trade list).
+It uses `changed` array length/numeric value, `count`, `given`, trade `delta`,
+or forced torch `placed: false`; missing evidence is not invented zero. Unforced
+torch may legitimately report `placed: false`, and attack `killed: false` can
+still be progress: only non-done receipts surprise for those cases. A successful nonzero result resets the
 streak. A different admitted mutation starts a new streak. Reads, speech, previews
 and Stop neither count nor clear it. Routes/body incarnations are isolated.
 

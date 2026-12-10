@@ -3,8 +3,9 @@
 const deltas = new Map([
   ...['mc.dig', 'mc.place', 'mc.collect', 'mc.clear_area', 'mc.fill_area',
     'mc.blueprint', 'mc.harvest', 'mc.interact'].map(op => [op, 'changed']),
-  ...['mc.take', 'mc.store', 'mc.pickup', 'mc.craft', 'mc.smelt'].map(op => [op, 'count']),
-  ['mc.give', 'given'],
+  ...['mc.take', 'mc.store', 'mc.pickup', 'mc.craft', 'mc.smelt', 'mc.eat'].map(op => [op, 'count']),
+  ...['mc.till_sow', 'mc.ignite', 'mc.attack', 'mc.sleep'].map(op => [op, null]),
+  ['mc.torch', 'placed'], ['mc.trade', 'delta'], ['mc.give', 'given'],
 ]);
 const canonical = value => Array.isArray(value) ? value.map(canonical) :
   value !== null && typeof value === 'object' ?
@@ -15,7 +16,7 @@ export class ExpectedDelta {
 
   // args must be the validated JSON snapshot that will actually be sent.
   check(route, op, args) {
-    if (!deltas.has(op)) return;
+    if (!deltas.has(op) || (op === 'mc.trade' && args.mode !== 'buy')) return;
     const state = this.#routes.get(route);
     // Serialize expected mutations until their terminal receipt. In particular,
     // concurrent callers cannot pre-send a fourth attempt ahead of three failures.
@@ -27,7 +28,7 @@ export class ExpectedDelta {
   }
 
   begin(route, op, args) {
-    if (!deltas.has(op)) return;
+    if (!deltas.has(op) || (op === 'mc.trade' && args.mode !== 'buy')) return;
     // Called callback-free after check, immediately before send custody.
     const key = JSON.stringify([op, canonical(args)]);
     let state = this.#routes.get(route);
@@ -35,7 +36,7 @@ export class ExpectedDelta {
       state = { key, surprises: 0, pending: null };
       this.#routes.set(route, state);
     }
-    const ticket = { state, field: deltas.get(op) };
+    const ticket = { state, field: op === 'mc.torch' && args.force !== true ? null : deltas.get(op) };
     state.pending = ticket;
     return ticket;
   }
@@ -49,7 +50,7 @@ export class ExpectedDelta {
     if (!['adapter', 'protocol'].includes(outcome.source)) return;
     const result = outcome.result;
     const delta = result?.evidence?.[field];
-    const zero = Array.isArray(delta) ? delta.length === 0 : delta === 0;
+    const zero = Array.isArray(delta) ? delta.length === 0 : delta === 0 || delta === false;
     state.surprises = result?.status !== 'done' || zero ? Math.min(3, state.surprises + 1) : 0;
   }
 }
