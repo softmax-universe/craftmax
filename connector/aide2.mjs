@@ -172,6 +172,11 @@ export function relayURL(platformURL, workspaceId) {
  */
 export class Aide2Bridge extends EventEmitter {
   #token;
+  #terminalOutbox = new Map();
+  #terminalTimer;
+  #terminalFlight;
+  #terminalRun = 0;
+  #terminalRegistration;
   constructor({ connector, platformURL, workspaceId, token, app, chatBody, chatOwner,
     reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024,
     emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval, worldMemory }) {
@@ -221,6 +226,7 @@ export class Aide2Bridge extends EventEmitter {
     this.connector.start(); this.#dial();
   }
   stop() {
+    this.#terminalRun++; this.#terminalOutbox.clear();
     this.running = false; clearTimeout(this.retry); clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     this.unbindMemory?.();this.unbindMemory=null;
     this.connector.off('notification', this.onNotification);
@@ -232,6 +238,8 @@ export class Aide2Bridge extends EventEmitter {
     this.subscriptions.clear();
   }
   #reset() {
+    clearTimeout(this.#terminalTimer); this.#terminalTimer = undefined;
+    this.#terminalRegistration = undefined;
     this.epoch++; this.ready = false; this.thread = null; this.chatSeq = 0;
     this.#clearSubscriptions();
     for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(refusal('closed')); }
@@ -255,6 +263,49 @@ export class Aide2Bridge extends EventEmitter {
     const text = JSON.stringify(frame);
     if (this.ws?.readyState !== WebSocket.OPEN || Buffer.byteLength(text) > Math.min(this.maxBytes ?? 1_048_576, 1_048_576) || this.ws.bufferedAmount + Buffer.byteLength(text) > 1_048_576) throw refusal('closed');
     this.ws.send(text);
+  }
+  #terminalSink(actuator) {
+    const registration = this.#terminalRegistration;
+    if (!registration?.actuators.has(actuator)) throw refusal('not_found');
+    if (this.#terminalOutbox.size >= 256) throw refusal('capacity');
+    const binding = Object.freeze({ thread: registration.thread, appId: registration.appId, actuator });
+    const run = this.#terminalRun;
+    return ({ job_id, status, kind, code }) => {
+      if (!this.running || this.#terminalRun !== run || this.#terminalOutbox.has(job_id)) return;
+      // Copy only fields admitted by Controller. The address is derived from
+      // the authenticated hello, never from the record or a later connection.
+      const payload = Object.freeze({ job_id, status, kind, code });
+      this.#terminalOutbox.set(job_id, { binding, payload, attempts: 0 });
+      this.#flushTerminals();
+    };
+  }
+  #flushTerminals() {
+    const registration = this.#terminalRegistration;
+    if (!this.ready || this.present === false || this.registering || this.#terminalFlight || this.#terminalTimer || !registration) return;
+    const entry = [...this.#terminalOutbox.values()].find(({ binding: { thread, appId, actuator } }) =>
+      registration.thread === thread && registration.appId === appId && registration.actuators.has(actuator));
+    if (!entry) return;
+    const epoch = this.epoch;
+    const { binding, payload } = entry;
+    this.#terminalFlight = this.#request('controller.job.ended', payload).then(result => {
+      if (result?.busy === true) throw refusal('busy');
+      if (result?.thread !== binding.thread || typeof result.message_id !== 'string' || !result.message_id) throw refusal('invalid');
+      if (this.#terminalOutbox.delete(payload.job_id)) this.emit('job-ended', payload);
+    }).catch(error => {
+      if (this.epoch !== epoch) return;
+      if (['timeout', 'busy', 'closed', 'starting'].includes(error.code)) {
+        const delay = Math.min(2000, 100 * 2 ** entry.attempts++);
+        this.#terminalTimer = setTimeout(() => {
+          this.#terminalTimer = undefined;
+          this.#flushTerminals();
+        }, delay);
+      } else if (this.#terminalOutbox.delete(payload.job_id)) {
+        this.emit('status', { state: 'terminal-event-failed', job_id: payload.job_id, code: error.code });
+      }
+    }).finally(() => {
+      this.#terminalFlight = undefined;
+      this.#flushTerminals();
+    });
   }
   #request(method, params) {
     if (this.pending.size >= this.maxRequests) return Promise.reject(refusal('busy'));
@@ -351,6 +402,8 @@ export class Aide2Bridge extends EventEmitter {
       if (this.thread !== result.chat.thread) this.chatSeq = 0;
       this.thread = result.chat.thread;
       if (Number.isSafeInteger(result.chat.last_seq)) this.chatSeq = Math.max(this.chatSeq, result.chat.last_seq);
+      this.#terminalRegistration = { thread: this.thread, appId: params.app.id,
+        actuators: new Set(params.actuators.map(a => a.name)) };
       this.ready = true; this.registered = encoded;
       for (const sensor of this.subscriptions.keys()) this.#push(sensor);
       this.emit('status', { state: 'ready' });
@@ -363,6 +416,7 @@ export class Aide2Bridge extends EventEmitter {
       this.registering = false;
       // A route changed while hello was in flight: publish the current union.
       if (this.ready) this.#register();
+      this.#flushTerminals();
     });
   }
   #answer(m) {
@@ -439,7 +493,7 @@ export class Aide2Bridge extends EventEmitter {
     if(method === 'pull' && params.sensor === 'mc_clear_status')return {value:this.clears.status(params.args)};
     if(method === 'act' && params.actuator === 'mc_clear') {
       if(this.builds?.active(params.args?.body))throw refusal('busy');
-      return {result:this.clears.start(params.args)};
+      return {result:this.clears.start(params.args, this.#terminalSink(params.actuator))};
     }
     if(method === 'pull' && params.sensor === 'mc_build_status') {
       if(!this.builds)throw refusal('not_found');
@@ -449,7 +503,7 @@ export class Aide2Bridge extends EventEmitter {
       if(!this.builds)throw refusal('not_found');
       if(this.clears.active(params.args?.body))throw refusal('busy');
       const {action,landmark}=this.worldMemory&&object(params.args)?takeLandmark(params.args):{action:params.args};
-      return {result:await this.builds.start(action,{landmark,owner:this.owners.get(action?.body)})};
+      return {result:await this.builds.start(action,{landmark,owner:this.owners.get(action?.body),onEnded:this.#terminalSink(params.actuator)})};
     }
     const op = method === 'pull' ? (params.sensor === 'mc_query' ? 'mc.query' : null) : opNames().find(op => op !== 'mc.query' && aideName(op) === params.actuator);
     if (!op) throw refusal('not_found');
@@ -489,6 +543,9 @@ export class Aide2Bridge extends EventEmitter {
   #event({ server, message }) {
     const { method, params } = message;
     if (method === 'body.appeared' || method === 'body.gone')this.builds?.gone(params.body);
+    if ((method === 'body.stopped' || method === 'mc.state') && this.connector.routes.get(params.body)?.server === server) {
+      this.builds?.observeStop(method, params);
+    }
     if (method === 'body.appeared') {
       this.states.delete(params.body);
       this.owners.set(params.body, params.data.owner.player);
