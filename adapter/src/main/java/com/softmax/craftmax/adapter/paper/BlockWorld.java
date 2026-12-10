@@ -135,6 +135,18 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             Material.OAK_PLANKS,Material.GLASS,Material.DIAMOND_BLOCK,Material.GOLD_BLOCK,
             Material.IRON_BLOCK,Material.EMERALD_BLOCK,Material.DEEPSLATE,Material.NETHERRACK).contains(m);
     }
+    public boolean clearAir(Action a) {
+        if (!validHeight(a)) return false;
+        World world=entity.getWorld();
+        int x=((Number)a.args().get("x")).intValue(),y=((Number)a.args().get("y")).intValue(),z=((Number)a.args().get("z")).intValue();
+        // Authorization and loadedness precede getBlockAt: this optimization must
+        // neither inspect foreign claims nor generate/load distant empty chunks.
+        if (!claimed.test(new Location(world,x,y,z)) || !world.isChunkLoaded(x>>4,z>>4)) return false;
+        Player p=owner.get();
+        if (p==null ? plugin.getConfig().getBoolean("require-owner-online",true) : !p.getWorld().equals(world)) return false;
+        Material type=world.getBlockAt(x,y,z).getType();
+        return type==Material.AIR || type==Material.CAVE_AIR || type==Material.VOID_AIR;
+    }
     public String observeCheck(Action a) {
         Location feet=entity.getLocation();
         return observeCheckFrom(a, new Vec3(feet.getX(),feet.getY(),feet.getZ()));
