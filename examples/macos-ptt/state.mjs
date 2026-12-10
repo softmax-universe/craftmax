@@ -21,8 +21,11 @@ export class Session {
     if(typeof event.audio!=='string' || event.audio.length>1_333_336){this.log('Invalid audio discarded');return;}
     const audio=Buffer.from(event.audio,'base64'),epoch=this.epoch,controller=new AbortController();this.upload=controller;
     this.log('Transcribing…');
-    this.pending=this.client.transcribe(audio,controller.signal).then(()=>{
-      if(epoch===this.epoch)this.log('Transcript admitted to Pip chat (not job completion).');
+    this.pending=this.client.transcribe(audio,controller.signal).then(res=>{
+      if(epoch===this.epoch){
+        const text=typeof res?.text==='string'?res.text.replace(/[\r\n]+/g,' ').trim():'';
+        this.log(text?`You: "${text}" (sent to Pip)`:'Transcript admitted to Pip chat (not job completion).');
+      }
     }).catch(()=>{if(epoch===this.epoch)this.log('Voice send failed; do not replay an uncertain admission. Check the deck.');})
       .finally(()=>{if(this.upload===controller)this.upload=null;});
   }
