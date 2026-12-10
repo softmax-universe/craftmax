@@ -438,6 +438,31 @@ test('focused UI modules are dependency-free strings embedded exactly once',asyn
   }
 });
 
+test('Settings preserves edits made while Apply is pending and publishes only accepted models',async()=>{
+  const initial={speaker_model:'initial/speaker',factory_model:'initial/factory',speaker_thinking:'off'};
+  const boot=fixture();boot.status={...boot.status,...initial};
+  let finish;
+  const h=harness({boot,fetcher:async(path,options)=>{
+    if(options.method==='POST')return new Promise(resolve=>{finish=()=>resolve({ok:true,text:async()=>JSON.stringify(JSON.parse(options.body))});});
+    return {ok:true,text:async()=>JSON.stringify(initial)};
+  }});
+  h.$('speaker-model-custom').value='first/speaker';await h.$('speaker-model-custom').fire('input');
+  const pending=h.$('model-settings').fire('submit');
+  assert.equal(h.$('settings-apply').disabled,true);
+  h.$('speaker-model-custom').value='second/speaker';await h.$('speaker-model-custom').fire('input');
+  h.$('factory-model-custom').value='second/factory';await h.$('factory-model-custom').fire('input');
+  h.$('speaker-thinking').value='medium';await h.$('speaker-thinking').fire('change');
+  finish();await pending;
+  assert.equal(h.calls.at(-1).body.speaker_model,'first/speaker');
+  assert.match(h.$('speaker-status').textContent,/Speaker · first\/speaker/);
+  assert.equal(h.$('speaker-model-custom').value,'second/speaker');
+  assert.equal(h.$('factory-model-custom').value,'second/factory');
+  assert.equal(h.$('speaker-thinking').value,'medium');
+  h.event('state.update',{status:{...initial,speaker_model:'first/speaker'}},'applied');
+  assert.equal(h.$('speaker-model-custom').value,'second/speaker');
+  assert.equal(h.$('settings-apply').disabled,false);
+});
+
 test('Settings loads, applies custom models and synchronizes telemetry without clobbering edits',async()=>{
   const initial={speaker_model:'openrouter/anthropic/claude-haiku-4.5',factory_model:'local/custom',speaker_thinking:'low'};
   const boot=fixture();boot.status={...boot.status,...initial};
