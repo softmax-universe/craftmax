@@ -125,6 +125,28 @@
       }
     ]
   },
+  "examples/aide-command-deck/fsf-events.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "0791bf52b481838a1f81f2fb18312847b9f07e6fa089f4d98f0332493f0b1268",
+    "callsSignature": "44d6fdf5038f9b640d44d48de278d56cb60962770e3cb8ebc824ea21e771b6ed",
+    "callCount": 21,
+    "sendSites": [
+      {
+        "context": "<module>/bindFsfEvents/emit",
+        "callee": "deliver",
+        "type": "CallExpression",
+        "signature": "cc6b922d5405cfa8d906269fd6fa1bd26bc90b909b6e5f4c10462bdb14fed70b"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "2f407bae0d4a899e2d1a0ac7cf1c8a44ed26587e7efca5f7dcc0ab9a80b45a79"
+      }
+    ]
+  },
   "examples/aide-command-deck/hud.mjs": {
     "classification": "fixture-only",
     "executableSignature": "1ce0944e4cd3a5ce8e9518b751587d41b9b2691337ebefb32ad1543dc316b933",
@@ -350,9 +372,9 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "2c30009dfa0a7b575139752ea099780d15f1ee52817abec56c76ee58284fddf7",
-    "callsSignature": "44f38ed564a15382f5a309459667052df6faa43233fd2f3f76aed6473d8bcb5f",
-    "callCount": 211,
+    "executableSignature": "2adcf5c9e70582e23ffa62e7e05377d501c834e22a526a9943ca5512bf34f6f8",
+    "callsSignature": "f61a8e9bccc0e75007ef0e4b4f4dc9d4c728eb8fe34aaa09497c55478e597e1f",
+    "callCount": 272,
     "sendSites": [
       {
         "context": "<module>/Sidecar/emit",
@@ -415,6 +437,18 @@
         "specifier": "./activity.mjs",
         "target": "examples/aide-command-deck/activity.mjs",
         "signature": "a133639102576b5ae61d7683c85801f959b7b519a1a53500f9434b8e3c55159d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/optional-acts.mjs",
+        "target": "driver/src/optional-acts.mjs",
+        "signature": "8fd682ed20e1efb38519efbad3d6e7306e64d0f1bba3ed12713889f711e8fb3f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/schema.mjs",
+        "target": "driver/src/schema.mjs",
+        "signature": "f17f581d67d094c8b78a6ad2d3042d203f6e871f49773726bd75cc06290249e6"
       }
     ]
   },
