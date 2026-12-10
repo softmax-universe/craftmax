@@ -61,9 +61,9 @@
   },
   "examples/aide-command-deck/duplex-ui.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "3ba5a50f71d301185b9f85d9ab778a0a9ec64e0e31540d8af4966f534af5cd6e",
-    "callsSignature": "b609cb3d06c659fc82922abf89211bdfcb9e1c67a7464e32e3c9f2d828d15c8e",
-    "callCount": 124,
+    "executableSignature": "c06b40d67c4f0c754c1881dcc48d651db771a860de3cc34cb30f598f4a61fe2c",
+    "callsSignature": "ef83363c9715a5caa3ad4464abe365d6bf5f35f1d190562654a2c1e0e3c802a2",
+    "callCount": 128,
     "sendSites": [
       {
         "context": "<module>/mountDuplex/post",

@@ -68,7 +68,7 @@
       {
         "tool": "send_message",
         "args": {
-          "content": "Abandoned Clear all stone structures and flatten area and its queued steps. It will not resume unless you ask."
+          "content": "Cancelled Clear all stone structures and flatten area with its queued steps; they will stay stopped unless you ask."
         }
       },
       {
