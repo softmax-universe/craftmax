@@ -23,6 +23,7 @@ def main():
         # Reinitializing is never a reset/adoption path.
         again = subprocess.run([binary, "--init", "--approve-bootstrap", str(root)], capture_output=True, text=True, timeout=30)
         assert again.returncode != 0 and not again.stdout
+        initial_wal = (root / "runtime.wal").read_bytes()
         ticket = "f1" * 16
         submit = {"op": "submit", "request": {"target": initialized["owner"], "base": "a" * 64,
                   "goal": "real native Factory persistence smoke", "expires_at": 1000}}
@@ -83,6 +84,28 @@ def main():
             proc.stdin.close()
             assert proc.wait(timeout=10) == 0
             assert not proc.stderr.read()
+            # A missing WAL and a valid older prefix must not recreate/reset history.
+            wal_path = root / "runtime.wal"
+            current_wal = wal_path.read_bytes()
+            for damaged_wal in (None, initial_wal):
+                if damaged_wal is None:
+                    wal_path.unlink()
+                else:
+                    wal_path.write_bytes(damaged_wal)
+                proc = start()
+                denied = request(proc, "boot")
+                assert not denied["ok"], denied
+                assert not request(proc, "command", ticket=ticket, command=submit)["ok"]
+                proc.stdin.close()
+                assert proc.wait(timeout=10) == 0
+                if damaged_wal is None:
+                    assert not wal_path.exists(), "restart recreated a missing WAL"
+                wal_path.write_bytes(current_wal)
+            proc = start()
+            assert request(proc, "boot")["ok"]
+            command(proc, {"op": "result"}, "gate_running")
+            proc.stdin.close()
+            assert proc.wait(timeout=10) == 0
             # Corrupted source/code configuration cannot be adopted on restart.
             config_path = root / "deployment.json"
             config = json.loads(config_path.read_text())

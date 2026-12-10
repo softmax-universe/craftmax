@@ -77,7 +77,11 @@ key. Diagnostics are stderr only. EOF exits. Oversized framing exits nonzero.
 Success: `{"id":1,"ok":true,"result":...}`. Failure:
 `{"id":1,"ok":false,"error":"..."}`. `boot` opens existing approved state;
 `reopen` releases the original owner, reopens DB/WAL and reconciles publication
-before checking the application pins. A command error drops the owner; subsequent
+before checking the application pins. Restart requires an existing DB and WAL and
+compares all published DB marker hashes to the public runtime history after
+recovery; a missing or valid-but-older WAL is refused, never silently recreated.
+This read-only audit is tied to the pinned upstream private marker schema.
+A command error drops the owner; subsequent
 commands refuse until explicit successful `boot`/`reopen`. An error is never
 converted into a success or a new ticket. Boot/reopen failures also remain closed.
 

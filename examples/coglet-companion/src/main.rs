@@ -75,10 +75,16 @@ impl Companion {
                 .collect(),
             source: config.source.clone(),
         };
+        // RuntimeService::open can create a new journal: restart must never do so.
+        if !root.join("runtime.wal").is_file() {
+            return Err("existing runtime WAL required".into());
+        }
+        let mut db =
+            Database::open_existing(&root.canonicalize().map_err(|e| e.to_string())?, owner)?;
         let mut runtime = RuntimeService::open(&root.join("runtime.wal"), &config.setup, 4)?;
-        let mut db = Database::open(&root.canonicalize().map_err(|e| e.to_string())?, owner)?;
         runtime.recover_database(&mut db, None)?;
         runtime.verify_database_application(&db, &deployment.manifest, &deployment.code)?;
+        verify_complete_history(&runtime, &db)?;
         db.check_factory_ticket_source(&config.source)?;
         Ok(Self {
             runtime,
@@ -104,6 +110,42 @@ impl Companion {
         .map_err(|e| e.to_string())
     }
 }
+// The pinned runtime verifies WAL -> DB bindings, not the reverse. A valid
+// older WAL must not alias a new command to a retained sequence/receipt. Under
+// Database's held owner lease, compare the complete published marker set with
+// the public runtime history after normal recovery. This is a read-only audit
+// of the pinned private schema, never a write/adoption/repair path.
+fn verify_complete_history(runtime: &RuntimeService, db: &Database) -> Result<()> {
+    let connection = rusqlite::Connection::open_with_flags(
+        db.path(),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .map_err(|e| e.to_string())?;
+    let mut statement = connection
+        .prepare("SELECT record_hash FROM _coglet_markers WHERE coglet=?1 AND published=1")
+        .map_err(|e| e.to_string())?;
+    let markers: std::collections::BTreeSet<String> = statement
+        .query_map([db.owner()], |row| row.get(0))
+        .map_err(|e| e.to_string())?
+        .collect::<std::result::Result<_, _>>()
+        .map_err(|e| e.to_string())?;
+    let records: std::collections::BTreeSet<String> = runtime
+        .records()
+        .iter()
+        .filter(|record| record["status"] == "committed" && record.get("db_after").is_some())
+        .map(|record| {
+            record["record_hash"]
+                .as_str()
+                .map(str::to_owned)
+                .ok_or_else(|| "database record hash missing".to_string())
+        })
+        .collect::<Result<_>>()?;
+    if records.is_empty() || records != markers {
+        return Err("incomplete DB/WAL history; restore the matching pair".into());
+    }
+    db.dispatch_fence()
+}
+
 #[derive(Deserialize)]
 #[serde(tag = "op", deny_unknown_fields)]
 enum Request {
