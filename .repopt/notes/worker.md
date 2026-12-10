@@ -4,18 +4,18 @@
 - Trace: Deck `test/trace.test.mjs`; local≠adapter outcomes.
 - HUD: Deck/macOS tests below; fence late turns.
 
-- CB-4: `minds/design/critique.README.md`; custody abort, four ordered identity-bound PNGs, recorded-only/no drift refresh.
+- CB-4 custody/PNGs: `minds/design/critique.README.md`; recorded-only/no drift refresh.
 - Census: `driver/test-support/send-site-census/`; review identities, then `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`. Tests never refresh.
-- Creative build: live `capabilities.creative === true` alone skips source/chests. Keep preview/digest, bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
+- Creative build: `connector/creative-build.README.md`, profile tests in `connector/test/`; keep survival approval/source and live capability fences.
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
 - Clear: `connector/area-clear.README.md`, `--suite optional`; floor before reads/flight, cap/fallback parity. `clearAir`: authorized loaded no-op, not dig authority; recheck during flight. Sparse absence≠air; ≤32 exact receipts.
 - Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
-- FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; opaque wire JSON preserves floats; leases: `fsf-body.md`.
+- FSF: Deck `test/fsf-*.test.mjs`, `fsf-body.md`; bind before start, opaque JSON/floats.
 - HUD tests: Deck `{hud-mirror,hud,voice-hud,ui}.test.mjs`, macos-ptt `*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
 - FSF: Deck `fsf-{body,intent}.md`, `test/fsf-*.test.mjs`; native projection closes on custody loss, no v4 tasks.
 - HUD tests: `examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, `examples/macos-ptt/test/*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
 
-- Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
+- Usage: `minds/model-port/USAGE.md`, `driver/test/quickstart-usage-package.test.mjs`; preserve replay/metering and Docker `/usage`.
 
 - Pose: fresh owner-only/OUTLINE, loaded entity index. Pin queued chat socket+Player identity and menu view through callbacks; release view tokens by identity. Presence epoch retains quit/return across coalescing, separate from Stop. Restrictive reply presence+Stop epochs reach native post-moderation display.
 
