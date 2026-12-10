@@ -155,7 +155,7 @@ for (const mode of ['closed', 'disconnected']) test(`state fails closed after ${
   } else session.close();
   assert.equal(session.closed, true);
   const message = mode === 'closed' ? /adapter session closed/ : /adapter disconnected/;
-  await assert.rejects(f.local(() => client.readResource({ uri: stateUri })), message);
+  await assert.rejects(f.local(() => client.readResource({ uri: stateUri })), /State unavailable/);
   const tool = await f.local(() => client.callTool({ name: 'helpers', arguments: {} }));
   assert.equal(tool.isError, true); assert.match(tool.content[0].text, message);
   assert.deepEqual(await read(f, client, manualUri), await client.listTools());
@@ -181,4 +181,26 @@ test('resources do not add connector config, environment, private authority, raw
   catch (error) { outputs.push(error.message); }
   for (const secret of secrets) assert.ok(!JSON.stringify(outputs).includes(secret));
   await parity(f, client, { helpers: [{ body: 'h_unit', capabilities: { ops: opNames() }, state: { task: null } }] });
+});
+
+test('state failure hides raw pump faults without returning a stale snapshot', async t => {
+  const f = fixture(), { session, connector } = f;
+  session.observe(appeared()); session.observe(state('h_unit', { task: null }));
+  const client = await clientFor(t, f);
+  const secret = 'REJECTED_WIRE_FRAME_PRIVATE_SENTINEL_96';
+  const { connect, next } = connector;
+  connector.connect = async () => {};
+  connector.next = async () => { throw Error(`invalid adapter frame: ${secret}`); };
+  await AgentSession.prototype.connect.call(session);
+  await session.pump;
+  connector.connect = connect; connector.next = next;
+  assert.equal(session.closed, true);
+  assert.ok(session.fault.message.includes(secret));
+  await assert.rejects(f.local(() => client.readResource({ uri: stateUri })), error => {
+    assert.equal(error.code, -32002);
+    assert.match(error.message, /State unavailable/);
+    assert.ok(!JSON.stringify(error).includes(secret));
+    assert.ok(!error.message.includes(secret));
+    return true;
+  });
 });

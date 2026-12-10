@@ -84,7 +84,10 @@ export function createMcpServer(session) {
     let result;
     if (uri === 'craftmax://manual') result = { tools };
     else if (uri === 'craftmax://state') {
-      session.check();
+      // Pump faults can contain rejected wire frames; never serialize them as
+      // resource errors. Keep the health guard without disclosing its cause.
+      try { session.check(); }
+      catch { throw new McpError(-32002, 'State unavailable'); }
       result = helpers();
     } else throw new McpError(-32002, 'Resource not found');
     return { contents: [{ uri, mimeType: 'application/json', text: JSON.stringify(result) }] };
