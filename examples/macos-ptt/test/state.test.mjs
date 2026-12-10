@@ -21,8 +21,13 @@ test('blur/cancel/exit discard audio and abort pending STT; late success is sile
   focus(s);start(s);focus(s,false);release(s);assert.equal(calls.length,0);
   focus(s);start(s,2);s.device({type:'cancel',id:2});release(s,2);assert.equal(calls.length,0);
   start(s,3);release(s,3);assert.equal(calls.length,1);focus(s,false);assert.equal(calls[0][1].aborted,true);
-  pending.resolve({accepted:true});await s.pending;assert.ok(!logs.some(m=>m.includes('admitted')));
+  pending.resolve({accepted:true,text:'late speech'});await s.pending;assert.ok(!logs.some(m=>m.includes('admitted')||m.includes('You:')));
   s.close();focus(s);start(s,4);release(s,4);assert.equal(calls.length,1);
+});
+test('admitted STT prints sanitized transcript in terminal log',async()=>{
+  const {s,logs}=harness({client:{transcribe:async()=>({accepted:true,text:'build a tower\nnow'})}});
+  focus(s);start(s);release(s);await s.pending;
+  assert.ok(logs.some(m=>m==='You: "build a tower now" (sent to Pip)'));
 });
 test('failed/uncertain STT never retries; next distinct physical turn may proceed',async()=>{
   let count=0;const {s}=harness({client:{transcribe:async()=>{count++;throw Error('uncertain');}}});
