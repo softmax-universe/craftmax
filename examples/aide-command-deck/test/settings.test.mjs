@@ -110,17 +110,30 @@ test('Speaker calls arriving during reload wait through success or rollback',asy
     assert.equal(calls.length,1);assert.equal(calls[0].reloads,fails?2:1);
   }
 });
-test('rollback preserves registrations of builders admitted during Speaker startup',async t=>{
-  const f=fixture(t);f.mode('starting');
-  const applying=f.settings.apply(next),rejection=assert.rejects(applying,/failed to start/);
-  f.settings.observe({kind:'coglet.status',name:'factory/builder/new-task',health:'running'});
-  f.mode('accept');
-  f.settings.observe({kind:'event',name:'controller',event:{type:'coglet.failing',params:{coglet:'speaker'}}});
-  await rejection;
-  assert.equal(f.registrations.length,2);
-  assert.deepEqual(f.registrations[1].factory.members.builder,f.registrations[0].factory.members.builder);
-  assert.deepEqual(f.settings.get(),initial);
-  assert.equal(process.env.AIDE_PI_MODEL,initial.factory_model);
+test('builders admitted during Speaker startup consume only accepted models through commit or rollback',async t=>{
+  for(const fails of [false,true]) {
+    const f=fixture(t),launches=[];f.mode('starting');
+    // Like Controller child launch, capture the allowlisted env at spawn time.
+    const launch=id=>{
+      launches.push(process.env.AIDE_PI_MODEL);
+      f.settings.observe({kind:'coglet.status',name:'factory/builder/'+id,health:'running'});
+    };
+    const applying=f.settings.apply(next);
+    const completion=fails?assert.rejects(applying,/failed to start/):applying;
+    launch('during-startup');
+    assert.equal(launches[0],initial.factory_model);
+    assert.equal(process.env.AIDE_SPEAKER_MODEL,next.speaker_model);
+    assert.deepEqual(f.settings.get(),initial);
+    if(fails)f.mode('accept');
+    f.settings.observe({kind:'event',name:'controller',event:{type:fails?'coglet.failing':'coglet.started',params:{coglet:'speaker'}}});
+    await completion;
+    launch('after-settlement');
+    assert.deepEqual(launches,[initial.factory_model,fails?initial.factory_model:next.factory_model]);
+    assert.deepEqual(f.settings.get(),fails?initial:next);
+    assert.equal(f.sidecar.view.status.factory_model,launches[1]);
+    assert.equal(f.registrations.length,fails?2:1);
+    if(fails)assert.deepEqual(f.registrations[1].factory.members.builder,f.registrations[0].factory.members.builder);
+  }
 });
 async function serve(t,f) {
   let handler;const server=createServer((req,res)=>handler(req,res));

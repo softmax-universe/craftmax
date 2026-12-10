@@ -83,7 +83,10 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         writeFileSync(temporary,JSON.stringify(updated,null,2)+'\n',{flag:'wx',mode:0o600});
         renameSync(temporary,path);
       } catch(error) {try{unlinkSync(temporary);}catch{}throw error;}
-      setEnv(next);
+      // Speaker needs tentative settings to qualify its replacement. Factory
+      // builders may still start during that wait: keep their accepted model
+      // until commit, so a refused Apply never launches work on a rejected model.
+      setEnv({...next,factory_model:current.factory_model});
       // A spawn attempt is synchronous; readiness is a separate Controller event.
       reloading=true;speakerStarted=false;
       // Other producers (e.g. housekeeping) may call Speaker during startup.
@@ -128,7 +131,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         if(originalCall)runtime.call=originalCall;
         release();
       }
-      current=next;publish();return {...current};
+      setEnv(next);current=next;publish();return {...current};
     },
     close() {for(const [key,value] of Object.entries(before)) {if(value===undefined)delete process.env[key];else process.env[key]=value;}}
   };
