@@ -51,7 +51,7 @@
 
 - Ops: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`, `project.md`. Trusted journals/digests; refusals≠failures; withhold prose; roof≠world replay. Fleet roster/route/generation fences, watchdog<=10s/1s;1,000 simulated≠Paper/model, stops≠jobs/halt, short≠24h. On-call staging owner-descoped/proposal unagreed; no incident auto-release/certification. Release defaults to dry-run; Java needs driver+connector deps.
 
-- Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; `AIDE2_HARNESS_V4`, Node24.12+. Bridge send/cancel pins body+owner, awaits admission ACK≠completion. No shadow hello/turn lock; intercept only oversized read-only history.
+- Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; `AIDE2_HARNESS_V4`, Node24.12+. Bridge send/cancel: pinned body+owner, ACK≠completion; no shadow hello/turn lock. Oversized history interception only.
 - Preemption: `connector/owner-preemption.README.md`; cancel goal/tasks → producer fence → terminal Stop → replacement.
 
 ## Suggested mechanisms
@@ -84,7 +84,7 @@
 - macOS PTT: `examples/macos-ptt/README.md`; tests `examples/macos-ptt/test/*.test.mjs`; native `launch.sh --check` is not acoustic proof. On-device Speech partials are display-only, final `/api/chat` admission is release-bound with ≤400ms final wait; identity-fence late callbacks. Foreground-only hold/focus discard/no retry; denied/unavailable Speech or `CRAFTMAX_PTT_STT=cloud` uses WAV≤1MB; server-only credentials.
 - Introspection: `activity.mjs` projects public text/tool names only (eight events); builder counts are window-scoped, byte truncation explicit, slow-loop counts unknown. Pair Controller/relay deliveries without collapsing consecutive identical tool starts. Fast regressions: `node --test examples/aide-command-deck/test/activity.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
 
-- Deck Paper: `connector/paper/command-deck.md`; close setup driver; recorded Pi≠world. Bridge API owns chat; only read-only oversized history is intercepted.
+- Deck Paper: `connector/paper/command-deck.md`; close setup driver; recorded Pi≠world.
 - Voice: deck README; server-only keys/pinned chat/opt-in replies/no replay. Rearm cancel per response ID; no out-of-band truncation. Fence late audio/permission; close tracks/context. Duplex mic mute toggles audio-track `enabled`, independent of TTS/session/jobs; apply state after late permission. Optional Pip filter gates completed turns before POST (ignored IDs stay consumed); it is not acoustic privacy. `outcome.mjs` inner status controls stream/boot code/note chips, not RPC/follow observations.
 
 - CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.
