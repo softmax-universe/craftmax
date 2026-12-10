@@ -19,6 +19,48 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 class BlockWorldTest {
+    @Test void candidateObservationUsesHypotheticalEyeAndBothReachGatesWithoutMoving() {
+        World world=mock(World.class);Mob mob=mock(Mob.class);
+        when(mob.getWorld()).thenReturn(world);
+        when(mob.getLocation()).thenReturn(new Location(world,20,64,0));
+        when(mob.getEyeHeight()).thenReturn(.4);
+        when(world.getMinHeight()).thenReturn(-64);when(world.getMaxHeight()).thenReturn(320);
+        Block target=block(world,0,0,Material.STONE),occluder=mock(Block.class);
+        when(world.getBlockAt(0,64,0)).thenReturn(target);
+        AdapterPlugin plugin=mock(AdapterPlugin.class);
+        var config=new YamlConfiguration();config.set("require-owner-online",false);
+        when(plugin.getConfig()).thenReturn(config);
+        var port=new BlockWorld(plugin,mob,null,()->null,loc->true,UUID::toString,id->"adult",null,null,null);
+        var action=new com.softmax.craftmax.adapter.core.Action("a","mc.dig","h_one",10,Map.of("x",0,"y",64,"z",0));
+        var feet=new com.softmax.craftmax.adapter.core.Vec3(2.5,65.1,.5);
+        Location eye=new Location(world,2.5,65.5,.5);
+        when(world.rayTraceBlocks(eq(eye),any(Vector.class),anyDouble(),eq(FluidCollisionMode.ALWAYS),eq(false)))
+            .thenReturn(new RayTraceResult(new Vector(1,65,.5),occluder,org.bukkit.block.BlockFace.WEST));
+        assertEquals("out_of_reach",port.observeCheckFrom(action,feet));
+        when(world.rayTraceBlocks(eq(eye),any(Vector.class),anyDouble(),eq(FluidCollisionMode.ALWAYS),eq(false)))
+            .thenReturn(new RayTraceResult(new Vector(.5,64.5,.5),target,org.bukkit.block.BlockFace.UP));
+        assertNull(port.observeCheckFrom(action,feet));
+        assertEquals("out_of_reach",port.observeCheck(action));
+        // Feet in range is not sufficient if the hypothetical eye is outside reach.
+        assertEquals("out_of_reach",port.observeCheckFrom(action,new com.softmax.craftmax.adapter.core.Vec3(.5,68.4,.5)));
+        // Eye in range does not authorize feet outside reach either.
+        assertEquals("out_of_reach",port.observeCheckFrom(action,new com.softmax.craftmax.adapter.core.Vec3(.5,60.4,.5)));
+        verify(mob,never()).teleport(any(Location.class));
+        verify(target,never()).getType();
+        assertFalse(port.creativeClear());config.set("creative-helper",true);assertTrue(port.creativeClear());
+    }
+    @Test void candidateClaimAndHeightRefusalsPrecedeAnyTargetWorldRead() {
+        World world=mock(World.class);Mob mob=mock(Mob.class);
+        when(mob.getWorld()).thenReturn(world);
+        when(world.getMinHeight()).thenReturn(-64);when(world.getMaxHeight()).thenReturn(320);
+        var port=new BlockWorld(null,mob,null,()->null,loc->false,UUID::toString,id->"adult",null,null,null);
+        for(int y:List.of(64,400)) {
+            var action=new com.softmax.craftmax.adapter.core.Action("a","mc.dig","h_one",10,Map.of("x",0,"y",y,"z",0));
+            assertEquals("not_in_claim",port.observeCheckFrom(action,new com.softmax.craftmax.adapter.core.Vec3(.5,65,.5)));
+        }
+        verify(world,never()).getBlockAt(anyInt(),anyInt(),anyInt());
+        verify(world,never()).rayTraceBlocks(any(Location.class),any(Vector.class),anyDouble(),any(FluidCollisionMode.class),anyBoolean());
+    }
     @Test
     void logGuardRechecksEveryFaceIncludingPreviouslyOccludedMarkers() {
         Block log = mock(Block.class), neighbor = mock(Block.class);
