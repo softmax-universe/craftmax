@@ -6,6 +6,7 @@ import { decodeFrame, redactor, IngressBudget } from './security.mjs';
 import { validateMessage, VERSION } from '../driver/src/schema.mjs';
 import { OwnerTextGate } from '../minds/reply-filter/owner.js';
 import { WireLog } from './wire-log.mjs';
+import { ExpectedDelta } from './expected-delta.mjs';
 
 const textOps = new Set(['mc.reply', 'menu.open', 'villager.say']);
 
@@ -23,6 +24,7 @@ const local = (code) => ({ status: 'cancelled', code, note: '', evidence: {} });
  */
 export class Connector extends EventEmitter {
   #textSafety;
+  #expectedDelta = new ExpectedDelta();
   #textBusy = new Set();
   #actionObservations = new WeakMap();
   /** Immutable admitted snapshot metadata, bound to the actual result object. */
@@ -319,6 +321,7 @@ export class Connector extends EventEmitter {
         !(outcome.result?.status === 'done' && outcome.result.code === 'stopped')) {
       this.#disconnect(s, true, s.ws, { cause: 'safety-stop-refused' });
     }
+    this.#expectedDelta.finish(p.expectedDelta, outcome);
     p.resolve(result);
     queueMicrotask(() => this.#completeDrain(s));
 
@@ -430,6 +433,12 @@ export class Connector extends EventEmitter {
     const dispatch = (verify) => {
       if (!this.running || !s.ready || s.draining || s.ws !== transport || this.routes.get(body) !== route) return Promise.resolve(refuse('disconnected'));
       if (paced()) return Promise.resolve(refuse('paced'));
+      const deltaRefusal = () => {
+        const blocked = this.#expectedDelta.check(route, op, args);
+        return blocked && { id, source: 'local', result: { ...local(blocked.code), evidence: blocked.evidence } };
+      };
+      const blocked = deltaRefusal();
+      if (blocked) return Promise.resolve(blocked);
       const ws = s.ws;
       const admission = s.admission = Symbol();
       let finalAdmission;
@@ -451,10 +460,13 @@ export class Connector extends EventEmitter {
       // A prepared admission may supply a callback-free custody predicate. Run
       // it after text lookups and injected clocks, immediately before send custody.
       if (typeof finalAdmission === 'function' && finalAdmission() !== true) return Promise.resolve(refuse('host_action_superseded'));
+      const finalBlocked = deltaRefusal();
+      if (finalBlocked) return Promise.resolve(finalBlocked);
+      const expectedDelta = this.#expectedDelta.begin(route, op, args);
       return new Promise((resolve) => {
         const deadlineMs = deadline_s * 1000;
         const timer = setTimeout(() => this.#disconnect(s, true, ws, { cause: 'result-timeout', actionId: id }), deadlineMs + this.options.resultGraceMs);
-        s.pending.set(id, { op, safetyStop, previewLease:msg.params.preview_lease, body, route, startedAt: performance.now(), deadlineMs, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
+        s.pending.set(id, { op, expectedDelta, safetyStop, previewLease:msg.params.preview_lease, body, route, startedAt: performance.now(), deadlineMs, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
         if (['mc.blueprint','mc.fill_area','mc.clear_area'].includes(op))
           s.pending.get(id).spatial = {op,args:structuredClone(msg.params.args),landmark:structuredClone(landmark)};
         try {
