@@ -31,10 +31,11 @@ export const markdownScript = String.raw`  // Tiny deliberately non-HTML Markdow
 export const chatScript = String.raw`  function renderChat() { const target = $('chat-list'); const nearBottom = (target.scrollHeight - target.scrollTop - target.clientHeight) < 80; rememberDetails(target); target.replaceChildren(); const stamp = item => { const value = item.time ?? item.at ?? item.data?.at; const n = new Date(value).getTime(); return Number.isFinite(n) ? n : 0; };
   const chat = [...list(overview.chat)].sort((a, b) => Number.isFinite(a.seq) && Number.isFinite(b.seq) ? a.seq - b.seq : stamp(a) - stamp(b));
   const hud = []; let lastHud;
-  for (const entry of messages) { if(entry.type !== 'hud.update' || typeof entry.data?.text !== 'string') continue;
+  for (const entry of messages) { if(entry.type === 'presence.update') { if(entry.data?.milestoneText)hud.push(entry); continue; }
+    if(entry.type !== 'hud.update' || typeof entry.data?.text !== 'string' || overview.presence) continue;
     if(entry.data.text !== lastHud) hud.push(entry); lastHud=entry.data.text; }
   let hudIndex=0; const appendHud = until => { while(hudIndex<hud.length && stamp(hud[hudIndex])<=until) {
-    const entry=hud[hudIndex++], chip=make('p','HUD · ' + (entry.data.text || 'clear'),'hud-chip'); chip.title=time(entry.data.at ?? entry.time); target.append(chip);
+    const entry=hud[hudIndex++], chip=make('p',(entry.type==='presence.update'?'Pip · ':'HUD · ') + (entry.data.milestoneText ?? entry.data.text ?? 'clear'),'hud-chip'); chip.title=time(entry.data.at ?? entry.time); target.append(chip);
   } };
   const turns = [], byMessage = new Map(), orphans = new Map(); let turn;
   // message_id names the triggering user, not the bubble that owns the receipts.

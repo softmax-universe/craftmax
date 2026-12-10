@@ -5,6 +5,7 @@ import {voiceHudLabel,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import {slowActivity} from './activity.mjs';
+import {createFaceObserver} from './face-presence.mjs';
 import {createTrace,traceMarkdown} from './trace.mjs';
 const shownAuthority=Symbol('host shown receipt');
 // Read-only progress: planned blocks versus receipt-confirmed mutations.
@@ -108,14 +109,15 @@ export function sanitize(value) {
   return JSON.parse(JSON.stringify(value,(key,item)=>/secret|token|password|credential|authorization|api.?key/i.test(key)?'[redacted]':typeof item==='string'?redact(item):item));
 }
 export class Sidecar {
-  constructor(limit = 500) {
+  constructor(limit = 500, {now=()=>performance.now()}={}) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 2000) throw Error('Invalid buffer limit');
     this.thread = null; this.noticePairs = [];
     this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
     this.progress = createProgressTracker(limit);
+    this.face = createFaceObserver({now});
     this.trace = createTrace({sanitize,limit});
     this.traceTasks = new Map(); this.traceChat = new Map(); this.traceSlow = null;
-    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[],progress:this.progress.snapshot()};
+    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
   }
   pinThread(thread) {
     if (typeof thread !== 'string' || !thread) throw Error('Expected conversation thread');
@@ -194,6 +196,7 @@ export class Sidecar {
     }
     if (type === 'state.update') {const status={...v.status,...d.status};Object.assign(v,d);v.status=status;}
     if (type === 'hud.update') v.status.hud = d.text;
+    if (type === 'presence.update') v.presence = d;
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
@@ -207,7 +210,24 @@ export class Sidecar {
     if (type !== 'state.update' && type !== 'task.update') v.recent_events = [...v.recent_events,event].slice(-this.limit);
     const frame = `id: ${event.id}\nevent: ${type}\ndata: ${JSON.stringify(event)}\n\n`;
     for (const res of this.clients) this.write(res,frame);
+    this.projectPresence(type,d);
     return event;
+  }
+  projectPresence(type,data={}) {
+    let d=data, input=type;
+    if(type==='trace.action') {
+      input=data.phase==='result'?'action.result':'action.start';
+    } else if(type==='action.result') {
+      if(this.transportTrace && data.source!=='controller')return;
+      const outcome=actionOutcome(data.receipt);
+      // Connector outcomes are preferred when transport tracing is installed.
+      if(this.transportTrace && outcome.source!=='controller')return;
+      d={...data,...outcome};
+    } else if(!['action.start','state.update','task.update','intent.report','loop.activity','tick'].includes(type))return;
+    const presence=this.face.consume(input,d,this.view);
+    const previous=this.view.presence;
+    if(presence.mood!==previous.mood || presence.label!==previous.label || presence.detail!==previous.detail || presence.milestoneText)
+      this.emit('presence.update',presence);
   }
   write(res,frame) {
     if (res.writableLength + Buffer.byteLength(frame) > 1048576) {res.destroy();return;}
