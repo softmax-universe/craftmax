@@ -28,9 +28,27 @@ export function hudLabel(view) {
   return (label.slice(0,100-suffix.length) + suffix).trim();
 }
 
-export function createHudSync({body,send,delayMs=150,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
+export function voiceHudLabel(value) {
+  if (!value || !['listening','partial','sending','clear'].includes(value.state) ||
+      (value.text !== undefined && typeof value.text !== 'string')) throw Error('Invalid voice HUD state');
+  const words = text(value.text).slice(0,64);
+  if (value.state === 'clear') return '';
+  if (value.state === 'listening') return 'Listening…';
+  const suffix = value.state === 'sending' ? ' (sending)' : '';
+  return words ? `"${words.slice(0,64-2-suffix.length)}"${suffix}` : value.state === 'sending' ? 'Sending…' : 'Listening…';
+}
+
+export function createHudSync({body,send,delayMs=150,voiceTtlMs=3000,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
   if (!/^h_[\w-]+$/.test(body)) throw Error('Invalid HUD body');
-  let desired, sent, timer, flight, closed=false;
+  let desired, sent, timer, flight, closed=false, taskLabel='', voiceLabel='', expiry, admitted=false;
+  const project = (immediate=false) => {
+    desired=voiceLabel || taskLabel;
+    if(timer)unschedule(timer);timer=undefined;
+    if(immediate)flush();else if(desired !== sent)arm();
+  };
+  const clearVoice = () => {
+    if(expiry)unschedule(expiry);expiry=undefined;voiceLabel='';project(true);
+  };
   const flush = () => {
     timer=undefined;
     if (closed || flight || desired === undefined || desired === sent) return;
@@ -45,14 +63,24 @@ export function createHudSync({body,send,delayMs=150,onError=()=>{},schedule=set
   return {
     syncHud(view) {
       if (closed) return;
-      const label=hudLabel(view);
-      if (label !== desired) {desired=label;if(timer)unschedule(timer);timer=undefined;}
-      if (desired !== sent) arm();
+      taskLabel=hudLabel(view);
+      const label=voiceLabel || taskLabel;
+      if(label !== desired)project();else if(desired !== sent)arm();
     },
+    voiceHud(value) {
+      const label=voiceHudLabel(value);
+      if(closed)return;
+      if(value.state==='clear'){clearVoice();return;}
+      if(value.state==='listening')admitted=false;
+      if(admitted)return; // Ignore a delayed partial/sending POST from the admitted turn.
+      voiceLabel=label;if(expiry)unschedule(expiry);
+      expiry=schedule(clearVoice,voiceTtlMs);expiry?.unref?.();project(true);
+    },
+    admitTurn() {admitted=true;clearVoice();},
     // Adapter reconnect may have lost the external label, even if unchanged.
     invalidate() {sent=undefined;},
     async close() {
-      closed=true;if(timer)unschedule(timer);await flight;
+      closed=true;if(timer)unschedule(timer);if(expiry)unschedule(expiry);await flight;
       // Clear after any in-flight update, so teardown cannot leave a stale intent.
       try {await send(`helper hud ${body} clear`);} catch(error) {onError(error);}
     },

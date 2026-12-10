@@ -18,6 +18,14 @@ export class DeckClient {
     return this.transport(this.origin+path,{...options,headers:{Origin:this.origin,...options.headers},
       redirect:'error',signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(20000)])});
   }
+  async hud(value) {
+    // Short, bounded and independent of recording/admission. No retries or response retention.
+    try {
+      const r=await this.request('/api/voice/hud',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(value),signal:AbortSignal.timeout(750)});
+      await r.body?.cancel();
+    } catch {} // Older decks and unavailable optional HUDs are harmless.
+  }
   async transcribe(audio,signal) {
     if(!Buffer.isBuffer(audio) || audio.length<=44 || audio.length>1_000_000 ||
        audio.toString('ascii',0,4)!=='RIFF' || audio.toString('ascii',8,12)!=='WAVE')throw Error('Invalid/oversized WAV');
