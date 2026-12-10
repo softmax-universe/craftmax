@@ -9,6 +9,16 @@ test('exact loopback configuration refuses remote URLs, credentials, paths and s
   for(const o of ['https://localhost:25800','http://example.com','http://127.0.0.1:25800/','http://u:p@localhost','http://localhost/a','http://localhost#x'])assert.throws(()=>deckOrigin(o));
   for(const o of ['http://127.0.0.1:25800','http://localhost:25800','http://[::1]:25800'])assert.equal(deckOrigin(o),o);
 });
+test('prewarm sends only empty JSON to exact loopback Origin with no redirects/retry',async t=>{
+  let count=0;
+  const origin=await server(t,async(req,res)=>{
+    count++;assert.equal(req.url,'/api/voice/prewarm');assert.equal(req.method,'POST');
+    assert.equal(req.headers.origin,origin);assert.equal(req.headers['content-type'],'application/json');
+    let body='';for await(const part of req)body+=part;assert.equal(body,'{}');
+    res.writeHead(202,{'content-type':'application/json'});res.end('{"accepted":true}');
+  });
+  assert.deepEqual(await new DeckClient({origin}).prewarm(),{accepted:true});assert.equal(count,1);
+});
 test('real HTTP sends raw WAV with exact Origin and TTS uses retained ID only',async t=>{
   const calls=[];const origin=await server(t,async(req,res)=>{const parts=[];for await(const p of req)parts.push(p);calls.push({url:req.url,headers:req.headers,body:Buffer.concat(parts)});
     if(req.url.endsWith('stt'))res.setHeader('content-type','application/json'),res.end(JSON.stringify({text:'Follow me',accepted:true}));

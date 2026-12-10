@@ -1,8 +1,8 @@
 {
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ccbaf3c75a8ee6be4433f59c644dda9a88035348e015e38993d430efce739516",
-    "callsSignature": "8c28548ddd9db64e3287bbd49e8050ff53434f78180909401846b10f5d87529e",
+    "executableSignature": "a253508ae4a7260d5208fb717b7d185cf3feb778480259c56c3cd2d59dd0335f",
+    "callsSignature": "8ad7987c670cd6c1a08c776e18bab9842987dc4c388644c4c2e0ec155971545c",
     "callCount": 405,
     "sendSites": [
       {
@@ -462,11 +462,19 @@
       }
     ]
   },
+  "connector/expected-delta.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "82c456f2b44761f50f167b751de571fdb93319e0c719c16730bd345620e7ce80",
+    "callsSignature": "eb40e1cc4fce5cec103de1f98ce213c2b669d661ffa81971e6389afc200fe21e",
+    "callCount": 25,
+    "sendSites": [],
+    "imports": []
+  },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "be21feac9453689194b030767abd61d6b357e9f902205d0acd2008b5de6761fa",
-    "callsSignature": "f1db2df287b024e524c031a5e80956e19c6edf688ad6afbf9aba67b4c703164d",
-    "callCount": 290,
+    "executableSignature": "6721a59362a1550e56d4745a3af2e5cb08dbaad7bf5f11fc9a3ec4b1ad4eec71",
+    "callsSignature": "f9298bb4da1bd43f0aeef043e6063a0228de0f064a9528f717d3e924a0371c7a",
+    "callCount": 299,
     "sendSites": [
       {
         "context": "<module>/Connector/#send",
@@ -553,6 +561,12 @@
         "specifier": "./wire-log.mjs",
         "target": "connector/wire-log.mjs",
         "signature": "0286dfb9ac482641bd1cdffdede47041f4158787bc9daf33698ce685ee811e8e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./expected-delta.mjs",
+        "target": "connector/expected-delta.mjs",
+        "signature": "22ca6debf7dbc6dba853ae86c613c9916cce3af3e23f53b57bc70a68b7df4343"
       }
     ]
   },
