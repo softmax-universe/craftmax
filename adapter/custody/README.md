@@ -104,6 +104,33 @@ rarity for this focused command). Unexpected access failures or census changes
 still fail. No `java.base` production opening was added. This is NOT complete
 native enchantment qualification; production/equipment/world denial is unchanged.
 
+### Focused custody test operations
+
+- Custody layout tests require all opt-in inputs from the same owned pinned Paper installation: `CUSTODY_PAPER_JAR` (remapped versions jar), `CUSTODY_PAPER_LIBRARIES`, `CUSTODY_CONCURRENTUTIL_JAR`, `CUSTODY_FASTUTIL_JAR`. Aggregate XML skips; an unset input can make a green Gradle run skip qualification. Native rarity evidence is partial TEST-ledger only; ordinary rich stack and production writer admission remain closed.
+- Custody: `adapter/custody/README.md`; grants OFF. For focused adapter filters use `:test`, not unqualified `test` (which also applies filters to the custody subproject). Native equipment transaction proof must install via atomic `CustodyAdmission` and discover through the real registry; injecting `HelperInventory.custody` bypasses the consumer integration under test.
+- Custody: `minds/memory/custody.README.md`. Status/stock bypass accept/drain; synchronous stock only (query also emits state). Reconnect/resume request fresh state. Controls fence epochs/outbox before stop; recheck after reentrant authorization.
+
+### Original cold item-name checkpoint (partial TEST capture)
+
+`PaperItemNamePlan` retains the original cold, argument-free vanilla translatable
+component, empty siblings/style/decomposition/cache storage, translation-key
+String aliases, default language and font interpretation. It does not render or
+clear caches, replace the prototype, or qualify hidden sentinel behavior.
+`PaperItemGraph` does NOT yet compose this standalone profile: ordinary stack
+admission, non-null Bukkit/entity backlinks and production writer coverage remain
+unfinished. Production grants and equipment/world denial remain unchanged.
+
+`evidence/native-item-name-paper.json` is a real pinned-Paper capture using
+`python3 adapter/custody/probe_events.py --native --prewarm --probe-seconds 90 --output <report>`.
+It records 52 name observations (50 accessible instance-field equal-write/helper
+attempts and two original-reader/retention controls), 156 rarity observations and
+36 enchantment observations. One inaccessible Comparator capture remains explicitly
+omitted, not passed. Name static/dependency mutation controls are not established
+by this fixture. Reporter success now requires the exact name census;
+`python3 -m unittest discover -s adapter/custody -p 'test_probe_events.py' -v`
+checks missing, duplicate, malformed, extra and wrong-state observations offline.
+All reports retain their actual consumed source hashes, never hash-only refreshes.
+
 ### Original rarity interpretation (partial qualification)
 
 `PaperRarityPlan` joins pinned vanilla rarity/color instance fields, inherited

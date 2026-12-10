@@ -1,5 +1,5 @@
 # Worker notes
-- Custody layout tests require all opt-in inputs from the same owned pinned Paper installation: `CUSTODY_PAPER_JAR` (remapped versions jar), `CUSTODY_PAPER_LIBRARIES`, `CUSTODY_CONCURRENTUTIL_JAR`, `CUSTODY_FASTUTIL_JAR`. Aggregate XML skips; an unset input can make a green Gradle run skip qualification. Native rarity evidence is partial TEST-ledger only; ordinary rich stack and production writer admission remain closed.
+- Custody test inputs, filtering, native registry admission and runtime receipt rules: `adapter/custody/README.md#focused-custody-test-operations`.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
 
 - HUD: `node --test examples/aide-command-deck/test/hud.test.mjs` (no Paper/model); review census after transport edits.
@@ -71,10 +71,10 @@
 - Minds tests: `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`. Villager: offline guard, coordinate-backed directions/citations; validate `packs/demo-town`, run `node --test minds/villager/` and `node evals/villager/run.mjs` (minds deps/offline guard). `CRAFTMAX_ISOLATION_PAPER=1` proves foreign isolation.
 - MCP: `driver/test/mcp.test.mjs`, `--suite mcp --suite examples`; real SDK stdio/schema constraints/text gate; close fixture connector before mutation, verify Mineflayer/RCON separately. AIDE/FL-3 + scale: `project.md`, `ops/aide-scale/README.md`; ack≠completion, cgroup includes bwrap children, retain failures/stops.
 
-- Custody: `adapter/custody/README.md`; grants OFF. For focused adapter filters use `:test`, not unqualified `test` (which also applies filters to the custody subproject). Native equipment transaction proof must install via atomic `CustodyAdmission` and discover through the real registry; injecting `HelperInventory.custody` bypasses the consumer integration under test.
+
 
 - Image: `ops/image/PRODUCT.md`; AIDE2/v4 Node24.12, controller lock, dereference pinned links; Paper≠synthetic, socket-only EPIPE.
-- Custody: `minds/memory/custody.README.md`. Status/stock bypass accept/drain; synchronous stock only (query also emits state). Reconnect/resume request fresh state. Controls fence epochs/outbox before stop; recheck after reentrant authorization.
+
 - Owner-offline stops all families; explicit resume required. Confirmed cancel releases context but retains ledger/IDs; test cross-family successors.
 - small-jobs-product: pre-effect follow/collect/give captures, receive faults latch flush; close fences late receipts. D1b: six real CLIs, never hash-only refresh.
 - Fast-loop daemon: `examples/aide-fast-loop/DAEMON.md`; imported tests read canonical spec. One command owner/body; reserve before discovery and refuse concurrent commands (including Stop), never queue. Idle Stop tolerates stale observations. Reports hash the local daemon, no external checkout.

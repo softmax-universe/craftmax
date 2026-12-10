@@ -157,6 +157,7 @@ def main():
         if actual_sha != SERVER_SHA:
             raise AssertionError("unexpected server bytes: " + actual_sha)
         if args.native:
+            verify_item_name(lines)
             grants = re.findall(r"native-grant=([^ ]+) state=HELD oldValid=true", "\n".join(lines))
             for case, state in (("empty-real-anchor-receipt-stale-missing", "HELD"),
                                 ("registered-session-task-commit-consumed", "HELD"),
