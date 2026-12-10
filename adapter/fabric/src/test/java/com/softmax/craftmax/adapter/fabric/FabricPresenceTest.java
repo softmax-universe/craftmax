@@ -107,8 +107,8 @@ class FabricPresenceTest {
         ticks(7);assertEquals(first,position.get().y(),1e-9);
         ticks(8);assertEquals(HelperMood.IDLE,presence.displayed);assertEquals(64,position.get().y(),1e-9);
         presence.status("Done!",HelperMood.DONE);ticks(40);
-        verify(owner.connection,times(1)).send(isA(ClientboundLevelParticlesPacket.class));
-        verify(owner.connection,times(1)).send(isA(ClientboundSoundPacket.class));
+        verify(owner.connection,times(2)).send(isA(ClientboundLevelParticlesPacket.class));
+        verify(owner.connection,never()).send(isA(ClientboundSoundPacket.class));
     }
 
     @Test void lastActiveTickRefreshesAnchorEvenWhenTaskFinishesBeforePresenceTick() {

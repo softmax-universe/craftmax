@@ -5,12 +5,11 @@ import com.softmax.craftmax.adapter.core.HelperPresenceState;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
-import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+
 import net.minecraft.world.phys.Vec3;
 
 /** Presentation has no task authority. Its anchor is never a navigation target. */
@@ -104,7 +103,7 @@ final class FabricPresence {
         var p = body.entity.getEyePosition();
         owner.connection.send(new ClientboundLevelParticlesPacket(ParticleTypes.HAPPY_VILLAGER, false, false,
             p.x(), p.y(), p.z(), .25f, .2f, .25f, 0f, 6));
-        owner.connection.send(new ClientboundSoundPacket(SoundEvents.NOTE_BLOCK_PLING, SoundSource.NEUTRAL,
-            p.x(), p.y(), p.z(), .35f, 1.6f, 0L));
+        owner.connection.send(new ClientboundLevelParticlesPacket(ParticleTypes.NOTE, false, false,
+            p.x(), p.y(), p.z(), .2f, .2f, .2f, 0f, 3));
     }
 }

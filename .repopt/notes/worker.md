@@ -29,6 +29,8 @@
 
 ## Paper, transport and clients
 
+- Face presence: shared `core/HelperMood` and `HelperPresenceState`, native Fabric packet-only labels (never tracked/persisted), Paper private nonpersistent displays. Animate only idle flying bodies with swept full-body collision guard. `helper hud body [--mood mood] text|clear` is staff-only; legacy inference remains. Primary local demo: `scripts/demo-coglet.sh`, Fabric26.3/JDK25; `CRAFTMAX_SERVER_ADAPTER=paper` is explicit compatibility. Test both Gradle roots with matching JDKs.
+
 - Paper setup/cleanup/ports: `demo/run.sh [--hold]`, `AGENTS.md`; retain suite deadlines/watchdogs. Tailnet+WHITELIST≠auth; no Git secrets. Fabric: `demo/fabric-server.md`.
 - Conformance: drain initial state; await RCON before marker; compare structurally/read slots individually (SNBT truncates). Paper1.21.8 lowercase `lock`, summons center `+0.5`. Protection fixture separate jar. Resolve live inventories after final snapshot/access/deadline gates.
 - Creative digging: `BlockWorld.breakMillis`=1ms/next tick under `creative-helper=true`; survival guards/timing unchanged. `CreativeDigTimingTest`: config/core cadence≠Paper latency.

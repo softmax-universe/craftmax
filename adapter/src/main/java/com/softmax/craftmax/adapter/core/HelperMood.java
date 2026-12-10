@@ -12,7 +12,7 @@ public enum HelperMood {
 
     /** Compatibility for older Face producers that only send a status string. */
     public static HelperMood infer(String text) {
-        String s = text.strip().toLowerCase(Locale.ROOT);
+        String s = text == null ? "" : text.strip().toLowerCase(Locale.ROOT);
         if (s.isEmpty() || s.equals("waiting for orders.")) return IDLE;
         if (s.startsWith("listening")) return LISTENING;
         if (s.startsWith("revising") || s.startsWith("replanning")) return REVISING;
