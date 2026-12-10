@@ -1,13 +1,12 @@
 # Worker notes
-- FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
+- FSF: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind first; opaque JSON preserves floats.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
 
-- HUD: `node --test examples/aide-command-deck/test/hud.test.mjs` (no Paper/model); review census after transport edits.
 - CB-4 caps/timeouts: `minds/design/critique.README.md`. Abort on custody loss; four ordered PNGs bind recording identity. Recorded-only; never refresh drift.
 - Census: `driver/test-support/send-site-census/<directory>.json`. Review identities before `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`; tests never refresh.
 - Creative mc_build: only live `capabilities.creative === true` omits source/skips chest acts. Preserve preview mode/digest, bottom-up order, support/reach/receipts; survival source mandatory. Test `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
-- SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
-- Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison. Whole-clear lives in `connector/area-clear*.mjs`, not driver clear-job. Native `clearAir` is only a loaded/claimed/owner-authorized boolean no-op probe, never a non-air identity/dig gate; recheck before each flight step. Sparse scan absence cannot skip cells. Large-job contiguous strips cap at 32; progress still requires exact native per-cell receipts.
+- SDK hello: plain bad_args retry once/same socket; pose opt-in.
+- Clear: `connector/area-clear*.mjs` (not driver). Filter floors before reads/flight; preserve cap/fallback parity. `--suite optional` checks full-depth floors. `clearAir`: loaded/claimed/authorized no-op probe, not dig authority; recheck each flight step. Sparse absence≠air. Coalesced strips≤32; exact cell receipts.
 
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 

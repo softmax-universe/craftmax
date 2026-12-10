@@ -121,7 +121,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if (!claimed.test(new Location(world,x,y,z)) || !world.isChunkLoaded(x>>4,z>>4)) return false;
         Player p=owner.get();
         if (p==null ? plugin.getConfig().getBoolean("require-owner-online",true) : !p.getWorld().equals(world)) return false;
-        return world.getBlockAt(x,y,z).getType().isAir();
+        Material type=world.getBlockAt(x,y,z).getType();
+        return type==Material.AIR || type==Material.CAVE_AIR || type==Material.VOID_AIR;
     }
     public String observeCheck(Action a) {
         if(!validHeight(a)) return "not_in_claim";
