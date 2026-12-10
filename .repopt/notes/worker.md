@@ -1,6 +1,5 @@
 # Worker notes
 - ExpectedDelta: `connector/README.md`; tests `connector/test/expected-delta*.test.mjs`.
-- Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
 
 - Deck models: reserve relay admissions until call.start; hold Speaker calls through reload/rollback readiness. Track all busy threads. Deck `test/{settings,relay}.test.mjs`.
 
