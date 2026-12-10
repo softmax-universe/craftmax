@@ -12,7 +12,7 @@ concurrency:
   default: 12
   max: 32
   merge_queue_backpressure_limit: 10
-  red_main_cap: 3
+  infra_red_cap: 3
 
 # Named directory touch-sets used to serialize overlapping cards while running
 # orthogonal subsystems in parallel.

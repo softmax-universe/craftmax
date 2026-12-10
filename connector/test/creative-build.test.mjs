@@ -13,11 +13,19 @@ import {BUILD_OPS} from '../../driver/src/creative-build-job.mjs';
 import {CreativeBuilds} from '../creative-build.mjs';
 import {world,placements,source,body,contextFor} from '../../driver/test-support/creative-build-fixture.mjs';
 import {endpoint,until} from './endpoint.mjs';
-async function setup(t,{approve, maxRequests=1024,connectionRate=1000}={}) {
+async function setup(t,{approve,nativeApproval=false,maxRequests=1024,connectionRate=1000,creative=false,dataClass='adult'}={}) {
   const e=await endpoint(t,{limits:{actions_per_s_body:1000,actions_per_s_connection:connectionRate}}),w=world(),worlds=new Map([[body,w]]);
   const announced=JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/event.body.appeared.json',import.meta.url))).message;
-  e.announce=(ws,b)=>{const m=structuredClone(announced);m.params.body=b;m.params.seq=++ws.seq;m.params.data.capabilities.ops=[...BUILD_OPS];ws.send(JSON.stringify(m));};
-  e.respond=async(ws,m)=>{const r=await worlds.get(m.params.body).deliver({kind:m.method,body:m.params.body,payload:m.params.args});ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:r.result}));};
+  e.announce=(ws,b)=>{const m=structuredClone(announced);m.params.body=b;m.params.seq=++ws.seq;m.params.data.capabilities.ops=[...BUILD_OPS];
+    if(creative){m.params.data.capabilities.creative=true;m.params.data.owner.stop_epoch='epoch-one';}
+    m.params.data.owner.data_class=dataClass;ws.send(JSON.stringify(m));};
+  e.respond=async(ws,m)=>{
+    let r;
+    if(creative&&m.method==='mc.place') {
+      const p=m.params.args;w.cells.set(`${p.x},${p.y},${p.z}`,p.block);
+      r={result:{status:'done',code:'placed',note:'',evidence:{changed:[{pos:{x:p.x,y:p.y,z:p.z},from:'minecraft:air',to:p.block}],held:null}}};
+    } else r=await worlds.get(m.params.body).deliver({kind:m.method,body:m.params.body,payload:m.params.args});
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:r.result}));};
   const root=mkdtempSync(join(tmpdir(),'creative-build-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
   const c=new Connector({servers:[e.config],minIntervalMs:1,textSafety:{root,context:()=>({owner:'p_owner1',available:true,policy:{data_class:'minor',reply_chars:{minor:512,adult:512},owner_online:true,reply_allowed:true}})}});
   const wss=new WebSocketServer({host:'127.0.0.1',port:0});await once(wss,'listening');
@@ -34,20 +42,114 @@ async function setup(t,{approve, maxRequests=1024,connectionRate=1000}={}) {
     if(consumed||request.approval!=='owner-approved'||request.digest!==w.request.digest)return null;
     consumed=true;return {context:contextFor(placements),valid:()=>true};
   });
-  const b=new Aide2Bridge({connector:c,platformURL:`http://127.0.0.1:${wss.address().port}`,workspaceId:'build',token:'fixture',buildApproval,maxRequests});
+  const b=new Aide2Bridge({connector:c,platformURL:`http://127.0.0.1:${wss.address().port}`,workspaceId:'build',token:'fixture',...(nativeApproval?{}:{buildApproval}),maxRequests});
   t.after(async()=>{b.stop();for(const ws of wss.clients)ws.terminate();await new Promise(r=>wss.close(r));});b.start();
   await until(()=>b.ready&&relay.hello?.actuators.some(a=>a.name==='mc_build'));
   const start=(extra={},id)=>relay.request('act',{actuator:'mc_build',args:{body,source,placements,approval:'owner-approved',...extra}},id);
   const status=id=>relay.request('pull',{sensor:'mc_build_status',args:{body,job_id:id}});
   return {c,e,w,worlds,b,relay,start,status};
 }
+test('adult creative sandbox builds directly without approval, preview or chest actions',async t=>{
+  let approvals=0;
+  const {start,status,e,w,b}=await setup(t,{creative:true,approve:()=>{approvals++;throw Error('must not consume approval');}});
+  const started=await start({source:undefined,approval:undefined});
+  assert.ok(started.result,JSON.stringify(started));const job=started.result.result;
+  await until(()=>w.cells.size===24).catch(()=>assert.fail(JSON.stringify({job:b.builds.status({body,job_id:job.job_id}),calls:e.applications.map(a=>[a.method,a.params.args])})));let out;
+  for(let n=0;n<100;n++){out=(await status(job.job_id)).result.value;if(out.done)break;await new Promise(r=>setTimeout(r,5));}
+  assert.equal(out.done,true);assert.equal(out.placed,24);assert.equal(approvals,0);
+  assert.ok(out.cells.every(c=>e.applications.some(a=>a.id===c.receipt.id&&a.method==='mc.place')));
+  assert.ok(!e.applications.some(a=>['mc.preview','mc.view_container','mc.take','mc.store'].includes(a.method)));
+});
+test('default host advertises direct creative builds without mc.preview capability',async t=>{
+  const {start,status,b}=await setup(t,{creative:true,nativeApproval:true});
+  const job=(await start({source:undefined,approval:undefined})).result.result;
+  await until(()=>!b.builds.active(body));
+  assert.equal((await status(job.job_id)).result.value.done,true);
+});
+test('explicit creative preview approval is consumed and cannot be fabricated',async t=>{
+  let approvals=0;
+  const {start,e}=await setup(t,{creative:true,approve:()=>{approvals++;return null;}});
+  assert.equal((await start({source:undefined,approval:'fabricated'})).error.data.code,'approval_required');
+  assert.equal(approvals,1);assert.equal(e.applications.length,0);
+});
+test('confirmed idle Stop clears explicit preview before a new direct creative build',async t=>{
+  const {b,relay,start}=await setup(t,{creative:true});
+  b.builds.previewRequested(body);
+  assert.equal((await start({source:undefined,approval:undefined})).error.data.code,'invalid');
+  const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+  assert.equal(stopped.result.result.result.code,'stopped');
+  assert.ok((await start({source:undefined,approval:undefined})).result);
+});
+test('delayed explicit Stop receipt cannot clear a successor preview',async t=>{
+  const {b,c,start}=await setup(t,{creative:true,approve:()=>null});
+  const original=c.act.bind(c);let release;
+  c.act=(op,...args)=>op==='mc.stop'?new Promise(resolve=>{release=resolve;}):original(op,...args);
+  b.builds.previewRequested(body);
+  const stopped=b.builds.stop(body);
+  b.builds.previewRequested(body);
+  assert.equal((await start({source:undefined,approval:undefined})).error.data.code,'invalid');
+  release({source:'adapter',result:{status:'done',code:'stopped'}});
+  await stopped;
+  assert.equal(b.builds.previewActive(body),true);
+  assert.equal((await start({source:undefined,approval:undefined})).error.data.code,'invalid');
+});
+test('native owner Stop clears idle preview only after its matching state epoch',async t=>{
+  const {b,c,start}=await setup(t,{creative:true});
+  b.builds.previewRequested(body);
+  b.builds.observeStop('body.stopped',{body,data:{reason:'owner_stop',stop_epoch:'epoch-two'}});
+  assert.equal(b.builds.previewActive(body),true,'pre-cancellation notification is not confirmation');
+  b.builds.observeStop('mc.state',{body,data:{owner:{stop_epoch:'epoch-one'}}});
+  assert.equal(b.builds.previewActive(body),true,'stale state cannot clear the fence');
+  b.builds.observeStop('mc.state',{body,data:{owner:{stop_epoch:'epoch-two'}}});
+  assert.equal(b.builds.previewActive(body),false);
+  assert.ok((await start({source:undefined,approval:undefined})).result);
+});
+test('native owner Stop confirmation cannot clear a successor preview',async t=>{
+  const {b}=await setup(t,{creative:true});
+  b.builds.previewRequested(body);
+  b.builds.observeStop('body.stopped',{body,data:{reason:'owner_stop',stop_epoch:'epoch-two'}});
+  b.builds.previewRequested(body);
+  b.builds.observeStop('mc.state',{body,data:{owner:{stop_epoch:'epoch-two'}}});
+  assert.equal(b.builds.previewActive(body),true);
+});
+test('refused preview rolls back only its own fence, uncertainty keeps it',async t=>{
+  const {b,start}=await setup(t,{creative:true});
+  const first=b.builds.previewRequested(body);
+  const second=b.builds.previewRequested(body);
+  b.builds.previewResult(body,second,{source:'adapter',result:{status:'rejected'}});
+  assert.equal((await start({source:undefined,approval:undefined})).error.data.code,'invalid');
+  b.builds.previewResult(body,first,{source:'protocol'});
+  assert.equal((await start({source:undefined,approval:undefined})).error.data.code,'invalid');
+  b.builds.previewResult(body,first,{source:'adapter',result:{status:'rejected'}});
+  assert.ok((await start({source:undefined,approval:undefined})).result);
+});
+test('minor creative helper still needs real approval and cannot use direct omission',async t=>{
+  let approvals=0;
+  const {start,e}=await setup(t,{creative:true,dataClass:'minor',approve:()=>{approvals++;return null;}});
+  assert.equal((await start({source:undefined,approval:undefined})).error.data.code,'invalid');
+  assert.equal((await start({source:undefined})).error.data.code,'approval_required');
+  assert.equal(approvals,1);assert.equal(e.applications.length,0);
+});
+test('direct creative build retains native not_in_claim refusal, never treats it as completion',async t=>{
+  const {start,e,b}=await setup(t,{creative:true,approve:()=>{throw Error('approval bypass expected');}});
+  const respond=e.respond;
+  e.respond=(ws,m)=>m.method==='mc.place'
+    ?ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'not_in_claim',note:'outside live claim',evidence:{}}}))
+    :respond(ws,m);
+  const job=(await start({source:undefined,approval:undefined})).result.result;
+  await until(()=>!b.builds.active(body));
+  const out=b.builds.status({body,job_id:job.job_id});
+  assert.equal(out.done,false);assert.equal(out.placed,0);assert.equal(out.refused,1);
+  assert.equal(out.cells.find(c=>c.outcome==='failed').receipt.code,'not_in_claim');
+  assert.equal(e.applications.filter(a=>a.method==='mc.place').length,1);
+});
 test('catalog requires complete per-body capability set + trusted approval port; schemas self-contained',()=>{
   const connector={routes:new Map([[body,{capabilities:{ops:[...BUILD_OPS]}}]])};
   assert.equal(registration(connector).actuators.some(a=>a.name==='mc_build'),false);
   const catalog=registration(connector,undefined,{builds:true}),tool=catalog.actuators.find(a=>a.name==='mc_build');
   assert.ok(tool);assert.match(tool.description,/Local typed build/);assert.ok(catalog.sensors.find(s=>s.name==='mc_build_status'));
   const valid=new Ajv({strict:false}).compile(tool.args);
-  assert.equal(valid({body,source,placements,approval:'a'}),true);assert.equal(valid({body,source,placements}),false);
+  assert.equal(valid({body,source,placements,approval:'a'}),true);assert.equal(valid({body,source,placements}),true); // Profile-dependent approval is enforced at dispatch.
   assert.equal(valid({body,source,placements,design:{},approval:'a'}),false);
   connector.routes.get(body).capabilities.ops.pop();assert.equal(registration(connector,undefined,{builds:true}).actuators.some(a=>a.name==='mc_build'),false);
 });
@@ -367,4 +469,21 @@ test('route replacement invalidates approval lease and no pending continuation c
   const r=(await start()).result.result;await until(()=>b.builds.status({body,job_id:r.job_id}).status==='waiting-material');
   e.announce(e.latest,body);await until(()=>b.builds.status({body,job_id:r.job_id}).status==='disconnected');
   const before=e.applications.length;w.stock['minecraft:oak_planks']=12;await new Promise(r=>setTimeout(r,1100));assert.equal(e.applications.length,before);assert.equal(c.routes.size,1);
+});
+test('creative direct build works with only its actual child operations',async t=>{
+  const {start,b,c,e}=await setup(t,{creative:true,nativeApproval:true});
+  c.routes.get(body).capabilities.ops=c.routes.get(body).capabilities.ops.filter(op=>!['mc.view_container','mc.take','mc.store'].includes(op));
+  const response=await start({source:undefined,approval:undefined});
+  assert.ok(response.result,JSON.stringify(response));const job=response.result.result;
+  await until(()=>!b.builds.active(body));
+  assert.equal(b.builds.status({body,job_id:job.job_id}).done,true);
+  assert.equal(e.applications.some(a=>['mc.view_container','mc.take','mc.store'].includes(a.method)),false);
+});
+test('requested ghost preview cannot be bypassed by omitting approval',async t=>{
+  let approvals=0;
+  const {start,b,e}=await setup(t,{creative:true,approve:()=>{approvals++;return null;}});
+  b.builds.previewRequested(body);
+  assert.equal((await start({source:undefined,approval:undefined})).error.data.code,'invalid');
+  assert.equal((await start({source:undefined,approval:'fabricated'})).error.data.code,'approval_required');
+  assert.equal(approvals,1);assert.equal(e.applications.length,0);
 });

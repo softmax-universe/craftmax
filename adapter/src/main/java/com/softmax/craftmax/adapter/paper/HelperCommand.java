@@ -24,7 +24,7 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
             sender.sendMessage("Helper commands:");
-            sender.sendMessage("/helper claim - claim a 16 x 16 plot here");
+            sender.sendMessage("/helper claim - claim a plot here");
             sender.sendMessage("/helper spawn [name] [allay|golem] - summon your helper");
             sender.sendMessage("/helper dismiss - remove your helper");
             sender.sendMessage("/helper preview <id> confirm|cancel|move dx dy dz|rotate turns|scale 1..4 - exact ghost revision");

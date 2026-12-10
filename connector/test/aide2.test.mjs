@@ -11,6 +11,7 @@ import { Aide2Bridge, AIDE_VERSION, AIDE_SUBPROTOCOL, registration, registration
 import { actionSchema, opNames, validateMessage } from '../../driver/src/schema.mjs';
 import Ajv from '../../driver/node_modules/ajv/dist/2020.js';
 import { endpoint, until, bodyId } from './endpoint.mjs';
+import { playProfile } from '../play-profile.mjs';
 
 // Loopback AIDE 2 relay/backend peer. Every frame traverses real WebSockets;
 // Adapter endpoint below validates requests and emits spec-conforming receipts.
@@ -122,6 +123,114 @@ test('terminal loss of one server withdraws only its unique operations', async t
   await until(() => b.ready && !requests(r).at(-1).params.actuators.some(a => a.name === 'mc_goto'));
   assert.deepEqual(requests(r).at(-1).params.actuators.map(a => a.name), ['mc_dig', 'mc_stop']);
   assert.equal(c.routes.size, 1); assert.equal(c.routes.has(bodyId(2)), true);
+});
+
+test('authoritative owner change removes old adult profile from App and Face metadata',async t=>{
+  const {e,b,r}=await setup(t);
+  event(e,'body.appeared',p=>{p.data.owner.data_class='adult';p.data.capabilities.creative=true;});
+  await until(()=>b.bodies.get(bodyId(1))?.play_profile==='creative-sandbox');
+  event(e,'mc.state',p=>{p.data.owner.player='p_newowner';});
+  await until(()=>b.ready&&b.states.get(bodyId(1))?.play_profile==='public-minor');
+  const projected=(await r.request('pull',{sensor:'mc_bodies',args:{}})).result.value.bodies[0];
+  assert.equal(projected.owner.player,'p_newowner');assert.equal(projected.owner.data_class,null);
+  assert.equal(playProfile(projected),'public-minor');
+  event(e,'mc.state',p=>{p.data.owner.player='p_oldowner';}); // Returning never restores classification.
+  await until(()=>b.bodies.get(bodyId(1)).owner.player!=='p_newowner');
+  assert.equal(b.bodies.get(bodyId(1)).play_profile,'public-minor');
+});
+
+
+test('App discovery and state project independent profiles without changing adapter events', async t => {
+  const {e,r,b} = await setup(t);
+  await r.request('subscribe', {sensor:'body_appeared',interval_ms:50});
+  const profiles = ['creative-sandbox', 'survival', 'public-minor'];
+  const raw = [];
+  for (let i = 0; i < profiles.length; i++) {
+    raw.push(event(e, 'body.appeared', p => {
+      p.body = bodyId(i + 1);
+      p.data.owner.data_class = i === 2 ? 'minor' : 'adult';
+      p.data.capabilities.creative = i !== 1;
+    }));
+  }
+  await until(() => b.ready && b.bodies.size === 3);
+  const discovered = (await r.request('pull', {sensor:'mc_bodies',args:{}})).result.value.bodies;
+  assert.deepEqual(discovered.sort((a,b)=>a.body.localeCompare(b.body)).map(b=>b.play_profile), profiles);
+  assert.equal(raw.some(m => Object.hasOwn(m.params, 'play_profile')), false);
+  for (let i = 0; i < profiles.length; i++) event(e, 'mc.state', p => {p.body = bodyId(i + 1);});
+  await until(() => b.states.size === 3);
+  const states = (await r.request('pull', {sensor:'mc_state',args:{}})).result.value.bodies;
+  assert.deepEqual(states.sort((a,b)=>a.body.localeCompare(b.body)).map(b=>b.play_profile), profiles);
+  await until(() => r.messages.filter(m=>m.method==='sense' && m.params.sensor==='body_appeared').flatMap(m=>m.params.events).length === 3);
+  const sensed = r.messages.filter(m=>m.method==='sense' && m.params.sensor==='body_appeared').flatMap(m=>m.params.events);
+  assert.deepEqual(sensed.map(p=>p.play_profile), profiles);
+  const catalog = registration(b.connector, undefined, {builds:true});
+  const schema = catalog.sensors.find(s=>s.name==='mc_state').value;
+  assert.equal(new Ajv({strict:false}).compile(schema)({bodies:states}), true);
+  assert.match(catalog.guide, /derived separately for each discovered body/);
+  assert.match(catalog.guide, /creative-sandbox body, call mc_build directly without approval or a source chest/);
+  assert.match(catalog.guide, /preview\/critique is optional/);
+  assert.match(catalog.guide, /For survival or public-minor, obtain trusted exact owner approval/);
+  event(e, 'body.appeared', p => {p.data.owner.data_class='minor';p.data.capabilities.creative=true;});
+  await until(() => b.bodies.get(bodyId(1)).play_profile === 'public-minor');
+  assert.equal(b.bodies.get(bodyId(2)).play_profile, 'survival');
+});
+
+test('pinned conversation scopes owner pose across state pull, push, events and fresh query',async t=>{
+  const {snapshot}=await import('./owner-grounding-recording.mjs');
+  const owner=example('body.appeared').params.data.owner.player;
+  const {e,r,b}=await setup(t,{bridge:{chatBody:bodyId(1),chatOwner:owner}});
+  event(e,'body.appeared',p=>{p.body=bodyId(2);p.data.owner.player='p_otherowner';});
+  for(const [body,player] of [[bodyId(1),owner],[bodyId(2),'p_otherowner']])
+    event(e,'mc.state',p=>{p.body=body;p.data.owner.player=player;p.data.owner.snapshot=structuredClone(snapshot);});
+  await until(()=>b.states.size===2);
+  for(const args of [{},{body:bodyId(1)},{body:bodyId(2)}]) {
+    const response=await r.request('pull',{sensor:'mc_state',args});
+    assert.deepEqual(response.result.value.bodies.map(s=>s.body),args.body===bodyId(2)?[]:[bodyId(1)]);
+  }
+  assert.deepEqual((await r.request('pull',{sensor:'mc_bodies'})).result.value.bodies.map(s=>s.body),[bodyId(1)]);
+  await r.request('subscribe',{sensor:'mc_state',interval_ms:50});
+  await until(()=>r.messages.some(m=>m.method==='sense'&&m.params.sensor==='mc_state'));
+  for(const m of r.messages.filter(m=>m.method==='sense'&&m.params.sensor==='mc_state'))assert.deepEqual(m.params.value.bodies.map(s=>s.body),[bodyId(1)]);
+  await r.request('subscribe',{sensor:'mc_heard',interval_ms:50});
+  for(const [body,player] of [[bodyId(2),'p_otherowner'],[bodyId(1),owner]])
+    event(e,'mc.heard',p=>{p.body=body;p.data.player=player;p.data.text='Pip, break that';p.data.owner_snapshot=structuredClone(snapshot);});
+  await until(()=>r.messages.some(m=>m.method==='sense'&&m.params.sensor==='mc_heard'));
+  for(const m of r.messages.filter(m=>m.method==='sense'&&m.params.sensor==='mc_heard'))assert.deepEqual(m.params.events.map(s=>s.body),[bodyId(1)]);
+  const before=e.applications.length;
+  const denied=await r.request('pull',{sensor:'mc_query',args:{body:bodyId(2),deadline_s:10,args:{what:'owner'}}});
+  assert.equal(denied.error.data.code,'not_found');assert.equal(e.applications.length,before);
+  e.respond=(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:snapshot}}}));
+  const allowed=await r.request('pull',{sensor:'mc_query',args:{body:bodyId(1),deadline_s:10,args:{what:'owner'}}});
+  assert.deepEqual(allowed.result.value.result.evidence.owner_snapshot,snapshot);
+});
+test('recorded deictic decisions receive exact command snapshots through game and Deck', async t => {
+  const {createModelPort,recordedBackend}=await import('../../minds/model-port/index.js');
+  const {cases,groundingRequest}=await import('./owner-grounding-recording.mjs');
+  const {deckControls}=await import('../../examples/aide-command-deck/controls.mjs');
+  const owner=example('body.appeared').params.data.owner.player;
+  const {e,r,c,b}=await setup(t,{bridge:{chatBody:bodyId(1),chatOwner:owner}});
+  const port=createModelPort({backend:recordedBackend({directory:new URL('./recordings/owner-grounding/',import.meta.url)})});
+  for(const source of ['game','deck'])for(const sample of cases) {
+    const snapshot=structuredClone(sample.snapshot);
+    let command;
+    if(source==='game') {
+      const before=r.messages.length;
+      event(e,'mc.heard',p=>{p.data.player=owner;p.data.text=sample.line;p.data.owner_snapshot=snapshot;});
+      await until(()=>r.messages.slice(before).some(m=>m.method==='chat.send'));
+      command=r.messages.slice(before).find(m=>m.method==='chat.send').params;
+    } else {
+      e.respond=(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:snapshot}}}));
+      const deck=deckControls({sidecar:{error:assert.fail},connector:c,bridge:b,body:bodyId(1),owner,
+        relay:{ready:true,thread:'fixture-thread',request:async(method,params)=>{assert.equal(method,'chat.send');command=params;}}});
+      await new Promise(resolve=>setTimeout(resolve,250));
+      assert.equal((await deck.chat(sample.line)).accepted,true);
+      assert.equal(e.applications.at(-1).params.args.what,'owner');
+    }
+    assert.equal(command.text,sample.line);assert.deepEqual(command.context.owner_snapshot,snapshot);
+    const answer=await port.dispatch({kind:'llm.complete',correlation_id:source+sample.name,payload:groundingRequest(source,command.text,command.context)});
+    assert.deepEqual(answer.payload.reply,sample.reply);
+    if(sample.name==='nothing')assert.equal(answer.payload.reply.op,null);
+  }
 });
 
 test('online owner with away off sees the actual clear task, not an away-mode blocker', async t => {
@@ -395,7 +504,7 @@ test('discovery pulls expose live metadata and latest filtered state, pruning go
   const first = (await pull('mc_bodies'))[0];
   const data = example('body.appeared').params.data;
   assert.deepEqual(first, { server: 'a', body: bodyId(1), name: data.name,
-    kind: data.kind, owner: data.owner, capabilities: data.capabilities });
+    kind: data.kind, owner: data.owner, capabilities: data.capabilities, play_profile: playProfile(data) });
   assert.deepEqual(await pull('mc_state'), []);
   event(e, 'mc.state', p => { p.data.pos.x = 7; });
   await until(() => b.states.has(bodyId(1)));
@@ -531,7 +640,7 @@ test('AIDE 2 constants, TLS URL fence and schema/capability-derived registration
   assert.equal(ajv.compile(query.pull.args)(args({ what: 'inventory' })), true);
   assert.equal(ajv.compile(query.pull.args)(args({ what: 'xray' })), false);
   c.routes.get(bodyId(1)).capabilities.ops = opNames();
-  assert.equal(registration(c).actuators.length, opNames().length); // wire minus query plus local mc_clear
+  assert.equal(registration(c).actuators.length, opNames().length); // wire minus query, plus mc_clear; grounding needs host authority
 });
 
 test('act/pull preserve adapter receipt, validate args and never replay duplicate IDs', async t => {
@@ -674,7 +783,8 @@ test('every event sensor uses its spec-derived value shape', async t => {
     const sent = event(e, op);
     await until(() => r.messages.some(m => m.method === 'sense' && m.params.sensor === sensor));
     const got = r.messages.find(m => m.method === 'sense' && m.params.sensor === sensor).params.events[0];
-    assert.deepEqual(got, { server: 'a', ...sent.params });
+    assert.deepEqual(got, { server: 'a', ...sent.params,
+      ...(op === 'body.appeared' ? {play_profile:playProfile(sent.params.data)} : {}) });
     const schema = requests(r).at(-1).params.sensors.find(s => s.name === sensor).value;
     assert.equal(new Ajv({ strict: false }).compile(schema)(got), true);
   }

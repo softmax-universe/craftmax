@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Connector } from '../../connector/index.mjs';
 import { Aide2Bridge } from '../../connector/aide2.mjs';
+import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
 import { localRelay } from './relay.mjs';
 import { Sidecar, createSidecarHandler, observeController } from './sidecar.mjs';
 import { sidecarHTML } from './ui.mjs';
@@ -72,11 +73,14 @@ export async function launch(env = process.env) {
       textSafety:{root:join(directory,'owner-text'),context:id=>{
         const metadata = bridge?.bodies.get(id), current = bridge?.states.get(id);
         const live = id === body && metadata?.owner?.player === owner && bridge?.ready && connector.routes.has(id);
-        return {owner:metadata?.owner?.player,available:!!live,policy:{data_class:metadata?.owner?.data_class,
-          owner_online:current?.data?.owner?.online === true,reply_allowed:!!live,mode:replyModeForClass(metadata?.owner?.data_class)}};
+        return {owner:metadata?.owner?.player,available:!!live,
+          custody:`deck:${workspace}:${bridge?.epoch}:${connector.routes.get(id)?.generation}:${id}`,
+          policy:{data_class:metadata?.owner?.data_class,
+          owner_online:current?.data?.owner?.online === true,reply_allowed:!!live,mode:replyModeForBody(metadata)}};
       }}});
     connector.on('action-outcome',value=>traceConnector.outcome(redactor([...connector.credentials])(value)));
-    bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner,worldMemory});
+    bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner,worldMemory,
+      ownerChat:{send:p=>relay.request('chat.send',p),live:t=>relay.ready && relay.thread===t}});
     // Observation only: admission is not proof of a model reply or world success.
     bridge.on('job-ended',event=>sidecar.emit('controller.job.ended',event));
     const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
@@ -103,7 +107,9 @@ export async function launch(env = process.env) {
       if(refreshing)return;refreshing=true;
       try {
         const live = bridge.ready && connector.routes.has(body);
+        const metadata = live ? bridge.bodies.get(body) : undefined;
         sidecar.emit('state.update',{status:{...sidecar.view.status,body,connected:!!live,mode:'aide2',
+          play_profile:metadata ? playProfile(metadata) : null,reply_mode:metadata ? replyModeForBody(metadata) : null,
           adapter:env.ADAPTER_URL ?? 'local Paper',speaker_model:env.AIDE_SPEAKER_MODEL ?? 'workspace configured',factory_model:env.AIDE_PI_MODEL ?? 'workspace configured'},
           bodies:live?[...bridge.bodies.values()]:[],state:controls.projectState()});
         sidecar.emit('task.update',existsSync(join(directory,'data/factory/orchestrator/orchestrator.sqlite')) ? await factorySnapshot(directory) : {tasks:[],goals:[]});
@@ -115,7 +121,8 @@ export async function launch(env = process.env) {
     return {origin,close,bridge,sidecar,relay};
   }catch(e){await close();throw e;}
 }
-export function replyModeForClass(dataClass) {return dataClass === 'adult' ? 'blocklist-moderation' : 'strict-allowlist';}
+// Compatibility for callers that have classification only; no creative inference.
+export function replyModeForClass(dataClass) {return replyModeForBody({owner:{data_class:dataClass}});}
 function required(env,key) {if(!env[key])throw Error(`${key} required`);return env[key];}
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   launch().then(runtime=>{

@@ -52,7 +52,7 @@ export const chatScript = String.raw`  function renderChat() { const target = $(
   for (const item of [...turns, ...orphans.values()]) {
     let reply;
     for (const message of item.messages) { appendHud(stamp(message)); const user = message.role === 'user'; const row = make('article', undefined, 'entry bubble ' + (user ? 'user' : 'cogent'));
-      const header = make('header'); header.append(make('strong', message.role), make('small', time(message.time ?? message.at))); row.append(header, markdown(message.text)); target.append(row);
+      const header = make('header'); header.append(make('strong', message.receipt === true ? 'Minecraft shown receipt' : user ? 'user' : 'cogent'), make('small', time(message.time ?? message.at))); row.append(header, markdown(message.text)); target.append(row);
       if (!user) reply = row;
     }
     if (!item.actions.length) continue;
@@ -63,14 +63,36 @@ export const chatScript = String.raw`  function renderChat() { const target = $(
   if (nearBottom) target.scrollTop = target.scrollHeight; }
   function actionGroup(items, key) {
     const done = items.filter(action => action.status === 'done').length;
-    const failed = items.filter(action => ['rejected','failed','stuck','cancelled'].includes(action.status)).length;
-    const current = [...items].reverse().find(action => action._event === 'action.start' || ['running','started','accepted','admitted'].includes(action.status));
+    const failed = items.filter(action => ['rejected','failed','stuck','cancelled','deadline'].includes(action.status)).length;
+    const current = [...items].reverse().find(action => {
+      if (!(action._event === 'action.start' || ['running','started','accepted','admitted'].includes(action.status))) return false;
+      const body = action.body ?? action.args?.body;
+      const selected = overview.status?.body?.body ?? overview.status?.body;
+      const age = Date.now() - new Date(action.time ?? action.started).getTime();
+      if (streamStale || overview.status?.connected === false || !Number.isFinite(age) || age < 0 || age >= 30000) return false;
+      if (body != null && body !== selected) return false;
+      if (action.source === 'controller' && (body == null || selected == null)) return false;
+      const ordered = orderWork([...actions.values()]);
+      const settled = candidate => candidate.source === 'controller' && candidate.job_id && ordered.some(other =>
+        (other.body ?? other.args?.body) === body && other.source === 'controller' && other.job_id === candidate.job_id &&
+        ['done','deadline','failed','cancelled'].includes(other.status));
+      if (settled(action) && ['running','started','accepted','admitted'].includes(action.status)) return false;
+      const stop = ordered.findLast(other => (other.body ?? other.args?.body) === body && other.op === 'mc.stop' && other.status === 'done');
+      const afterStop = other => !stop || ordered.indexOf(other) >= ordered.indexOf(stop);
+      if (!afterStop(action)) return false;
+      const latest = ordered.findLast(other => (other.body ?? other.args?.body) === body && afterStop(other) &&
+        ((other.source === 'controller' && other.job_id &&
+          !(settled(other) && ['running','started','accepted','admitted'].includes(other.status))) || (other.op === 'mc.stop' && other.status === 'done')));
+      if (latest && ordered.indexOf(latest) > ordered.indexOf(action)) return false;
+      if (action.source !== 'controller' || !action.job_id) return true;
+      return latest === action;
+    });
     const summary = current ? 'Working: ' + text(current.op) + ' · ' + items.length + ' ops (' + done + ' ok, ' + failed + ' failed)' : items.length + ' ops · ' + done + ' done · ' + failed + ' failed';
     const group = make('details', undefined, 'action-group'); group.dataset.key = 'action-group:' + key; group.open = expanded.get(group.dataset.key) === true;
     group.append(make('summary', summary), ...items.map(actionChip)); return group;
   }
-  function actionChip(action) { const state = action.status ?? 'unknown'; const chip = details(text(action.direction) + ' · ' + text(action.op) + ' · ' + text(state) + (action.code !== undefined ? ' · ' + text(action.code) : '') + (action.latency_ms !== undefined ? ' · ' + text(action.latency_ms) + 'ms' : ''), action, 'action:' + action.id);
-  chip.className = 'action' + (['rejected','failed','stuck','cancelled'].includes(state) ? ' bad' : ''); chip.title = action.note ?? ''; return chip; }
+  function actionChip(action) { const state = action.status ?? 'unknown'; const chip = details(text(action.direction) + ' · ' + text(action.op) + ' · ' + text(state) + (action.code !== undefined ? ' · ' + text(action.code) : '') + (action.latency_ms !== undefined ? ' · ' + text(action.latency_ms) + 'ms' : '') + (action.source === 'controller' ? ' · controller · ' + Object.entries(action.progress ?? {}).map(([key,value])=>key + ' ' + value).join(' · ') : ''), action, 'action:' + action.id);
+  chip.className = 'action' + (['rejected','failed','stuck','cancelled','deadline'].includes(state) ? ' bad' : ''); chip.title = action.note ?? ''; return chip; }
 `;
 
 export const chatEventsScript = String.raw`$('chat-form').addEventListener('submit', async event => { event.preventDefault();
