@@ -108,3 +108,7 @@ committed PNG goldens. See the eval README for deliberate golden maintenance.
 This proves recorded design geometry/rendering, **not** live-model creativity,
 owner-confirmed ghost preview, physical buildability, world equality, material
 conservation, launch throughput or CK adoption. Those remain the other CB gates.
+
+The host-only CB-4 [rendered critique loop](critique.README.md) consumes these
+four actual PNGs through the recorded/pluggable vision port, revalidates and
+rerenders bounded replacements, and always returns a draft without authority.
