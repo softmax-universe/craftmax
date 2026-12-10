@@ -84,9 +84,11 @@ test('D1b preserves pre-HUD executions with their complete original source ident
   }
  }
 });
-test('D1b preserves pre-creative-dig executions with their complete original source identity',()=>{
- const sha='e4951a6017a9ed80d54a48170abf163e142087c6';
- const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-main-e4951a6-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
+for(const [label,sha,file] of [
+ ['pre-creative-dig','e4951a6017a9ed80d54a48170abf163e142087c6','d1b-main-e4951a6-product-stories.jsonl'],
+ ['pre-MCP-resource','eb4ce3d3ed69bb97221f073992f4c3a59964ed3c','d1b-eb4ce3d-product-stories.jsonl'],
+])test(`D1b preserves ${label} executions with their complete original source identity`,()=>{
+ const rows=fs.readFileSync(new URL(`docs/evidence/reply-filter/${file}`,root),'utf8').trim().split('\n').map(JSON.parse);
  assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',sha,'adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const hashes=new Map();
