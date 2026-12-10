@@ -69,7 +69,7 @@ test('D1b preserves pre-recipe eddd1b3 executions with their complete original s
   }
  }
 });
-for(const [original,artifact] of [
+for(const [original,artifact,artifactRef] of [
  ['08aad7d71c5b2f94092dbac9c4cc5611c6a3a4f4','d1b-08aad7d-product-stories.jsonl'],
  ['08662454a24e6510c84ec3933986405cbd6a52d8','d1b-08662454-product-stories.jsonl'],
  // Preserve both source identities; merge integration does not requalify executions.
@@ -82,11 +82,17 @@ for(const [original,artifact] of [
  ['eb93706114481139504066a04cd9c49123a145e7','d1b-eb937061-product-stories.jsonl'],
  ['eb4ce3d3ed69bb97221f073992f4c3a59964ed3c','d1b-eb4ce3d-product-stories.jsonl'],
  ['a9b3eac4b0ae80f71f7375f8b01304821cb8e237','d1b-a9b3eac-product-stories.jsonl'],
- ['2ea0174313a199c2e19a88e75b0dc113f944d2bd','d1b-product-stories.jsonl']
+ // Retain the older capture from Git; main replaced this artifact, not its history.
+ ['2ea0174313a199c2e19a88e75b0dc113f944d2bd','d1b-product-stories.jsonl','2ea0174313a199c2e19a88e75b0dc113f944d2bd'],
+ ['000722abb770332f1ca9276b35d197b7c1c0ea40','d1b-pr182-pre-main-product-stories.jsonl'],
+ // These captures predate newer main and D2 runtime changes; they are not current qualification.
+ ['a6c6ba91c037fda38796a9ca2b89644d1f782d79','d1b-product-stories.jsonl']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const hashes=new Map();
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
- const rows=fs.readFileSync(new URL(`docs/evidence/reply-filter/${artifact}`,root),'utf8').trim().split('\n').map(JSON.parse);
+ const path=`docs/evidence/reply-filter/${artifact}`;
+ const raw=artifactRef?execFileSync('git',['show',`${artifactRef}:${path}`],{cwd:fileURLToPath(root),encoding:'utf8'}):fs.readFileSync(new URL(path,root),'utf8');
+ const rows=raw.trim().split('\n').map(JSON.parse);
  assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
  for(const id of ['US-OWN-05','US-OWN-07','US-OWN-20'])for(const dataClass of ['minor','adult']){
   const r=rows.find(r=>r.id===id&&r.dataClass===dataClass);assert.ok(r,`${id}/${dataClass}`);

@@ -1,4 +1,24 @@
+---
+status: rejected
+proposal_id: 2026-12-04-connector-core
+origin: "critic:craftmax-saturation"
+created: 2026-12-04
+subsystems: [connector]
+critic_verdict: reject
+routed_at: "2026-12-10T17:25:25+00:00"
+---
+
 # Connector core implementation slices (#41)
+
+## Decision & Outcome
+
+Critic pass against main `44226857` on 2026-12-10.
+
+Duplicate implementation plan, not a rejection of the shipped connector. `docs/ideas/connector-core.md` records all four original acceptance boxes and the final acceptance rollup (PRs #157/#184/#185/#186/#203/#236). Its protocol, actual restart and actual-hour evidence remain the completion record. `docs/specs/active/2026-12-04-reference-demo.md` already records that rollup. Do not create another connector-core builder from this historical proposal. Production deployment and discovery/drain remain separate contracts.
+
+No new builder estimate is asserted for this terminal disposition; no new
+implementation or physical acceptance run is authorized or claimed.
+
 
 ## 1. Problem & Measurable Target
 

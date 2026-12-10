@@ -7,7 +7,7 @@ import {sidecarHTML as html} from '../ui.mjs';
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const fixture = () => ({status:{body:'helper-a',busy:true}, bodies:[{body:'helper-a',name:'Oak'}], state:{body:'helper-a',data:{hp:18,pos:{x:0,y:64,z:0},owner:{player:'David',online:true,pos:{x:3,y:64,z:4}}}},tasks:[{id:'t',title:'Build shelter',status:'running'}],goals:[{title:'Stay safe',status:'active'}]});
 function harness({boot=fixture(),mobile=false,fetcher,clipboard,now=Date.now()}={}) {
-  const nodes = new Map(), calls = [], streamEvents = new Map(), docEvents = new Map();
+  const nodes = new Map(), calls = [], streamEvents = new Map(), docEvents = new Map(), timers = [];
   let document;
   class Node {
     constructor(tag='div') { this.tagName=tag.toUpperCase(); this.children=[]; this.dataset={}; this.attrs={}; this.events=new Map(); this.value=''; this.disabled=false; this.hidden=false; this._text=''; this.className=''; this.inert=false; this.style={}; }
@@ -52,12 +52,200 @@ function harness({boot=fixture(),mobile=false,fetcher,clipboard,now=Date.now()}=
     close(){this.readyState=2;}
   }
   const media={matches:mobile,addEventListener(name,fn){this.change=fn;}};
-  const context={document,EventSource,navigator:{clipboard},window:{matchMedia:()=>media,addEventListener(){}},setInterval(){},fetch:async(path,options)=>{calls.push({path,...options,body:options.body?JSON.parse(options.body):undefined});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
+  const context={document,EventSource,navigator:{clipboard},window:{matchMedia:()=>media,addEventListener(){}},setInterval(fn){timers.push(fn);},fetch:async(path,options)=>{calls.push({path,...options,body:options.body?JSON.parse(options.body):undefined});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
   context.Date=class extends Date { static now() { return now; } };
   vm.runInNewContext(script,context,{timeout:1000});
-  return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
+  return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),tick(ms){now+=ms;for(const fn of timers)fn();},event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id,time:new Date(now).toISOString()})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
 }
 const walk = node => [node,...node.children.flatMap(walk)];
+test('shown receipt renders a distinct label with actual moderated wording, not ordinary conversation',()=>{
+  const h=harness();
+  h.event('chat.message',{id:'normal',role:'Minecraft shown receipt',text:'Proposed target.',source:'adapter'},'n');
+  h.event('chat.message',{id:'shown:r',role:'cogent',text:'Moderator-rewritten target.',receipt:true},'r');
+  const rows=h.$('chat-list').children;
+  assert.equal(rows[0].children[0].children[0].textContent,'cogent');
+  assert.equal(rows[1].children[0].children[0].textContent,'Minecraft shown receipt');
+  assert.match(rows[1].textContent,/Moderator-rewritten target\./);
+});
+
+test('profile is visible in status/settings and changes with the selected body, never editable', () => {
+  const boot = fixture();
+  boot.bodies = [{body:'helper-a',name:'Oak',play_profile:'creative-sandbox'}, {body:'helper-b',play_profile:'public-minor'}];
+  boot.status.reply_mode = 'blocklist-moderation';
+  const h = harness({boot});
+  assert.match(h.$('owner-status').textContent,/creative-sandbox/);
+  assert.match(h.$('owner-fields').textContent,/Play profile \(host-derived\)creative-sandboxReply policyblocklist-moderation/);
+  assert.equal(walk(h.$('owner-fields')).some(n=>['SELECT','INPUT','BUTTON'].includes(n.tagName)),false);
+  h.event('state.update',{status:{body:'helper-b',reply_mode:'strict-allowlist'},state:{body:'helper-b',data:{}}},'switch');
+  assert.match(h.$('owner-status').textContent,/public-minor/);
+  assert.doesNotMatch(h.$('owner-status').textContent,/creative-sandbox/);
+  assert.match(h.$('owner-fields').textContent,/public-minorReply policystrict-allowlist/);
+  h.event('state.update',{status:{connected:false,play_profile:null,reply_mode:null},bodies:[],state:null},'disconnect');
+  assert.doesNotMatch(h.$('owner-fields').textContent,/public-minor|creative-sandbox|blocklist-moderation|strict-allowlist/);
+});
+
+test('Speaker and controller mission updates render immediately and hydrate on reconnect',()=>{
+  const now=Date.now(), boot=fixture();boot.tasks=[];boot.goals=[];boot.status.activity='Using aide_act';
+  boot.chat=[{role:'user',text:'Clear <the plot>'}];
+  const data={id:'job',op:'mc.clear',body:'helper-a',receipt:{result:{result:{source:'controller',job_id:'j',status:'running',done:false,total:9,removed:2,pending:7}}}};
+  const event={type:'action.result',time:new Date(now).toISOString(),data};
+  for(const replay of [false,true]) {
+    if(replay)boot.recent_events=[event];
+    const h=harness({boot,now});
+    if(!replay) {
+      assert.equal(h.$('current-task').textContent,'Speaker · Using aide_act');
+      h.event('action.result',data,'running');
+    }
+    assert.match(h.$('current-task').textContent,/Controller · mc.clear · running/);
+    assert.match(h.$('loop-fast-val').textContent,/removed 2 · pending 7/);
+    assert.match(h.$('loop-slow-val').textContent,/Using aide_act/);
+    assert.equal(h.$('active-goal').textContent,'User intent · Clear <the plot>');
+    const done={...data,id:'poll',op:'mc.clear_status',receipt:{result:{value:{source:'controller',job_id:'j',status:'done',done:true,total:9,removed:9,pending:0}}}};
+    h.event('action.result',done,'done');assert.equal(h.$('current-task').textContent,'Speaker · Using aide_act');
+    h.event('state.update',{status:{busy:false}},'idle');assert.equal(h.$('current-task').textContent,'No current task reported');
+    assert.equal(h.$('loop-slow-val').textContent,'idle');
+  }
+});
+
+test('late terminal polls for an older job preserve newer live work in live and replay views',()=>{
+  for(const replay of [false,true]) {
+    const now=Date.now(), boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const report=(id,job_id,status,started)=>({type:'action.result',time:new Date(now).toISOString(),data:{id,op:'mc.clear',body:'helper-a',started:new Date(started).toISOString(),receipt:{source:'controller',job_id,status,done:status==='done'}}});
+    const events=[report('new','new','running',now-1000),report('old','old','done',now-2000)];
+    if(replay)boot.recent_events=events;
+    const h=harness({boot,now});
+    if(!replay)for(const event of events)h.event(event.type,event.data,event.data.id);
+    assert.match(h.$('current-task').textContent,/Controller · mc.clear · running · new/);
+    assert.match(h.$('chat-list').textContent,/Working: mc.clear/);
+  }
+});
+
+test('old-job polls issued after newer work preserve mission and Working in live and replay',()=>{
+  for(const replay of [false,true]) for(const status of ['running','done','deadline','failed','cancelled']) {
+    const now=Date.now(), boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const report=(id,job_id,status,op,at)=>({type:'action.result',time:new Date(at).toISOString(),data:{id,op,body:'helper-a',started:new Date(at).toISOString(),receipt:{source:'controller',job_id,status,done:status==='done'}}});
+    const events=[report('old','old','running','mc.clear',now-3000),report('new','new','running','mc.build',now-2000),report('poll','old',status,'mc.clear_status',now-1000)];
+    if(replay)boot.recent_events=events;
+    const h=harness({boot,now});
+    if(!replay)for(const event of events)h.event(event.type,event.data,event.data.id);
+    assert.match(h.$('current-task').textContent,/mc.build · running · new/);
+    assert.match(h.$('loop-fast-val').textContent,/mc.build · running · new/);
+    assert.match(h.$('chat-list').textContent,/Working: mc.build/);
+    assert.doesNotMatch(h.$('chat-list').textContent,/Working: mc.clear/);
+  }
+});
+
+test('delayed running reports for a settled job do not hide a newer live job',()=>{
+  const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+  const h=harness({boot});
+  const report=(id,job_id,status)=>h.event('action.result',{id,op:'mc.clear',body:'helper-a',receipt:{source:'controller',job_id,status,done:status==='done'}},id);
+  report('terminal-old','old','done');
+  h.tick(1);report('running-new','new','running');
+  assert.match(h.$('chat-list').textContent,/Working: mc.clear/);
+  h.tick(1);report('delayed-old','old','running');
+  assert.match(h.$('current-task').textContent,/Controller · mc.clear · running · new/);
+  assert.match(h.$('chat-list').textContent,/Working: mc.clear/);
+});
+
+test('live disconnect and clock expiry retire controller Working summaries but preserve receipt history',()=>{
+  for(const transition of ['disconnect','expiry']) {
+    const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const h=harness({boot});
+    h.event('action.result',{id:'clear',op:'mc.clear',body:'helper-a',receipt:{source:'controller',job_id:'j',status:'running',removed:2}},'clear');
+    assert.match(h.$('chat-list').textContent,/Working: mc.clear/);
+    if(transition==='disconnect')h.event('state.update',{status:{connected:false}},'offline');
+    else h.tick(31000);
+    assert.doesNotMatch(h.$('chat-list').textContent,/Working: mc.clear/);
+    assert.match(h.$('chat-list').textContent,/mc.clear · running.*removed 2/);
+    assert.equal(h.$('current-task').textContent,'No current task reported');
+  }
+});
+
+test('foreign controller receipts and offline or expired pending RPCs stay historical',()=>{
+  for(const kind of ['foreign','disconnect','expiry']) {
+    const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const h=harness({boot});
+    if(kind==='foreign') h.event('action.result',{id:'foreign',op:'mc.clear',body:'helper-b',receipt:{source:'controller',job_id:'j',status:'running'}},'foreign');
+    else {
+      h.event('action.start',{id:'pending',op:'mc.clear',body:'helper-a',status:'running'},'pending');
+      assert.match(h.$('chat-list').textContent,/Working: mc.clear/);
+      if(kind==='disconnect')h.event('state.update',{status:{connected:false}},'offline');
+      else h.tick(30000);
+    }
+    assert.doesNotMatch(h.$('chat-list').textContent,/Working: mc.clear/);
+    assert.match(h.$('chat-list').textContent,/mc.clear · running/);
+    assert.equal(h.$('current-task').textContent,'No current task reported');
+  }
+});
+
+test('terminal controller polls retire older pending polls while retaining history',()=>{
+  for(const status of ['done','deadline','failed','cancelled']) {
+    const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const h=harness({boot});
+    h.event('action.start',{id:'older-poll',op:'mc.clear_status',body:'helper-a',args:{job_id:'j'},status:'running'},'start');
+    h.tick(1);
+    h.event('action.result',{id:'newer-poll',op:'mc.clear_status',body:'helper-a',receipt:{source:'controller',job_id:'j',status,done:status==='done'}},'result');
+    assert.equal(h.$('current-task').textContent,'No current task reported');
+    assert.doesNotMatch(h.$('loop-fast-val').textContent,/^running /);
+    assert.doesNotMatch(h.$('chat-list').textContent,/Working:/);
+    assert.match(h.$('chat-list').textContent,/older-poll/);
+    h.tick(1);h.event('action.start',{id:'new-work',op:'mc.build',body:'helper-a',status:'running'},'new');
+    assert.match(h.$('current-task').textContent,/running mc.build/);
+    assert.match(h.$('chat-list').textContent,/Working: mc.build/);
+  }
+});
+
+test('late controller result started before Stop stays historical in mission and chat',()=>{
+  const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+  const h=harness({boot});
+  h.event('action.start',{id:'delayed',op:'mc.clear',body:'helper-a',status:'running'},'start');
+  h.tick(1);
+  h.event('action.result',{id:'stop',op:'mc.stop',body:'helper-a',receipt:{source:'adapter',result:{status:'done',code:'stopped'}}},'stop');
+  h.tick(1);
+  h.event('action.result',{id:'delayed',op:'mc.clear',body:'helper-a',receipt:{source:'controller',job_id:'old',status:'running'}},'late');
+  assert.equal(h.$('current-task').textContent,'No current task reported');
+  assert.doesNotMatch(h.$('chat-list').textContent,/Working:/);
+  assert.match(h.$('chat-list').textContent,/mc.clear · running/);
+  h.tick(1);
+  h.event('action.start',{id:'fresh',op:'mc.build',body:'helper-a',status:'running'},'fresh');
+  assert.match(h.$('current-task').textContent,/running mc.build/);
+  assert.match(h.$('chat-list').textContent,/Working: mc.build/);
+});
+
+test('delayed running polls stay historical after terminal authority, including snapshot replay',()=>{
+  for (const status of ['done','deadline','failed','cancelled']) for(const replay of [false,true]) {
+    const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const now=Date.now();
+    const settled={id:'terminal-poll',op:'mc.clear_status',body:'helper-a',started:now-1000,receipt:{source:'controller',job_id:'j',status,done:status==='done'}};
+    const delayed={id:'older-poll',op:'mc.clear_status',body:'helper-a',started:now-2000,receipt:{source:'controller',job_id:'j',status:'running'}};
+    if(replay)boot.recent_events=[{type:'action.result',time:new Date(now-500).toISOString(),data:settled},{type:'action.result',time:new Date(now).toISOString(),data:delayed}];
+    const h=harness({boot,now});
+    if(!replay){h.event('action.result',settled,'terminal');h.tick(1);h.event('action.result',delayed,'delayed');}
+    assert.equal(h.$('current-task').textContent,'No current task reported');
+    assert.doesNotMatch(h.$('chat-list').textContent,/Working:/);
+    assert.match(h.$('chat-list').textContent,/mc.clear_status · running/);
+    h.tick(1);h.event('action.result',{...delayed,id:'new-job',started:now,receipt:{source:'controller',job_id:'new',status:'running'}},'new');
+    assert.match(h.$('current-task').textContent,/Controller/);
+    assert.match(h.$('chat-list').textContent,/Working:/);
+  }
+});
+
+test('stream failure retires current work until a fresh snapshot, without rewriting Paper connection',()=>{
+  const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+  const h=harness({boot});
+  h.event('action.result',{id:'clear',op:'mc.clear',body:'helper-a',receipt:{source:'controller',job_id:'j',status:'running'}},'clear');
+  assert.match(h.$('current-task').textContent,/Controller/);
+  h.streamEvents.get('error')({});
+  assert.match(h.$('current-task').textContent,/unavailable.*stale/);
+  assert.doesNotMatch(h.$('chat-list').textContent,/Working:/);
+  assert.match(h.$('paper-status').textContent,/connected/);
+  h.streamEvents.get('open')({});h.tick(1);
+  assert.match(h.$('current-task').textContent,/unavailable.*stale/);
+  h.event('snapshot',{...boot,recent_events:[]},'snapshot');
+  assert.equal(h.$('current-task').textContent,'No current task reported');
+  h.event('action.result',{id:'fresh',op:'mc.build',body:'helper-a',receipt:{source:'controller',job_id:'new',status:'running'}},'fresh');
+  assert.match(h.$('current-task').textContent,/Controller/);
+});
 
 test('HUD telemetry and subtle feed chips hydrate, stream, dedupe, clear and render hostile text literally',()=>{
   const boot=fixture();boot.status.hud='Build tower';
@@ -239,6 +427,32 @@ test('turn actions form one closed group below the cogent response, never inside
   assert.equal(chips(group)[1].className,'action bad');assert.match(chips(group)[1].textContent,/receipt_code/);
   assert.equal(chips(group)[1].title,'receipt note');assert.match(chips(group)[1].children[1].textContent,/"receipt"/);
 });
+test('stale and disconnected controller reports are historical chips, not Working summaries',()=>{
+  const now=Date.now();
+  for(const disconnected of [false,true]) {
+    const boot=fixture();boot.status.connected=!disconnected;
+    boot.recent_events=[{type:'action.result',time:new Date(disconnected?now:now-31000).toISOString(),data:{id:'old',body:'pip',op:'mc.clear',receipt:{source:'controller',job_id:'j',status:'running'}}}];
+    const h=harness({boot,now});
+    assert.doesNotMatch(groups(h)[0].children[0].textContent,/^Working:/);
+    assert.match(chips(groups(h)[0])[0].textContent,/running/);
+  }
+});
+test('controller terminal polls and confirmed Stop clear working summaries across turns without erasing history',()=>{
+  for (const status of ['done','deadline','failed','cancelled','stop']) {
+    const boot=fixture();boot.status.body='pip';boot.chat=[chatMessage('u','user','Clear',1),chatMessage('next','user','Status?',2)];
+    const h=harness({boot});
+    const controller=(id,message_id,state,body='pip')=>({id,message_id,body,op:id==='start'?'mc.clear':'mc.clear_status',receipt:{source:'controller',job_id:'job-1',status:state,done:state!=='running',progress:{broken:2,total:4}}});
+    h.event('action.result',controller('start','u','running'),'start');
+    assert.match(groups(h)[0].children[0].textContent,/^Working:/);
+    h.event('action.result',controller('foreign','next','done','other'),'foreign');
+    assert.match(groups(h)[0].children[0].textContent,/^Working:/,'foreign helper cannot settle Pip');
+    if(status==='stop') h.event('action.result',{id:'stop',message_id:'next',body:'pip',op:'mc.stop',receipt:{source:'adapter',result:{status:'done'}}},'stop');
+    else h.event('action.result',controller('poll','next',status),'poll');
+    assert.doesNotMatch(groups(h)[0].children[0].textContent,/^Working:/,status);
+    assert.match(chips(groups(h)[0])[0].textContent,/running/,'historical chip retained');
+  }
+});
+
 test('pending actions have a standalone cogent working block that moves under the streamed reply',()=>{
   const boot=fixture();boot.chat=[chatMessage('u','user','Come here',1)];
   const h=harness({boot});h.event('action.start',{id:'a',message_id:'u',op:'mc.goto',status:'running'},'start');

@@ -5,7 +5,7 @@ import {join} from 'node:path';
 
 export function defaultClaim(source, config) {
   assert.match(config,/^claim-radius:\s*8\s*$/m,'scene requires actual Paper claim-radius 8');
-  assert.match(source,/int claimRadius\(\) \{ return Math.max\(8, Math.min\(64, plugin.getConfig\(\).getInt\("claim-radius", 8\)\)\); \}/);
+  assert.match(source,/int claimRadius\(\) \{ return Math.max\(8, Math.min\(WORLD_RADIUS, plugin.getConfig\(\).getInt\("claim-radius", WORLD_RADIUS\)\)\); \}/);
   assert.match(source,/int r = claimRadius\(\);\s*return new RegionSelection.Box\(new RegionSelection.Point\(x-r, w.getMinHeight\(\), z-r\),\s*new RegionSelection.Point\(x\+r-1, w.getMaxHeight\(\)-1, z\+r-1\)\)/);
   assert.match(source,/int r = claimRadius\(\);\s*return l.getBlockX\(\)>=x-r && l.getBlockX\(\)<x\+r && l.getBlockZ\(\)>=z-r && l.getBlockZ\(\)<z\+r/);
   return {min:{x:-8,y:-64,z:-8},max:{x:7,y:319,z:7}};

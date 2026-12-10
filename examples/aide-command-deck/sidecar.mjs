@@ -6,6 +6,7 @@ import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import {slowActivity} from './activity.mjs';
 import {createTrace,traceMarkdown} from './trace.mjs';
+const shownAuthority=Symbol('host shown receipt');
 // Read-only progress: planned blocks versus receipt-confirmed mutations.
 import {planOptional,validateCompositeReceipt} from '../../driver/src/optional-acts.mjs';
 import {validateParams,validateResult} from '../../driver/src/schema.mjs';
@@ -177,14 +178,19 @@ export class Sidecar {
       this.traceTasks=next;
     }
   }
-  emit(type, data) {
+  shown(data) {return this.emit('chat.message',{...data,receipt:true},shownAuthority);}
+  emit(type, data, authority) {
     if (type === 'chat.message' && !this.acceptThread(data.thread)) return null;
+    if(type==='chat.message' && authority!==shownAuthority) {
+      const {receipt,source,command_id,...ordinary}=data;
+      data={...ordinary,...(String(ordinary.id).startsWith('shown:')?{id:`conversation:${ordinary.id}`}:{})};
+    }
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
     const event = {id:++this.sequence,type,time:new Date().toISOString(),data:sanitize(data)};
     this.recordTrace(type,event.data,event.time);
     const v = this.view, d = event.data;
     if (type === 'action.start' || type === 'action.result') {
-      v.progress = this.progress.update(type,d); d.progress = v.progress;
+      v.progress = this.progress.update(type,d); d.progress ??= v.progress;
     }
     if (type === 'state.update') {const status={...v.status,...d.status};Object.assign(v,d);v.status=status;}
     if (type === 'hud.update') v.status.hud = d.text;
@@ -320,13 +326,13 @@ export function observeController(sidecar) {
     // the chat transcript. Diagnostics include thread identity, never its text.
     if(['chat.message','chat.state'].includes(event.type) && !sidecar.notice({method:event.type,params:p},'controller')) return;
     sidecar.emit('bus',{publisher:name,event,direction:event.from?'-> AIDE':'<- Bus'});
-    if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || p.sensor === 'mc_query'))) {
+    if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || ['mc_query','mc_clear_status','mc_build_status'].includes(p.sensor)))) {
       const id=p.request_id ?? event.id, op=p.op ?? (p.actuator ?? p.sensor).replace('_','.');
       const message_id = [...sidecar.view.chat].reverse().find(m=>m.role==='user')?.id;
       const envelope = p.args ?? {};
-      const {body,deadline_s,wait_for,...flatArgs} = envelope;
+      const {body,deadline_s,wait_for,landmark,...flatArgs} = envelope;
       const args = ['act','pull'].includes(event.type) ? envelope.args ?? flatArgs : p.args;
-      actions.set(id,{id,op,args,message_id,started:Date.now()});
+      actions.set(id,{id,op,body:p.body ?? body,args,message_id,started:Date.now()});
       if(actions.size>500)actions.delete(actions.keys().next().value);
       sidecar.emit('action.start',{...actions.get(id),direction:'-> Paper',status:'running'});
     }
