@@ -140,14 +140,14 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if (runtime.state.kills.killed(helper.id()) || !runtime.audit.healthy() || !runtime.healthy) return "killed";
         if (!runtime.state.opening.allows(helper.owner())) return "switched_off";
         refreshOwner();
-        return away.runningRefusal();
+        return runtime.requireOwnerOnline ? away.runningRefusal() : null;
     }
     void refreshOwner() {
         ServerPlayer current=owner();
         if(current!=null) {protectionActor=current;if(!away.online()) away.returned();}
         else if(away.online()) away.left(runner.activeId()!=null);
     }
-    ServerPlayer actor() {refreshOwner();return owner()!=null?owner():away.runningRefusal()==null?protectionActor:null;}
+    ServerPlayer actor() {refreshOwner();return owner()!=null?owner():!runtime.requireOwnerOnline || away.runningRefusal()==null?protectionActor:null;}
     boolean claimed(BlockPos pos) {
         return runtime.claimed(helper.owner(), dimension(), new Vec3(pos.getX(),pos.getY(),pos.getZ())) && level().isInWorldBounds(pos)
             && level().hasChunkAt(pos) && level().getWorldBorder().isWithinBounds(pos);
@@ -155,7 +155,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public boolean claimedBlock(AreaWork.Cell c) { return claimed(new BlockPos(c.x(), c.y(), c.z())); }
     @Override public boolean canRoam(Vec3 to) {
         if(to==null) return false;
-        if(runtime.host.claims()!=runtime.defaultClaims) return claimed(BlockPos.containing(to.x(),to.y(),to.z()));
+        if(runtime.host.claims()!=runtime.defaultClaims || !runtime.enforceClaims) return claimed(BlockPos.containing(to.x(),to.y(),to.z()));
         FabricState.Claim c=runtime.state.claims.get(helper.owner());
         if(to==null || c==null || !c.dimension().equals(dimension())) return false;
         int margin=owner()==null?0:16;
@@ -235,20 +235,26 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if (original != null && !current.toString().equals(original)) return "target_changed";
         if (a.op().equals("mc.dig")) {
             if (a.args().containsKey("expectedBlock") && !a.args().get("expectedBlock").equals(blockId(current))) return "target_changed";
-            if (!simple(current) || current.hasBlockEntity()) return "unbreakable";
-            ItemStack item = new ItemStack(current.getBlock());
-            if (FabricCargo.insert(cargo.snapshot(),item,1)!=1) return "inventory_full";
+            if (runtime.creativeHelper) {
+                if(current.isAir() || current.is(Blocks.BEDROCK) || current.hasBlockEntity()) return "unbreakable";
+            } else {
+                if (!simple(current) || current.hasBlockEntity()) return "unbreakable";
+                ItemStack item = new ItemStack(current.getBlock());
+                if (FabricCargo.insert(cargo.snapshot(),item,1)!=1) return "inventory_full";
+            }
         } else {
             Block b = requested(a);
-            if (b == null || !simple(b.defaultBlockState()) || FabricCargo.select(cargo.snapshot(),BuiltInRegistries.ITEM.getKey(b.asItem()).toString())<0) return "no_item";
-            if (!current.isAir() || !level().getEntities(entity, new AABB(p)).isEmpty() || entity.getBoundingBox().intersects(new AABB(p))) return "occupied";
+            if (b == null || b.defaultBlockState().isAir()) return "no_item";
+            if (!runtime.creativeHelper && (!simple(b.defaultBlockState()) || FabricCargo.select(cargo.snapshot(),BuiltInRegistries.ITEM.getKey(b.asItem()).toString())<0)) return "no_item";
+            if (!current.isAir() || level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display)) || entity.getBoundingBox().intersects(new AABB(p))) return "occupied";
             BlockPos supporting = support(a);
-            if (supporting == null) return "no_support";
-            if (!nativeInteraction(supporting)) return "not_in_claim";
+            if (supporting == null && !runtime.creativeHelper) return "no_support";
+            if (supporting != null && !nativeInteraction(supporting)) return "not_in_claim";
         }
         return null;
     }
     @Override public long breakMillis(Action a) {
+        if(runtime.creativeHelper) return 1; // BlockWork commits on the next server tick.
         BlockState block=level().getBlockState(at(a));
         return Math.max(1,(long)(block.getDestroySpeed(level(),at(a))*1500*(block.requiresCorrectToolForDrops()?5:1)));
     }
@@ -269,6 +275,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         // Fabric's player break hook attributes the native protection veto to the owner.
         if (dig && !net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level(), actor(), p, before, level().getBlockEntity(p))) return interrupted("protected");
         BlockPos supporting = dig ? null : support(a);
+        // Floating creative placement still invokes owner-attributed protection on
+        // the target. Never fabricate an unclaimed/unloaded support block.
+        if(!dig && supporting==null && runtime.creativeHelper) supporting=p;
         BlockState supportBefore = supporting == null ? null : level().getBlockState(supporting);
         if (!dig && (supporting == null || !useAllowed(supporting, Direction.getApproximateNearest(p.getX()-supporting.getX(), p.getY()-supporting.getY(), p.getZ()-supporting.getZ())))) return interrupted("protected");
         if (!active.getAsBoolean() || check(a, original) != null || !cargo.matches(oldCargo)
@@ -278,10 +287,12 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         // spend its remaining deadline, so custody must be checked AFTER it too.
         if (!active.getAsBoolean()) return interrupted("cancelled during validation");
         BlockState after = dig ? Blocks.AIR.defaultBlockState() : requested(a).defaultBlockState();
-        if(dig) FabricCargo.insert(oldCargo,new ItemStack(before.getBlock()),1);
-        else oldCargo[FabricCargo.select(oldCargo,BuiltInRegistries.ITEM.getKey(requested(a).asItem()).toString())].shrink(1);
+        if(!runtime.creativeHelper) {
+            if(dig) FabricCargo.insert(oldCargo,new ItemStack(before.getBlock()),1);
+            else oldCargo[FabricCargo.select(oldCargo,BuiltInRegistries.ITEM.getKey(requested(a).asItem()).toString())].shrink(1);
+        }
         if (!level().setBlock(p, after, Block.UPDATE_CLIENTS)) return interrupted("world refused change");
-        cargo.write(oldCargo);
+        if(!runtime.creativeHelper) cargo.write(oldCargo);
         Map<String,Object> evidence = new LinkedHashMap<>(); evidence.put("changed", List.of(Map.of("pos",pos(p),"from",blockId(before),"to",blockId(after)))); evidence.put("held",held());
         return new Result("done",dig?"broken":"placed","",evidence);
     }
@@ -337,7 +348,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         Map<String,Object> result = new LinkedHashMap<>(); result.put("pos",TaskRunner.pos(position())); result.put("hp",entity.getHealth()); result.put("inventory",inventory());
         Map<String,Object> owner = new LinkedHashMap<>(); owner.put("player",ownerId()); owner.put("online",owner()!=null); owner.put("away_work",away.setting());
         if(owner()!=null && visible(owner().getEyePosition(),null,16)) owner.put("pos",TaskRunner.pos(ownerPosition()));
-        refreshOwner(); boolean online=owner()!=null || away.runningRefusal()==null;
+        refreshOwner(); boolean online=owner()!=null || !runtime.requireOwnerOnline || away.runningRefusal()==null;
         owner.put("delegates",List.of()); owner.put("delegation_epoch",runtime.delegationEpoch);owner.put("presence_epoch",presenceEpoch);
         var snapshot=ownerSnapshot(); if(snapshot!=null)owner.put("snapshot",snapshot);
         result.put("owner",owner); result.put("near",online?scan(4,128):List.of()); result.put("scan",online?scan(16,Integer.MAX_VALUE):List.of()); result.put("entities",online?entities():List.of()); result.put("task",runner.activeId()); return result;

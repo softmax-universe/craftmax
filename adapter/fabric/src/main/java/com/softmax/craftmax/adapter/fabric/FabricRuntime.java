@@ -33,6 +33,8 @@ final class FabricRuntime implements ActionHandler {
     final CraftmaxHostSpi.ClaimPolicy defaultClaims;
     final long awayMillis;
     final int awayActions;
+    // Host/demo policy, shared with the native ports and owner HUD.
+    final boolean creativeHelper, enforceClaims, requireOwnerOnline;
     final List<String> operations;
     final FabricMenus menus=new FabricMenus(this);
     final FabricVillagers villagers;
@@ -48,8 +50,11 @@ final class FabricRuntime implements ActionHandler {
     }
     FabricRuntime(MinecraftServer server, Path dir, Properties config, java.util.function.UnaryOperator<CraftmaxHostSpi> integration) throws IOException {
         this.server=server; state=new FabricState(dir);
+        creativeHelper=Boolean.parseBoolean(config.getProperty("creative-helper","false"));
+        enforceClaims=Boolean.parseBoolean(config.getProperty("enforce-claims","true"));
+        requireOwnerOnline=Boolean.parseBoolean(config.getProperty("require-owner-online","true"));
         var reference=new CraftmaxHostSpi(
-            (owner,world,target)->state.claimed(UUID.fromString(owner),world,target.x(),target.z()),
+            (owner,world,target)->!enforceClaims || state.claimed(UUID.fromString(owner),world,target.x(),target.z()),
             new DemoModerator(120,300,List.of("badword","fuck","shit","discord.gg")),
             owner->state.dataClass(UUID.fromString(owner)),null,null);
         defaultClaims=reference.claims();
@@ -93,7 +98,7 @@ final class FabricRuntime implements ActionHandler {
         Boolean previous=state.away.put(owner,enabled);
         try {state.save();} catch(IOException e) {if(previous==null)state.away.remove(owner);else state.away.put(owner,previous);throw e;}
         for(FabricBody b:bodies.values()) if(b.helper.owner().equals(owner)) {
-            b.away.setting(enabled);if(!enabled && b.owner()==null)b.cancel("owner_away");appeared(b);state(b);
+            b.away.setting(enabled);if(requireOwnerOnline && !enabled && b.owner()==null)b.cancel("owner_away");appeared(b);state(b);
         }
     }
     void adopt(Entity e) {
@@ -196,7 +201,9 @@ final class FabricRuntime implements ActionHandler {
     void emit(String method,FabricBody b,Map<String,Object> data) { if(connection!=null) endpoint.event(method,b.helper.id(),data); }
     void appeared(FabricBody b) {
         if(!visible(b)) return;
-        emit("body.appeared",b,Map.of("kind",b.helper.kind(),"name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work",b.away.setting(),"delegates",List.of(),"delegation_epoch",delegationEpoch),"pos",TaskRunner.pos(b.position()),"capabilities",Map.of("moves",b.walks()?"walk":"fly","inventory_stacks",b.cargo.capacity(),"ops",operations,"handoff",false,"data_class",true)));
+        Map<String,Object> capabilities=new LinkedHashMap<>(Map.of("moves",b.walks()?"walk":"fly","inventory_stacks",b.cargo.capacity(),"ops",operations,"handoff",false,"data_class",true));
+        if(creativeHelper) capabilities.put("creative",true);
+        emit("body.appeared",b,Map.of("kind",b.helper.kind(),"name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work",b.away.setting(),"delegates",List.of(),"delegation_epoch",delegationEpoch),"pos",TaskRunner.pos(b.position()),"capabilities",capabilities));
     }
     boolean current(FabricBody b) {
         var h=state.helpers.get(b.helper.id());
@@ -239,7 +246,7 @@ final class FabricRuntime implements ActionHandler {
         if(a.op().equals("menu.open")) {terminal.accept(menus.open(a,b));return;}
         if(!a.op().equals("mc.stop")) {
             if(b.runner.activeId()!=null && !Set.of("mc.reply","mc.query").contains(a.op())){terminal.accept(Result.rejected("busy","one task per body"));return;}
-            b.refreshOwner(); String refusal=a.op().equals("mc.query") && "owner".equals(a.args().get("what")) ? b.away.admitObservation() : b.away.admit();
+            b.refreshOwner(); String refusal=requireOwnerOnline ? (a.op().equals("mc.query") && "owner".equals(a.args().get("what")) ? b.away.admitObservation() : b.away.admit()) : null;
             if(refusal!=null) {terminal.accept(Result.rejected(refusal,"away budget exhausted"));return;}
         }
         if(a.op().equals("mc.reply")) {
