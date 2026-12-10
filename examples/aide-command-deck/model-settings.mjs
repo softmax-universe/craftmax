@@ -1,0 +1,71 @@
+// Model selection is a workspace setting, not an inference credential.
+import {readFileSync,writeFileSync,renameSync,unlinkSync} from 'node:fs';
+import {join} from 'node:path';
+
+const fallback = 'openrouter/anthropic/claude-sonnet-5.5';
+const keys = {speaker_model:'AIDE_SPEAKER_MODEL',speaker_thinking:'AIDE_SPEAKER_THINKING',factory_model:'AIDE_PI_MODEL'};
+export function validateSettings(value) {
+  if(!value || typeof value !== 'object' || Array.isArray(value))throw Error('Expected model settings object');
+  const result = {};
+  for(const key of ['speaker_model','factory_model']) {
+    if(typeof value[key] !== 'string' || !value[key].trim() || value[key].length>512 || /[\x00-\x1f\x7f]/.test(value[key]))throw Error('Expected nonempty '+key+' (at most 512 characters)');
+    result[key] = value[key].trim();
+  }
+  if(!['off','low','medium'].includes(value.speaker_thinking))throw Error('Expected speaker_thinking: off, low or medium');
+  result.speaker_thinking = value.speaker_thinking;
+  return result;
+}
+export function modelSettings({directory,env=process.env,sidecar,controller}) {
+  const path=join(directory,'registry.json'), pending=new Set(), builders=new Set();
+  const read=()=>JSON.parse(readFileSync(path,'utf8'));
+  const registry=read();
+  let current=validateSettings(registry.speaker?.command_deck_models ?? {
+    speaker_model:env.AIDE_SPEAKER_MODEL ?? env.AIDE_PI_MODEL ?? fallback,
+    speaker_thinking:env.AIDE_SPEAKER_THINKING ?? 'off',factory_model:env.AIDE_PI_MODEL ?? fallback});
+  const before=Object.fromEntries(Object.values(keys).map(key=>[key,process.env[key]]));
+  const setEnv=value=>{for(const [key,name] of Object.entries(keys))process.env[name]=value[key];};
+  const publish=()=>sidecar.emit('state.update',{status:{...sidecar.view.status,...current}});
+  // Controller reads the parent's env, even when launch received a separate env object.
+  setEnv(current);publish();
+  return {
+    get:()=>({...current}),
+    observe({kind,name,call_id,health}) {
+      if(name==='speaker' || name?.startsWith('factory/')) {
+        if(kind==='call.start')pending.add(call_id);
+        if(kind==='call.result')pending.delete(call_id);
+      }
+      if(name?.startsWith('factory/builder/')) {
+        if(kind==='coglet.status') {
+          if(['stopped','exited','failed'].includes(health))builders.delete(name);else builders.add(name);
+        }
+      }
+    },
+    apply(value) {
+      const next=validateSettings(value);
+      if(JSON.stringify(next)===JSON.stringify(current))return {...current};
+      // Reload fences/replaces Speaker's warm Pi. Never deliberately interrupt admitted work.
+      if(sidecar.view.status.busy || pending.size || builders.size || sidecar.view.tasks.some(t=>['pending','running','working','in_progress'].includes(t.status)))throw Error('Wait for Speaker and Factory work to finish before applying models');
+      const runtime=controller();
+      if(typeof runtime?.reload!=='function')throw Error('Live model settings require an AIDE Controller with Registry reload support');
+      const source=read(), updated=structuredClone(source);
+      if(!updated.speaker || !updated.factory?.members?.builder)throw Error('Expected v4 Speaker and Factory registry');
+      // A registration-local revision changes Controller reload identity without
+      // changing namespace config (which would restart orchestrator and memory).
+      updated.speaker.command_deck_models=next;
+      updated.factory.members.builder.command_deck_models={factory_model:next.factory_model};
+      for(const [record,names] of [[updated.speaker,Object.values(keys)],[updated.factory.members.builder,['AIDE_PI_MODEL']]]) {
+        record.environment=[...new Set([...(record.environment ?? []),...names])];
+      }
+      const temporary=path+'.command-deck.tmp';
+      try {
+        writeFileSync(temporary,JSON.stringify(updated,null,2)+'\n',{flag:'wx',mode:0o600});
+        renameSync(temporary,path);
+      } catch(error) {try{unlinkSync(temporary);}catch{}throw error;}
+      setEnv(next);
+      try {runtime.reload();}
+      catch(error) {writeFileSync(path,JSON.stringify(source,null,2)+'\n');setEnv(current);throw error;}
+      current=next;publish();return {...current};
+    },
+    close() {for(const [key,value] of Object.entries(before)) {if(value===undefined)delete process.env[key];else process.env[key]=value;}}
+  };
+}
