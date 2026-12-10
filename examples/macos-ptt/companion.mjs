@@ -6,11 +6,12 @@ import {join} from 'node:path';
 import {once} from 'node:events';
 import {DeckClient} from './client.mjs';
 import {Session} from './state.mjs';
+import {childLifetime} from './process.mjs';
 
 if(process.platform!=='darwin')throw Error('This companion requires macOS; portable tests use node --test examples/macos-ptt/test/*.test.mjs');
 const log=text=>console.error(text);
 const client=new DeckClient({origin:process.env.CRAFTMAX_DECK_ORIGIN});
-let player,native,closing=false;
+let player,native,stopNative,closing=false;
 const controller=new AbortController();
 const directory=await mkdtemp(join(tmpdir(),'craftmax-ptt-play-'));
 const session=new Session({client,tts:process.env.CRAFTMAX_PTT_TTS==='1',log,
@@ -27,7 +28,7 @@ const session=new Session({client,tts:process.env.CRAFTMAX_PTT_TTS==='1',log,
 });
 async function close(code=0) {
   if(closing)return;closing=true;session.close();controller.abort();
-  if(native){native.stdin.end();native.kill('SIGTERM');await once(native,'exit').catch(()=>{});}
+  await stopNative?.();
   await rm(directory,{recursive:true,force:true});process.exit(code);
 }
 for(const sig of ['SIGINT','SIGTERM','SIGHUP'])process.on(sig,()=>void close());
@@ -37,6 +38,7 @@ if(session.tts)void client.stream((type,value)=>session.event(type,value),contro
 try {
   if(!process.env.CRAFTMAX_PTT_NATIVE)throw Error('Use launch.sh to compile the native driver');
   native=spawn(process.env.CRAFTMAX_PTT_NATIVE,[],{stdio:['pipe','pipe','inherit']});
+  stopNative=childLifetime(native);
   let pending='';
   native.stdout.setEncoding('utf8');
   native.stdout.on('data',chunk=>{
