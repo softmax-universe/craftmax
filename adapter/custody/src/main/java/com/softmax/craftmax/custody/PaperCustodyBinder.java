@@ -225,10 +225,12 @@ final class PaperCustodyBinder {
             // in the SAME supplier as world/equipment/PDC, for every consumer.
             plans.add(new PaperEntityRegistrationPlan(helper,65536,32768).read(helper,nativeWorld,allResources));
             BindingPlan plan=join(plans,blocks);
-            // NO native writer qualification is claimed by this root collector.
-            // The production ledger must continue to refuse it. The policy is
-            // deliberately denying, not a package whitelist or caller permit.
-            return new CustodyAdmission.Resolved(plan,()->false);
+            // Exact reserve-PDC paths are now implemented, not a package or
+            // caller permit. This partial policy still DENIES equipment/world
+            // writes. The independent production coverage gate remains OFF;
+            // constructing a candidate is not a complete native qualification.
+            return new CustodyAdmission.Resolved(plan,
+                new PaperInventoryWriter(registration.inventory().getClass(),pdc.getClass()));
         } catch (ReflectiveOperationException | java.io.IOException | java.security.NoSuchAlgorithmException failure) {
             throw new IllegalArgumentException("unsupported native custody candidate",failure);
         }
