@@ -97,7 +97,9 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
       let rollbackFailure;
       if(originalCall)runtime.call=function(name,...args) {
         if(name==='speaker')return settled.then(()=>{
-          if(rollbackFailure)throw rollbackFailure;
+          // Controller.call resolves a Reply even when delivery is unavailable;
+          // publication consumers do not install rejection handlers.
+          if(rollbackFailure)return {error:{code:-32000,message:'Speaker is unavailable after model settings rollback',data:{code:'unavailable'}}};
           return originalCall.call(this,name,...args);
         });
         return originalCall.call(this,name,...args);

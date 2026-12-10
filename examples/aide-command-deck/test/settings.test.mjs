@@ -110,6 +110,27 @@ test('Speaker calls arriving during reload wait through success or rollback',asy
     assert.equal(calls.length,1);assert.equal(calls[0].reloads,fails?2:1);
   }
 });
+test('failed Speaker restoration resolves deferred deliveries with an unavailable Reply, never rejection',async t=>{
+  for(const restore of ['silent','throw','failing']) {
+    const f=fixture(t),calls=[];
+    const originalCall=(name,event)=>{calls.push({name,event});return Promise.resolve({result:'done'});};
+    f.runtime.call=originalCall;f.mode('starting');
+    const applying=f.settings.apply(next),rejected=assert.rejects(applying,/failed to start/);
+    // Controller publication consumes Replies with Promise.all(...).then(...),
+    // not rejection handlers. Any rejected delivery fails this Node test too.
+    const delivery=Promise.all([f.runtime.call('speaker',{id:'waiting'})]).then(replies=>replies[0]);
+    f.mode(restore==='failing'?'starting':restore);
+    f.settings.observe({kind:'event',name:'controller',event:{type:'coglet.failing',params:{coglet:'speaker'}}});
+    await Promise.resolve();
+    if(restore==='failing')f.settings.observe({kind:'event',name:'controller',event:{type:'coglet.failing',params:{coglet:'speaker'}}});
+    await rejected;
+    assert.deepEqual(await delivery,{error:{code:-32000,message:'Speaker is unavailable after model settings rollback',data:{code:'unavailable'}}});
+    assert.deepEqual(calls,[]);assert.equal(f.runtime.call,originalCall);
+    assert.deepEqual(f.settings.get(),initial);assert.equal(process.env.AIDE_PI_MODEL,initial.factory_model);
+    assert.equal(f.sidecar.view.status.speaker_model,initial.speaker_model);
+    f.mode('accept');assert.deepEqual(await f.settings.apply(next),next);
+  }
+});
 test('builders admitted during Speaker startup consume only accepted models through commit or rollback',async t=>{
   for(const fails of [false,true]) {
     const f=fixture(t),launches=[];f.mode('starting');
