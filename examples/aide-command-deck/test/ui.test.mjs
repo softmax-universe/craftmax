@@ -98,6 +98,18 @@ test('collapsed Errors inspector preserves unread stream and reconnect errors un
   assert.equal(h.$('unread-errors').textContent,'Errors · 0 unread');
   h.event('error',{message:'Visible error'},'visible-error');assert.equal(h.$('unread-errors').textContent,'Errors · 0 unread');
 });
+test('switching away from collapsed Errors does not read unseen errors',async()=>{
+  for(const target of ['running','messages','vitals']) {
+    const h=harness();await h.$('tab-errors').fire('click');await h.$('dock-toggle').fire('click');
+    h.event('error',{message:'Not yet viewed'},'unseen');
+    await h.$('tab-'+target).fire('click');
+    assert.equal(h.$('inspector-dock').hidden,false);
+    assert.equal(h.$('panel-errors').hidden,true);
+    assert.equal(h.$('unread-errors').textContent,'Errors · 1 unread');
+    await h.$('tab-errors').fire('click');
+    assert.equal(h.$('unread-errors').textContent,'Errors · 0 unread');
+  }
+});
 test('safe Markdown renders bold, lists, fences, inline code and literal hostile HTML',()=>{
   const boot=fixture();boot.chat=[{role:'assistant',text:'**Ready** mc.follow and `literal`\n- one\n- <img src=x onerror=alert(1)>\n```html\n<script>evil()</script>\n```\n[click](javascript:alert(1))'}];
   const h=harness({boot}), nodes=walk(h.$('chat-list'));

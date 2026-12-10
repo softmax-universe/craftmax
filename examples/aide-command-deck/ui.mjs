@@ -80,9 +80,9 @@ ${[
   case 'error': addError(entry); break; } if (!paused) renderMessages();
   } catch (error) { localError('Could not read ' + type + ' event', error.message); } } function openTab(name) {
   if (name === 'chat') { inspector.setCollapsed(true); $('chat-input').focus(); return; }
-  inspector.setCollapsed(false); activeTab = name; for (const tab of document.querySelectorAll('[data-tab]')) { const selected = tab.dataset.tab === name;
+  activeTab = name; for (const tab of document.querySelectorAll('[data-tab]')) { const selected = tab.dataset.tab === name;
   tab.setAttribute('aria-selected', String(selected)); tab.tabIndex = selected ? 0 : -1; $('panel-' + tab.dataset.tab).hidden = !selected; }
-  if (name === 'errors') { for (const entry of errors) readErrors.add(errorKey(entry)); updateBadge(); } } for (const tab of document.querySelectorAll('[data-tab]')) {
+  inspector.setCollapsed(false); } for (const tab of document.querySelectorAll('[data-tab]')) {
   tab.addEventListener('click', () => openTab(tab.dataset.tab)); tab.addEventListener('keydown', event => { const tabs = [...document.querySelectorAll('[data-tab]')];
   let next = tabs.indexOf(tab); if (event.key === 'ArrowRight') next = (next + 1) % tabs.length; else if (event.key === 'ArrowLeft') next = (next + tabs.length - 1) % tabs.length;
   else if (event.key === 'Home') next = 0; else if (event.key === 'End') next = tabs.length - 1; else return;
