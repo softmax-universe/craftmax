@@ -1838,9 +1838,9 @@
   },
   "examples/macos-ptt/client.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "e9dd381a2823c63df266d9ae3c7bb6a4a6108ebd7d59effbe01e761dfe25aa92",
-    "callsSignature": "3929b892b5038b0256addfe5ab96c23014b1d917ad4a6a81d1c062f5635c4999",
-    "callCount": 83,
+    "executableSignature": "cce0ac67e9804e965a818504938238946ef1fe8d1c737decd448c6284133930d",
+    "callsSignature": "9bb4cff3a8f5c140b5f6dccdbb334d601bd528ef04c7a2e00543b87ce4ee8324",
+    "callCount": 86,
     "sendSites": [
       {
         "context": "<module>/DeckClient/transcribe/r",
@@ -1937,15 +1937,15 @@
   },
   "examples/macos-ptt/playback.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "9624c11e6d5507d92c4466dc13bfba783f34cd7bff7c343a3d9ba0d4d3c6e9cd",
-    "callsSignature": "46cb95050f21f4ae71672a5bf0a32c92bdba51f00c7f8a736e5bd96eca99286d",
-    "callCount": 48,
+    "executableSignature": "cb42f4aeb7f5e4dd29c9182935330b24097990b59010723c477b6e204375a0ef",
+    "callsSignature": "e1add12036655e1ce88dd1346ee04356a9aeec9de06b2ce43db6df9de9e60df4",
+    "callCount": 64,
     "sendSites": [
       {
         "context": "<module>/PCMPlayer/play/write",
         "callee": "this.input.write",
         "type": "CallExpression",
-        "signature": "f362608801010554c2a453fab2c33a1c4111cdfe2bedfddd27414935892078ca"
+        "signature": "f0c3c2fea55b60c258282f9c7f95a63aec89b80662eb31e1e4f316802da154f9"
       },
       {
         "context": "<module>/PCMPlayer/play",

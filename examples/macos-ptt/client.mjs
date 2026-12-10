@@ -58,11 +58,17 @@ export class DeckClient {
   }
   async speak(id,signal) {
     if(typeof id!=='string' || !id || id.length>1024)throw Error('Invalid reply ID');
+    const lifetime=new AbortController();
+    signal=AbortSignal.any([...(signal?[signal]:[]),lifetime.signal]);
     const r=await this.request('/api/voice/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,format:'pcm'}),signal});
     if(!r.ok || r.headers.get('content-type')!=='audio/pcm;rate=24000;channels=1;format=s16le'){
       await r.body?.cancel();throw Error('Expected 24 kHz s16le mono PCM');
     }
-    return pcmChunks(r.body,signal);
+    const chunks=pcmChunks(r.body,signal);
+    // Iterator.return() alone queues behind a pending next(); abort the HTTP
+    // transport first so a native failure also releases a stalled network read.
+    chunks.cancel=reason=>lifetime.abort(reason);
+    return chunks;
   }
   async stream(onEvent,signal) {
     // Stream lifetime is session-bound, unlike individual HTTP requests.

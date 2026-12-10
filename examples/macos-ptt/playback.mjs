@@ -11,14 +11,26 @@ export class PCMPlayer {
   stop(){this.current?.fail(Error('PCM playback stopped'));}
   async play(chunks,signal,gate) {
     signal.throwIfAborted();this.stop();
-    const run={id:++this.nextId,waiters:new Map(),error:null};this.current=run;
-    const write=value=>new Promise((resolve,reject)=>{
+    if(this.input.destroyed)throw Error('Native PCM pipe closed');
+    const run={id:++this.nextId,waiters:new Map(),error:null,writes:0};this.current=run;
+    let rejectFailure;
+    const failure=new Promise((_,reject)=>{rejectFailure=reject;});
+    void failure.catch(()=>{});
+    const race=work=>Promise.race([work,failure]);
+    const write=value=>race(new Promise((resolve,reject)=>{
       if(run.error)return reject(run.error);
-      this.input.write(JSON.stringify({...value,id:run.id})+'\n',error=>error?reject(error):resolve());
-    });
+      run.writes++;
+      this.input.write(JSON.stringify({...value,id:run.id})+'\n',error=>{
+        run.writes--;error?reject(error):resolve();
+      });
+    }));
     run.fail=error=>{
-      if(run.error)return;run.error=error;
-      this.input.write(JSON.stringify({type:'pcm.stop',id:run.id})+'\n',()=>{});
+      if(run.error)return;run.error=error;rejectFailure(error);
+      chunks.cancel?.(error);
+      // A blocked write cannot deliver a stop either. Close the pipe (native
+      // EOF shuts down devices), and forbid accumulating subsequent runs.
+      if(run.writes)this.input.destroy();
+      else if(!this.input.destroyed)this.input.write(JSON.stringify({type:'pcm.stop',id:run.id})+'\n',()=>{});
       for(const waiter of run.waiters.values())waiter.reject(error);
     };
     const receipt=key=>{
@@ -26,26 +38,29 @@ export class PCMPlayer {
       const timer=setTimeout(()=>run.fail(Error('Native PCM receipt timeout')),this.timeoutMs);
       run.waiters.set(key,{resolve,reject});
       const tracked=promise.finally(()=>{clearTimeout(timer);run.waiters.delete(key);});
-      // A later receipt may fail while the producer is blocked on HTTP/input.
       void tracked.catch(()=>{});return tracked;
     };
     const abort=()=>run.fail(signal.reason??Error('PCM aborted'));
     signal.addEventListener('abort',abort,{once:true});
     const inputError=error=>run.fail(error);
     this.input.on('error',inputError);
+    const iterator=chunks[Symbol.asyncIterator]();
     try {
-      const ready=receipt('ready');await write({type:'pcm.start',gate});await ready;
+      const ready=receipt('ready');await write({type:'pcm.start',gate});await race(ready);
       let seq=0;const pending=[];
-      for await(const chunk of chunks){
+      while(true){
+        const {value:chunk,done}=await race(iterator.next());if(done)break;
         signal.throwIfAborted();if(run.error)throw run.error;
         if(!Buffer.isBuffer(chunk) || !chunk.length || chunk.length>4800 || chunk.length%2)throw Error('Invalid PCM frame');
         const ack=receipt(++seq);await write({type:'pcm.chunk',seq,audio:chunk.toString('base64')});pending.push(ack);
-        if(pending.length===3)await pending.shift();
+        if(pending.length===3)await race(pending.shift());
       }
-      await Promise.all(pending);if(run.error)throw run.error;
+      await race(Promise.all(pending));if(run.error)throw run.error;
     } finally {
-      // Always flush buffers on error/abort; IDs keep old cleanup from stopping a new run.
+      // Cancel transport before returning the iterator: return alone may wait
+      // behind next(). Cleanup never holds the serial speech queue hostage.
       run.fail(Error('PCM stream ended'));
+      void iterator.return?.().catch(()=>{});
       signal.removeEventListener('abort',abort);this.input.off('error',inputError);
       if(this.current===run)this.current=null;
     }

@@ -72,7 +72,7 @@ test('native rejection, missing receipt, malformed chunk, broken input and provi
     const playing=player.play(data,new AbortController().signal,0);const rejected=assert.rejects(playing);
     if(failure==='reject')player.event({type:'pcm.error',id:1});
     if(failure==='pipe')input.emit('error',Error('pipe'));
-    await rejected;assert.equal(commands.at(-1).type,'pcm.stop');assert.equal(player.current,null);
+    await rejected;assert.ok(commands.at(-1).type==='pcm.stop' || input.destroyed,'flush or close an undrainable pipe');assert.equal(player.current,null);
   }
 });
 test('HTTP disconnect and abort propagate through PCM consumption, cancelling the upstream body',async t=>{
