@@ -30,7 +30,7 @@
 - Menu: fence window/choices; cancel bottom/shift/number/drop/drag; Stop online/offline. Driver `ws`1s handshake destroys TCP/wakes requests, no retry.
 - Opening: persist identity/policy, rotate stop/delegation epochs; clean both latches/reset audit baseline. Retain `CRAFTMAX_CLOSE_EVIDENCE`. Tokens/runtime closure/optional/limit fences: `docs/demo/wire.md`.
 - TLS (`OutboxTest`/`SecureEndpointTest`): ordered drain<2s; encrypted replacement blocked despite pongs. Drain/force-close250ms, independent close, one pending ping. NDJSON one line/write + TCP_NODELAY; preserve drain/close tests. WSS: `demo/close-diagnostic.md`; image socket-only EPIPE: `ops/image/PRODUCT.md`.
-- Runtime supervision/leases/poll fences and tests: `connector/runtime/README.md`; never alter pinned SDK/watchdogs.
+- Runtime supervision/leases/poll fences and tests: `connector/runtime/README.md`; never alter pinned SDK/watchdogs. Batch-progress probes replay one identical action ID after authenticated startup: child scheduling may coalesce distinct dispatches and legitimately refuse them as paced. Require every accept, one real application/outcome, and failure when the per-frame heartbeat is removed.
 
 
 - Palette: `minds/core/build.README.md`; canonical JSON in Gradle/images/kit, frozen RGB/membership/survival. Tests: `creative-palette.test.js`, `BuildPaletteTest`, `--suite build`, `scripts/test-palette-packaging.py` (jar init allowlist).
