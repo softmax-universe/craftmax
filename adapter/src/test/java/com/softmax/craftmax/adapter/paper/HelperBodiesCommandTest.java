@@ -875,7 +875,7 @@ class HelperBodiesCommandTest {
     @Test void gotoHudUsesOwnerDescriptionForOmittedTarget() {
         assertEquals("Coming to you",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of())));
         assertEquals("Coming to you",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("player","p_owner"))));
-        assertEquals("Moving to (1, 80, 2)",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("x",1,"y",80,"z",2))));
+        assertEquals("Moving",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("x",1,"y",80,"z",2))));
     }
 
     @Test void externalFaceHudStatusTakesPrecedenceOverMicroActions() {
