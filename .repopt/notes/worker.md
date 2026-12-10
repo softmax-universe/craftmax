@@ -1,4 +1,5 @@
 # Worker notes
+- CB-4: `critiqueDesign` accepts a pluggable port plus host AbortSignal; wire Stop/disconnect/replacement/expiry/kill to abort. `minds/design/critique.README.md` documents caps/timeouts. Model-port image bytes/order join recording identity; text-only keys stay unchanged. Never refresh recordings to mask drift.
 - SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
 
