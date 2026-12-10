@@ -25,11 +25,12 @@ class PaperItemGraphTest {
         Map.entry(N+"world.item.component.CustomData", Set.of("tag")),
         Map.entry(N+"world.item.component.ItemAttributeModifiers", Set.of("modifiers")),
         Map.entry(N+"world.item.component.TooltipDisplay", Set.of("hideTooltip","hiddenComponents")),
+        Map.entry(N+"world.item.enchantment.ItemEnchantments", Set.of("enchantments")),
         Map.entry(N+"resources.ResourceLocation", Set.of("namespace","path")),
         Map.entry(N+"world.item.Rarity", Set.of("id","name","color")),
         Map.entry(N+"ChatFormatting", Set.of("name","code","isFormat","toString","id","color")), 
         Map.entry(N+"world.item.Items", Set.of("STONE")),
-        Map.entry(N+"core.component.DataComponents", Set.of("MAX_STACK_SIZE","MAX_DAMAGE","DAMAGE","REPAIR_COST","CUSTOM_DATA","ATTRIBUTE_MODIFIERS","TOOLTIP_DISPLAY","ITEM_MODEL","RARITY")),
+        Map.entry(N+"core.component.DataComponents", Set.of("MAX_STACK_SIZE","MAX_DAMAGE","DAMAGE","REPAIR_COST","CUSTOM_DATA","ATTRIBUTE_MODIFIERS","TOOLTIP_DISPLAY","ITEM_MODEL","RARITY","ENCHANTMENTS")),
         Map.entry("org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer", Set.of("customDataTags")),
         Map.entry(N+"nbt.CompoundTag", Set.of("tags")), Map.entry(N+"nbt.ListTag", Set.of("list")),
         Map.entry(N+"nbt.ByteArrayTag", Set.of("data")), Map.entry(N+"nbt.IntArrayTag", Set.of("data")),
@@ -87,6 +88,20 @@ class PaperItemGraphTest {
                     }
                     m.visitInsn(Opcodes.RETURN); m.visitMaxs(2,0); m.visitEnd();
                 }
+                if(name.equals(N+"world.item.enchantment.ItemEnchantments")) {
+                    // Layout-only hidden capture fixture, NOT native comparator qualification.
+                    MethodVisitor fn=cw.visitMethod(Opcodes.ACC_PUBLIC|Opcodes.ACC_STATIC,"extract","(Ljava/lang/Object;)Ljava/lang/Object;",null,null);
+                    fn.visitCode(); fn.visitLdcInsn(""); fn.visitInsn(Opcodes.ARETURN); fn.visitMaxs(1,1); fn.visitEnd();
+                    MethodVisitor factory=cw.visitMethod(Opcodes.ACC_PUBLIC|Opcodes.ACC_STATIC,"extractor","()Ljava/util/function/Function;",null,null);
+                    factory.visitCode();
+                    factory.visitInvokeDynamicInsn("apply","()Ljava/util/function/Function;",
+                        new Handle(Opcodes.H_INVOKESTATIC,"java/lang/invoke/LambdaMetafactory","metafactory",
+                            "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;",false),
+                        org.objectweb.asm.Type.getMethodType("(Ljava/lang/Object;)Ljava/lang/Object;"),
+                        new Handle(Opcodes.H_INVOKESTATIC,internal,"extract","(Ljava/lang/Object;)Ljava/lang/Object;",false),
+                        org.objectweb.asm.Type.getMethodType("(Ljava/lang/Object;)Ljava/lang/Object;"));
+                    factory.visitInsn(Opcodes.ARETURN); factory.visitMaxs(1,0); factory.visitEnd();
+                }
                 cw.visitEnd();
                 if (record) NativeInputs.record(this,internal,bytes);
                 byte[] transformed = cw.toByteArray();
@@ -101,7 +116,7 @@ class PaperItemGraphTest {
         loader = new FixtureLoader(Path.of(path));
         Class<?> u = Class.forName("sun.misc.Unsafe"); Field f = u.getDeclaredField("theUnsafe"); f.setAccessible(true); unsafe = f.get(null);
         allocate = u.getMethod("allocateInstance",Class.class);
-        for (String name : List.of("Object2ObjectOpenHashMap","AbstractObject2ObjectFunction","Reference2ObjectOpenHashMap","Reference2ObjectArrayMap","AbstractReference2ObjectFunction","Reference2ObjectMaps$EmptyMap","Reference2ObjectFunctions$EmptyFunction","ReferenceSortedSets$EmptySet","ReferenceSets$EmptySet","ReferenceCollections$EmptyCollection","AbstractReferenceCollection")) {
+        for (String name : List.of("Object2IntAVLTreeMap","AbstractObject2IntSortedMap","AbstractObject2IntMap","AbstractObject2IntFunction","Object2IntAVLTreeMap$1","AbstractObjectSortedSet","AbstractObjectSet","AbstractObjectCollection","Object2ObjectOpenHashMap","AbstractObject2ObjectFunction","Reference2ObjectOpenHashMap","Reference2ObjectArrayMap","AbstractReference2ObjectFunction","Reference2ObjectMaps$EmptyMap","Reference2ObjectFunctions$EmptyFunction","ReferenceSortedSets$EmptySet","ReferenceSets$EmptySet","ReferenceCollections$EmptyCollection","AbstractReferenceCollection")) {
             Class<?> t = Class.forName("it.unimi.dsi.fastutil.objects."+name);
             try (InputStream in = t.getResourceAsStream("/"+t.getName().replace('.','/')+".class")) {
                 NativeInputs.record(t.getClassLoader(),t.getName().replace('.','/'),in.readAllBytes());

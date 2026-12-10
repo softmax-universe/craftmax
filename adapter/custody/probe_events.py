@@ -23,9 +23,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--native", action="store_true", help="test partial native semantic entries with a separate TEST ledger")
+    parser.add_argument("--skip-rarity", action="store_true", help="focused incremental capture only; explicitly omits prior rarity proof, never full qualification")
     parser.add_argument("--prewarm", action="store_true", help="generate ONLY this fresh owned world before instrumented startup")
     parser.add_argument("--probe-seconds", type=int, default=30, help="bounded fixture execution deadline, 1..300 seconds (not a soak)")
     args = parser.parse_args()
+    if args.skip_rarity and not args.native:
+        parser.error("--skip-rarity requires --native")
     if not 1 <= args.probe_seconds <= 300:
         parser.error("--probe-seconds must be in 1..300")
     source_paths = [ROOT / "adapter/custody/probe_events.py",
@@ -36,6 +39,7 @@ def main():
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyResourceLocationProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyRarityProbe.java",
+                    ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEnchantmentsProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEntityRegistrationProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyContainerListProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyBarrelTerminalProbe.java",
@@ -73,6 +77,8 @@ def main():
     env["JAVA_TOOL_OPTIONS"] = ("-XX:ActiveProcessorCount=4 -Dcraftmax.custody.eventProbe=true "
                                 f"-Dcraftmax.custody.eventProbeRoot={paper}")
     env.pop("JDK_JAVA_OPTIONS", None)
+    if args.skip_rarity:
+        env["JAVA_TOOL_OPTIONS"] += " -Dcraftmax.custody.skipRarityProbe=true"
     env.pop("_JAVA_OPTIONS", None)
     result = None
     try:
@@ -133,7 +139,7 @@ def main():
             rarity_fields = [f"rarity-{f}" for f in ("id", "name", "color", "enum-name", "enum-ordinal")]
             rarity_fields += [f"color-{f}" for f in ("name", "code", "isFormat", "toString", "id", "color", "enum-name", "enum-ordinal")]
             rarity_fields += ["rgb-value", "rarity-enum-bytes", "rarity-own-bytes", "color-enum-bytes", "color-own-bytes", "color-display-bytes"]
-            for rarity in ("COMMON", "UNCOMMON", "RARE", "EPIC"):
+            for rarity in (() if args.skip_rarity else ("COMMON", "UNCOMMON", "RARE", "EPIC")):
                 expected = [f"{rarity}-original-readers-and-unrelated-held"]
                 expected += [f"{rarity}-{field}-{mode}" for field in rarity_fields for mode in ("identical", "helper-denied")]
                 for case in expected:
@@ -142,6 +148,13 @@ def main():
                     if len(matches) != 1:
                         raise AssertionError("missing/duplicate original rarity proof: " + case)
             losses = re.findall(r"native-revoked=([^ ]+) state=LOST oldValid=false", "\n".join(lines))
+            enchants = [line for line in lines if line.startswith("native-enchantments=")]
+            if len(enchants) != 38 or len(set(line.split(" state=", 1)[0] for line in enchants)) != 38:
+                raise AssertionError("incomplete/duplicate original enchantment alias proof")
+            for line in enchants:
+                held = line.startswith(("native-enchantments=original-readers-", "native-enchantments=original-stack-"))
+                if ("state=HELD oldValid=true" if held else "state=LOST oldValid=false") not in line:
+                    raise AssertionError("wrong original enchantment custody: " + line)
             if set(grants) != OPERATIONS or set(losses) != OPERATIONS or len(grants) != 6 or len(losses) != 6:
                 raise AssertionError("incomplete native grant/loss evidence")
             for unrelated_case in ("detached-chest-snapshots", "other-world-cell", "other-equipment", "other-pdc-and-copy-source"):
@@ -278,6 +291,7 @@ def main():
                   "serverSha256": actual_sha, "operations": operations, "observations": lines,
                   "ownedState": str(owned_state)}
         result["prewarmedOwnedWorld"] = args.prewarm
+        result["omittedProofs"] = ["rarity"] if args.skip_rarity else []
         result["probeDeadlineSeconds"] = args.probe_seconds
         if built_sources != source_hashes():
             raise AssertionError("probe source changed during build/execution; evidence cannot describe one input")

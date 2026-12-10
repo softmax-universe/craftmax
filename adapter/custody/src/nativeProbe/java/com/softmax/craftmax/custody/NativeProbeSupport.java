@@ -344,6 +344,22 @@ public final class NativeProbeSupport {
         retryBinding(()->lease=BOUNDARY.bindAndAcquire("test-empty-defaults",()->plan.read(Arrays.asList(defaults),Set.of(ITEM_RESOURCE))));
         old=LEDGER.receipt(lease); requireHeld();
     }
+    /** TEST-only retained vanilla empty enchantment closure, not full item admission. */
+    public static Object[] acquireEmptyEnchantments(Object value) throws Exception {
+        var plan=new PaperEmptyEnchantmentsPlan(value.getClass().getClassLoader(),128);
+        if(lease!=null) { LEDGER.release(lease); lease=null; }
+        retryBinding(()->lease=BOUNDARY.bindAndAcquire("test-empty-enchantments",()->plan.read(List.of(value),Set.of(ITEM_RESOURCE))));
+        old=LEDGER.receipt(lease); requireHeld();
+        return plan.nodes(value).toArray();
+    }
+    public static void emptyEnchantmentsHelper(Class<?> anchor,Runnable commit) throws Exception {
+        var prior=old;
+        var provenance=new WriterProvenance(anchor,"nativeEnchantmentsCommit",
+            "(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V",List.of());
+        commitAtQuiescence(prior,List.of(ITEM_RESOURCE),provenance,commit::run);
+        requireLost();
+        if(LEDGER.validate(prior)) throw new AssertionError("empty enchantments borrowed helper authority");
+    }
     public static java.lang.reflect.Field[] emptyComponentFields(Object attributes,Object tooltip) throws Exception {
         var a=attributes.getClass().getDeclaredField("modifiers");
         var h=tooltip.getClass().getDeclaredField("hiddenComponents");

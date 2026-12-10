@@ -10,7 +10,7 @@ import java.util.*;
  * their global registries are expressly outside this closure. Unknown component
  * keys, values, prototypes, subclasses and non-null entity/Bukkit backreferences
  * fail closed. In particular this slice does NOT yet admit the normal rich
- * vanilla item-name/enchantment defaults. Empty attribute/tooltip values now
+ * vanilla item-name defaults or nonempty enchantments. Empty attribute/tooltip/enchantment values now
  * compose fixed original storage, not arbitrary nonempty components. A supported
  * plain item has only the keys below (or an empty prototype), optionally custom_data.
  * Invoke only under the binder's stable read/write boundary. */
@@ -22,6 +22,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
     private final PinnedFastutilGraph fastutil;
     private final PaperPdcGraph nbt;
     private final PaperEmptyComponentPlan emptyComponents;
+    private final PaperEmptyEnchantmentsPlan enchantments;
     private final PaperResourceLocationPlan resourceLocations;
     private final PaperRarityPlan rarities;
     private final PaperContainerGraph containers;
@@ -47,6 +48,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
         componentMaps.add(Class.forName("it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap", false, loader));
         nbt = new PaperPdcGraph(Class.forName("org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer", false, loader), maxChildren);
         emptyComponents = new PaperEmptyComponentPlan(loader,maxChildren);
+        enchantments = new PaperEmptyEnchantmentsPlan(loader,maxChildren);
         resourceLocations = new PaperResourceLocationPlan(loader,maxChildren,maxChildren);
         rarities = new PaperRarityPlan(loader,maxChildren,maxChildren);
         containers = new PaperContainerGraph(loader,maxChildren);
@@ -87,7 +89,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
         }
         Class<?> types = pin(loader, "net.minecraft.core.component.DataComponents", "dafb9e21f66529fec0afae8fc243f0a9f30e74ce917e6b5f72685cccc95900b3");
         Class<?> type = Class.forName("net.minecraft.core.component.DataComponentType", false, loader);
-        for (String key : List.of("MAX_STACK_SIZE", "MAX_DAMAGE", "DAMAGE", "REPAIR_COST", "CUSTOM_DATA", "ATTRIBUTE_MODIFIERS", "TOOLTIP_DISPLAY", "ITEM_MODEL", "RARITY")) {
+        for (String key : List.of("MAX_STACK_SIZE", "MAX_DAMAGE", "DAMAGE", "REPAIR_COST", "CUSTOM_DATA", "ATTRIBUTE_MODIFIERS", "TOOLTIP_DISPLAY", "ITEM_MODEL", "RARITY", "ENCHANTMENTS")) {
             Field f = types.getDeclaredField(key);
             if (f.getType() != type || !Modifier.isStatic(f.getModifiers()) || !Modifier.isFinal(f.getModifiers()) || !f.trySetAccessible())
                 throw new IllegalArgumentException("unsupported component constant: " + key);
@@ -99,6 +101,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
                 case "TOOLTIP_DISPLAY" -> emptyComponents.tooltipType();
                 case "ITEM_MODEL" -> resourceLocations.locationType();
                 case "RARITY" -> rarities.rarityType();
+                case "ENCHANTMENTS" -> enchantments.componentType();
                 default -> Integer.class;
             });
         }
@@ -153,6 +156,8 @@ final class PaperItemGraph implements NativeGraph.Reader {
         List<BindingPlan.FixedStorage> fixed=new ArrayList<>(strings.storage());
         List<BindingPlan.Edge> edges=new ArrayList<>(strings.edges());
         if(!defaults.isEmpty()) fixed.addAll(emptyComponents.read(defaults,resources).fixedStorage());
+        List<Object> emptyEnchants=closure.stream().filter(enchantments::accepts).toList();
+        if(!emptyEnchants.isEmpty()) fixed.addAll(enchantments.read(emptyEnchants,resources).fixedStorage());
         if(!models.isEmpty()) {
             BindingPlan locations=resourceLocations.read(models,resources);
             fixed.addAll(locations.fixedStorage()); edges.addAll(locations.edges());
@@ -167,6 +172,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
     @Override public List<Object> children(Object value) {
         Class<?> type = value.getClass();
         if(containers.accepts(value)) return containers.children(value);
+        if(enchantments.accepts(value)) { enchantments.nodes(value); return List.of(); }
         if(rarities.accepts(value)) return List.of(); // full fixed closure validated in dependencies
         if(resourceLocations.accepts(value)) return List.of(); // validated/projected as fixed dependencies
         if(emptyComponents.accepts(value)) {
