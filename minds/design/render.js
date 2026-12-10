@@ -32,9 +32,11 @@ function rasterize(cells,width,height,mode='iso') {
   const minX=Math.min(...cells.map(c=>c.x)),minY=Math.min(...cells.map(c=>c.y)),minZ=Math.min(...cells.map(c=>c.z));
   cells=cells.map(c=>({...c,x:c.x-minX,y:c.y-minY,z:c.z-minZ}));
   const dx=Math.max(...cells.map(c=>c.x))+1,dy=Math.max(...cells.map(c=>c.y))+1,dz=Math.max(...cells.map(c=>c.z))+1;
-  const sx=2*Math.max(1,Math.min(12,Math.floor(Math.min((width-48)/(dx+dz),(height-180)/((dx+dz)/2+dy))/2)));
+  const fit=Math.min((width-48)/(dx+dz),(height-180)/((dx+dz)/2+dy));
+  const sx=fit<2?fit:2*Math.max(1,Math.min(12,Math.floor(fit/2)));
   const sy=sx/2,rise=sx,originX=(width-(dx-dz)*sx)/2,originY=48+dy*rise;
-  const scale=Math.min(24,Math.floor(Math.min((width-48)/dx,(height-180)/(mode==='top'?dz:dy))));
+  const flatFit=Math.min((width-48)/dx,(height-180)/(mode==='top'?dz:dy));
+  const scale=Math.min(24,flatFit<1?flatFit:Math.floor(flatFit));
   const project=mode==='iso'?(x,y,z)=>[originX+(x-z)*sx,originY+(x+z)*sy-y*rise]
     :mode==='top'?(x,y,z)=>[(width-dx*scale)/2+x*scale,48+z*scale]
     :(x,y,z)=>[(width-dx*scale)/2+x*scale,48+(dy-y)*scale];
@@ -53,11 +55,27 @@ function rasterize(cells,width,height,mode='iso') {
 // World capture uses this same rasterizer, never design/preview pixels. These
 // labels deliberately do not imply draft approval, stock or receipt evidence.
 export function renderVoxelView(artifact,{view='iso',rotation=0,label='WORLD SCAN'}={}) {
-  const a=artifact===null?null:validateArtifact(artifact),width=768,height=768;
+  // Observation is not design admission: failed/over-budget builds still need
+  // evidence. Raw scan voxels have a separate bounded data-only boundary.
+  const cells=Array.isArray(artifact)?validateScanCells(artifact):artifact===null?[]:validateArtifact(artifact).cells;
+  const width=768,height=768;
   if(!['iso','front','top'].includes(view)||![0,1,2,3].includes(rotation))throw new TypeError('invalid fixed camera');
-  const rgba=a?rasterize(a.cells.map(c=>rotate(c,rotation)),width,height,view):new Uint8Array(width*height*4);
+  const rgba=cells.length?rasterize(cells.map(c=>rotate(c,rotation)),width,height,view):new Uint8Array(width*height*4);
   drawText(rgba,width,height,label,24,16);
   return {width,height,rgba,png:encodePNG(width,height,rgba)};
+}
+
+function validateScanCells(cells) {
+  if(cells.length>10000)throw new RangeError('scan rendering cap exceeded');
+  const seen=new Set();
+  for(const c of cells) {
+    if(!c||!['x','y','z'].every(a=>Number.isSafeInteger(c[a]))
+      ||typeof c.block!=='string'||!/^minecraft:[a-z0-9_]+$/.test(c.block))throw new TypeError('invalid scan voxel');
+    if(seen.has(key(c)))throw new TypeError('duplicate scan voxel');seen.add(key(c));
+  }
+  const volume=['x','y','z'].reduce((n,a)=>n*(Math.max(...cells.map(c=>c[a]))-Math.min(...cells.map(c=>c[a]))+1),1);
+  if(cells.length&&(!Number.isSafeInteger(volume)||volume>10000))throw new RangeError('scan rendering volume exceeded');
+  return cells;
 }
 
 export function renderDesign(artifact) {

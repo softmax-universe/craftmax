@@ -30,15 +30,21 @@ export function entrance(cells,groundY) {
   const occupied=new Set(cells.map(key)),min={},max={};
   for(const a of axes){min[a]=Math.min(...cells.map(c=>c[a]));max[a]=Math.max(...cells.map(c=>c[a]));}
   const clear=(x,y,z)=>!occupied.has(key({x,y,z}));
-  // Temporarily cap a candidate 1x2 doorway, then flood the interior air. Any
-  // other route to the exterior (missing wall/back/roof) rejects enclosure.
+  // Cap the entire contiguous wall aperture, not just its minimum 1x2 cell
+  // pair. Wider/taller framed doors are valid; a missing wall/roof is not.
   for(const axis of ['x','z'])for(const edge of [min[axis],max[axis]]) {
     const other=axis==='x'?'z':'x',step=edge===min[axis]?1:-1;
     for(let n=min[other]+1;n<max[other];n++) {
       const p={[axis]:edge,[other]:n,y:groundY+1},q={...p,[axis]:edge+step};
       if(!clear(p.x,p.y,p.z)||!clear(p.x,p.y+1,p.z)||!clear(q.x,q.y,q.z)||!clear(q.x,q.y+1,q.z))continue;
-      if(!occupied.has(key({...p,[other]:n-1}))||!occupied.has(key({...p,[other]:n+1})))continue;
-      const sealed=new Set([key(p),key({...p,y:p.y+1})]),seen=new Set([key(q)]),queue=[q];
+      const sealed=new Set([key(p)]),aperture=[p];let framed=true;
+      for(let i=0;i<aperture.length&&framed;i++)for(const r of neighbours(aperture[i])) {
+        if(r[axis]!==edge||r.y<=groundY||occupied.has(key(r))||sealed.has(key(r)))continue;
+        if(r[other]<=min[other]||r[other]>=max[other]||r.y>=max.y){framed=false;break;}
+        sealed.add(key(r));aperture.push(r);
+      }
+      if(!framed)continue;
+      const seen=new Set([key(q)]),queue=[q];
       let enclosed=true;
       for(let i=0;i<queue.length&&enclosed;i++)for(const r of neighbours(queue[i])) {
         if(r.y<=groundY||occupied.has(key(r))||sealed.has(key(r))||seen.has(key(r)))continue;

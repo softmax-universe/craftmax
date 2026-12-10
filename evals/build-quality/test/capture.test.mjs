@@ -100,6 +100,38 @@ test('entrance requires an interior and roof, quadruped requires a common raised
   assert.equal(quadruped(posts,0),false);
 });
 
+test('entrance accepts wider/taller framed apertures, but not missing walls or roofs',()=>{
+  const f=load('reference-cottage'),cells=checkCapture(f,caseFor(f)).cells;
+  for(const [width,height] of [[2,2],[1,3],[3,3]]) {
+    const doorway=cells.filter(c=>!(c.z===8&&c.x>=5&&c.x<5+width&&c.y<=height));
+    assert.equal(entrance(doorway,0),true,`${width}x${height}`);
+    assert.equal(entrance(doorway.filter(c=>c.z!==2),0),false,'missing back wall');
+    assert.equal(entrance(doorway.filter(c=>c.y<5),0),false,'missing roof');
+  }
+});
+
+test('over-4096 world cells still render evidence while failing the hard budget',()=>{
+  const cells=Array.from({length:4913},(_,i)=>({x:i%17,y:1+Math.floor(i/289),z:Math.floor(i/17)%17,block:'minecraft:stone'}));
+  const region={min:{x:0,y:1,z:0},max:{x:16,y:17,z:16}};
+  const bounds={min:{x:-1,y:0,z:-1},max:{x:17,y:18,z:17}};
+  const ground=Array.from({length:361},(_,i)=>({x:i%19-1,y:0,z:Math.floor(i/19)-1,block:'minecraft:grass_block'}));
+  const snapshot=blocks=>({bounds,encoding:'sparse-air',defaultBlock:'minecraft:air',capturedCells:6859,blocks});
+  const before=snapshot(ground),after=snapshot([...ground,...cells]);
+  const f={region,groundY:0,before,after,expected:cells,completion:'done',receipts:[{id:'large',result:{status:'done',
+    evidence:{changed:cells.map(c=>({pos:{x:c.x,y:c.y,z:c.z},from:'minecraft:air',to:c.block}))}}}]};
+  assert.equal(checkCapture(f,promptSet.cases.find(c=>c.id==='tree')).checks.budget,false);
+  assert.throws(()=>createArtifact(cells),/4096/,'design admission stays capped');
+  const capture=captureScan(after,region);
+  assert.equal(capture.views.length,8);assert.equal(capture.scanDigest,scanToGrid(after).digest);
+});
+
+test('raw scan renderer rejects malformed, duplicate and unbounded observations',()=>{
+  const c={x:0,y:0,z:0,block:'minecraft:stone'};
+  for(const cells of [[{...c,x:.5}],[{...c,block:'bad'}],[c,c],[c,{...c,x:10000}],Array(10001).fill(c)])
+    assert.throws(()=>renderVoxelView(cells));
+  assert.doesNotThrow(()=>renderVoxelView([c,{...c,x:9999}]));
+});
+
 test('scan → eight fixed labelled views → one contact sheet is byte identical, independent of input order',()=>{
   const f=freeze(load('reference-cow')),a=captureScan(f.after,f.region),b=captureScan(f.after,f.region);
   assert.deepEqual(a.png,b.png);assert.equal(a.cacheKey,b.cacheKey);assert.equal(a.views.length,8);

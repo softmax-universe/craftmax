@@ -1,5 +1,4 @@
 import {createHash} from 'node:crypto';
-import {createArtifact} from '../../minds/design/index.js';
 import {renderVoxelView} from '../../minds/design/render.js';
 import {encodePNG} from '../../minds/design/png.js';
 import {scanToGrid,inside,air,digest,bounds,axes} from './scan.mjs';
@@ -17,9 +16,8 @@ export function captureScan(scan,region) {
   const cells=grid.cells.filter(c=>inside(c,region)&&!air(c.block));
   // Translation only: no planned cell, part label, request or completion prose
   // enters an image. Properties remain in the scan identity, not fake textures.
-  const artifact=cells.length?createArtifact(cells.map(c=>({x:c.x-region.min.x,y:c.y-region.min.y,
-    z:c.z-region.min.z,block:c.block}))):null;
-  const frames=VIEWS.map(camera=>({...camera,...renderVoxelView(artifact,{...camera,label:`WORLD SCAN / ${camera.id}`})}));
+  const voxels=cells.map(c=>({x:c.x-region.min.x,y:c.y-region.min.y,z:c.z-region.min.z,block:c.block}));
+  const frames=VIEWS.map(camera=>({...camera,...renderVoxelView(voxels,{...camera,label:`WORLD SCAN / ${camera.id}`})}));
   const tile=768,width=tile*4,height=tile*2,rgba=new Uint8Array(width*height*4);
   // Fixed opaque background; alpha-composite CB-1's deterministic solid voxels.
   for(let i=0;i<rgba.length;i+=4)rgba.set([245,247,250,255],i);

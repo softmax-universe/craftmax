@@ -36,8 +36,8 @@ Required invariants
   minimum silhouette deficit (0.02). Deficit is unoccupied projected positions
   divided by summed bounding-rectangle areas over XY/XZ/YZ silhouettes.
   `quadruped` requires four disjoint ground contacts under a common raised
-  connected mass; `entrance` requires a two-high perimeter opening into an air
-  volume enclosed when that doorway is capped; `symmetric:*` measures occupancy
+  connected mass; `entrance` requires an at-least-1x2 framed perimeter opening
+  into an air volume enclosed when the full aperture is capped; `symmetric:*` measures occupancy
   mirror agreement. Symmetry does not require matching materials.
 - Prompt/rule/threshold changes require a prompt-set version bump. Render and
   prompt/policy digests are pinned in calibration. BQ-2 must freeze its visual,
@@ -47,7 +47,9 @@ Required invariants
   rasterizer supplies four fixed isometrics and south/east/north/top views at
   768x768. A fixed opaque-background 3072x1536 labelled PNG joins all eight.
   Scan, camera/version/cache and PNG digests are returned separately. Empty
-  scans produce empty labelled views, never substituted plans. CB-1 unknown
+  scans produce empty labelled views, never substituted plans. Over-budget scans
+  still render within the 10,000-voxel observation cap; design admission remains
+  capped at 4096 cells. CB-1 unknown
   colours remain magenta; this is not Minecraft texture fidelity.
 
 Suggested mechanism
