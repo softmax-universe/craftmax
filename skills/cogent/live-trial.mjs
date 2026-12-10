@@ -24,8 +24,8 @@ export class LiveTrialError extends Error {
  * Port methods and IO must have host-enforced deadlines; racing a timeout here
  * could leave an action/rollback running while a retry mutates the same world.
  *
- * Use one verifier per synthesis request. Failed known outcomes are rolled back
- * before rejection; uncertainty permanently retires this verifier WITHOUT new
+ * Use one verifier per synthesis request; success consumes it. Failed known
+ * outcomes are rolled back before rejection; uncertainty retires it WITHOUT new
  * mutations (including rollback), leaving reconciliation to the trusted host.
  * The skill argument is the sandboxSkill definition supplied by synthesizeSkill;
  * neither the port nor any other host function enters its observation/memory.
@@ -83,6 +83,7 @@ export function createLiveTrialVerifier({ io, config, port, maxTrials = 3 }) {
         if (observation.bodyTask !== null) throw new LiveTrialError('body busy after trial', { fatal: true });
         const after = structuredClone(await port.snapshot({ phase: 'after', trialId }));
         if (after === undefined || after === null || await port.verifyExpectedDelta({ ...context(), after, observation }) !== true) throw new LiveTrialError('live ExpectedDelta objective not satisfied');
+        retired = true; // A completed request must never dispatch its trial again.
         return { status: 'done', mode: 'live', ticks, successfulActs: receipts.length, receipts: structuredClone(receipts) };
       }
       throw new LiveTrialError('live trial tick budget exhausted');

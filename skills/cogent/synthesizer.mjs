@@ -38,6 +38,10 @@ async function deadline(fn, ms) {
   try { return await Promise.race([Promise.resolve().then(() => fn(controller.signal)), new Promise((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new Error('provider deadline exceeded')); }, ms); })]); }
   finally { clearTimeout(timer); }
 }
+// verifyCandidate is a trusted host capability (e.g. createLiveTrialVerifier),
+// not model output. When supplied, simulation is never a fallback for failure.
+// Its nonfatal rejection must mean cleanup has already completed and read back;
+// fatal rejection stops generation. No file is created before completed proof.
 export async function synthesizeSkill({ request, advertisedOps = [], provider, simulator, verifyCandidate, synthesizedDir = defaultSynthesizedDir, maxAttempts = 2, maxTicks = 200, providerTimeoutMs = 30000 }) {
   const failures = [];
   let attempts = 0;
