@@ -37,7 +37,9 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                FixtureTerrain terrain, FixtureTerrain.Port terrainPort, java.util.function.Consumer<RuntimeException> terrainFailure) {
         this.plugin=plugin; this.entity=entity; this.inventory=inventory; this.owner=owner; this.claimed=claimed; this.playerId=playerId; this.dataClass=dataClass;
         this.terrain=terrain; this.terrainPort=terrainPort; this.terrainFailure=terrainFailure;
+        combat=new HelperCombat(plugin,entity,inventory,owner,claimed,this::visible);
     }
+    private final HelperCombat combat;
     private Block at(Action a) {
         return entity.getWorld().getBlockAt(((Number)a.args().get("x")).intValue(),
             ((Number)a.args().get("y")).intValue(), ((Number)a.args().get("z")).intValue());
@@ -460,9 +462,11 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     private Action survivalAction;
     private int survivalHarvested, survivalReplanted;
     public Map<String,Object> evidence(Action a) {
+        if(a.op().equals("mc.attack")) return combat.evidence(a);
         return a==survivalAction && a.op().equals("mc.harvest") ? Map.of("changed",survivalHarvested,"replanted",survivalReplanted) : Map.of();
     }
     public Result commit(Action a,BooleanSupplier active) {
+        if(a.op().equals("mc.attack")) return combat.tick(a,active);
         survivalAction=a; survivalHarvested=0; survivalReplanted=0;
         if(!active.getAsBoolean()) return null;
         if(a.op().equals("mc.torch")) {

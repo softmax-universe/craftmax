@@ -12,7 +12,7 @@ final class HelperOps {
     static final List<String> BASELINE = List.of("mc.goto", "mc.follow", "mc.stop", "mc.dig", "mc.place", "mc.query", "mc.reply",
         "mc.take", "mc.store", "mc.give", "mc.view_container", "mc.pickup", "menu.open", "mc.preview");
     static final List<String> OPTIONAL = List.of("mc.clear_area", "mc.fill_area", "mc.blueprint", "mc.collect", "mc.torch",
-        "mc.harvest", "mc.till_sow", "mc.explore", "mc.craft", "mc.smelt");
+        "mc.harvest", "mc.till_sow", "mc.explore", "mc.craft", "mc.smelt", "mc.attack");
     /** `stacks` is the body's carrying capacity: tilling needs a hoe and a seed, so two stacks. */
     static List<String> advertised(ConfigurationSection config, int stacks) {
         List<String> ops = new ArrayList<>(BASELINE);

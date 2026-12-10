@@ -25,6 +25,12 @@ class HelperOpsTest {
         assertEquals(HelperOps.OPTIONAL, optional(9));
     }
 
+    @Test void attackIsItsOwnSwitchAndOffByDefault() {
+        assertFalse(HelperOps.advertised(config, 9).contains("mc.attack"));
+        config.set("optional-acts.attack", true);
+        assertEquals(List.of("mc.attack"), optional(1));
+    }
+
     private List<String> optional(int stacks) {
         List<String> ops = HelperOps.advertised(config, stacks);
         return ops.subList(HelperOps.BASELINE.size(), ops.size());

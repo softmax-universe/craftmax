@@ -28,6 +28,8 @@ Survival breaking (`survival-breaking`, false by default) is a separate host swi
 
 The native port obtains crop drops from the server loot table. It emits ordinary owner-attributed break/place protection events, and a hoe interaction event before tilling. Placement listeners inspect a temporary proposed block, which is restored before snapshot revalidation. Only the final fenced commit updates world and inventory. These are reference-fixture mechanisms, not a required implementation for another adapter.
 
+Paper helper combat (`optional-acts.attack`, false by default): an allay or golem body stays where it is and strikes the nearest visible hostile of the requested kind within three blocks, inside the owner's claim. Only Bukkit `Enemy` mobs are eligible, and never a named, leashed, ridden or riding one; players, animals, pets, villagers and golems cannot be selected. A hit is the best carried weapon's base attack damage (a fist is 1) through the server's ordinary entity-damage event with the helper as attacker, at most once per 600 ms and never during the target's invulnerability; the weapon loses one durability per landed hit. `kill:false` returns after one landed hit. The default waits for a knocked-back target to return and reports `killed:true` only when the target dies from the helper's own hit; a target that vanishes or stops being eligible is `failed / interrupted`, a hit the server cancels is `rejected / protected`, and Stop or the deadline report `killed:false`. The helper never chases, and kills are mob kills: no experience or player-only loot.
+
 Verification
 
     npm --prefix driver ci
