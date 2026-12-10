@@ -125,7 +125,7 @@
   },
   "connector/area-clear-batch.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d8ad9fd82592e5fd486bc3aea314b27b2e351226719f0531aaa4be63947ce8d8",
+    "executableSignature": "5f138a4273d36313c942173fb452a3edaefa753f99cbb0a5e2ace287a7f6e4ad",
     "callsSignature": "292c004feaa2bb56fef8f25d231381af368a8ba485c9ac48cf48614d28a3ae06",
     "callCount": 35,
     "sendSites": [],
@@ -133,8 +133,8 @@
   },
   "connector/area-clear.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "3f1689dbf0ed512e8359963d42dbb9ecebb421a2b3607da483ee7e1ed3a5a547",
-    "callsSignature": "0bb37a4228ea78f26cae3a390893bba5ff1f402b6315b155dc1bdc90771b1e6c",
+    "executableSignature": "b000bac46dafdabd491199986361e93d158de5f0474563085e67503163ad9c2a",
+    "callsSignature": "81a0c19abb783b960a5856a2a0fd3b7a6fa9cca75e48339dd44ee9c3c54a83aa",
     "callCount": 208,
     "sendSites": [
       {
