@@ -2,11 +2,24 @@
 export function providerTTS({key, endpoint='https://api.openai.com/v1/audio/speech',
   model='gpt-4o-mini-tts', voice='alloy', transport=fetch}) {
   if (!key || new URL(endpoint).protocol !== 'https:') throw Error('HTTPS TTS and server key required');
-  return async (text,{signal}) => {
+  return async (text,{signal,format='mp3'}) => {
+    if (!['mp3','pcm'].includes(format)) throw Error('Unsupported TTS format');
     const response = await transport(endpoint,{method:'POST',signal,redirect:'error',
       headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},
-      body:JSON.stringify({model,voice,input:text,response_format:'mp3'})});
+      body:JSON.stringify({model,voice,input:text,response_format:format})});
     if (!response.ok) {await response.body?.cancel();throw Error('TTS failed');}
+    // PCM is raw 24 kHz signed 16-bit LE mono, not a WAV container. Bound it
+    // incrementally; cancellation/backpressure propagate to the provider body.
+    if (format === 'pcm') {
+      let bytes=0;
+      return response.body.pipeThrough(new TransformStream({
+        transform(chunk,controller) {
+          bytes+=chunk.byteLength;if(bytes>2_000_000)throw Error('TTS response limit');
+          controller.enqueue(chunk);
+        },
+        flush() {if(!bytes)throw Error('Empty TTS response');},
+      }),{signal});
+    }
     const reader=response.body.getReader(), parts=[];let bytes=0;
     try {
       while (true) {

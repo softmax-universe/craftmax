@@ -76,6 +76,8 @@
 
 ## Deck voice
 
+- Required invariant: PCM TTS must forward before upstream EOF, bound output to 2 MB, and cancel pending reads on disconnect/deadline without exposing provider errors; default MP3 stays buffered. Suggested mechanism: Web stream + bounded Node pipeline; `node --test examples/aide-command-deck/test/voice-pcm.test.mjs` proves lifecycle offline (not live/acoustic latency).
+
 - Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests.
 - macOS PTT: `examples/macos-ptt/README.md`; tests `examples/macos-ptt/test/*.test.mjs`; native `launch.sh --check` is not acoustic proof. Foreground-only hold/focus discard/no retry; WAV≤1MB, server-only credentials.
 - Introspection: `activity.mjs` projects public text/tool names only (eight events); builder counts are window-scoped, byte truncation explicit, slow-loop counts unknown. Pair Controller/relay deliveries without collapsing consecutive identical tool starts. Fast regressions: `node --test examples/aide-command-deck/test/activity.test.mjs examples/aide-command-deck/test/ui.test.mjs`.

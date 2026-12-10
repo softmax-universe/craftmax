@@ -135,7 +135,7 @@ Optional server-only settings:
 | Variable | Default |
 | --- | --- |
 | `VOICE_STT_ENDPOINT` | `https://api.openai.com/v1/audio/transcriptions` |
-| `VOICE_STT_MODEL` | `whisper-1` |
+| `VOICE_STT_MODEL` | `gpt-4o-mini-transcribe` |
 | `VOICE_TTS_ENDPOINT` | `https://api.openai.com/v1/audio/speech` |
 | `VOICE_TTS_MODEL` | `gpt-4o-mini-tts` |
 | `VOICE_TTS_VOICE` | `alloy` |
@@ -148,7 +148,13 @@ takes JSON `{ "id": "retained-helper-message-id" }` and returns `audio/mpeg`;
 it only speaks retained `cogent`/`assistant` replies in the pinned conversation,
 never arbitrary browser-supplied text. Each route allows one in-flight request;
 uploads have a five-second deadline and provider calls a 15-second deadline.
-MP3 output is bounded to 2 MB. All voice responses are `no-store`.
+MP3 remains the default (also selectable with `"format":"mp3"`) for browser
+`<audio>` clients. Add `"format":"pcm"` to stream raw 24 kHz signed 16-bit
+little-endian mono PCM as `audio/pcm;rate=24000;channels=1;format=s16le` (no WAV
+header). PCM chunks are forwarded as they arrive, with backpressure and no full
+audio buffering. Both formats are bounded to 2 MB. Disconnects and the deadline
+cancel upstream PCM; partial failures terminate the connection, not a successful
+audio EOF. All voice responses are `no-store`.
 
 For a global macOS hotkey inside unmodified vanilla Minecraft, see the
 [macOS PTT companion](../macos-ptt/README.md). It uses the same pinned chat
