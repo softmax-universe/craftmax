@@ -1,4 +1,5 @@
 # Worker notes
+- Fabric defaults to whole-world reference claims OFF; boundary fixtures must explicitly set `enforce-claims=true`. Creative stock/timing is opt-in; native protections remain. Face HUD uses native owner-only tracking (`broadcastToPlayer`) before spawn and nonpersistent TextDisplay; mock-port tests are not physical visual proof.
 - Profiles: strip metadata, latch revocation, cancel with Stop receipts.
 - ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
 - Required topic runbook: `docs/runbooks/build-quality-note-continuity.md` (CB-4/builds, HUD, census, SDK hello, clearing, bubbles, FSF); all relocated instructions apply.

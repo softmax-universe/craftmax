@@ -34,6 +34,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     final FabricCargo cargo;
     final FabricGroundNavigation navigation;
     FabricGolemRig rig;
+    final FabricHud hud;
     final TaskRunner runner;
     final AwayWork away;
     String presenceEpoch=UUID.randomUUID().toString(),stopEpoch=UUID.randomUUID().toString();
@@ -56,9 +57,11 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         away=new AwayWork(runtime.state.away.getOrDefault(helper.owner(),false),protectionActor!=null,
             runtime.awayMillis,runtime.awayActions,()->System.nanoTime()/1_000_000);
         runner = new TaskRunner(this, () -> System.nanoTime() / 1_000_000, (task, pos) -> runtime.emit("mc.stuck", this, Map.of("task", task, "pos", pos, "reason", "no_progress")));
+        hud=new FabricHud(this);
         configure();
     }
     void cancel(String reason) {
+        hud.clear();
         generation++;stopEpoch=UUID.randomUUID().toString();
         if(admitting) admissionCancellation=reason;
         runner.cancel(reason);
@@ -79,6 +82,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     void submit(Action action,java.util.function.Consumer<Result> done) {
         if(action.op().equals("mc.stop")) {
+            hud.clear();
             generation++;stopEpoch=UUID.randomUUID().toString();
             if(admitting) admissionCancellation="stopped";
             runner.submit(action,done);

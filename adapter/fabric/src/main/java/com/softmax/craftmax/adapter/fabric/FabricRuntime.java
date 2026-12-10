@@ -27,6 +27,7 @@ final class FabricRuntime implements ActionHandler {
     final FabricChunks chunks=new FabricChunks();
     int protectionCallbackDepth;
     private final Set<Entity> orphanCandidates = Collections.newSetFromMap(new IdentityHashMap<>());
+    final Set<Entity> retiredBubbles=Collections.newSetFromMap(new IdentityHashMap<>());
     final Set<FabricGolemRig> retiredRigs=Collections.newSetFromMap(new IdentityHashMap<>());
     final Moderator moderator;
     final CraftmaxHostSpi host;
@@ -51,7 +52,7 @@ final class FabricRuntime implements ActionHandler {
     FabricRuntime(MinecraftServer server, Path dir, Properties config, java.util.function.UnaryOperator<CraftmaxHostSpi> integration) throws IOException {
         this.server=server; state=new FabricState(dir);
         creativeHelper=Boolean.parseBoolean(config.getProperty("creative-helper","false"));
-        enforceClaims=Boolean.parseBoolean(config.getProperty("enforce-claims","true"));
+        enforceClaims=Boolean.parseBoolean(config.getProperty("enforce-claims","false"));
         requireOwnerOnline=Boolean.parseBoolean(config.getProperty("require-owner-online","true"));
         var reference=new CraftmaxHostSpi(
             (owner,world,target)->!enforceClaims || state.claimed(UUID.fromString(owner),world,target.x(),target.z()),
@@ -84,7 +85,7 @@ final class FabricRuntime implements ActionHandler {
     static Path resolve(Path base,String value) { Path p=Path.of(value); return p.isAbsolute()?p:base.resolve(p); }
     void ownerLeft(ServerPlayer player) {
         assertThread();villagers.quit(player);
-        for(FabricBody b:bodies.values())if(b.helper.owner().equals(player.getUUID()))b.presenceEpoch=UUID.randomUUID().toString();
+        for(FabricBody b:bodies.values())if(b.helper.owner().equals(player.getUUID())) {b.presenceEpoch=UUID.randomUUID().toString();b.hud.clear();}
     }
     void assertThread() { if(!server.isSameThread()) throw new IllegalStateException("CraftMax native access off server thread"); }
     String dataClass(UUID owner) { return host.ageClasses().dataClass(owner.toString()); }
@@ -104,7 +105,7 @@ final class FabricRuntime implements ActionHandler {
     void adopt(Entity e) {
         assertThread();
         if(villagers.adopt(e))return;
-        if(e.entityTags().contains("craftmax.rig")){orphanCandidates.add(e);return;}
+        if(e.entityTags().contains("craftmax.rig") || e.entityTags().contains("craftmax.bubble")){orphanCandidates.add(e);return;}
         if(!(e instanceof net.minecraft.world.entity.Mob mob)) return;
         FabricState.Helper h=state.helpers.values().stream().filter(v->v.entity().equals(e.getUUID())).findFirst().orElse(null);
         // A persisted dismissal wins even when the entity's chunk was not loaded.
@@ -263,6 +264,7 @@ final class FabricRuntime implements ActionHandler {
         }
         if(a.op().equals("mc.stop"))menus.closeBody(b.helper.id());
         b.submit(a,terminal);
+        if(a.id().equals(b.runner.activeId()))b.hud.action(a);
     }
     @Override public void refused(Action a,Result refusal,Consumer<Result> done) {
         FabricBody b=bodies.get(a.body()); audit.finish(a,b==null?null:b.ownerId(),sessionId,refusal,done);
@@ -270,11 +272,13 @@ final class FabricRuntime implements ActionHandler {
     @Override public void afterResult(Action a) { FabricBody b=bodies.get(a.body()); if(b!=null && a.delegation().isEmpty()) state(b); }
     void tick() {
         assertThread(); ticks++;
+        for(Entity bubble:List.copyOf(retiredBubbles)){retiredBubbles.remove(bubble);bubble.discard();}
         for(FabricGolemRig rig:List.copyOf(retiredRigs)){retiredRigs.remove(rig);rig.close();}
         villagers.tick();
         var candidates=List.copyOf(orphanCandidates); orphanCandidates.clear();
         for(Entity orphan:candidates) {
             if(!orphan.isRemoved() && (orphan.entityTags().contains("craftmax.rig") && bodies.values().stream().noneMatch(b->b.rig!=null && b.rig.owns(orphan))
+                || orphan.entityTags().contains("craftmax.bubble") && bodies.values().stream().noneMatch(b->b.hud.owns(orphan))
                 || orphan.entityTags().contains("craftmax.helper") && state.helpers.values().stream().noneMatch(h->h.entity().equals(orphan.getUUID())))) orphan.discard();
         }
         for(FabricBody b:List.copyOf(bodies.values())) {
@@ -288,6 +292,8 @@ final class FabricRuntime implements ActionHandler {
             if(bodies.get(b.helper.id())!=b || b.entity.isRemoved() || !state.helpers.containsKey(b.helper.id())) continue;
             if(ticks%20==0 && connection!=null) state(b);
             if(!current(b)) continue;
+            b.hud.tick(ticks);
+            if(!current(b)) continue; // Cosmetic claim checks may synchronously retire the body too.
             if(b.owner()==null) b.clearSelection();
             var h=b.helper; var pos=b.entity.chunkPosition();
             state.helpers.put(h.id(),new FabricState.Helper(h.id(),h.owner(),h.name(),h.entity(),h.dimension(),h.kind(),pos.x(),pos.z()));
@@ -366,6 +372,7 @@ final class FabricRuntime implements ActionHandler {
     void stop() {
         assertThread(); stopping=true; connection=null; retention.close(); menus.closeAll(); villagers.disconnected(); villagers.windows.clear(); bodies.values().forEach(b->{b.cancel("disconnected");b.removeRig();});
         chunks.close();
+        for(Entity bubble:List.copyOf(retiredBubbles))bubble.discard();retiredBubbles.clear();
         for(FabricGolemRig rig:List.copyOf(retiredRigs))rig.close();retiredRigs.clear();
         try { state.save(); }
         catch(IOException e) { throw new IllegalStateException("cannot save Fabric state",e); }

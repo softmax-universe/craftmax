@@ -65,8 +65,15 @@ class FabricSandboxTest {
         body.refreshOwner();
     }
 
-    @Test void policyDefaultsRemainRestrictive() {
-        assertFalse(f.runtime.creativeHelper); assertTrue(f.runtime.enforceClaims); assertTrue(f.runtime.requireOwnerOnline);
+    @Test void defaultPolicyAllowsWholeWorldWithoutClaimButKeepsSurvivalAndOnlineGates() throws Exception {
+        Properties config=new Properties(); config.setProperty("port","0");
+        var defaults=new FabricRuntime(f.runtime.server,dir,config);
+        try {
+            defaults.state.claims.clear();
+            assertFalse(defaults.creativeHelper); assertFalse(defaults.enforceClaims); assertTrue(defaults.requireOwnerOnline);
+            assertTrue(defaults.claimed(body.helper.owner(),"minecraft:overworld",new Vec3(1000,64,1000)));
+        } finally {defaults.endpoint.shutdown();}
+        assertTrue(f.runtime.enforceClaims); // Boundary fixtures explicitly opt in.
     }
     @Test @SuppressWarnings("unchecked") void creativeCapabilityOnlyAppearsWhenEnabled() throws Exception {
         runtime.appeared(body);
@@ -171,7 +178,7 @@ class FabricSandboxTest {
     @Test void ownerPresenceOptOutBypassesAwayAdmissionButNotReplyDelivery() {
         offline(); assertEquals("owner_away",body.away.runningRefusal()); assertNull(body.workRefusal());
         assertSame(player,body.actor());
-        for(int i=0;i<105;i++) assertEquals("observed",act("mc.query",Map.of("what","inventory")).code());
+        for(int i=0;i<105;i++) assertEquals("queried",act("mc.query",Map.of("what","inventory")).code());
         assertEquals("no_owner_online",act("mc.reply",Map.of("text","Hello")).code());
     }
     @Test void coldOfflinePresenceOptOutDoesNotFabricateProtectionActor() {

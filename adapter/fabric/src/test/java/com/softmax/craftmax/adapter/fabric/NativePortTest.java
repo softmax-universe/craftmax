@@ -43,7 +43,7 @@ class NativePortTest {
         Path token=dir.resolve("token"); Files.writeString(token,"test-only-token\n");
         Files.setPosixFilePermissions(token,PosixFilePermissions.fromString("rw-------"));
         MinecraftServer server=mock(MinecraftServer.class); when(server.isSameThread()).thenReturn(true);
-        Properties config=new Properties(); config.setProperty("port","0");
+        Properties config=new Properties(); config.setProperty("port","0"); config.setProperty("enforce-claims","true");
         runtime=new FabricRuntime(server,dir,config);
         level=mock(ServerLevel.class); when(level.dimension()).thenReturn(Level.OVERWORLD);
         when(level.isInWorldBounds(any())).thenReturn(true); when(level.hasChunkAt(any(BlockPos.class))).thenReturn(true);

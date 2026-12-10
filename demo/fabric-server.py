@@ -215,7 +215,7 @@ def up():
     # operator directory names containing backslashes or spaces.
     shutil.copyfile(STATE / 'adapter.token', config / 'token')
     (config / 'token').chmod(0o600)
-    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\ndemo-overlapping-claims=true\n')
+    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\nenforce-claims=true\ndemo-overlapping-claims=true\n')
     (STATE / 'ports.json').write_text(json.dumps(p))
     try:
         server = launch('fabric', [java, '-Xms512M', '-Xmx' + os.environ.get('FABRIC_XMX', '2G'),
