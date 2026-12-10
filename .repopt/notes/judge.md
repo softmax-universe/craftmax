@@ -3,6 +3,7 @@
 - FSF ingress != native: check pinned identity, reconnect appearance, no replay/actions or false task/builder claims.
 - Deck HUD: active-task/housekeeping filters, busy-only Speaker fallback, send-success dedupe, retry/idle clear, serialized teardown. Voice: exact Host/Origin, 48-char single-line labels, 3s TTL, blur/cancel clear, cross-request admission/gesture fences (also late listening). Node tests != live Paper HUD proof.
 - FSF != native: pin routes; pause needs same-route adapter Stop receipt, never local/refused; no false task claims.
+- FSF != native: pin identity/routes, fresh reconnect appearance; no replay or false task/builder claims. Pause needs same-route adapter Stop receipt, never local/refused.
 - Deck HUD: active-task/housekeeping filters, busy-only Speaker fallback, send-success dedupe, retry/idle clear, serialized teardown. Voice: exact Host/Origin, 64-char single-line labels, 3s TTL, blur/cancel clear, cross-request admission/gesture fences (also late listening). Node tests != live Paper HUD proof.
 
 ## Rendered critique

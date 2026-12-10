@@ -4,6 +4,8 @@
 - FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
 - HUD tests: `examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, `examples/macos-ptt/test/*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
 - FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; lease bridge docs: `fsf-body.md`.
+- Trace: `examples/aide-command-deck/test/trace.test.mjs`; distinguish local/adapter outcomes.
+- FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; preserve floats; leases: `fsf-body.md`.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
 
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; distinguish local/adapter outcomes.
