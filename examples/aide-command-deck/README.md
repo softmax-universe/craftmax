@@ -339,6 +339,7 @@ deck session; closing WebRTC stops the provider stream. All voice routes are
     node --test examples/aide-command-deck/test/*.test.mjs
     npm --prefix connector test
     AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/v4.integration.mjs
+    AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs
     repopt doctor . --run-probes --quiz
 
 The default suite runs offline real HTTP/WS + real Connector/Aide2Bridge fixtures,
@@ -353,4 +354,5 @@ admission (<50ms), not Speaker inference or Paper completion; host load affects
 latency. The separate opt-in `v4.integration.mjs` test exercises the actual Controller and message-router
 with a fake adapter and no inference. It proves shared history for deck/in-game
 owner messages, not live model behavior, physical Minecraft movement or launch
-readiness. CI runs the default suite in `driver-unit`.
+readiness. The separate `terminal-wake.integration.mjs` test verifies real Router/Speaker
+job wake admission with the same private harness. CI runs the default suite in `driver-unit`.
