@@ -1,8 +1,8 @@
 {
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "4914aa06f0565a0f3ac0a6408ab393641718a621bf971e13a5d7528a3e149e86",
-    "callsSignature": "3de5c252f9c1a303db031b7c23862277e6b345094e6ae61d3d2dae8ec3675fe7",
+    "executableSignature": "ccbaf3c75a8ee6be4433f59c644dda9a88035348e015e38993d430efce739516",
+    "callsSignature": "8c28548ddd9db64e3287bbd49e8050ff53434f78180909401846b10f5d87529e",
     "callCount": 405,
     "sendSites": [
       {
