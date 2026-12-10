@@ -67,7 +67,7 @@ export class CreativeBuilds {
     const out=job.snapshot();
     if(job.ended||job.active&&!job.nativeStopped||job.cleanup)return;
     job.ended=true;
-    const status=out.done?'done':out.status==='cancelled'?'cancelled':out.status==='owner_stopped'?'stopped':'failed';
+    const status=job.cleanupError?'failed':out.done?'done':out.status==='cancelled'?'cancelled':out.status==='owner_stopped'?'stopped':'failed';
     this.#onEnded({job_id:job.id,kind:'build',status,code:job.cleanupError?'cleanup_failed':out.status});
   }
   status(p) {

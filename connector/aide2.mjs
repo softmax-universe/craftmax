@@ -41,6 +41,7 @@ export const cogentGuides = Object.freeze(['CraftMax owns this hello guide and s
       discoveryGuide, stateGuide, blockerGuide,
       'Act accepts {body, deadline_s, args} or unambiguous {body, ...actionArgs}; deadline_s defaults to 30 seconds. mc_query pull requires the full {body, deadline_s, args} envelope with no default deadline. Normalized requests must pass the strict CraftMax spec and advertised limits. Only live advertised actuators exist, and the selected body must advertise the operation.',
       followGuide, replyGuide, conciseReplyGuide, voiceReplyGuide, buildGuide, clearGuide, recipeGuide, paletteGuide, ownerPreemptionGuide,
+      'Never promise an unscheduled follow-up. A passive goal is not queued work. For mc_clear/mc_build, retain the returned job_id and body: controller.job.ended explicitly wakes this conversation when that job settles (done/failed/stopped/cancelled). Pull its status before reporting counts or deciding the next step. Do not treat stopped/cancelled/failed as completion or bypass preview/owner approval. Other follow-ups require a queued task; do not promise a later check without one.',
       'Chat is pinned by the host to one body and owner, never inferred from model text. Inspect source/status/code: source: "adapter" with result.status/code is a terminal adapter receipt; source: "local" or "protocol" is not world success. Reconcile uncertainty from fresh observations without replaying actions.']);
 
 function describedArgs(schema) {

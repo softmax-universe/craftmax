@@ -47,6 +47,7 @@ async function relay(t, { holdHello = false } = {}) {
         const m = JSON.parse(data); r.messages.push(m);
         if (m.method === 'hello' && !r.holdHello) r.hello(m);
         if (m.method === 'chat.send') r.reply(m, { seq: 1 });
+        if (m.method === 'controller.job.ended' && !r.holdTerminal) r.reply(m, { accepted: true });
       });
     });
   });
@@ -147,6 +148,36 @@ test('recorded whole-clear tool reply starts one job, polls real progress and pr
   const status=await r.request('pull',{sensor:'mc_clear_status',args:{body:recorded.body,job_id:s.job_id}});
   assert.equal(status.result.value.status,'cancelled');assert.equal(status.result.value.cells_done,0);
   assert.equal(b.clears.active(recorded.body),false);
+});
+
+for (const terminal of ['done','failed','cancelled','stopped']) test(`settled ${terminal} clear crosses authenticated bridge exactly once`, async t => {
+  const {r,e,b}=await setup(t);
+  event(e,'body.appeared',p=>{p.data.owner.stop_epoch='fixture-epoch';p.data.capabilities.ops=['mc.clear_area','mc.stop','mc.query'];});
+  await until(()=>requests(r).at(-1)?.params.actuators.some(a=>a.name==='mc_clear')&&b.ready);
+  const held=[];
+  e.respond=(ws,m)=>{
+    if(m.method==='mc.clear_area') {held.push({ws,m});return;}
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'stopped',note:'',evidence:{cancelled:null}}}));
+  };
+  const input={body:bodyId(1),min:{x:0,y:77,z:0},max:{x:0,y:77,z:0},floor:76,blocks:['minecraft:dirt']};
+  const initial=(await r.request('act',{actuator:'mc_clear',args:input})).result.result;
+  await until(()=>held.length===1);
+  assert.equal(r.messages.filter(m=>m.method==='controller.job.ended').length,0);
+  if(terminal==='cancelled') await r.request('act',{actuator:'mc_stop',args:args()});
+  else if(terminal==='stopped') event(e,'body.stopped',p=>{p.data={reason:'owner_stop',stop_epoch:'new-epoch'};});
+  else {
+    const {ws,m}=held[0];
+    const result=terminal==='done'?{status:'done',code:'area_cleared',note:'',evidence:{changed:[],skipped:[{pos:{x:0,y:77,z:0},code:'already_air'}],completed:0}}:{status:'rejected',code:'not_in_claim',note:'',evidence:{}};
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result}));
+  }
+  await until(()=>r.messages.some(m=>m.method==='controller.job.ended'));
+  const ended=r.messages.filter(m=>m.method==='controller.job.ended');
+  assert.deepEqual(ended[0].params,{job_id:initial.job_id,kind:'clear',status:terminal,code:terminal==='failed'?'not_in_claim':terminal==='stopped'?'owner_stopped':terminal});
+  await r.request('pull',{sensor:'mc_clear_status',args:{body:input.body,job_id:initial.job_id}});
+  await r.request('act',{actuator:'mc_stop',args:args()});
+  await new Promise(resolve=>setTimeout(resolve,20));
+  assert.equal(r.messages.filter(m=>m.method==='controller.job.ended').length,1);
+  assert.equal(r.messages.filter(m=>m.method==='chat.send').length,0,'terminal observation is not owner prose');
 });
 
 test('recorded pip come here needs only mc_state; wrong target retries without owner denial', async t => {

@@ -21,10 +21,11 @@ async function setup(t,{approve, maxRequests=1024,connectionRate=1000}={}) {
   const root=mkdtempSync(join(tmpdir(),'creative-build-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
   const c=new Connector({servers:[e.config],minIntervalMs:1,textSafety:{root,context:()=>({owner:'p_owner1',available:true,policy:{data_class:'minor',reply_chars:{minor:512,adult:512},owner_online:true,reply_allowed:true}})}});
   const wss=new WebSocketServer({host:'127.0.0.1',port:0});await once(wss,'listening');
-  const relay={hello:null,n:0,answers:new Map()};
+  const relay={hello:null,n:0,answers:new Map(),ended:[]};
   wss.on('connection',ws=>{relay.ws=ws;ws.once('message',()=>{ws.send(JSON.stringify({binding:{version:'2',max_message_bytes:1048576}}));ws.on('message',data=>{
     const m=JSON.parse(data);
     if(m.method==='hello'){relay.hello=m.params;ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{chat:{thread:'build'}}}));}
+    else if(m.method==='controller.job.ended'){relay.ended.push(m.params);ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{accepted:true}}));}
     else if(!m.method)relay.answers.set(m.id,m);
   });});});
   relay.request=async(method,params,id=randomUUID())=>{relay.answers.delete(id);relay.ws.send(JSON.stringify({jsonrpc:'2.0',id,method,params}));await until(()=>relay.answers.has(id));return relay.answers.get(id);};
@@ -62,6 +63,13 @@ test('real AIDE WebSocket starts typed job, polls exact receipt-linked cells, an
   assert.equal((await start()).error.data.code,'approval_required');
   const wrong=await relay.request('pull',{sensor:'mc_build_status',args:{body:'h_00000002',job_id:r.job_id}});assert.equal(wrong.error.data.code,'not_found');
 });
+test('terminal build reports cleanup failure, never successful completion',async t=>{
+  const {start,w,relay}=await setup(t,{approve:()=>({context:contextFor(placements),valid:()=>true,release:async()=>{throw Error('cleanup refused');}})});
+  const job=(await start()).result.result;
+  await until(()=>w.cells.size===24&&relay.ended.length===1);
+  assert.deepEqual(relay.ended[0],{job_id:job.job_id,kind:'build',status:'failed',code:'cleanup_failed'});
+});
+
 test('model cannot cancel or consume even when native preview is advertised',async t=>{
   const {c,e,relay}=await setup(t);c.routes.get(body).capabilities.ops.push('mc.preview');
   for(const args of [{op:'cancel'},{op:'consume',approval:'owner-token',digest:'a'.repeat(64)},{op:'check',lease:'12345678-1234-1234-1234-123456789012',digest:'a'.repeat(64)}]) {
