@@ -1,5 +1,4 @@
 # CraftMax project notes
-- Shared build preflight/BOM: `minds/core/build-plan.js`; CB-1 materials + CB-3 reuse it. Snapshot-only, unknown stays draft; complete exact-bound reports never replace execution authority or fresh adapter guards.
 - Required invariant: helper head bubbles are owner-private before spawn, <=28 code points/two lines, absent while idle, non-persistent and UUID-PDC swept on enable/load/unload/disable. `HelperBubbles` owns lifecycle; ActionBar retains full status. Listening faces nearby same-world owner eyes.
 - Deck session trace: `examples/aide-command-deck/README.md`; bounded observation order, pinned Connector outcomes and successful HUD transport, not a durable audit.
 - FSF ingress: `examples/aide-command-deck/fsf-events.md`; opt-in Connector normalization only, no launcher cutover/native effects. Parent integration retains leases/IntentReport/Factory.

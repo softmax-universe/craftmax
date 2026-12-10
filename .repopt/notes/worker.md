@@ -1,5 +1,4 @@
 # Worker notes
-- Preflight: `minds/core/build.README.md#snapshot-preflight-127`; draft preserves legacy; dry never scans.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
 - Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
 - FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
