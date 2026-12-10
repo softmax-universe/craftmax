@@ -10,12 +10,12 @@ export const telemetryHTML = String.raw`  <header class="telemetry" aria-label="
 
 export const loopsHTML = String.raw`  <div id="loop-strip" class="loop-strip" aria-label="Execution loops">
     <button type="button" class="loop-cell" data-loop="fast" id="loop-fast"><span class="loop-dot"></span><span class="loop-k">Fast</span><span class="loop-v" id="loop-fast-val">idle</span></button>
-    <button type="button" class="loop-cell" data-loop="slow" id="loop-slow"><span class="loop-dot"></span><span class="loop-k">Slow</span><span class="loop-v" id="loop-slow-val">idle</span><span id="loop-progress" class="slow-progress" hidden><progress id="loop-progress-bar" max="100" value="0" aria-label="Slow loop blocks changed"></progress><span id="loop-progress-text"></span></span></button>
+    <button type="button" class="loop-cell" data-loop="slow" id="loop-slow"><span class="loop-dot"></span><span class="loop-k">Slow</span><span class="loop-v" id="loop-slow-val">idle</span></button>
     <button type="button" class="loop-cell" data-loop="factory" id="loop-factory"><span class="loop-dot"></span><span class="loop-k">Factory</span><span class="loop-v" id="loop-factory-val">0 active</span></button>
   </div>
 `;
 
-export const missionHTML = String.raw`  <section id="mission-strip" aria-label="Current mission" aria-live="polite"><div><small>Current Task</small><p id="current-task">No current task reported</p></div><div><small>Active Goal</small><p id="active-goal">No active goal reported</p></div><div id="mission-progress" class="slow-progress" hidden><small>Slow</small><progress id="mission-progress-bar" max="100" value="0" aria-label="Slow loop blocks changed"></progress><span id="mission-progress-text"></span></div><button type="button" id="live-activity" aria-expanded="false" aria-controls="introspection" hidden>Live activity</button></section>
+export const missionHTML = String.raw`  <section id="mission-strip" aria-label="Current mission" aria-live="polite"><div><small>Current Task</small><p id="current-task">No current task reported</p></div><div><small>Active Goal</small><p id="active-goal">No active goal reported</p></div><button type="button" id="live-activity" aria-expanded="false" aria-controls="introspection" hidden>Live activity</button></section>
 `;
 
 export const telemetryScript = String.raw`function selectedBody() { const statusBody = object(overview.status).body;
@@ -50,10 +50,7 @@ export const telemetryScript = String.raw`function selectedBody() { const status
   row.append(make('small', 'Last recorded event · ' + time(a.last_event_at) + (a.last_event_at ? ' · ' + elapsed(a.last_event_at) + ' ago' : '')));
   const c = a.counts; row.append(make('p',c ? text(c.succeeded) + ' succeeded · ' + text(c.failed) + ' failed · ' + text(c.pending) + ' awaiting recorded result · ' + text(c.scope) : 'Success / failure counts unavailable (tool-start notices only)', 'muted'));
   const tail = make('ol'); for (const event of list(a.activity_tail).slice(-8)) tail.append(make('li',time(event.at) + ' · ' + text(event.summary ?? event.tool) + (event.status ? ' · ' + text(event.status) : ''))); if (!tail.children.length) tail.append(make('li','Waiting for recorded activity')); row.append(tail); feed.append(row); }
-  } function renderProgress() { const p = object(overview.progress), known = Number.isFinite(p.pct) && Number.isFinite(p.done) && Number.isFinite(p.total);
-  for (const prefix of ['loop','mission']) { const container = $(prefix+'-progress'), bar = $(prefix+'-progress-bar'); container.hidden = !p.label; bar.hidden = !known; bar.value = known ? Math.max(0,Math.min(100,p.pct)) : 0;
-  $(prefix+'-progress-text').textContent = text(p.label) + ' · ' + (known ? p.pct+'% · '+p.done+'/'+p.total : 'progress unknown') + ' ' + text(p.unit) + (p.active ? ' · active' : ' · last receipt'); }
-  } function renderTelemetry() { const status = object(overview.status); renderProgress();
+  } function renderTelemetry() { const status = object(overview.status);
   const mode = text(status.mode ?? status.adapter); $('mode').textContent = /aide/i.test(mode) ? 'AIDE 2' : /native/i.test(mode) ? 'Native' : 'Mode ' + mode; $('paper-status').textContent = 'Paper ' + text(status.paper_version) + ' · ' + (status.connected === true ? 'connected' : status.connected === false ? 'disconnected' : 'unknown');
   $('paper-status').className = 'tag ' + (status.connected === true ? 'good' : 'bad'); $('flaps').textContent = 'Flaps ' + text(status.flaps); const since = status.started_at == null ? NaN : new Date(status.started_at).getTime();
   $('speaker-status').textContent = 'Speaker · ' + text(status.speaker_model) + ' · ' + (status.busy ? 'active · ' + age(Date.now() - since) : status.busy === false ? 'idle' : 'activity unknown') + (status.activity ? ' · ' + text(status.activity) : ''); const active = list(overview.tasks).filter(task => { const state = String(task.status ?? task.state ?? '').toLowerCase();

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createProgressTracker} from '../progress.mjs';
+import {createProgressTracker} from '../sidecar.mjs';
 
 const pos={x:0,y:64,z:0}, block='minecraft:stone';
 const changed=(p=pos,from=block,to='minecraft:air')=>({pos:p,from,to});

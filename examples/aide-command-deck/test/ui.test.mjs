@@ -10,7 +10,7 @@ function harness({boot=fixture(),mobile=false,fetcher,now=Date.now()}={}) {
   const nodes = new Map(), calls = [], streamEvents = new Map(), docEvents = new Map();
   let document;
   class Node {
-    constructor(tag='div') { this.tagName=tag.toUpperCase(); this.children=[]; this.dataset={}; this.attrs={}; this.events=new Map(); this.value=''; this.disabled=false; this.hidden=false; this._text=''; this.className=''; this.inert=false; this.style={}; }
+    constructor(tag='div') { this.tagName=tag.toUpperCase(); this.children=[]; this.dataset={}; this.attrs={}; this.events=new Map(); this.value=''; this.disabled=false; this.hidden=false; this._text=''; this.className=''; this.inert=false; }
     set textContent(v) { this._text=String(v); this.children=[]; }
     get textContent() { return this._text + this.children.map(n=>n.textContent).join(''); }
     append(...children) { this.children.push(...children); }
@@ -120,7 +120,7 @@ test('task events update pinned mission and terminal work is excluded across tab
   const h=harness();await h.$('tab-messages').fire('click');
   h.event('task.update',{tasks:[{title:'Old',status:'completed'},{title:'New',status:'working'}],goals:[{title:'Done',status:'done'}]},'task');
   assert.equal(h.$('current-task').textContent,'New');assert.equal(h.$('active-goal').textContent,'No active goal reported');
-  assert.equal(h.$('panel-chat').hidden,false);assert.equal(h.$('inspector-dock').hidden,false);assert.equal(h.$('panel-messages').hidden,false);assert.equal(h.$('mission-strip').hidden,false);
+  assert.equal(h.$('panel-chat').hidden,true);assert.equal(h.$('panel-messages').hidden,false);assert.equal(h.$('mission-strip').hidden,false);
   await h.$('tab-messages').fire('keydown',{key:'ArrowRight'});assert.equal(h.$('tab-errors').attrs['aria-selected'],'true');
 });
 test('drawer is modal only below 860, closes with scrim/Escape, traps focus, resets on desktop',async()=>{
@@ -247,7 +247,7 @@ test('introspection expansion and collapse survive task, state and snapshot stre
   const boot=fixture();boot.tasks[0].live_activity=activity();
   const h=harness({boot,now:activityNow});
   await h.$('tab-running').fire('click');await h.$('live-activity').fire('click');
-  assert.equal(h.$('panel-chat').hidden,false);assert.equal(h.$('inspector-dock').hidden,true);
+  assert.equal(h.$('panel-chat').hidden,false);assert.equal(h.$('panel-running').hidden,true);
   assert.equal(h.$('introspection').hidden,false);assert.equal(h.$('live-activity').attrs['aria-expanded'],'true');
   const tasks=[{...boot.tasks[0],live_activity:activity({phase:'verify',activity_tail:[{kind:'notice',at:activityNow,summary:'Checking build'}]})}];
   h.event('task.update',{tasks},'task-progress');

@@ -2,7 +2,7 @@
 // Pure source fragments: ui.mjs composes scripts in one browser IIFE.
 // Browser names resolve in that shared scope, not in this server module.
 
-export const chatHTML = String.raw`  <section id="panel-chat" class="panel" aria-label="Live Chat">
+export const chatHTML = String.raw`  <section id="panel-chat" class="panel" role="tabpanel" aria-labelledby="tab-chat">
     <section id="introspection" aria-label="Live introspection" hidden><h2>Introspection</h2><p class="muted">Visible summaries and recorded tool activity, not private reasoning. Tool completion is not proof of Minecraft success.</p><div id="introspection-feed"></div></section>
     <div id="chat-list" role="log" aria-live="polite"></div>
     <form id="chat-form" class="composer">

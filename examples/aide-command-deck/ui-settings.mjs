@@ -8,7 +8,7 @@ export const settingsHTML = String.raw`  <button id="drawer-scrim" type="button"
     <strong id="identity-name">Helper unknown</strong>
     <label for="helper">Live helper<select id="helper" disabled><option value="">Waiting for catalog</option></select></label>
     <div id="owner-fields" class="metrics"></div>
-
+    <section class="vitals" aria-label="Helper Vitals"><h2>Helper Vitals</h2><dl id="vital-fields"></dl><small id="inventory-status">Inventory not synced</small><pre id="inventory">unknown</pre></section>
     <div class="quick-actions" aria-label="Direct helper actions"><button id="action-follow" type="button">Follow owner</button><button id="action-goto" type="button">Go to owner</button><button id="action-stop" type="button">Stop</button><button id="action-inventory" type="button">Sync inventory</button></div>
     <div id="action-notice" class="notice" role="status"></div>
     <div id="helper-notice" class="notice" role="status"></div>
