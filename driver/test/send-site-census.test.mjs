@@ -182,6 +182,17 @@ test('Command Deck stays inventoried and product-unreachable even after snapshot
   }
 });
 
+test('native PTT companion stays fixture-only and product-unreachable after snapshot refresh',()=>{
+  for(const name of ['client','companion','process','state']) {
+    const file=`examples/macos-ptt/${name}.mjs`;
+    assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
+    assert(!census.reachable.has(file),file);
+    assert(reviewed[file],`missing exact inventory: ${file}`);
+    const changed=mutate({[host]:`import '../../${file}';`});
+    assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
+  }
+});
+
 test('Cogent demo files stay inventoried and product-unreachable even after snapshot refresh',()=>{
   const files=['run','live','offline','aide-loopback','demo-scenarios','support'].map(n=>`examples/cogent-e2e/${n}.mjs`);
   for(const file of files){

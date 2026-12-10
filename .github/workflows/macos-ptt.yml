@@ -1,0 +1,25 @@
+name: macos-ptt
+on:
+  pull_request:
+    paths: ['examples/macos-ptt/**', 'examples/aide-command-deck/**', 'connector/voice/**', '.github/workflows/macos-ptt.yml']
+  push:
+    branches: [main]
+    paths: ['examples/macos-ptt/**', 'examples/aide-command-deck/**', 'connector/voice/**', '.github/workflows/macos-ptt.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  macos-ptt:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Portable HTTP and state-machine tests (no device access)
+        run: node --test examples/macos-ptt/test/*.test.mjs
+      - name: Compile and run native driver without GUI or microphone access
+        run: bash examples/macos-ptt/launch.sh --check

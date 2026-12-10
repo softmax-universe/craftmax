@@ -103,7 +103,12 @@ export class Sidecar {
     if (this.clients.size >= 20) {res.writeHead(503);res.end();return;}
     res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-cache','connection':'keep-alive','x-accel-buffering':'no'});
     const snap = this.snapshot();
-    while (snap.recent_events.length > 0 && Buffer.byteLength(JSON.stringify(snap)) > 524288) snap.recent_events.shift();
+    // Histories duplicate streamed data; trim the projection, never live state.
+    while (Buffer.byteLength(JSON.stringify(snap)) > 524288) {
+      const histories = [snap.recent_events,snap.chat,snap.errors].filter(items=>items.length);
+      if (!histories.length) break;
+      for (const items of histories) items.splice(0,Math.ceil(items.length/2));
+    }
     this.write(res,`retry: 1500\nevent: snapshot\ndata: ${JSON.stringify(snap)}\n\n`);
     this.clients.add(res);
     const heartbeat = setInterval(() => this.write(res,': heartbeat\n\n'),15000);
