@@ -56,9 +56,12 @@ class AreaWorkTest {
             public Vec3 position(){return at;} public void move(Vec3 p){at=p;}
             public boolean blocked(Vec3 p){return Math.abs(p.x()-.5)<.7&&Math.abs(p.z()-.5)<.7&&p.y()<4;}
             public String observeCheck(Action a){
+                return observeCheckFrom(a,at);
+            }
+            public String observeCheckFrom(Action a,Vec3 feet){
                 // Top-down clearing may leave a taller, unselected column.
                 // Its lower face is visible from a clear side, never from above.
-                return at.y()>2.5||at.distance(new Vec3(.5,1.5,.5))>4?"out_of_reach":null;
+                return feet.y()>2.5||feet.distance(new Vec3(.5,1.5,.5))>4?"out_of_reach":null;
             }
         };
         w.world.put(new AreaWork.Cell(0,1,0),"minecraft:stone");
@@ -67,19 +70,26 @@ class AreaWorkTest {
         assertEquals("area_cleared",w.results.getFirst().code());assertEquals(0,w.count);
         assertEquals("filtered",((Map<?,?>)((List<?>)w.results.getFirst().evidence().get("skipped")).getFirst()).get("code"));
     }
-    @Test void occludedAirRetriesOtherBoundedPosesBeforeCreditingObservation(){
+    @Test void occludedAirFliesDirectlyToTheOnlyVisiblePose(){
+        List<Vec3> moves=new ArrayList<>();
         World w=new World(){
             Vec3 at=new Vec3(.5,2.1,.5);
-            public Vec3 position(){return at;} public void move(Vec3 p){at=p;}
-            public String observeCheck(Action a){
+            public Vec3 position(){return at;}
+            public void move(Vec3 p){
+                assertTrue(p.x()<at.x(),"must fly toward visible negative-x pose, not bounce above/right");
+                moves.add(p);at=p;
+            }
+            public String observeCheck(Action a){return observeCheckFrom(a,at);}
+            public String observeCheckFrom(Action a,Vec3 feet){
                 // First above and positive-x poses are clear but occluded.
-                return at.x()< -1 ? null : "out_of_reach";
+                return feet.x()< -1 ? null : "out_of_reach";
             }
             public String block(Action a){assertNull(observeCheck(a));return super.block(a);}
         };
         w.submit(new Action("occluded-air","mc.clear_area","h_one",10,box(0,1,0,0,1,0)));
         w.tick(150);
         assertEquals("area_cleared",w.results.getFirst().code());assertEquals(0,w.count);
+        assertFalse(moves.isEmpty());assertEquals(new Vec3(-1.5,2.1,.5),moves.getLast());
         assertEquals(List.of(Map.of("pos",Map.of("x",0,"y",1,"z",0),"code","already_air")),w.results.getFirst().evidence().get("skipped"));
     }
     @Test void inaccessibleObservationExhaustsBoundedPosesWithoutProgress(){

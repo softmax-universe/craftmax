@@ -70,7 +70,7 @@
 - Owner-offline stops all families; explicit resume required. Confirmed cancel releases context but retains ledger/IDs; test cross-family successors.
 - small-jobs-product: pre-effect follow/collect/give captures, receive faults latch flush; close fences late receipts. D1b: six real CLIs, never hash-only refresh.
 - Fast-loop daemon: `examples/aide-fast-loop/DAEMON.md`; imported tests read canonical spec. One command owner/body; reserve before discovery and refuse concurrent commands (including Stop), never queue. Idle Stop tolerates stale observations. Reports hash the local daemon, no external checkout.
-- Whole-clear: `connector/area-clear.README.md`; authorize reads, validate generic + operation receipts, retry bounded access poses (collision-free≠LOS). Eight-cell strips retain receipts/break time. Paper20x10x20 needs claim radius16; reinstall driver SDK after schema edits.
+- Whole-clear: `connector/area-clear.README.md`; authorize reads and validate generic + operation receipts. Native Allay approaches preflight hypothetical feet/eye reach and first-hit LOS, rank remaining visible coverage/elevation/distance, then recheck actual arrival; collision-free≠LOS. Creative clear_area alone commits up to eight protected cells/tick from steady hover; survival break timing, per-cell guards and the 96-cell wire cap remain intact. Paper20x10x20 needs claim radius16; reinstall driver SDK after schema edits.
 - Fabric heap2GiB≠server heaps; isolated pass≠full clearance.
 - CI build30m/others15m. CB-5 uses CB-3's verified encrypted bridge; no skips.
 
