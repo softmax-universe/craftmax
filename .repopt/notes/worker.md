@@ -1,33 +1,10 @@
 # Worker notes
-- Usage: minds/model-port/USAGE.md; package tests + quickstart usage; Docker writable /usage. Gateway: connector/gateway/README.md; scripts/test-pack-connector.mjs, host links/text ledgers/cogentGuides parity.
-- MIN03 context30: product-injection-paper.mjs uses one fresh product controller/session per row; host.close alone does not unbind. Capture both classes on owned Paper; keep owner18/replan27 deferred until actual custody-qualified proof.
-- MIN03 owner ingress: product-owner-injection-paper.mjs mutates only a downstream copy of an actual Paper mc.heard; validates the original, rejects the copy, and retains a clean same-custody model/shown/audit control. Native-denial evidence is not original reducer semantics or full MIN03 readiness. Compare instruction/job snapshots separately from unsolicited live grounding observations; require attack absence everywhere.
-- FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
-- Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
-- Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
-- FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
-- HUD tests: `examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, `examples/macos-ptt/test/*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
-
-
-- CB-4 caps/timeouts: `minds/design/critique.README.md`. Abort on custody loss; four ordered PNGs bind recording identity. Recorded-only; never refresh drift.
-- Census: `driver/test-support/send-site-census/<directory>.json`. Review identities before `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`; tests never refresh.
-- Creative mc_build: only live `capabilities.creative === true` omits source/skips chest acts. Preserve preview mode/digest, bottom-up order, support/reach/receipts; survival source mandatory. Test `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
-- SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
-- Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
-
-- Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
-
-- Pose: fresh owner-only/OUTLINE, loaded entity index. Pin queued chat socket+Player identity and menu view through callbacks; release view tokens by identity. Presence epoch retains quit/return across coalescing, separate from Stop. Restrictive reply presence+Stop epochs reach native post-moderation display.
-
+- Pose: fresh owner-only/OUTLINE, loaded entity index; pin chat socket+Player and menu view through callbacks, release by identity. Presence epoch retains quit/return across coalescing; restrictive replies carry presence+Stop epochs post-moderation.
+- FSF: bind before start; opaque wire JSON preserves floats (`examples/aide-command-deck/test/fsf-events.test.mjs`). Trace tests: local≠adapter outcomes. Head bubbles: private before spawn; mocks≠rendering.
+- Creative mc_build: only live capabilities.creative===true omits source/chest acts. Keep preview/digest, bottom-up order, support/reach/receipts; survival source mandatory. Test creative-build-source/build-creative.
+- SDK hello: retry bad_args once, plain, same socket; pose opt-in. Census: inspect identities before review-send-site-census --write-reviewed-snapshot; never refresh in tests.
 ## Required invariants
 
-- Boundaries: project.md; acceptance: judge.md; setup/resume/unknown writes: session-gotchas.md. Never repair recordings, reconstruct tapes or count notRun as pass.
-- Security ADR: redact credentials/no env logs; schemas/examples/codes together (Node22+/networknt draft2020-12 subset). Product act/request/sendRaw needs trusted textSafety; raw probes stay fixture-only. Extracted kit/text-safety.test + AST/import proof precede census refresh.
-- Census: `driver/test-support/send-site-census/<directory>.json`; inspect identities before `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`; tests never refresh.
-- Text #71: shared `~/.craftmax-text-safety`, no tool templates; validate before next()/last-hop with session/body ABA fences. Logical≠wire IDs; click≠revocation lease; too_late terminal/no retry. Facts-only/live recovery producer; non-demo packs/vocabulary fail closed. Product wall captures clarification/receipts/nested core pre-effect; receive faults latch flush.
-- Uncertain POST/transfers/text never retry (`connector/README.md`). Delegation needs trusted envelope/final admission, durable grants/immediate revocation; retain parked work, never replay uncertainty (`docs/ideas/wayfolk-owner-delegation.md`).
-- LOC<=1000/minds500, shrink-only: scripts/file_size_ratchet.py, CONTRIBUTING.md. Fast checker/tests before npm; install driver/minds/evals, preserve ratchets and exact CRAFTMAX_GATE_BASE. Model fixes: trace→prompt/schema/grounding+eval, not regex routing; retain safety/auth. Full needs owned Paper/jobs consent; only prose skips physical, bad refs/unknown paths fail closed. actionlint/no runner context in job-env.
-- Synthesis: skills/cogent/README.md, connector/ticket-sink.mjs; default act proof/host objectives/requiredOps; compound prose refuses pre-effect.
 - Boundaries `project.md`; acceptance `judge.md`; setup/resume/unknown-write reconciliation and failure triage: `session-gotchas.md`. Never repair recordings/reconstruct tapes/count `notRun` as pass.
 - Synthesis: `skills/cogent/README.md`; sink `connector/ticket-sink.mjs`. Default proof needs an act; host checks objectives. Preserve requiredOps; compound prose refuses pre-effect.
 - `docs/adr/001-connector-security.md`: redact credentials/no env logs. `spec/v0.1/` schemas/examples/codes together (Node22+/networknt draft2020-12 subset). Product `act/request/sendRaw`: trusted `textSafety`; raw probes fixture-client. Client/import proof: extracted-kit + `driver/test/text-safety.test.mjs`; AST before census refresh, never refresh in tests.
@@ -68,6 +45,7 @@
 - Replay: evals/replay/README.md; census≠execution≠world, all-ID/both-class journals/exact guarded commands, no failed prefixes. Private tapes outside Git/artifacts/offline+late-reply fences. World: Linux/shared lease/pinned scenes/results/plot/pose/health/final NBT clone. Doctor + ceil(chars/4) note budgets.
 - Product: evals/replies/story-map.json, evals/stories/product-*.mjs; private AgentSession/both classes, Stop before inference/quotas, receipt/audit/client/world proof, intact corpus, fail-closed capture/restock facts. Reviewed ask/decline else redirect; numeric until, request→envelope, act→result. Drift requires real CLI requalification, never hash refresh.
 - Roof200 OWN05: both classes/Paper/fill_area; rate includes shown receipt, not grading. product-roof captures both hosts pre-effect. small-jobs-product follow/collect/give: full event/checkpoint/ACK IDs, receive-fault flush latch/late-receipt close fence. Recovery: real init+parent fsync/ACK pre-effect. NBR02/03/OWN19 no reducer: private source-pinned script checkpoints/receipts/reconnect/current assertions/mind:null. OWN15 core/DirectMindHost failed-route/Stop/replan pre-effect; NBR04 product-owner-replies assertions/text gate. Prefix≠story/world pass.
+- MIN03: product-injection-paper uses fresh controller/session per row; close alone does not unbind. Downstream actual-frame native denial needs original validation and same-custody clean control; compare instruction/job separately from live grounding. Denial≠original reducer readiness.
 - D2: docs/evidence/reply-filter/d2-positive-producers.md; serial real Program/fixed producers, follow dist+seconds/terminal deadline receipt. Old captures/D1b keep actual source pins across integration; six real D1b CLIs to requalify. Push before continuation; PR smoke≠full35/both-class readiness. MIN03 policy126+authority18+grief18 is only162/237, not injection48/replan27. GOL01 single-endpoint basement≠generation-bound mesh handoff proof.
 - Guard/team/mine: minds/core/{guard,team,mine}.README.md; claim-fixture pins live radius8/bounds. Fresh walking reconnect/whole-cell reach; walk-mine quarry only. Real visitor exit before re-entry; helper-guard pre-effect state/receipts + late-reply close fence. Run-ready≠full readiness. CB-3 encrypted hop uses transparent FaultProxy/verified TLS; CB-5 reuses it, no skips.
 - Counterfactual: evals/counterfactual/README.md; stage canonical palette in mutant builds. Require six wrong NBR01 views + unchanged baseline/restored catalogs; watchdog10m/catalog,35m CI,180s/story.
@@ -91,37 +69,3 @@
 - Voice: server keys/pinned chat/opt-in replies/no replay; response-ID cancel/no out-of-band truncation, late audio/permission fences/close tracks+context. Mic mute track.enabled independent of TTS/session/jobs, including late permission. Pip pre-POST completed-turn filter consumes ignored IDs≠acoustic privacy.
 - PCM TTS forwards before EOF, <=2MB, cancels pending reads on disconnect/deadline, hides provider errors; default MP3 buffered. Bounded Web stream/Node pipeline; voice-pcm.test.mjs is offline lifecycle, not acoustic latency.
 - macos-ptt README/tests: launch.sh --check≠acoustic. On-device partials display-only; final /api/chat release-bound/wait<=400ms/late-callback identity fence. Foreground hold/focus discard/no retry; Speech denied/unavailable or CRAFTMAX_PTT_STT=cloud: WAV<=1MB/server-only credentials.
-
-- Deck progress: `sidecar.mjs` counts confirmed mutations, not ACKs; `test/progress.test.mjs`. CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.
-- Gateway: `connector/gateway/README.md`; isolated package: `node scripts/test-pack-connector.mjs` (Node24+). Keep host links/text ledgers; mirror `cogentGuides` in `docs/cogent-guide.md`.
-- Coglet village CI: `coglets/`, `driver/`, `connector/`, `minds/`, `spec/`, own workflow; otherwise manual dispatch. Align Rust caches with `check.py`; local-runtime/SDK qualifier share `host/target`.
-- CB-3: `connector/creative-build.README.md`. Trusted preview/digest/lease approval, paginated receipts; saturated-cache Stop reserve. Failed IDs retained, bounded fresh recovery. Serialize deliveries; Stop bypasses held work. Test connector/driver and owned Paper build; fixture queries paced.
-
-- `scripts/check.sh fast|full`; `scripts/check.sh secrets IMAGE.tar`; `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (CVEs #212).
-- Minds tests: `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`. Villager: offline guard, coordinate-backed directions/citations; validate `packs/demo-town`, run `node --test minds/villager/` and `node evals/villager/run.mjs` (minds deps/offline guard). `CRAFTMAX_ISOLATION_PAPER=1` proves foreign isolation.
-- MCP: `driver/test/mcp.test.mjs`, `--suite mcp --suite examples`; real SDK stdio/schema constraints/text gate; close fixture connector before mutation, verify Mineflayer/RCON separately. AIDE/FL-3 + scale: `project.md`, `ops/aide-scale/README.md`; ack≠completion, cgroup includes bwrap children, retain failures/stops.
-
-- Image: `ops/image/PRODUCT.md`; AIDE2/v4 Node24.12, controller lock, dereference pinned links; Paper≠synthetic, socket-only EPIPE.
-- Custody: `minds/memory/custody.README.md`. Status/stock bypass accept/drain; synchronous stock only (query also emits state). Reconnect/resume request fresh state. Controls fence epochs/outbox before stop; recheck after reentrant authorization.
-- Owner-offline stops all families; explicit resume required. Confirmed cancel releases context but retains ledger/IDs; test cross-family successors.
-- small-jobs-product: pre-effect follow/collect/give captures, receive faults latch flush; close fences late receipts. D1b: six real CLIs, never hash-only refresh.
-- Fast-loop: `examples/aide-fast-loop/DAEMON.md`; tests import canonical spec. Reserve one command owner/body before discovery; reject concurrent commands (Stop too), never queue. Idle Stop accepts stale observations. Hash local daemon, not external checkout.
-- Clear: `connector/area-clear.README.md`; authorize reads/check generic+op receipts. Allay preflight: hypothetical feet/eye reach+first-hit LOS, not collision alone; rank remaining coverage/elevation/distance, recheck arrival. Creative clear_area only: ≤8 protected cells/tick, steady hover; keep survival timing/per-cell guards/cap96. Paper20x10x20: radius16; reinstall SDK after schema edits.
-- Fabric heap2GiB≠server heaps; isolated pass≠full clearance.
-- CI build30m/others15m. CB-5 uses CB-3's verified encrypted bridge; no skips.
-
-## Deck voice
-
-- Required: PCM TTS forwards pre-EOF, ≤2MB, cancels reads on disconnect/deadline, hides provider errors; MP3 buffered. Suggested: Web stream/bounded Node pipeline. `node --test examples/aide-command-deck/test/voice-pcm.test.mjs`: offline≠acoustic latency.
-
-
-- Deck progress: `sidecar.mjs` counts confirmed mutations, not ACKs; regression `test/progress.test.mjs`. UI/drawer separate.
-- Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests.
-- PTT: `examples/macos-ptt/README.md` + tests. Native check≠acoustics. Speech partials display-only; release-bound final `/api/chat` waits ≤400ms. Fence late callbacks; foreground hold/focus discard/no retry. Cloud fallback: WAV≤1MB, server-only keys.
-- `activity.mjs`: public text/tool names only (8 events); window-scoped builder counts, explicit byte truncation, unknown slow-loop counts. Pair Controller/relay; retain identical consecutive tool starts. Test: `node --test examples/aide-command-deck/test/{activity,ui}.test.mjs`.
-
-
-- Deck: `connector/paper/command-deck.md`; tests `examples/aide-command-deck/test/`; `AIDE2_HARNESS_V4`, Node24.12+. Pin thread/body/owner; intercept RPC before bridge, no shadow hello/turn lock. Recorded Pi≠world.
-- Voice: deck README; server-only keys, pinned chat, opt-in replies, no replay. Fence response-ID cancel/late audio/permission; close tracks/context. Mic mute sets audio-track `enabled` even after late permission; independent of TTS/jobs. Pip filter gates completed turns (ignored IDs stay consumed), not acoustic privacy. `outcome.mjs` inner status owns stream/boot code/note chips; RPC/follow observations≠completion.
-
-- CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.

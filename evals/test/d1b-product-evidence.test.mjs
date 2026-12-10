@@ -74,7 +74,8 @@ for(const [original,artifact] of [
  ['08662454a24e6510c84ec3933986405cbd6a52d8','d1b-08662454-product-stories.jsonl'],
  // Preserve both source identities; merge integration does not requalify executions.
  ['1a9a4bb9c001e530a4db94f8ddc0bbe22e72369d','d1b-main-1a9a4bb-product-stories.jsonl'],
- ['e4951a6017a9ed80d54a48170abf163e142087c6','d1b-product-stories.jsonl']
+ // #229 requalified these six captures at its exact source; older captures remain in Git.
+ ['6e251afb1ae0ff3f6e5dbd3fc178f65cc669bdec','d1b-product-stories.jsonl']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const hashes=new Map();
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
