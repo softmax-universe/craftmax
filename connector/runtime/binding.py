@@ -170,6 +170,9 @@ class Endpoint:
                     if self.incarnation is not None:
                         raise RuntimeError('repeated endpoint identity')
                     self.incarnation = message['incarnation']
+                    # Arm in the ready-consuming turn, before any further
+                    # control work can consume the short dispatch lease.
+                    self.heartbeat(force=True)
                 elif message['incarnation'] != self.incarnation:
                     raise RuntimeError('stale endpoint identity')
                 elif message['type'] == 'routes':
