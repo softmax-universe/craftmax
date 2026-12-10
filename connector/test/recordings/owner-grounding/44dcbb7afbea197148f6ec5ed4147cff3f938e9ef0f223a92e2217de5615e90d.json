@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "provenance": "Authored synthetic decision; not a live-model accuracy claim",
+  "request": {
+    "purpose": "owner-deictic-regression",
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "reply",
+        "op",
+        "args",
+        "selection"
+      ],
+      "properties": {
+        "selection": {
+          "enum": [
+            "block",
+            "owner",
+            "adjacent",
+            "ask"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "action",
+            "ask"
+          ]
+        },
+        "reply": {
+          "type": "string"
+        },
+        "op": {
+          "enum": [
+            "mc.dig",
+            "mc.goto",
+            "mc.fill_area",
+            null
+          ]
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            },
+            "x2": {
+              "type": "number"
+            },
+            "y2": {
+              "type": "number"
+            },
+            "z2": {
+              "type": "number"
+            },
+            "r": {
+              "type": "number"
+            },
+            "block": {
+              "type": "string"
+            },
+            "expectedBlock": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "prompt": "{\"guide\":\"Ground every owner command using its adapter-captured context.owner_snapshot (version 1), not a guessed pose or a later cached mc_state.owner.snapshot. The snapshot has pos, yaw/pitch, look vector, looking_at {x,y,z,block,face,distance} or null, entity {id,type,distance} or null, and under_feet. Resolve this/that/it to the looked-at block or nearer entity as appropriate to the requested operation; if the kind or reference is ambiguous, ask one question instead of acting. Here means the owner position, or the looked-at ground when the owner is pointing there; there means the looked-at block. For placement on/top of that, use the face-adjacent cell (up y+1, down y-1, east x+1, west x-1, south z+1, north z-1); an explicitly requested top uses the up face, and ask if the observed face conflicts with the request. For clear this, inspect the structure containing the target above ground, bound the intended structure and ask about uncertain extent; never clear the ground or infer a whole claim box. When advertised, act mc_grounding with the current context.command_id and selection block, entity, owner, adjacent or ask to state the resolved target or ask through the intact text gate. This emits reviewed host wording from the authenticated snapshot, not arbitrary model prose or a success claim. Do not duplicate its shown line through mc_reply. If the selected entity makes a block reference ambiguous, use ask. Otherwise state the resolved target in your reply, including its block type and coordinates (for example the oak log at -112 77 -46), or entity type and observed distance; entity coordinates are not supplied and must not be invented, and contact-like entity IDs remain in tool context rather than chat, and distinguish planned work from receipt-proven success. If nothing is targeted for a target-dependent command, or the command-time snapshot is absent, ask instead of guessing; do not substitute a later gaze. mc_state.owner.snapshot is useful observation, not command-time evidence. Pull mc_query with {body,deadline_s:10,args:{what:\\\"owner\\\"}} only for a new explicit observation. Owner pose is private to this helper and is not a delegated capability. Ordinary claim, capability, material, reach, protection and receipt rules still apply.\",\"source\":\"deck\",\"line\":\"Pip, break that\",\"owner_snapshot\":{\"version\":1,\"pos\":{\"x\":0.5,\"y\":78,\"z\":0.5},\"looking_at\":{\"x\":0,\"y\":79,\"z\":3,\"block\":\"minecraft:oak_log\",\"face\":\"north\"},\"entity\":null,\"under_feet\":{\"block\":\"minecraft:stone\",\"x\":0,\"y\":77,\"z\":0}}}"
+  },
+  "reply": {
+    "selection": "block",
+    "kind": "action",
+    "reply": "I will break the oak log at 0 79 3.",
+    "op": "mc.dig",
+    "args": {
+      "x": 0,
+      "y": 79,
+      "z": 3,
+      "expectedBlock": "minecraft:oak_log"
+    }
+  }
+}
