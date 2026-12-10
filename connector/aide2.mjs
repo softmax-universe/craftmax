@@ -199,6 +199,7 @@ export class Aide2Bridge extends EventEmitter {
     if (this.running) return;
     this.running = true;
     this.clears??=new AreaClears(this.connector);
+    this.builds??=new CreativeBuilds(this.connector,this.buildApproval);
     this.connector.on('notification', this.onNotification);
     this.connector.on('status', this.onStatus);
     this.connector.start(); this.#dial();
@@ -222,7 +223,7 @@ export class Aide2Bridge extends EventEmitter {
     this.clears?.close();
     this.clears=this.running?new AreaClears(this.connector):null;
     this.builds?.close();
-    this.builds=this.buildApproval ? new CreativeBuilds(this.connector,this.buildApproval) : null;
+    this.builds=this.running&&this.buildApproval ? new CreativeBuilds(this.connector,this.buildApproval) : null;
     this.connector.stop();
   }
   #disconnect(expected = this.ws) {
@@ -305,7 +306,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #register(forceEmpty = false) {
     if (!this.bound || this.present === false || this.registering) return;
-    const params = registration(this.connector, this.app, {builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.values()].some(r=>supportsBuild(r)&&r.capabilities.ops.includes("mc.preview")))}), encoded = registrationDigest(params);
+    const params = registration(this.connector, this.app, {builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.entries()].some(([body,r])=>supportsBuild(r)&&(r.capabilities.ops.includes("mc.preview")||playProfile(this.bodies.get(body))==='creative-sandbox')))}), encoded = registrationDigest(params);
     if (params.actuators.length > 0 && this.emptyCatalogTimer) {
       clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     }

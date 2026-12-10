@@ -42,9 +42,9 @@
   },
   "evals/blockers/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "7cd49300f5337e336c544bb2f5897c1b5de441c6d6772b4116434e57838e15a2",
-    "callsSignature": "240591550ef24971f3f1586db5fcb3e6471d782538b7241935f844956f922653",
-    "callCount": 21,
+    "executableSignature": "5d8e10ddc56866eaa9a6282177f2eda6f5b7065c1adef96a3ff715252a07e2cd",
+    "callsSignature": "4f68d80cd2280bc52f867ba30ed282cb8150eb0923e0e3e6fc4489bb91450901",
+    "callCount": 23,
     "sendSites": [
       {
         "context": "<module>/run/event",
@@ -65,6 +65,12 @@
         "specifier": "../../connector/aide2.mjs",
         "target": "connector/aide2.mjs",
         "signature": "c7eed79d75ef0a37b600534ca8cb505e8e4539e6926d850137d0245f794285b3"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../connector/play-profile.mjs",
+        "target": "connector/play-profile.mjs",
+        "signature": "7f47bb3fa17db82f16b687a5e77eaaea301cfe65d0fa28f34ab65509119de589"
       },
       {
         "kind": "ImportDeclaration",

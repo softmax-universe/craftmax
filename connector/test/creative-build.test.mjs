@@ -13,7 +13,7 @@ import {BUILD_OPS} from '../../driver/src/creative-build-job.mjs';
 import {CreativeBuilds} from '../creative-build.mjs';
 import {world,placements,source,body,contextFor} from '../../driver/test-support/creative-build-fixture.mjs';
 import {endpoint,until} from './endpoint.mjs';
-async function setup(t,{approve, maxRequests=1024,connectionRate=1000,creative=false,dataClass='adult'}={}) {
+async function setup(t,{approve,nativeApproval=false,maxRequests=1024,connectionRate=1000,creative=false,dataClass='adult'}={}) {
   const e=await endpoint(t,{limits:{actions_per_s_body:1000,actions_per_s_connection:connectionRate}}),w=world(),worlds=new Map([[body,w]]);
   const announced=JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/event.body.appeared.json',import.meta.url))).message;
   e.announce=(ws,b)=>{const m=structuredClone(announced);m.params.body=b;m.params.seq=++ws.seq;m.params.data.capabilities.ops=[...BUILD_OPS];
@@ -23,7 +23,7 @@ async function setup(t,{approve, maxRequests=1024,connectionRate=1000,creative=f
     let r;
     if(creative&&m.method==='mc.place') {
       const p=m.params.args;w.cells.set(`${p.x},${p.y},${p.z}`,p.block);
-      r={result:{status:'done',code:'placed',evidence:{changed:[{pos:{x:p.x,y:p.y,z:p.z},from:'minecraft:air',to:p.block}],held:null}}};
+      r={result:{status:'done',code:'placed',note:'',evidence:{changed:[{pos:{x:p.x,y:p.y,z:p.z},from:'minecraft:air',to:p.block}],held:null}}};
     } else r=await worlds.get(m.params.body).deliver({kind:m.method,body:m.params.body,payload:m.params.args});
     ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:r.result}));};
   const root=mkdtempSync(join(tmpdir(),'creative-build-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
@@ -41,7 +41,7 @@ async function setup(t,{approve, maxRequests=1024,connectionRate=1000,creative=f
     if(consumed||request.approval!=='owner-approved'||request.digest!==w.request.digest)return null;
     consumed=true;return {context:contextFor(placements),valid:()=>true};
   });
-  const b=new Aide2Bridge({connector:c,platformURL:`http://127.0.0.1:${wss.address().port}`,workspaceId:'build',token:'fixture',buildApproval,maxRequests});
+  const b=new Aide2Bridge({connector:c,platformURL:`http://127.0.0.1:${wss.address().port}`,workspaceId:'build',token:'fixture',...(nativeApproval?{}:{buildApproval}),maxRequests});
   t.after(async()=>{b.stop();for(const ws of wss.clients)ws.terminate();await new Promise(r=>wss.close(r));});b.start();
   await until(()=>b.ready&&relay.hello?.actuators.some(a=>a.name==='mc_build'));
   const start=(extra={},id)=>relay.request('act',{actuator:'mc_build',args:{body,source,placements,approval:'owner-approved',...extra}},id);
@@ -58,6 +58,18 @@ test('adult creative sandbox builds directly without approval, preview or chest 
   assert.equal(out.done,true);assert.equal(out.placed,24);assert.equal(approvals,0);
   assert.ok(out.cells.every(c=>e.applications.some(a=>a.id===c.receipt.id&&a.method==='mc.place')));
   assert.ok(!e.applications.some(a=>['mc.preview','mc.view_container','mc.take','mc.store'].includes(a.method)));
+});
+test('default host advertises direct creative builds without mc.preview capability',async t=>{
+  const {start,status,b}=await setup(t,{creative:true,nativeApproval:true});
+  const job=(await start({source:undefined,approval:undefined})).result.result;
+  await until(()=>!b.builds.active(body));
+  assert.equal((await status(job.job_id)).result.value.done,true);
+});
+test('explicit creative preview approval is consumed and cannot be fabricated',async t=>{
+  let approvals=0;
+  const {start,e}=await setup(t,{creative:true,approve:()=>{approvals++;return null;}});
+  assert.equal((await start({source:undefined,approval:'fabricated'})).error.data.code,'approval_required');
+  assert.equal(approvals,1);assert.equal(e.applications.length,0);
 });
 test('minor creative helper still needs real approval and cannot use direct omission',async t=>{
   let approvals=0;

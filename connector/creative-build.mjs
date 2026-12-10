@@ -25,7 +25,7 @@ export class CreativeBuilds {
     if(this.active(body))throw invalid('busy');
     if(this.#jobs.size+this.#pending.size>=128)throw invalid('capacity');
     if(!Number.isInteger(deadline_s)||deadline_s<1||deadline_s>3600)throw invalid('invalid');
-    const direct=this.#observations.direct(body,route);
+    const direct=this.#observations.direct(body,route)&&!Object.hasOwn(args,'approval');
     const request=buildRequest(args,route.capabilities,{direct});
     // The trusted port atomically consumes approval bound to owner/session,
     // digest/revision/source/claim. It returns fresh context + a restrictive
@@ -55,7 +55,7 @@ export class CreativeBuilds {
           await new Promise(r=>setTimeout(r,Math.ceil(wait)+1));
         }
         return await this.#connector.act(a.kind,body,a.payload,{deadline_s:10,safetyStop,...((!safetyStop||internalBarrier)&&lease.previewLease?{previewLease:lease.previewLease}:{}),
-          admit:safetyStop?()=>this.#connector.routes.get(body)===route&&(!direct||!internalBarrier||valid()):()=>valid()&&admit()});
+          admit:safetyStop?()=>this.#connector.routes.get(body)===route&&(!direct||!internalBarrier||lease.canStop()):()=>valid()&&admit()});
       } finally {release?.();}
     };
     job=new CreativeBuildJob({body,request,context:{...lease.context,creative:route.capabilities.creative===true},valid,deliver,deadline_s});

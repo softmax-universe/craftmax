@@ -1,11 +1,16 @@
 import {pathToFileURL} from 'node:url';
 import {registration} from '../../connector/aide2.mjs';
+import {playProfileGuide} from '../../connector/play-profile.mjs';
 import {canonicalJSON,createModelPort,recordedBackend} from '../../minds/model-port/index.js';
 import {cases,expected} from './cases.mjs';
 export const directory = new URL('./recordings/',import.meta.url);
 export const schema = {type:'object',additionalProperties:false,required:['text'],properties:{text:{type:'string',minLength:1}}};
 export function request(c) {
   const app = registration({routes:new Map([['h_00000001',{capabilities:{ops:['mc.clear_area','mc.follow','mc.stop','mc.reply']}}]])});
+  // Replay the historical prompt unchanged. Current profile projection has
+  // independent public-bridge tests; do not re-key authored recordings.
+  app.guide=app.guide.replace(`${playProfileGuide}\n\n`,'');
+  delete app.sensors.find(s=>s.name==='mc_state').value.properties.bodies.items.properties.play_profile;
   return {purpose:'owner-blocker-regression',schema,prompt:JSON.stringify({
     guide:app.guide,state_sensor:app.sensors.find(s=>s.name==='mc_state'),
     state:c.state,owner_line:c.line,

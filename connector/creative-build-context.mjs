@@ -48,14 +48,23 @@ export class BuildObservations {
       min[k]=Math.max(k==='y'?-2047:-29999968,Math.min(...points.map(p=>p[k]))-4);
       max[k]=Math.min(k==='y'?2045:29999968,Math.max(...points.map(p=>p[k]))+4);
     }
-    return {context:{moves:caps.moves,inventory_stacks:caps.inventory_stacks,reach:4,
+    // Appearance predates the first presence snapshot. Adopt that first epoch,
+    // then fence all later offline/return cycles (including coalesced ones).
+    let presence=owner.presence_epoch;
+    const sameOwner=()=>{
+      const now=this.get(body,route);
+      return this.#connector.routes.get(body)===route&&now?.owner.player===owner.player
+        &&now.owner.stop_epoch===owner.stop_epoch;
+    };
+    return {canStop:sameOwner,context:{moves:caps.moves,inventory_stacks:caps.inventory_stacks,reach:4,
       creative:true,pos,claim:{min,max},reserved:request.placements.map(cell)},valid:()=>{
       const now=this.get(body,route);
-      return this.#connector.routes.get(body)===route&&this.direct(body,route)
+      if(presence===undefined&&now?.owner.presence_epoch!==undefined)presence=now.owner.presence_epoch;
+      return sameOwner()&&this.direct(body,route)
         &&route.capabilities.creative===true&&route.capabilities.moves===caps.moves
         &&route.capabilities.inventory_stacks===caps.inventory_stacks
         &&now.owner.player===owner.player&&now.owner.online===true
-        &&now.owner.stop_epoch===owner.stop_epoch&&now.owner.presence_epoch===owner.presence_epoch;
+        &&now.owner.presence_epoch===presence;
     }};
   }
   close(){this.#connector.off?.('notification',this.#listener);this.#seen.clear();}
