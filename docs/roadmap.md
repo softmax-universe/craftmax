@@ -55,7 +55,7 @@ No new collection, production deployment or retention commitment.
 
 - Wire trace (#44): versioned private NDJSON schema, exclusive fsynced Connector file sink, credential/text projection, per-event decision/model contexts and action-ID lookup. `--suite wire-log` compares a real recorded Paper window (query, refusal, placement, recorded-model stop) with authoritative action IDs/results. No report service, retention policy, production mind host or live model is added.
 
-- Session replay (Part of #74): explicit census names 21 executable hosts: twelve supported bindings, nine explicitly unsupported (missing pre-effect capture bindings), plus 54 manual deferrals. Four newly captured product jobs (haul/build/mine/restock) passed three views and offline replay after Paper stop: 37/136/204/144 inputs, 15/70/105/74 actions. Every-story acceptance remains open; binding membership is not execution. Private reducer tapes compare actions/full-memory hashes; prior Paper menu97/50 and villagers3/3/3/4 inputs per class replay offline after server stop, including actual recorded replies. No-mind US-SRV-07/US-NBR-01 separately capture4/6 real observations for offline assertion diagnostics; failed prefixes retain safely quoted commands, not story/world passes. Owned reference-world playback also restores pinned build/haul scenes, matches 12/6 results and independently compares full-plot/inventory/helper state plus final tile-NBT clones, with physical mutation negatives; redacted wire logs are not lossless mind input. See [contract](../evals/replay/README.md).
+- Session replay (#153, historical #74): at `73433c2`, all 30 executable IDs (25 mind + five script, zero unsupported) passed both-class real capture and exact guarded offline replay: 60/60, after owned Paper shutdown and independently closed ports; 45 manual deferrals remain non-execution. Script observations are not reducer or world execution. Bounded owned reference build/haul world replay and its independent final-world negatives are retained; see [current rollup and delivery gates](evidence/replay-rollup-2026-12-09.md). Private tapes/recorded replies only, no production-world or provider/model claim. Public PR74 is unrelated after migration; do not auto-close it.
 
 - Metrics (#79): bounded identity-free Prometheus host library, ten launch-gate definitions/dashboard panels and nine alert rules. `ops/load/run.sh --scenario alerts` proves healthy/fire/clear using real Connector/HTTP and PromQL against a100-helper fake-game/virtual-time rig. No live model, real cost, Paper-load, server staging or production deployment claim; [signal ownership](../ops/metrics/README.md).
 
@@ -270,7 +270,7 @@ The fleet can be watched, debugged, load-tested, rolled out and rolled back at l
 | [Filter our own lines before the server operator's moderation sees them](ideas/reply-filter.md) ([#71](https://github.com/softmax-universe/craftmax/issues/71)) | medium | minds | owner-replies | US-MOD-04, US-MIN-01 |
 | [Answer the server operator's report lookups: what a helper did, by helper ID and time](ideas/report-lookup.md) ([#72](https://github.com/softmax-universe/craftmax/issues/72)) | medium | ops | wire-log-trace-id | US-MOD-03 |
 | [Write the connector security ADR and fix what the review finds](ideas/connector-security-adr.md) ([#73](https://github.com/softmax-universe/craftmax/issues/73)) | medium | core_design, connector | connector-core | US-SRV-06 |
-| [Replay a recorded session: into a mind offline, and against the reference adapter](ideas/session-replay.md) ([#74](https://github.com/softmax-universe/craftmax/issues/74)) | high | evals, connector | wire-log-trace-id, mind-pure-step-loop | US-OPS-04, US-SRV-05 |
+| [Replay a recorded session: into a mind offline, and against the reference adapter](ideas/session-replay.md) ([#153](https://github.com/softmax-universe/craftmax/issues/153), historical #74) | high | evals, connector | wire-log-trace-id, mind-pure-step-loop | US-OPS-04, US-SRV-05 |
 | [Show one helper's timeline, and queue the stuck ones](ideas/helper-timeline-and-triage.md) ([#75](https://github.com/softmax-universe/craftmax/issues/75)) | medium | ops | wire-log-trace-id | US-OPS-03, US-OPS-09 |
 | [Build the helper inspector: the plot, the helper's trail and the job against its plan](ideas/helper-inspector.md) ([#76](https://github.com/softmax-universe/craftmax/issues/76)) | medium | ops | helper-timeline-and-triage | US-OPS-03 |
 | [Build the fleet view: helpers per server by state](ideas/fleet-view.md) ([#77](https://github.com/softmax-universe/craftmax/issues/77)) | medium | ops | metrics-and-alerts | US-OPS-01 |
@@ -311,6 +311,35 @@ The transition in design.md, starting with the stage 1 spike.
 ## Security review follow-up
 
 - [Qualification image hardening](ideas/qualification-image-hardening.md) (#212): classify and reduce the internal fixture vulnerability inventory; not the production runtime image (#46).
+
+## Minecraft consolidation and sibling-repo ideas (2026-12-09)
+
+CraftMax is the one home for Minecraft code. The [consolidation spec](specs/active/2026-12-09-minecraft-consolidation.md) ([#136](https://github.com/softmax-universe/craftmax/issues/136)) moves the coglet skill pack, the aide-harness fast loop and the coworld-minecraft-api gateway into this repo in eight one-PR slices, then removes them from their old homes. The other ideas below came from comparing every softmax-universe Minecraft repo with CraftMax. All of that code is internal and may be borrowed freely.
+
+| Work item | Priority | Scheduled |
+| --- | --- | --- |
+| [Record who placed each block and refuse helper damage to other people's builds](ideas/block-provenance-and-grief-guard.md) ([#126](https://github.com/softmax-universe/craftmax/issues/126)) | high | idea |
+| [Give walking and player bodies bounded, owner-switchable reflexes in the adapter](ideas/body-reflex-modes.md) ([#128](https://github.com/softmax-universe/craftmax/issues/128)) | high | idea |
+| [Close the act gap with coworld-minecraft in three optional-capability batches](ideas/coworld-act-parity.md) ([#132](https://github.com/softmax-universe/craftmax/issues/132)) | high | idea |
+| [One home for Minecraft: move Minecraft code from coglet and aide-harness into CraftMax](ideas/minecraft-consolidation.md) ([#136](https://github.com/softmax-universe/craftmax/issues/136)) | high | now: slices S1-S8 on the board |
+| [Score survival progression on real Paper with the ObtainDiamond ladder](ideas/obtain-diamond-progression-eval.md) ([#137](https://github.com/softmax-universe/craftmax/issues/137)) | high | idea |
+| [Write the owner-to-cogent link protocol into the spec](ideas/owner-cogent-link.md) ([#139](https://github.com/softmax-universe/craftmax/issues/139)) | high | idea |
+| [Validate build designs for support and report a dry bill of materials before any block moves](ideas/blueprint-validation-and-bom.md) ([#127](https://github.com/softmax-universe/craftmax/issues/127)) | medium | idea |
+| [Run the cogent tutorial eval against CraftMax](ideas/cogent-tutorial-eval.md) ([#129](https://github.com/softmax-universe/craftmax/issues/129)) | medium | idea |
+| [Confirm placements, digs and reach against a second view of the world](ideas/container-and-position-truth.md) ([#131](https://github.com/softmax-universe/craftmax/issues/131)) | medium | idea |
+| [Package CraftMax scorers as Harbor tasks and add four arena graders](ideas/harbor-tasks-and-arena-graders.md) ([#134](https://github.com/softmax-universe/craftmax/issues/134)) | medium | idea |
+| [Fence, de-duplicate and document the CraftMax MCP server](ideas/mcp-fencing-and-resources.md) ([#135](https://github.com/softmax-universe/craftmax/issues/135)) | medium | idea |
+| [Add replay, wasted-action and prompt-robustness audits to the eval kit](ideas/replay-and-run-audits.md) ([#141](https://github.com/softmax-universe/craftmax/issues/141)) | medium | idea |
+| [Grade from trusted server events tied to one actor, connection and policy revision](ideas/server-event-graded-evidence.md) ([#142](https://github.com/softmax-universe/craftmax/issues/142)) | medium | idea |
+| [Port macromackie's strategy cards and action playbooks into the cogent skill library](ideas/strategy-cards-port.md) ([#144](https://github.com/softmax-universe/craftmax/issues/144)) | medium | idea |
+| [Export a world tape joined to the wire trace, and replay it in a browser](ideas/traces-export-and-browser-replay.md) ([#145](https://github.com/softmax-universe/craftmax/issues/145)) | medium | idea |
+| [Add an opt-in first-person view to helper observation](ideas/vision-observation-mode.md) ([#146](https://github.com/softmax-universe/craftmax/issues/146)) | medium | idea |
+| [Add Azalea as a third test client and Flying Squid as a fast CI server](ideas/alternate-test-clients.md) ([#125](https://github.com/softmax-universe/craftmax/issues/125)) | low | idea |
+| [Port Colympics, the village challenges and the paired outcome runner](ideas/colympics-and-village-challenges.md) ([#130](https://github.com/softmax-universe/craftmax/issues/130)) | low | idea |
+| [Export whole recorded games as training conversations](ideas/decision-trajectory-export.md) ([#133](https://github.com/softmax-universe/craftmax/issues/133)) | low | idea |
+| [Run model-written programs as one act, over the wire](ideas/program-act-sandbox.md) ([#140](https://github.com/softmax-universe/craftmax/issues/140)) | low | idea |
+| [Export server tick health so helper slowness is not confused with server lag](ideas/server-tick-health-metric.md) ([#143](https://github.com/softmax-universe/craftmax/issues/143)) | low | idea |
+| [Keep players connected through restarts, and control game time during evals](ideas/zero-disconnect-restarts-and-tick-control.md) ([#147](https://github.com/softmax-universe/craftmax/issues/147)) | low | idea |
 
 ## Ideas recorded earlier
 

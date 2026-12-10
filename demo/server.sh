@@ -132,6 +132,8 @@ port: $ADAPTER_PORT
 token-file: $DIR/adapter.token
 server-name: ${SERVER_NAME:-demo-a}
 max-helpers-per-owner: ${CRAFTMAX_MAX_HELPERS_PER_OWNER:-1}
+claim-radius: ${CRAFTMAX_CLAIM_RADIUS:-8}
+area-max-cells: ${CRAFTMAX_AREA_MAX_CELLS:-96}
 mesh:
   registry: '${CRAFTMAX_MESH_REGISTRY:-}'
   fixture-terrain: '${CRAFTMAX_FIXTURE_TERRAIN:-}'
@@ -147,6 +149,7 @@ tls:
 away-work:
   minutes: ${CRAFTMAX_AWAY_MINUTES:-15}
   actions: ${CRAFTMAX_AWAY_ACTIONS:-100}
+creative-helper: ${CRAFTMAX_CREATIVE_HELPER:-false}
 optional-acts:
   clear_area: ${CRAFTMAX_CLEAR_AREA:-false}
   fill_area: ${CRAFTMAX_FILL_AREA:-false}
@@ -156,6 +159,8 @@ optional-acts:
   harvest: ${CRAFTMAX_HARVEST:-false}
   till_sow: ${CRAFTMAX_TILL_SOW:-false}
   explore: ${CRAFTMAX_EXPLORE:-false}
+  craft: ${CRAFTMAX_CRAFT:-false}
+  smelt: ${CRAFTMAX_SMELT:-false}
 EOF
   printf '%s\n%s\n' "$TRANSPORT" "$AUTH" > "$DIR/transport"
   ( cd "$DIR/paper" && exec nice -n 10 "$JAVA" -Xms1G "-Xmx${PAPER_XMX:-2G}" -XX:+UseG1GC -jar "$PAPER_JAR" --nogui > "$DIR/paper.log" 2>&1 ) &

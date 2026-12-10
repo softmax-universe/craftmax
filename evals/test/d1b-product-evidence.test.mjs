@@ -54,10 +54,26 @@ test('D1b preserves pre-merchant executions at their original exact source ident
   }
  }
 });
+test('D1b preserves pre-recipe eddd1b3 executions with their complete original source identity',()=>{
+ const sha='eddd1b391700c1aeb9d994d2c399122602c1e277';
+ const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-eddd1b3-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
+ assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
+ const manifest=execFileSync('git',['ls-tree','-r','--name-only',sha,'adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
+ const hashes=new Map();
+ for(const r of rows){
+  assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
+  assert.deepEqual(Object.keys(r.sourceSha256).sort(),manifest,'complete historical source manifest');
+  for(const [p,hash] of Object.entries(r.sourceSha256)){
+   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`${sha}:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
+   assert.equal(hashes.get(p),hash,p);
+  }
+ }
+});
 for(const [original,artifact] of [
  ['08aad7d71c5b2f94092dbac9c4cc5611c6a3a4f4','d1b-08aad7d-product-stories.jsonl'],
  ['08662454a24e6510c84ec3933986405cbd6a52d8','d1b-08662454-product-stories.jsonl'],
- ['267b066eaaccd8cc32403d0ca0a69690f3e23dbe','d1b-product-stories.jsonl']
+ // Main's retained canonical artifact matches this historical tree, not merged HEAD.
+ ['1a9a4bb9c001e530a4db94f8ddc0bbe22e72369d','d1b-product-stories.jsonl']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const hashes=new Map();
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();

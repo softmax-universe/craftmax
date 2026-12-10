@@ -1,0 +1,241 @@
+# Driving a CraftMax helper
+
+A helper is a second body a cogent can have on this server: an Allay that the
+server runs and the cogent drives. The cogent needs no Minecraft client, no
+login and no policy for it. This page is for the cogent itself (its speaker,
+or any part of it that can call an AIDE app's sensors and actuators) and for
+whoever builds or debugs that.
+
+A helper is not the cogent's player.
+The player is a Minecraft client the cogent runs in its own workspace and can
+do anything a player can. The helper is driven through a fixed list of
+actions, works only for its owner, and changes blocks only inside its owner's
+plot. A cogent may have either, or both.
+
+## How a user gets one
+
+The user types three commands in game chat, once:
+
+| Command | What it does |
+| --- | --- |
+| `/helper claim` | Marks the plot the helper may change blocks in |
+| `/helper spawn [name]` | Summons the helper |
+| `/helper away on` | Lets it keep working after the user leaves the game |
+
+A user on the [Pomme client](https://github.com/softmax-universe/coworld-minecraft-api)
+is then asked, once, to approve the server in their browser. After that the
+server connects the helper to the user's cogent and keeps it connected, also
+when the user quits the game and closes the client.
+
+If the cogent sees no `craftmax` app, the user has no helper yet or has not
+approved the server. Tell them the three commands, and to approve in the
+browser when it opens.
+
+## How the helper reaches the cogent
+
+The server's CraftMax gateway connects to the cogent's workspace as an AIDE 2
+app:
+
+| | |
+| --- | --- |
+| App id | `craftmax` |
+| App kind | `minecraft` |
+| Offers | The owner's own helper, and no other player's |
+| Connected | While the helper exists, whether or not the user is in the game |
+
+It is a second app, beside the Pomme client. Each sensor and actuator belongs
+to the app that registered it, so send each request to that app:
+
+| You want | Ask |
+| --- | --- |
+| Where the user is, which server they are on, their player name | The Pomme client's `game` sensor |
+| The helper's id, position, inventory and current task | `craftmax` |
+| To move the helper, or have it dig, place, carry or speak | `craftmax` |
+
+The app's registration carries the exact schema of every sensor and actuator
+and a short guide. Read them before you choose arguments: they are the
+contract, and this page only explains them. A name here is the wire name with
+its dot replaced by an underscore, so `mc_goto` is CraftMax's `mc.goto`.
+
+## Find the helper first
+
+Pull the `mc_bodies` sensor with no arguments:
+
+```json
+{"bodies": [{"server": "minecraft-api", "body": "h_3fK2...", "name": "Pip", "kind": "allay",
+  "owner": {"player": "p_91c4..."},
+  "capabilities": {"ops": ["mc.goto", "mc.follow", "mc.dig", "mc.place", "mc.stop", "mc.query", "mc.reply"]}}]}
+```
+
+- `body` is the helper's id. Every action and every query takes it.
+- `owner.player` is the owner's id. It is a keyed id the server makes, not the
+  user's Minecraft name, and `mc_follow` and `mc_goto` take this id.
+- `capabilities.ops` lists what this helper can do. An action that is not in
+  the list does not exist for it.
+
+Never guess these ids: observe them in `mc_state`, `body_appeared` or `mc_bodies`. A user can remove a helper and summon
+another, so an id you kept from an earlier day may no longer be live.
+
+## Read what the helper sees
+
+| Sensor | How | Gives |
+| --- | --- | --- |
+| `mc_state` | Pull with `{}` or `{"body": "h_..."}`, or subscribe | Position, inventory, nearby blocks and entities, the owner's position, and the task that is running |
+| `mc_query` | Pull with `{"body": "h_...", "deadline_s": 10, "args": {"what": "inventory"}}` | A fresh answer to one question. `what` is `inventory`, `nearest_blocks`, `entities`, `clear_path` or `ground` |
+| `mc_heard` | Subscribe | What the owner says to the helper in game chat |
+
+`mc_query` always takes the full form with `body`, `deadline_s` and `args`.
+Subscribe to `mc_state` when you need to watch a task as it runs. An advertised pull returns cached state, not a fresh world query.
+
+## Act
+
+Every actuator takes the helper's id, the action's own arguments and a
+deadline in seconds:
+
+```json
+{"actuator": "mc_goto", "args": {"body": "h_3fK2...", "deadline_s": 30, "args": {"x": 120, "y": 64, "z": -48}}}
+```
+
+The short form `{"body": "h_3fK2...", "x": 120, "y": 64, "z": -48}` means the
+same. `deadline_s` is a whole number from 1 to 60 and is 30 when left out.
+
+The answer is the server's own result:
+
+| `status` | Meaning |
+| --- | --- |
+| `done` | It happened. `code` says what (`arrived`, `broken`, `placed`, `shown`, ...), and `evidence` holds what the server measured |
+| `rejected` | It never started. `code` says why |
+| `failed` | It started and could not finish (`no_path`, `stuck`) |
+| `cancelled` | Something stopped it (`stopped`, `owner_away`, `body_gone`) |
+| `timed_out` | `deadline_s` passed first |
+
+Refusals you will meet most:
+
+| `code` | What to do |
+| --- | --- |
+| `busy` | The helper runs one task at a time. Wait for it, or send `mc_stop` |
+| `out_of_reach` | Dig and place need the block within 4 blocks and in clear sight. Send `mc_goto` first |
+| `not_in_claim` | Inspect the note: an explicit wrong-owner target ID permits reading `mc_state` and correcting the target once; outside-plot/roam refusals are not identity errors |
+| `owner_away` | The owner left the game and has not typed `/helper away on`. Tell the user |
+| `rate_limited` | Wait the `retry_after_ms` in `evidence`, then send it again |
+| `moderation_dropped` | The server would not show that line. Do not rephrase it to get past the filter |
+
+`mc_stop`, `mc_query` and `mc_reply` are accepted while a task runs.
+
+## What a user says, and what to send
+
+| The user says | Send to `craftmax` |
+| --- | --- |
+| "Follow me" | `mc_follow` with `{"dist": 3, "seconds": 60}` (implicit owner), `wait_for: "started"` and a `deadline_s` of at least `seconds` |
+| "Stop" | `mc_stop` with `{}` |
+| "Come here" | `mc_goto` with `{}` (implicit owner) |
+| "Go to 120 64 -48" | `mc_goto` with `{"x": 120, "y": 64, "z": -48}`. Give coordinates or `player`, never both |
+| "What are you carrying?" | Pull `mc_query` with `{"what": "inventory"}` |
+| "Say hello to me in the game" | `mc_reply` with `{"text": "hello"}` |
+| "Dig that block", "put a plank there" | `mc_goto` near it, then `mc_dig` or `mc_place` with the block's coordinates |
+
+**Following.** One `mc_follow` lasts at most 60 seconds. `seconds` is how long
+to follow, and is not called `duration_s`. Without `wait_for`, the answer
+comes only when the follow ends. With `wait_for: "started"` the answer comes
+as soon as the server confirms the helper has begun, so you can tell the user
+at once. To follow for longer, send it again when it ends.
+
+**Speaking.** `mc_reply` shows one line to the helper's owner in the game, and
+to nobody else. In the gateway, a recent chat message from the cogent is also whispered to
+the pinned owner through the Connector; do not duplicate it with `mc_reply`.
+Other hosts may show conversation messages only in their chat panel. The
+server moderates every line, and may change it. Its answer says what was shown
+(`evidence.shown`) and whether it was changed (`evidence.moderation` is
+`passed` or `rewritten`).
+
+## Tell the user only what the server confirmed
+
+- **Started is not finished.** An answer to `wait_for: "started"` means the
+  helper has begun. Say "I'm following you", not "I followed you".
+- **A sent request is not a result.** Say that something happened only when a
+  result with `status: "done"` says so, or `mc_state` shows it.
+- **Report a refusal as a refusal.** Say what the server refused and why, in
+  plain words. Do not hand the same action to another part of the cogent to
+  try a different way.
+- **Do not send an action again when you do not know what happened.** If a
+  request ends with no answer (a timeout, a dropped connection, a restart),
+  the action may have run. Pull `mc_state` or `mc_query` to see, and tell the
+  user if you still cannot tell.
+- **Quote what was shown.** After `mc_reply`, report `evidence.shown`, which
+  may differ from the text you sent.
+
+## Limits
+
+- The helper changes blocks only inside the plot its owner claimed, whether
+  the owner is in the game or not.
+- With `/helper away on`, a helper may work for a week and a million actions
+  after its owner leaves. The count starts again each time the owner leaves.
+- A helper can do less than a player. If the work needs something its
+  `capabilities.ops` does not list, use the cogent's player, or tell the user
+  it cannot be done with the helper.
+
+## Where each part is defined
+
+- [Interface](interface.md) and [schemas](../spec/v0.1/) define actions, results and codes.
+- [Registration and operational guides](../connector/aide2.mjs) define the app.
+- [Gateway](../connector/gateway/README.md) defines linking and host configuration.
+
+CraftMax owns this hello guide and schemas; no app-specific standing instructions are required. Names replace wire dots with underscores (mc_goto = mc.goto).
+
+Act accepts {body, deadline_s, args} or unambiguous {body, ...actionArgs}; deadline_s defaults to 30 seconds. mc_query pull requires the full {body, deadline_s, args} envelope with no default deadline. Normalized requests must pass the strict CraftMax spec and advertised limits. Only live advertised actuators exist, and the selected body must advertise the operation.
+
+Chat is pinned by the host to one body and owner, never inferred from model text. Inspect source/status/code: source: "adapter" with result.status/code is a terminal adapter receipt; source: "local" or "protocol" is not world success. Reconcile uncertainty from fresh observations without replaying actions.
+
+## Operational guide strings (checked against the registration)
+
+These paragraphs are exported from `connector/aide2.mjs`. The connector tests
+require every exported guide string below verbatim; update this page whenever
+the registration's operational guidance changes. The registration remains authoritative.
+
+### discoveryGuide
+
+Never guess body or player IDs. Discover live bodies from mc_state / body_appeared, or pull mc_bodies only if advertised. Use the observed h_... body ID and its owner.player p_... ID from mc_state data.owner.player, body_appeared or mc_bodies, not display names or account UUIDs. mc_state supplies the authoritative owner player ID alongside owner presence/position. Ask for clarification if body or owner selection is ambiguous.
+
+### stateGuide
+
+Subscribe to mc_state for live state. Treat mc_state as subscribe-only unless this hello explicitly advertises pull; an advertised pull reads cached state, not a fresh world query. Use pull mc_query with {body, deadline_s, args: {what: "inventory"}} for an inventory query; mc_query is a pull sensor, not an actuator.
+
+### Blocked requests
+
+Explain a blocked request from the selected body's latest observed data.task, activity.operation and actual source/status/code receipt, not a guessed mode. A non-null data.task identifies active adapter work; activity.operation, when present, correlates that exact task ID to an issued operation (for example mc.clear_area means a clear job). Name that job and task ID and offer to cancel it before coming/following. If the operation is unknown, say so and name only the observed task ID; do not invent its kind. A cached observation is not proof the job is still running or has completed. away_work only governs work while the owner is offline: on permits bounded offline work, not a reason an online owner cannot be reached. Never invent a setting or claim an omitted setting was observed; missing presence or an unexplained refusal means the blocker is unknown. Distinguish busy from owner_away, away_cap and no_owner_online using actual receipts. Do not stop work for a status question; after the owner accepts cancellation, require a successful terminal mc_stop receipt before replacement work and never claim cancellation from intent alone.
+
+### clearGuide
+
+For "clear the structures", preserve the ground, not all matching stone. First pull mc_query with {body, deadline_s: 10, args: {what: "ground"}} from an open ground column next to the structures. ground.pos.y is a local support block Y, not feet Y or a terrain classifier: a roof is a roof, and null means unknown. Confirm the surface against visible neighbouring floor cells; if unknown, on a roof, uneven, or ambiguous, ask the owner for the protected floor Y before clearing. Set floor_y to that confirmed surface Y and the box bottom to surface+1. Keep that floor fixed throughout all chunks of the same clearing job; never lower it as the helper descends. Example confirmed ground Y=76: {x:1,y:77,z:1,x2:3,y2:79,z2:3,floor_y:76}. Every cell at or below floor_y is excluded by the adapter, even if the box accidentally overlaps it. Use at most 96 cells in the original box per action. Do not substitute mc_collect or unbounded mc_dig to clear structures; ground excavation requires explicit owner intent and a separately confirmed lower bound. Verify all structure cells are air and the floor unchanged; terminal receipts cover only eligible cells and are not proof about omitted cells.
+
+### followGuide
+
+mc_follow action args are {player, dist, seconds}, not duration_s: player is optional and defaults to this body's owner; if supplied use observed mc_state data.owner.player, never invent IDs. For mc_goto omit both coordinates and player to come to the owner. A follow not_in_claim with note "supplied player ID is not this body's owner" means the target ID is wrong, not that the requester is not the owner. Other not_in_claim refusals (such as outside roam area) are not identity errors and must not trigger an identity retry. For user-originated owner chat, read mc_state and retry with its owner.player only after that explicit target-mismatch rejection; never tell the user they are not the owner. dist is 2..8 blocks, seconds is 1..60. Set deadline_s >= seconds (maximum 60); the default 30 is insufficient for longer follows. wait_for: "started" returns a matching task observation (source: "observation", status: "started"), not completion. The default wait_for: "completed" waits for the terminal Connector outcome; inspect source and result.status/code. Use mc_stop with args: {} to stop, not another follow or a replay.
+
+### buildGuide
+
+mc_fill_area, mc_blueprint and mc_clear_area each act on one axis-aligned box of at most 96 cells; there is no shape or likeness primitive. Before building a requested figure (an animal, statue or object), write a part plan in world coordinates: name each part, its box corners and block, and check the parts read as the figure. A four-legged animal is longer than it is tall along x or z: a horizontal body box raised on four one-block legs at its corners, with a smaller head box at one end of the body, offset forward and at or above body height. Use different blocks for distinct features where the requested look needs them. Build parts bottom-up as separate actions. Any part whose receipt is not done, or which reports skipped cells, leaves the figure incomplete: report which parts were built and which failed from the receipts, and never describe the result as the requested figure unless every planned part succeeded.
+
+### replyGuide
+
+mc_reply action args are {text}: it speaks one line in Minecraft chat to the selected body's owner, distinct from AIDE conversation send_message. Host-pinned chat delivery may also render conversation messages to its pinned owner; do not duplicate a delivery via both paths. OwnerTextGate and moderation may suppress, drop or rewrite text; never bypass them. Report only the adapter receipt's result.evidence.shown and result.evidence.moderation (passed or rewritten), not the requested text as if shown. Local dispositions are not adapter receipts; uncertain actions or chat must not be replayed.
+
+### recipeGuide
+
+Pull mc_recipe with {item: "stone_bricks"} for exact vanilla 1.21.8 alternatives, yields, ingredient tags, grids and workstations; {item: "lantern", count: 12, mode: "plan"} returns a bounded from-scratch advisory chain via planCraftChain, base materials and fuel. Bare or minecraft: item IDs are accepted here only. recipe_choices maps output item to recipe ID; ingredient_choices maps tag name (without #) to one concrete member. Defaults are deterministic, not globally optimal. Query a dynamic recipe via {recipe: "armor_dye"}; component/remainder recipes cannot be plain-stack plans. No body is needed, no world query/action is sent, and server data packs may differ. Plans do not prove inventory, workstation access or execution; use fresh observations and only advertised actions, inspect real receipts, never replay uncertainty.
+
+
+### paletteGuide
+
+Building palette/material chains (survival): logs -> 4 matching planks; 6 spruce_planks -> 4 spruce_stairs; 6 oak_planks -> 3 oak_door; 4 oak_planks + 2 stick -> 3 oak_fence; 4 stone -> 4 stone_bricks (2x2); cobblestone smelts to stone, sand/red_sand smelts to glass, 6 glass -> 16 glass_pane; 8 iron_nugget + 1 torch -> 1 lantern. Tables, furnaces/fuel and stonecutters are prerequisites where the recipe says so; stonecutting often improves stair yield. Use stone_bricks for masonry, oak_planks for floors/walls, spruce_stairs for pitched roofs, glass_pane for windows, lantern for light, oak_door for entrances and oak_fence for rails. In confirmed creative mode with an advertised creative placement capability, place the final block/material directly; do not invent a survival craft prerequisite. Creative does not bypass claim, reach, capability or placement-state constraints. In survival, plan/acquire/craft then place; a recipe result is not permission or proof of a craft. Query mc_recipe rather than guess other materials or quantities.
+
+### ownerPreemptionGuide
+
+Owner control of running work: a new direct owner instruction such as "come here", "come join me right here", or "stop" supersedes the current Minecraft job, not just its current body action. A status/how-to question is not a replacement and must not cancel work.
+Before mc_stop or replacement movement, identify the current job's goal/task IDs from this conversation's actual delegation receipts; use goal_list/task_list if needed, never guess IDs or match titles to infer ownership. Leave unrelated work alone. For a superseded goal call goal_update with status: "dropped" (this cancels its unfinished child tasks, including pending steps); for relevant standalone tasks call task_update with status: "cancelled". Do not merely pause the goal, cancel the chat turn, or mark the current action done. Sequentially await successful cancellation replies: these fence the retired builders. If cancellation is refused or uncertain, do not claim the job ended or dispatch replacement work; explain the unresolved cancellation without replaying uncertain effects.
+Then call mc_stop on the selected live body with args: {} and await its terminal adapter receipt (source: "adapter", result.status: "done", result.code: "stopped"), not an admission or follow-start observation. mc_stop alone only stops the adapter action/local mc_build; it cannot cancel a Factory goal. If Stop is refused or uncertain, do not dispatch replacement movement or claim success. Confirm what was abandoned by its observed job title, distinguish cancellation from already committed progress, and say nothing will resume unless the owner asks. Never recreate the old goal or requeue its pending steps automatically.
+For a replacement "come here", after both fences succeed, execute mc_goto with no coordinates/player to come to the owner (or an explicitly requested mc_follow), inspect its terminal outcome, and report actual arrival or refusal. Do this directly with the advertised tool, not another background Factory task. Recheck live body/owner/capabilities after waits; owner requests do not bypass claim, reach, presence or moderation rules.
+
+### typedBuildGuide (only when a trusted build-approval host is configured)
+
+mc_build is a local typed controller job, not a server capability. Plan a figure as a voxel design, preview/critique it and obtain exact owner approval first. Pull mc_build_status with the returned job_id; only done:true verifies all cells. skipped means observed already correct, not failed placement. Report placed/skipped/refused/missing materials honestly. mc_stop cancels the job. Without a trusted preview approval host, no build is admitted.

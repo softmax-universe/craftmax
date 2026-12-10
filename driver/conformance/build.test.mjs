@@ -8,6 +8,7 @@ import {xyz,blockViews,handViews} from './blocks-fixture.mjs';
 import {once} from 'node:events';
 import {until} from './fixture.mjs';
 import {step,initialMemory} from '../../minds/core/index.js';
+import {BUILD_BLOCKS} from '../../minds/core/build-palette.js';
 import {inspectorCapture} from './inspector-capture.mjs';
 const source={x:-6,y:78,z:7},origin={x:0,y:78,z:0},block='minecraft:oak_planks';
 async function chest(f,count) {
@@ -88,6 +89,7 @@ async function setup(t) {
 }
 const diagnosis=j=>JSON.stringify({status:j.status,phase:j.phase,placed:j.placed,target:j.target,failure:j.failure});
 const selected=process.env.CRAFTMAX_BUILD_ONLY;
+if(!selected)await import('./creative-preview.test.mjs');
 if(!selected||selected==='build-shape') test('T-JOB-build-shape: four named shapes at three sizes, exact blocks and hollow interiors',{timeout:600000},async t=>{
  const f=await setup(t);let cases=0,cells=0;
  for(const shape of ['floor','wall','hut','pillar'])for(const n of [3,4,5]) {
@@ -163,4 +165,122 @@ if(!selected) test('explicit mixed block list groups stacks, then repeated build
  assert.equal(repeated.results.filter(r=>['mc.take','mc.place','mc.store'].includes(r.kind)).length,0);
  await conserved(f,budget,placements);assert.deepEqual(f.c.violations,[]);
  t.diagnostic('mixed block-list=8/8; two material trips; repeat=8 skipped/0 mutations; wire/owner/RCON agree');
+});
+if(!selected) test('CB-2: every full-cube palette block from chest stock, no free materials',{timeout:600000},async t=>{
+ const f=await setup(t);let checked=0;
+ // This catalog tests placement/conservation, not ambient vegetation growth:
+ // batch two puts dirt directly beside grass, which can spread before readback.
+ const tickRule=await f.r.run('gamerule randomTickSpeed');
+ const oldTickSpeed=tickRule.match(/: (\d+)$/)?.[1];assert.ok(oldTickSpeed,tickRule);
+ try {
+ await f.r.run('gamerule randomTickSpeed 0');
+ for(let start=0;start<BUILD_BLOCKS.length;start+=27) {
+  // Each batch is a separate measured fixture budget. Verify its leftovers before
+  // removing them and its placed cells; the next batch then adds exactly two/item.
+  await f.r.run('fill -1 78 -1 7 79 4 air');
+  const blocks=BUILD_BLOCKS.slice(start,start+27);
+  const items=count=>blocks.map((item,slot)=>`{Slot:${slot}b,id:"${item}",count:${count}}`).join(',');
+  await f.r.run(`setblock ${xyz(source)} chest`);
+  await f.r.run(`data merge block ${xyz(source)} {Items:[${items(2)}]}`);
+  await blockViews(f,source,'minecraft:chest');
+  const budget=Object.fromEntries(blocks.map(item=>[item,2]));
+  await conserved(f,budget);
+  const placements=blocks.map((block,i)=>({x:i%7,y:78,z:Math.floor(i/7),block}));
+  const out=await drive(f,{source,placements},{id:`palette-${start}`});
+  assert.equal(out.memory.job.status,'done',diagnosis(out.memory.job));
+  assert.equal(out.memory.job.placed,blocks.length);
+  assert.equal(out.results.filter(r=>r.status!=='done').length,0);
+  for(const p of placements)await blockViews(f,p,p.block);
+  await conserved(f,budget,placements);
+  assert.deepEqual(totals(await stock(f)),Object.fromEntries(blocks.map(item=>[item,1])),'all unused stock returned');
+  // Repeated designs neither consume stock nor place anything again.
+  const repeat=await drive(f,{source,placements},{id:`palette-repeat-${start}`});
+  assert.equal(repeat.memory.job.status,'done');assert.equal(repeat.memory.job.skipped,blocks.length);
+  assert.equal(repeat.results.filter(r=>['mc.take','mc.place','mc.store'].includes(r.kind)).length,0);
+  await conserved(f,budget,placements);
+  if(start===0) {
+   await f.r.run(`data merge block ${xyz(source)} {Items:[${items(2)}]}`);
+   await assert.rejects(conserved(f,budget,placements),/per-material conservation/,'retained-source duplication negative control');
+   await f.r.run(`data merge block ${xyz(source)} {Items:[${items(1)}]}`);
+   await conserved(f,budget,placements);
+  }
+  checked+=blocks.length;
+  t.diagnostic(`palette ${checked}/${BUILD_BLOCKS.length}: wire placements, owner blocks/chest/equipment and per-slot RCON conservation agree`);
+ }
+ assert.equal(checked,BUILD_BLOCKS.length);assert.deepEqual(f.c.violations,[]);
+ } finally {await f.r.run(`gamerule randomTickSpeed ${oldTickSpeed}`);}
+});
+// CB-3 exercises the production Connector + local composite, not a privileged
+// conformance executor. RCON only arranges stock and observes independent state.
+if(!selected) test('CB-3: approved 24-cell multiblock design from chest; repeat and refused cell remain honest',{timeout:180000},async t=>{
+ const {Connector}=await import('../../connector/index.mjs');
+ const {CreativeBuilds}=await import('../../connector/creative-build.mjs');
+ const {buildRequest}=await import('../src/creative-build-job.mjs');
+ const {endpointConfig}=await import('../src/client.mjs');
+ const {readFileSync,mkdtempSync,rmSync}=await import('node:fs');
+ const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+ const f=await setup(t);const old=f.c;old.close();await old.whenClosed();
+ const config=JSON.parse(readFileSync(process.env.CRAFTMAX_CONFIG??new URL('./config.demo.json',import.meta.url),'utf8'));
+ const ep=endpointConfig(config),root=mkdtempSync(join(tmpdir(),'cb3-paper-'));
+ // The production multi-server Connector speaks WS; preserve the matrix's
+ // authenticated encrypted adapter hop through the existing transparent bridge.
+ let url=ep.url;
+ if(new URL(url).protocol!=='ws:') {
+   const {FaultProxy}=await import('../src/faultproxy.mjs');
+   const proxy=await new FaultProxy({upstream:url,tls:ep.tls}).start();
+   t.after(()=>proxy.close());url=proxy.url;
+ }
+ const receipts=[];
+ const c=new Connector({servers:[{id:'reference',url,token:ep.token}],minIntervalMs:1,
+   textSafety:{root,context:()=>({owner:f.data.owner.player,available:true,
+     policy:{data_class:'minor',reply_chars:{minor:512,adult:512},owner_online:true,reply_allowed:true}})},
+   log:e=>{if(e.direction==='to_runtime'&&e.message.result)receipts.push(e.message);}});
+ t.after(()=>{c.stop();rmSync(root,{recursive:true,force:true});});
+ c.start();await until(()=>c.routes.has(f.body));
+ f.c={close:()=>c.stop(),violations:[],act:async(...args)=>{await new Promise(r=>setTimeout(r,150));return c.act(...args);}};
+ const cells=[];
+ // A contrasting notched footprint, with a real six-cell empty interior.
+ for(let x=0;x<6;x++)for(let z=0;z<5;z++)if(!([2,3].includes(x)&&z>0&&z<4))
+   cells.push({x,y:78,z,block:x%2?'minecraft:stone':'minecraft:oak_planks'});
+ const design={revision:'paper-revision-1',origin:{x:0,y:78,z:0},cells:cells.map(p=>({...p,y:p.y-78}))};
+ const budget={'minecraft:oak_planks':12,'minecraft:stone':12};
+ await chest(f,12);await f.r.run(`data merge block ${xyz(source)} {Items:[{Slot:0b,id:"minecraft:oak_planks",count:12},{Slot:1b,id:"minecraft:stone",count:12}]}`);
+ await conserved(f,budget);
+ const approvals=new Map();
+ const builds=new CreativeBuilds(c,({body,request,route})=>{
+   const approved=approvals.get(request.approval);approvals.delete(request.approval);
+   if(!approved||approved.digest!==request.digest||body!==f.body)return null;
+   return {context:{moves:f.data.capabilities.moves,inventory_stacks:f.data.capabilities.inventory_stacks,reach:4,
+     pos:f.initialState.pos,claim:{min:{x:-8,y:77,z:-8},max:{x:7,y:100,z:7}},reserved:request.placements.map(({x,y,z})=>({x,y,z}))},
+     valid:()=>c.routes.get(body)===route};
+ });t.after(()=>builds.close());
+ const run=async(args,approval)=>{
+   const request=buildRequest({...args,approval});approvals.set(approval,{digest:request.digest});
+   const first=await builds.start({body:f.body,...args,approval});assert.equal(first.done,false);
+   let result;await until(()=>{result=builds.status({body:f.body,job_id:first.job_id});return !builds.active(f.body);},90000);
+   await new Promise(r=>setTimeout(r,150));return result;
+ };
+ const out=await run({source,design},'approved-1');
+ assert.equal(out.done,true,JSON.stringify(out));assert.equal(out.placed,24);assert.equal(out.refused,0);
+ for(const p of cells)await blockViews(f,p,p.block);
+ for(let x=-1;x<=6;x++)for(let z=-1;z<=5;z++)for(let y=78;y<=80;y++) {
+   const p={x,y,z};if(!cells.some(c=>xyz(c)===xyz(p)))await blockViews(f,p,'minecraft:air');
+ }
+ assert.ok(out.cells.every(cell=>receipts.some(r=>r.id===cell.receipt.id&&r.result.code==='placed')));
+ await conserved(f,budget,cells);
+ // Retained-source extra item is an actual failed conservation negative control.
+ await f.r.run(`item replace block ${xyz(source)} container.0 with minecraft:oak_planks 1`);
+ await assert.rejects(conserved(f,budget,cells),/per-material conservation/);
+ await f.r.run(`item replace block ${xyz(source)} container.0 with minecraft:air`);
+ await conserved(f,budget,cells);
+ const repeated=await run({source,design},'approved-2');assert.equal(repeated.done,true,JSON.stringify(repeated));assert.equal(repeated.skipped,24);assert.equal(repeated.placed,0);
+ await conserved(f,budget,cells);
+ // A visible conflict is not overwritten; its cell has a failed/query receipt.
+ const conflict={x:6,y:78,z:3,block:'minecraft:oak_planks'};
+ await f.r.run('setblock 6 78 3 glass');await blockViews(f,conflict,'minecraft:glass');
+ const refused=await run({source,placements:[conflict]},'approved-3');
+ assert.equal(refused.done,false);assert.equal(refused.skipped,0);assert.equal(refused.refused,1);
+ assert.equal(refused.cells.find(c=>c.outcome==='failed').receipt.reason,'occupied_destination');
+ await blockViews(f,conflict,'minecraft:glass');await conserved(f,budget,cells);
+ t.diagnostic('CB-3:24/24 two-material notched design;24 receipt IDs matched;repeat0 placed/24 skipped;conflict1 refused/not done;source+hand+world+drops conserved with retained-source negative control; owner packets/RCON agree');
 });

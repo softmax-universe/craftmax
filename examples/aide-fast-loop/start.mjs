@@ -8,16 +8,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 import { commandRunner } from './processes.mjs';
 export function options(argv) {
-  const opts = { cogletDir: resolve(root, '../coglet'), count: 20 };
+  const opts = { count: 20 };
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     if (['--offline', '--attach', '--skip-build'].includes(flag)) opts[flag.slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = true;
-    else if (['--coglet-dir', '--platform-url', '--workspace', '--token-file', '--state', '--body', '--player', '--output', '--samples'].includes(flag) && argv[i + 1]) {
+    else if (['--platform-url', '--workspace', '--token-file', '--state', '--body', '--player', '--output', '--samples'].includes(flag) && argv[i + 1]) {
       const key = flag === '--samples' ? 'count' : flag.slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
       opts[key] = key === 'count' ? Number(argv[++i]) : argv[++i];
-    } else throw Error('Usage: start.mjs [--attach] [--state DIR] [--body ID | --player ID] [--coglet-dir ../coglet] [--platform-url URL --workspace ID --token-file FILE] [--skip-build]; bench.mjs also accepts --offline --samples 20 --output FILE');
+    } else throw Error('Usage: start.mjs [--attach] [--state DIR] [--body ID | --player ID] [--platform-url URL --workspace ID --token-file FILE] [--skip-build]; bench.mjs also accepts --offline --samples 20 --output FILE');
   }
-  for (const key of ['cogletDir', 'tokenFile', 'state', 'output']) if (opts[key]) opts[key] = resolve(opts[key]);
+  for (const key of ['tokenFile', 'state', 'output']) if (opts[key]) opts[key] = resolve(opts[key]);
   if (opts.platformUrl || opts.workspace || opts.tokenFile) {
     assert.ok(opts.platformUrl && opts.workspace && opts.tokenFile, 'Endpoint needs URL, workspace and token file');
     const url = new URL(opts.platformUrl);
@@ -30,7 +30,6 @@ export function options(argv) {
 export async function launch(opts = {}) {
   assert.ok(!opts.offline, 'Use bench.mjs --offline for the synthetic benchmark');
   assert.ok(opts.attach || process.env.EULA === 'TRUE', 'Set EULA=TRUE to accept the Minecraft EULA for an owned server');
-  if (!opts.platformUrl) for (const file of ['skills/minecraft/runner.mjs', 'skills/minecraft/_toolbox.js']) assert.ok(existsSync(join(opts.cogletDir, file)), `Missing ${file}; clone the public coglet repository`);
   assert.ok(!(opts.benchmark && opts.platformUrl), 'Endpoint mode delegates policy/telemetry to the external harness; use its benchmark');
   assert.ok(!(opts.benchmark && opts.attach), 'Live benchmark mutates terrain: never attach it to an existing world');
   const cache = join(process.env.XDG_CACHE_HOME ?? join(homedir(), '.cache'), 'craftmax');
@@ -60,7 +59,7 @@ export async function launch(opts = {}) {
     const tokenFile = join(state, 'adapter.token');
     assert.ok(existsSync(tokenFile), 'No adapter.token in --state');
     env.ADAPTER_TOKEN_FILE = tokenFile;
-    const args = [join(root, 'examples/aide-fast-loop/worker.mjs'), '--coglet-dir', opts.cogletDir, '--samples', String(opts.count)];
+    const args = [join(root, 'examples/aide-fast-loop/worker.mjs'), '--samples', String(opts.count)];
     if (opts.benchmark) args.push('--benchmark');
     if (opts.body) args.push('--body', opts.body);
     if (opts.player) args.push('--player', opts.player);

@@ -66,6 +66,31 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         return visible(at,null,16);
     }
     private boolean creative() { return plugin.getConfig().getBoolean("creative-helper", false); }
+    private static org.bukkit.block.data.BlockData orientedData(Material material, Action a) {
+        org.bukkit.block.data.BlockData data = material.createBlockData();
+        String face = String.valueOf(a.args().getOrDefault("face", ""));
+        if (data instanceof org.bukkit.block.data.Directional dir) {
+            BlockFace bf = switch (face) {
+                case "north" -> BlockFace.NORTH; case "south" -> BlockFace.SOUTH;
+                case "east" -> BlockFace.EAST; case "west" -> BlockFace.WEST;
+                case "top" -> BlockFace.UP; case "bottom" -> BlockFace.DOWN;
+                default -> null;
+            };
+            if (bf != null && dir.getFaces().contains(bf)) dir.setFacing(bf);
+        } else if (data instanceof org.bukkit.block.data.Orientable orient) {
+            Axis axis = switch (face) {
+                case "north", "south" -> Axis.Z;
+                case "east", "west" -> Axis.X;
+                case "top", "bottom" -> Axis.Y;
+                default -> null;
+            };
+            if (axis != null && orient.getAxes().contains(axis)) orient.setAxis(axis);
+        } else if (data instanceof org.bukkit.block.data.type.Slab slab) {
+            if (face.equals("top")) slab.setType(org.bukkit.block.data.type.Slab.Type.TOP);
+            else if (face.equals("bottom")) slab.setType(org.bukkit.block.data.type.Slab.Type.BOTTOM);
+        }
+        return data;
+    }
     private double reach() { return Math.max(0.1,Math.min(4,plugin.getConfig().getDouble("reach",4))); }
     private Block support(Action a, Block b) {
         String face=(String)a.args().getOrDefault("face","side");
@@ -133,7 +158,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             if(creativeMode) {
                 if(requested==null || !requested.isBlock() || requested.isAir()) return "no_item";
             } else {
-                if(requested==null || (!simple(requested) && !sapling)) return "no_item";
+                if(requested==null || (!BuildPalette.allows(requested) && !simple(requested) && !sapling)) return "no_item";
                 if(HelperInventory.find(inventory.snapshot(),requested,true)<0) return "no_item";
             }
             if(!b.getType().isAir()) return "occupied";
@@ -188,7 +213,9 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                 // Normal placement listeners inspect the proposed block during their callback.
                 Block against = support(a, b);
                 if (against == null) against = b.getRelative(BlockFace.DOWN);
-                b.setType(material,false);
+                if(dig) b.setType(material,false);
+        else if(creativeMode) b.setBlockData(orientedData(material, a), false);
+        else b.setType(material,false);
                 var proposed=b.getBlockData();
                 BlockPlaceEvent event=new BlockPlaceEvent(b,old,against,used,p,true,EquipmentSlot.HAND);
                 try { Bukkit.getPluginManager().callEvent(event); }
@@ -199,7 +226,9 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         // Protection callbacks can move the owner/body, edit claims, blocks or the hand.
         refusal=check(a,original);
         if(!active.getAsBoolean() || !entity.isValid() || refusal!=null || !Arrays.equals(before,inventory.snapshot())) return new Result("failed","interrupted","world changed during callback",Map.of());
-        b.setType(material,false);
+        if(dig) b.setType(material,false);
+        else if(creativeMode) b.setBlockData(orientedData(material, a), false);
+        else b.setType(material,false);
         if(!creativeMode) {
             if(dig) HelperInventory.receive(before,new ItemStack(old.getType()),1);
             else HelperInventory.remove(before,used,1);
@@ -292,8 +321,27 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                 return data;
             }).toList();
     }
+    private Map<String,Object> ground() {
+        Location feet = entity.getLocation();
+        World world = entity.getWorld();
+        return GroundQuery.observe(feet.getBlockX(), feet.getBlockY(), feet.getBlockZ(), new GroundQuery.Port() {
+            public boolean available(int x, int y, int z) {
+                return y >= world.getMinHeight() && y < world.getMaxHeight()
+                    && world.isChunkLoaded(x >> 4, z >> 4) && claimed.test(new Location(world, x, y, z));
+            }
+            public String solidBlock(int x, int y, int z) {
+                Material material = world.getBlockAt(x, y, z).getType();
+                return material.isSolid() ? material.getKey().toString() : null;
+            }
+            public boolean visible(int x, int y, int z) {
+                Block block = world.getBlockAt(x, y, z);
+                return BlockWorld.this.visible(block.getLocation().add(.5, .999, .5), block, SCAN_RADIUS);
+            }
+        });
+    }
     public Map<String,Object> query(String what) {
         return switch(what) {
+            case "ground" -> ground();
             case "nearest_blocks" -> Map.of("what",what,"blocks",blocks(false, QUERY_LIMIT, true));
             case "inventory" -> Map.of("what",what,"inventory",inventory());
             case "entities" -> Map.of("what",what,"entities",entities());

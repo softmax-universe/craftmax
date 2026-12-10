@@ -12,10 +12,11 @@ test('goto reaches its radius and state agrees with both independent world views
   await agree(f,state.pos);
 });
 
-test('goto player and follow track only the moving owner for the requested duration',async t=>{
+test('implicit-owner goto and follow track only the moving owner for the requested duration',async t=>{
   const f=await fixture(t),player=f.data.owner.player;
-  assert.equal((await f.c.act('mc.goto',f.body,{player})).result.code,'arrived');
-  const start=Date.now(); const follow=f.c.act('mc.follow',f.body,{player,dist:3,seconds:4},{deadline_s:6});
+  assert.equal((await f.c.act('mc.goto',f.body,{})).result.code,'arrived');
+  assert.equal((await idleState(f)).owner.player,player);
+  const start=Date.now(); const follow=f.c.act('mc.follow',f.body,{dist:3,seconds:4},{deadline_s:6});
   // Actual owner movement packets, not a wire-only fake position.
   f.o.bot.setControlState('forward',true);
   try {
@@ -71,5 +72,7 @@ test('roam and non-owner gates reject movement without any world effect',async t
   assert.equal((await f.c.act('mc.goto',f.body,{x:200,y:80,z:0})).result.code,'not_in_claim');
   const other=await f.c.act('mc.follow',f.body,{player:'p_stranger',dist:3,seconds:1});
   assert.equal(other.result.status,'rejected');
+  assert.equal(other.result.code,'not_in_claim');
+  assert.equal(other.result.note,"supplied player ID is not this body's owner");
   await agree(f,at,0.15);
 });

@@ -40,7 +40,8 @@ jobs:
           }
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          # A dry run exercises this workflow ref, not an old tag lacking the packer.
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && github.ref || format('refs/tags/{0}', inputs.tag || github.ref_name) }}
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -49,9 +50,9 @@ jobs:
           java-version: '21.0.13+100000002.0.LTS'
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - name: Install adapter integration-test dependencies
-        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund
       - name: Test adapter
         run: (cd adapter && ./gradlew --no-daemon test)
       - name: Build shaded adapter and conformance kit
@@ -72,6 +73,23 @@ jobs:
           sha256sum craftmax-adapter.jar "craftmax-adapter-$RELEASE_TAG.jar" \
             "craftmax-conformance-kit-$RELEASE_TAG.tar.gz" > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
+      - name: Build and verify connector tarball
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s scripts -p 'test_release_verification.py'
+          node scripts/test-pack-connector.mjs
+          node scripts/pack-connector.mjs --version "$RELEASE_TAG" --out "$RUNNER_TEMP/release-assets"
+          cd "$RUNNER_TEMP/release-assets"
+          connector="craftmax-connector-${RELEASE_TAG#v}.tgz"
+          sha256sum --check "$connector.sha256"
+          cat "$connector.sha256" >> SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          mkdir "$RUNNER_TEMP/connector-install"
+          cd "$RUNNER_TEMP/connector-install"
+          npm init -y >/dev/null
+          npm install --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP/release-assets/$connector"
+          node --input-type=module -e "await import('craftmax-connector'); await import('craftmax-connector/gateway'); await import('craftmax-connector/aide2')"
       - name: Retain validated assets (including dry runs)
         uses: actions/upload-artifact@v4
         with:
@@ -97,3 +115,23 @@ jobs:
           fi
           gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/release-assets/"* --clobber
           gh release view "$RELEASE_TAG" --json tagName,url,assets
+      - name: Verify published release bytes
+        if: github.event_name == 'push' || !inputs.dry_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          published="$RUNNER_TEMP/published-release"
+          mkdir "$published"
+          gh release download "$RELEASE_TAG" --dir "$published"
+          cd "$published"
+          connector="craftmax-connector-${RELEASE_TAG#v}.tgz"
+          # Require the connector in the aggregate manifest, not only a sidecar.
+          sha256sum "$connector" > connector-expected.sha256
+          cmp connector-expected.sha256 "$connector.sha256"
+          grep -Fx -- "$(cat connector-expected.sha256)" SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          # Bind downloaded assets to the bytes validated before publication.
+          cmp SHA256SUMS.txt "$RUNNER_TEMP/release-assets/SHA256SUMS.txt"

@@ -12,6 +12,8 @@ public interface BodyPort {
     String ownerId();
     /** Null when the owner is offline or in another world. */
     Vec3 ownerPosition();
+    /** Fresh adapter-captured owner command context; null when unavailable. */
+    default java.util.Map<String,Object> ownerSnapshot() { return null; }
     boolean canRoam(Vec3 to);
     /** Fail closed unless the host supplies a claim check without reading a block. */
     default boolean claimedBlock(AreaWork.Cell cell) { return false; }
@@ -22,4 +24,5 @@ public interface BodyPort {
     default BlockWork.Port blocks() { return null; }
     default ContainerWork.Port containers() { return null; }
     default SurvivalWork.Port survival() { return null; }
+    default RecipeWork.Port recipes() { return null; }
 }

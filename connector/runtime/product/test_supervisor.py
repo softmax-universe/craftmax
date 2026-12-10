@@ -28,7 +28,7 @@ class SupervisorTests(unittest.TestCase):
         self.product.initial = copy.deepcopy(self.journal)
         host.write_new(self.product.job_path, self.journal)
         self.product.healthy = lambda: True  # UNIT test only, never fixture authority
-        self.message = {'params': {'data': self.journal['actions'][0]['wire']}}
+        self.message = {'id': 'rpc', 'wire': self.journal['actions'][0]['wire']}
 
     def replace(self):
         self.product.job_path.unlink()
@@ -59,11 +59,11 @@ class SupervisorTests(unittest.TestCase):
                 self.journal['actions'].reverse()
             self.replace()
             with self.assertRaises(host.ContractError):
-                self.product.authorize({'params': {'data': second['wire']}})
+                self.product.authorize({'id': 'next', 'wire': second['wire']})
 
     def test_no_mapping_or_modified_args_cannot_dispatch(self):
         changed = copy.deepcopy(self.message)
-        changed['params']['data']['action']['args'] = {'x': 2}
+        changed['wire']['action']['args'] = {'x': 2}
         with self.assertRaises(host.ContractError):
             self.product.authorize(changed)
         self.journal['actions'] = []

@@ -7,21 +7,29 @@ source: docs/specs/active/2026-12-06-cogent-skill-synthesis-loop.md
 
 # Cogent skill synthesis, capability-gap ticketing & end-to-end demo
 
-- **Subsystem:** connector, examples
+- **Subsystem:** skills (`skills/cogent/`), connector, examples
 - **Active spec:** [2026-12-06-cogent-skill-synthesis-loop.md](../specs/active/2026-12-06-cogent-skill-synthesis-loop.md)
-- **Depends on:** AIDE 2 connector (shipped), Wave 2 optional body ops (shipped), `coglet` Minecraft skill pack (shipped)
+- **Depends on:** AIDE 2 connector, Wave 2 optional body ops and the Wave 1/2 skill pack; [consolidation S1](../specs/active/2026-12-09-minecraft-consolidation.md#5-decomposition-slices) moves the pack into this repository.
 
 ## Problem / Motivation
 
-When a player asks their Cogent to do something in Minecraft, the system should close the full adaptive loop: execute an existing skill if available, synthesize and hot-load a new pure-JS skill if composable from advertised `mc.*` ops, or file a deduplicated ticket with a pluggable Factory Ticket Sink if a body capability is missing — all verifiable in one runnable end-to-end demo inside `examples/cogent-e2e/` referencing the sibling `coglet` checkout.
+Close the loop from a player request to existing skill execution, verified synthesis or a deduplicated capability-gap ticket. CraftMax owns the full Minecraft workflow; `examples/cogent-e2e/` must run from this checkout alone. This idea and its active spec absorb the former Minecraft skill-synthesis factory-loop records from `softmax-universe/coglet` (source commit and retirement tracked in the spec), rather than maintaining a parallel design.
 
 ## Proposed Design
 
-- **Slice CM-1:** Live `capabilities.ops` refresh in `connector/aide2.mjs` + vendor-neutral `connector/ticket-sink.mjs` (`file`, `webhook`, `github` sinks with dedupe).
-- **Slice CM-2:** `examples/cogent-e2e/` runnable demo (live Paper 1.21.8 + `--offline` CI mode) referencing `--coglet-dir ../coglet` and demonstrating all three paths (existing skill, synthesized + hot-loaded skill, and missing-capability ticket filing + capability-refresh wakeup).
+- **CG-1 — Classify and synthesize:** `skills/cogent/gap-classifier.mjs` distinguishes `matched`, `missing_skill` and `missing_capability`. `synthesizer.mjs` + `skill-sandbox.mjs` validate pure `(obs, mem) => act` skills before bounded offline simulation (200 ticks, two attempts); `library.mjs` hot-loads only verified candidates. Default storage is `~/.local/share/craftmax/skills/cogent/`.
+- **CM-1 / CG-2 — Refresh and ticket:** `connector/aide2.mjs` refreshes changed capability catalogs without churn. `skills/cogent/policy.mjs` uses the single `connector/ticket-sink.mjs` (file/webhook/GitHub), preserves `craftmax:gap:<normalized_op_or_slug>` dedupe, replies with the ticket ID/URL and resolves pending tickets with an in-world notification when missing operations arrive. Failed synthesis also files through that sink.
+- **CM-2 — Demonstrate:** `examples/cogent-e2e/` imports `skills/cogent/` by repository-relative paths and demonstrates all three paths in offline CI and separately on live Paper 1.21.8.
+
+## What Not to Take / Non-Goals
+
+No unverified JS execution, embedded inference, model/provider selection, duplicate ticket filer, copied wire schemas, Minecraft workflow in the generic harness, or partner-interface changes. Skills retain live capability checks, pre-dispatch checkpoints and no uncertain-act replay. Tests use recorded/fixture replies; offline proof is not physical or live-model proof.
 
 ## Acceptance Criteria
 
-- [ ] `connector/aide2.mjs` emits deduplicated registration refreshes when connected servers change `capabilities.ops`.
-- [ ] `connector/ticket-sink.mjs` passes unit tests for `file`, `webhook`, and `github` sinks including dedupe behavior.
-- [ ] `examples/cogent-e2e/` proves all 3 paths end-to-end against `coglet/skills/minecraft/` in both offline CI mode and live Paper 1.21.8 mode.
+- [ ] `node --test skills/cogent/tests/*.test.mjs` proves classifier paths, sandbox rejection before simulation, bounded synthesis, verified hot-load/run, deduplicated ticket replies and capability-refresh notification.
+- [ ] `npm --prefix connector test` proves capability refresh/dedupe and all three shared ticket sink modes.
+- [ ] `node --test examples/cogent-e2e/demo.test.mjs` and `node examples/cogent-e2e/run.mjs --offline --out "$(mktemp -d)/run"` prove all three paths without another checkout or API keys.
+- [ ] The separately configured live Paper demo proves actual execution, hot-loaded skill effects and ticket/refresh behavior; retain real receipts, not an offline substitute.
+
+The active spec is the single source for interfaces, exact setup commands and decomposition. This documentation consolidation does not mark implementation acceptance complete.

@@ -12,7 +12,7 @@ const out=resolve(process.argv[2] ?? join(root,'dist'));
 const version=JSON.parse(readFileSync(join(root,'driver/kit/version.json'))).version;
 const stage=mkdtempSync(join(tmpdir(),'craftmax-kit-'));
 const kit=join(stage,`craftmax-conformance-${version}`);
-const excluded=new Set(['wire-log.test.mjs','run.mjs','repeat-faults.mjs','config.demo.json','build.mjs','build.test.mjs','haul.test.mjs','haul-owner-fixture.mjs','mine.test.mjs','mine-fixture.mjs']);
+const excluded=new Set(['wire-log.test.mjs','run.mjs','repeat-faults.mjs','config.demo.json','build.mjs','build.test.mjs','creative-preview.test.mjs','haul.test.mjs','haul-owner-fixture.mjs','mine.test.mjs','mine-fixture.mjs']);
 export const forbidden=['aide-harness','cogletd','coglet','coworld'];
 try {
   mkdirSync(kit,{recursive:true});
@@ -20,7 +20,7 @@ try {
     if(lstatSync(source).isSymbolicLink()) throw new Error('source symlink forbidden');
     if(lstatSync(source).isDirectory()) {
       mkdirSync(target,{recursive:true});
-      for(const name of readdirSync(source).sort()) if(!(source.endsWith('/conformance') && excluded.has(name)) && !(source.endsWith('/kit') && name==='build.mjs')) copy(join(source,name),join(target,name));
+      for(const name of readdirSync(source).sort()) if(!(source.endsWith('/conformance') && excluded.has(name)) && !(source.endsWith('/kit') && name==='build.mjs') && !(source.endsWith('/src') && name==='creative-build-job.mjs')) copy(join(source,name),join(target,name));
     } else {
       const bytes=readFileSync(source);
       if(forbidden.some(term=>bytes.toString('utf8').toLowerCase().includes(term))) throw new Error(`partner boundary: ${relative(root,source)}`);
@@ -56,6 +56,7 @@ try {
   copy(join(root,'minds/village-director/dialogue.js'),join(kit,'driver/vendor/village-director/dialogue.js'));
   for(const name of readdirSync(join(root,'minds/core')).filter(n=>n.endsWith('.js')))
     copy(join(root,'minds/core',name),join(kit,'driver/vendor/core',name));
+  copy(join(root,'minds/core/build-palette.json'),join(kit,'driver/vendor/core/build-palette.json'));
   for(const name of ['index.js','labels.js'])
     copy(join(root,'minds/menu',name),join(kit,'driver/vendor/menu',name));
   for(const directory of ['programs','instructions','limits','replies','basement-owner'])

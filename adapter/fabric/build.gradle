@@ -40,8 +40,10 @@ processResources {
 }
 test {
     useJUnitPlatform()
-    // Native registry bootstrap plus reentrant host-hook mocks exceed the 512 MiB default.
-    maxHeapSize = '1g'
+    // Native registry/host-hook mocks and versioned owner observation schemas exceed 1 GiB.
+    // Native registries and retained reentrant-hook fixtures plus compiled wire schemas
+    // need >1 GiB with the ground-query contract (measured ~967 MiB live after GC).
+    maxHeapSize = '2g'
     dependsOn 'protectionFixtureJar'
     dependsOn 'shadowJar'
     systemProperty 'craftmax.jar', layout.buildDirectory.file('libs/craftmax-fabric-adapter.jar').get().asFile.absolutePath

@@ -32,7 +32,7 @@ flowchart LR
 
 The [reference wire contract](demo/wire.md) makes the allay subset concrete for testing and discussion. Its [JSON Schemas](../spec/v0.1/README.md) define the exact payloads; this profile adds no action names or whole-job operations. It is not the host server approval of the demo defaults. The production transport, authentication, launch limits, owner-away setting, handoff and player UI remain open below.
 
-**Connection and framing.** The reference uses WebSocket, one JSON object per text frame, at most 64 KB, framed as JSON-RPC 2.0 without batches. The runtime speaks first: a `hello` request with `params: {version: "0.1", token}`. The adapter replies with `version`, `server` and `limits` (`deadline_s_max`, `scan_radius_max`, `reply_chars`, `actions_per_s_connection`, `actions_per_s_body`, `state_bytes_max`, `state_per_s_max`), then sends `body.appeared` and fresh state for each helper. Capabilities belong to each helper's `body.appeared`, not the handshake. The reference enforces rolling-second connection/body action budgets and whole-UTF-8-state byte/frequency caps; these configurable demo defaults are not the host server launch numbers. Over-budget actions are rejected without execution or queuing, with `rate_limited` and positive `retry_after_ms` evidence. State is coalesced and bounded by dropping far `scan` entries, then `entities`, then `near` as fallback, retaining `pos`, `inventory`, `owner` and `task` and marking `truncated: true` when cut. The adapter pings every 10 seconds and closes after 30 seconds of silence. A second valid `hello` replaces and closes the old connection, cancelling its tasks.
+**Connection and framing.** The reference uses WebSocket, one JSON object per text frame, at most 64 KB, framed as JSON-RPC 2.0 without batches. The runtime speaks first: a `hello` request with `params: {version: "0.1", token}`. The adapter replies with `version`, `server` and `limits` (`deadline_s_max`, `scan_radius_max`, `reply_chars`, `actions_per_s_connection`, `actions_per_s_body`, `state_bytes_max`, `state_per_s_max`), then sends `body.appeared` and fresh state for each helper. Capabilities belong to each helper's `body.appeared`, not the handshake. The reference enforces rolling-second connection/body action budgets and whole-UTF-8-state byte/frequency caps; these configurable demo defaults are not the host server launch numbers. Over-budget actions are rejected without execution or queuing, with `rate_limited` and positive `retry_after_ms` evidence. State is coalesced and bounded by dropping far `scan` entries, then `entities`, then `near` as fallback, retaining `pos`, `inventory`, `owner` and `task` and marking `truncated: true` when cut. The adapter pings every 10 seconds and closes after 30 seconds of silence. A valid first `hello` on a new connection replaces and closes the old connection, cancelling its tasks.
 
 | Message | JSON-RPC shape |
 | --- | --- |
@@ -60,10 +60,24 @@ Other protocol errors leave the connection open. Replacement closes with `4003`.
 **Observations.** Positions are integer blocks; the helper's position is the block containing its body's centre. Visible means clear line of sight from its eye within the negotiated scan radius (demo maximum 16), excluding blocks behind others. State fields and push timing remain as specified in [What a helper knows](#what-a-helper-knows); the strict reference shapes are:
 
 - `inventory`: an array of `{item,count}`, empty or one stack for the allay.
-- `owner`: `{online,pos?}`, with position only when visible.
+- `owner`: `{player?,online,pos?,away_work?,delegates?,delegation_epoch?,snapshot?}`. `player` is the authoritative owning player ID (also available while offline); legacy `pos` is an integer cell, only when visible. Optional `snapshot` is the adapter-captured owner context below, never a nearby player's gaze.
 - `near` and `scan`: arrays of `{pos,block}`; `entities`: an array of `{kind,pos,player?,data_class?}`. Blocks/items use namespaced resource IDs. Arrays have schema bounds and share the 64 KB frame cap.
 - `task`: the running action `id` or `null`.
-- Query evidence contains `what` and exactly its answer: `blocks` for `nearest_blocks`, `inventory`, `entities`, or boolean `clear` for `clear_path`. Answers use the visibility-bounded scan, not a separate event or cursor.
+- Query evidence contains `what` and exactly its answer: `blocks` for `nearest_blocks`, `inventory`, `entities`, boolean `clear` for `clear_path`, nullable `ground` for `ground`, or `owner_snapshot` for `owner`. World answers use the visibility-bounded scan, not a separate event or cursor. Ground is the first visible solid block in the same X/Z column within 16 cells below the helper feet voxel, loaded and claimed only; it is local support (possibly a roof), not natural-terrain classification.
+
+Owner context extension (snapshot version 1, additive within the reference profile):
+
+- To receive owner pose in events, include `extensions: ["owner_snapshot_v1"]` in the first successful `hello`. The adapter echoes the enabled extension in `result.extensions`. A plain hello omits the echo and gets legacy event payloads. A legacy adapter may answer `bad_args` (-32602) to the extended hello. In that case the runtime can retry once with a plain hello on the same connection before sending actions. Repeated successful hellos on one connection report the original session and extensions and preserve its pacing and task custody.
+- Without the extension, owner Y must fit the legacy -2048..2047 range. An unrepresentable optional state owner position is omitted; an interaction requiring that position is not published to that legacy session. Coordinates are never clamped or fabricated. Opted-in sessions retain the measured flight position.
+- With the extension enabled, `mc.heard`, `mc.clicked` and `menu.chosen` may include `data.owner_snapshot`. `mc.state` may include the same shape in `data.owner.snapshot`, subject to its byte cap. Omission means the pose is unknown. Legacy `looking_at` and `owner_pos` remain available on the three interaction events. `mc.state.owner.presence_epoch` is an opaque presence-custody token that changes on owner connection loss, including a loss/return coalesced between state publications. It is distinct from the menu Stop epoch and does not stop authorized away work; plain-hello projections omit it. Adapter snapshots also carry `presence_epoch`. A caller may copy it to restrictive `mc.reply.args.owner_presence_epoch`; both native ports recheck it after moderation and before display, so a stale reply is refused even before the next state packet. The field grants no permissions.
+- Snapshots also carry opaque `stop_epoch` cancellation custody. Copying it to optional `mc.reply.args.owner_stop_epoch` restricts delivery to that cancellation epoch, checked after moderation immediately before display. Native owner Stop changes it (other cancellation may also change it); it is independent of presence and grants no authority. A delayed pre-Stop reply cannot inherit a fresh command's custody.
+- `version: 1`, `captured_at` (adapter epoch milliseconds), exact fractional feet `pos: {x,y,z}` (coordinates within ±30 million, including flight above build height), `yaw` in [-180,180) and `pitch` in [-90,90] degrees, and unit `look: {x,y,z}`. Minecraft yaw 0 faces +Z, positive yaw turns toward -X; positive pitch looks down.
+- `looking_at` is null or `{x,y,z,block,face,distance}` for the first selectable block within six blocks of the owner's eye, ignoring fluids. `face` is up/down/north/south/east/west; `distance` is eye-to-hit distance in blocks. `entity` is null or `{id,type,distance}` for the nearest ray-intersecting living entity before that block (helper `h_`, hashed player `p_`, otherwise opaque entity `e_` ID). No custom entity names are included. Both fields may be present: the entity is in front of the block.
+- `under_feet` is null outside world bounds, otherwise `{x,y,z,block}` for the cell at floor(x), floor(y-0.01), floor(z). It may be air while flying; it is not a ground-height scan.
+- Snapshot rays use selectable outlines with an empty shape context on both native ports. Legacy Fabric `data.looking_at` retains its collision-shape ray; use `owner_snapshot.looking_at` for cross-port command grounding. Invisible and spectator entities are not targets.
+- Unit-vector length and entity-before-block occlusion are native producer guarantees, not cross-field constraints enforced by JSON Schema. Schema validation bounds each numeric component; it does not establish physical truth or authorize a caller-supplied snapshot.
+- Owner commands capture context on the adapter's server thread as the command is handled, not from a previous state packet. `mc.query {what:"owner"}` returns fresh `evidence: {what:"owner",owner_snapshot}` without occupying or stopping a running task. A successful query returns null if the owner is unavailable; normal host work policy may instead refuse (for example `owner_away` when away work is off). It never returns a stale saved pose. Frontends cannot supply a pose in the query. State snapshots are observations, not command-time evidence.
+- Only the helper's own owner is sampled. Other players' gaze is not added to entity observations. Delegate utterances do not include the owner's snapshot. Delegated owner queries never disclose pose: ordinary safety, away-work and owner-priority admission may refuse first (for example `busy` during owner work); otherwise they refuse with `authority_revoked`. Owner pose is not a delegated capability. All targets remain subject to ordinary capability, claim, reach and protection checks.
 
 Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of the account ID, never account IDs or player names. The adapter checks that an action's player target is the helper's owner.
 
@@ -81,10 +95,10 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 
 ## Rules the interface follows
 
-- **Integer positions.** All positions are integer block coordinates. No floats.
+- **Integer action positions.** Action targets and block observations use integer block coordinates. Owner snapshot position, angles, direction and ray distances are measured numbers.
 - **The same names as Softmax's own bots.** Each action is `mc.` plus the action name Softmax's bots already use, with the same arguments and the same result shape. A skill written for one runs on the other.
 - **Observations are pushed.** The adapter sends events; Softmax can't read the world directly. `mc.state` is the regular picture of what the helper can see. An on-demand question is `mc.query`, answered in its result.
-- **Only what a player could see.** Observations carry only what a player standing at the helper could see. No x-ray, no other players' inventories, nothing from private plots the helper's owner can't see.
+- **Only what a player could see.** World observations carry only what a player standing at the helper could see. The explicit owner snapshot shares what its own online owner sees in the same world, for that owning helper only. No x-ray, no other players' inventories, nothing from private plots the helper's owner can't see.
 - **The adapter can refuse or rewrite.** It refuses any action that breaks a rule, and it moderates every line a helper says: it can change or drop it before players see it.
 - **Every action gets exactly one result:** a status (`done`, `failed`, `rejected`, `cancelled` or `timed_out`), a stable reason code, a short note and, where useful, evidence such as the blocks changed.
 - **Short tasks.** Each action has a deadline of at most 60 seconds. Longer jobs are sent as a series of tasks. A task that runs out of time reports how far it got, and sending it again carries on from there.
@@ -94,7 +108,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 
 | Group | Events (the host server → Softmax) | Actions (Softmax → the host server) |
 | --- | --- | --- |
-| `mc` (helpers) | `mc.clicked`, `mc.heard` (its owner's chat addressed to it), `mc.state`, `mc.stuck` | Every helper: `mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.view_container`, `mc.pickup`, `mc.query`, `mc.stop`, `mc.reply`. Optional: `mc.collect`, `mc.clear_area`, `mc.fill_area`, `mc.blueprint`, `mc.give`, `mc.craft`, `mc.smelt`, `mc.trade`, `mc.torch`, `mc.harvest`, `mc.till_sow`, `mc.feed`, `mc.breed`, `mc.interact`, `mc.ignite`, `mc.explore`, `mc.attack`, `mc.eat`, `mc.sleep` |
+| `mc` (helpers) | `mc.clicked`, `mc.heard` (its owner's chat addressed to it), `mc.state`, `mc.stuck` | Every helper: `mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.view_container`, `mc.pickup`, `mc.query`, `mc.stop`, `mc.reply`. Optional: `mc.preview`, `mc.collect`, `mc.clear_area`, `mc.fill_area`, `mc.blueprint`, `mc.give`, `mc.craft`, `mc.smelt`, `mc.trade`, `mc.torch`, `mc.harvest`, `mc.till_sow`, `mc.feed`, `mc.breed`, `mc.interact`, `mc.ignite`, `mc.explore`, `mc.attack`, `mc.eat`, `mc.sleep` |
 | `villager` | `villager.clicked` (player, data class, villager, quest state) | `villager.say` (to the clicking player only); optional reference extensions: `villager.move`, `villager.look`, `villager.say_local` |
 | `menu` | `menu.chosen` (player, helper, job, parameters) | `menu.open` (a vanilla chest menu of jobs) |
 | `body` | `body.appeared` (helper, kind, owner, claim, capabilities); `body.gone` (helper, reason, such as killed or switched off); optional `body.arrived` and `body.departed` (helper, server) | none |
@@ -111,7 +125,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | `mc.give` | `item`, `count` (integer 1–64) | Transfer to its authenticated owner only; `done` / `given` reports positive actual `given` | Online owner in same world within four blocks; both positions claimed; protection veto; space; exact components and no drops |
 | `mc.view_container` | `x`, `y`, `z` | List what is in a container | The owner may open that container |
 | `mc.pickup` | none | Pick up dropped items within 8 blocks | The owner's claim |
-| `mc.query` | `what`: `nearest_blocks`, `inventory`, `entities` or `clear_path` | A read-only question, answered in the result | Only what the helper can see |
+| `mc.query` | `what`: `nearest_blocks`, `inventory`, `entities`, `clear_path`, `ground` or `owner` | A read-only question, answered in the result | Helper visibility for world queries; fresh own-owner context for `owner` |
 | `mc.stop` | none | Cancel the current task | none |
 | `mc.reply` | `text` | A line of chat to the helper's owner only: an answer, an explanation of what it's doing, or a report that a job is done or stuck | Moderation; the owner is the only recipient; length and topic limits for the owner's data class |
 
@@ -120,10 +134,11 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | Action | Arguments | Meaning |
 | --- | --- | --- |
 | `mc.collect` | `block`, `count` | Break visible blocks of one kind and pick up the drops |
-| `mc.clear_area` | a box `x`, `y`, `z` to `x2`, `y2`, `z2` (up to 96 blocks) | Break every block in the box, top down |
+| `mc.clear_area` | a box `x`, `y`, `z` to `x2`, `y2`, `z2` (up to 96 blocks), optional `floor_y` | Break eligible blocks top down; never read/dig cells at or below `floor_y` |
 | `mc.fill_area` | a box, `block`, optional `hollow` | Fill the empty cells of the box with a block the helper carries |
 | `mc.blueprint` | a named shape (`floor`, `wall`, `hut`, `pillar`), a corner, a size | Place a small standard shape. Designs saved by players come later (see the open points) |
 | `mc.craft`, `mc.smelt` | `item`, `count` | Optional survival recipe or furnace work with carried materials; actual output evidence |
+| `mc.preview` | `op`: show/begin/append/commit/status/consume/check/cancel; bounded world cells, source/revision, staged upload ID/offset; exact approval/lease IDs | Optional non-mutating ghost draft, owner-authenticated confirmation and revocable exact-design lease. Staged uploads reserve count at begin and render only on complete commit. The server chooses its owner UI and count/lifetime limits; unsupported servers do not promise this capability. |
 | `mc.interact` | `x,y,z`, `open` boolean | Optional stationary player fence-gate open/close; no general block interaction |
 | `mc.ignite` | `x,y,z` bottom minimum-coordinate interior, `axis` x/z | Optional stationary flint-and-steel lighting of a validated 2x3-interior obsidian portal; no generic fire or traversal |
 | `mc.trade` | `mode:list`, or `mode:buy`, exact observed offer, index and `times:1` | Optional visible villager offers and a single purchase with authoritative inventory delta; advertised only when supported |
@@ -137,6 +152,13 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | `mc.sleep` | none or complete `x,y,z` | Sleep in an owned perceived bed until waking; explicit alias for upstream `bed` |
 
 The same claim, reach and inventory checks apply to every block an optional action touches.
+For preview-approved work, optional `preview_lease` is an action-envelope field,
+not an operation argument. It binds source, material bill and exact cells to live
+owner/session/claim custody, rechecked before effects. Bare `mc.stop` remains an
+explicit emergency cancellation; a scoped Stop must match the current lease and
+active task's original lease or return `authority_revoked` without touching a
+successor. Preview cancel may carry one expected `upload`, `approval` or `lease`;
+an already-absent expected ID succeeds without cancelling the current successor.
 
 **Optional survival profile.** Survival/farming operations are never baseline helper requirements. Each adapter explicitly opts in and advertises only operations it actually implements in `body.capabilities.ops`; absent capabilities return `unsupported`. Trading remains outside this profile. Guarding (a golem watching its plot and telling its owner) needs a new action and comes with the golem.
 

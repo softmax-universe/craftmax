@@ -31,11 +31,117 @@ class AreaWorkTest {
         }
         void submit(Action a){runner.submit(a,results::add);} void tick(int n){for(int i=0;i<n;i++){now+=50;runner.tick();}}
     }
+    @Test void filteredClearPreservesUnselectedStructuresAndReportsEveryCell(){
+        World w=new World();
+        w.world.put(new AreaWork.Cell(0,1,0),"minecraft:dirt");
+        w.world.put(new AreaWork.Cell(1,1,0),"minecraft:stone");
+        var args=new LinkedHashMap<String,Object>(box(0,1,0,1,1,0));
+        args.put("blocks",List.of("minecraft:dirt"));
+        w.submit(action("mc.clear_area",args));w.tick(12);
+        assertEquals("minecraft:stone",w.world.get(new AreaWork.Cell(1,1,0)));
+        assertEquals(1,w.count);
+        assertEquals(List.of(Map.of("pos",Map.of("x",1,"y",1,"z",0),"code","filtered")),w.results.getFirst().evidence().get("skipped"));
+    }
+    @Test void clearStripStartsAtFirstCornerAndRetainsTopDownOrder(){
+        World w=new World();w.boundary=4;
+        for(int y=1;y<=2;y++)for(int z=0;z<4;z++)w.world.put(new AreaWork.Cell(0,y,z),"minecraft:dirt");
+        w.submit(new Action("reverse","mc.clear_area","h_one",10,box(0,1,3,0,2,0)));w.tick(40);
+        assertEquals(List.of(new AreaWork.Cell(0,2,3),new AreaWork.Cell(0,2,2),new AreaWork.Cell(0,2,1),new AreaWork.Cell(0,2,0),
+            new AreaWork.Cell(0,1,3),new AreaWork.Cell(0,1,2),new AreaWork.Cell(0,1,1),new AreaWork.Cell(0,1,0)),w.commits);
+        assertEquals(8,w.results.getFirst().evidence().get("completed"));
+    }
+    @Test void filteredColumnRequiresAnExactSideApproachNotAnOccludedArrivalRadius(){
+        World w=new World(){
+            Vec3 at=new Vec3(0,5,4);
+            public Vec3 position(){return at;} public void move(Vec3 p){at=p;}
+            public boolean blocked(Vec3 p){return Math.abs(p.x()-.5)<.7&&Math.abs(p.z()-.5)<.7&&p.y()<4;}
+            public String observeCheck(Action a){
+                // Top-down clearing may leave a taller, unselected column.
+                // Its lower face is visible from a clear side, never from above.
+                return at.y()>2.5||at.distance(new Vec3(.5,1.5,.5))>4?"out_of_reach":null;
+            }
+        };
+        w.world.put(new AreaWork.Cell(0,1,0),"minecraft:stone");
+        var args=new LinkedHashMap<String,Object>(box(0,1,0,0,1,0));args.put("blocks",List.of("minecraft:dirt"));
+        w.submit(new Action("side","mc.clear_area","h_one",10,args));w.tick(100);
+        assertEquals("area_cleared",w.results.getFirst().code());assertEquals(0,w.count);
+        assertEquals("filtered",((Map<?,?>)((List<?>)w.results.getFirst().evidence().get("skipped")).getFirst()).get("code"));
+    }
+    @Test void occludedAirRetriesOtherBoundedPosesBeforeCreditingObservation(){
+        World w=new World(){
+            Vec3 at=new Vec3(.5,2.1,.5);
+            public Vec3 position(){return at;} public void move(Vec3 p){at=p;}
+            public String observeCheck(Action a){
+                // First above and positive-x poses are clear but occluded.
+                return at.x()< -1 ? null : "out_of_reach";
+            }
+            public String block(Action a){assertNull(observeCheck(a));return super.block(a);}
+        };
+        w.submit(new Action("occluded-air","mc.clear_area","h_one",10,box(0,1,0,0,1,0)));
+        w.tick(150);
+        assertEquals("area_cleared",w.results.getFirst().code());assertEquals(0,w.count);
+        assertEquals(List.of(Map.of("pos",Map.of("x",0,"y",1,"z",0),"code","already_air")),w.results.getFirst().evidence().get("skipped"));
+    }
+    @Test void inaccessibleObservationExhaustsBoundedPosesWithoutProgress(){
+        World w=new World(){
+            Vec3 at=new Vec3(0,2,0);
+            public Vec3 position(){return at;} public void move(Vec3 p){at=p;}
+            public String observeCheck(Action a){return "out_of_reach";}
+            public String block(Action a){fail("occluded target must not be read");return null;}
+        };
+        w.submit(new Action("inaccessible","mc.clear_area","h_one",60,box(0,1,0,0,1,0)));w.tick(1000);
+        assertEquals("interrupted",w.results.getFirst().code());assertEquals(0,w.count);
+        assertEquals(List.of(),w.results.getFirst().evidence().get("skipped"));
+    }
     @Test void plannerBoundsBeforeAllocationAndOrdersTopDown(){
         var p=AreaWork.plan(action("mc.clear_area",box(1,2,1,0,1,0)));
         assertEquals(new AreaWork.Cell(0,2,0),p.getFirst());assertEquals(new AreaWork.Cell(1,1,1),p.getLast());
         assertThrows(IllegalArgumentException.class,()->AreaWork.plan(action("mc.clear_area",box(-30000000,-2048,-30000000,30000000,2047,30000000))));
         assertEquals(96,AreaWork.plan(action("mc.clear_area",box(0,0,0,95,0,0))).size());
+    }
+    @Test void protectedFloorNeverReadsOrDigsGroundEvenWithReversedCorners(){
+        World w=new World(){@Override public String block(Action a){
+            assertTrue(cell(a).y()>76,"floor must not even be read");return super.block(a);
+        }};
+        for(int y=75;y<=78;y++)w.world.put(new AreaWork.Cell(0,y,0),"minecraft:stone");
+        var args=new LinkedHashMap<String,Object>(box(0,78,0,0,75,0));args.put("floor_y",76);
+        w.submit(action("mc.clear_area",args));w.tick(12);
+        assertEquals("done",w.results.getFirst().status());assertEquals(2,w.count);
+        assertEquals("minecraft:stone",w.world.get(new AreaWork.Cell(0,76,0)));
+        assertEquals("minecraft:stone",w.world.get(new AreaWork.Cell(0,75,0)));
+        args.put("floor_y",78);assertTrue(AreaWork.plan(action("mc.clear_area",args)).isEmpty());
+        args.put("y2",-2048);assertThrows(IllegalArgumentException.class,()->AreaWork.plan(action("mc.clear_area",args)));
+    }
+    @Test void operatorLimitCannotExpandFrozenWireEnvelope(){
+        for (String op : List.of("mc.clear_area", "mc.fill_area", "mc.blueprint")) {
+            World w = new World() { @Override public int maxAreaCells() { return 4096; } };
+            Map<String,Object> args = new LinkedHashMap<>(box(0,1,0,4,5,4)); // 125 cells
+            if (op.equals("mc.blueprint")) args = new LinkedHashMap<>(Map.of(
+                "x",0,"y",1,"z",0,"shape","hut","size",Map.of("x",5,"y",5,"z",5)));
+            if (!op.equals("mc.clear_area")) args.put("block", "minecraft:dirt");
+            w.submit(action(op,args));
+            assertEquals(1,w.results.size(),op + " must refuse before ticking or reading blocks");
+            assertEquals("invalid_region",w.results.getFirst().code());
+            assertNull(w.runner.activeId()); assertEquals(0,w.count);
+        }
+        assertThrows(IllegalArgumentException.class, () -> AreaWork.plan(
+            action("mc.clear_area",box(0,0,0,96,0,0)),Integer.MAX_VALUE));
+        assertEquals(96,AreaWork.plan(action("mc.clear_area",box(0,0,0,95,0,0)),4096).size());
+    }
+    @Test void collectSnapshotCannotExpandFrozenWireReceipt(){
+        World w = new World() {
+            @Override public int maxAreaCells() { return 4096; }
+            @Override public Map<String,Object> query(String what) {
+                return Map.of("blocks",java.util.stream.IntStream.range(0,245).mapToObj(x ->
+                    Map.<String,Object>of("pos",Map.of("x",x,"y",1,"z",0),"block","minecraft:dirt")).toList());
+            }
+        };
+        w.boundary = 0; // all foreign: no read, but each candidate produces a skip receipt
+        w.submit(action("mc.collect",Map.of("block","minecraft:dirt","count",96)));
+        w.tick(10);
+        assertEquals(1,w.results.size());
+        assertEquals(96,((List<?>)w.results.getFirst().evidence().get("skipped")).size());
+        assertEquals(0,w.count);
     }
     @Test void allShapesAndHollowHaveExactCellCounts(){
         for(var shape:Map.of("floor",Map.of("x",3,"y",1,"z",3),"wall",Map.of("x",3,"y",3,"z",1),"pillar",Map.of("x",1,"y",3,"z",1),"hut",Map.of("x",3,"y",3,"z",3)).entrySet()){
@@ -60,6 +166,15 @@ class AreaWorkTest {
             v.submit(action("mc.clear_area",box(0,1,0,0,1,0)));v.tick(30);
             assertEquals(0,v.count);assertEquals(1,v.results.size());assertEquals(slow?"deadline":"killed",v.results.getFirst().code());
         }
+    }
+    @Test void nextDigStartsOnPreviousCommitTickWithoutReducingBreakTime(){
+        World w=new World();
+        w.world.put(new AreaWork.Cell(0,1,0),"minecraft:dirt");w.world.put(new AreaWork.Cell(1,1,0),"minecraft:dirt");
+        w.submit(action("mc.clear_area",box(0,1,0,1,1,0)));
+        w.tick(2);assertEquals(0,w.count); // Still requires the full 100ms.
+        w.tick(1);assertEquals(1,w.count);
+        w.tick(1);assertEquals(1,w.count); // Next block cannot commit early.
+        w.tick(1);assertEquals(2,w.count);assertEquals("done",w.results.getFirst().status());
     }
     @Test void finalCellPublishesDoneWithoutAnExtraTickNearDeadline(){
         for(String op:List.of("mc.clear_area","mc.fill_area","mc.blueprint")){

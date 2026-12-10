@@ -14,7 +14,7 @@ const engine=process.env.CONTAINER_ENGINE??'docker',image=process.env.QUALIFIED_
 assert.match(image??'',/^sha256:[0-9a-f]{64}$/,'verified immutable image required');
 const evidence=resolve(process.env.IMAGE_EVIDENCE_DIR);
 const docker=(args,options={})=>execFileSync(engine,args,{encoding:'utf8',timeout:10000,stdio:['ignore','pipe','pipe'],...options});
-const security=['--read-only','--cap-drop','ALL','--security-opt','no-new-privileges','--security-opt','seccomp=unconfined','--security-opt','apparmor=unconfined','--security-opt','systempaths=unconfined',
+const security=['--read-only','--cap-drop','ALL','--security-opt','no-new-privileges',
  '--tmpfs','/tmp:rw,noexec,nosuid,mode=1777','--tmpfs','/run/helper:rw,noexec,nosuid,uid=10001,gid=10001,mode=0700'];
 const results=[];
 for(const placement of ['operator','hosted-service','operator-kill-canary'])test(`T-OPS-image / US-SRV-06 config-only live job: ${placement}`,{timeout:120000},async t=>{
@@ -42,7 +42,7 @@ for(const placement of ['operator','hosted-service','operator-kill-canary'])test
  const endpoint=endpointConfig();writeFileSync(join(dir,'secrets/server'),endpoint.token,{mode:0o600});
  const config={configVersion:2,interfaceVersion:'0.1',state:'/state',surface:'surface:'+randomBytes(32).toString('hex'),
   binding:{coglet:'coglet:'+randomBytes(32).toString('hex'),body:f.body,owner:f.data.owner.player,operations:['mc.stop','mc.goto','mc.dig','mc.place','mc.query','mc.reply'],events:['body.appeared','body.gone','mc.state']},
-  servers:[{id:'paper',url:endpoint.url,tokenFile:'/secrets/server'}],backend:{revision:'c0e0b2830e883209122df6639c81f1424459fea2'},
+  servers:[{id:'paper',url:endpoint.url,tokenFile:'/secrets/server'}],backend:{revision:'a95c88151e4b7ad1cbe33f611f37be59cb43a2a1'},
   recordedModel:{url:`http://127.0.0.1:${model.address().port}/complete`,tokenFile:'/secrets/model'},limits:{grantUs:60000000,minIntervalMs:100,actionDeadlineUs:50000000,shutdownMs:2000},health:{port:18080},
   job:recordedGoal};
  writeFileSync(join(dir,'config.json'),JSON.stringify(config),{mode:0o600});
@@ -119,7 +119,7 @@ for(const placement of ['operator','hosted-service','operator-kill-canary'])test
  let backendFailureStop=false;
  if(placement==='hosted-service'){
   // Real planted canary fault: kill the actual pinned backend, not a callback.
-  docker(['exec',name,'python3','-c',"import os,signal; from pathlib import Path; pids=[int(p.name) for p in Path('/proc').iterdir() if p.name.isdigit() and b'/run/helper/backend/server.js' in (p/'cmdline').read_bytes().split(b'\\0')]; assert len(pids)==1; os.kill(pids[0],signal.SIGKILL)"]);
+  docker(['exec',name,'python3','-c',"import os,signal; from pathlib import Path; pids=[int(p.name) for p in Path('/proc').iterdir() if p.name.isdigit() and b'/app/connector/runtime/product/backend.mjs' in (p/'cmdline').read_bytes().split(b'\\0')]; assert len(pids)==1; os.kill(pids[0],signal.SIGKILL)"]);
   await until(()=>!JSON.parse(docker(['inspect',name]))[0].State.Running,10000);
   assert.equal(JSON.parse(docker(['inspect',name]))[0].State.ExitCode,1);
   backendFailureStop=true;

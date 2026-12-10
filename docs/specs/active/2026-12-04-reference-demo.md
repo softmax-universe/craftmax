@@ -54,7 +54,7 @@ M7 #37: reference walking golem and nine-slot inventory added; golem suite prove
 
 M5 #61 adds a pure recorded-port villager mind, class/state cache and real three-view US-VIL-01–04 stories (no production host or live model).
 
-M6 Part of #74: the seven supported executable hosts have prior real capture and no-network replay after Paper stop (11 runs including both villager classes): menu97inputs/50actions, villagers3/3/3/4inputs per class including actual recorded replies. Named no-mind connection/claims probes recheck4/6saved observations, never fabricated reducer steps. Four product-job hosts now also pass real three-view capture/offline replay (37/136/204/144 inputs, 15/70/105/74 actions). Current census: 21 executable, twelve supported bindings, nine named unsupported, 54manual deferrals. Failure prefixes save safely quoted commands; every-story offline acceptance remains open and census membership is not execution. Owned pinned build/haul reference worlds also restore and replay 12/6 results with full-plot/inventory/helper-state and independent final NBT-clone equality; physical action/result/block/NBT/health negatives fail. See [replay contract](../../../evals/replay/README.md).
+M6 session replay (#153, historical #74): [current rollup](../../evidence/replay-rollup-2026-12-09.md) records all 30 executable IDs at `73433c2` (25 mind + five script), both classes: 60 genuine captures and 60 exact no-network replays after owned Paper shutdown/closed ports, zero divergence. The 45 manual deferrals remain non-execution; script observations are not reducer steps. Bounded reference-world restoration/result/final-world proof and mutation negatives pass separately. All replay acceptance boxes are complete; the closeout requires independent exact-head review and green required CI before landing. Public PR74 must not be auto-closed.
 
 M9 #84: offline QuickJS/Wasm haul spike completed under the unchanged reference compute/memory envelope; exact 44-step AIDE/Paper replay and cold/snapshot measurements are in [the evidence](../../evidence/wasm-spike/README.md). No live Wasm connector, model or capacity clearance.
 
@@ -184,7 +184,7 @@ block move through both pinned AIDE/bubblewrap and an actual shim-free
 coglet-runtime/WAMR guest, with durable receipts and owner/RCON/audit agreement.
 Adapter-origin kill fences the active AIDE session in50,309us and reaps its
 policy group in277,243us in the retained reference run. No production/fleet SLA;
-see [shim scope and evidence](../../../connector/runtime/aide-shim.md).
+see [AIDE 2 0.6.0 scope and historical evidence](../../ideas/aide-shim.md).
 
 
 The separate endpoint transport and authenticated coglet surface-0.1 runtime

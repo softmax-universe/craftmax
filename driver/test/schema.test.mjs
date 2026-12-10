@@ -94,8 +94,8 @@ test('every action and event in wire.md has a schema, and nothing else does', ()
   const events = tableUnder('## Events').map((r) => ticks(r[0])[0]).sort();
   assert.deepEqual(opNames(), ops);
   assert.deepEqual(eventNames(), events);
-  assert.equal(ops.length, 35);
-  assert.equal(events.length, 10);
+  assert.equal(ops.length, 36);
+  assert.equal(events.length, 11);
   for (const op of ops) assert.ok(actionSchema(op)?.properties?.args, `${op} has args`);
   for (const ev of events) assert.ok(eventSchema(ev)?.properties?.data, `${ev} has data`);
 });
@@ -117,14 +117,14 @@ test('tasks and instant actions follow wire.md', () => {
   const tasks = opNames().filter((op) => opKind(op) === 'task');
   const instant = opNames().filter((op) => opKind(op) === 'instant');
   assert.deepEqual(tasks, ['mc.attack', 'mc.blueprint', 'mc.breed', 'mc.clear_area', 'mc.collect', 'mc.craft', 'mc.dig', 'mc.eat', 'mc.explore', 'mc.feed', 'mc.fill_area', 'mc.follow', 'mc.give', 'mc.goto', 'mc.harvest', 'mc.ignite', 'mc.interact', 'mc.pickup', 'mc.place', 'mc.sleep', 'mc.smelt', 'mc.store', 'mc.take', 'mc.till_sow', 'mc.torch', 'mc.trade', 'mc.view_container', 'villager.move']);
-  assert.deepEqual(instant, ['mc.query', 'mc.reply', 'mc.stop', 'menu.open', 'villager.look', 'villager.say', 'villager.say_local']);
+  assert.deepEqual(instant, ['mc.preview', 'mc.query', 'mc.reply', 'mc.stop', 'menu.open', 'villager.look', 'villager.say', 'villager.say_local']);
 });
 
 test('arg ranges and defaults follow wire.md', () => {
   const arg = (op, a) => actionSchema(op).properties.args.properties[a];
   assert.deepEqual([arg('mc.goto', 'r').minimum, arg('mc.goto', 'r').maximum, arg('mc.goto', 'r').default], [1, 8, 1]);
   assert.deepEqual([arg('mc.follow', 'dist').minimum, arg('mc.follow', 'dist').maximum, arg('mc.follow', 'dist').default], [2, 8, 3]);
-  assert.deepEqual(arg('mc.query', 'what').enum, ['nearest_blocks', 'inventory', 'entities', 'clear_path']);
+  assert.deepEqual(arg('mc.query', 'what').enum, ['nearest_blocks', 'inventory', 'entities', 'clear_path', 'ground', 'owner']);
   assert.deepEqual(Object.keys(actionSchema('mc.stop').properties.args.properties), []);
   const defs = schemas.get('defs.json').$defs;
   assert.deepEqual([defs.deadline_s.minimum, defs.deadline_s.maximum], [1, 60]);

@@ -4,7 +4,12 @@ The public `initialMemory(body)` / `step(event, memory)` in `index.js` routes
 `job.start` with `kind: "build"`. It is synchronous JSON-in/JSON-out; no world,
 clock, network, model or provider is accessed inside a step.
 
-Two parameter forms (no extra fields):
+Two parameter forms (no extra fields). Trusted host build.context may include a
+boolean creative field, derived from the live body capability. Only literal true
+allows source omission (or internal null); creative uses no chest actions and
+requires empty-hand placement receipts. Survival still requires a source chest.
+Both modes preserve support, navigation and exact changed-cell verification:
+
 
 ```json
 {"source":{"x":-6,"y":78,"z":7},"shape":"floor","origin":{"x":0,"y":78,"z":0},"size":{"width":3,"depth":3},"block":"minecraft:oak_planks"}
@@ -20,6 +25,29 @@ roof, no door or oriented items). Dimensions are positive integers <=32; huts
 need >=3 in each dimension. Every design has 1–4096 unique cells. Coordinates
 are bounded; the source cannot also be a placement. The plain-block palette
 matches the reference adapter, not a claim about the host server's eventual item policy.
+
+The canonical table is [build-palette.json](build-palette.json), exposed as frozen
+`BUILD_BLOCKS`, `BUILD_PALETTE` (resource ID → `[r,g,b]`) and `buildBlock` from
+[build-palette.js](build-palette.js). It contains all 16 wool, concrete and
+terracotta colours, common planks and full-cube stone variants, plus the original
+12 materials. Logs/wood, pillars, slabs, stairs, gravity blocks and block entities
+are not added: they need a separate state/orientation contract. Existing adapter
+forestry log/sapling operations and its original dig subset remain unchanged;
+construction membership does not grant new digging/loot policy.
+
+Gradle packages that exact JSON as `/build-palette.json`; `BuildPaletteTest`
+compares resource bytes to the minds source and exercises survival stock checks
+for every entry. Wire `mc.place.block` remains a generic resource ID, not an enum:
+the adapter's rule/stock/claim/reach checks are still authoritative.
+
+RGB values are rounded sRGB byte texture averages from pinned vanilla 1.21.8,
+alpha-weighted within each of six equally weighted base faces, without biome
+tint/overlay, lighting or resource packs. They are deterministic matching hints,
+not rendered-world colour promises (notably grass/glass). To regenerate, install
+Python Pillow and run `python3 scripts/build_palette.py /path/to/client.jar`;
+the script verifies the Mojang client SHA-1 recorded in the data and never
+fetches assets. Only derived averages, not vanilla texture assets, are stored.
+
 
 Cells start bottom-up/nearest-first. Fresh `nearest_blocks` evidence selects a
 supported frontier if the nearest cell lacks a visible solid neighbour. If no

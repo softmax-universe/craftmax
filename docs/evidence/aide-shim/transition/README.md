@@ -1,5 +1,12 @@
 # Actual runtime replacement and adapter-origin kill (#42)
 
+> Historical AIDE 1.0.0 evidence only. The legacy shim and harness fixtures are
+> retired; commands below require the recorded historical source revision, not
+> current main. Raw captures and hashes are unchanged. Current integration is
+> [AIDE 2 0.6.0](../../../../connector/README.md#aide-2-app-bridge);
+> retained native guest commands are in the runtime README. These captures are
+> not current AIDE 2 qualification.
+
 These raw captures complete the two remaining original shim acceptance boxes.
 They supplement, not relabel, the earlier AIDE capture in the parent directory.
 All three captures below were freshly executed on this source tree, derived from

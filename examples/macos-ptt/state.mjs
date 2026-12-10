@@ -1,0 +1,73 @@
+// Pure device/HTTP lifecycle with injected effects; no GUI/microphone in tests.
+export class Session {
+  constructor({client,play=async()=>{},stopPlayback=()=>{},log=()=>{},tts=false}) {
+    Object.assign(this,{client,play,stopPlayback,log,tts});
+    this.active=false;this.ready=!tts;this.closed=false;this.recording=null;this.lastId=0;
+    this.epoch=0;this.seen=new Set();this.queue=[];this.speaking=false;
+  }
+  silence(){this.speechEpoch=(this.speechEpoch??0)+1;this.queue=[];this.speechAbort?.abort();this.stopPlayback();this.speaking=false;}
+  cancel(){this.epoch++;if(this.recording!==null)this.log('Turn discarded.');this.recording=null;this.upload?.abort();this.upload=null;this.silence();}
+  device(event) {
+    if(this.closed)return;
+    if(event.type==='focus'){this.active=event.active===true;if(!this.active)this.cancel();return;}
+    if(event.type==='cancel'){if(event.id===this.recording)this.cancel();return;}
+    if(event.type==='start') {
+      if(!Number.isSafeInteger(event.id) || event.id<=this.lastId)return;
+      this.lastId=event.id;this.cancel();
+      if(this.active && this.ready){this.recording=event.id;this.log('Listening…');}return;
+    }
+    if(event.id!==this.recording || this.recording===null || !this.active || !this.ready)return;
+    if(event.type==='partial') {
+      if(typeof event.text==='string' && event.text.trim() && event.text.length<=4096)
+        this.log(`Listening: "${displayText(event.text)}"`,{partial:true});
+      return;
+    }
+    if(!['audio','transcript'].includes(event.type))return;
+    this.recording=null;
+    let send;
+    if(event.type==='transcript') {
+      if(typeof event.text!=='string' || !event.text.trim() || event.text.length>4096){this.log('Invalid transcript discarded');return;}
+      send=signal=>this.client.chat(event.text,signal);
+      this.log('Sending…');
+    } else {
+      if(typeof event.audio!=='string' || event.audio.length>1_333_336){this.log('Invalid audio discarded');return;}
+      const audio=Buffer.from(event.audio,'base64');
+      send=signal=>this.client.transcribe(audio,signal);
+      this.log('Transcribing…');
+    }
+    const epoch=this.epoch,controller=new AbortController();this.upload=controller;
+    this.pending=send(controller.signal).then(res=>{
+      if(epoch===this.epoch){
+        const text=typeof res?.text==='string'?displayText(res.text):'';
+        this.log(text?`You: "${text}" (sent to Pip)`:'Transcript admitted to Pip chat (not job completion).');
+      }
+    }).catch(()=>{if(epoch===this.epoch)this.log('Voice send failed; do not replay an uncertain admission. Check the deck.');})
+      .finally(()=>{if(this.upload===controller)this.upload=null;});
+  }
+  event(type,value) {
+    if(this.closed)return;
+    if(type==='snapshot') {
+      this.silence();for(const m of value.chat??[])this.remember(m.id);this.ready=true;return;
+    }
+    if(type!=='chat.message')return;
+    const m=value.data;
+    if(!m || typeof m.id!=='string' || this.seen.has(m.id))return;
+    this.remember(m.id);
+    if(!this.tts || !this.ready || !this.active || this.recording!==null || this.upload ||
+      !['cogent','assistant'].includes(m.role) || typeof m.text!=='string' || !m.text.trim() || m.text.length>4096)return;
+    if(this.queue.length<5)this.queue.push(m.id);void this.pump();
+  }
+  remember(id){this.seen.add(id);if(this.seen.size>2000)this.seen.delete(this.seen.values().next().value);}
+  async pump() {
+    if(this.speaking || !this.queue.length || this.closed)return;
+    this.speaking=true;const epoch=this.speechEpoch,id=this.queue.shift(),controller=new AbortController();this.speechAbort=controller;
+    try {
+      const audio=await this.client.speak(id,controller.signal);
+      if(epoch===this.speechEpoch && !controller.signal.aborted)await this.play(audio,controller.signal);
+    } catch {if(epoch===this.speechEpoch)this.log('Speech unavailable; the text reply remains in the deck.');}
+    finally {if(epoch===this.speechEpoch){this.speaking=false;this.speechAbort=null;void this.pump();}}
+  }
+  close(){this.closed=true;this.cancel();}
+}
+// Recognition/provider text cannot inject terminal control sequences or new lines.
+function displayText(text){return text.replace(/[\r\n]+/g,' ').replace(/[\x00-\x1f\x7f-\x9f]/g,'').trim();}

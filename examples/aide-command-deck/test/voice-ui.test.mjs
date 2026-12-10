@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {mountVoice} from '../voice-ui.mjs';
+const flush=()=>new Promise(r=>setImmediate(r));
+const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
+function harness({permission,fetcher,supported=true,recordError=false}={}) {
+  class Target {
+    constructor(){this.events=new Map();this.attrs={};this.dataset={};this.tagName='BUTTON';}
+    addEventListener(type,fn){const handlers=this.events.get(type)??[];handlers.push(fn);this.events.set(type,handlers);}
+    setAttribute(key,value){this.attrs[key]=value;}
+    fire(type,extra={}){let prevented=false;for(const fn of this.events.get(type)??[])fn({key:'',button:0,preventDefault:()=>prevented=true,...extra});return prevented;}
+  }
+  const nodes=new Map(['voice-record','voice-mute','voice-status'].map(id=>[id,new Target()]));
+  const document=new Target();document.getElementById=id=>nodes.get(id);
+  const tracks=[],recorders=[],calls=[],players=[],urls=new Set(),errors=[],timers=new Set();
+  const stream=()=>{const track={stopped:false,stop(){this.stopped=true;}};tracks.push(track);return {getTracks:()=>[track]};};
+  class Recorder {
+    static isTypeSupported(type){assert.equal(type,'audio/webm;codecs=opus');return supported;}
+    constructor(s,p){assert.equal(p.mimeType,'audio/webm;codecs=opus');if(recordError)throw Error('recorder unavailable');this.state='inactive';recorders.push(this);}
+    start(ms){assert.equal(ms,250);this.state='recording';}
+    stop(){this.state='inactive';queueMicrotask(()=>{this.ondataavailable({data:new Blob(['mock webm'])});this.onstop();});}
+  }
+  class Audio {
+    constructor(url){this.src=url;players.push(this);}
+    play(){this.played=true;return Promise.resolve();}
+    pause(){this.paused=true;}
+  }
+  const window=new Target();Object.assign(window,{MediaRecorder:Recorder,navigator:{mediaDevices:{getUserMedia:()=>permission?permission(stream):Promise.resolve(stream())}},Blob,AbortController,Audio,
+    URL:{createObjectURL(){const id='blob:'+urls.size;urls.add(id);return id;},revokeObjectURL:id=>urls.delete(id)}});
+  const fetch=async(path,options)=>{
+    calls.push({path,...options});return fetcher?fetcher(path,options):path.endsWith('stt')?Response.json({text:'Follow me',accepted:true}):new Response('mock mp3');
+  };
+  const voice=vm.runInNewContext('('+mountVoice.toString()+')',{setTimeout:fn=>{timers.add(fn);return fn;},clearTimeout:fn=>timers.delete(fn)})({window,document,fetch,onError:(...args)=>errors.push(args)});
+  return {voice,window,document,tracks,recorders,calls,players,urls,errors,timers,$:id=>nodes.get(id),
+    down(){return nodes.get('voice-record').fire('pointerdown');},up(){nodes.get('voice-record').fire('pointerup');},
+    enable(){nodes.get('voice-mute').fire('click');},reply(id,role='cogent'){voice.reply({id,role,text:'Hello'});}};
+}
+test('pointer hold records WebM/Opus, live indicator, release stops tracks and posts once into chat',async()=>{
+  const h=harness();assert.equal(h.down(),true);await flush();assert.equal(h.recorders.length,1);assert.equal(h.$('voice-record').attrs['aria-pressed'],'true');
+  h.down();assert.equal(h.recorders.length,1);h.up();await flush();
+  assert.equal(h.tracks[0].stopped,true);assert.equal(h.calls.length,1);assert.equal(h.calls[0].path,'/api/voice/stt');assert.equal(h.calls[0].body.type,'audio/webm;codecs=opus');
+  assert.match(h.$('voice-status').textContent,/Follow me.*admitted/);assert.equal(h.$('voice-record').attrs['aria-pressed'],'false');assert.equal(h.timers.size,0);
+});
+test('V ignores composer/search/editables/modifiers/repeat; keyup releases even after focus changes',async()=>{
+  const h=harness();
+  for(const element of [{tagName:'TEXTAREA'},{tagName:'INPUT'},{tagName:'SELECT'},{isContentEditable:true}]) {
+    h.document.activeElement=element;assert.equal(h.document.fire('keydown',{key:'v'}),false);
+  }
+  h.document.activeElement=null;
+  for(const extra of [{repeat:true},{ctrlKey:true},{metaKey:true},{altKey:true},{isComposing:true}])assert.equal(h.document.fire('keydown',{key:'v',...extra}),false);
+  assert.equal(h.recorders.length,0);assert.equal(h.document.fire('keydown',{key:'V'}),true);await flush();
+  h.document.activeElement={tagName:'TEXTAREA'};h.document.fire('keyup',{key:'v'});await flush();assert.equal(h.calls.length,1);assert.ok(h.tracks.every(t=>t.stopped));
+});
+test('release or blur during delayed permission never starts recording or leaks tracks',async()=>{
+  for(const end of ['pointerup','blur']) {
+    const waiting=deferred();let stream;const h=harness({permission:create=>{stream=create();return waiting.promise;}});
+    h.down();if(end==='blur')h.window.fire(end);else h.up();waiting.resolve(stream);await flush();
+    assert.equal(h.recorders.length,0);assert.equal(h.calls.length,0);assert.ok(h.tracks.every(t=>t.stopped));
+  }
+});
+test('permission/recorder failure, oversize, cancellation and maximum duration release resources',async()=>{
+  const denied=harness({permission:()=>Promise.reject(Error('denied'))});denied.down();await flush();assert.match(denied.$('voice-status').textContent,/Microphone unavailable/);
+  const broken=harness({recordError:true});broken.down();await flush();assert.ok(broken.tracks.every(t=>t.stopped));
+  const huge=harness();huge.down();await flush();huge.recorders[0].ondataavailable({data:new Blob([new Uint8Array(1_000_001)])});await flush();assert.equal(huge.calls.length,0);assert.ok(huge.tracks.every(t=>t.stopped));
+  for(const end of ['pointercancel','lostpointercapture','pagehide']) {
+    const h=harness();h.down();await flush();if(end==='pagehide')h.window.fire(end);else h.$('voice-record').fire(end);await flush();assert.equal(h.calls.length,0);assert.ok(h.tracks.every(t=>t.stopped));
+  }
+  const limited=harness();limited.down();await flush();[...limited.timers][0]();await flush();assert.equal(limited.calls.length,1);assert.ok(limited.tracks.every(t=>t.stopped));
+});
+test('oversized final dataavailable after release cannot leave PTT locked',async()=>{
+  const h=harness();h.down();await flush();
+  const recorder=h.recorders[0];
+  recorder.stop=()=>{recorder.state='inactive';queueMicrotask(()=>{
+    recorder.ondataavailable({data:new Blob([new Uint8Array(1_000_001)])});recorder.onstop();
+  });};
+  h.up();await flush();assert.equal(h.calls.length,0);assert.ok(h.tracks.every(t=>t.stopped));
+  h.down();await flush();assert.equal(h.recorders.length,2);h.up();await flush();assert.equal(h.calls.length,1);
+});
+test('late overflow/error from a discarded recorder cannot stop a newer recording',async()=>{
+  const h=harness();h.down();await flush();const old=h.recorders[0];h.voice.interrupt();await flush();
+  h.down();await flush();const current=h.recorders[1];
+  old.ondataavailable({data:new Blob([new Uint8Array(1_000_001)])});old.onerror(Error('late old error'));
+  assert.equal(current.state,'recording');assert.equal(h.tracks[1].stopped,false);
+  assert.equal(h.$('voice-record').attrs['aria-pressed'],'true');assert.equal(h.errors.length,0);
+  h.up();await flush();assert.equal(h.calls.length,1);assert.ok(h.tracks.every(t=>t.stopped));
+});
+test('TTS is opt-in, skips history/users/duplicates and serializes new cogent/assistant replies',async()=>{
+  const h=harness();h.reply('muted');assert.equal(h.calls.length,0);h.voice.seed([{id:'history'}]);h.enable();
+  h.reply('history');h.reply('user','user');h.reply('a');h.reply('a');h.reply('b','assistant');await flush();
+  assert.equal(h.calls.length,1);assert.equal(JSON.parse(h.calls[0].body).id,'a');assert.equal(h.players.length,1);
+  h.players[0].onended();await flush();assert.equal(h.calls.length,2);assert.equal(JSON.parse(h.calls[1].body).id,'b');
+  h.players[1].onended();await flush();assert.equal(h.urls.size,0);
+});
+test('mute or new PTT aborts late synthesis and stops playback without queuing speech over recording',async()=>{
+  const late=deferred();const h=harness({fetcher:()=>late.promise});h.enable();h.reply('a');h.enable();late.resolve(new Response('mp3'));await flush();assert.equal(h.players.length,0);assert.ok(h.calls[0].signal.aborted);
+  const playing=harness();playing.enable();playing.reply('a');await flush();playing.down();await flush();assert.equal(playing.players[0].paused,true);assert.equal(playing.urls.size,0);
+  playing.reply('b');assert.equal(playing.calls.length,1);playing.window.fire('pagehide');await flush();assert.ok(playing.tracks.every(t=>t.stopped));
+});
+test('new input discards late STT UI updates; failed STT/TTS preserve text controls and show diagnostics',async()=>{
+  const pending=deferred();const h=harness({fetcher:()=>pending.promise});h.down();await flush();h.up();await flush();h.voice.interrupt();assert.equal(h.calls[0].signal.aborted,true);
+  pending.resolve(Response.json({text:'late transcript'}));await flush();assert.doesNotMatch(h.$('voice-status').textContent,/late transcript/);
+  const failed=harness({fetcher:async()=>Response.json({error:'provider unavailable'},{status:503})});failed.down();await flush();failed.up();await flush();assert.match(failed.$('voice-status').textContent,/Voice send failed/);assert.equal(failed.errors.length,1);
+  failed.enable();failed.reply('a');await flush();assert.match(failed.$('voice-status').textContent,/text remains in chat/);
+  const unsupported=harness({supported:false});assert.equal(unsupported.$('voice-record').disabled,true);unsupported.down();await flush();assert.equal(unsupported.calls.length,0);
+});
+
+test('selecting PTT blurs the selector and window blur stops recording without flipping PTT back to Off',async()=>{
+  const h=harness();let blurred=false;
+  const sel={tagName:'SELECT',value:'off',events:new Map(),addEventListener(t,fn){this.events.set(t,fn);},blur(){blurred=true;if(h.document.activeElement===this)h.document.activeElement=null;}};
+  const origGet=h.document.getElementById;
+  h.document.getElementById=id=>id==='voice-mode'?sel:origGet(id);
+  const voice=mountVoice({window:h.window,document:h.document,fetch:h.fetch,onError:()=>{}});
+  h.document.activeElement=sel;sel.value='ptt';sel.events.get('change')();
+  assert.equal(blurred,true,'selecting PTT should blur selector so V hotkey works immediately');
+  assert.equal(h.document.activeElement,null);
+  h.window.fire('blur');
+  assert.equal(sel.value,'ptt','window blur must not flip PTT mode back to Off');
+  assert.equal(h.$('voice-record').disabled,false);
+  assert.equal(h.document.fire('keydown',{key:'v'}),true,'V hotkey starts PTT right after selecting PTT');
+  await flush();h.window.fire('blur');await flush();
+  assert.equal(sel.value,'ptt');assert.ok(h.tracks.every(t=>t.stopped));
+  voice.interrupt();
+});

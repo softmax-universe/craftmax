@@ -8,6 +8,8 @@ import {joinOwner} from '../../driver/src/owner.mjs';
 import {until,sleep} from '../../driver/conformance/fixture.mjs';
 import {blockViews,handViews,setHand} from '../../driver/conformance/blocks-fixture.mjs';
 import {productTransferExpectations} from './product-transfer-contract.mjs';
+import {StoryCapture,capturePath} from '../replay/story-capture.mjs';
+import {isDeepStrictEqual} from 'node:util';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
 async function ownerInventory(r) {
   const out=[];
@@ -20,8 +22,13 @@ async function ownerInventory(r) {
   }
   return out;
 }
-export function productTransferSession(story,{dataClass='minor'}={}) {
-  productTransferExpectations(story.id);const cleanup=[];let preparation,closed=false,passed=false;
+export function productTransferSession(story,{dataClass='minor',replayPath}={}) {
+  if(replayPath)replayPath=capturePath(replayPath);
+  productTransferExpectations(story.id);const cleanup=[];let preparation,closed=false,passed=false,capture;
+  const observeTransition=replayPath?(event,before,actual)=>{
+    capture??=new StoryCapture(replayPath,{body:event.body,initialMemory:before,mind:'small-jobs-product'});
+    if(!isDeepStrictEqual(capture.advance(event),actual)){capture.invalidate();throw Error('product transfer capture binding mismatch');}
+  }:undefined;
   const run=async signal=>{
     const dir=fs.mkdtempSync(path.join(tmpdir(),'product-transfer-')),trace=path.join(dir,'wire.jsonl'),previous=process.env.CRAFTMAX_KIT_TRACE;
     cleanup.push(()=>{if(previous===undefined)delete process.env.CRAFTMAX_KIT_TRACE;else process.env.CRAFTMAX_KIT_TRACE=previous;if(passed&&process.env.CRAFTMAX_KEEP_TRANSFER_TRACE!=='1')fs.rmSync(dir,{recursive:true,force:true});else console.error(`transfer trace retained: ${trace}`);});process.env.CRAFTMAX_KIT_TRACE=trace;
@@ -39,7 +46,7 @@ export function productTransferSession(story,{dataClass='minor'}={}) {
       for(const p of [...cells,outside]){await f.r.run(`setblock ${p.x} ${p.y} ${p.z} oak_log`);await blockViews(f,p,item);}
     } else await setHand(f,item,count);
     const before=await ownerInventory(f.r);assert.deepEqual(before,[]);
-    const host=await f.session.createSmallJobsHost(f.body,{claim:[{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}}]});
+    const host=await f.session.createSmallJobsHost(f.body,{observeTransition,claim:[{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}}]});
     const job={id:'product-owner-transfer',kind:collect?'collect':'give',params:collect?{block:item,count:16}:{item,count}};
     assert.equal(host.start(job).disposition,'admitted');
     await until(()=>{signal.throwIfAborted();return host.snapshot().job?.status==='done';},120000);
@@ -78,5 +85,8 @@ export function productTransferSession(story,{dataClass='minor'}={}) {
     assert.deepEqual(f.c.violations,[]);assert.equal(f.o.lastError,null);
     const views=productTransferExpectations(story.id);views.wire.giveActions=gives.length;views.owner.observedInventory=after;passed=true;return views;
   };
-  return {async collect(step,{signal}){if(closed)throw Error('transfer story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}const errors=[];for(const fn of cleanup.reverse())try{await fn();}catch(e){errors.push(e);}if(errors.length)throw new AggregateError(errors,'transfer cleanup failed');}};
+  return {async collect(step,{signal}){if(closed)throw Error('transfer story closed');preparation??=run(signal);return (await preparation)[step.view];},async close(){closed=true;try{await preparation;}catch{}const errors=[];for(const fn of cleanup.reverse())try{await fn();}catch(e){errors.push(e);}
+    try{capture?.finish();}catch(e){errors.push(e);}
+    if(errors.length)throw new AggregateError(errors,'transfer cleanup/capture failed');
+  },replay:()=>capture?.info()??(replayPath?{status:'incomplete'}:undefined)};
 }

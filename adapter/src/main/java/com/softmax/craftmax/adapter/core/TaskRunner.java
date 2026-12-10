@@ -21,6 +21,7 @@ public final class TaskRunner {
         BlockWork blocks;
         AreaWork area;
         SurvivalWork survival;
+        RecipeWork recipe;
         boolean container;
         boolean stuck;
         Vec3 progressPos;
@@ -50,6 +51,12 @@ public final class TaskRunner {
         }
         String policy = body.workRefusal();
         if (policy != null) { done.accept(Result.rejected(policy, "host work policy refused")); return; }
+        if (a.op().equals("mc.query") && "owner".equals(a.args().get("what"))) {
+            if (!a.delegation().isEmpty()) { done.accept(Result.rejected("authority_revoked", "owner pose is not delegated")); return; }
+            Map<String,Object> evidence = new LinkedHashMap<>();
+            evidence.put("what", "owner"); evidence.put("owner_snapshot", body.ownerSnapshot());
+            done.accept(new Result("done", "queried", "", evidence)); return;
+        }
         if (a.op().equals("mc.query") && body.blocks() != null) {
             done.accept(new Result("done", "queried", "", body.blocks().query((String)a.args().get("what")))); return;
         }
@@ -57,10 +64,15 @@ public final class TaskRunner {
         boolean areaAction = AreaWork.supports(a.op()) && body.blocks() != null;
         boolean containerAction = ContainerWork.supports(a.op()) && body.containers() != null;
         boolean survivalAction = SurvivalWork.OPS.contains(a.op()) && body.survival() != null;
-        if (!a.op().equals("mc.goto") && !a.op().equals("mc.follow") && !(blockAction && body.blocks() != null) && !containerAction && !areaAction && !survivalAction) {
+        boolean recipeAction = RecipeWork.OPS.contains(a.op()) && body.recipes() != null;
+        if (!a.op().equals("mc.goto") && !a.op().equals("mc.follow") && !(blockAction && body.blocks() != null) && !containerAction && !areaAction && !survivalAction && !recipeAction) {
             done.accept(Result.rejected("unsupported", "operation not advertised")); return;
         }
         if (task != null) { done.accept(Result.rejected("busy", "one task per body")); return; }
+        if (recipeAction) {
+            task = new Task(a, done, clock.getAsLong());
+            task.recipe = body.recipes().start(a); return;
+        }
         if (survivalAction) {
             task = new Task(a, done, clock.getAsLong());
             task.survival = new SurvivalWork(body, a, clock.getAsLong()); return;
@@ -84,9 +96,9 @@ public final class TaskRunner {
             if (code != null) { done.accept(Result.rejected(code, "block rule refused")); return; }
             task = new Task(a, done, clock.getAsLong()); task.blocks = work; return;
         }
-        if (a.args().containsKey("player")) {
-            if (!a.args().get("player").equals(body.ownerId())) {
-                done.accept(Result.rejected("not_in_claim", "only the owner may be followed")); return;
+        if (targetsOwner(a)) {
+            if (a.args().containsKey("player") && !body.ownerId().equals(a.args().get("player"))) {
+                done.accept(Result.rejected("not_in_claim", "supplied player ID is not this body's owner")); return;
             }
             if (body.ownerPosition() == null) {
                 done.accept(Result.rejected("no_owner_online", "owner unavailable")); return;
@@ -97,8 +109,14 @@ public final class TaskRunner {
         task = new Task(a, done, clock.getAsLong());
         task.progressPos = body.position(); task.lastProgress = clock.getAsLong();
     }
+    /** Omission means the body's owner, never the requester or an arbitrary nearby player. */
+    public static boolean targetsOwner(Action a) {
+        return a.op().equals("mc.follow") || (a.op().equals("mc.goto")
+            && (a.args().containsKey("player") || (!a.args().containsKey("x")
+                && !a.args().containsKey("y") && !a.args().containsKey("z"))));
+    }
     private Vec3 target(Action a) {
-        if (a.args().containsKey("player")) return body.ownerPosition();
+        if (targetsOwner(a)) return body.ownerPosition();
         return new Vec3(number(a, "x"), number(a, "y"), number(a, "z"));
     }
     private static double number(Action a, String key) { return ((Number) a.args().get(key)).doubleValue(); }
@@ -111,6 +129,14 @@ public final class TaskRunner {
         // Equal duration/deadline means a completed follow, not a spurious timeout.
         if (follow && now >= t.until && t.until <= t.deadline) { finish("done", "deadline_reached"); return; }
         if (now >= t.deadline) { finish("timed_out", "deadline"); return; }
+        if (t.recipe != null) {
+            Result result = t.recipe.tick(now, () -> permitted(t) && clock.getAsLong() < t.deadline);
+            if (result != null && task == t) {
+                if (!result.status().equals("done") && clock.getAsLong() >= t.deadline) finish("timed_out", "deadline");
+                else { body.stopNavigation(); task = null; t.done.accept(result); }
+            }
+            return;
+        }
         if (t.survival != null) {
             Result result = t.survival.tick(now, () -> permitted(t) && clock.getAsLong() < t.deadline);
             if (result != null && task == t) {
@@ -154,7 +180,7 @@ public final class TaskRunner {
         }
         if(body.walks()) body.navigate(target,radius,now,() -> permitted(t) && clock.getAsLong()<t.deadline);
         else {
-            boolean toOwner = t.action.args().containsKey("player");
+            boolean toOwner = targetsOwner(t.action);
             double dist = body.position().distance(target);
             if (toOwner && (dist > 32.0 || (t.stuck && now - t.lastProgress >= 3000))) {
                 Vec3 spot = findOpenNear(target);
@@ -213,6 +239,7 @@ public final class TaskRunner {
         if (t.blocks != null) t.blocks.cancel();
         if (t.area != null) t.area.cancel();
         if (t.survival != null) t.survival.cancel();
-        t.done.accept(new Result(status, code, "", t.survival != null ? t.survival.evidence() : t.area == null ? Map.of("pos", pos(body.position())) : t.area.evidence()));
+        if (t.recipe != null) t.recipe.cancel();
+        t.done.accept(new Result(status, code, "", t.recipe != null ? t.recipe.evidence() : t.survival != null ? t.survival.evidence() : t.area == null ? Map.of("pos", pos(body.position())) : t.area.evidence()));
     }
 }

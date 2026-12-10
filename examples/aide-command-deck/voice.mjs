@@ -1,0 +1,63 @@
+// Voice is another ingress to host-pinned chat, never mc.heard or a new app.
+import {providerSTT} from '../../connector/voice/sidecar.mjs'; import {providerTTS} from '../../connector/voice/tts.mjs';
+import {openAIProvider} from '../voice-companion/provider.mjs';
+import {deckSessionConfig} from './voice-session.mjs';
+import {Readable,Transform} from 'node:stream';
+import {pipeline} from 'node:stream/promises';
+export function configuredVoice(env=process.env) {
+  if (!env.OPENAI_API_KEY) return {}; return {transcribe:providerSTT({key:env.OPENAI_API_KEY,endpoint:env.VOICE_STT_ENDPOINT,model:env.VOICE_STT_MODEL}),
+    speak:providerTTS({key:env.OPENAI_API_KEY,endpoint:env.VOICE_TTS_ENDPOINT,model:env.VOICE_TTS_MODEL,voice:env.VOICE_TTS_VOICE,speed:env.VOICE_TTS_SPEED}),
+    realtime:openAIProvider({key:env.OPENAI_API_KEY,config:deckSessionConfig}),
+  }; }
+export function voiceRoutes({sidecar,chat,transcribe,speak,timeoutMs=15000}) {
+  const busy=new Set(); return async (req,res,json) => {
+    const stt=req.url === '/api/voice/stt', kind=stt?'STT':'TTS'; if (req.method !== 'POST') throw Error('Method not allowed'); const provider=stt?transcribe:speak;     if (!provider) {json(503,{error:`${kind} not configured on this server`});return;} if (busy.has(kind)) {json(429,{error:`${kind} busy; do not replay`});return;}
+    busy.add(kind); const abort=new AbortController(), signal=AbortSignal.any([abort.signal,AbortSignal.timeout(timeoutMs)]); const disconnected=()=>abort.abort();res.once('close',disconnected);
+    // Bound slow uploads too, not only provider inference. A closed socket cannot admit chat.
+    const uploadTimer=setTimeout(()=>req.destroy(),5000); try {
+      const type=(req.headers['content-type']??'').toLowerCase(); if (stt ? !/^audio\/(?:wav|webm(?:\s*;\s*codecs=opus)?)$/.test(type) : type.split(';')[0] !== 'application/json')
+        throw Error(stt?'Expected audio/webm (Opus) or audio/wav':'Expected application/json');
+      const limit=stt?1_000_000:4096;       if (Number(req.headers['content-length'])>limit) throw Error('Request too large');
+      let bytes=0;const chunks=[];
+      for await (const chunk of req) {
+        bytes+=chunk.length;if(bytes>limit)throw Error('Request too large');chunks.push(chunk);
+      }
+      clearTimeout(uploadTimer);signal.throwIfAborted();
+      const body=Buffer.concat(chunks); if (!bytes)throw Error('Empty voice request');
+      const thread=sidecar.thread; if (!thread)throw Error('CraftMax conversation not ready');
+      if (stt) {
+        let text; try {text=await provider(body,{signal,contentType:type === 'audio/wav' ? 'audio/wav' : 'audio/webm'});} catch {throw Error('STT failed; check server configuration or retry a new turn');}
+        signal.throwIfAborted(); if (sidecar.thread !== thread)throw Error('Conversation changed; discarded transcript');
+        if (typeof text !== 'string' || !text.trim() || text.length>4096)throw Error('Invalid or empty transcript');
+        text=text.trim(); // chat() rechecks live helper/owner and relay custody at actual admission.
+        const receipt=await chat(text); json(200,{text,...receipt});
+      } else {
+        const p=JSON.parse(body); // Speak only already-projected helper replies, not caller-supplied prose,
+        // owner messages, diagnostics or foreign history.
+        const format=p.format ?? 'mp3';
+        if (!['mp3','pcm'].includes(format))throw Error('Unsupported TTS format');
+        const message=sidecar.view.chat.find(m=>m.id===p.id && m.thread===thread);
+        if (!message || !['cogent','assistant'].includes(message.role) || typeof message.text !== 'string' ||
+            !message.text.trim() || message.text.length>4096)throw Error('Expected a retained helper reply (max 4096 characters)');
+        let audio; try {audio=await provider(message.text,{signal,format});} catch {throw Error('TTS failed; check server configuration');}
+        if (format === 'pcm') {
+          signal.throwIfAborted();
+          // pipeline owns drain/backpressure, upstream cancellation and socket
+          // destruction on partial failure. Never turn a truncated stream into
+          // a successful EOF or expose raw provider errors to diagnostics.
+          let bytes=0;
+          const limit=new Transform({transform(chunk,_encoding,done) {
+            bytes+=chunk.length;done(bytes>2_000_000?Error('TTS response limit'):null,chunk);
+          },flush(done) {done(bytes?null:Error('Empty TTS response'));}});
+          try {
+            res.writeHead(200,{'content-type':'audio/pcm;rate=24000;channels=1;format=s16le','cache-control':'no-store','x-content-type-options':'nosniff'});
+            await pipeline(Readable.fromWeb(audio),limit,res,{signal});
+          } catch {abort.abort();res.destroy();throw Error('TTS failed; check server configuration');}
+          return;
+        }
+        signal.throwIfAborted(); if (!Buffer.isBuffer(audio) || !audio.length || audio.length>2_000_000)throw Error('Invalid TTS audio');
+        res.writeHead(200,{'content-type':'audio/mpeg','content-length':audio.length,'cache-control':'no-store','x-content-type-options':'nosniff'});
+        res.end(audio); }
+    } finally {clearTimeout(uploadTimer);res.off('close',disconnected);busy.delete(kind); }
+  };
+}

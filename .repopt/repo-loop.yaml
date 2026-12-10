@@ -9,8 +9,8 @@ merge_command: "gh pr merge --squash"
 
 concurrency:
   min: 1
-  default: 8
-  max: 12
+  default: 12
+  max: 32
   merge_queue_backpressure_limit: 10
   red_main_cap: 3
 
@@ -35,6 +35,12 @@ subsystems:
   driver:
     paths: ["driver/", "demo/", "docs/evidence/faults/", ".github/workflows/demo.yml"]
     fast_check: "npm --prefix driver test"
+  skills:
+    paths: ["skills/"]
+    fast_check: "node --test skills/cogent/tests/*.test.mjs"
+  examples:
+    paths: ["examples/", ".github/workflows/cogent-e2e.yml", ".github/workflows/aide-fast-loop.yml"]
+    fast_check: "node --test examples/cogent-e2e/demo.test.mjs examples/aide-fast-loop/*.test.mjs"
   connector:
     paths: ["connector/"]
     fast_check: "npm --prefix connector test"
@@ -163,6 +169,7 @@ roles:
     unsteered_bundle: true
   accelerate:
     prompt: ".repopt/roles/accelerate.md"
+    cadence_minutes: 360
   retro:
     prompt: ".repopt/roles/retro.md"
     commit_cadence: 10
@@ -197,7 +204,7 @@ approvals:
   auto_approve_limits:
     max_cost_p90_usd: 15.0
     max_slices: 2
-    max_wall_minutes_p90: 90
+    max_wall_minutes_p90: 480
     max_subsystems: 2
   max_discovery_overhead_pct: 20
   protected_paths: ["AGENTS.md", "OPTIMIZE.md", ".repopt/repo-loop.yaml", "docs/integration.md", "docs/interface.md"]

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.softmax.craftmax.adapter.core.AreaWorkTest" tests="10" skipped="0" failures="2" errors="0" timestamp="2026-12-09T10:16:00.949Z" hostname="hermes-worker-a1" time="0.088">
+  <properties/>
+  <testcase name="finalSkipObservationCrossingDeadlineIsNotSuccess()" classname="com.softmax.craftmax.adapter.core.AreaWorkTest" time="0.018"/>
+  <testcase name="skipsForeignWithoutReadAndPreservesActualReceipts()" classname="com.softmax.craftmax.adapter.core.AreaWorkTest" time="0.013"/>
+  <testcase name="allShapesAndHollowHaveExactCellCounts()" classname="com.softmax.craftmax.adapter.core.AreaWorkTest" time="0.002"/>
+  <testcase name="timeoutsCancelAndResumeWithoutCountingOrReplayingUncommittedCells()" classname="com.softmax.craftmax.adapter.core.AreaWorkTest" time="0.002"/>
+  <testcase name="collectSnapshotCannotExpandFrozenWireReceipt()" classname="com.softmax.craftmax.adapter.core.AreaWorkTest" time="0.044">
+    <failure message="org.opentest4j.AssertionFailedError: expected: &lt;96&gt; but was: &lt;245&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: expected: &lt;96&gt; but was: &lt;245&gt;
+	at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at app//org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at app//org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+	at app//org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:150)
+	at app//org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:145)
+	at app//org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:531)
+	at app//com.softmax.craftmax.adapter.core.AreaWorkTest.collectSnapshotCannotExpandFrozenWireReceipt(AreaWorkTest.java:68)
+	at java.base@21.0.13.1/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base@21.0.13.1/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base@21.0.13.1/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <testcase name="plannerBoundsBeforeAllocationAndOrdersTopDown()" classname="com.softmax.craftmax.adapter.core.AreaWorkTest" time="0.002"/>
+  <testcase name="operatorLimitCannotExpandFrozenWireEnvelope()" classname="com.softmax.craftmax.adapter.core.AreaWorkTest" time="0.002">
+    <failure message="org.opentest4j.AssertionFailedError: mc.clear_area must refuse before ticking or reading blocks ==&gt; expected: &lt;1&gt; but was: &lt;0&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: mc.clear_area must refuse before ticking or reading blocks ==&gt; expected: &lt;1&gt; but was: &lt;0&gt;
+	at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at app//org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at app//org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+	at app//org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:150)
+	at app//org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:563)
+	at app//com.softmax.craftmax.adapter.core.AreaWorkTest.operatorLimitCannotExpandFrozenWireEnvelope(AreaWorkTest.java:48)
+	at java.base@21.0.13.1/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base@21.0.13.1/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base@21.0.13.1/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <testcase name="claimLossDuringBreakAndBusyQueryShareRunnerFences()" classname="com.softmax.craftmax.adapter.core.AreaWorkTest" time="0.0"/>
+  <testcase name="finalCellPublishesDoneWithoutAnExtraTickNearDeadline()" classname="com.softmax.craftmax.adapter.core.AreaWorkTest" time="0.0"/>
+  <testcase name="finalSkippedCellPublishesWithoutExtraTick()" classname="com.softmax.craftmax.adapter.core.AreaWorkTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

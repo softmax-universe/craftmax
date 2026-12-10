@@ -1,4 +1,4 @@
-# Session gotchas: bounded scout, 2026-12-06
+# Session gotchas: bounded scouts
 
 ## Required invariants
 
@@ -39,3 +39,25 @@ Suggested mechanisms:
 - Use the appended quiz scenarios as pre-action guards. They are rubric guards, not an automated runtime reconciliation probe; hosted reads have no sub-2s guarantee. Keep separate recurrence rows to retain frequency.
 
 Evidence boundary: the read-only 24h digest at 11:51Z reported 369 friction runs (95 timeout, 252 failed, 22 vetter); these aggregate counts are not 369 distinct root causes. Inspected two builder histories with unreconciled creation, a Fabric builder with save failure and retained WIP, timed-out/failed vetter attempts, and this Scout's repeated missing-skill starts across Mac/Linux placement. None proves an actual lock holder or disk-full condition. An existing manager-owned repair already covers the red demo suite cluster. Exact private run/card references remain in the Scout card handoff, not this public repository. Scanned 107 idea/spec Markdown files including terminal records; no new proposal or fix-main card filed.
+
+## Connector disconnect diagnosis
+
+- Oversized `area-max-cells` can produce illegal >96-cell v0.1 receipts and immediate 1006 retries. Clamp plan and collect snapshots before effects; never relax receipt validation or truncate evidence. Repro/10m scripted AIDE+Paper: `connector/paper/area-cap.sh`; original causal audit: `docs/evidence/reconnect-area-cap/`.
+- A ~35s 1006 is not proof of heartbeat failure: AIDE's 30s action deadline + Connector's 5s result grace also terminates despite pongs. Inspect backoff `cause`/`receiveAgeMs`/`pendingAction` before changing watchdogs. `npm --prefix connector run paper:build-liveness` is an opt-in owned-Paper 95s scripted relay baseline, not proof of a repaired live recurrence (`docs/evidence/ws-build-investigation/`).
+
+## CI and current-source evidence recurrence, 2026-12-09
+
+### Required invariants
+
+- Required PR checks and a repair card's full-matrix acceptance are different gates. In PR184, required PR checks were green while exact-head full dispatch [48356990619](https://github.com/softmax-universe/craftmax/actions/runs/48356990619) still had `paper-conformance-shard (ws, build)` cancelled and mutation in progress at this scan. That is not full green or proof of the cancellation cause. Earlier PR184 [review](https://github.com/softmax-universe/craftmax/pull/184#issuecomment-7559323239) explicitly retained full CI as a gate. Read actual branch protection AND effective branch rules, plus explicit acceptance; do not promote an optional check into a universal gate or waive a demonstrated failure. At this scan the six contexts in OPTIMIZE.md were required, strict-base=false, effective branch rules empty.
+- D1b current-source identity is the complete watched path set, not just changed hashes. PR184's watched story change and PR177's new preview files independently invalidated old evidence. Recovery requires six ordinary CLI executions: US-OWN-05/07/20 x minor/adult on fresh owned Paper with the current jar and `CRAFTMAX_FILL_AREA=true`; retain actual command/stdout/stderr/exit, run `checkStoryExecution`, check complete manifests and unchanged source during capture, preserve historical evidence. Never rehash old outputs or count failed/prefix runs as passes. PR177's `ae292830418cb5ed18c328b45e44883c5490af9c` contains the six replacement rows and historical file; this scan did not rerun physical capture.
+- Evidence-only edits still change HEAD. PR177's older `d4bc1a65aa630e88c990d56da44786f5283d8fe9` approval does not approve `ae292830418cb5ed18c328b45e44883c5490af9c`. Require independent exact-head approval, required CI and doctor; retain the code-red non-fix merge hold. Never reset caps, select models or ping protected/origin sessions to manufacture progress.
+
+### Suggested mechanism (local fast guard, not a new landing gate)
+
+- Reuse the current-source test before expensive qualification:
+  `node --test --test-name-pattern='D1b retains exact-source product executions' evals/test/d1b-product-evidence.test.mjs`
+  Its runnable probe configuration is `session-gotchas-probes.json` in this directory. Opt-in only; not wired into manifest/CI. It passed 1/1 in 0.377s wall including Node startup. Four in-memory negative controls (stale hash, duplicate pair, wrong command, failed exit) each failed as expected in <0.14s; no source/evidence files were edited. The targeted test checks six distinct ID/class pairs, commands, successful story executions, full manifest/hash equality and roof thresholds (`evals/test/d1b-product-evidence.test.mjs:72-90`). It omits expensive historical git-show checks; the full suite remains required where applicable. This guard detects stale or malformed evidence; matching hashes/valid JSON cannot establish genuine execution provenance, so the six real capture runs remain mandatory. Hosted CI/API reads have no sub-2s guarantee.
+- For full-matrix acceptance inspect the specified run's `headSha`, event, all selected jobs and terminal aggregate, not `gh pr checks --required` alone. A cancelled job is not success. Use a typed exact-run wait while pending; a terminal failure requires diagnosis on the existing owner, not unchanged re-dispatch or a duplicate repair card. Ordinary feature cards do not acquire a postmerge-full-matrix wait from this repair-specific requirement.
+
+Scope/evidence: read-only 24h digest reported 262 friction runs (225 failed, 33 timeout, 4 vetter), not distinct root causes. Inspected each of the two owners' latest five comments (or all when fewer), current typed waits and latest run by started_at, plus public exact-head PR/run state. Dedup scanned all 132 idea/spec Markdown files, including terminal records; no new product proposal or backlog item is justified. The existing source test supplies the guard, and recurrence quiz rows are append-only. Private run/card identities stay in the card handoff. No production/workflow/manifest change or CI waiver is proposed.

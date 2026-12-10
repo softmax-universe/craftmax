@@ -36,7 +36,7 @@ const fixtureTools = new Set([
   'packs/demo-town/build-village.mjs',
   // Explicit opt-in disposable village host/provider, not a product mind host.
   'examples/demo-village.mjs', 'examples/village-model.mjs',
-  'examples/quickstart-sidecar.mjs',
+  'examples/quickstart-sidecar.mjs', 'examples/village-presence.mjs',
   // Explicit trusted local protocol demo and offline benchmark, never product ingress.
   'examples/aide-fast-loop/start.mjs', 'examples/aide-fast-loop/worker.mjs',
   'examples/aide-fast-loop/bench.mjs', 'examples/aide-fast-loop/offline.mjs',
@@ -45,19 +45,40 @@ const fixtureTools = new Set([
   // Owned FL-3 Paper/transport benchmark; never a product policy or inference backend.
   'examples/aide-fast-loop/launch.mjs', 'examples/aide-fast-loop/benchmark.mjs',
   'examples/aide-fast-loop/relay.mjs',
+  'examples/aide-fast-loop/daemon.mjs', 'examples/aide-fast-loop/verify-minecraft-bridge.mjs',
   'examples/aide-fast-loop/processes.mjs',
+  // Trusted local operator/observability example; external v4 Controller import,
+  // never an embedded product runtime or an alternate wire authority.
+  'examples/aide-command-deck/run.mjs', 'examples/aide-command-deck/controls.mjs',
+  'examples/aide-command-deck/relay.mjs', 'examples/aide-command-deck/sidecar.mjs',
+  'examples/aide-command-deck/ui.mjs', 'examples/aide-command-deck/factory.mjs',
+  'examples/aide-command-deck/voice.mjs', 'examples/aide-command-deck/voice-ui.mjs',
+  'examples/aide-command-deck/voice-session.mjs', 'examples/aide-command-deck/duplex-ui.mjs',
+  'examples/aide-command-deck/outcome.mjs', 'examples/aide-command-deck/hud.mjs',
+  'examples/aide-command-deck/ui-styles.mjs', 'examples/aide-command-deck/ui-chat.mjs',
+  'examples/aide-command-deck/ui-telemetry.mjs', 'examples/aide-command-deck/ui-settings.mjs',
+  'examples/aide-command-deck/ui-running.mjs', 'examples/aide-command-deck/ui-messages.mjs',
+  'examples/aide-command-deck/ui-dom.mjs',
+  'examples/aide-command-deck/activity.mjs',
+  // Opt-in native input companion for the local Command Deck, not product ingress.
+  'examples/macos-ptt/client.mjs', 'examples/macos-ptt/companion.mjs',
+  'examples/macos-ptt/process.mjs', 'examples/macos-ptt/state.mjs',
   // Opt-in disposable Coglet integration; dynamic sibling imports, local peer,
   // RCON setup/observation. Exact files only; product closure may not reach them.
   'examples/cogent-e2e/run.mjs', 'examples/cogent-e2e/live.mjs',
   'examples/cogent-e2e/offline.mjs', 'examples/cogent-e2e/aide-loopback.mjs',
   'examples/cogent-e2e/demo-scenarios.mjs', 'examples/cogent-e2e/support.mjs',
 
-  'connector/runtime/paper_echo.mjs', 'connector/runtime/kill_echo.mjs',
+
 ]);
-const legacy = new Set(['minds/memory/index.js', 'minds/memory/recovery.js', 'minds/away/runtime.js', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']);
+const legacy = new Set(['minds/memory/index.js', 'minds/memory/recovery.js', 'minds/memory/custody.js', 'connector/reference/job-custody.mjs', 'minds/away/runtime.js', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']);
 const pureDirs = ['minds/core/', 'minds/programs/', 'minds/instructions/', 'minds/replies/', 'minds/menu/', 'minds/basement-owner/', 'minds/basement-mesh/'];
 const pureExceptions = new Set(['minds/programs/measure.js']);
 export function classification(file) {
+  // Exact I/O-free world models used by runtime synthesis, not test runners or
+  // privileged fixture hosts. Their AST/calls/imports remain fully snapshotted.
+  if (['skills/cogent/tests/fixture.mjs', 'skills/cogent/tests/survival-fixture.mjs'].includes(file)) return 'reviewed-simulation';
+  if (file.startsWith('skills/cogent/tests/')) return 'fixture-only';
   if (/(?:^|\/)(?:test|test-support|conformance|spike|bench|demo|paper)(?:\/|$)/.test(file)
       || /\.test\.[cm]?js$/.test(file)
       || /(?:^|\/)[^/]*fixture[^/]*\.[cm]?js$/.test(file)
@@ -73,7 +94,8 @@ function entry(file) {
   return classification(file) !== 'fixture-only' && (
     /^driver\/(?:src|bin|examples)\//.test(file) || /^examples\//.test(file)
     || /^connector\/[^/]+\.[cm]?js$/.test(file)
-    || /^connector\/(?:runtime|voice)\//.test(file));
+    || /^connector\/(?:runtime|voice|gateway)\//.test(file)
+    || file === 'skills/cogent/policy.mjs');
 }
 export function collectSources(root) {
   const sources = new Map();
@@ -83,7 +105,7 @@ export function collectSources(root) {
       const file = path.posix.join(directory, item.name);
       if (item.isSymbolicLink()) throw new Error(`census refuses symlink: ${file}`);
       if (item.isDirectory()) visit(file);
-      else if (extensions.test(file)) sources.set(file, fs.readFileSync(path.join(root, file), 'utf8'));
+      else if (extensions.test(file)) sources.set(file, fs.readFileSync(path.join(root, file)));
     }
   }
   for (const directory of ['driver', 'connector', 'minds', 'evals', 'ops', 'examples', 'sdk/js']) visit(directory);
@@ -144,17 +166,24 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
       const full = path.join(root, file);
       if (!fs.existsSync(full)) { errors.push(`${from}: missing local import: ${specifier}`); return null; }
       if (fs.lstatSync(full).isSymbolicLink()) { errors.push(`${from}: symlink import: ${specifier}`); return null; }
-      sources.set(file, fs.readFileSync(full, 'utf8')); pending.push(file);
+      sources.set(file, fs.readFileSync(full)); pending.push(file);
     }
     return file;
   }
   for (let index = 0; index < pending.length; index++) {
     const file = pending[index];
     if (modules.has(file)) continue;
+    // The pack's vendored parser is a third-party dependency, like npm Acorn.
+    // Inventory its complete bytes, not every nested parser invocation (which
+    // makes repeated graph mutants quadratic in the generated parser AST).
+    // Parse every dependency edge even here: refreshed snapshots must never hide
+    // a product -> dependency -> fixture route behind an opaque byte hash.
+    const dependency = file === 'skills/cogent/vendor/acorn.mjs';
     let ast;
-    try { ast = acorn.parse(sources.get(file), {ecmaVersion: 'latest', sourceType: 'module', locations: true, allowHashBang: true}); }
+    try { ast = acorn.parse(sources.get(file).toString('utf8'), {ecmaVersion: 'latest', sourceType: 'module', locations: true, allowHashBang: true}); }
     catch (error) { errors.push(`${file}: AST parse failed: ${error.message}`); continue; }
-    const record = {file, classification: classification(file), entry: entry(file), executableSignature: hash(ast), calls: [], imports: []};
+    const record = {file, classification: dependency ? 'reviewed-dependency' : classification(file), entry: entry(file),
+      executableSignature: dependency ? createHash('sha256').update(sources.get(file)).digest('hex') : hash(ast), calls: [], imports: []};
     modules.set(file, record);
     function walk(node, context = '<module>') {
       if (!node || typeof node !== 'object') return;
@@ -162,7 +191,7 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
       if (['FunctionDeclaration', 'ClassDeclaration'].includes(node.type) && node.id) context += '/' + node.id.name;
       if (['MethodDefinition', 'PropertyDefinition'].includes(node.type)) context += '/' + label(node.key);
       if (node.type === 'VariableDeclarator' && node.id?.type === 'Identifier') context += '/' + node.id.name;
-      if (['CallExpression', 'NewExpression', 'TaggedTemplateExpression'].includes(node.type)) {
+      if (!dependency && ['CallExpression', 'NewExpression', 'TaggedTemplateExpression'].includes(node.type)) {
         record.calls.push({context, callee: label(node.callee ?? node.tag), type: node.type, signature: hash(node), line: node.loc.start.line});
       }
       let source, kind;
@@ -215,6 +244,50 @@ export function snapshot(census) {
         .map(({line, ...identity}) => identity),
       imports: m.imports.map(({line, ...identity}) => identity),
     }]));
+}
+// Storage is sharded by the module's top-level directory, not by its caller.
+// Keep the flat snapshot/audit contract so cross-package import graph checks and
+// every AST/call/sendSite identity remain independent of the on-disk layout.
+export const snapshotDirectory = new URL('./send-site-census/', import.meta.url);
+export function packageSnapshots(reviewed) {
+  const packages = Object.create(null);
+  for (const [file, record] of Object.entries(reviewed)) {
+    const [directory, ...rest] = file.split('/');
+    if (!/^[a-zA-Z0-9_-]+$/.test(directory) || !rest.length || rest.some(part => !part || part === '.' || part === '..')) {
+      throw new Error(`invalid census module path: ${file}`);
+    }
+    (packages[directory] ??= {})[file] = record;
+  }
+  return packages;
+}
+export function loadSnapshots(directory = snapshotDirectory) {
+  const reviewed = {};
+  for (const item of fs.readdirSync(directory, {withFileTypes: true}).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (!item.isFile() || !/^[a-zA-Z0-9_-]+\.json$/.test(item.name)) {
+      throw new Error(`invalid census snapshot file: ${item.name}`);
+    }
+    const records = JSON.parse(fs.readFileSync(new URL(item.name, directory), 'utf8'));
+    if (!records || typeof records !== 'object' || Array.isArray(records)) throw new Error(`invalid census snapshot: ${item.name}`);
+    const packages = packageSnapshots(records);
+    if (Object.keys(packages).some(name => name + '.json' !== item.name)) {
+      throw new Error(`misplaced census module in ${item.name}`);
+    }
+    Object.assign(reviewed, records);
+  }
+  return reviewed;
+}
+// Explicit review aid only; tests never regenerate reviewed identities.
+export function writeSnapshots(reviewed, directory = snapshotDirectory) {
+  const packages = packageSnapshots(reviewed);
+  fs.mkdirSync(directory, {recursive: true});
+  for (const [name, records] of Object.entries(packages)) {
+    const target = new URL(name + '.json', directory);
+    const text = JSON.stringify(records, null, 2) + '\n';
+    if (!fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== text) fs.writeFileSync(target, text);
+  }
+  for (const name of fs.readdirSync(directory)) {
+    if (name.endsWith('.json') && !Object.hasOwn(packages, name.slice(0, -5))) fs.unlinkSync(new URL(name, directory));
+  }
 }
 export function audit(census, reviewed) {
   const errors = [...census.errors], actual = snapshot(census);

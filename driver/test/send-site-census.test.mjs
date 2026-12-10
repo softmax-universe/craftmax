@@ -1,13 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {fileURLToPath} from 'node:url';
-import {audit, buildCensus, collectSources, snapshot} from '../test-support/send-site-census.mjs';
+import {createHash} from 'node:crypto';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+import os from 'node:os';
+import path from 'node:path';
+import {audit, buildCensus, classification, collectSources, loadSnapshots, packageSnapshots, snapshot, writeSnapshots} from '../test-support/send-site-census.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const sources = collectSources(root);
 const census = buildCensus(root, sources);
-const reviewed = JSON.parse(fs.readFileSync(new URL('../test-support/send-site-census.snapshot.json', import.meta.url), 'utf8'));
+const reviewed = loadSnapshots();
 const host = sources.has('driver/src/mind-hosts.mjs') ? 'driver/src/mind-hosts.mjs' : 'driver/src/agent-session.mjs';
 function mutate(changes) {
   const modified = new Map(sources);
@@ -19,6 +22,62 @@ function rejected(c, expression) {
   assert(errors.some(error => expression.test(error)), errors.join('\n'));
 }
 
+function temporarySnapshots(t) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'send-site-census-'));
+  t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
+  return pathToFileURL(directory + path.sep);
+}
+
+test('package snapshots round-trip every reviewed identity and isolate package edits', t => {
+  const directory = temporarySnapshots(t);
+  writeSnapshots(reviewed, directory);
+  assert.deepEqual(loadSnapshots(directory), reviewed);
+  const packages = packageSnapshots(reviewed);
+  assert.deepEqual(fs.readdirSync(directory).sort(), Object.keys(packages).map(name => name + '.json').sort());
+  const before = new Map(fs.readdirSync(directory).map(name => [name, fs.readFileSync(new URL(name, directory), 'utf8')]));
+  const changed = structuredClone(reviewed);
+  changed[host].callCount++;
+  writeSnapshots(changed, directory);
+  assert.deepEqual(fs.readdirSync(directory).filter(name => fs.readFileSync(new URL(name, directory), 'utf8') !== before.get(name)), ['driver.json']);
+  assert(audit(census, loadSnapshots(directory)).some(error => error === `unreviewed calls: ${host}`));
+  writeSnapshots(reviewed, directory);
+  assert.deepEqual(loadSnapshots(directory), reviewed);
+});
+
+test('missing package, missing module and stale module remain audit failures', t => {
+  const directory = temporarySnapshots(t);
+  writeSnapshots(reviewed, directory);
+  fs.unlinkSync(new URL('driver.json', directory));
+  assert(audit(census, loadSnapshots(directory)).some(error => error === `unreviewed module/capabilities: ${host}`));
+  const changed = structuredClone(reviewed);
+  delete changed[host];
+  changed['driver/src/census-removed.mjs'] = reviewed[host];
+  writeSnapshots(changed, directory);
+  const errors = audit(census, loadSnapshots(directory));
+  assert(errors.includes(`unreviewed module/capabilities: ${host}`));
+  assert(errors.includes('reviewed module removed: driver/src/census-removed.mjs'));
+  fs.writeFileSync(new URL('obsolete.json', directory), '{}\n');
+  writeSnapshots(reviewed, directory);
+  assert(!fs.existsSync(new URL('obsolete.json', directory)));
+});
+
+test('snapshot loader rejects misplaced/duplicated modules, malformed JSON and symlinks', t => {
+  const directory = temporarySnapshots(t);
+  const target = new URL('connector.json', directory);
+  fs.writeFileSync(target, JSON.stringify({[host]: reviewed[host]}));
+  assert.throws(() => loadSnapshots(directory), /misplaced census module/);
+  fs.writeFileSync(new URL('driver.json', directory), JSON.stringify({[host]: reviewed[host]}));
+  assert.throws(() => loadSnapshots(directory), /misplaced census module/);
+  for (const text of ['{', 'null', '[]']) {
+    fs.writeFileSync(target, text);
+    assert.throws(() => loadSnapshots(directory));
+  }
+  fs.unlinkSync(target);
+  fs.symlinkSync(new URL('driver.json', directory), target);
+  assert.throws(() => loadSnapshots(directory), /invalid census snapshot file/);
+  assert.throws(() => packageSnapshots({'../escape.mjs': {}}), /invalid census module path/);
+});
+
 test('AST census admits only exact reviewed module, invocation and import identities', () => {
   assert.deepEqual(audit(census, reviewed), []);
   assert(census.modules.size > 100, 'scan unexpectedly omitted product/fixture trees');
@@ -26,6 +85,73 @@ test('AST census admits only exact reviewed module, invocation and import identi
   for (const file of ['driver/bin/craftmax-drive.mjs', 'driver/bin/craftmax-mcp.mjs', 'driver/examples/answer-owner.mjs']) {
     assert(census.reachable.has(file), `missing product root ${file}`);
   }
+});
+
+test('cogent pack and exact vendored parser bytes stay inventoried without admitting new senders', () => {
+  for (const file of ['skills/cogent/policy.mjs', 'skills/cogent/runner.mjs', 'skills/cogent/schema.mjs']) {
+    assert(reviewed[file], `missing in-repo pack inventory: ${file}`);
+    assert(census.reachable.has(file), 'standalone policy CLI must root its runtime closure');
+  }
+  const vendor = 'skills/cogent/vendor/acorn.mjs';
+  assert.equal(census.modules.get(vendor).classification, 'reviewed-dependency');
+  rejected(mutate({[vendor]: 'export const escaped = socket => socket.send("raw");'}), /unreviewed executable AST: skills\/cogent\/vendor\/acorn.mjs/);
+  rejected(mutate({'skills/cogent/runner.mjs': 'export const escaped = socket => socket.send("raw");'}), /unreviewed calls: skills\/cogent\/runner.mjs/);
+});
+
+test('standalone cogent policy rejects privileged fixtures even after snapshot refresh', () => {
+  const fake = mutate({ 'skills/cogent/policy.mjs': "import './tests/fake-aide.mjs';" });
+  assert(audit(fake, snapshot(fake)).some(e => e.includes('product reaches fixture-only:')));
+  // The alternate survival dialect has been removed; keep the same fence
+  // exercised against the existing privileged fake instead of dead imports.
+  assert.equal(classification('skills/cogent/tests/fake-aide.mjs'), 'fixture-only');
+  assert(!census.reachable.has('skills/cogent/tests/fake-aide.mjs'));
+  for (const file of ['skills/cogent/policy.mjs', 'skills/cogent/tests/fixture.mjs', 'skills/cogent/tests/survival-fixture.mjs']) {
+    const changed = mutate({ [file]: 'import "' + (file.includes('/tests/') ? '../../../' : '../../') + 'driver/src/rcon.mjs";' });
+    assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
+  }
+  for (const file of ['skills/cogent/tests/fixture.mjs', 'skills/cogent/tests/survival-fixture.mjs']) {
+    assert.equal(census.modules.get(file).classification, 'reviewed-simulation');
+    assert(census.reachable.has(file));
+  }
+});
+
+test('vendored parser digest distinguishes original bytes with identical UTF-8 decoding', () => {
+  const vendor = 'skills/cogent/vendor/acorn.mjs';
+  const a = Buffer.concat([Buffer.from('// '), Buffer.from([0x80]), Buffer.from('\nexport const parser = 1;')]);
+  const b = Buffer.from(a); b[3] = 0x81;
+  assert.equal(a.toString('utf8'), b.toString('utf8'));
+  const digest = bytes => buildCensus(root, new Map([[vendor, bytes]])).modules.get(vendor).executableSignature;
+  assert.notEqual(digest(a), digest(b));
+  assert.equal(digest(a), createHash('sha256').update(a).digest('hex'));
+  const bytes = fs.readFileSync(new URL('../../skills/cogent/vendor/acorn.mjs', import.meta.url));
+  assert.equal(census.modules.get(vendor).executableSignature, createHash('sha256').update(bytes).digest('hex'), 'import closure retains raw bytes');
+  assert(Buffer.isBuffer(sources.get(host)), 'root collection retains raw bytes too');
+});
+
+test('vendored parser dependency edges retain fixture fences after snapshot refresh', () => {
+  const vendor = 'skills/cogent/vendor/acorn.mjs';
+  for (const edge of [
+    'import "../../../examples/cogent-e2e/run.mjs";',
+    'export * from "../../../examples/cogent-e2e/run.mjs";',
+    'if (false) import("../../../examples/cogent-e2e/run.mjs");',
+    'if (false) require("../../../examples/cogent-e2e/run.mjs");',
+  ]) {
+    const changed = mutate({ [host]: 'import "../../skills/cogent/vendor/acorn.mjs";', [vendor]: edge });
+    assert(changed.reachable.has(vendor));
+    assert(changed.reachable.has('examples/cogent-e2e/run.mjs'));
+    assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
+  }
+});
+
+test('multi-owner gateway is product ingress and cannot reach fixture capabilities', () => {
+  for (const name of ['gateway', 'cogent']) {
+    const file = `connector/gateway/${name}.mjs`;
+    assert.equal(census.modules.get(file)?.classification, 'reviewed-runtime');
+    assert(census.reachable.has(file), `missing gateway ingress ${file}`);
+  }
+  const changed = mutate({'connector/gateway/gateway.mjs': 'import "../../driver/src/rcon.mjs";'});
+  assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
+
 });
 
 test('browser voice runtime is inventoried as product ingress, Java bridge fixture stays unreachable', () => {
@@ -49,7 +175,8 @@ test('village voice ingress is reviewed and cannot acquire disposable fixture ca
 
 test('hostile fixtures and legacy callback runtimes remain inventoried but product-unreachable', () => {
   for (const file of ['driver/test-support/fixture-client.mjs', 'driver/conformance/talk.test.mjs',
-    'connector/runtime/fixture.mjs', 'connector/runtime/paper_echo.mjs', 'minds/memory/index.js', 'minds/memory/recovery.js', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']) {
+    'connector/runtime/fixture.mjs', 'minds/memory/index.js', 'minds/memory/recovery.js',
+    'minds/memory/custody.js', 'connector/reference/job-custody.mjs', 'minds/villager/runtime.js', 'minds/villager/crowd-runtime.js']) {
     const module = census.modules.get(file);
     assert(module, `missing ${file}`);
     assert(['fixture-only', 'legacy-callback'].includes(module.classification));
@@ -85,7 +212,7 @@ test('staff village builder remains fixture-only and product-unreachable',()=>{
   assert(!census.reachable.has(file));
 });
 
-for(const file of ['examples/demo-village.mjs','examples/village-model.mjs','examples/quickstart-sidecar.mjs'])
+for(const file of ['examples/demo-village.mjs','examples/village-model.mjs','examples/quickstart-sidecar.mjs','examples/village-presence.mjs'])
   test(`disposable village host is graph-fenced even after snapshot refresh: ${file}`,()=>{
     assert.equal(census.modules.get(file).classification,'fixture-only');
     assert(!census.reachable.has(file));
@@ -93,6 +220,36 @@ for(const file of ['examples/demo-village.mjs','examples/village-model.mjs','exa
     assert(changed.errors.some(e=>e.includes('product reaches fixture-only:')));
     assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
   });
+
+test('recorded Pi transport is fixture-only and cannot enter a product host',()=>{
+  const file='connector/paper/deck-recorded-pi.mjs';
+  assert.equal(census.modules.get(file)?.classification,'fixture-only');
+  assert(!census.reachable.has(file));
+  assert(reviewed[file], 'missing recorded transport inventory');
+  const changed=mutate({[host]:`import '../../${file}';`});
+  assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
+});
+
+test('Command Deck stays inventoried and product-unreachable even after snapshot refresh',()=>{
+  for(const name of ['run','controls','relay','sidecar','ui','ui-styles','ui-chat','ui-telemetry','ui-settings','ui-running','ui-messages','ui-dom','factory','voice','voice-ui','voice-session','duplex-ui','outcome']) {
+    const file=`examples/aide-command-deck/${name}.mjs`;
+    assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
+    assert(!census.reachable.has(file),file);
+    const changed=mutate({[host]:`import '../../${file}';`});
+    assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
+  }
+});
+
+test('native PTT companion stays fixture-only and product-unreachable after snapshot refresh',()=>{
+  for(const name of ['client','companion','process','state']) {
+    const file=`examples/macos-ptt/${name}.mjs`;
+    assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
+    assert(!census.reachable.has(file),file);
+    assert(reviewed[file],`missing exact inventory: ${file}`);
+    const changed=mutate({[host]:`import '../../${file}';`});
+    assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
+  }
+});
 
 test('Cogent demo files stay inventoried and product-unreachable even after snapshot refresh',()=>{
   const files=['run','live','offline','aide-loopback','demo-scenarios','support'].map(n=>`examples/cogent-e2e/${n}.mjs`);
@@ -105,6 +262,16 @@ test('Cogent demo files stay inventoried and product-unreachable even after snap
   assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
   const changedSender=mutate({'examples/cogent-e2e/aide-loopback.mjs':'export const escaped = socket => socket.send("unreviewed");'});
   rejected(changedSender,/unreviewed calls: examples\/cogent-e2e\/aide-loopback.mjs/);
+});
+
+test('fast-loop daemon and bridge verifier stay fixture-only even after snapshot refresh', () => {
+  for (const file of ['examples/aide-fast-loop/daemon.mjs', 'examples/aide-fast-loop/verify-minecraft-bridge.mjs']) {
+    assert.equal(census.modules.get(file)?.classification, 'fixture-only');
+    assert(!census.reachable.has(file));
+    assert(reviewed[file], `missing exact inventory: ${file}`);
+    const changed = mutate({ [host]: `import '../../${file}';` });
+    assert(audit(changed, snapshot(changed)).some(error => error.includes('product reaches fixture-only:')));
+  }
 });
 
 test('load capture and stop-probe send sites remain fixture-only and product-unreachable', () => {

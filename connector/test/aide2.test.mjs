@@ -85,6 +85,130 @@ async function setup(t, options = {}) {
 const args = (args = {}, body = bodyId(1)) => ({ body, deadline_s: 10, args });
 const requests = r => r.messages.filter(m => m.method === 'hello');
 
+test('online owner with away off sees the actual clear task, not an away-mode blocker', async t => {
+  const {e,r,b,c} = await setup(t);
+  e.hold = true;
+  event(e, 'body.appeared', p => { p.data.capabilities.ops.push('mc.clear_area'); });
+  await until(() => c.routes.get(bodyId(1)).capabilities.ops.includes('mc.clear_area') && b.ready && !b.registering);
+  const work = r.request('act', {actuator:'mc_clear_area',args:args({
+    x:0,y:76,z:0,x2:1,y2:76,z2:1
+  })});
+  await until(() => e.applications.some(m => m.method === 'mc.clear_area'));
+  const action = e.applications.find(m => m.method === 'mc.clear_area');
+  event(e,'mc.state',p=>{p.data.task=action.id;p.data.owner={online:true,away_work:'off'};});
+  await until(() => b.states.get(bodyId(1))?.data.task === action.id);
+  let state = (await r.request('pull',{sensor:'mc_state',args:{body:bodyId(1)}})).result.value.bodies[0];
+  assert.deepEqual(state.activity,{task_id:action.id,operation:'mc.clear_area'});
+  assert.deepEqual(state.data.owner,{online:true,away_work:'off'});
+  assert.equal(c.pendingTask(bodyId(2),action.id),undefined,'no cross-body attribution');
+  event(e,'mc.state',p=>{p.data.task='unknown-task';delete p.data.owner.away_work;});
+  await until(() => b.states.get(bodyId(1))?.data.task === 'unknown-task');
+  state = (await r.request('pull',{sensor:'mc_state',args:{}})).result.value.bodies[0];
+  assert.deepEqual(state.activity,{task_id:'unknown-task'});
+  assert.equal(Object.hasOwn(state.data.owner,'away_work'),false,'do not invent an observed setting');
+  e.latest.send(JSON.stringify({jsonrpc:'2.0',id:action.id,result:{status:'done',code:'area_cleared',note:'',evidence:{changed:[],skipped:[],completed:0}}}));
+  await work;
+  event(e,'mc.state',p=>{p.data.task=action.id;});
+  await until(() => b.states.get(bodyId(1))?.data.task === action.id);
+  assert.deepEqual(b.states.get(bodyId(1)).activity,{task_id:action.id},'settled receipt is not active operation proof');
+  event(e,'mc.state',p=>{p.data.task=null;});
+  await until(() => b.states.get(bodyId(1))?.data.task === null);
+  assert.equal(b.states.get(bodyId(1)).activity,undefined);
+});
+
+test('recorded whole-clear tool reply starts one job, polls real progress and preempts through public bridge', async t => {
+  const {r,e,b}=await setup(t);
+  // Recorded tool selection, no live model and no intent regex. The discovered
+  // catalog itself must teach one whole-region job rather than manual boxes.
+  event(e,'body.appeared',p=>{p.data.owner.stop_epoch='fixture-epoch';p.data.capabilities.ops=['mc.clear_area','mc.stop','mc.query','mc.goto'];});
+  await until(()=>requests(r).at(-1)?.params.actuators.some(a=>a.name==='mc_clear')&&b.ready);
+  const catalog=requests(r).at(-1).params;
+  assert.match(catalog.guide,/mc_clear ONCE/);
+  const tool=catalog.actuators.find(a=>a.name==='mc_clear');assert.ok(tool);
+  const {createModelPort,recordedBackend}=await import('../../minds/model-port/index.js');
+  const {clearRequest}=await import('./area-clear-recording.mjs');
+  const port=createModelPort({backend:recordedBackend({directory:new URL('./recordings/area-clear/',import.meta.url)})});
+  const reply=await port.dispatch({kind:'llm.complete',correlation_id:'clear',payload:clearRequest()});
+  assert.equal(reply.payload.reply?.actuator,'mc_clear',JSON.stringify(reply));
+  const recorded=reply.payload.reply.args;
+  assert.equal(new Ajv({strict:false}).compile(tool.args)(recorded),true);
+  const held=[];
+  e.respond=(ws,m)=>{
+    if(m.method==='mc.clear_area'){held.push({ws,m});return;}
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'stopped',note:'',evidence:{cancelled:null}}}));
+  };
+  const start=await r.request('act',{actuator:'mc_clear',args:recorded});
+  const s=start.result.result;assert.equal(s.total,4000);assert.equal(s.cells_done,0);assert.equal(s.done,false);
+  await until(()=>held.length===1);
+  const blocked=await r.request('act',{actuator:'mc_goto',args:args({x:1,y:78,z:1})});
+  assert.equal(blocked.error.data.code,'busy');
+  const stop=await r.request('act',{actuator:'mc_stop',args:args()});
+  assert.equal(stop.result.result.result.code,'stopped');
+  const status=await r.request('pull',{sensor:'mc_clear_status',args:{body:recorded.body,job_id:s.job_id}});
+  assert.equal(status.result.value.status,'cancelled');assert.equal(status.result.value.cells_done,0);
+  assert.equal(b.clears.active(recorded.body),false);
+});
+
+test('recorded pip come here needs only mc_state; wrong target retries without owner denial', async t => {
+  const { createModelPort, recordedBackend } = await import('../../minds/model-port/index.js');
+  const { followRequest } = await import('./owner-follow-recording.mjs');
+  const { r, e, b } = await setup(t);
+  const owner = example('body.appeared').params.data.owner.player;
+  // The consumer never pulls/subscribes to body_appeared or mc_bodies.
+  event(e, 'mc.state', p => { p.data.owner.player = owner; });
+  await until(() => b.states.has(bodyId(1)));
+  const state = (await r.request('pull', { sensor: 'mc_state' })).result.value.bodies[0];
+  assert.equal(state.data.owner.player, owner);
+  e.respond = (ws, m) => {
+    assert.equal(validateMessage('to_adapter', m).ok, true);
+    const target = m.params.args.player ?? owner;
+    const result = target === owner
+      ? { status: 'done', code: 'deadline_reached', note: '', evidence: { pos: state.data.pos } }
+      : { status: 'rejected', code: 'not_in_claim', note: "supplied player ID is not this body's owner", evidence: {} };
+    ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }));
+  };
+  const port = createModelPort({ backend: recordedBackend({ directory: new URL('./recordings/owner-follow/', import.meta.url) }) });
+  const replay = async rejection => {
+    const reply = await port.dispatch({ kind: 'llm.complete', correlation_id: 'come', payload: followRequest(state, rejection) });
+    assert.ok(reply.payload.reply, JSON.stringify(reply));
+    assert.equal(reply.payload.reply.actuator, 'mc_follow');
+    return r.request('act', reply.payload.reply);
+  };
+  assert.equal((await replay(null)).result.result.result.status, 'done');
+  await new Promise(resolve => setTimeout(resolve, 250));
+  const wrong = await r.request('act', { actuator: 'mc_follow', args: { body: bodyId(1), player: 'p_wrongid', dist: 3, seconds: 1 } });
+  const rejection = wrong.result.result.result;
+  assert.equal(rejection.code, 'not_in_claim');
+  await new Promise(resolve => setTimeout(resolve, 250));
+  assert.equal((await replay(rejection)).result.result.result.status, 'done');
+  assert.deepEqual(e.applications.map(m => m.method), ['mc.follow', 'mc.follow', 'mc.follow']);
+  assert.equal(e.applications[0].params.args.player, undefined, 'default owner needs no ID');
+  assert.equal(e.applications[2].params.args.player, owner, 'retry uses observed real owner');
+  assert.ok(!e.applications.some(m => m.method === 'mc.reply'), 'no owner-denial chat');
+});
+
+
+test('mc_recipe is local, read-only, available without bodies, and uses normal duplicate-ID custody', async t => {
+  const { r, e, c, b } = await setup(t);
+  const before = e.applications.length;
+  const params = { sensor: 'mc_recipe', args: { item: 'glass_pane', count: 17, mode: 'plan' } };
+  const first = await r.request('pull', params, 'recipe-id');
+  assert.equal(first.result.value.plan.status, 'planned');
+  assert.equal(first.result.value.plan.steps.at(-1).count, 32);
+  assert.deepEqual(await r.request('pull', { sensor: 'mc_recipe', args: { item: 'oak_door' } }, 'recipe-id'), first);
+  assert.equal((await r.request('act', { actuator: 'mc_recipe', args: params.args })).error.data.code, 'not_found');
+  assert.equal((await r.request('subscribe', { sensor: 'mc_recipe' })).error.data.code, 'not_found');
+  for (const args of [null, [], {}, { item: 'glass', body: bodyId(1) }, { item: 'glass', count: 0 }]) {
+    assert.equal((await r.request('pull', { sensor: 'mc_recipe', args })).error.data.code, 'invalid');
+  }
+  assert.equal((await r.request('pull', { sensor: 'mc_recipe', args: { item: 'made_up_item' } })).error.data.code, 'not_found');
+  e.gone(e.latest, bodyId(1));
+  await until(() => c.routes.size === 0 && b.ready && requests(r).at(-1).params.actuators.length === 0);
+  assert.ok(requests(r).at(-1).params.sensors.some(s => s.name === 'mc_recipe'));
+  assert.equal((await r.request('pull', { sensor: 'mc_recipe', args: { item: 'oak_door' } })).result.value.recipes[0].output.count, 3);
+  assert.equal(e.applications.length, before, 'recipe pulls never reach Connector.act or the adapter');
+});
+
 test('catalog-only hello preserves subscriptions and sequence; presence revokes them', async t => {
   const { r, e, b } = await setup(t);
   await r.request('subscribe', { sensor: 'mc_state' });
@@ -259,19 +383,20 @@ test('AIDE 2 constants, TLS URL fence and schema/capability-derived registration
   assert.throws(() => relayURL('https://platform.example', '../escape'));
   const { c, r } = await setup(t);
   const reg = requests(r).at(-1).params;
-  assert.deepEqual(reg.sensors.map(s => s.name), ['mc_state', 'mc_heard', 'menu_chosen', 'villager_clicked', 'body_appeared', 'body_gone', 'mc_bodies', 'mc_query']);
+  assert.deepEqual(reg.sensors.map(s => s.name), ['mc_state', 'mc_heard', 'menu_chosen', 'villager_clicked', 'body_appeared', 'body_gone', 'mc_bodies', 'mc_query', 'mc_clear_status', 'mc_recipe']);
   assert.equal(reg.sensors[0].subscribe.reports, 'state');
   assert.deepEqual(Object.keys(reg.sensors[0].pull.args.properties), ['body']);
   assert.ok(reg.sensors.slice(1, 6).every(s => s.subscribe.reports === 'events'));
   assert.deepEqual(reg.sensors[6].pull.args.properties, {});
-  assert.deepEqual(reg.sensors.at(-1).pull.args.properties.args.properties.what, actionSchema('mc.query').properties.args.properties.what);
+  const query = reg.sensors.find(s => s.name === 'mc_query');
+  assert.deepEqual(query.pull.args.properties.args.properties.what, actionSchema('mc.query').properties.args.properties.what);
   assert.ok(!JSON.stringify(reg).includes('$ref'));
   const ajv = new Ajv({ strict: false });
   for (const item of reg.actuators) assert.equal(typeof ajv.compile(item.args), 'function');
-  assert.equal(ajv.compile(reg.sensors.at(-1).pull.args)(args({ what: 'inventory' })), true);
-  assert.equal(ajv.compile(reg.sensors.at(-1).pull.args)(args({ what: 'xray' })), false);
+  assert.equal(ajv.compile(query.pull.args)(args({ what: 'inventory' })), true);
+  assert.equal(ajv.compile(query.pull.args)(args({ what: 'xray' })), false);
   c.routes.get(bodyId(1)).capabilities.ops = opNames();
-  assert.equal(registration(c).actuators.length, opNames().length - 1);
+  assert.equal(registration(c).actuators.length, opNames().length); // wire minus query plus local mc_clear
 });
 
 test('act/pull preserve adapter receipt, validate args and never replay duplicate IDs', async t => {
@@ -430,8 +555,14 @@ test('duplicate in-flight acts dispatch only once; bounded ID cache fails closed
   await until(() => r.messages.filter(m => m.id === 'inflight').length === 2);
   assert.equal(e.applications.length, 1);
   await r.request('unsubscribe', { sensor: 'mc_state' }, 'second');
-  assert.equal((await r.request('act', request.params, 'over-cap')).error.data.code, 'busy');
+  assert.equal((await r.request('act', {actuator:'mc_goto',args:args({x:0,y:79,z:0})}, 'over-cap')).error.data.code, 'busy');
   assert.equal(e.applications.length, 1);
+  e.hold=false;
+  const stopped=await r.request('act',request.params,'emergency-stop');
+  assert.equal(stopped.result.result.result.code,'stopped');
+  assert.equal(e.applications.length,2);
+  assert.deepEqual(await r.request('act',request.params,'emergency-stop'),stopped);
+  assert.equal(e.applications.length,2);
 });
 
 test('late hello on a lost connection cannot revive it; stop cancels handshake/RPCs', async t => {

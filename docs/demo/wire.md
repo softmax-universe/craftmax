@@ -11,11 +11,11 @@ Two sides: the **adapter** (inside the server mod, serves the endpoint) and the 
 - `ws://` or `wss://`: one JSON object per text frame. `tls://`: one JSON object per LF-terminated UTF-8 line. Maximum frame/line size is 65,536 bytes, excluding the LF. No unterminated final line is processed; over-limit records close with 1009 and malformed UTF-8 with 1007. Fragmentation and coalescing do not change message boundaries.
 - Encrypted endpoints verify the server certificate chain and hostname. Authentication is configured by the operator: a bearer token in `hello`, or mutual TLS on `wss`/`tls`. Mutual TLS requires a client certificate chained to the configured client CA and completes before application reads; it does not require a bearer token. `ws` is only the disposable fixture's plaintext transport, never mutual TLS.
 - Messages are framed as [JSON-RPC 2.0](https://www.jsonrpc.org/specification): requests, responses and notifications. Batches are not used.
-- The runtime's first request is `hello`. The adapter answers with its version and limits, or with an error and closes.
+- The runtime's first request is `hello`. The adapter answers with its version and limits. Authentication and version errors close the connection. An invalid params error leaves it open for another hello.
 - After `hello`, the adapter sends a `body.appeared` notification for every helper on the server, then events as they happen.
 - Liveness uses WebSocket ping/pong on `ws`/`wss`. The TLS socket uses JSON-RPC notifications `transport.ping` (adapter → runtime) and `transport.pong` (runtime → adapter), both with empty `params`. The adapter pings every 10 s and closes after 30 s of silence (checked each ping). These are transport controls, not helper events: they have no event sequence, ID or action result. Application traffic also refreshes liveness.
 - TLS preserves close reasons with a final `transport.close` notification whose sole parameter is integer `code` (1000–4999), then EOF. An abrupt EOF without it is abnormal loss (1006). Controls use `spec/v0.1/transport/control.json` and are consumed by framing, never helper dispatch. Unknown fields or wrong-direction controls are invalid. WebSocket transports use their standard control frames.
-- On disconnect the adapter cancels that connection's running tasks. One runtime connection at a time; a second valid `hello` replaces the first, which is closed.
+- On disconnect the adapter cancels that connection's running tasks. Only one runtime has custody. A valid first `hello` on a new connection replaces and closes the active connection.
 - **Close codes:** `4001` unauthorized, `4002` unsupported version, `4003` replaced by a newer connection.
 
 ## Framing
@@ -24,7 +24,7 @@ Unknown fields are an error on both sides, at every level except inside the expl
 
 | Message | JSON-RPC form | Direction | Content |
 | --- | --- | --- | --- |
-| Handshake | Request, `method: "hello"` | runtime → adapter | `params`: `version` (`"0.1"`), optional `token` (required by token-auth endpoints). `result`: `version`, `server` (name), `limits` (`deadline_s_max`, `scan_radius_max`, `reply_chars`, `actions_per_s_connection`, `actions_per_s_body`, `state_bytes_max`, `state_per_s_max`) |
+| Handshake | Request, `method: "hello"` | runtime → adapter | `params`: `version` (`"0.1"`), optional `token` (required by token-auth endpoints), optional `extensions` (currently `["owner_snapshot_v1"]`). `result`: `version`, `server` (name), `limits` (`deadline_s_max`, `scan_radius_max`, `reply_chars`, `actions_per_s_connection`, `actions_per_s_body`, `state_bytes_max`, `state_per_s_max`), and the enabled `extensions` if any. |
 | Action | Request, `method` is the operation (`mc.goto`) | runtime → adapter | `id`: a string chosen by the runtime, unique per connection, up to 128 chars. `params`: `body` (helper ID), `deadline_s` (1 to 60), `args` |
 | Result | Response to the action's `id` | adapter → runtime | `result`: `status`, `code`, `note`, `evidence` |
 | Event | Notification (no `id`), `method` is the operation (`mc.heard`) | adapter → runtime | `params`: `seq` (increases by 1 per connection), `at` (ms since epoch), `body`, `data` |
@@ -59,7 +59,8 @@ Other rules:
 - **An `id` runs once.** The JSON-RPC `id` is the idempotency key, playing the role of the upstream body API's `tag`; no second action tag is sent. Sending an action `id` again returns the stored result (or nothing new while it is still running); the world never changes twice. Stored results last for the connection.
 - **The adapter never sends requests,** only responses and notifications, so the runtime never has to answer anything.
 - **IDs.** A helper is `h_` plus its stable ID. A player is `p_` plus a keyed hash of the account ID, so the runtime never sees account IDs or names.
-- **Positions** are `{x, y, z}` integer block coordinates. A helper's own position is the block its body's centre is in.
+- **Positions** are `{x, y, z}` integer block coordinates. A helper's own position is the block its body's centre is in. The optional version-1 owner snapshot is the measured exception: fractional feet position, yaw/pitch, unit look vector, eye-to-hit distances, selectable block/face, nearest unoccluded living entity and cell directly below feet. See [owner context](../interface.md#reference-allay-wire-profile-v01-proposal); no other player's gaze is shared.
+- **Owner query:** `mc.query {what:"owner"}` captures the owning player's snapshot at handling time, answered as `{what:"owner",owner_snapshot}` (nullable when unavailable). Normal host policy can refuse, including owner-away policy. It never stops a task, accepts a client pose or reuses a previous state snapshot. Delegated owner queries and previews are refused before private context reads; delegated chat captures only the speaker's legacy grounding, never the owner's snapshot.
 
 Every `mc.*` action name is `mc.` plus an upstream body act kind with two explicit aliases: **`mc.sleep`** maps to upstream `bed`, and **`mc.reply`** is the CraftMax-only non-act exception: moderated chat to the helper's owner only, never nearby or public chat. It must still be advertised as a capability and uses the same request, result and idempotency rules.
 
@@ -96,7 +97,7 @@ do not mix raw action sends with paced sends on a connection expecting a guarant
 
 ## One task at a time
 
-`mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.give`, `mc.view_container`, `mc.pickup`, `mc.clear_area`, `mc.fill_area` and `mc.blueprint` and all nine optional survival/farming operations are **tasks**: a helper runs one at a time. A task sent while another runs is `rejected` / `busy`. `mc.stop`, `mc.query`, `mc.reply`, `menu.open` and `villager.say` are **instant**: they are accepted at any time and don't interrupt a task (except that `mc.stop` cancels it).
+`mc.goto`, `mc.follow`, `mc.dig`, `mc.place`, `mc.take`, `mc.store`, `mc.give`, `mc.view_container`, `mc.pickup`, `mc.clear_area`, `mc.fill_area` and `mc.blueprint` and all nine optional survival/farming operations are **tasks**: a helper runs one at a time. A task sent while another runs is `rejected` / `busy`. `mc.stop`, `mc.query`, `mc.preview`, `mc.reply`, `menu.open` and `villager.say` are **instant**: they are accepted at any time and don't interrupt a task (except that `mc.stop` cancels it).
 
 ## Events
 
@@ -105,6 +106,7 @@ do not mix raw action sends with paced sends on a connection expecting a guarant
 | `body.appeared` | `kind`, `name`, `owner` (`player`, `data_class`, `online`, `away_work`), `pos`, `capabilities` | The helper is created or released from a kill, and after every `hello` |
 | `body.departed` | `server` (destination) | After the old task ends `cancelled` / `crossing`; old-server actions then return `not_here` |
 | `body.arrived` | `server` (this server) | The new adapter accepts the same helper ID; followed by `body.appeared` and fresh state |
+| `body.stopped` | `reason`: `owner_stop`, `stop_epoch` (string, 1–36 chars) | Owner-menu Stop barrier, before the cancelled task receipt; also emitted when idle |
 | `body.gone` | `reason`: `killed` (kill switch), `removed` (dismissed by its owner or staff), `died` | The helper stops existing or is latched off |
 | `mc.state` | `pos`, `hp`, `inventory`, `owner`, `near`, `scan`, `entities`, `task` (running action `id` or `null`) | After results (coalesced to `state_per_s_max` per body); after visible blocks or inventory change (checked once a second) |
 | `mc.clicked` | `player`, `data_class`, `owner_pos`, `looking_at` | The owner right-clicks the helper. Other players' clicks are not sent |
@@ -142,7 +144,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.clear_area` | inclusive box `x,y,z,x2,y2,z2` | Top-down bounded clear finishes (`area_cleared`) | `changed`, `skipped`, `completed`, optional `held` |
 | `mc.fill_area` | box, `block`, optional `hollow` | Empty selected cells filled (`area_filled`) | Same bounded progress |
 | `mc.blueprint` | `shape`, `x,y,z`, `size:{x,y,z}`, `block` | Named shape built (`blueprint_built`) | Same bounded progress |
-| `mc.craft` | `item`, `count` (1–64 recipe executions) | Confirmed output gained (`crafted`) | Actual output `item`, `count` (1–4096) |
+| `mc.craft` | Output `item`, requested output `count` (1–64; rounded up to a whole recipe) | Confirmed output gained (`crafted`) | Actual output `item`, `count` (1–4096) |
 | `mc.trade` | `mode:list`, or `mode:buy`, `index` (0–63), `times:1`, exact `expected` offer | Visible offers or one confirmed purchase (`traded`) | `mode`, `offers` (`index`, `give`, `get`, `remaining`), exact whole-inventory `delta` |
 | `mc.smelt` | Input `item`, `count` (1–64) | Confirmed output collected (`smelted`) | Actual output `item`, `count` |
 | `mc.torch` | optional `force` | Torch confirmed or nearby visible torch made placement unnecessary (`lit`) | `placed`, `pos` when placed |
@@ -156,8 +158,9 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.attack` | Hostile `mob`, optional `kill` | Authorized hostile attacked, requested kill confirmed (`attacked`) | `mob`, `killed` |
 | `mc.eat` | optional food `item` | Confirmed safe food consumed (`eaten`) | Actual `item`, `count` |
 | `mc.sleep` | none or complete `x,y,z` | Slept in an owned perceived bed and woke (`slept`) | `slept: true` |
-| `mc.query` | `what`: `nearest_blocks`, `inventory`, `entities` or `clear_path` | The read-only question is answered (`queried`) | The answer in the result, not a separate event |
-| `mc.stop` | none | Always (`stopped`). The cancelled task gets its own result: `cancelled` / `stopped` | `cancelled` (the task's `id` or `null`) |
+| `mc.preview` | Optional: `op` show/begin/append/commit/status/consume/check/cancel; show has `source`, <=256 world `placements`, `revision`; begin has `source`, `revision`, total `count` (1..4096); append has exact `upload`, next `offset`, <=256 `placements`; commit has `upload`; cancel optionally matches one expected `upload`, `approval` or `lease`; consume needs exact owner `approval` + `digest`; check needs `lease` + `digest`; status accepts `cursor` | Translucent draft mask/owner approval lifecycle (`previewed`); never places terrain or consumes stock | `preview`: uploading/upload/count/received until complete commit (no partial ghosts); then state/id/revision/digest/source/count, <=64 paged cells, next_cursor; confirmed approval or consumed lease/context. Owner confirms/edits through server UI, never wire-supplied player identity. |
+| `mc.query` | `what`: `nearest_blocks`, `inventory`, `entities`, `clear_path` or `owner` | The read-only question is answered (`queried`) | The answer in the result, not a separate event |
+| `mc.stop` | none; optional envelope `preview_lease` | Bare emergency Stop cancels current work (`stopped`); a scoped Stop requires the current lease and matching active-task lease, otherwise `rejected` / `authority_revoked` with no successor effects. The cancelled task gets its own result: `cancelled` / `stopped` | `cancelled` (the task's `id` or `null`) |
 | `mc.reply` | `text` | The owner was shown a line (`shown`) | `shown` (the text after moderation), `moderation` (`passed` or `rewritten`) |
 | `villager.say` | `villager`, `player`, `click`, `text` (1–1000 chars) | The clicker was shown one moderated answer (`shown`) | `shown`, `moderation` (`passed` or `rewritten`), exactly as for `mc.reply` |
 | `villager.move` | integer `x,y,z` | Ground-only arrival inside configured village bounds (`arrived`); one movement task per mobile villager | actual floored `pos` within one block |
@@ -166,6 +169,14 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `menu.open` | `title`, `items` (`slot`, `icon`, `label`, `job`, `params`) | The owner sees the chest menu (`menu_opened`) | `slots` (job item count, excluding Stop) |
 
 Behaviour the adapter guarantees:
+
+- **Preview custody.** `preview_lease` is optional envelope metadata on approved
+  ordinary build actions, never inside `args`. It binds live owner/session/claim,
+  exact cells/materials and source; leased takes cannot exceed the net material
+  bill. A stale/mismatched scoped Stop is refused before menu/task mutation.
+  Bare emergency Stop revokes all current preview custody. `mc.preview cancel`
+  may match one expected `upload`, `approval` or `lease`; absence succeeds without
+  mutating a successor, and confirmed custody rejects unscoped wire cancellation.
 
 - **Reach.** `mc.dig` and `mc.place` need the helper within 4 blocks of the target (`x`, `y`, `z`), with a clear line to it. The adapter doesn't move the helper for them; the runtime flies it there first.
 - **Break time** is the block's hardness × 1.5 s (× 5 for blocks that need a tool), which is the vanilla bare-hand time. The crack animation shows while it runs.
@@ -179,7 +190,7 @@ The v0.1 observation payloads are concrete, strict objects:
 - `body.appeared.kind` accepts `allay` and `player`. Capabilities describe `moves` (`fly` or `walk`), `inventory_stacks`, supported `ops`, `handoff` and `data_class`. Optional `bare_hand_drops` distinguishes the reference fixture's `block` drops from tool-dependent `vanilla` drops; legacy reference allays may omit it. The conformance rig requires an explicit drop rule for a player. Walking arrival targets are on the ground rather than in open air.
 - `owner` is `{online, away_work: "on"|"off", pos?}`; `pos` is included only when the owner is visible. For owner-bound allay actions, the adapter checks that `player` is this helper's owner; the schema only checks the pseudonymous ID shape.
 - `near` and `scan` are arrays of `{pos, block}`; `entities` is an array of `{kind, pos, player?, data_class?}`. All positions are integer blocks and names are namespaced resource IDs. Arrays are bounded by the schema and the connection's 64 KB frame cap.
-- `mc.query` evidence includes `what` and exactly its answer field: `blocks` for `nearest_blocks`, `inventory` for `inventory`, `entities` for `entities`, or boolean `clear` for `clear_path`. The visibility-bounded scan determines the read-only answer; no separate event cursor is returned.
+- `mc.query` evidence includes `what` and exactly its answer field: `blocks` for `nearest_blocks`, `inventory` for `inventory`, `entities` for `entities`, boolean `clear` for `clear_path`, or `owner_snapshot` for `owner`. The visibility-bounded scan (or the owning player's explicit context) determines the read-only answer; no separate event cursor is returned.
 - `mc.dig` and `mc.place` result evidence retains `held` (`{item,count}` or `null`) beside `changed`; the full post-action inventory arrives in `mc.state`.
 - `mc.follow` requires `player`, `dist` (2–8 blocks) and `seconds` (1–60). Its duration is distinct from `deadline_s`: expiry of the latter first is `timed_out` / `deadline`.
 - `mc.place` accepts optional `face`: `top`, `bottom`, `north`, `south`, `east`, `west` or `side`.
@@ -203,8 +214,10 @@ Reference placeholders `away-work.minutes: 15`, `away-work.actions: 100`
 (launcher `CRAFTMAX_AWAY_MINUTES`, `CRAFTMAX_AWAY_ACTIONS`) bound each helper's
 continuous offline episode. The monotonic clock starts at logout. An active task
 counts once at logout; otherwise each fresh wire action reaching work dispatch
-counts once, including rule-refused attempts and queries (not busy/unsupported,
-private-delivery refusals, Stop or ID replays). A composite counts as one bounded
+counts once, including rule-refused attempts and ordinary queries (not busy/unsupported,
+private-delivery refusals, Stop or ID replays). The read-only `what:"owner"` query
+uses observation admission: it spends no physical-action budget but still obeys
+owner-away, time and exhausted-budget refusals. A composite counts as one bounded
 wire action. The last admitted action may finish within the time cap; subsequent
 actions are `rejected` / `away_cap`. Time expiry cancels active work as
 `cancelled` / `away_cap`, including after a synchronous protection callback.
@@ -254,6 +267,18 @@ corner: `floor` requires size.y=1; `wall` size.z=1; `pillar` size.x=size.z=1;
 envelope/coordinate bounds apply. Invalid envelope/dimensions is `invalid_region`
 before any world change.
 
+For structure clearing, first query `mc.query {what:"ground"}` in an open column
+and confirm its local support Y against the neighbouring floor. It returns
+`{what:"ground",ground:null|{pos,block}}`: same column, first solid cell within
+16 cells below the helper feet voxel, loaded/claimed and visible only. A roof is
+not the natural ground below it; null/uneven/ambiguous observations need owner
+clarification. Set the box bottom to surface+1 and `floor_y` to the confirmed
+surface block Y, fixed across all chunks. `mc.clear_area` excludes every cell
+`y <= floor_y` before reads, approach planning or primitive creation. The original
+box volume still must fit the cap. Receipts count only eligible cells; protected
+cells are not reported as skipped. Omitting `floor_y` retains explicit excavation
+behaviour; do not use collect or unbounded dig to circumvent a structure floor.
+
 These composites do not navigate, acquire material, replace occupied blocks or
 unload a full hand. They reuse the single-step reach, sight, item, break timing
 and protection-event rules. Claim checks precede every cell read, and run again
@@ -301,7 +326,7 @@ Title (1–120 chars) and labels (1–300 chars) pass the same class-specific mo
 
 An ordinary left/right job click emits one `menu.chosen`, taking the job/params from the server's stored choices, not a client item. The event has the owner's pseudonymous ID and current data class, ray and position; a pending clipped region is consumed once. Choosing closes the view; closing by itself emits nothing. A second open replaces the first, and cached action IDs return results without reopening. Shift, number-key, drop, double-click and drag operations cannot transfer items or select jobs; stranger packets cannot authorize choices by guessing a window ID.
 
-Stop directly cancels the helper's task on the server as `cancelled` / `stopped`, with no `menu.chosen` and no runtime round trip. On runtime loss, existing tasks already cancel as `disconnected`; the old menu keeps its local Stop usable, but all job choices are inert and never queued/replayed. A new runtime closes old views. Claim changes, kill, dismissal, logout, world changes and restart also invalidate menus. Offline/different-world owners receive `no_owner_online`. The menu content is not a job executor: job dispatch and model-free skills remain separate work.
+Stop rotates the body's opaque `stop_epoch` and emits `body.stopped` (`reason: owner_stop`, `stop_epoch`) **before** cancelling its task as `cancelled` / `stopped`, so a task receipt cannot wake a controller before the Stop barrier. It emits no `menu.chosen` and needs no runtime round trip. The epoch is initialized once per native body incarnation, stays stable across observations and reconnects, and changes on every owner-menu Stop, even while idle or disconnected. The reference adapter includes it as `owner.stop_epoch` in `body.appeared` and `mc.state`; legacy producers may omit it. Disconnected Stops are not replayed as events: reconnect discovery carries the current epoch. This event/epoch is distinct from a runtime `mc.stop` request. On runtime loss, existing tasks already cancel as `disconnected`; the old menu keeps its local Stop usable, but all job choices are inert and never queued/replayed. A new runtime closes old views. Claim changes, kill, dismissal, logout, world changes and restart also invalidate menus. Offline/different-world owners receive `no_owner_online`. The menu content is not a job executor: job dispatch and model-free skills remain separate work.
 
 ## Villager clicks and answers
 
@@ -364,7 +389,7 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 
 | `status` | `code` | Meaning |
 | --- | --- | --- |
-| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked` | See the table above |
+| `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed` | See the table above |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
 | `rejected` | `owner_away` | Owner offline with away work off |
@@ -382,7 +407,7 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 | `rejected` | `invalid_region` | Composite envelope exceeds 96 cells or named-shape dimensions are inconsistent |
 | `rejected` | `out_of_reach` | Too far, or no clear line to it |
 | `rejected` | `inventory_full`, `no_item`, `occupied`, `no_support`, `unbreakable`, `not_a_container`, `container_full` | The world doesn't allow it |
-| `rejected` | `missing_materials`, `none_found`, `protected`, `blocked`, `not_night`, `hostile_near`, `already_satisfied` | Optional survival/farming precondition refused; no safety bypass |
+| `rejected` | `missing_materials`, `no_workstation`, `none_found`, `protected`, `blocked`, `not_night`, `hostile_near`, `already_satisfied` | Optional survival/farming precondition refused; no safety bypass |
 | `rejected` | `target_changed` | The block isn't the `expectedBlock` block |
 | `rejected` | `moderation_dropped` | The line was refused; nothing was shown |
 | `rejected` | `too_late` | Villager click is unknown/missing from pending state, expired, consumed or invalid for this runtime session |

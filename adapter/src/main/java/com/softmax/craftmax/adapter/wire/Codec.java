@@ -20,6 +20,7 @@ import java.util.Map;
  */
 public final class Codec {
 	static final int MAX_DETAIL = 400;
+	static final String OWNER_SNAPSHOT_V1 = "owner_snapshot_v1";
 
 	private final Schemas schemas;
 	private final ObjectMapper mapper = JsonMapper.builder()
@@ -59,7 +60,8 @@ public final class Codec {
 		if (method.equals("hello")) {
 			List<String> errors = schemas.validate("hello/params.json", params, "/params");
 			if (!errors.isEmpty()) return new Inbound.Refused(id, method, ErrorCode.BAD_ARGS, join(errors));
-			return new Inbound.Hello(id, params.get("version").asText(), params.path("token").asText(""));
+			return new Inbound.Hello(id, params.get("version").asText(), params.path("token").asText(""),
+					OWNER_SNAPSHOT_V1.equals(params.path("extensions").path(0).asText()));
 		}
 		if (!schemas.ops().contains(method))
 			return new Inbound.Refused(id, method, ErrorCode.UNKNOWN_OP, "/method " + method + " is not an operation in v" + Schemas.VERSION);
@@ -81,7 +83,7 @@ public final class Codec {
 		Map<String, Object> args = mapper.convertValue(p.get("args"), new TypeReference<Map<String, Object>>() {});
 		return new Action(call.id(), call.method(), p.get("body").asText(), p.get("deadline_s").asInt(), args,
             p.has("delegation") ? Map.of("player",p.get("delegation").get("player").asText(),
-                "epoch",p.get("delegation").get("epoch").asText()) : Map.of());
+                "epoch",p.get("delegation").get("epoch").asText()) : Map.of(),p.path("preview_lease").asText(""));
 	}
 
 	/** An id worth echoing in an error: a string of 1 to 128 chars (defs.json action_id), else null. */
@@ -160,10 +162,49 @@ public final class Codec {
 	}
 
     /** Cap the whole UTF-8 notification, including its real envelope. Input stays immutable.
-     * Drop far scan first, then entities, then near; never mandatory observations. */
+     * Drop far scan first, then entities, near and optional owner snapshot; never mandatory observations. */
     public ObjectNode stateEvent(long seq, long at, String body, Map<String, Object> data, int cap) {
-        ObjectNode n = event("mc.state", seq, at, body, data);
+        return sessionEvent("mc.state", seq, at, body, data, true, cap);
+    }
+
+    /** Project onto the negotiated payload before applying the state cap. */
+    boolean publishable(String method, Map<String,Object> data, boolean ownerSnapshot) {
+        return ownerSnapshot || !List.of("mc.heard", "mc.clicked", "menu.chosen").contains(method)
+            || legacyOwnerPosition(mapper.valueToTree(data.get("owner_pos")));
+    }
+
+    ObjectNode sessionEvent(String method, long seq, long at, String body, Map<String, Object> data,
+                            boolean ownerSnapshot, int stateCap) {
+        ObjectNode frame = event(method, seq, at, body, data);
+        if (!ownerSnapshot) {
+            ObjectNode payload = (ObjectNode) frame.path("params").path("data");
+            switch (method) {
+                case "mc.heard", "mc.clicked", "menu.chosen" -> {
+                    // Legacy commands require a representable owner_pos. Never clamp
+                    // real flight coordinates into a false target or break old clients.
+                    if (!legacyOwnerPosition(payload.path("owner_pos"))) return null;
+                    payload.remove("owner_snapshot");
+                }
+                case "mc.state" -> {
+                    if (payload.get("owner") instanceof ObjectNode owner) {
+                        owner.remove("snapshot");
+                        owner.remove("presence_epoch");
+                        if (owner.has("pos") && !legacyOwnerPosition(owner.get("pos"))) owner.remove("pos");
+                    }
+                }
+            }
+        }
+        return method.equals("mc.state") ? capState(frame, stateCap) : frame;
+    }
+
+    private static boolean legacyOwnerPosition(JsonNode position) {
+        double y = position.path("y").asDouble(Double.NaN);
+        return y >= -2048 && y <= 2047;
+    }
+
+    private ObjectNode capState(ObjectNode n, int cap) {
         ObjectNode d = (ObjectNode)n.path("params").path("data");
+        ObjectNode originalData = d.deepCopy();
         if (bytes(n) <= cap) return n;
         d.put("truncated", true);
         var scan = (com.fasterxml.jackson.databind.node.ArrayNode)d.get("scan");
@@ -182,6 +223,17 @@ public final class Codec {
             }
             entries.removeAll(); for (int i=0;i<low;i++) entries.add(original.get(i));
             if (bytes(n) <= cap) return n;
+        }
+        if (d.get("owner") instanceof ObjectNode owner && owner.has("snapshot")) {
+            owner.remove("snapshot");
+            // Retry the original observations with the space released by the pose.
+            // Snapshot removal must not leave needlessly emptied arrays behind.
+            for (String key : List.of("scan", "entities", "near")) d.set(key, originalData.get(key));
+            // `truncated` describes observation truncation. An optional pose may
+            // be omitted without paying a flag that displaces mandatory state.
+            if (originalData.has("truncated")) d.set("truncated", originalData.get("truncated"));
+            else d.remove("truncated");
+            return capState(n, cap);
         }
         throw new IllegalArgumentException("mandatory state exceeds byte cap");
     }

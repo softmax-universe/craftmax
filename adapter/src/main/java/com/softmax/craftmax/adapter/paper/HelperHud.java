@@ -1,6 +1,7 @@
 package com.softmax.craftmax.adapter.paper;
 
 import com.softmax.craftmax.adapter.core.Action;
+import com.softmax.craftmax.adapter.core.TaskRunner;
 import java.util.Arrays;
 import java.util.Map;
 import net.kyori.adventure.text.Component;
@@ -9,6 +10,10 @@ import org.bukkit.entity.Player;
 
 /** ActionBar status HUD formatting and `/helper hud` command handling. */
 final class HelperHud {
+    static void resting(org.bukkit.entity.Player player, org.bukkit.World world, String name) {
+        if (player != null && player.getWorld().equals(world))
+            player.sendMessage(Component.text("[AI] " + name + ": resting while disconnected."));
+    }
     private HelperHud() {}
 
     static String shortItem(Object raw) {
@@ -22,7 +27,7 @@ final class HelperHud {
         Map<String, Object> args = a.args();
         return switch (a.op()) {
             case "mc.follow" -> "Following you";
-            case "mc.goto" -> args.containsKey("player") ? "Coming to you"
+            case "mc.goto" -> TaskRunner.targetsOwner(a) ? "Coming to you"
                 : "Moving to (" + args.get("x") + ", " + args.get("y") + ", " + args.get("z") + ")";
             case "mc.blueprint" -> "Building " + (args.get("shape") != null ? args.get("shape") : "structure");
             case "mc.fill_area" -> "Filling area with " + shortItem(args.get("block"));
@@ -47,7 +52,7 @@ final class HelperHud {
     static String renderStatus(Player owner, String name, boolean active, String actionText, String externalStatus,
                                String lastHud, long ticks) {
         if (owner == null) return lastHud;
-        String statusNow = active ? actionText : (!externalStatus.isEmpty() ? externalStatus : "waiting for orders.");
+        String statusNow = !externalStatus.isEmpty() ? externalStatus : (active ? actionText : "waiting for orders.");
         if (!statusNow.equals(lastHud) || ticks % 20 == 0) {
             owner.sendActionBar(Component.text("[AI] " + name + ": " + statusNow));
             return statusNow;

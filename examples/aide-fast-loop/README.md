@@ -1,7 +1,7 @@
 # AIDE fast loop
 
 Public MIT example: Paper 1.21.8 + production Connector/Aide2Bridge + a
-protocol-only AIDE 2 reference stub and subscribed Coglet MinecraftRunner policy.
+protocol-only AIDE 2 reference stub and subscribed in-repo MinecraftRunner policy (`skills/cogent/`).
 No private harness checkout, container, model, builder or inference key is needed.
 This is trusted single-user loopback development tooling, not a hosted service.
 A separately provisioned harness can replace the stub through the standard AIDE 2
@@ -11,12 +11,10 @@ frontend endpoint; its implementation and model configuration stay outside this 
 
 Prerequisites: Node 22+, npm, git, bash, curl and Python 3. Java 21 and Paper
 1.21.8 build 60 are downloaded/checksummed by the existing demo bootstrap.
-Clone the public MIT Coglet policy sibling, pinned to the version exercised in CI:
+The policy and its tests ship in this repository; no sibling checkout is needed:
 
 ```sh
-git clone https://github.com/softmax-universe/coglet.git ../coglet
-git -C ../coglet checkout cc69c8be11a5795d4392f2b2be558eb97e962a56
-EULA=TRUE node examples/aide-fast-loop/start.mjs --coglet-dir ../coglet
+EULA=TRUE node examples/aide-fast-loop/start.mjs
 ```
 
 `EULA=TRUE` accepts the [Minecraft EULA](https://aka.ms/MinecraftEULA) for the
@@ -57,8 +55,7 @@ owns subscriptions, known-command policy, fast-model Speaker, chat UI and teleme
 Configure model/thinking in that harness, not here. For in-game chat pin BOTH
 `--body` and `--player` from trusted live discovery; otherwise chat is disabled.
 There is no local stub/UI/policy running alongside the external harness. Its
-launcher remains in its own distribution. No private harness code is imported,
-vendored, published or licensed by this example.
+launcher remains in its own distribution. The generic harness implementation stays outside this example.
 
 ## Benchmark: required invariant and proof boundary
 
@@ -70,7 +67,7 @@ node --test examples/aide-fast-loop/*.test.mjs
 node examples/aide-fast-loop/bench.mjs --offline --output offline.json
 
 # Fresh owned Paper, fixture player; destructive, never --attach.
-EULA=TRUE node examples/aide-fast-loop/bench.mjs --coglet-dir ../coglet --output live.json
+EULA=TRUE node examples/aide-fast-loop/bench.mjs --output live.json
 ```
 
 Twenty samples per operation (60 total) are mandatory; increase with `--samples N`.
@@ -107,13 +104,22 @@ is labelled `live-paper-protocol-stub`; never substitute offline numbers for it.
 
 ## Existing owner-chat benchmark
 
-The independently landed `launch.mjs` / `benchmark.mjs` / `relay.mjs` /
-`report.mjs` entrypoints remain available for users who already have their pinned
-external policy distribution. They are not prerequisites for `start.mjs` or
-`bench.mjs --offline`. That older launcher fetches an external policy repository
-unless `AIDE_HARNESS_REPO` supplies an unmodified checkout; repository access is a
-separate prerequisite. Its fixed glass workload and owner-chat timing boundary
-are different from the structured-command benchmark above. Do not mix reports.
+`launch.mjs` / `benchmark.mjs` / `relay.mjs` / `report.mjs` run the in-repo
+[daemon](DAEMON.md), without fetching another repository. Reports record its SHA-256
+as `sources.daemonSha256`; retained older reports keep their original provenance.
+The fixed glass workload and owner-chat timing boundary differ from the structured
+command benchmark above. Do not mix reports.
+
+One command owner per body:
+- `start.mjs` / `bench.mjs`: the structured-command `policy.mjs` owns dispatch.
+- `launch.mjs` / `benchmark.mjs`: `daemon.mjs` owns owner-chat dispatch; `policy.mjs`
+  is not started.
+- External-harness mode: provision exactly one policy (the daemon or the skill
+  runner), never both for the same body's commands. The daemon uses only the
+  harness HTTP policy API; it imports no harness code.
+
+The daemon refuses a second command (including Stop) while one is in flight,
+with a clear note and no queue/replay. When idle, Stop works with stale state.
 
 It uses fresh dynamic loopback ports and state under `$TMPDIR`, 20 addressed
 owner-chat commands per operation, exact task-start proof for follow, terminal

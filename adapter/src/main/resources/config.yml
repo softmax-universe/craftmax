@@ -26,6 +26,8 @@ voice:
 delegation:
   enabled: false
   allow-minors: false
+# Reference plot half-width, clamped to 8..64. Default remains a 16x16 claim.
+claim-radius: 8
 roam-margin: 16
 reach: 4
 break-time-multiplier: 1.0
@@ -39,6 +41,8 @@ optional-acts:
   harvest: false
   till_sow: false
   explore: false
+  craft: false
+  smelt: false
 # Reference placeholders only; the host server chooses its own production limits. Restart to apply.
 limits:
   actions-per-s-connection: 200

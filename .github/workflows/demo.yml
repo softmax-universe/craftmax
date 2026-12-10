@@ -79,6 +79,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Source LOC ratchet and checker unit tests (no dependencies)
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_file_size_ratchet.py' -v
+          python3 scripts/file_size_ratchet.py
       - name: Install gate dependencies (models remain recorded-only)
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
       - name: Check schema-generated tool documentation (always, including spec/docs-only diffs)
@@ -193,6 +200,8 @@ jobs:
       - name: Driver unit tests (including protocol freshness and tsc --noEmit)
         # Product villager hosts reuse the minds pack/schema validator.
         run: npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix driver ci --no-audit --no-fund && npm --prefix driver test
+      - name: Command Deck local AIDE relay, safe DOM and sidecar regression tests
+        run: node --test examples/aide-command-deck/test/*.test.mjs
       - name: Offline helper timeline and reducer stuck-story/privacy checks
         run: node --test ops/timeline/*.test.mjs
       - name: Offline spatial inspector trace and plan checks
@@ -284,7 +293,7 @@ jobs:
             driver/package-lock.json
             evals/package-lock.json
       - name: Simulated owner fake, YAML runner and story coverage check
-        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund && npm --prefix evals test && node evals/stories/run.mjs --check-coverage
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund && npm --prefix evals test && node evals/stories/run.mjs --check-coverage
 
   adapter-unit:
     needs: changes
@@ -395,7 +404,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # All build transports run CB-5, including its real two-minute expiry check.
+    # ws/build also runs restart recovery and ten path worlds. Keep other shards at 15m.
+    timeout-minutes: ${{ matrix.shard == 'build' && 30 || 15 }}
     strategy:
       fail-fast: false
       matrix:
@@ -468,6 +479,9 @@ jobs:
           echo "JAVA_TOOL_OPTIONS=-Dcraftmax.closeDiagnostic=true" >> "$GITHUB_ENV"
       - name: Start Paper with the adapter
         run: demo/server.sh up
+      - name: Install Connector for typed build conformance
+        if: matrix.shard == 'build'
+        run: npm --prefix connector ci --no-audit --no-fund
       - name: Run conformance shard (${{ matrix.shard }})
         if: matrix.suites != ''
         run: |
@@ -479,6 +493,11 @@ jobs:
           npm --prefix evals ci --no-audit --no-fund
           eval "$(demo/server.sh env)"
           CRAFTMAX_JOBS_DISPOSABLE=yes ${{ matrix.world_replay }}
+      - name: Native loaded-only outline border proof
+        if: matrix.shard == 'interaction' && matrix.transport == 'ws'
+        run: |
+          eval "$(demo/server.sh env)"
+          node --test connector/paper/outline-proof.test.mjs
       - name: Recorded owner-team same-suite shared versus independent calls
         if: matrix.owner_team != ''
         run: |
@@ -678,7 +697,8 @@ jobs:
     env:
       # Both complete catalog runners exercise required + optional roof paths.
       # Job scope also reaches the mutation harness's three fresh Paper starts.
-      CRAFTMAX_FILL_AREA: ${{ (matrix.group == 'stories' || matrix.group == 'mutation') && 'true' || 'false' }}
+      CRAFTMAX_FILL_AREA: ${{ (matrix.group == 'stories' || matrix.group == 'mutation' || matrix.group == 'build-liveness') && 'true' || 'false' }}
+      CRAFTMAX_BLUEPRINT: ${{ matrix.group == 'build-liveness' && 'true' || 'false' }}
       # Only the connector kill-all rehearsal uses a second helper.
       CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ matrix.group == 'connector' && 2 || 1 }}
     needs: changes
@@ -689,7 +709,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [connector, programs, stories, mutation, soak]
+        group: [connector, programs, stories, mutation, soak, build-liveness]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -740,6 +760,12 @@ jobs:
         run: |
           eval "$(demo/server.sh env)"
           npm --prefix driver run conformance -- --suite wire-log
+      - name: 95s active AIDE2 build liveness (scripted relay, no live model)
+        if: matrix.group == 'build-liveness'
+        run: |
+          npm --prefix connector ci --no-audit --no-fund
+          eval "$(demo/server.sh env)"
+          npm --prefix connector run paper:build-liveness | tee ws-build-liveness.log
       - name: Report lookup against recorded Paper actions and owner line
         if: matrix.group == 'connector'
         run: |
@@ -812,6 +838,7 @@ jobs:
           name: demo-evidence-${{ matrix.group }}
           path: |
             spike-A.json
+            ws-build-liveness.log
             ~/.cache/craftmax/server/paper.log
           if-no-files-found: ignore
 

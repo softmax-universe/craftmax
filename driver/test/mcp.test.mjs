@@ -5,7 +5,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { actionTools, createMcpServer } from '../src/mcp.mjs';
 import { AgentSession } from '../src/agent-session.mjs';
-import { opNames, validateParams } from '../src/schema.mjs';
+import { actionSchema, opNames, validateParams } from '../src/schema.mjs';
 
 const Ajv = Ajv2020Module.default ?? Ajv2020Module;
 const body = 'h_unit';
@@ -34,12 +34,12 @@ test('MCP tools are generated for every action, fully inline, and retain wire ar
   assert.ok(!JSON.stringify(tools).includes('$ref'));
   const ajv = new Ajv({ strict: false });
   const goto = ajv.compile(tools.find(t => t.name === 'mc_goto').inputSchema);
-  for (const input of [{x:1,y:2,z:3}, {player:'p_owner'}, {x:1,y:2,z:3,r:8,body,deadline_s:60}]) {
+  for (const input of [{}, {r:2}, {x:1,y:2,z:3}, {player:'p_owner'}, {x:1,y:2,z:3,r:8,body,deadline_s:60}]) {
     assert.ok(goto(input), ajv.errorsText(goto.errors));
     const {body: id=body,deadline_s=10,...args}=input;
     assert.ok(validateParams('mc.goto',{body:id,deadline_s,args}).ok);
   }
-  for (const input of [{}, {x:1,y:2}, {x:1.5,y:2,z:3}, {x:1,y:2,z:3,player:'p_owner'},
+  for (const input of [{x:1,y:2}, {x:1.5,y:2,z:3}, {x:1,y:2,z:3,player:'p_owner'},
     {player:'p_owner',extra:1}, {player:'p_owner',deadline_s:61}, {player:'p_owner',body:'bad'}]) assert.equal(goto(input),false);
   // No hard-coded action table: a new schema immediately projects to a tool.
   const source = { $id: 'https://example.test/action', description: 'future', properties: {
@@ -53,6 +53,74 @@ test('MCP projects strict merchant list/buy branches with optional envelope fiel
  const expected={index:0,give:[{item:'minecraft:emerald',count:2}],get:{item:'minecraft:bread',count:3},remaining:10};
  for(const input of [{mode:'list'},{mode:'list',body,deadline_s:10},{mode:'buy',index:0,times:1,expected,body,deadline_s:10}])assert(validate(input),JSON.stringify(validate.errors));
  for(const input of [{mode:'list',index:0},{mode:'buy',index:0,times:2,expected},{mode:'buy',index:0,times:1},{mode:'list',extra:true}])assert.equal(validate(input),false);
+});
+
+const previewAuthoring = [
+  {op:'show',source:{x:0,y:78,z:0},revision:'draft_1',placements:[{x:1,y:78,z:0,block:'minecraft:stone'}]},
+  {op:'begin',source:{x:0,y:78,z:0},revision:'draft_1',count:4096},
+  {op:'append',upload:'upload_1',offset:0,placements:[{x:1,y:78,z:0,block:'minecraft:stone'}]},
+  {op:'commit',upload:'upload_1'},
+  {op:'status',cursor:64},
+];
+const previewCustody = [
+  {op:'consume',approval:'owner_approval',digest:'a'.repeat(64)},
+  {op:'check',lease:'host_lease',digest:'a'.repeat(64)},
+  {op:'cancel'}, {op:'cancel',upload:'upload_1'},
+  {op:'cancel',approval:'owner_approval',lease:'host_lease'},
+];
+
+test('MCP preview discovery exposes only authoring/read operations without changing wire custody schemas',()=>{
+  const wireBefore=JSON.stringify(actionSchema('mc.preview'));
+  const schema=actionTools().find(t=>t.name==='mc_preview').inputSchema;
+  const allowed=['show','begin','append','commit','status'];
+  assert.deepEqual(schema.properties.op.enum,allowed);
+  assert.deepEqual(schema.oneOf.map(branch=>branch.properties.op.const),allowed);
+  for(const key of ['approval','digest','lease'])assert.equal(schema.properties[key],undefined);
+  const validate=new Ajv({strict:false}).compile(schema);
+  for(const args of previewAuthoring){
+    assert.ok(validate(args),JSON.stringify(validate.errors));
+    assert.ok(validate({...args,body,deadline_s:60}),JSON.stringify(validate.errors));
+  }
+  for(const args of previewCustody){
+    assert.equal(validate(args),false,`${args.op} is trusted-host only`);
+    assert.ok(validateParams('mc.preview',{body,deadline_s:10,args}).ok,'wire custody path remains valid');
+  }
+  for(const args of [
+    {...previewAuthoring[0],placements:[]}, {...previewAuthoring[1],count:4097},
+    {...previewAuthoring[2],offset:-1}, {op:'commit'}, {op:'status',cursor:4097},
+    {op:'status',lease:'host_lease'}, {...previewAuthoring[0],extra:true},
+  ])assert.equal(validate(args),false,'authoring constraints remain strict');
+  assert.equal(JSON.stringify(actionSchema('mc.preview')),wireBefore,'projection must not mutate trusted wire schema');
+});
+
+test('MCP directly rejects preview custody operations before session.act, while authoring still dispatches',async t=>{
+  const session=fakeSession(), calls=[];
+  const act=session.act.bind(session);
+  session.act=async(...args)=>{calls.push(args);return act(...args);};
+  const client=await clientFor(t,session);
+  // Deliberately skip listTools: discovery restrictions alone are insufficient.
+  for(const args of [...previewCustody,{}, {op:null}, {op:7}, {op:['status']}, {op:{}}]){
+    const response=await client.callTool({name:'mc_preview',arguments:{...args,body}});
+    assert.equal(response.isError,true);
+    assert.match(response.content[0].text,/not available to model-facing tools/);
+  }
+  assert.equal(calls.length,0,'custody requests must not reach session.act');
+  assert.equal(session.connector.last,undefined,'custody requests must not reach connector');
+  const list=await client.listTools();
+  assert.deepEqual(list.tools.find(tool=>tool.name==='mc_preview').inputSchema.properties.op.enum,
+    ['show','begin','append','commit','status']);
+  for(const args of previewAuthoring){
+    const response=await client.callTool({name:'mc_preview',arguments:{...args,body,deadline_s:20}});
+    assert.ok(!response.isError,JSON.stringify(response));
+    assert.equal(response.structuredContent.code,'not_in_claim');
+    assert.deepEqual(calls.at(-1),['mc.preview',body,args,20]);
+  }
+  assert.equal(calls.length,previewAuthoring.length);
+  // Trusted callers retain direct session/connector custody access.
+  for(const args of previewCustody){
+    await session.act('mc.preview',body,args,10);
+    assert.deepEqual(session.connector.last.args,args);
+  }
 });
 
 test('MCP calls validate locally, select the sole helper, preserve refusals and require explicit body for ambiguity', async t => {

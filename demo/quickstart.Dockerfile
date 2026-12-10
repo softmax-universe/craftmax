@@ -2,6 +2,7 @@ FROM eclipse-temurin:21-jdk AS adapter-build
 WORKDIR /src
 COPY adapter/ adapter/
 COPY spec/v0.1/ spec/v0.1/
+COPY minds/core/build-palette.json minds/core/build-palette.json
 RUN cd adapter && chmod +x gradlew && ./gradlew --no-daemon --max-workers=2 jar -x test
 
 FROM node:22-bookworm-slim AS sidecar
@@ -15,8 +16,9 @@ COPY driver/src/ driver/src/
 COPY minds/ minds/
 COPY examples/quickstart-sidecar.mjs examples/quickstart-sidecar.mjs
 RUN npm --prefix driver ci --omit=dev --no-audit --no-fund
-RUN mkdir -m 700 /home/node/.craftmax-text-safety && chown node:node /home/node/.craftmax-text-safety
+RUN mkdir -m 700 /home/node/.craftmax-text-safety /usage && chown node:node /home/node/.craftmax-text-safety /usage
 ENV HOME=/home/node
+ENV CRAFTMAX_USAGE_LOG=/usage/llm-usage.jsonl
 USER node
 CMD ["node", "examples/quickstart-sidecar.mjs"]
 

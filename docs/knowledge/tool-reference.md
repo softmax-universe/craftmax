@@ -325,7 +325,7 @@ Kind: task. Done code: `bred`. Source: `spec/v0.1/ops/mc.breed.json`.
 
 ### mc.clear_area
 
-Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.
+Clear an inclusive normalized box of at most 96 cells, top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.
 
 Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json`.
 
@@ -350,7 +350,28 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
               "$ref": "../defs.json#/$defs/held_or_null"
             },
             "skipped": {
-              "$ref": "../defs.json#/$defs/skipped"
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "enum": [
+                      "not_in_claim",
+                      "already_air",
+                      "filtered"
+                    ]
+                  },
+                  "pos": {
+                    "$ref": "../defs.json#/$defs/pos"
+                  }
+                },
+                "required": [
+                  "pos",
+                  "code"
+                ],
+                "type": "object"
+              },
+              "maxItems": 96,
+              "type": "array"
             }
           },
           "required": [
@@ -375,11 +396,27 @@ Kind: task. Done code: `area_cleared`. Source: `spec/v0.1/ops/mc.clear_area.json
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.clear_area.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional bounded composite, without navigation or replacement. Inclusive corners normalize independently; envelope volume <=96, blueprint dimensions and endpoint bounds are runtime checks (invalid_region). Clear: descending y then ascending x,z. Fill/blueprint: ascending y,x,z. Hollow/hut selects boundary cells including floor and roof. Claim-excluded cells skip before world reads. Other failures stop with committed progress. Floor requires size.y=1; wall size.z=1; pillar size.x=size.z=1.",
+  "description": "Clear an inclusive normalized box of at most 96 cells, top-down. Optional floor_y protects every cell at or below that Y, excluding them before any reads or movement; receipts cover only cells above the floor. The original box must still fit the volume cap. Without floor_y the whole box is cleared (explicit excavation only). For structures, observe ground, set floor_y to the confirmed surface Y and box bottom to surface+1.",
   "properties": {
     "args": {
       "additionalProperties": false,
       "properties": {
+        "blocks": {
+          "description": "Optional exact block allowlist; other observed blocks are skipped as filtered. Ordinary claim/reach/visibility gates apply before any read.",
+          "items": {
+            "$ref": "../defs.json#/$defs/resource_id"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "floor_y": {
+          "description": "Protected floor block Y, inclusive: never read or dig cells with y <= floor_y. Use observed ground.pos.y for structure clearing; not the helper feet Y.",
+          "maximum": 2047,
+          "minimum": -2048,
+          "type": "integer"
+        },
         "x": {
           "maximum": 30000000,
           "minimum": -30000000,
@@ -1113,7 +1150,7 @@ Kind: task. Done code: `area_filled`. Source: `spec/v0.1/ops/mc.fill_area.json`.
 
 ### mc.follow
 
-Follow the owner for seconds at distance dist; end done at duration, or timed_out if deadline passes first.
+Follow the owner (player may be omitted to select the body owner) for seconds at distance dist; end done at duration, or timed_out if deadline passes first.
 
 Kind: task. Done code: `deadline_reached`. Source: `spec/v0.1/ops/mc.follow.json`.
 
@@ -1153,7 +1190,7 @@ Kind: task. Done code: `deadline_reached`. Source: `spec/v0.1/ops/mc.follow.json
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.follow.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Follow the owner for seconds at distance dist; end done at duration, or timed_out if deadline passes first.",
+  "description": "Follow the owner (player may be omitted to select the body owner) for seconds at distance dist; end done at duration, or timed_out if deadline passes first.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -1174,7 +1211,6 @@ Kind: task. Done code: `deadline_reached`. Source: `spec/v0.1/ops/mc.follow.json
         }
       },
       "required": [
-        "player",
         "dist",
         "seconds"
       ],
@@ -1287,7 +1323,7 @@ Kind: task. Done code: `given`. Source: `spec/v0.1/ops/mc.give.json`.
 
 ### mc.goto
 
-Move within r blocks of integer coordinates or the visible owner (player), however the body moves.
+Move within r blocks of integer coordinates or the visible owner (player), however the body moves. Omit both coordinates and player to target the body owner; partial coordinates are invalid.
 
 Kind: task. Done code: `arrived`. Source: `spec/v0.1/ops/mc.goto.json`.
 
@@ -1327,7 +1363,7 @@ Kind: task. Done code: `arrived`. Source: `spec/v0.1/ops/mc.goto.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.goto.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Move within r blocks of integer coordinates or the visible owner (player), however the body moves.",
+  "description": "Move within r blocks of integer coordinates or the visible owner (player), however the body moves. Omit both coordinates and player to target the body owner; partial coordinates are invalid.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -1383,10 +1419,7 @@ Kind: task. Done code: `arrived`. Source: `spec/v0.1/ops/mc.goto.json`.
           },
           "properties": {
             "player": {}
-          },
-          "required": [
-            "player"
-          ]
+          }
         }
       ],
       "properties": {
@@ -1425,6 +1458,11 @@ Kind: task. Done code: `arrived`. Source: `spec/v0.1/ops/mc.goto.json`.
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "description": "Optional exact preview lease. Adapter rechecks live owner/session/claim at admission and every native tick. Revoked/foreign IDs never grant effects.",
+      "pattern": "^[0-9a-f-]{36}$",
+      "type": "string"
     }
   },
   "required": [
@@ -1918,6 +1956,11 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "description": "Optional exact preview lease. Adapter rechecks live owner/session/claim at admission and every native tick. Revoked/foreign IDs never grant effects.",
+      "pattern": "^[0-9a-f-]{36}$",
+      "type": "string"
     }
   },
   "required": [
@@ -1930,9 +1973,560 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
 }
 ```
 
+### mc.preview
+
+Optional non-mutating owner-confirmed voxel mask. Source may be omitted for a trusted live creative helper only; survival requires a source chest. Results explicitly report source:null for source-less creative previews. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.
+
+Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
+
+```json
+{
+  "$defs": {
+    "done": {
+      "properties": {
+        "code": {
+          "const": "previewed"
+        },
+        "evidence": {
+          "additionalProperties": false,
+          "properties": {
+            "preview": {
+              "additionalProperties": false,
+              "oneOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "count": {},
+                    "received": {},
+                    "revision": {},
+                    "source": {},
+                    "state": {
+                      "const": "uploading"
+                    },
+                    "upload": {}
+                  },
+                  "required": [
+                    "state",
+                    "upload",
+                    "revision",
+                    "source",
+                    "count",
+                    "received"
+                  ]
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cells": {},
+                    "count": {},
+                    "cursor": {},
+                    "digest": {},
+                    "id": {},
+                    "next_cursor": {},
+                    "revision": {},
+                    "source": {},
+                    "state": {
+                      "const": "draft"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "id",
+                    "digest",
+                    "revision",
+                    "source",
+                    "count",
+                    "cells",
+                    "cursor",
+                    "next_cursor"
+                  ]
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "approval": {},
+                    "cells": {},
+                    "count": {},
+                    "cursor": {},
+                    "digest": {},
+                    "id": {},
+                    "next_cursor": {},
+                    "revision": {},
+                    "source": {},
+                    "state": {
+                      "const": "confirmed"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "id",
+                    "digest",
+                    "revision",
+                    "source",
+                    "count",
+                    "cells",
+                    "cursor",
+                    "next_cursor",
+                    "approval"
+                  ]
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cells": {},
+                    "context": {},
+                    "count": {},
+                    "cursor": {},
+                    "digest": {},
+                    "id": {},
+                    "lease": {},
+                    "next_cursor": {},
+                    "revision": {},
+                    "source": {},
+                    "state": {
+                      "const": "leased"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "id",
+                    "digest",
+                    "revision",
+                    "source",
+                    "count",
+                    "cells",
+                    "cursor",
+                    "next_cursor",
+                    "lease",
+                    "context"
+                  ]
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "state": {
+                      "const": "cancelled"
+                    }
+                  },
+                  "required": [
+                    "state"
+                  ]
+                }
+              ],
+              "properties": {
+                "approval": {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                "cells": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "block": {
+                        "maxLength": 64,
+                        "pattern": "^minecraft:[a-z0-9_]+$",
+                        "type": "string"
+                      },
+                      "x": {
+                        "maximum": 29999968,
+                        "minimum": -29999968,
+                        "type": "integer"
+                      },
+                      "y": {
+                        "maximum": 2045,
+                        "minimum": -2047,
+                        "type": "integer"
+                      },
+                      "z": {
+                        "maximum": 29999968,
+                        "minimum": -29999968,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y",
+                      "z",
+                      "block"
+                    ],
+                    "type": "object"
+                  },
+                  "maxItems": 64,
+                  "type": "array"
+                },
+                "context": {
+                  "type": "object"
+                },
+                "count": {
+                  "maximum": 4096,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "cursor": {
+                  "maximum": 4096,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "digest": {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "lease": {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                "next_cursor": {
+                  "maximum": 4096,
+                  "minimum": 0,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "received": {
+                  "maximum": 4096,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "revision": {
+                  "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                  "type": "string"
+                },
+                "source": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "x": {
+                      "maximum": 29999968,
+                      "minimum": -29999968,
+                      "type": "integer"
+                    },
+                    "y": {
+                      "maximum": 2045,
+                      "minimum": -2047,
+                      "type": "integer"
+                    },
+                    "z": {
+                      "maximum": 29999968,
+                      "minimum": -29999968,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y",
+                    "z"
+                  ],
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "state": {
+                  "enum": [
+                    "draft",
+                    "confirmed",
+                    "leased",
+                    "cancelled",
+                    "uploading"
+                  ]
+                },
+                "upload": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "state"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "preview"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "const": "done"
+        }
+      },
+      "required": [
+        "status",
+        "code",
+        "evidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.preview.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Optional non-mutating owner-confirmed voxel mask. Source may be omitted for a trusted live creative helper only; survival requires a source chest. Results explicitly report source:null for source-less creative previews. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.",
+  "properties": {
+    "args": {
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "show"
+            },
+            "placements": {},
+            "revision": {},
+            "source": {}
+          },
+          "required": [
+            "op",
+            "placements",
+            "revision"
+          ]
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "count": {},
+            "op": {
+              "const": "begin"
+            },
+            "revision": {},
+            "source": {}
+          },
+          "required": [
+            "op",
+            "revision",
+            "count"
+          ]
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "offset": {},
+            "op": {
+              "const": "append"
+            },
+            "placements": {},
+            "upload": {}
+          },
+          "required": [
+            "op",
+            "upload",
+            "offset",
+            "placements"
+          ]
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "commit"
+            },
+            "upload": {}
+          },
+          "required": [
+            "op",
+            "upload"
+          ]
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "cursor": {},
+            "op": {
+              "const": "status"
+            }
+          },
+          "required": [
+            "op"
+          ]
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "approval": {},
+            "digest": {},
+            "op": {
+              "const": "consume"
+            }
+          },
+          "required": [
+            "op",
+            "approval",
+            "digest"
+          ]
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "digest": {},
+            "lease": {},
+            "op": {
+              "const": "check"
+            }
+          },
+          "required": [
+            "op",
+            "lease",
+            "digest"
+          ]
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "approval": {},
+            "lease": {},
+            "op": {
+              "const": "cancel"
+            },
+            "upload": {}
+          },
+          "required": [
+            "op"
+          ]
+        }
+      ],
+      "properties": {
+        "approval": {
+          "maxLength": 128,
+          "type": "string"
+        },
+        "count": {
+          "maximum": 4096,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "cursor": {
+          "maximum": 4096,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "digest": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "lease": {
+          "maxLength": 128,
+          "type": "string"
+        },
+        "offset": {
+          "maximum": 4095,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "op": {
+          "enum": [
+            "show",
+            "begin",
+            "append",
+            "commit",
+            "status",
+            "consume",
+            "check",
+            "cancel"
+          ]
+        },
+        "placements": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "block": {
+                "maxLength": 64,
+                "pattern": "^minecraft:[a-z0-9_]+$",
+                "type": "string"
+              },
+              "x": {
+                "maximum": 29999968,
+                "minimum": -29999968,
+                "type": "integer"
+              },
+              "y": {
+                "maximum": 2045,
+                "minimum": -2047,
+                "type": "integer"
+              },
+              "z": {
+                "maximum": 29999968,
+                "minimum": -29999968,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "z",
+              "block"
+            ],
+            "type": "object"
+          },
+          "maxItems": 256,
+          "minItems": 1,
+          "type": "array"
+        },
+        "revision": {
+          "pattern": "^[A-Za-z0-9_-]{1,128}$",
+          "type": "string"
+        },
+        "source": {
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "maximum": 29999968,
+              "minimum": -29999968,
+              "type": "integer"
+            },
+            "y": {
+              "maximum": 2045,
+              "minimum": -2047,
+              "type": "integer"
+            },
+            "z": {
+              "maximum": 29999968,
+              "minimum": -29999968,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "type": "object"
+        },
+        "upload": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "type": "object"
+    },
+    "body": {
+      "$ref": "../defs.json#/$defs/body_id"
+    },
+    "deadline_s": {
+      "$ref": "../defs.json#/$defs/deadline_s"
+    }
+  },
+  "required": [
+    "body",
+    "deadline_s",
+    "args"
+  ],
+  "title": "Optional owner-confirmed ghost preview",
+  "type": "object"
+}
+```
+
 ### mc.query
 
-Read-only question, answered in this result (no separate observation event).
+Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks.
 
 Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
 
@@ -1974,6 +2568,22 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     "required": [
                       "clear"
                     ]
+                  },
+                  {
+                    "properties": {
+                      "ground": {}
+                    },
+                    "required": [
+                      "ground"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "owner_snapshot": {}
+                    },
+                    "required": [
+                      "owner_snapshot"
+                    ]
                   }
                 ]
               },
@@ -2012,6 +2622,22 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     },
                     "required": [
                       "clear"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "ground": {}
+                    },
+                    "required": [
+                      "ground"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "owner_snapshot": {}
+                    },
+                    "required": [
+                      "owner_snapshot"
                     ]
                   }
                 ]
@@ -2052,6 +2678,22 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     "required": [
                       "clear"
                     ]
+                  },
+                  {
+                    "properties": {
+                      "ground": {}
+                    },
+                    "required": [
+                      "ground"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "owner_snapshot": {}
+                    },
+                    "required": [
+                      "owner_snapshot"
+                    ]
                   }
                 ]
               },
@@ -2091,6 +2733,22 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     "required": [
                       "entities"
                     ]
+                  },
+                  {
+                    "properties": {
+                      "ground": {}
+                    },
+                    "required": [
+                      "ground"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "owner_snapshot": {}
+                    },
+                    "required": [
+                      "owner_snapshot"
+                    ]
                   }
                 ]
               },
@@ -2102,6 +2760,116 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               },
               "required": [
                 "clear"
+              ]
+            },
+            {
+              "not": {
+                "anyOf": [
+                  {
+                    "properties": {
+                      "blocks": {}
+                    },
+                    "required": [
+                      "blocks"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "inventory": {}
+                    },
+                    "required": [
+                      "inventory"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "entities": {}
+                    },
+                    "required": [
+                      "entities"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "clear": {}
+                    },
+                    "required": [
+                      "clear"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "owner_snapshot": {}
+                    },
+                    "required": [
+                      "owner_snapshot"
+                    ]
+                  }
+                ]
+              },
+              "properties": {
+                "ground": {},
+                "what": {
+                  "const": "ground"
+                }
+              },
+              "required": [
+                "ground"
+              ]
+            },
+            {
+              "not": {
+                "anyOf": [
+                  {
+                    "properties": {
+                      "blocks": {}
+                    },
+                    "required": [
+                      "blocks"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "inventory": {}
+                    },
+                    "required": [
+                      "inventory"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "entities": {}
+                    },
+                    "required": [
+                      "entities"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "clear": {}
+                    },
+                    "required": [
+                      "clear"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "ground": {}
+                    },
+                    "required": [
+                      "ground"
+                    ]
+                  }
+                ]
+              },
+              "properties": {
+                "owner_snapshot": {},
+                "what": {
+                  "const": "owner"
+                }
+              },
+              "required": [
+                "owner_snapshot"
               ]
             }
           ],
@@ -2155,18 +2923,54 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               "maxItems": 256,
               "type": "array"
             },
+            "ground": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "block": {
+                      "$ref": "../defs.json#/$defs/resource_id"
+                    },
+                    "pos": {
+                      "$ref": "../defs.json#/$defs/pos"
+                    }
+                  },
+                  "required": [
+                    "pos",
+                    "block"
+                  ],
+                  "type": "object"
+                }
+              ],
+              "description": "Local solid support sample; null when unavailable. Not a natural-terrain classification."
+            },
             "inventory": {
               "items": {
                 "$ref": "../defs.json#/$defs/held"
               },
               "type": "array"
             },
+            "owner_snapshot": {
+              "oneOf": [
+                {
+                  "$ref": "../defs.json#/$defs/owner_snapshot"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "what": {
               "enum": [
                 "nearest_blocks",
                 "inventory",
                 "entities",
-                "clear_path"
+                "clear_path",
+                "ground",
+                "owner"
               ],
               "type": "string"
             }
@@ -2191,7 +2995,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.query.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Read-only question, answered in this result (no separate observation event).",
+  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -2201,7 +3005,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "nearest_blocks",
             "inventory",
             "entities",
-            "clear_path"
+            "clear_path",
+            "ground",
+            "owner"
           ],
           "type": "string"
         }
@@ -2219,6 +3025,11 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "description": "Optional exact preview lease. Adapter rechecks live owner/session/claim at admission and every native tick. Revoked/foreign IDs never grant effects.",
+      "pattern": "^[0-9a-f-]{36}$",
+      "type": "string"
     }
   },
   "required": [
@@ -2287,6 +3098,18 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/mc.reply.json`.
     "args": {
       "additionalProperties": false,
       "properties": {
+        "owner_presence_epoch": {
+          "description": "Optional restrictive custody fence copied from an adapter-origin owner snapshot. The adapter refuses delivery after owner presence changes. It grants no permissions.",
+          "maxLength": 36,
+          "minLength": 1,
+          "type": "string"
+        },
+        "owner_stop_epoch": {
+          "description": "Optional restrictive cancellation fence copied from an adapter-origin owner snapshot. Refuses delivery after native owner Stop; grants no permissions.",
+          "maxLength": 36,
+          "minLength": 1,
+          "type": "string"
+        },
         "text": {
           "maxLength": 1000,
           "minLength": 1,
@@ -2306,6 +3129,11 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/mc.reply.json`.
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "description": "Optional exact preview lease. Adapter rechecks live owner/session/claim at admission and every native tick. Revoked/foreign IDs never grant effects.",
+      "pattern": "^[0-9a-f-]{36}$",
+      "type": "string"
     }
   },
   "required": [
@@ -2590,6 +3418,11 @@ Kind: instant. Done code: `stopped`. Source: `spec/v0.1/ops/mc.stop.json`.
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "description": "Optional exact live preview lease for an internal controller barrier (for example material wait). Only this scoped Stop preserves that lease. A bare Stop revokes all preview custody. An invalid scoped lease refuses without stopping successor work.",
+      "pattern": "^[0-9a-f-]{36}$",
+      "type": "string"
     }
   },
   "required": [
@@ -2699,6 +3532,11 @@ Kind: task. Done code: `stored`. Source: `spec/v0.1/ops/mc.store.json`.
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "description": "Optional exact preview lease. Adapter rechecks live owner/session/claim at admission and every native tick. Revoked/foreign IDs never grant effects.",
+      "pattern": "^[0-9a-f-]{36}$",
+      "type": "string"
     }
   },
   "required": [
@@ -2808,6 +3646,11 @@ Kind: task. Done code: `taken`. Source: `spec/v0.1/ops/mc.take.json`.
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "description": "Optional exact preview lease. Adapter rechecks live owner/session/claim at admission and every native tick. Revoked/foreign IDs never grant effects.",
+      "pattern": "^[0-9a-f-]{36}$",
+      "type": "string"
     }
   },
   "required": [
@@ -3381,6 +4224,11 @@ Kind: task. Done code: `container_viewed`. Source: `spec/v0.1/ops/mc.view_contai
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"
+    },
+    "preview_lease": {
+      "description": "Optional exact preview lease. Adapter rechecks live owner/session/claim at admission and every native tick. Revoked/foreign IDs never grant effects.",
+      "pattern": "^[0-9a-f-]{36}$",
+      "type": "string"
     }
   },
   "required": [
@@ -3895,6 +4743,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
     "mc.interact": "interacted",
     "mc.pickup": "picked_up",
     "mc.place": "placed",
+    "mc.preview": "previewed",
     "mc.query": "queried",
     "mc.reply": "shown",
     "mc.sleep": "slept",
@@ -3994,7 +4843,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "given",
       "traded",
       "interacted",
-      "ignited"
+      "ignited",
+      "previewed"
     ],
     "failed": [
       "no_path",
@@ -4027,6 +4877,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "owner_away",
       "away_cap",
       "missing_materials",
+      "no_workstation",
       "none_found",
       "protected",
       "blocked",
@@ -4167,6 +5018,32 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         }
       ]
     },
+    "look_vector": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "maximum": 1,
+          "minimum": -1,
+          "type": "number"
+        },
+        "y": {
+          "maximum": 1,
+          "minimum": -1,
+          "type": "number"
+        },
+        "z": {
+          "maximum": 1,
+          "minimum": -1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "type": "object"
+    },
     "looking_at": {
       "oneOf": [
         {
@@ -4249,6 +5126,142 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "pattern": "^[a-z]+\\.[a-z_]+$",
       "type": "string"
     },
+    "owner_cell": {
+      "additionalProperties": false,
+      "description": "Integer cell containing owner feet, including flight outside build height.",
+      "properties": {
+        "x": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        },
+        "z": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "type": "object"
+    },
+    "owner_snapshot": {
+      "additionalProperties": false,
+      "description": "Adapter-captured owner-only command context, version 1. Six-block selectable outline ray; entity is occluded by the first block. No custom names/prose.",
+      "properties": {
+        "captured_at": {
+          "$ref": "#/$defs/at"
+        },
+        "entity": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/target_entity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "look": {
+          "$ref": "#/$defs/look_vector"
+        },
+        "looking_at": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/target_block"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pitch": {
+          "maximum": 90,
+          "minimum": -90,
+          "type": "number"
+        },
+        "pos": {
+          "$ref": "#/$defs/precise_pos"
+        },
+        "presence_epoch": {
+          "description": "Adapter-origin owner-presence custody epoch for restrictive reply admission; not model authority.",
+          "maxLength": 36,
+          "minLength": 1,
+          "type": "string"
+        },
+        "stop_epoch": {
+          "description": "Adapter-origin cancellation custody epoch for restrictive reply admission. Changes on native owner Stop; may also change on other cancellation.",
+          "maxLength": 36,
+          "minLength": 1,
+          "type": "string"
+        },
+        "under_feet": {
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "block": {
+                  "$ref": "#/$defs/resource_id"
+                },
+                "x": {
+                  "maximum": 30000000,
+                  "minimum": -30000000,
+                  "type": "integer"
+                },
+                "y": {
+                  "maximum": 2047,
+                  "minimum": -2048,
+                  "type": "integer"
+                },
+                "z": {
+                  "maximum": 30000000,
+                  "minimum": -30000000,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "z",
+                "block"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "version": {
+          "const": 1
+        },
+        "yaw": {
+          "exclusiveMaximum": 180,
+          "minimum": -180,
+          "type": "number"
+        }
+      },
+      "required": [
+        "version",
+        "captured_at",
+        "pos",
+        "yaw",
+        "pitch",
+        "look",
+        "looking_at",
+        "entity",
+        "under_feet"
+      ],
+      "type": "object"
+    },
     "player_id": {
       "description": "A player: p_ plus a keyed hash of the account ID.",
       "maxLength": 72,
@@ -4273,6 +5286,33 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           "maximum": 30000000,
           "minimum": -30000000,
           "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "type": "object"
+    },
+    "precise_pos": {
+      "additionalProperties": false,
+      "description": "Exact position in blocks.",
+      "properties": {
+        "x": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "number"
+        },
+        "y": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "number"
+        },
+        "z": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "number"
         }
       },
       "required": [
@@ -4333,6 +5373,77 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "maxItems": 96,
       "type": "array"
     },
+    "target_block": {
+      "additionalProperties": false,
+      "properties": {
+        "block": {
+          "$ref": "#/$defs/resource_id"
+        },
+        "distance": {
+          "maximum": 6,
+          "minimum": 0,
+          "type": "number"
+        },
+        "face": {
+          "enum": [
+            "up",
+            "down",
+            "north",
+            "south",
+            "east",
+            "west"
+          ]
+        },
+        "x": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 2047,
+          "minimum": -2048,
+          "type": "integer"
+        },
+        "z": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z",
+        "block",
+        "face",
+        "distance"
+      ],
+      "type": "object"
+    },
+    "target_entity": {
+      "additionalProperties": false,
+      "properties": {
+        "distance": {
+          "maximum": 6,
+          "minimum": 0,
+          "type": "number"
+        },
+        "id": {
+          "maxLength": 72,
+          "pattern": "^[hpe]_[0-9A-Za-z_-]+$",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/resource_id"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "distance"
+      ],
+      "type": "object"
+    },
     "villager_click": {
       "description": "Adapter-issued opaque token unique to one click and runtime session; never reusable for another click.",
       "maxLength": 128,
@@ -4374,6 +5485,10 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
                 "vanilla"
               ],
               "type": "string"
+            },
+            "creative": {
+              "description": "True when the host enables opt-in creative-helper mode (infinite block palette without inventory consumption).",
+              "type": "boolean"
             },
             "data_class": {
               "type": "boolean"
@@ -4456,6 +5571,12 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             },
             "player": {
               "$ref": "../defs.json#/$defs/player_id"
+            },
+            "stop_epoch": {
+              "description": "Opaque owner-menu Stop epoch. Stable per body incarnation until Stop, including while disconnected; reference adapter always emits it.",
+              "maxLength": 36,
+              "minLength": 1,
+              "type": "string"
             }
           },
           "required": [
@@ -4562,7 +5683,8 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "given",
             "traded",
             "interacted",
-            "ignited"
+            "ignited",
+            "previewed"
           ]
         },
         "status": {
@@ -4599,6 +5721,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "owner_away",
             "away_cap",
             "missing_materials",
+            "no_workstation",
             "none_found",
             "protected",
             "blocked",
@@ -4738,6 +5861,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           "minimum": 1,
           "type": "integer"
         },
+        "ground": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/ground"
+        },
         "held": {
           "$ref": "defs.json#/$defs/held_or_null"
         },
@@ -4775,11 +5901,17 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         "open": {
           "type": "boolean"
         },
+        "owner_snapshot": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/owner_snapshot"
+        },
         "placed": {
           "type": "boolean"
         },
         "pos": {
           "$ref": "defs.json#/$defs/pos"
+        },
+        "preview": {
+          "$ref": "ops/mc.preview.json#/$defs/done/properties/evidence/properties/preview"
         },
         "replanted": {
           "maximum": 64,
@@ -4799,7 +5931,14 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           "type": "string"
         },
         "skipped": {
-          "$ref": "defs.json#/$defs/skipped"
+          "anyOf": [
+            {
+              "$ref": "defs.json#/$defs/skipped"
+            },
+            {
+              "$ref": "ops/mc.clear_area.json#/$defs/done/properties/evidence/properties/skipped"
+            }
+          ]
         },
         "slept": {
           "const": true

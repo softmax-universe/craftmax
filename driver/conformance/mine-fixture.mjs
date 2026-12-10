@@ -1,6 +1,6 @@
 // Mine-only real-world host. RCON arranges/asserts; only public step drives work.
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { fixtureClaim } from './claim-fixture.mjs';
 import { step, initialMemory } from '../../minds/core/index.js';
 import { fixture, until, command } from './fixture.mjs';
 import { xyz, blockViews, handViews } from './blocks-fixture.mjs';
@@ -26,11 +26,7 @@ export async function mineSetup(t,box,{lava}={}) {
   for(const op of ['mc.query','mc.goto','mc.dig','mc.store','mc.stop','mc.reply']) assert.ok(f.data.capabilities.ops.includes(op));
   // fixture() claims at (0,78,0). Pin the real reference adapter's claim geometry,
   // not an invented host claim that merely makes clipping appear to work.
-  const source=await readFile(new URL('../../adapter/src/main/java/com/softmax/craftmax/adapter/paper/HelperBodies.java',import.meta.url),'utf8');
-  assert.match(source,/new RegionSelection.Point\(x-8, w.getMinHeight\(\), z-8\)/);
-  assert.match(source,/new RegionSelection.Point\(x\+7, w.getMaxHeight\(\)-1, z\+7\)/);
-  assert.match(source,/l.getBlockX\(\)>=x-8 && l.getBlockX\(\)<x\+8 && l.getBlockZ\(\)>=z-8 && l.getBlockZ\(\)<z\+8/);
-  f.claim={min:{x:-8,y:-64,z:-8},max:{x:7,y:319,z:7}};
+  f.claim=await fixtureClaim();
   await f.r.run('gamerule doMobSpawning false');
   await f.r.run('kill @e[type=item,x=-24,y=77,z=-24,dx=48,dy=16,dz=48]');
   await f.r.run(`setblock ${xyz(dropsTo)} chest`);

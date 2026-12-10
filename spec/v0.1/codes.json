@@ -34,7 +34,8 @@
       "given",
       "traded",
       "interacted",
-      "ignited"
+      "ignited",
+      "previewed"
     ],
     "rejected": [
       "unknown_body",
@@ -61,6 +62,7 @@
       "owner_away",
       "away_cap",
       "missing_materials",
+      "no_workstation",
       "none_found",
       "protected",
       "blocked",
@@ -125,7 +127,8 @@
     "mc.give": "given",
     "mc.trade": "traded",
     "mc.interact": "interacted",
-    "mc.ignite": "ignited"
+    "mc.ignite": "ignited",
+    "mc.preview": "previewed"
   },
   "jsonrpc_errors": [
     {

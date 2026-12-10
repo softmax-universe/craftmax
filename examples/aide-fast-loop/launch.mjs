@@ -45,14 +45,7 @@ try {
   await run('npm', ['--prefix', 'driver', 'ci', '--no-audit', '--no-fund']);
   await run('npm', ['--prefix', 'connector', 'ci', '--no-audit', '--no-fund']);
   // Dynamic import occurs only after installation, so a fresh checkout works.
-  const { HARNESS_PIN, benchmark } = await import('./benchmark.mjs');
-  let harness = process.env.AIDE_HARNESS_REPO ? resolve(process.env.AIDE_HARNESS_REPO) : join(state, 'aide-harness');
-  if (!process.env.AIDE_HARNESS_REPO) {
-    await run('git', ['init', harness]);
-    await run('git', ['-C', harness, 'remote', 'add', 'origin', 'https://github.com/softmax-universe/aide-harness.git']);
-    await run('git', ['-C', harness, 'fetch', '--depth', '1', 'origin', HARNESS_PIN]);
-    await run('git', ['-C', harness, 'checkout', '--detach', 'FETCH_HEAD']);
-  }
+  const { benchmark } = await import('./benchmark.mjs');
   // Capture only the JDK path; server.sh env would contain secrets and is deliberately not printed.
   const { execFileSync } = await import('node:child_process');
   env.JAVA_HOME = execFileSync('bash', ['demo/jdk.sh', 'home'], { cwd: root, env, encoding: 'utf8' }).trim();
@@ -62,7 +55,7 @@ try {
   env.JAVA = join(env.JAVA_HOME, 'bin/java'); delete env.PAPER_JAR;
   started = true;
   await run('bash', ['demo/server.sh', 'up']);
-  const report = await benchmark({ stateDir: state, harnessDir: harness, mcPort: Number(env.MC_PORT),
+  const report = await benchmark({ stateDir: state, mcPort: Number(env.MC_PORT),
     rconPort: Number(env.RCON_PORT), adapterPort: Number(env.ADAPTER_PORT), output });
   if (!report.acceptance.passed) process.exitCode = 1;
 } catch (error) { console.error(error); process.exitCode = 1; }

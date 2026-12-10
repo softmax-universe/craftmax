@@ -1,11 +1,13 @@
-# CM-2 execution evidence
+# CM-2 execution evidence (historical sibling run)
 
-Executed on Linux, Node v22.23.5, pinned Temurin Java 21, sibling Coglet
-`5e2a4a6f1fddfcfdeccfe89b4dc9fbf93bcf57bc`. No model/API credentials are used.
+Historical execution on Linux, Node v22.23.5, pinned Temurin Java 21, sibling Coglet
+`5e2a4a6f1fddfcfdeccfe89b4dc9fbf93bcf57bc`. No model/API credentials were used.
+The commands below show the current in-repo invocation; the recorded physical
+results belong to that historical commit, not to a fresh consolidated-pack run.
 
 ## Offline and boundary checks
 
-- `node examples/cogent-e2e/run.mjs --offline --coglet-dir ../coglet`:
+- `node examples/cogent-e2e/run.mjs --offline`:
   exit 0; `status: passed`; `recall`, `synthesis-hot-load`, `ticket-refresh`;
   one deduplicated JSONL ticket, five adapter-authoritative action receipts.
 - `node --test examples/cogent-e2e/demo.test.mjs`: 14 passed, zero failures.
@@ -30,8 +32,8 @@ export JAVA_HOME="$(demo/jdk.sh home)"
 export CRAFTMAX_STATE="$PWD/.private-demo-server" CRAFTMAX_COLLECT=false
 demo/server.sh up
 eval "$(demo/server.sh env)"
-node examples/cogent-e2e/run.mjs --disposable --coglet-dir ../coglet --out "$PWD/.private-proof"
-node examples/cogent-e2e/run.mjs --disposable --interactive --coglet-dir ../coglet --out "$PWD/.private-cli-proof"
+node examples/cogent-e2e/run.mjs --disposable --out "$PWD/.private-proof"
+node examples/cogent-e2e/run.mjs --disposable --interactive --out "$PWD/.private-cli-proof"
 demo/server.sh down
 ```
 
