@@ -187,6 +187,7 @@ public final class AreaWork {
             String gate=body.blocks().check(primitive,null);
             if ("out_of_reach".equals(gate) && startApproach(cell)) return null;
             if(gate!=null) return new Result("failed","interrupted",gate,evidence());
+            // Use the platform's timing policy for both survival and creative digs.
             block=new BlockWork(body.blocks(),primitive,now);
         }
         if (block == null) return null;
