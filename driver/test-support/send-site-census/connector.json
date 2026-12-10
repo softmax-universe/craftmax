@@ -2238,9 +2238,9 @@
   },
   "connector/world-memory.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "0df461d9637e7a78f7a53593723e4c9b024e273f7a36a9493b360fafb8947b43",
-    "callsSignature": "53979ccc1ba8fb74573a75fc6ebfd66c3b20b7f7a45d274662bcbe26717184bd",
-    "callCount": 175,
+    "executableSignature": "42925734ba3e9ebb07bee77ed738934e0623179d12065a031be72e6344db22a0",
+    "callsSignature": "3b540fb3fc535345d5d838dba1b6db6ff80a502a4565d359c2d90085038fb873",
+    "callCount": 177,
     "sendSites": [],
     "imports": [
       {
