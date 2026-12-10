@@ -537,6 +537,46 @@ public final class NativeProbeSupport {
             throw new AssertionError("exact native helper commit failed: " + result());
         old = current;
     }
+    /** Actual empty helper equipment/PDC, using production graph and writer
+     * primitives on the partial TEST ledger. Never a production session. */
+    public static void acquireEquipment(Object helper) throws Exception {
+        disarm();
+        ClassLoader loader=helper.getClass().getClassLoader();
+        Class<?> craft=Class.forName("org.bukkit.craftbukkit.entity.CraftEntity",false,loader);
+        var nativeField=craft.getDeclaredField("entity"); nativeField.setAccessible(true);
+        Object entity=nativeField.get(helper);
+        Class<?> living=Class.forName("net.minecraft.world.entity.LivingEntity",false,loader);
+        var equipment=living.getDeclaredField("equipment"); equipment.setAccessible(true);
+        var pdc=craft.getDeclaredField("persistentDataContainer"); pdc.setAccessible(true);
+        if(itemGraph==null) itemGraph=new NativeGraph(new PaperItemGraph(loader,8192),16384,32768);
+        if(pdcGraph==null) pdcGraph=new NativeGraph(new PaperPdcGraph(pdc.get(helper).getClass(),8192),16384,32768);
+        retryBinding(()->lease=BOUNDARY.bindAndAcquire("test-equipment-writer",()->new BindingPlan(List.of(),List.of(
+            new BindingPlan.Edge(entity,equipment,Set.of(ITEM_RESOURCE),itemGraph),
+            new BindingPlan.Edge(helper,pdc,Set.of(RESOURCE),pdcGraph)))));
+        old=LEDGER.receipt(lease); requireHeld();
+    }
+    public static void equipmentHelper(Class<?> inventory,Class<?> pdc,boolean mainHand,Runnable commit) throws Exception {
+        var writer=new PaperInventoryWriter(inventory,pdc,mainHand);
+        var prior=old;
+        commitAtQuiescence(prior,List.of(ITEM_RESOURCE,RESOURCE),writer,commit::run);
+        var current=LEDGER.receipt(lease);
+        if(mainHand) {
+            requireValid(current);
+            if(current.sequence()<=prior.sequence() || current.helperWrites()<=prior.helperWrites() || LEDGER.validate(prior))
+                throw new AssertionError("equipment commit did not consume original receipt");
+            try {
+                LEDGER.helperWrite(lease,prior,List.of(ITEM_RESOURCE,RESOURCE),writer,
+                    ()->{throw new AssertionError("stale equipment receipt executed");});
+                throw new AssertionError("stale equipment receipt accepted");
+            } catch(IllegalStateException expected) { }
+            try {
+                LEDGER.helperWrite(lease,null,List.of(ITEM_RESOURCE,RESOURCE),writer,
+                    ()->{throw new AssertionError("missing equipment receipt executed");});
+                throw new AssertionError("missing equipment receipt accepted");
+            } catch(NullPointerException expected) { }
+            old=current; requireHeld();
+        } else requireLost();
+    }
     public static void disarm() { if (lease != null) LEDGER.release(lease); lease = null; resumeObservation = null; }
     public static List<String> instructionLifecycle(Object helper, Class<?> anchor, Class<?> nativeType,
                                                      Runnable commit, Runnable foreignIdentical) throws Exception {

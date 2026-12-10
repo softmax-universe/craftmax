@@ -38,6 +38,7 @@ def main():
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEntityRegistrationProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyContainerListProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyBarrelTerminalProbe.java",
+                    ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEquipmentWriterProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/ProtectionFixture.java"]
     source_paths += sorted((ROOT / "adapter/src/main/java").rglob("*.java"))
     source_paths += [ROOT / "adapter/build.gradle", ROOT / "adapter/custody/build.gradle"]
@@ -120,6 +121,13 @@ def main():
             raise AssertionError("unexpected server bytes: " + actual_sha)
         if args.native:
             grants = re.findall(r"native-grant=([^ ]+) state=HELD oldValid=true", "\n".join(lines))
+            for case, state in (("empty-real-anchor-receipt-stale-missing", "HELD"),
+                                ("default-policy-denied", "LOST"),
+                                ("equal-foreign-setter", "LOST"),
+                                ("retained-map-equal", "LOST"), ("equal-owner-edge", "LOST")):
+                matches = [line for line in lines if line.startswith(f"native-equipment-writer={case} ")]
+                if len(matches) != 1 or f"state={state} oldValid={'true' if state == 'HELD' else 'false'}" not in matches[0]:
+                    raise AssertionError("missing/duplicate equipment writer evidence: " + case)
             losses = re.findall(r"native-revoked=([^ ]+) state=LOST oldValid=false", "\n".join(lines))
             if set(grants) != OPERATIONS or set(losses) != OPERATIONS or len(grants) != 6 or len(losses) != 6:
                 raise AssertionError("incomplete native grant/loss evidence")
