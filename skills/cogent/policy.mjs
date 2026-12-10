@@ -42,11 +42,13 @@ function authorizeRequest(command, config) {
   if (!command || typeof command.id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(command.id)) throw new Error('task requires a unique 1..80 character ID');
   if (command.text !== undefined) {
     if (command.requester !== config.owner || typeof command.text !== 'string' || !command.text.trim() || command.text.length > 240) throw new Error('request must be bounded text from configured owner');
+    const replantCommand = skillRequest(command.text, { requester: command.requester, owner: config.owner });
+    const safeReplant = ['farm-and-replant', 'fell-and-replant'].includes(replantCommand?.skill);
     // Whole-request authorization: never synthesize one clause of a compound.
     if (/[;\r\n\u2028\u2029]|[.!]\s+\S/.test(command.text)) throw new Error('ambiguous or control request is not executable');
     // Control/negative/conditional prose must never become a synthesized action.
-    if (/\b(?:no|not|never|don't|stop|cancel|unless|if|without|and|then|or|avoid|refrain|skip|except|before|after)\b/i.test(command.text) || /[?"'“”`]/.test(command.text)) throw new Error('ambiguous or control request is not executable');
-    for (const part of command.text.split(/\b(?:and|then)\b/i)) {
+    if ((!safeReplant && /\band\b/i.test(command.text)) || /\b(?:no|not|never|don't|stop|cancel|unless|if|without|then|or|avoid|refrain|skip|except|before|after)\b/i.test(command.text) || /[?"'“”`]/.test(command.text)) throw new Error('ambiguous or control request is not executable');
+    for (const part of (safeReplant ? [command.text] : command.text.split(/\b(?:and|then)\b/i))) {
       const text = part.trim().replace(/^please\s+/i, '').replace(/[.!]+$/, '').replace(/\s+/g, ' ');
       if (!text) throw new Error('ambiguous or control request is not executable');
       const knownPrefix = loadPhraseIndex().some(({ phrase }) => text.toLowerCase() === phrase || text.toLowerCase().startsWith(`${phrase} `));

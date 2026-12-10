@@ -24,6 +24,9 @@ import { policy as fight } from './fight-hostile.js';
 import { policy as flee } from './flee-and-return.js';
 import { policy as guard } from './guard-friend.js';
 import { policy as seal } from './seal_lava.js';
+import { policy as sortChests } from './sort-chests.js';
+import { policy as farmReplant } from './farm-and-replant.js';
+import { policy as fellReplant } from './fell-and-replant.js';
 const defs = contract('defs.json').$defs;
 const int = (minimum, maximum) => ({ type: 'integer', minimum, maximum });
 const pos = defs.pos;
@@ -37,6 +40,9 @@ const builtinSkills = Object.freeze({
   unstick: { policy: unstick, params: object({}) },
   'scout-stash': { policy: stash, params: object({ mode: { enum: ['stash', 'fetch'] }, item: defs.resource_id, count, chest: pos }) },
   haul: { policy: haul, params: object({ source: pos, destination: pos, item: defs.resource_id, count }) },
+  'sort-chests': { policy: sortChests, params: object({ radius: int(1, 16), maxMoves: int(1, 64) }) },
+  'farm-and-replant': { policy: farmReplant, params: object({ radius: int(4, 8), count: int(1, 64), crop: { enum: ['minecraft:wheat', 'minecraft:carrots', 'minecraft:potatoes', 'minecraft:beetroots'] } }) },
+  'fell-and-replant': { policy: fellReplant, params: object({ radius: int(1, 16), maxLogs: int(1, 64) }) },
   'craft-tools': { policy: tools, params: object({ tier: { enum: ['wooden', 'stone', 'iron', 'diamond'] }, kinds: { type: 'array', minItems: 1, maxItems: 5, items: { enum: ['pickaxe', 'axe', 'sword', 'shovel', 'hoe'] } } }) },
   'mine-stone': { policy: stone, params: object({ count: int(1, 256), total: int(1, 256) }) },
   'mine-iron': { policy: iron, params: object({ count: int(1, 32), total: int(1, 32), smelt: { type: 'boolean' } }) },

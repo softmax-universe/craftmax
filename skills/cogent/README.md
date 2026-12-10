@@ -22,7 +22,7 @@ conformance: production refuses those legacy arguments before dispatch rather
 than silently translating descent into surface exploration or dropping placement
 coordinates. Production never imports the legacy profile; canonical receipts
 (including `attacked`, `lit`, `slept`, `sown` and `harvested`) are validated as-is.
-It verifies completion for all twenty skills, failure recovery, partial chest
+It exercises the 23-skill library, failure recovery, partial chest
 transfers, capability removal, checkpoint-before-dispatch, and no replay after
 lost receipts or daemon restarts. This is not a live Paper/client, geometry,
 protection-rail or connector qualification.
@@ -217,10 +217,51 @@ act; return `null` to the Cogent for judgement.
   trips. Only actual moved counts count toward delivery; failures report delivered
   and in-transit progress. Transfers are never blindly retried after failure.
 
+## Homestead compositions
+
+Three additional pure policies compose existing body operations; none introduces a
+new wire method, hidden world scan, or capability grant. Direct tasks use the same
+`{id,skill,params}` envelope and reject unknown parameters and out-of-range values.
+They act only on observed targets; body-side claims, protection, reach and inventory
+checks remain authoritative. Offline strategy tests do not establish live
+Paper/client acceptance.
+
+| Skill | Direct parameters (all optional) | Owner phrases |
+| --- | --- | --- |
+| `sort-chests` | `radius`: 1..16 (default 16); `maxMoves`: 1..64 (default 64) | `sort chests`, `organize chests`, `tidy storage` |
+| `farm-and-replant` | `radius`: 1..8; `count`: 1..64; `crop`: `minecraft:wheat`, `minecraft:carrots`, `minecraft:potatoes`, `minecraft:beetroots` | Source-header phrases; optional trailing count, e.g. `farm and replant 4` |
+| `fell-and-replant` | `radius`: 1..16; `maxLogs`: 1..64 | Source-header phrases; optional trailing log limit, e.g. `fell and replant 4` |
+
+`sort-chests` approaches and opens up to eight observed nearby chest/barrel
+inventories (adjacent same-kind chest halves count as one), then groups known
+items into wood, stone, food, tools and misc. The first existing dominant-category
+container is the destination; empty containers do not invent a category. Each
+successful withdrawal consumes a move budget, not each item. It accumulates actual
+partial take/store counts and reports in-transit holdings on refusal; an unfinished
+sort at its budget is not reported complete. It requires explicit mappings for
+`mc.goto`, `mc.view_container`, `mc.take`, and `mc.store`.
+
+Farm crop parameters are exact namespaced **block** IDs, not singular food item
+IDs or unnamespaced harvest tokens. Replanting and tree replacement must use
+observed/supportable sites and real available seeds or matching saplings; they do
+not infer permission from a player's body kind. `homesteadRequirements` in
+`capabilities.mjs` is the discovery contract; a missing mapped operation hides the
+skill from phrase recall. The runner still refreshes registration before each act.
+The conjunction inside a declared builtin replant phrase is a single skill name,
+not permission to append another command: `farm and replant and gather wood`
+remains rejected. All numeric tails are bounded by the direct-task schema.
+
+Focused registry/recall checks (no network or install):
+
+```sh
+node --test skills/cogent/tests/recall.test.mjs skills/cogent/tests/homestead-registry.test.mjs
+```
+
 ## Wave 2: optional survival profile
 
 All thirteen additional files are editable `(obs, mem) => output` ESM strategies.
-The full library contains twenty skills (the seven Wave 1 entries include `haul`).
+The full library contains 23 skills: seven Wave 1 entries (including `haul`),
+thirteen Wave 2 strategies, and the three homestead compositions.
 `skillAvailability` explains missing operations and `availableSkills` filters the
 library using the connected registration plus explicit config mappings.
 `skillRequest(text, {requester, owner, registry, config})` hides unsupported matches.

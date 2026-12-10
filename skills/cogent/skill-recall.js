@@ -10,13 +10,18 @@ export function skillRequest(line, { requester, owner, registry, config } = {}) 
   if (!owner || requester !== owner || typeof line !== 'string' || line.length > 240) return null;
   // Normalize spacing/case for matching phrases, but preserve case-sensitive resource/player IDs.
   const text = line.trim().replace(/^please\s+/i, '').replace(/[.!]+$/, '').replace(/\s+/g, ' ');
-  if (/[?"'“”`]/.test(text) || /\b(?:not|never|don't|stop|cancel|and|then|or|after|before|unless|if|without)\b/i.test(text)) return null;
+  if (/[?"'“”`]/.test(text) || /\b(?:not|never|don't|stop|cancel|then|or|after|before|unless|if|without)\b/i.test(text)) return null;
   const hits = [];
   for (const { skill, phrase } of loadPhraseIndex()) {
     if (text.slice(0, phrase.length).toLowerCase() !== phrase || (text.length > phrase.length && text[phrase.length] !== ' ')) continue;
     const tail = text.slice(phrase.length).trim();
+    // Only the two builtin replant phrases may contain "and"; a second command
+    // in the argument tail (or in any other skill's phrase) remains forbidden.
+    if (/\band\b/i.test(['farm-and-replant', 'fell-and-replant'].includes(skill) ? tail : text)) continue;
     let params = {}, m;
-    if (['gather-wood', 'mine-stone', 'mine-iron'].includes(skill)) {
+    if (['farm-and-replant', 'fell-and-replant'].includes(skill)) {
+      if (tail) { if (!/^\d+$/.test(tail)) continue; params[skill === 'farm-and-replant' ? 'count' : 'maxLogs'] = Number(tail); }
+    } else if (['gather-wood', 'mine-stone', 'mine-iron'].includes(skill)) {
       if (tail) { m = /^(?:(total) )?(\d+)$/.exec(tail); if (!m) continue; params[m[1] || 'count'] = Number(m[2]); }
     } else if (skill === 'go-to') {
       if (tail) {
