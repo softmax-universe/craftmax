@@ -23,7 +23,7 @@ Required invariants:
 
 - **CraftMax AIDE 2 bridge (`connector/aide2.mjs`):**
   - `hello` is a deterministic, self-contained, MIT-clean app catalog. Capability refresh sends replacement `hello` catalogs, not harness-specific registration events.
-  - Never guess body/player IDs. Discover live bodies through `mc_state` / `body_appeared`, or `mc_bodies` if advertised; obtain `owner.player` from body metadata and ask when selection is ambiguous. State supplies owner presence/position, not the owner's player ID.
+  - Never guess body/player IDs. Discover live bodies through `mc_state` / `body_appeared`, or `mc_bodies` if advertised; obtain `owner.player` from body metadata and ask when selection is ambiguous. Owner presence/position never identifies the player. The newer optional `mc_state.data.owner.player` extension (PR #163) may also explicitly supply the ID; legacy state can omit it, so never infer it.
   - Subscribe to `mc_state` for live state. Treat it as subscribe-only unless the current registration explicitly advertises pull. This bridge retains its advertised optional `{body}` cached-state pull and `mc_bodies` discovery pull; neither invents fresh world state. Use the `mc_query` pull sensor with `{body, deadline_s, args: {what: "inventory"}}` for inventory queries.
   - Accept canonical `{body, deadline_s, args}` and unambiguous flat action arguments; act deadlines default to 30 seconds. Strict `spec/v0.1` validation and live per-body capability/limit admission remain authoritative.
   - `mc_follow` uses `{player, dist, seconds}`, never `duration_s`; set `deadline_s >= seconds`, maximum 60. `wait_for: "started"` yields a matching task observation, not completion; default `completed` waits for a terminal outcome. `mc_stop` stops the body.

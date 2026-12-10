@@ -59,7 +59,8 @@ its dot replaced by an underscore, so `mc_goto` is CraftMax's `mc.goto`.
 
 ## Find the helper first
 
-Pull the `mc_bodies` sensor with no arguments:
+Subscribe to `mc_state` / `body_appeared` for live body discovery. If the current
+registration advertises `mc_bodies`, you can also pull it with no arguments:
 
 ```json
 {"bodies": [{"server": "minecraft-api", "body": "h_3fK2...", "name": "Pip", "kind": "allay",
@@ -80,12 +81,18 @@ another, so an id you kept from an earlier day may no longer be live.
 
 | Sensor | How | Gives |
 | --- | --- | --- |
-| `mc_state` | Pull with `{}` or `{"body": "h_..."}`, or subscribe | Position, inventory, nearby blocks and entities, the owner's position, and the task that is running |
+| `mc_state` | Subscribe; only if advertised, pull with `{}` or `{"body": "h_..."}` | Cached position, inventory, nearby blocks and entities, the owner's position, and the observed task |
 | `mc_query` | Pull with `{"body": "h_...", "deadline_s": 10, "args": {"what": "inventory"}}` | A fresh answer to one question. `what` is `inventory`, `nearest_blocks`, `entities`, `clear_path` or `ground` |
 | `mc_heard` | Subscribe | What the owner says to the helper in game chat |
 
 `mc_query` always takes the full form with `body`, `deadline_s` and `args`.
-Subscribe to `mc_state` when you need to watch a task as it runs. An advertised pull returns cached state, not a fresh world query.
+Subscribe to `mc_state` for live state; treat it as subscribe-only unless the
+current registration explicitly advertises pull. This bridge retains that
+optional cached pull, not a fresh world query. Re-announcing a body removes its
+previous state from both cached pulls and subscribed snapshots until the next
+state observation. Obtain `owner.player` from body metadata, or the explicit
+optional `data.owner.player` field on newer state observations; presence and
+position alone never identify the owner. Ask if selection is ambiguous.
 
 ## Act
 
