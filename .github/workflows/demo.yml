@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: '0 */6 * * *'
   workflow_dispatch:
+    inputs:
+      reference_acceptance:
+        description: 'Run the full one-command reference acceptance (no models)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,6 +21,40 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  reference-acceptance:
+    if: github.event_name == 'workflow_dispatch' && inputs.reference_acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: reference-demo-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle') }}
+          restore-keys: craftmax-${{ runner.os }}-
+      - name: Full wrapper acceptance (owned loopback fixture, no models)
+        env:
+          CRAFTMAX_STATE: ${{ runner.temp }}/reference-demo
+        run: |
+          set -o pipefail
+          demo/run.sh 2>&1 | tee reference-demo.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reference-demo-acceptance
+          path: |
+            reference-demo.log
+            adapter/build/test-results/test/
+            ${{ runner.temp }}/reference-demo/paper/plugins/CraftmaxAdapter/actions.jsonl
+          if-no-files-found: error
+
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
