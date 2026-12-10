@@ -53,7 +53,7 @@ export function realtimeRoutes({sidecar,chat,realtime,now=Date.now,sessionMs=900
       if(s.turns.size>=256)throw Error('Voice turn capacity; select Duplex again');
       // Burn before async admission, including uncertain failure. Never retry chat.
       s.turns.add(p.id);signal.throwIfAborted();
-      json(200,await chat(p.text.trim()));
+      json(200,await chat(p.text.trim(),{source:'voice'}));
     } finally {clearTimeout(timer);res.off('close',disconnected);}
   };
 }

@@ -18,6 +18,10 @@ export class DeckClient {
     return this.transport(this.origin+path,{...options,headers:{Origin:this.origin,...options.headers},
       redirect:'error',signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(20000)])});
   }
+  async prewarm(signal) {
+    const r=await this.request('/api/voice/prewarm',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal});
+    return JSON.parse((await bounded(r,4096)).toString());
+  }
   async transcribe(audio,signal) {
     if(!Buffer.isBuffer(audio) || audio.length<=44 || audio.length>1_000_000 ||
        audio.toString('ascii',0,4)!=='RIFF' || audio.toString('ascii',8,12)!=='WAVE')throw Error('Invalid/oversized WAV');
