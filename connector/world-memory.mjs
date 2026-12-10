@@ -51,8 +51,11 @@ export class WorldMemory {
       const saved=JSON.parse(readFileSync(file,'utf8'));
       if(saved.version!==1||saved.world!==world||saved.owner!==owner)throw Error('WorldMemory identity mismatch');
       if(!Array.isArray(saved.recentBuilds)||saved.recentBuilds.length>10||!Array.isArray(saved.pinned)||saved.pinned.length>32)throw Error('Invalid WorldMemory');
-      for(const l of saved.recentBuilds)if(!clean(l.id)||!clean(l.name)||!point(l.bbox?.min)||!point(l.bbox?.max)||!Array.isArray(l.cells)||l.cells.length>4096||!l.cells.every(point))throw Error('Invalid landmark');
-      for(const p of saved.pinned)if(!clean(p.name)||!clean(p.fact)||p.bbox&&(!point(p.bbox.min)||!point(p.bbox.max)))throw Error('Invalid pinned place');
+      for(const l of saved.recentBuilds)if(!l||!clean(l.id)||!clean(l.name)||!clean(l.kind)||!point(l.bbox?.min)||!point(l.bbox?.max)||!point(l.center)||
+        !Number.isFinite(l.built_at)||typeof l.complete!=='boolean'||!Array.isArray(l.materials)||!l.materials.every(clean)||
+        !Array.isArray(l.cells)||!l.cells.length||l.cells.length>4096||!l.cells.every(c=>point(c)&&keys.every(k=>Number.isSafeInteger(c[k]))&&clean(c.block)))throw Error('Invalid landmark');
+      for(const p of saved.pinned)if(!p||!clean(p.id)||!clean(p.name)||!clean(p.fact)||!Number.isFinite(p.taught_at)||
+        !['place','fact'].includes(p.kind)||p.kind==='place'&&(!point(p.bbox?.min)||!point(p.bbox?.max)||!point(p.center)))throw Error('Invalid pinned place');
       this.recentBuilds=saved.recentBuilds;this.pinned=saved.pinned;
     } catch(e){if(e.code!=='ENOENT')throw e;}
   }
@@ -87,7 +90,7 @@ export class WorldMemory {
     this.pinned=this.pinned.filter(p=>p.name!==name).concat(p).slice(-32);this.save();return structuredClone(p);
   }
   observe({id,op,args,source,result,landmark}) {
-    if(source!=='adapter'||!['done','failed'].includes(result?.status))return false;
+    if(source!=='adapter'||!['done','failed','cancelled','timed_out'].includes(result?.status))return false;
     const e=result.evidence;
     if(!e||!Array.isArray(e.changed)||!Array.isArray(e.skipped)||e.completed!==e.changed.length||e.changed.length+e.skipped.length>96)return false;
     const b=op==='mc.blueprint'&&point(args.size)?{min:args,max:Object.fromEntries(keys.map(k=>[k,args[k]+args.size[k]-1]))}:bounds([args,{x:args.x2,y:args.y2,z:args.z2}]);

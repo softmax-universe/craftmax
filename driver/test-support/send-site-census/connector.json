@@ -1,9 +1,9 @@
 {
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "4914aa06f0565a0f3ac0a6408ab393641718a621bf971e13a5d7528a3e149e86",
-    "callsSignature": "3de5c252f9c1a303db031b7c23862277e6b345094e6ae61d3d2dae8ec3675fe7",
-    "callCount": 405,
+    "executableSignature": "53e4acd4094c29b13b05758cf6639d40ed66bb86a21c37d8731fc6d7ed2a6fdd",
+    "callsSignature": "fe7a31078568f4b6cb68f5fa4029c59f925d977249fa0f30085a096ac79a4c2c",
+    "callCount": 429,
     "sendSites": [
       {
         "context": "<module>/Aide2Bridge/#send",
@@ -45,7 +45,7 @@
         "context": "<module>/Aide2Bridge/#handle/terminal",
         "callee": "this.connector.act",
         "type": "CallExpression",
-        "signature": "08e70a813274a19399e71e68a193b907b8bee1e0b9e8dd44d360eb82227984ca"
+        "signature": "93cb056b28f77da63b4fd404b83e3ec54fd4b485aa249a9b14787572b05b191a"
       },
       {
         "context": "<module>/Aide2Bridge/#push",
@@ -120,6 +120,12 @@
         "specifier": "./owner-preemption.mjs",
         "target": "connector/owner-preemption.mjs",
         "signature": "994a74f547183893a0d51052f31fa0c67d4481ca033a9c18d406e7e1b3fd422f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./world-memory-bridge.mjs",
+        "target": "connector/world-memory-bridge.mjs",
+        "signature": "b94b0ae53867a8ef22b206691383cbe4fb4216f580f1e3972b6b28dafc85c7b3"
       }
     ]
   },
@@ -194,9 +200,9 @@
   },
   "connector/creative-build.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "c07a75d61ff9bb087a51f63a4e978f6ceb4d946692fef03c1de0ee2d5d08abe2",
-    "callsSignature": "a47b9b0dbdab3522948be945578724feceda89bacdc7e0e9c80727725c2541cb",
-    "callCount": 106,
+    "executableSignature": "d2a378b3f7ec2f568f98ecfe0a40928cd63c3525641ac1fa831891328610cf1e",
+    "callsSignature": "02bca703e3e8f7e81e332ebde06b3d323119cc02bd2e3ffcc75f19f8eddb4b42",
+    "callCount": 114,
     "sendSites": [
       {
         "context": "<module>/CreativeBuilds/start/deliver",
@@ -464,9 +470,9 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "be21feac9453689194b030767abd61d6b357e9f902205d0acd2008b5de6761fa",
-    "callsSignature": "f1db2df287b024e524c031a5e80956e19c6edf688ad6afbf9aba67b4c703164d",
-    "callCount": 290,
+    "executableSignature": "aab402dd195f32ba79cefcd360af265bc914baefa3b04d5d7acfe073625befd0",
+    "callsSignature": "c6e907d9d6dff0655d32727612cb70b2b421226a43b0817c54a583891e6f3d38",
+    "callCount": 296,
     "sendSites": [
       {
         "context": "<module>/Connector/#send",
@@ -2219,6 +2225,41 @@
         "specifier": "../driver/src/schema.mjs",
         "target": "driver/src/schema.mjs",
         "signature": "3fbff3ff600045faf62e155465cec85b3f27ccc6bb0ab7817b7fe211488c892a"
+      }
+    ]
+  },
+  "connector/world-memory-bridge.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "662a2171546f8a9dd53b305dbf6080bc3004701ce11e40361a8533fe3bdfb256",
+    "callsSignature": "378023bc23347cf8a7b57a308b594f1a62713b5a112a46402290e586b43ef9e6",
+    "callCount": 53,
+    "sendSites": [],
+    "imports": []
+  },
+  "connector/world-memory.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "1369469b5fc7404999fd6dc2a324ac9958dc8060fe53d2a7f0bd840289db69e8",
+    "callsSignature": "b1712eda8cae6a8fa71436e982a24d9758a415da411703fc6b402b40f25220b6",
+    "callCount": 167,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "681937e53a18fabd0d611f167033c96068202c1d024804d900b5dd374786187c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "d6cb825270b886a1bb1f479376bd9e09c6dd2f594da98aa7caa1986c59cc51f8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
       }
     ]
   }

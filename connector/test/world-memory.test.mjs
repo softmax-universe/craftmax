@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync} from 'node:fs';
+import {mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {WorldMemory,resolveLandmarks} from '../world-memory.mjs';
@@ -41,6 +41,25 @@ test('bounded per-world persistence reopens facts/builds and rejects identity mi
   for(let i=0;i<35;i++)m.remember({name:`place ${i}`,fact:'owner taught'});
   const n=new WorldMemory({world:'test',owner:'p_owner',file});assert.equal(n.recentBuilds.length,10);assert.equal(n.pinned.length,32);assert.equal(n.recentBuilds[0].id,'b2');
   assert.throws(()=>new WorldMemory({world:'other',owner:'p_owner',file}),/identity mismatch/);
+});
+test('interrupted area receipts retain committed build and demolition cells',()=>{
+  for(const status of ['cancelled','timed_out'])for(const op of ['mc.fill_area','mc.blueprint']) {
+    const m=memory(),a=op==='mc.blueprint'?{x:0,y:65,z:6,block:stone,size:{x:2,y:1,z:1},shape:'floor'}:args;
+    const e=outcome(op,a,[row(cell(0))]);e.result.status=status;
+    assert.equal(m.observe(e),true);assert.equal(m.recentBuilds[0].complete,false);
+    const clear=outcome('mc.clear_area',args,[row(cell(0),stone,air)]);clear.result.status=status;
+    assert.equal(m.observe(clear),true);assert.equal(m.recentBuilds.length,0);
+  }
+});
+test('malformed persisted builds and taught places fail before state projection',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'world-memory-invalid-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const file=join(dir,'memory.json'),m=new WorldMemory({world:'test',owner:'p_owner',file});
+  m.register({id:'build',name:'grey horse',cells:[cell(0)]});m.remember({name:'plaza',fact:'meet here',at:cell(0)});
+  const saved=JSON.parse(readFileSync(file,'utf8'));
+  for(const list of ['recentBuilds','pinned']) {
+    const broken=structuredClone(saved);delete broken[list][0].center;writeFileSync(file,JSON.stringify(broken));
+    assert.throws(()=>new WorldMemory({world:'test',owner:'p_owner',file}),/Invalid/);
+  }
 });
 const snapshot={pos:{x:0,y:64,z:0},look:{x:0,y:0,z:1},looking_at:null};
 test('gaze intersection outranks nearer off-axis structure; native target outranks estimated ray',()=>{
