@@ -6,7 +6,7 @@ import {sidecarHTML as html} from '../ui.mjs';
 
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const fixture = () => ({status:{body:'helper-a',busy:true}, bodies:[{body:'helper-a',name:'Oak'}], state:{body:'helper-a',data:{hp:18,pos:{x:0,y:64,z:0},owner:{player:'David',online:true,pos:{x:3,y:64,z:4}}}},tasks:[{id:'t',title:'Build shelter',status:'running'}],goals:[{title:'Stay safe',status:'active'}]});
-function harness({boot=fixture(),mobile=false,fetcher}={}) {
+function harness({boot=fixture(),mobile=false,fetcher,now=Date.now()}={}) {
   const nodes = new Map(), calls = [], streamEvents = new Map(), docEvents = new Map();
   let document;
   class Node {
@@ -53,6 +53,7 @@ function harness({boot=fixture(),mobile=false,fetcher}={}) {
   }
   const media={matches:mobile,addEventListener(name,fn){this.change=fn;}};
   const context={document,EventSource,window:{matchMedia:()=>media,addEventListener(){}},setInterval(){},fetch:async(path,options)=>{calls.push({path,...options,body:JSON.parse(options.body)});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
+  context.Date=class extends Date { static now() { return now; } };
   vm.runInNewContext(script,context,{timeout:1000});
   return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
 }
@@ -170,6 +171,95 @@ test('telemetry counts calls and active factory tasks, not completed Minecraft a
   assert.equal(h.$('factory-status').textContent,before);
   assert.match(before,/1 active/);
 });
+const activityNow = Date.parse('2026-12-10T12:00:00Z');
+const activity = (overrides={}) => ({phase:'work',started_at:activityNow-65000,last_event_at:activityNow-3000,
+  last_tool:'mc.query',last_thought:'Public progress summary',activity_tail:[{kind:'tool_result',at:activityNow-3000,tool:'mc.query',status:'succeeded',summary:'Inventory recorded'}],
+  counts:{succeeded:2,failed:1,pending:3,scope:'recorded tool calls'},...overrides});
+
+test('live activity renders builder and busy slow loop public summaries, counts and elapsed time',()=>{
+  const boot=fixture();boot.tasks[0].live_activity=activity();boot.status.live_activity=activity({phase:'verify'});
+  const h=harness({boot,now:activityNow}), button=h.$('live-activity'), feed=h.$('introspection-feed');
+  assert.equal(button.hidden,false);assert.equal(button.attrs['aria-expanded'],'false');assert.equal(h.$('introspection').hidden,true);
+  assert.equal(button.textContent,'WORK · 1m05s · Inventory recorded · +1 active · Introspection');
+  assert.equal(feed.children.length,2);
+  assert.match(feed.children[0].textContent,/Builder · Build shelterWORK · 1m05s · Inventory recorded/);
+  assert.match(feed.children[1].textContent,/Slow loopVERIFY · 1m05s/);
+  assert.match(feed.textContent,/3s ago/);
+  assert.match(feed.textContent,/2 succeeded · 1 failed · 3 awaiting recorded result · recorded tool calls/);
+  assert.match(feed.textContent,/Inventory recorded · succeeded/);
+  assert.doesNotMatch(feed.textContent,/Public progress summary/); // Latest public event wins over stale summary.
+});
+
+test('introspection expansion and collapse survive task, state and snapshot stream updates',async()=>{
+  const boot=fixture();boot.tasks[0].live_activity=activity();
+  const h=harness({boot,now:activityNow});
+  await h.$('tab-running').fire('click');await h.$('live-activity').fire('click');
+  assert.equal(h.$('panel-chat').hidden,false);assert.equal(h.$('panel-running').hidden,true);
+  assert.equal(h.$('introspection').hidden,false);assert.equal(h.$('live-activity').attrs['aria-expanded'],'true');
+  const tasks=[{...boot.tasks[0],live_activity:activity({phase:'verify',activity_tail:[{kind:'notice',at:activityNow,summary:'Checking build'}]})}];
+  h.event('task.update',{tasks},'task-progress');
+  assert.match(h.$('live-activity').textContent,/VERIFY · 1m05s · Checking build/);
+  h.event('state.update',{status:{busy:true,live_activity:activity()}},'slow-progress');
+  h.event('snapshot',{...boot,tasks},'fresh-snapshot');
+  assert.equal(h.$('introspection').hidden,false);assert.equal(h.$('live-activity').attrs['aria-expanded'],'true');
+  await h.$('live-activity').fire('click');
+  h.event('task.update',{tasks},'collapsed-progress');
+  h.event('state.update',{status:{busy:true,live_activity:activity()}},'collapsed-slow');
+  h.event('snapshot',boot,'collapsed-snapshot');
+  assert.equal(h.$('introspection').hidden,true);assert.equal(h.$('live-activity').attrs['aria-expanded'],'false');
+  assert.equal(h.$('errors').children.some(n=>n.textContent.includes('Could not read')),false);
+});
+
+test('activity null is unavailable, never zero success, and disappearing activity clears and closes the feed',async()=>{
+  const boot=fixture();boot.status.live_activity=null;boot.tasks[0].live_activity=null;
+  const h=harness({boot,now:activityNow});
+  assert.equal(h.$('live-activity').hidden,true);assert.equal(h.$('introspection-feed').children.length,0);
+  h.event('state.update',{status:{live_activity:activity({counts:null,started_at:null,last_event_at:null,activity_tail:[],last_tool:null,last_thought:null})}},'available');
+  assert.match(h.$('live-activity').textContent,/elapsed unknown · Waiting for recorded activity/);
+  assert.match(h.$('introspection-feed').textContent,/Last recorded event · time unknown/);
+  assert.match(h.$('introspection-feed').textContent,/Success \/ failure counts unavailable \(tool-start notices only\)/);
+  assert.doesNotMatch(h.$('introspection-feed').textContent,/0 succeeded|0 failed|ago/);
+  await h.$('live-activity').fire('click');
+  h.event('state.update',{status:{live_activity:null}},'unavailable');
+  assert.equal(h.$('live-activity').hidden,true);assert.equal(h.$('introspection').hidden,true);
+  assert.equal(h.$('live-activity').attrs['aria-expanded'],'false');assert.equal(h.$('introspection-feed').children.length,0);
+  h.event('state.update',{status:{live_activity:activity()}},'returned');
+  assert.equal(h.$('live-activity').hidden,false);assert.equal(h.$('introspection').hidden,true);
+});
+
+test('activity text is literal, tail is bounded, and private extra fields are not displayed',()=>{
+  const hostile='<img src=x onerror=alert(1)>', boot=fixture();
+  boot.tasks[0].title=hostile;
+  boot.tasks[0].live_activity=activity({phase:hostile,counts:{succeeded:0,failed:0,pending:0,scope:hostile},
+    thinking:'PRIVATE THINKING',reasoning:'PRIVATE REASONING',activity_tail:Array.from({length:10},(_,i)=>({kind:'notice',at:activityNow,summary:i===9?hostile:'event-'+i,status:hostile,thinking:'PRIVATE EVENT'}))});
+  const h=harness({boot,now:activityNow}), feed=h.$('introspection-feed');
+  assert.equal(walk(feed).filter(n=>n.tagName==='LI').length,8);
+  assert.doesNotMatch(feed.textContent,/event-0|event-1|PRIVATE/);assert.match(feed.textContent,/event-2/);
+  assert.ok(feed.textContent.includes(hostile));assert.match(feed.textContent,/0 succeeded · 0 failed · 0 awaiting recorded result/);
+  assert.equal(walk(feed).filter(n=>['IMG','SCRIPT','A'].includes(n.tagName)).length,0);
+});
+
+test('elapsed is clamped and unknown timestamps and public summary/tool fallbacks remain honest',()=>{
+  for (const [patch,expected] of [
+    [{started_at:activityNow+1000,last_thought:'Public summary'},'WORK · 0s · Public summary'],
+    [{started_at:'not-a-date',last_thought:null,last_tool:'mc.goto'},'WORK · elapsed unknown · mc.goto'],
+    [{started_at:activityNow-59000,last_thought:null,last_tool:null},'WORK · 59s · Waiting for recorded activity']
+  ]) {
+    const boot=fixture();boot.status.live_activity=activity({...patch,activity_tail:[]});
+    const h=harness({boot,now:activityNow});assert.equal(h.$('live-activity').textContent,expected+' · Introspection');
+  }
+});
+
+test('terminal builder work and idle slow loop cannot advertise live activity',()=>{
+  const boot=fixture();boot.status.busy=false;boot.status.live_activity=activity();
+  boot.tasks=['done','completed','failed','cancelled','canceled','rejected','blocked','ended'].flatMap(status=>[
+    {id:status,status,live_activity:activity()}, {id:status+'-state',state:status,live_activity:activity()}
+  ]);
+  boot.tasks.push({id:'ended-loop',status:'running',loop:{phase:'ended'},live_activity:activity()});
+  const h=harness({boot,now:activityNow});
+  assert.equal(h.$('live-activity').hidden,true);assert.equal(h.$('introspection-feed').children.length,0);
+});
+
 test('each production module is under 1000 physical lines; no HTML injection APIs or external page resources',()=>{
   const source=readFileSync(new URL('../ui.mjs',import.meta.url),'utf8');
   const directory=new URL('../',import.meta.url);
