@@ -29,7 +29,7 @@ export function tail(path, bytes=32768) {
   const fd=openSync(path,'r');
   try {const size=fstatSync(fd).size, start=Math.max(0,size-bytes), buffer=Buffer.alloc(Math.min(size,bytes));
     readSync(fd,buffer,0,buffer.length,start);
-    const text=buffer.toString('utf8');return start?text.slice(text.indexOf('\n')+1):text;
+    const text=buffer.toString('utf8');return start?(text.includes('\n')?text.slice(text.indexOf('\n')+1):''):text;
   } finally {closeSync(fd);}
 }
 export function builderDetail(root,task) {
@@ -44,7 +44,7 @@ export function builderDetail(root,task) {
     else if(f.name.endsWith('.jsonl'))files.push({name,time:statSync(name).mtimeMs});
   }}catch { /* not started */ }};
   scan(join(data,'sessions'));
-  const logs=[],records=[];let verification,started_at=task.started_at ?? task.created_at;
+  const logs=[],records=[];let verification,truncated=false,started_at=task.started_at ?? task.created_at;
   for(const file of files.sort((a,b)=>a.time-b.time).slice(-2)) {
     // Read the header separately: a bounded tail of a long session omits it.
     const fd=openSync(file.name,'r');
@@ -52,6 +52,7 @@ export function builderDetail(root,task) {
       const header=JSON.parse(buffer.subarray(0,n).toString('utf8').split('\n')[0]);
       if(!started_at && header.type==='session')started_at=header.timestamp;
     }catch { /* incomplete header */ }finally{closeSync(fd);}
+    truncated ||= statSync(file.name).size>32768;
     for(const line of tail(file.name).split('\n')) {try {
       const record=JSON.parse(line), message=record.message;
       records.push({session:file.name,record});
@@ -61,6 +62,6 @@ export function builderDetail(root,task) {
       }
     }catch { /* partial live line */ }}
   }
-  return {...task,live_activity:builderActivity(records,{phase:task.loop?.phase,started_at}),log_tail:logs.slice(-12),verification:verification ?? null,
+  return {...task,live_activity:builderActivity(records,{phase:task.loop?.phase,started_at,truncated}),log_tail:logs.slice(-12),verification:verification ?? null,
     links:(String(task.description ?? '')+' '+String(task.summary ?? '')).match(/https?:\/\/[^\s<>"']+/g) ?? []};
 }

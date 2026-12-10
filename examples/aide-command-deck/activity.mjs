@@ -15,8 +15,10 @@ export function appendActivity(activity, event) {
   if(event.kind==='summary')activity.last_thought=event.summary;
   return activity;
 }
-export function builderActivity(records, {phase,started_at}={}) {
+export function builderActivity(records, {phase,started_at,truncated=false}={}) {
   const activity=emptyActivity(phase,started_at), calls=new Map();
+  activity.truncated=truncated;
+  if(truncated)activity.counts.scope='partial recorded window (transcript truncated)';
   for(const {session,record} of records) {
     const message=record?.message, at=timestamp(record?.timestamp);
     if(message?.role==='assistant')for(const part of Array.isArray(message.content)?message.content:[]) {
@@ -30,12 +32,14 @@ export function builderActivity(records, {phase,started_at}={}) {
       }
     }
     if(message?.role==='toolResult' && typeof message.toolCallId==='string') {
-      const call=calls.get(session+'\0'+message.toolCallId);
-      if(call && call.status==='pending') {
-        call.status=message.isError===true?'failed':'succeeded';
-        activity.counts[call.status]++;
-        // Include completions even when the start fell out of the eight-entry tail.
-        appendActivity(activity,{kind:'result',at,tool:call.tool,status:call.status});
+      const key=session+'\0'+message.toolCallId, call=calls.get(key);
+      if(!call || call.status==='pending') {
+        const status=message.isError===true?'failed':'succeeded';
+        const tool=call?.tool ?? (activityText(message.toolName,80) || 'unknown tool');
+        calls.set(key,{tool,status});
+        activity.counts[status]++;
+        // Results remain observable even if their start is outside the byte window.
+        appendActivity(activity,{kind:'result',at,tool,status});
       }
     }
   }
@@ -49,7 +53,6 @@ export function slowActivity(previous, {busy,activity,summary}, now=Date.now()) 
   const label=activityText(activity), thought=activityText(summary);
   const tool=label.startsWith('Using ')?activityText(label.slice(6),80):null;
   const event=thought?{kind:'summary',summary:thought}:label?{kind:'tool',tool,status:'observed',summary:label}:null;
-  const last=live.activity_tail.at(-1);
-  if(event && !(last?.kind===event.kind && last?.tool===event.tool && last?.summary===event.summary))appendActivity(live,{...event,at:timestamp(now)});
+  if(event)appendActivity(live,{...event,at:timestamp(now)});
   return live;
 }
