@@ -1,4 +1,10 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
+- BQ-1: `evals/build-quality/README.md` owns scan-only capture, raw receipts and halo validation. Authored scans≠Paper proof.
+- Mandatory repaired-main review instructions: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`; all remain active.
+
+- Required Deck HUD/trace/FSF review instructions: `docs/runbooks/build-quality-note-continuity.md#judge-deck-hud-trace-and-fsf`; all remain active.
+
+- Required rendered-critique review instructions: `docs/runbooks/build-quality-note-continuity.md#rendered-critique`; relocated instructions remain active.
 - Terminal wakes: lost-ACK/reconnect must preserve payload and app/thread/capability fences. Require settlement+cleanup, one Router/Speaker system input, intact chat provenance.
 - Required reading for trace, FSF, Deck HUD/voice, CB-4 and usage: [active judge fixture notes](../../docs/judge-fixture-notes.md). Verbatim relocation with provenance; all safety instructions still apply.
 
