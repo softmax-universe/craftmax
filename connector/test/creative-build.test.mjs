@@ -11,6 +11,7 @@ import {Connector} from '../index.mjs';
 import {Aide2Bridge,registration} from '../aide2.mjs';
 import {BUILD_OPS} from '../../driver/src/creative-build-job.mjs';
 import {CreativeBuilds} from '../creative-build.mjs';
+import {localBuildApproval} from '../../examples/aide-command-deck/build-approval.mjs';
 import {world,placements,source,body,contextFor} from '../../driver/test-support/creative-build-fixture.mjs';
 import {endpoint,until} from './endpoint.mjs';
 async function setup(t,{approve, maxRequests=1024,connectionRate=1000}={}) {
@@ -297,4 +298,38 @@ test('route replacement invalidates approval lease and no pending continuation c
   const r=(await start()).result.result;await until(()=>b.builds.status({body,job_id:r.job_id}).status==='waiting-material');
   e.announce(e.latest,body);await until(()=>b.builds.status({body,job_id:r.job_id}).status==='disconnected');
   const before=e.applications.length;w.stock['minecraft:oak_planks']=12;await new Promise(r=>setTimeout(r,1100));assert.equal(e.applications.length,before);assert.equal(c.routes.size,1);
+});
+test('native owner Stop fences late unscoped build cleanup at the real Connector wire boundary',async t=>{
+  let approve,held,successor=false,barrier;
+  const {start,b,e,c}=await setup(t,{approve:args=>approve(args)});
+  const route=c.routes.get(body),owner='p_owner1';
+  const metadata={owner:{player:owner},capabilities:{moves:'fly',inventory_stacks:1}};
+  const bridge={ready:true,epoch:1,bodies:new Map([[body,metadata]]),states:new Map([[body,{data:{pos:{x:0,y:78,z:0},owner:{player:owner,online:true,stop_epoch:'before'}}}]])};
+  approve=localBuildApproval({env:{CRAFTMAX_AUTO_APPROVE_BUILD:'1'},body,owner,connector:c,getBridge:()=>bridge});
+  const act=c.act.bind(c),respond=e.respond;
+  c.act=async(op,target,args,options)=>{
+    const out=await act(op,target,args,options);
+    if(op==='mc.stop')barrier=out;
+    return out;
+  };
+  e.respond=(ws,m)=>{
+    if(m.method==='mc.query'){held=()=>respond(ws,m);return;}
+    if(m.method==='mc.goto')successor=true;
+    if(m.method==='mc.stop')successor=false;
+    return respond(ws,m);
+  };
+  const old=(await start({approval:'local-auto'})).result.result;await until(()=>held);
+  const notice=once(c,'notification');
+  e.latest.send(JSON.stringify({jsonrpc:'2.0',method:'body.stopped',params:{body,seq:++e.latest.seq,at:Date.now(),data:{reason:'owner_stop',stop_epoch:randomUUID()}}}));
+  assert.equal((await notice)[0].message.method,'body.stopped');
+  const server=c.servers.get(route.server);
+  await until(()=>c.options.now()>=Math.max(server.lastSend+server.connectionGap,server.bodyNext.get(body)??0));
+  const moved=await c.act('mc.goto',body,{x:0,y:79,z:0});assert.equal(moved.source,'adapter',JSON.stringify(moved));assert.equal(successor,true);
+  held();await until(()=>barrier);
+  assert.equal(barrier.source,'local');assert.equal(barrier.result.code,'authority_revoked');
+  assert.equal(successor,true);assert.equal(c.routes.get(body),route);
+  assert.equal(e.applications.filter(m=>m.method==='mc.stop').length,0);
+  assert.equal(b.builds.status({body,job_id:old.job_id}).done,false);
+  const stopped=await b.builds.stop(body);assert.equal(stopped.result.code,'stopped');assert.equal(successor,false);
+  assert.equal(e.applications.filter(m=>m.method==='mc.stop').length,1);
 });

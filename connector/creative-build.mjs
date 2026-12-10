@@ -52,7 +52,11 @@ export class CreativeBuilds {
           await new Promise(r=>setTimeout(r,Math.ceil(wait)+1));
         }
         return await this.#connector.act(a.kind,body,a.payload,{deadline_s:10,safetyStop,...((!safetyStop||internalBarrier)&&lease.previewLease?{previewLease:lease.previewLease}:{}),
-          admit:safetyStop?()=>this.#connector.routes.get(body)===route:()=>valid()&&admit()});
+          // Without native preview scope, an automatic Stop is safe only while
+          // the original host lease is current. Recheck at final wire admission:
+          // a late old receipt must not cancel work begun after owner Stop.
+          // Scoped cleanup and explicit bare emergency Stop retain their paths.
+          admit:safetyStop?()=>this.#connector.routes.get(body)===route&&(!internalBarrier||!!lease.previewLease||valid()):()=>valid()&&admit()});
       } finally {release?.();}
     };
     job=new CreativeBuildJob({body,request,context:{...lease.context,creative:route.capabilities.creative===true},valid,deliver,deadline_s});

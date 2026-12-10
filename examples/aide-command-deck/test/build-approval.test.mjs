@@ -77,6 +77,34 @@ test('creative source-free local build obtains a lease without weakening surviva
   assert.throws(()=>buildRequest({approval:'local-auto',placements:f.request.placements},{}),/invalid/);
 });
 
+test('held old query after native owner Stop cannot cancel successor work; explicit Stop still can',async()=>{
+  const f=fixture(),sent=[];let releaseQuery,successor=false;
+  f.connector.servers=new Map([['paper',{lastSend:0,connectionGap:0,bodyNext:new Map()}]]);
+  f.connector.options={now:()=>performance.now()};
+  f.connector.act=async(op,body,args,{admit})=>{
+    if(!admit())return {source:'local',result:{status:'rejected',code:'authority_revoked'}};
+    sent.push(op);
+    if(op==='mc.query')return new Promise(resolve=>{releaseQuery=()=>resolve({source:'adapter',id:'old-query',result:{status:'cancelled',code:'stopped',evidence:{}}});});
+    if(op==='mc.stop'){successor=false;return {source:'adapter',id:'stop',result:{status:'done',code:'stopped',evidence:{cancelled:null}}};}
+    throw Error(`unexpected ${op}`);
+  };
+  const builds=new CreativeBuilds(f.connector,f.approve);
+  const old=await builds.start({body:f.body,source:f.request.source,placements:f.request.placements,approval:'local-auto'});
+  await new Promise(resolve=>setImmediate(resolve));assert.ok(releaseQuery);
+  f.connector.emit('notification',{server:'paper',message:{method:'body.stopped',params:{body:f.body,data:{reason:'owner_stop',stop_epoch:'epoch-2'}}}});
+  // Native owner Stop has finished; ordinary successor work now owns the same
+  // body/route. The old query receipt is still held by the transport.
+  successor=true;releaseQuery();await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(sent,['mc.query']);assert.equal(successor,true);
+  const status=builds.status({body:f.body,job_id:old.job_id});
+  assert.equal(status.status,'authority_revoked');assert.equal(status.done,false);
+  assert.equal(status.placed,0);assert.equal(status.stop_unconfirmed,true);
+  const stopped=await builds.stop(f.body);
+  assert.equal(stopped.result.code,'stopped');assert.equal(successor,false);
+  assert.deepEqual(sent,['mc.query','mc.stop']);
+  builds.close();assert.equal(f.connector.listenerCount('notification'),0);
+});
+
 test('Deck direct controls cannot interrupt build except via controller Stop',async()=>{
   const f=fixture();let stops=0;
   f.bridge.builds={active:()=>true,stop:async()=>{stops++;return {source:'adapter',result:{status:'done',code:'stopped'}};}};
