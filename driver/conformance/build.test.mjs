@@ -222,14 +222,8 @@ if(!selected) test('CB-3: approved 24-cell multiblock design from chest; repeat 
  const f=await setup(t);const old=f.c;old.close();await old.whenClosed();
  const config=JSON.parse(readFileSync(process.env.CRAFTMAX_CONFIG??new URL('./config.demo.json',import.meta.url),'utf8'));
  const ep=endpointConfig(config),root=mkdtempSync(join(tmpdir(),'cb3-paper-'));
- // The production multi-server Connector speaks WS; preserve the matrix's
- // authenticated encrypted adapter hop through the existing transparent bridge.
- let url=ep.url;
- if(new URL(url).protocol!=='ws:') {
-   const {FaultProxy}=await import('../src/faultproxy.mjs');
-   const proxy=await new FaultProxy({upstream:url,tls:ep.tls}).start();
-   t.after(()=>proxy.close());url=proxy.url;
- }
+ const {connectorEndpoint}=await import('./connector-endpoint.mjs');
+ const {url}=await connectorEndpoint(t,ep);
  const receipts=[];
  const c=new Connector({servers:[{id:'reference',url,token:ep.token}],minIntervalMs:1,
    textSafety:{root,context:()=>({owner:f.data.owner.player,available:true,

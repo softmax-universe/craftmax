@@ -69,7 +69,7 @@ export WHITELIST='YourExactMinecraftName'
 demo/run.sh --hold
 ```
 
-The acceptance adds Owner and Stranger to the whitelist for its bot clients. The generated disposable `bukkit.yml` disables the default four-second connection throttle: the suite reconnects rapidly from one tailnet address, whereas Bukkit exempts loopback only. This is fixture configuration, not a production recommendation. In your vanilla Java 1.21.8 client, use Multiplayer -> Direct Connection -> `<BIND>:25665` (or the exported MC_PORT). Then type:
+The acceptance adds only the catalog fixture accounts Owner, Stranger, AwayWitness, OpeningPeer and Neighbor to the whitelist for its bot clients. The generated disposable `bukkit.yml` disables the default four-second connection throttle: the suite reconnects rapidly from one tailnet address, whereas Bukkit exempts loopback only. This is fixture configuration, not a production recommendation. In your vanilla Java 1.21.8 client, use Multiplayer -> Direct Connection -> `<BIND>:25665` (or the exported MC_PORT). Then type:
 
 ```text
 /helper claim

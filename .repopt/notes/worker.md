@@ -27,7 +27,7 @@
 
 ## Paper, transport and clients
 
-- Paper: `demo/run.sh [--hold]`, `AGENTS.md`; retain deadlines. Whitelist all catalog fixtures (away/opening/neighbor), never arbitrary names; not auth. Fabric: `demo/fabric-server.md`.
+- Paper: `demo/run.sh [--hold]`, `AGENTS.md`; retain deadlines. Whitelist exact catalog fixtures, never arbitrary names (not auth). Production-Connector conformance uses `connector-endpoint.mjs` loopback bridge; never weaken remote-WSS policy. Fabric: `demo/fabric-server.md`.
 - Conformance: drain initial state; await RCON before marker; compare structurally/read slots individually (SNBT truncates). Paper1.21.8 lowercase `lock`, summons center `+0.5`. Protection fixture separate jar. Resolve live inventories after final snapshot/access/deadline gates.
 - Creative digging: `BlockWorld.breakMillis` returns 1ms (next tick) with `creative-helper=true`, shared by `AreaWork`. Preserve survival timing/guards. `CreativeDigTimingTest`: config + 49-cell core cadence, not Paper latency.
 - `BlockWork`: tick/post-protection generation/cancel checks; count-only hand edits need `sendEquipmentChange`. TaskRunner `stuck`: monotonic 3s. Give: pure StackSlots.transfer, post-callback inventory rechecks; TransferInteraction skips UI only, not protection; full storage never writes/drops. Collection needs delivery capabilities; close controller before Stop grading (follow renewal).
