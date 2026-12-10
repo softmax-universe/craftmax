@@ -89,3 +89,4 @@
 - Voice: deck README; server-only keys, pinned chat, opt-in replies, no replay. Fence response-ID cancel/late audio/permission; close tracks/context. Mic mute sets audio-track `enabled` even after late permission; independent of TTS/jobs. Pip filter gates completed turns (ignored IDs stay consumed), not acoustic privacy. `outcome.mjs` inner status owns stream/boot code/note chips; RPC/follow observations≠completion.
 
 - CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.
+- BQ entrance: inspect recessed wall planes, not just footprint extrema; sealed-frame air components must separate an enclosed interior from exterior. Guard: `node --test evals/build-quality/test/capture.test.mjs` (L-shape, missing wall/roof, internal-only door).

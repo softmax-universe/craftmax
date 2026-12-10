@@ -154,6 +154,27 @@ test('enclosed buildings accept multiple framed doorways and open windows',()=>{
   }
 });
 
+test('recessed L-shaped entrances face exterior air, not another enclosed room',()=>{
+  const footprint=(x,z)=>x>=1&&x<=8&&z>=1&&z<=8&&(x<=4||z<=4);
+  const cells=[];
+  for(let x=1;x<=8;x++)for(let z=1;z<=8;z++)if(footprint(x,z)) {
+    const wall=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dz])=>!footprint(x+dx,z+dz));
+    for(let y=1;y<=5;y++)if(y===5||wall)cells.push({x,y,z});
+  }
+  const opened=cells.filter(p=>!(p.z===4&&p.x===6&&p.y<=2));
+  for(let rotation=0;rotation<4;rotation++) {
+    const rotate=ps=>ps.map(p=>({...p,x:rotation%2?p.z:p.x,z:rotation%2?p.x:p.z}))
+      .map(p=>({...p,x:rotation>=2?-p.x:p.x}));
+    assert.equal(entrance(rotate(opened),0),true,`recessed orientation ${rotation}`);
+    assert.equal(entrance(rotate(opened.filter(p=>p.y<5)),0),false,'missing roof');
+    assert.equal(entrance(rotate(opened.filter(p=>p.z!==1)),0),false,'missing wall');
+  }
+  const closed=[];
+  for(let x=1;x<=8;x++)for(let z=1;z<=8;z++)for(let y=1;y<=5;y++)
+    if(x===1||x===8||z===1||z===8||y===5||(x===4&&!(z===4&&y<=2)))closed.push({x,y,z});
+  assert.equal(entrance(closed,0),false,'internal doorway alone is not an entrance');
+});
+
 test('over-4096 world cells still render evidence while failing the hard budget',()=>{
   const cells=Array.from({length:4913},(_,i)=>({x:i%17,y:1+Math.floor(i/289),z:Math.floor(i/17)%17,block:'minecraft:stone'}));
   const region={min:{x:0,y:1,z:0},max:{x:16,y:17,z:16}};

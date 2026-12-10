@@ -37,9 +37,9 @@ export function entrance(cells,groundY) {
   // door or open window must not make a roofed room appear unenclosed.
   // Apertures reaching a wall edge or the roof are not bounded frames.
   const sealed=new Set(),entrances=[];
-  // Ground-level wall planes need not coincide with roof/eave extrema.
-  for(const axis of ['x','z'])for(const edge of [min[axis],max[axis]]) {
-    const other=axis==='x'?'z':'x',step=edge===min[axis]?1:-1;
+  // Recessed walls of non-rectangular buildings need not be extrema.
+  for(const axis of ['x','z'])for(const edge of [...new Set(base.map(c=>c[axis]))]) {
+    const other=axis==='x'?'z':'x';
     // Corner posts plus a roof do not constitute a wall with an entrance.
     if(!cells.some(c=>c[axis]===edge&&c.y===groundY+1&&c[other]>min[other]&&c[other]<max[other]))continue;
     const visited=new Set();
@@ -55,24 +55,30 @@ export function entrance(cells,groundY) {
       for(const k of local)visited.add(k);
       if(!framed)continue;
       for(const k of local)sealed.add(k);
-      for(const door of aperture) {
-        const q={...door,[axis]:edge+step};
+      for(const door of aperture)for(const step of [-1,1]) {
+        const q={...door,[axis]:edge+step},outside={...door,[axis]:edge-step};
         if(door.y===groundY+1&&local.has(key({...door,y:door.y+1}))
-          &&clear(q.x,q.y,q.z)&&clear(q.x,q.y+1,q.z))entrances.push(q);
+          &&clear(q.x,q.y,q.z)&&clear(q.x,q.y+1,q.z)
+          &&clear(outside.x,outside.y,outside.z))entrances.push({inside:q,outside});
       }
     }
   }
-  for(const q of entrances) {
-      const seen=new Set([key(q)]),queue=[q];
+  const regions=new Map();
+  const enclosedAt=q=> {
+      const id=key(q);
+      if(regions.has(id))return regions.get(id);
+      if(occupied.has(id)||sealed.has(id))return null;
+      const seen=new Set([id]),queue=[q];
       let enclosed=true;
-      for(let i=0;i<queue.length&&enclosed;i++)for(const r of neighbours(queue[i])) {
+      for(let i=0;i<queue.length;i++)for(const r of neighbours(queue[i])) {
         if(r.y<=groundY||occupied.has(key(r))||sealed.has(key(r))||seen.has(key(r)))continue;
-        if(r.x<=min.x||r.x>=max.x||r.z<=min.z||r.z>=max.z||r.y>=max.y){enclosed=false;break;}
+        if(r.x<min.x||r.x>max.x||r.z<min.z||r.z>max.z||r.y>=max.y){enclosed=false;continue;}
         seen.add(key(r));queue.push(r);
       }
-      if(enclosed)return true;
-  }
-  return false;
+      for(const k of seen)regions.set(k,enclosed);
+      return enclosed;
+  };
+  return entrances.some(({inside,outside})=>enclosedAt(inside)===true&&enclosedAt(outside)===false);
 }
 export function structuralChecks(cells,rules,groundY) {
   return rules.map(rule=>({rule:rule.type,pass:rule.type==='quadruped'?quadruped(cells,groundY)
