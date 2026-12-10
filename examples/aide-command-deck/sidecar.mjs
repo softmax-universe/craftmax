@@ -21,7 +21,7 @@ export function hint(value) {
 export function sanitize(value) {
   const secrets=Object.entries(process.env).filter(([key,val])=>/KEY|TOKEN|PASSWORD|CREDENTIAL|SECRET/.test(key) && val?.length>=8).map(([,val])=>val);
   const redact=text=>{
-    for(const secret of secrets)text=text.split(secret).join('[redacted]');
+    for(const secret of secrets)if(text.includes(secret))text=text.split(secret).join('[redacted]');
     return text.replace(/\b(?:sk-|ghp_|gho_|github_pat_|AIza)[A-Za-z0-9_-]+/g,'[redacted]')
       .replace(/(Bearer\s+)[^\s"',;}]+/gi,'$1[redacted]')
       .replace(/(["']?(?:api[_-]?key|token|password|credential|secret|authorization)["']?\s*[=:]\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;}]+)/gi,'$1[redacted]');
@@ -83,8 +83,12 @@ export class Sidecar {
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
     if (type !== 'state.update' && type !== 'task.update') v.recent_events = [...v.recent_events,event].slice(-this.limit);
-    const frame = `id: ${event.id}\nevent: ${type}\ndata: ${JSON.stringify(event)}\n\n`;
-    for (const res of this.clients) this.write(res,frame);
+    // No subscriber needs a wire frame yet; the sanitized projection above is
+    // still retained for reconnect snapshots.
+    if (this.clients.size) {
+      const frame = `id: ${event.id}\nevent: ${type}\ndata: ${JSON.stringify(event)}\n\n`;
+      for (const res of this.clients) this.write(res,frame);
+    }
     return event;
   }
   write(res,frame) {
