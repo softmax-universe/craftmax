@@ -69,6 +69,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     }
     private boolean creative() { return plugin.getConfig().getBoolean("creative-helper", false); }
     public boolean creativeClear() { return creative(); }
+    /** Host opt-in: break like a survival player (SurvivalBreak) instead of the fixed allowlist. Placement is unchanged. */
+    private boolean survivalBreaking() { return !creative() && plugin.getConfig().getBoolean("survival-breaking", false); }
     private static org.bukkit.block.data.BlockData orientedData(Material material, Action a) {
         org.bukkit.block.data.BlockData data = material.createBlockData();
         String face = String.valueOf(a.args().getOrDefault("face", ""));
@@ -170,6 +172,9 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             if(a.args().containsKey("expectedBlock") && !a.args().get("expectedBlock").equals(block(a))) return "target_changed";
             if(creativeMode) {
                 if(b.getType().isAir() || b.getType()==Material.BEDROCK || b.getState() instanceof TileState) return "unbreakable";
+            } else if(survivalBreaking()) {
+                // Drops are rolled once, at commit; whether they fit is decided there.
+                if(!SurvivalBreak.breakable(b)) return "unbreakable";
             } else {
                 if(!simple(b.getType()) || protectedLog(b)) return "unbreakable";
                 if(HelperInventory.receive(inventory.snapshot(),new ItemStack(b.getType()),1)!=1) return "inventory_full";
@@ -201,6 +206,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         // Admission and commit still enforce bedrock/tile, claim and protection gates.
         if(creative()) return 1;
         if(!validHeight(a)) return 1;
+        if(survivalBreaking()) return SurvivalBreak.millis(at(a),inventory.snapshot(),plugin.getConfig().getDouble("break-time-multiplier",1));
         Material m=at(a).getType();
         boolean tool=m==Material.STONE || m==Material.COBBLESTONE || m==Material.DEEPSLATE || m==Material.NETHERRACK
             || m==Material.DIAMOND_BLOCK || m==Material.GOLD_BLOCK || m==Material.IRON_BLOCK || m==Material.EMERALD_BLOCK;
@@ -229,7 +235,12 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         boolean creativeMode = creative();
         ItemStack[] before=inventory.snapshot(); BlockState old=b.getState();
         Material material=dig ? Material.AIR : Material.matchMaterial((String)a.args().get("block"));
-        ItemStack used=dig ? new ItemStack(b.getType())
+        // Survival breaking: the whole post-break inventory (vanilla drops, worn tool), or a refusal before any callback.
+        ItemStack[] broken=dig && survivalBreaking() ? SurvivalBreak.proposal(b,before,entity) : null;
+        if(dig && survivalBreaking() && broken==null) return Result.rejected("inventory_full","drops do not fit");
+        // A waterlogged block leaves its water behind, as it does for a player.
+        if(broken!=null && b.getBlockData() instanceof org.bukkit.block.data.Waterlogged wet && wet.isWaterlogged()) material=Material.WATER;
+        ItemStack used=dig ? null
             : (creativeMode ? new ItemStack(material, 1) : before[HelperInventory.find(before, material, true)].clone());
         if(p != null) {
             if(dig) {
@@ -253,10 +264,12 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         // Protection callbacks can move the owner/body, edit claims, blocks or the hand.
         refusal=check(a,original);
         if(!active.getAsBoolean() || !entity.isValid() || refusal!=null || !Arrays.equals(before,inventory.snapshot())) return new Result("failed","interrupted","world changed during callback",Map.of());
-        if(dig) b.setType(material,false);
+        // Survival breaking updates neighbours, so sand falls and the other half of a door goes too.
+        if(dig) b.setType(material,broken!=null);
         else if(creativeMode) b.setBlockData(orientedData(material, a), false);
         else b.setType(material,false);
-        if(!creativeMode) {
+        if(broken!=null) inventory.write(broken);
+        else if(!creativeMode) {
             if(dig) HelperInventory.receive(before,new ItemStack(old.getType()),1);
             else HelperInventory.remove(before,used,1);
             inventory.write(before);

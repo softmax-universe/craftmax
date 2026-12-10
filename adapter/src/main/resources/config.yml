@@ -37,6 +37,12 @@ claim-radius: 30000000
 roam-margin: 16
 reach: 4
 break-time-multiplier: 1.0
+# false: a helper digs only a short fixed list of plain blocks and keeps the block itself.
+# true: it breaks anything a survival player could (never bedrock, fluids, or a block still
+# holding items), using the best tool it carries, in a player's time, for a player's drops,
+# which must all fit in its inventory. Stone by bare hand drops nothing, as for a player.
+# Claims, reach and protection plugins apply as before; placing still needs the carried block.
+survival-breaking: false
 # Optional bounded composites; restart to apply. Disabled means unsupported, not implicit fallback.
 optional-acts:
   clear_area: false
