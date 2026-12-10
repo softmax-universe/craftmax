@@ -11,6 +11,7 @@ import { parseFrame, IngressBudget } from './security.mjs';
 import { recipeArgs, queryRecipe } from './recipes.mjs';
 import { ownerPreemptionGuide } from './owner-preemption.mjs';
 import {classifyRequest} from '../skills/cogent/gap-classifier.mjs';
+import {skillActuator} from './skill-controller.mjs';
 
 export const factoryTicketActuator = {name:'factory_ticket',
   description:'When a requested task needs a missing Adapter primitive, call this instead of refusing or listing limitations. Supply the required mc.* operations (not guesses about tools). The host checks live capabilities and persists missing primitives in Factory. Reply concisely with the returned face_text only; never claim filing if this call fails. This does not implement or admit a builder.',
@@ -113,7 +114,7 @@ function normalizeAct(p) {
   return Object.hasOwn(p, 'args') ? { ...p, deadline_s }
     : { body, deadline_s, args: rest };
 }
-export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false, factoryTickets = false} = {}) {
+export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false, factoryTickets = false, liveSkills = false} = {}) {
   const supported = new Set([...connector.routes.values()].flatMap(r => r.capabilities.ops));
   const sensors = ['mc.state', ...events].map(op => {
     const schema = eventSchema(op);
@@ -151,9 +152,10 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   sensors.push({ name: 'mc_recipe', description: recipeGuide, pull: { args: structuredClone(recipeArgs) } });
   return { app: structuredClone(app),
     guide: [...cogentGuides.slice(0, -1),
+      ...(liveSkills ? ['For a missing fixed movement composition, use mc_learn_route with explicit discovered waypoints; it synthesizes or reuses Skill-Memory and verifies live Adapter receipts plus fresh state. It does not verify arbitrary prose/build/craft goals. Missing Adapter primitives use factory_ticket. Report the returned face_text, never label a failed trial learned.'] : []),
       ...(localClear.length ? [typedClearGuide] : []),
       ...(builds ? [typedBuildGuide] : []), cogentGuides.at(-1)].join('\n\n'),
-    sensors, actuators: [...(factoryTickets ? [structuredClone(factoryTicketActuator)] : []), ...localClear, ...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
+    sensors, actuators: [...(liveSkills ? [structuredClone(skillActuator)] : []), ...(factoryTickets ? [structuredClone(factoryTicketActuator)] : []), ...localClear, ...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = op === 'mc.preview' ? structuredClone(actionSchema(op)) : actionSchema(op);
       if(op === 'mc.preview')s.properties.args.properties.op.enum=['show','begin','append','commit','status'];
       const context = op === 'mc.follow' ? `${followGuide} ${blockerGuide}` : op === 'mc.reply' ? `${replyGuide} ${blockerGuide}`
@@ -231,6 +233,7 @@ export class Aide2Bridge extends EventEmitter {
     this.subscriptions.clear();
   }
   #reset() {
+    this.skillController?.cancel();
     this.epoch++; this.ready = false; this.thread = null; this.chatSeq = 0;
     this.#clearSubscriptions();
     for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(refusal('closed')); }
@@ -322,7 +325,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #register(forceEmpty = false) {
     if (!this.bound || this.present === false || this.registering) return;
-    const params = registration(this.connector, this.app, {factoryTickets:!!this.factoryTicketStore,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.values()].some(r=>supportsBuild(r)&&r.capabilities.ops.includes("mc.preview")))}), encoded = registrationDigest(params);
+    const params = registration(this.connector, this.app, {liveSkills:!!this.skillController,factoryTickets:!!this.factoryTicketStore,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.values()].some(r=>supportsBuild(r)&&r.capabilities.ops.includes("mc.preview")))}), encoded = registrationDigest(params);
     if (params.actuators.length > 0 && this.emptyCatalogTimer) {
       clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     }
@@ -437,6 +440,18 @@ export class Aide2Bridge extends EventEmitter {
     if(method === 'act' && params.actuator === 'factory_ticket') {
       if(!this.factoryTicketStore)throw refusal('not_found');
       return {result:fileCapabilityGap({connector:this.connector,bodies:this.bodies,body:this.chatBody,owner:this.chatOwner,store:this.factoryTicketStore},params.args)};
+    }
+    if(method === 'act' && params.actuator === 'mc_learn_route') {
+      if(!this.skillController)throw refusal('not_found');
+      if(this.clears.active(params.args?.body)||this.builds?.active(params.args?.body))throw refusal('busy');
+      const result=await this.skillController.run(params.args);
+      if(result.kind==='missing_capability'&&this.factoryTicketStore)
+        return {result:fileCapabilityGap({connector:this.connector,bodies:this.bodies,body:this.chatBody,owner:this.chatOwner,store:this.factoryTicketStore},{body:params.args.body,required_ops:result.missingOps})};
+      return {result};
+    }
+    if(method === 'act' && this.skillController?.active(params.args?.body)) {
+      if(params.actuator==='mc_stop')this.skillController.cancel(params.args.body);
+      else throw refusal('busy');
     }
     if(method === 'pull' && params.sensor === 'mc_clear_status')return {value:this.clears.status(params.args)};
     if(method === 'act' && params.actuator === 'mc_clear') {

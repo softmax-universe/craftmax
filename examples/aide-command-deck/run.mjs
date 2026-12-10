@@ -8,7 +8,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Connector } from '../../connector/index.mjs';
-import { Aide2Bridge } from '../../connector/aide2.mjs';
+import { Aide2Bridge, registration } from '../../connector/aide2.mjs';
+import { SkillController } from '../../connector/skill-controller.mjs';
 import { localRelay } from './relay.mjs';
 import { Sidecar, createSidecarHandler, observeController } from './sidecar.mjs';
 import { sidecarHTML } from './ui.mjs';
@@ -57,7 +58,7 @@ export async function launch(env = process.env) {
   if (!Number.isSafeInteger(port) || port < 0 || port > 65535) throw Error('Invalid COMMAND_DECK_PORT');
   let closing;
   const close = () => closing ??= (async() => {
-    clearInterval(refreshTimer);await hud?.close();sidecar.close();bridge?.stop();controller?.stop();relay?.close();
+    clearInterval(refreshTimer);await hud?.close();sidecar.close();bridge?.skillController?.close();bridge?.stop();controller?.stop();relay?.close();
     server.closeAllConnections();await new Promise(resolve => server.close(resolve));
     rmSync(privateDir,{recursive:true,force:true});
   })();
@@ -76,6 +77,12 @@ export async function launch(env = process.env) {
       }}});
     connector.on('action-outcome',value=>traceConnector.outcome(redactor([...connector.credentials])(value)));
     bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner,factoryTicketStore:createCapabilityTicketStore(directory)});
+    // Always wired for this launch. Typed route composition needs no separate
+    // provider credentials and never substitutes simulation for live proof.
+    bridge.skillController = new SkillController({connector,body,owner,
+      synthesizedDir:join(directory,'skill-memory','routes'),
+      registration:()=>registration(connector),
+      isLive:()=>bridge.ready&&bridge.bodies.get(body)?.owner?.player===owner});
     const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
     handler = createSidecarHandler(sidecar,{html:sidecarHTML,origin,...controls,
       voiceHud:value=>hud?.voiceHud(value),

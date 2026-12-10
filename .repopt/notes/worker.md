@@ -1,4 +1,5 @@
 # Worker notes
+- Deck route learning: `connector/skill-controller.README.md`; always wired `mc_learn_route`, typed 1–4 waypoint FSM, live-only receipt/state proof, ≤3 cleanup-gated trials and digest-bound reuse. `node --test connector/test/skill-controller.test.mjs connector/test/skill-bridge.test.mjs skills/cogent/tests/live-trial.test.mjs` is synthetic/loopback, not Paper. Pace before sends; never retry local/protocol/unknown outcomes. Exact-cell rollback may fail despite radius-one arrival: retire for reconciliation, never call that restored.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
 - Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
 - FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.

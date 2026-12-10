@@ -44,6 +44,10 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
     action(op,args={}) {
       live();
       if(!['mc.follow','mc.goto','mc.stop','mc.query'].includes(op))throw Error('Unknown direct action');
+      if(bridge.skillController?.active(body)) {
+        if(op==='mc.stop')bridge.skillController.cancel(body);
+        else if(op!=='mc.query')throw Error('Live skill trial owns this body; Stop before replacing it');
+      }
       if(op==='mc.follow' && args.player!==owner)throw Error('Follow is pinned to the owner');
       if(op==='mc.goto') {
         const pos = bridge.states.get(body)?.data?.owner?.pos;
