@@ -51,7 +51,7 @@ ${chatHTML}  </div>
   let errors = []; let seen = new Set(); let readErrors = new Set();
   const actionOutcome = ${actionOutcome.toString()};
   let actions = new Map(); let inFlight = false; let messageFilter = 'all';
-  const inspector = (${mountInspector.toString()})({document,window});
+  const inspector = (${mountInspector.toString()})({document,window,onChange:markVisibleErrors});
 ${[
   domScript, markdownScript, detailsScript,
   telemetryScript, identityScript, errorsScript,
@@ -63,7 +63,7 @@ ${[
   errors = []; for (const item of list(overview.errors)) { const normalized = typeof item === 'string' ? {type:'error',data:{message:item}} : item;
   if (!errors.some(previous => errorKey(previous) === errorKey(normalized))) errors.push(normalized); } errors = errors.slice(-LIMIT);
   actions = new Map(); for (const item of messages) { if (item.type === 'action.start' || item.type === 'action.result') recordAction(item);
-  } snapshots++; lastEventAt = Date.now(); if (activeTab === 'errors') for (const item of errors) readErrors.add(errorKey(item));
+  } snapshots++; lastEventAt = Date.now(); markVisibleErrors();
   renderAll(); } catch (error) { localError('Could not read stream snapshot', error.message); } }
   function recordAction(entry) { const data = object(entry.data); const key = data.id ?? entry.id;
   if (key === undefined) return; const outcome = entry.type === 'action.result' ? actionOutcome(data.receipt) : {}; actions.set(key, {...actions.get(key), time:entry.time, ...data, ...outcome, _event:entry.type}); if (actions.size > LIMIT) actions.delete(actions.keys().next().value);

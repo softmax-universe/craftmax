@@ -1,5 +1,5 @@
 // Self-contained so the standalone page and pure-Node tests use the same controller.
-export function mountInspector({document,window}) {
+export function mountInspector({document,window,onChange=()=>{}}) {
   const get=id=>document.getElementById(id), dock=get('inspector-dock'), handle=get('dock-resizer'), toggle=get('dock-toggle');
   let collapsed=true, height=220, drag=null;
   const measure=node=>node?.getBoundingClientRect?.().height ?? 0;
@@ -15,6 +15,7 @@ export function mountInspector({document,window}) {
     dock.style.height=height+'px';
     toggle.setAttribute('aria-expanded',String(!collapsed)); toggle.textContent=collapsed?'Expand inspector':'Collapse inspector';
     handle.setAttribute('aria-valuemin','0');handle.setAttribute('aria-valuemax',String(maximum()));handle.setAttribute('aria-valuenow',String(collapsed?0:Math.round(height)));
+    onChange();
   }
   function setCollapsed(value) {collapsed=value;drag=null;render();}
   function resize(value) {if(!Number.isFinite(value))return;collapsed=false;height=clamp(value);render();}

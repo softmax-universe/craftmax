@@ -86,6 +86,18 @@ test('receipt progress hydrates and streams in both strips while inspector leave
   h.event('action.start',{id:'unknown',op:'mc.dig',progress:{active:true,label:'mc.dig',done:0,total:null,pct:null,unit:'blocks changed'}},'unknown-start');
   assert.equal(h.$('loop-progress-bar').hidden,true);assert.match(h.$('mission-progress-text').textContent,/progress unknown/);
 });
+test('collapsed Errors inspector preserves unread stream and reconnect errors until expanded',async()=>{
+  const h=harness();await h.$('tab-errors').fire('click');await h.$('dock-toggle').fire('click');
+  h.event('error',{message:'Hidden stream error'},'hidden-error');
+  assert.equal(h.$('unread-errors').textContent,'Errors · 1 unread');
+  const boot=fixture();boot.errors=[{id:'hidden-error',data:{message:'Hidden stream error'}},{id:'reconnect-error',data:{message:'Reconnect error'}}];
+  h.streamEvents.get('snapshot')({data:JSON.stringify(boot)});
+  assert.equal(h.$('unread-errors').textContent,'Errors · 2 unread');
+  assert.equal(h.$('inspector-dock').hidden,true);
+  await h.$('dock-toggle').fire('click');
+  assert.equal(h.$('unread-errors').textContent,'Errors · 0 unread');
+  h.event('error',{message:'Visible error'},'visible-error');assert.equal(h.$('unread-errors').textContent,'Errors · 0 unread');
+});
 test('safe Markdown renders bold, lists, fences, inline code and literal hostile HTML',()=>{
   const boot=fixture();boot.chat=[{role:'assistant',text:'**Ready** mc.follow and `literal`\n- one\n- <img src=x onerror=alert(1)>\n```html\n<script>evil()</script>\n```\n[click](javascript:alert(1))'}];
   const h=harness({boot}), nodes=walk(h.$('chat-list'));
