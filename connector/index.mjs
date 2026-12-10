@@ -307,6 +307,8 @@ export class Connector extends EventEmitter {
     const result = { id, ...outcome };
     if (outcome.source === 'adapter') this.#receiptSequences.set(result, receiptSequence);
     if (outcome.source === 'adapter') this.#actionObservations.set(result, p.observation);
+    if (p.spatial) this.emit('landmark-outcome', {...p.spatial, id, body:p.body,
+      server:s.id, generation:p.route.generation, ...structuredClone(outcome)});
     // The reserved stop slot cannot bypass the adapter's own rolling limits.
     // A refused safety stop is not physical quiescence: retire this transport,
     // whose close cancels its tasks, before publishing the refusal. Never replay
@@ -386,7 +388,7 @@ export class Connector extends EventEmitter {
     return outcome;
   }
 
-  async #act(op, body, args = {}, { deadline_s = 10, trace, onStarted, delegation, previewLease, admit = () => true, safetyStop = false } = {}) {
+  async #act(op, body, args = {}, { deadline_s = 10, trace, onStarted, delegation, previewLease, landmark, admit = () => true, safetyStop = false } = {}) {
     const route = this.routes.get(body);
     const s = this.servers.get(route?.server);
     const id = `action-${randomUUID()}`;
@@ -470,6 +472,8 @@ export class Connector extends EventEmitter {
         const deadlineMs = deadline_s * 1000;
         const timer = setTimeout(() => this.#disconnect(s, true, ws, { cause: 'result-timeout', actionId: id }), deadlineMs + this.options.resultGraceMs);
         s.pending.set(id, { op, expectedDelta, safetyStop, previewLease:msg.params.preview_lease, body, route, startedAt: performance.now(), deadlineMs, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
+        if (['mc.blueprint','mc.fill_area','mc.clear_area'].includes(op))
+          s.pending.get(id).spatial = {op,args:structuredClone(msg.params.args),landmark:structuredClone(landmark)};
         try {
           // No host callback follows final admission. This is a send attempt, not
           // proof of delivery; only a received adapter result confirms it.
