@@ -30,8 +30,11 @@ export function resolveLandmarks(snapshot,landmarks) {
   // fallback ray uses a standing-eye estimate and is advisory, not visibility.
   const origin={...snapshot.pos,y:snapshot.pos.y+1.62};
   const candidates=landmarks.filter(l=>l.bbox).map(l=>{
-    const distance=Math.hypot(...keys.map(k=>l.center[k]-snapshot.pos[k]));
-    const targeted=inside(snapshot.looking_at,l.bbox);
+    // Range is to the nearest part of the bounds, not a potentially distant center.
+    const distance=Math.hypot(...keys.map(k=>Math.max(l.bbox.min[k]-snapshot.pos[k],0,snapshot.pos[k]-l.bbox.max[k]-1)));
+    const targeted=Array.isArray(l.cells)
+      ?l.cells.some(c=>point(snapshot.looking_at)&&keys.every(k=>c[k]===snapshot.looking_at[k]))
+      :inside(snapshot.looking_at,l.bbox);
     const ray=look?rayBox(origin,look,l.bbox):null;
     return {...l,distance:Math.round(distance*10)/10,gaze:targeted?'native-target':ray!==null?'ray-estimate':'nearby',
       score:(targeted?0:ray!==null?100:200)+(ray??distance)};
@@ -39,7 +42,14 @@ export function resolveLandmarks(snapshot,landmarks) {
   const [a,b]=candidates;
   const ambiguous=a&&b&&a.gaze===b.gaze&&b.score-a.score<=2;
   const sameName=a&&b&&a.name===b.name;
-  const label=l=>!sameName?l.name:`${l.name} ${l.id===a.id?'nearer to you':'farther from you'}`;
+  const label=l=>{
+    if(!sameName)return l.name;
+    if(a.distance!==b.distance)return `${l.name} ${l.distance===Math.min(a.distance,b.distance)?'nearer to you':'farther from you'}`;
+    const axis=keys.find(k=>a.center[k]!==b.center[k]);
+    if(axis){const directions={x:['west','east'],y:['lower','higher'],z:['north','south']};
+      return `${l.name} on the ${directions[axis][l.center[axis]===Math.min(a.center[axis],b.center[axis])?0:1]} side`;}
+    return `${l.id===a.id?'first':'second'} remembered ${l.name}`;
+  };
   return {candidates,selected:a&&!ambiguous?a.id:null,
     question:ambiguous?`Do you mean the ${label(a)} or the ${label(b)}?`:null};
 }

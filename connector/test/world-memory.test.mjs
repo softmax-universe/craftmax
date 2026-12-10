@@ -62,6 +62,25 @@ test('malformed persisted builds and taught places fail before state projection'
   }
 });
 const snapshot={pos:{x:0,y:64,z:0},look:{x:0,y:0,z:1},looking_at:null};
+test('near edge of a large build remains eligible and sparse gaps are only estimates',()=>{
+  const m=memory();m.register({id:'wall',name:'long wall',cells:[cell(0),cell(70)]});
+  let r=resolveLandmarks({...snapshot,looking_at:cell(0)},m.recentBuilds);
+  assert.equal(r.selected,'wall');assert.equal(r.candidates[0].gaze,'native-target');
+  m.register({id:'arch',name:'arch',cells:[cell(-2,65,5),cell(2,65,7)]});
+  r=resolveLandmarks({...snapshot,looking_at:cell(0)},m.recentBuilds);
+  assert.equal(r.selected,'wall');assert.equal(r.candidates.find(c=>c.id==='arch').gaze,'ray-estimate');
+});
+test('same-name clarification uses actual proximity, not gaze order, and handles ties',()=>{
+  const m=memory();
+  m.register({id:'a',name:'horse',cells:[cell(0,65,5)]});
+  m.register({id:'b',name:'horse',cells:[cell(1,65,6),cell(3,65,1)]});
+  const pose={...snapshot,pos:{x:.4,y:64,z:0},look:{x:.1,y:0,z:1}};
+  let r=resolveLandmarks(pose,m.recentBuilds);
+  assert.equal(r.candidates[0].id,'a');assert.match(r.question,/horse farther from you or the horse nearer to you/);
+  const tied=memory();tied.register({id:'a',name:'horse',cells:[cell(-2)]});tied.register({id:'b',name:'horse',cells:[cell(1)]});
+  r=resolveLandmarks({...snapshot,look:null},tied.recentBuilds);
+  assert.equal(r.question,'Do you mean the horse on the west side or the horse on the east side?');
+});
 test('gaze intersection outranks nearer off-axis structure; native target outranks estimated ray',()=>{
   const m=memory();m.register({id:'near',name:'brown horse',cells:[cell(2,65,1)]});m.register({id:'gaze',name:'grey horse',cells:[cell(0)]});
   let r=resolveLandmarks(snapshot,m.recentBuilds);assert.equal(r.selected,'gaze');assert.equal(r.candidates[0].gaze,'ray-estimate');
