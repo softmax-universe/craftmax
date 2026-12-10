@@ -30,6 +30,21 @@ test('repeated failures trigger, but positive partial changes prevent false stal
  for(let i=0;i<30;i++)s.action(i,receipt(1,'failed'));await s.watchdog.tick();assert.equal(calls,0);
  for(let i=30;i<45;i++)s.action(i,{error:{message:'rejected',code:500}});await s.watchdog.tick();assert.equal(calls,1);s.watchdog.close();
 });
+test('timed-out partial changes and unknown adapter results break stale zero streaks',async()=>{
+ for(const middle of [receipt(1,'timed_out'),{result:{source:'adapter',result:{status:'unknown'}}}]) {
+  let calls=0;const s=setup(async()=>{calls++;return {paused:true};});
+  for(let i=0;i<14;i++)s.action(i);
+  s.action(14,middle);s.action(15);await s.watchdog.tick();assert.equal(calls,0);
+  for(let i=16;i<30;i++)s.action(i);await s.watchdog.tick();assert.equal(calls,1);s.watchdog.close();
+ }
+});
+test('task inactive and resumed between ticks starts a fresh window',async()=>{
+ let calls=0;const s=setup(async()=>{calls++;return {paused:true};});
+ for(let i=0;i<14;i++)s.action(i);
+ s.sidecar.emit('task.update',{tasks:[{...root.tasks[0],status:'blocked'}],goals:[]});
+ s.sidecar.emit('task.update',root);s.action(14);await s.watchdog.tick();assert.equal(calls,0);
+ for(let i=15;i<29;i++)s.action(i);await s.watchdog.tick();assert.equal(calls,1);s.watchdog.close();
+});
 test('dedupe, scope and acknowledgments: no foreign or duplicate receipt streak',async()=>{
  let calls=0;const s=setup(async()=>{calls++;return {paused:true};});
  for(let i=0;i<40;i++){s.action('same');s.action('other'+i,receipt(0),{task_id:'other'});s.action('body'+i,receipt(0),{body:'h_else'});s.action('admitted'+i,{status:'accepted'});}

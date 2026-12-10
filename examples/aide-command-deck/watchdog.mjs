@@ -20,6 +20,20 @@ export function progressEvidence(receipt) {
   return 'unknown';
 }
 
+// Adapter terminal/uncertain results must reach the window even when the UI
+// outcome classifier does not recognize their status. Admission is not a result.
+function completedReceipt(receipt) {
+  let value=receipt;
+  for(let depth=0;depth<8 && value && typeof value==='object';depth++) {
+    if(value.error)return true;
+    if(value.source)return value.source==='adapter' && ['done','failed','rejected','stuck','cancelled','timed_out','unknown'].includes(value.result?.status);
+    if(value.result && typeof value.result==='object')value=value.result;
+    else if(value.value && typeof value.value==='object')value=value.value;
+    else return unsuccessful(actionOutcome(value).status);
+  }
+  return false;
+}
+
 export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterval,unschedule=clearInterval}) {
   const histories=new Map(), pending=new Map();let closed=false,flight=false;
   const original=sidecar.emit;
@@ -35,9 +49,9 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     for(const goal of sidecar.view.goals)if(goal.status==='active')active.add(key({kind:'goal',id:goal.id}));
     return active;
   }
-  function reconcileGoals() {
+  function reconcileTargets() {
     const active=new Set(sidecar.view.goals.filter(g=>g.status==='active').map(g=>g.id));
-    for(const [id,h] of histories)if(h.target.kind==='goal' && !active.has(h.target.id)) {
+    for(const [id,h] of histories)if(h.target.kind==='goal' ? !active.has(h.target.id) : !sidecar.view.tasks.some(t=>t.id===h.target.id && t.status==='in_progress' && t.conversation_id===sidecar.thread)) {
       // Observe inactive transitions immediately, not only on the 20s tick:
       // pause/resume between ticks must start a new receipt window. Keep only
       // unacknowledged retirement custody so inactive producers still retry.
@@ -48,8 +62,7 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
   // Aggregate a goal across its correlated jobs; never guess unattributed work.
   function observe(type,data) {
     if(type!=='action.result' || !data.task_id || data.body!==body)return;
-    const outcome=actionOutcome(data.receipt);
-    if(!['done','failed','rejected','stuck','cancelled'].includes(outcome.status))return;
+    if(!completedReceipt(data.receipt))return;
     // Publisher receipts can precede the 1s projection or follow task completion.
     // Production resolves identity directly from the read-only Factory store.
     let task;
@@ -71,13 +84,13 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
   }
   sidecar.emit=function(type,data,...authority) {
     const result=original.call(this,type,data,...authority);
-    if(type==='task.update' || type==='state.update' && Object.hasOwn(data,'goals'))reconcileGoals();
+    if(type==='task.update' || type==='state.update' && (Object.hasOwn(data,'goals') || Object.hasOwn(data,'tasks')))reconcileTargets();
     observe(type,data);return result;
   };
   async function tick() {
     if(closed || flight)return;flight=true;
     try {
-      reconcileGoals();
+      reconcileTargets();
       const active=activeTargets();
       for(const id of histories.keys())if(!active.has(id) && !pending.has(id))histories.delete(id);
       for(const [id,h] of histories) {
