@@ -240,9 +240,9 @@
   },
   "examples/aide-command-deck/relay.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "4020e7b36778fb8434d05d5902b36d1232bffb27e9beff7d57ae8ae99a55cd9e",
-    "callsSignature": "b2c36f05bea379a87465d01ab443a7630efc5b5b6d465d94d9ed8bc78b4cbb10",
-    "callCount": 91,
+    "executableSignature": "7558a74e77e8e35f6817f9379c902dba37b35ac2fc34a98122c3d27d63cae72e",
+    "callsSignature": "f213819d8d04e06762bfc0566941929b0207ceb345389b0e6620c9aaf6ca616d",
+    "callCount": 104,
     "sendSites": [
       {
         "context": "<module>/localRelay/send",
@@ -304,7 +304,7 @@
         "kind": "ImportDeclaration",
         "specifier": "node:crypto",
         "target": null,
-        "signature": "9eee2e63b1ed2dd41d92a5300741af6f1e44aa2be28753c0f9636b571f64ec69"
+        "signature": "3ce30a6433f188fc787975d6581803a6c4f9f826a8b240de762d3919d6b2fac0"
       },
       {
         "kind": "ImportDeclaration",
@@ -464,9 +464,9 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "7c8580d174e5cfab9e329efe152caaf9b3cc78a1ae0d7c0fb7a747fe6423c09b",
-    "callsSignature": "7e6e66261d2997503066c566ee0f7bc68b91292a1910434418d23918b0c07704",
-    "callCount": 320,
+    "executableSignature": "194e1bb255845e18e13a4ecef28bed3ed70fc3a9ca42fa79022f18ab715bcb97",
+    "callsSignature": "26c9948fc7f0dcfb8e5f754481071b23bd4309ece06231e28af42b4b3eb36b57",
+    "callCount": 321,
     "sendSites": [
       {
         "context": "<module>/Sidecar/emit",

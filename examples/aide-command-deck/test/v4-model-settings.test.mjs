@@ -7,6 +7,10 @@ import test from 'node:test';
 import {resolve} from 'node:path';
 import {Sidecar} from '../sidecar.mjs';
 import {modelSettings} from '../model-settings.mjs';
+import {localRelay} from '../relay.mjs';
+import {createServer} from 'node:http';
+import {once} from 'node:events';
+import WebSocket from '../../../connector/node_modules/ws/wrapper.mjs';
 const harness=process.env.AIDE2_HARNESS_V4 && resolve(process.env.AIDE2_HARNESS_V4);
 test('real v4 Speaker replacement and next Factory builder consume selected models', {skip:!harness,timeout:30000},async t=>{
 const saved={...process.env};
@@ -26,13 +30,24 @@ process.env.AIDE_BUILDER_MODEL_CONFIG=config;
 const initial={speaker_model:'fixture/old-speaker',factory_model:'fixture/old-builder',speaker_thinking:'off'};
 const next={speaker_model:'fixture/new-speaker',factory_model:'fixture/new-builder',speaker_thinking:'medium'};
 const sidecar=new Sidecar(),events=[];let runtime;
+const server=createServer();await once(server.listen(0,'127.0.0.1'),'listening');
+const origin=`http://127.0.0.1:${server.address().port}`,workspaceId=randomUUID(),token=randomUUID();
+const bootstrap=join(directory,'bootstrap.json');
+writeFileSync(bootstrap,JSON.stringify({workspace_id:workspaceId,credential:token,platform_url:origin}));
+process.env.AIDE_BOOTSTRAP=bootstrap;
+let relay,frontend;
 const settings=modelSettings({directory,env:{AIDE_SPEAKER_MODEL:initial.speaker_model,AIDE_PI_MODEL:initial.factory_model,AIDE_SPEAKER_THINKING:initial.speaker_thinking},sidecar,controller:()=>runtime});
 const launches=()=>existsSync(log)?readFileSync(log,'utf8').trim().split('\n').filter(Boolean).map(JSON.parse):[];
 const wait=async f=>{const end=Date.now()+15000;while(!await f()){if(Date.now()>end)throw Error('Timeout: '+f);await new Promise(r=>setTimeout(r,20));}};
-const send=()=>runtime.call('speaker',{id:randomUUID(),type:'message',origin:{author:'user',conversation_id:'model-probe'},metadata:{source:'user'},messages:[{role:'user',content:'[]'}],conversation_ids:['model-probe'],task_ids:[]},'message-router');
+const send=()=>relay.request('chat.send',{text:'[]'});
 const ask=async(type,params)=>(await runtime.request({id:randomUUID(),type:'test.ask',params:{type,params}})).result['factory/orchestrator'];
 try {
+ relay=localRelay(server,workspaceId,token,{admitChat:id=>settings.admit(id)});
  runtime=new Controller(directory,e=>{events.push(e);settings.observe(e);});
+ frontend=new WebSocket(`${origin.replace('http','ws')}/v2/workspaces/${workspaceId}/aide/2/frontend`,'aide.2');
+ frontend.on('message',data=>{const frame=JSON.parse(data);if(frame.binding)frontend.send(JSON.stringify({jsonrpc:'2.0',id:'hello',method:'hello',params:{app:{id:'craftmax'}}}));});
+ await once(frontend,'open');frontend.send(JSON.stringify({auth:{token}}));
+ await wait(()=>relay.ready);
  const beforePid=runtime.daemons.get('speaker').process.pid;
  await send();await wait(()=>launches().length===1 && events.some(e=>e.name==='speaker'&&e.event?.type==='chat.state'&&e.event.params.busy===false));
  const orchestratorPid=runtime.daemons.get('factory/orchestrator').process.pid;
@@ -49,7 +64,8 @@ try {
  assert.equal(sidecar.snapshot().status.speaker_model,next.speaker_model);
  t.diagnostic(JSON.stringify({launches:summaries,speakerReplaced:beforePid!==afterPid,orchestratorPreserved:true}));
 } finally {
- runtime?.stop();settings.close();sidecar.close();
+ runtime?.stop();settings.close();sidecar.close();frontend?.terminate();relay?.close();
+ await new Promise(resolve=>server.close(resolve));
  for(const key of Object.keys(process.env))if(!(key in saved))delete process.env[key];
  Object.assign(process.env,saved);
  await new Promise(r=>setTimeout(r,500));rmSync(directory,{recursive:true,force:true});

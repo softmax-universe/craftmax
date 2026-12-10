@@ -246,6 +246,7 @@ export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,h
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
       // Defend localhost endpoints against DNS rebinding as well as cross-origin writes.
       if (origin && req.headers.host !== new URL(origin).host) throw Error('Foreign host');
+      if(path==='/api/settings' && req.method==='POST' && req.headers.origin!==origin)throw Error('Exact settings Origin required');
       voiceTurnId(req.headers['x-craftmax-voice-turn']);
       if(path === '/api/voice/hud') {
         if(req.headers.origin !== origin)throw Error('Exact voice Origin required');

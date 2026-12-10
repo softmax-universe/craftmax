@@ -7,7 +7,7 @@ import WebSocket from '../../../connector/node_modules/ws/wrapper.mjs';
 import {Connector} from '../../../connector/index.mjs';
 import {Aide2Bridge} from '../../../connector/aide2.mjs';
 import {endpoint,bodyId} from '../../../connector/test/endpoint.mjs';
-import {localRelay} from '../relay.mjs';
+import {localRelay,chatEventId} from '../relay.mjs';
 import {Sidecar} from '../sidecar.mjs';
 const wait = async predicate => {
   const end=Date.now()+10000;
@@ -74,7 +74,7 @@ test('authenticated local relay shares real bridge thread for UI and mc.heard, i
   connector.emit('notification',{server:e.config.id,message:{method:'mc.heard',params:{body:bodyId(1),at:Date.now(),data:{player:owner,text:'in-game steering'}}}});
   await wait(()=>frames.filter(f=>f.message.method==='chat.send').length===2);
   const chats=frames.filter(f=>f.message.method==='chat.send');
-  assert.deepEqual(admitted,chats.map(f=>f.message.id),'both Deck and mc.heard reserve before dispatch');
+  assert.deepEqual(admitted,chats.map(f=>chatEventId('shared',f.message.id)),'both Deck and mc.heard reserve before dispatch');
   applying=true;
   assert.throws(()=>relay.request('chat.send',{text:'blocked Deck'}),/being applied/);
   bridge.ws.send(JSON.stringify({jsonrpc:'2.0',id:'blocked-game',method:'chat.send',params:{text:'blocked game'}}));

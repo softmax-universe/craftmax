@@ -154,7 +154,7 @@ test('GET/POST settings validate at the HTTP boundary and publish live status',a
 test('settings GET and POST reject foreign Host and Origin before invoking controls',async t=>{
   const f=fixture(t),origin=await serve(t,f);
   for(const method of ['GET','POST']) {
-    for(const headers of [{host:'attacker.example'},{origin:'https://attacker.example'},{origin:'null'}]) {
+    for(const headers of [{host:'attacker.example'},{origin:'https://attacker.example'},{origin:'null'},...(method==='POST'?[{}]:[])]) {
       const status=await new Promise((resolve,reject)=>{const r=request(origin+'/api/settings',{method,headers:{'content-type':'application/json',...headers}},res=>{res.resume();resolve(res.statusCode);});r.on('error',reject);r.end(method==='POST'?JSON.stringify(next):undefined);});
       assert.equal(status,400);
     }

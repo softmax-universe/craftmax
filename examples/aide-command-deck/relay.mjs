@@ -1,5 +1,11 @@
 // Local authenticated AIDE 2 transport. One frontend, one app, one conversation.
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+// v4 Relay derives the routed message ID from the app thread, method and wire ID.
+// Reserve that identity so Speaker call.start can take custody before RPC reply.
+export function chatEventId(thread,id) {
+  const hash=createHash('sha256').update(JSON.stringify([thread,'chat.send',id])).digest('hex').slice(0,32);
+  return [hash.slice(0,8),hash.slice(8,12),hash.slice(12,16),hash.slice(16,20),hash.slice(20)].join('-');
+}
 import { WebSocketServer } from '../../connector/node_modules/ws/wrapper.mjs';
 export function localRelay(server, workspace, token, { onThread = () => {}, onNotice = () => {}, admitChat = () => () => {}, limit = 500, timeoutMs = 15000 } = {}) {
   const sockets = new WebSocketServer({server, maxPayload: 1048576,
@@ -56,7 +62,7 @@ export function localRelay(server, workspace, token, { onThread = () => {}, onNo
             helloId = frame.id;
           }
           if(frame.method==='chat.send') {
-            try {admissions.set(frame.id,admitChat(frame.id));}
+            try {admissions.set(frame.id,admitChat(chatEventId(thread,frame.id)));}
             catch(error) {return send(frontend,{jsonrpc:'2.0',id:frame.id,error:{code:-32000,message:error.message}});}
           }
           return send(backend,{frontend_id:frontendId,message:frame});
@@ -100,7 +106,7 @@ export function localRelay(server, workspace, token, { onThread = () => {}, onNo
       if (!backend || !frontend || !thread || closed) throw Error('CraftMax conversation not ready');
       if (pending.size >= 64) throw Error('Chat request capacity reached');
       const id = 'deck:'+randomUUID();
-      const refused=method==='chat.send'?admitChat(id):()=>{};
+      const refused=method==='chat.send'?admitChat(chatEventId(thread,id)):()=>{};
       let resolve,reject;
       const completion=new Promise((yes,no)=>{resolve=yes;reject=no;});
       const timer = setTimeout(() => {pending.delete(id);reject(Error('Chat RPC timed out; do not replay'));},timeoutMs);
