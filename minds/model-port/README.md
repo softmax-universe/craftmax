@@ -78,3 +78,13 @@ own resources; an adapter ignoring abort cannot delay delivery of the error.
 `connector/model-stream.mjs` offers an opt-in OpenAI-compatible chat SSE adapter
 with the same bounds. It does not enable a model in the default recorded host.
 Verification: `node --test minds/test/model-stream.test.js connector/test/model-stream.test.mjs`.
+
+## Optional inline vision inputs
+
+`payload.images` may contain 1..4 `{mediaType:'image/png', data:base64}` objects,
+each at most 1 MiB decoded. No URL, local path or extra field is accepted.
+Image bytes are snapshotted before backend I/O and included in recording keys
+and exact request equality; omitting images preserves text-only recording keys.
+An explicit host adapter must consume these images as vision inputs; no provider
+or live model is selected here. The bounded recorded design-critique host is
+documented in [`../design/critique.README.md`](../design/critique.README.md).

@@ -185,6 +185,9 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         return null;
     }
     public long breakMillis(Action a) {
+        // Like placement's 1ms duration, this commits on the next server tick.
+        // Admission and commit still enforce bedrock/tile, claim and protection gates.
+        if(creative()) return 1;
         if(!validHeight(a)) return 1;
         Material m=at(a).getType();
         boolean tool=m==Material.STONE || m==Material.COBBLESTONE || m==Material.DEEPSLATE || m==Material.NETHERRACK

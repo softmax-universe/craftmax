@@ -210,6 +210,7 @@ public final class AreaWork {
             String gate=body.blocks().check(primitive,null);
             if ("out_of_reach".equals(gate) && startApproach(cell)) return null;
             if(gate!=null) return new Result("failed","interrupted",gate,evidence());
+            // Only creative clear batches are immediate; other digs use platform timing.
             block=new BlockWork(body.blocks(),primitive,now,creativeClear);
         }
         if (block == null) return null;
