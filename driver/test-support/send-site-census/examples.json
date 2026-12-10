@@ -9,9 +9,9 @@
   },
   "examples/aide-command-deck/build-approval.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1ab621cf6e5c6381dea81117f0a6261491d8fc2f6ac5ea6bbdbddea80930a877",
-    "callsSignature": "707250d7826f916d883345421c96ae181d9bd2d78ac4cfc5dc2775eba3801e0e",
-    "callCount": 24,
+    "executableSignature": "5470a56ec746edb19ee456d34c0b4101b90f9da411320783e573b6f9ba4a1791",
+    "callsSignature": "449a1914268822ba5d2cce9018d5ae45635013cedffda2c720bf4cd681d4f5da",
+    "callCount": 25,
     "sendSites": [],
     "imports": [
       {
