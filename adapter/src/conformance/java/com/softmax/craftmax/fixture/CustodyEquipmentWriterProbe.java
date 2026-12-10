@@ -42,10 +42,15 @@ final class CustodyEquipmentWriterProbe {
             Object entity=helper.getClass().getMethod("getHandle").invoke(helper);
             Field equipment=field(entity,"equipment");Object original=equipment.get(entity);
             Map<Object,Object> items=(Map<Object,Object>)field(original,"items").get(original);
+            // Retain the actual map/slot without materializing an EnumMap view:
+            // cached views are intentionally outside this bounded graph profile.
+            Class<?> slots=Class.forName("net.minecraft.world.entity.EquipmentSlot",false,entity.getClass().getClassLoader());
+            Object slot=slots.getField("MAINHAND").get(null);
+            Object stack=items.get(slot);
             for(String operation:List.of("retained-map-equal","equal-owner-edge")) {
                 acquire.invoke(null,helper);
                 if(operation.equals("equal-owner-edge")) equipment.set(entity,original);
-                else { var entry=items.entrySet().iterator().next();items.put(entry.getKey(),entry.getValue()); }
+                else items.put(slot,stack);
                 support.getMethod("requireLost").invoke(null);log(fixture,support,operation);disarm(support);
             }
         } finally { disarm(support);helper.remove(); }

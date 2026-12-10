@@ -67,7 +67,7 @@ The missing-receipt control initially expected IllegalArgumentException; it now
 asserts the actual explicit null-receipt rejection (NullPointerException) and
 unchanged native data, without changing production exception behavior.
 
-### Pinned main-hand path inspected, not granted
+### Pinned main-hand storage profile: bounded native evidence, not production admission
 
 Actual shipped `javap -p -c -s` inspection establishes the following innermost-first
 stack at both EntityEquipment.set's semantic fence and EnumMap.put call-site:
@@ -79,14 +79,49 @@ stack at both EntityEquipment.set's semantic fence and EnumMap.put call-site:
     CraftEntityEquipment.setItemInMainHand(Bukkit ItemStack): void
     HelperInventory.applyPrepared(Prepared): void
 
-This is NOT added to the admitted profile merely because its stack is known.
+The optional three-argument `PaperInventoryWriter` now pins the actual observed
+EntityEquipment, LivingEntity and CraftEntityEquipment inputs and admits only
+that exact storage path plus the existing reserve PDC paths. The binder still
+uses the default PDC-only profile: this is NOT whole-operation qualification.
 `setEquipment` calls `CraftItemStack.asNMSCopy` before the native setter; its
 PatchedDataComponentMap copy can mutate the source copy-on-write field.
 `LivingEntity.setItemSlot` calls `onEquipItem` AFTER storing equipment, and this
 can dispatch EQUIP/UNEQUIP game events, including Bukkit GenericGameEvent plugin
 callbacks. `silent=true` does not suppress that entire event branch. Therefore
-an inventory-only path grant would not establish the whole operation footprint.
-The next writer increment must resolve those pre/post-store effects and test
-actual registered native adapter execution, not whitelist or skip those frames.
-Production coverage remains independently OFF; no production acceptance,
-exact-source final demo evidence or final cold approval is claimed here.
+an inventory-only path grant does not establish the whole operation footprint.
+
+`native-equipment-writer-paper.json` records actual pinned Paper execution of
+an empty IronGolem inventory through the real adapter's private `applyPrepared`
+anchor on a separate TEST ledger. The original receipt is consumed, its
+acknowledged successor stays HELD, and stale/missing receipts refuse without
+executing their mutation callbacks. The default PDC-only profile denies the
+same equipment path. Equal foreign setters, retained original EnumMap.put and
+an equal equipment owner-field assignment all lose custody before the write.
+ProtectionFixture's left/right identical-content chest replacements remain
+in the same capture. Full source hashes and verified owned-port cleanup are
+retained; the evidence test checks the five exact equipment cases.
+
+Reproduction (Java 21, driver dependencies and pinned Paper setup as documented):
+
+    python3 adapter/custody/probe_events.py --native --prewarm --probe-seconds 120 --output "$PWD/adapter/custody/evidence/native-equipment-writer-paper.json"
+    node --test evals/test/custody-equipment-writer-evidence.test.mjs
+
+An initial fixture run passed the positive anchor but failed later admission
+because its own entrySet iteration cached an unsupported EnumMap view. The
+fixture now retains the exact map, MAINHAND key and stack without constructing
+that view; graph admission was NOT broadened or waived. A subsequent successful
+native execution could not write its artifact because the worker workspace
+environment variable was unset. The retained artifact comes from a fresh full
+execution using the explicit output path above, not a reconstructed result.
+
+The existing pinned PDC writer unit command reports 16 tests, zero failures,
+errors or skips with explicit native input paths in this recovery run. That
+unit count does not include equipment native cases.
+
+Required next invariant: qualify the complete registered adapter transaction,
+including original session/task identity and pre/post-store effects, before
+attaching equipment authorization to the candidate. This empty-hand fixture
+neither exercises the registered binder nor admits ordinary nonempty stack
+closure, world/container setters or production resume. Production coverage
+remains independently OFF; no production acceptance, exact-source final demo
+evidence or final cold approval is claimed here.
