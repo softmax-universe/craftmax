@@ -72,6 +72,8 @@ export async function synthesizeSkill({ request, advertisedOps = [], provider, s
       // Atomic create-only publication: never overwrite an existing skill/rollback.
       await link(temp, target); published = true;
       await unlink(temp); temp = null;
+      const directory = await open(synthesizedDir, 'r');
+      try { await directory.sync(); } finally { await directory.close(); }
       stage = 'reload';
       // The request's objective qualifies this candidate only. Existing skills
       // must retain their own goals, not pass the newest request's objective.

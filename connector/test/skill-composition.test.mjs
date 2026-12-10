@@ -50,6 +50,17 @@ test('composition qualifies exact receipts plus world delta, stores and reopens 
   assert.equal(second.kind,'reused',JSON.stringify(second));assert.equal(second.skillId,first.skillId);
   assert.equal(connector.approvals,2);assert.equal(connector.releases,2);
 });
+test('preview release failure retires before publishing Skill-Memory, without replay',async t=>{
+  const {controller,connector,dir}=await setup(t,{approve:async()=>({
+    previewLease:'00000000-0000-0000-0000-000000000001',valid:()=>true,refresh:async()=>true,
+    release:async()=>{connector.releases++;throw Error('uncertain release');}
+  })});
+  const r=await controller.run(input);
+  assert.equal(r.fatal,true);assert.equal(r.attempts,1);assert.match(r.failures[0].reason,/preview cleanup failed/);
+  assert.equal(connector.releases,1);assert.equal(connector.block,'minecraft:stone');
+  assert.deepEqual(await readdir(dir),[]);
+  await assert.rejects(controller.run(input),/reconciliation/);
+});
 test('missing scan cell is unknown; no movement, placement, publication or retry',async t=>{
   const {controller,connector,dir}=await setup(t);connector.sparse=true;
   const r=await controller.run(input);assert.equal(r.fatal,true);assert.equal(r.attempts,1);

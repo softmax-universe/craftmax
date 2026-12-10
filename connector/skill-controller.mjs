@@ -229,7 +229,19 @@ export class SkillController {
       await reloadSynthesizedSkills({synthesizedDir:this.synthesizedDir,advertisedOps:ALL_OPERATIONS});
       let saved;
       try {saved=JSON.parse(await readFile(manifest,'utf8'));}catch(e){if(e.code!=='ENOENT')throw fatal('Skill-Memory manifest unreadable');}
-      const verifyCandidate=this.#verifier(ctx);
+      const verifyLive=this.#verifier(ctx);
+      const release=async()=>{
+        if(!ctx.lease||ctx.leaseReleased)return;
+        // Release is part of qualification, before any source/manifest publish.
+        // Mark attempted first: an uncertain release must not be replayed.
+        ctx.leaseReleased=true;
+        try {await ctx.lease.release();}catch(error){throw fatal(`preview cleanup failed: ${error.message}`);}
+      };
+      const verifyCandidate=async candidate=>{
+        const proof=await verifyLive(candidate);
+        await release();
+        return proof;
+      };
       if(saved) {
         const skill=skills[saved.skillId];
         if(saved.key!==key||saved.mode!=='live'||!skill?.synthesized||skill.digest!==saved.digest)throw fatal('Skill-Memory identity/proof mismatch');
@@ -253,13 +265,15 @@ export class SkillController {
       const temp=`${manifest}.${randomUUID()}.tmp`,handle=await open(temp,'wx',0o600);
       try {await handle.writeFile(JSON.stringify({key,mode:'live',skillId:result.skillId,digest:skills[result.skillId].digest,...(profile?{steps:profile.steps}:{waypoints}),receipts:ctx.envelopes}));await handle.sync();}finally{await handle.close();}
       await rename(temp,manifest);
+      const directory=await open(this.synthesizedDir,'r');
+      try {await directory.sync();}finally{await directory.close();}
       return {...result,receipts:ctx.envelopes,face_text:profile?'I learned the composition, verified real receipts and fresh block deltas, and saved it for reuse.':'I learned the route, verified every waypoint in the live world, and saved it for reuse.'};
     } catch(error) {
       // Do not turn a post-effect publication error into permission to re-run.
       if(ctx.envelopes.some(r=>r.source==='adapter'&&r.result?.status==='done'&&r.result?.code==='arrived')||error.fatal)this.blocked=true;
       throw error;
     } finally {
-      try {await ctx.lease?.release?.();}catch(error){this.blocked=true;throw fatal(`preview cleanup failed: ${error.message}`);}
+      try {if(!ctx.leaseReleased){ctx.leaseReleased=true;await ctx.lease?.release?.();}}catch(error){this.blocked=true;throw fatal(`preview cleanup failed: ${error.message}`);}
       finally {this.connector.off('notification',fence);this.current=null;}
     }
   }
