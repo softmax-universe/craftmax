@@ -1,6 +1,6 @@
 # Area snake qualification status
 
-PR #196 remains unmerged. Required invariant: independent approval of final source, exact-head required CI green, and merged main. No historical recording or threshold has been refreshed.
+Required invariant for PR #196: independent approval of final source, exact-head required CI green, and merged main. Historical recordings are preserved unchanged; current-source evidence is replaced only after real successful executions. No threshold is relaxed.
 
 At 50ee2d5f3884573812d8fa54f1c8cc2785a421bb:
 - Full local adapter test/jar: BUILD SUCCESSFUL. Targeted traversal/receipt/creative/census Node run: 94 pass, zero failures.
@@ -17,3 +17,11 @@ Fresh native requalification at d07b11af10cc2f1da06358bced917d737286796c complet
 US-OWN-05 placed and independently verified 200 cells in each mode at 150ms added RTT: minor required 83036.030ms / 144.516 blocks/min, optional 53570.155ms / 224.005 blocks/min; adult required 83196.403ms / 144.237 blocks/min, optional 53555.687ms / 224.066 blocks/min. All four exceed the unchanged required>=120 / optional>=150 gates. These are current measurements, not a controlled before/after throughput comparison.
 
 A fresh targeted traversal/optional-receipt/reverse-receipt Node run passed all 33 tests; doctor passed 149 checks. Bounded physical optional/build qualification, independent exact-final-head review, exact-head required CI and merge remain landing gates. Do not run competing heavy tests during roof timing or manually dispatch full-soak PR workflows.
+
+## Final-source correction and requalification
+
+The 75f1574 CI failure was the exact-source assertion at `evals/test/d1b-product-evidence.test.mjs:82`: AreaWork.java's current hash differed from the recorded manifest. The assertion was correct and remains unchanged. The preserved WIP also exposed a real placement regression: a nearest visible corner could lack support while a later same-layer cell had a supported frontier. The new fill/blueprint regression failed with `expected done but was failed` before the source fix, then passed with it. Selection now defers only `no_support`; all ordinary observation, claim, reach, material, protection and commit-time gates remain authoritative.
+
+Full local adapter test/jar succeeded, and 65 targeted traversal/receipt/creative tests passed, including PR207 source-less creative behavior. On a fresh owned Paper 1.21.8 fixture with the rebuilt jar and fill/clear/blueprint enabled, all six real public CLIs (US-OWN-05/07/20 × minor/adult) exited zero with empty stderr and passed `checkStoryExecution`. Complete before/after source maps were equal for every execution (`frontier-source-checks.jsonl.gz`). The canonical D1b file contains these actual outputs, not rehashed old outputs. The previous canonical bytes are preserved in `pre-frontier-75f1574-d1b-product-stories.jsonl.gz`; `39a9ff88-interrupted-source-capture.jsonl.gz` retains the recovered WIP's interrupted attempt without claiming success.
+
+US-OWN-05 independently verified 200 cells per mode at unchanged 150ms added RTT: minor required 87113.407ms / 137.751 blocks/min, optional 54145.801ms / 221.624 blocks/min; adult required 83137.355ms / 144.339 blocks/min, optional 53535.542ms / 224.150 blocks/min. All exceed the unchanged required>=120 / optional>=150 gates. Full historical/current D1b evidence tests passed 6/6. These are source qualification measurements, not a controlled before/after performance claim. Final physical-suite, independent-review and hosted-CI results are recorded on PR196 against the final head before landing.

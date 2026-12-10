@@ -117,9 +117,15 @@ public final class AreaWork {
         for(int i=cursor;i<cells.size() && cells.get(i).y()==y;i++) {
             Cell c=cells.get(i);
             if(!body.claimedBlock(c)) continue;
-            Action probe=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),c.wire());
-            if(body.blocks().observeCheck(probe)==null) {best=i;break;}
-
+            Map<String,Object> args=new LinkedHashMap<>(c.wire());
+            if(!dig) args.put("block",action.args().get("block"));
+            Action probe=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
+            if(body.blocks().observeCheck(probe)!=null) continue;
+            // Observation alone cannot authorize a placement frontier. Defer
+            // visible unsupported air to a supported neighbor in this layer;
+            // never hide other refusals or bypass the commit-time recheck.
+            if(!dig && "no_support".equals(body.blocks().check(probe,null))) continue;
+            best=i;break;
         }
         if(best!=cursor) {
             cells.add(cursor,cells.remove(best));

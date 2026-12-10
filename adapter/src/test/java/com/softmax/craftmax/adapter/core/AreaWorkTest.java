@@ -68,6 +68,29 @@ class AreaWorkTest {
             assertEquals(0,w.count);
         }
     }
+    @Test void nearestUnsupportedCornerDefersToSupportedLayerFrontier() {
+        for(String op:List.of("mc.fill_area","mc.blueprint")) {
+            World w=new World() {
+                public Vec3 position(){return new Vec3(3.5,2.5,.5);}
+                public String check(Action a,String old) {
+                    String gate=super.check(a,old);if(gate!=null)return gate;
+                    assertEquals("minecraft:dirt",a.args().get("block"));
+                    var c=cell(a);
+                    for(int[] d:new int[][]{{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}})
+                        if(world.containsKey(new AreaWork.Cell(c.x()+d[0],c.y()+d[1],c.z()+d[2])))return null;
+                    return "no_support";
+                }
+            };
+            w.world.put(new AreaWork.Cell(0,0,0),"minecraft:stone");
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,1,1,0));args.put("block","minecraft:dirt");
+            if(op.equals("mc.blueprint")) {
+                args=new LinkedHashMap<>(Map.of("x",0,"y",1,"z",0,"shape","floor","size",Map.of("x",2,"y",1,"z",1),"block","minecraft:dirt"));
+            }
+            w.submit(new Action("frontier",op,"h_one",60,args));w.tick(10);
+            assertEquals("done",w.results.getFirst().status());
+            assertEquals(List.of(new AreaWork.Cell(0,1,0),new AreaWork.Cell(1,1,0)),w.commits);
+        }
+    }
     @Test void drainsReachableCellsBeforeMovingWithoutCrossingLayer() {
         for(String op:List.of("mc.clear_area","mc.fill_area")) {
             World w=new World() {
