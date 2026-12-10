@@ -1316,8 +1316,8 @@
   },
   "connector/creative-build.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "c66ddc4cfc6da34a67769e7313719b78043b4cb27aa50067cc67bb69b999c1b4",
-    "callsSignature": "9fcb182e8ebe710245cbf17cf9f845688f6d410de665e41c25467a6a78fc1e11",
+    "executableSignature": "c07a75d61ff9bb087a51f63a4e978f6ceb4d946692fef03c1de0ee2d5d08abe2",
+    "callsSignature": "a47b9b0dbdab3522948be945578724feceda89bacdc7e0e9c80727725c2541cb",
     "callCount": 106,
     "sendSites": [
       {
@@ -7666,9 +7666,9 @@
   },
   "driver/src/creative-build-job.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "67e6dbe76eb9fc7a03dc40b9d98403aa6021f7d7ca8260fe5e3858438e300439",
-    "callsSignature": "23b8318904954a395bc56d34e667089d80eed77a531c07d9cb0007c388d169eb",
-    "callCount": 121,
+    "executableSignature": "ed7d8458558480a5bd572c873b9d7e49ab216a0eaaa8592e3722e7b4a3d47541",
+    "callsSignature": "54eb8228bdee2b141df986d84c23b2025eabbc9bc3594e96adc67fbb4661d0e5",
+    "callCount": 122,
     "sendSites": [
       {
         "context": "<module>/CreativeBuildJob/#barrier/task",
@@ -17876,9 +17876,9 @@
   },
   "minds/core/build-access.js": {
     "classification": "pure-reducer",
-    "executableSignature": "1f6b2d3d4280896dfd4c12c3d0e310db0192a5c750ab3967f72a655b178e1287",
-    "callsSignature": "47a308fad7a297ca2c3bead09f5a2816e55bc314440ef5a09b46edb66081e2ac",
-    "callCount": 40,
+    "executableSignature": "e2fcf2caaea6259bf8ad77d4bdc6a3d35bcbe452f339dc826333c970f5e03be1",
+    "callsSignature": "6c63be9c95ed3ffcf5aea1e67cfd25b86cf39a5346af023c97fd0f0c6916d2ce",
+    "callCount": 41,
     "sendSites": [],
     "imports": [
       {
@@ -17906,9 +17906,9 @@
   },
   "minds/core/build-shapes.js": {
     "classification": "pure-reducer",
-    "executableSignature": "636d6ca818b1adbff51d5469889c6b3e6fa668bc71df5ebb5f1dfb9202d90d13",
-    "callsSignature": "0cb57ea59f32693e6997bff7b14408d8ba8cfe0b332bf7fe8b61a5fae60ee167",
-    "callCount": 45,
+    "executableSignature": "60a054dd745de66afa6ff8468d4ad1c3159ea806621906fba820ea1a63e5f0c2",
+    "callsSignature": "d28e38bc705a48021d6db63f46b17f576b86b435ba2d6e23460112766274a8e6",
+    "callCount": 46,
     "sendSites": [],
     "imports": [
       {
@@ -17948,8 +17948,8 @@
   },
   "minds/core/build.js": {
     "classification": "pure-reducer",
-    "executableSignature": "9389a7a3dedd2433632f0b0789e8444c6d17572809b80d9f9977a58b90146c5d",
-    "callsSignature": "abaebeed3a8c1934a3a305897c8560373baa2f782e3791ccddf3eefaecd35fd9",
+    "executableSignature": "56fd60329b23cb32e9dd02de3cd76efe19baa431b0b48f32770dab6407a3c6b7",
+    "callsSignature": "5d0d43185f683da6d279e5a17d0697e60feff6b55eca266efc40c79fc202313c",
     "callCount": 238,
     "sendSites": [
       {
