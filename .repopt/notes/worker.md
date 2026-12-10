@@ -85,14 +85,14 @@
 
 ## Deck voice
 
-- Required: PCM TTS forwards pre-EOF, ≤2MB, cancels reads on disconnect/deadline, hides provider errors; MP3 buffered. Suggested: Web stream/bounded Node pipeline. `node --test examples/aide-command-deck/test/voice-pcm.test.mjs`: offline≠acoustic latency.
+- PCM TTS: pre-EOF, ≤2MB, cancel disconnect/deadline, hide provider errors; MP3 buffered. `examples/aide-command-deck/test/voice-pcm.test.mjs`: offline≠acoustics.
 
 
 - Deck progress: `sidecar.mjs` counts confirmed mutations, not ACKs; regression `test/progress.test.mjs`. UI/drawer separate.
 - Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests.
 
-- PTT: `examples/macos-ptt/README.md`, `test/*.test.mjs`; `launch.sh --check`≠acoustics. Speech partials display-only; release-bound `/api/chat`, ≤400ms final wait, identity-fenced callbacks. Foreground hold/focus discard/no retry. Denied Speech or `CRAFTMAX_PTT_STT=cloud`: WAV≤1MB; server-only credentials.
-- `activity.mjs`: public text/tool names only (8 events); window-scoped builder counts, explicit byte truncation, unknown slow-loop counts. Pair Controller/relay; retain identical consecutive tool starts. Test: `node --test examples/aide-command-deck/test/{activity,ui}.test.mjs`.
+- PTT: `examples/macos-ptt/README.md`, tests; `launch.sh --check`≠acoustics. Display-only partials; release-bound `/api/chat`, ≤400ms wait, identity fences. Foreground hold/focus discard/no retry. Denied Speech/`CRAFTMAX_PTT_STT=cloud`: WAV≤1MB; server-only keys.
+- `activity.mjs`: public text/tool names only (8 events); window-scoped counts, explicit truncation, unknown slow-loop counts. Pair Controller/relay; retain repeated starts. Tests: `examples/aide-command-deck/test/{activity,ui}.test.mjs`.
 
 
 - Deck: `connector/paper/command-deck.md`; tests `examples/aide-command-deck/test/`; `AIDE2_HARNESS_V4`, Node24.12+. Pin thread/body/owner; intercept RPC before bridge, no shadow hello/turn lock. Recorded Pi≠world.
