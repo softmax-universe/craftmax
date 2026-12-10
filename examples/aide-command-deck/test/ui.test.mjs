@@ -82,6 +82,19 @@ test('Speaker and controller mission updates render immediately and hydrate on r
   }
 });
 
+test('late terminal polls for an older job preserve newer live work in live and replay views',()=>{
+  for(const replay of [false,true]) {
+    const now=Date.now(), boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const report=(id,job_id,status,started)=>({type:'action.result',time:new Date(now).toISOString(),data:{id,op:'mc.clear',body:'helper-a',started:new Date(started).toISOString(),receipt:{source:'controller',job_id,status,done:status==='done'}}});
+    const events=[report('new','new','running',now-1000),report('old','old','done',now-2000)];
+    if(replay)boot.recent_events=events;
+    const h=harness({boot,now});
+    if(!replay)for(const event of events)h.event(event.type,event.data,event.data.id);
+    assert.match(h.$('current-task').textContent,/Controller · mc.clear · running · new/);
+    assert.match(h.$('chat-list').textContent,/Working: mc.clear/);
+  }
+});
+
 test('delayed running reports for a settled job do not hide a newer live job',()=>{
   const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
   const h=harness({boot});
@@ -171,7 +184,7 @@ test('delayed running polls stay historical after terminal authority, including 
     assert.equal(h.$('current-task').textContent,'No current task reported');
     assert.doesNotMatch(h.$('chat-list').textContent,/Working:/);
     assert.match(h.$('chat-list').textContent,/mc.clear_status · running/);
-    h.tick(1);h.event('action.result',{...delayed,id:'new-job',receipt:{source:'controller',job_id:'new',status:'running'}},'new');
+    h.tick(1);h.event('action.result',{...delayed,id:'new-job',started:now,receipt:{source:'controller',job_id:'new',status:'running'}},'new');
     assert.match(h.$('current-task').textContent,/Controller/);
     assert.match(h.$('chat-list').textContent,/Working:/);
   }

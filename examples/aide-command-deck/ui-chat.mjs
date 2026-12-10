@@ -72,7 +72,7 @@ export const chatScript = String.raw`  function renderChat() { const target = $(
       if (streamStale || overview.status?.connected === false || !Number.isFinite(age) || age < 0 || age >= 30000) return false;
       if (body != null && body !== selected) return false;
       if (action.source === 'controller' && (body == null || selected == null)) return false;
-      const ordered = [...actions.values()];
+      const ordered = [...actions.values()].sort((a,b) => new Date(a.started ?? a.time).getTime() - new Date(b.started ?? b.time).getTime() || new Date(a.time ?? a.started).getTime() - new Date(b.time ?? b.started).getTime());
       const settled = candidate => candidate.source === 'controller' && candidate.job_id && ordered.some(other =>
         (other.body ?? other.args?.body) === body && other.source === 'controller' && other.job_id === candidate.job_id &&
         ['done','deadline','failed','cancelled'].includes(other.status));
