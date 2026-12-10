@@ -5,6 +5,7 @@
 export const telemetryHTML = String.raw`  <header class="telemetry" aria-label="Live telemetry">
     <div class="row spread"><h1>CraftMax <span class="muted">/ Command Deck</span></h1><div class="row"><button id="drawer-open" type="button" aria-controls="helper-drawer" aria-expanded="false">Helper &amp; controls</button><span id="paper-status" class="tag">Paper unknown</span><span id="mode" class="tag">Mode unknown</span><span id="flaps" class="tag">Flaps unknown</span><span id="transport" class="tag">Connecting</span><button id="unread-errors" type="button">Errors · 0 unread</button></div></div>
     <div class="meta-row"><p id="speaker-status">Speaker unknown</p><p id="factory-status">Factory unknown</p><p id="owner-status">Helper / owner unknown</p><span id="hud-status" class="tag">HUD · clear</span><button id="copy-trace" type="button">Copy trace</button><span id="trace-status" role="status"></span></div>
+    <p id="watchdog-status" role="status" hidden></p>
     <details id="trace-fallback" hidden><summary>Session trace (select and copy)</summary><pre id="trace-text" tabindex="0"></pre></details>
   </header>
 `;
@@ -53,6 +54,8 @@ export const telemetryScript = String.raw`function selectedBody() { const status
   const tail = make('ol'); for (const event of list(a.activity_tail).slice(-8)) tail.append(make('li',time(event.at) + ' · ' + text(event.summary ?? event.tool) + (event.status ? ' · ' + text(event.status) : ''))); if (!tail.children.length) tail.append(make('li','Waiting for recorded activity')); row.append(tail); feed.append(row); }
   } function renderTelemetry() { const status = object(overview.status);
   $('hud-status').textContent = 'HUD · ' + (status.hud || 'clear');
+  $('watchdog-status').hidden = !status.watchdog;
+  $('watchdog-status').textContent = status.watchdog ? 'watchdog.stall · ' + (status.watchdog.paused ? 'Paused: no net progress' : 'Stalled: pause unconfirmed') : '';
   const mode = text(status.mode ?? status.adapter); $('mode').textContent = /aide/i.test(mode) ? 'AIDE 2' : /native/i.test(mode) ? 'Native' : 'Mode ' + mode; $('paper-status').textContent = 'Paper ' + text(status.paper_version) + ' · ' + (status.connected === true ? 'connected' : status.connected === false ? 'disconnected' : 'unknown');
   $('paper-status').className = 'tag ' + (status.connected === true ? 'good' : 'bad'); $('flaps').textContent = 'Flaps ' + text(status.flaps); const since = status.started_at == null ? NaN : new Date(status.started_at).getTime();
   $('speaker-status').textContent = 'Speaker · ' + text(status.speaker_model) + ' · ' + (status.busy ? 'active · ' + age(Date.now() - since) : status.busy === false ? 'idle' : 'activity unknown') + (status.activity ? ' · ' + text(status.activity) : ''); const active = list(overview.tasks).filter(task => { const state = String(task.status ?? task.state ?? '').toLowerCase();

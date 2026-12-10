@@ -189,7 +189,8 @@ export class Sidecar {
     if (type === 'state.update') {const status={...v.status,...d.status};Object.assign(v,d);v.status=status;}
     if (type === 'hud.update') v.status.hud = d.text;
     if (type === 'watchdog.stall') v.status.watchdog = d;
-    if (type === 'action.start' && v.status.watchdog?.paused && v.status.watchdog.task_id===d.task_id) delete v.status.watchdog;
+    if (type === 'watchdog.clear') delete v.status.watchdog;
+    if (type === 'action.start' && v.status.watchdog?.paused && (v.status.watchdog.task_id===d.task_id || v.status.watchdog.goal_id && v.tasks.some(t=>t.id===d.task_id && t.goal_id===v.status.watchdog.goal_id))) delete v.status.watchdog;
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];

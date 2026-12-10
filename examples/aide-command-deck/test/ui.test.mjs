@@ -59,6 +59,19 @@ function harness({boot=fixture(),mobile=false,fetcher,clipboard,now=Date.now()}=
 }
 const walk = node => [node,...node.children.flatMap(walk)];
 
+test('watchdog stall hydrates and streams visibly without optional RCON',()=>{
+ const boot=fixture();boot.status.watchdog={paused:true,task_id:'old'};
+ const h=harness({boot});assert.equal(h.$('watchdog-status').hidden,false);
+ assert.match(h.$('watchdog-status').textContent,/watchdog.stall.*Paused/);
+ h.event('watchdog.stall',{paused:false,task_id:'t'},'stall');
+ assert.match(h.$('watchdog-status').textContent,/pause unconfirmed/);
+ h.event('watchdog.stall',{paused:true,task_id:'t'},'ack');
+ assert.match(h.$('watchdog-status').textContent,/Paused: no net progress/);
+ h.event('action.start',{id:'resumed',task_id:'t'},'resume');assert.equal(h.$('watchdog-status').hidden,true);
+ h.event('watchdog.stall',{paused:false,task_id:'t'},'again');
+ h.event('watchdog.clear',{task_id:'t'},'recover');assert.equal(h.$('watchdog-status').hidden,true);
+});
+
 test('HUD telemetry and subtle feed chips hydrate, stream, dedupe, clear and render hostile text literally',()=>{
   const boot=fixture();boot.status.hud='Build tower';
   boot.chat=[chatMessage('u','user','Build',1),chatMessage('r','assistant','Working',3)];

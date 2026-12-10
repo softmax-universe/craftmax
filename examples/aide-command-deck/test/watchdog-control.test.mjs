@@ -163,6 +163,7 @@ process.stdin.resume();
   assert.equal(publication.event.params[`${kind}_id`],kind==='goal'?goal_id:task_id);
   assert.equal(publication.event.id,result.request_id);
   assert.ok(observed.some(e=>e.kind==='call.start' && e.name===control.name && e.event?.type==='deck.watchdog.pause'));
+  assert.ok(observed.some(e=>e.kind==='event' && e.name===control.name && e.event?.type==='watchdog.stall' && e.event.params.paused===true && e.event.params.id===(kind==='goal'?goal_id:task_id)));
   assert.equal(readFileSync(join(directory,'registry.json'),'utf8'),registryBytes);
   await assert.rejects(pause({kind:'task',id:other_id}),e=>e.code==='out_of_scope');
 });

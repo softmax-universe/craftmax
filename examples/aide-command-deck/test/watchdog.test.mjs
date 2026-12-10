@@ -53,3 +53,21 @@ test('evidence is transport bounded and observations cannot create zero progress
  assert.equal(progressEvidence(receipt(1,'failed')),'progress');
  assert.equal(progressEvidence(receipt(0)),'zero');
 });
+
+test('one active goal aggregates its zero-progress streak across correlated jobs',async()=>{
+ const calls=[];const s=setup(async target=>{calls.push(target);return {paused:true};});
+ const tasks=[{id:'job',goal_id:'goal',status:'in_progress',conversation_id:'thread'},{id:'job2',goal_id:'goal',status:'in_progress',conversation_id:'thread'}];
+ s.sidecar.emit('task.update',{tasks,goals:[{id:'goal',status:'active'}]});
+ for(let i=0;i<15;i++)s.action(i,receipt(0),{task_id:i%2?'job2':'job'});
+ await s.watchdog.tick();assert.deepEqual(calls,[{kind:'goal',id:'goal'}]);
+ assert.equal(s.sidecar.view.status.watchdog.goal_id,'goal');s.watchdog.close();
+});
+
+test('recovered active work is not paused and another job can break a goal streak',async()=>{
+ let calls=0;const s=setup(async()=>{calls++;throw Error('pre-apply refusal');});
+ for(let i=0;i<15;i++)s.action(i);await s.watchdog.tick();assert.equal(calls,1);
+ s.action(16,receipt(1));await s.watchdog.tick();assert.equal(calls,1);assert.equal(s.sidecar.view.status.watchdog,undefined);
+ s.sidecar.emit('task.update',{tasks:[{...root.tasks[0],goal_id:'goal'},{id:'job2',goal_id:'goal',status:'in_progress',conversation_id:'thread'}],goals:[{id:'goal',status:'active'}]});
+ for(let i=20;i<34;i++)s.action(i);s.action(34,receipt(1),{task_id:'job2'});
+ for(let i=35;i<49;i++)s.action(i);await s.watchdog.tick();assert.equal(calls,1);s.watchdog.close();
+});

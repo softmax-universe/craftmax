@@ -68,7 +68,11 @@ ${[
   case 'coglet.status': { const items = list(overview.coglets).filter(item => item.name !== data.name); overview.coglets = [...items, data]; renderRunning(); break;
   } case 'task.update': for (const key of ['tasks','goals']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; renderRunning(); break; case 'chat.message': {
   const chat = list(overview.chat); const index = chat.findIndex(item => data.id !== undefined && item.id === data.id); if (index < 0) chat.push(data); else chat[index] = data;
-  overview.chat = chat.slice(-LIMIT); renderChat(); voice.reply(data); break; } case 'action.start': case 'action.result': recordAction(entry); renderChat(); break;
+  overview.chat = chat.slice(-LIMIT); renderChat(); voice.reply(data); break; } case 'action.start': case 'action.result':
+  if(entry.type==='action.start' && overview.status?.watchdog?.paused && (overview.status.watchdog.task_id===data.task_id || overview.status.watchdog.goal_id && list(overview.tasks).some(t=>t.id===data.task_id && t.goal_id===overview.status.watchdog.goal_id))) {delete overview.status.watchdog;renderTelemetry();}
+  recordAction(entry); renderChat(); break;
+  case 'watchdog.clear': delete overview.status.watchdog; renderTelemetry(); break;
+  case 'watchdog.stall': overview.status = {...object(overview.status),watchdog:data}; renderTelemetry(); break;
   case 'hud.update': overview.status = {...object(overview.status),hud:data.text}; renderTelemetry(); renderChat(); break;
   case 'error': addError(entry); break; } if (!paused) renderMessages();
   } catch (error) { localError('Could not read ' + type + ' event', error.message); } } function openTab(name) {
@@ -86,7 +90,7 @@ ${[
   $('loop-fast')?.addEventListener('click', () => openTab('messages')); $('loop-slow')?.addEventListener('click', () => openTab('chat')); $('loop-factory')?.addEventListener('click', () => openTab('running')); ${messageEventsScript}  // Hydrate server-embedded JSON before opening the live connection.
   const boot = $('cm-boot-snapshot'); if (boot && boot.type === 'application/json' && boot.textContent.trim()) snapshot({data:boot.textContent}); const stream = new EventSource('/api/stream');
   stream.addEventListener('open', () => { if (opened) reconnects++; opened = true; transport = 'open'; $('transport').textContent = 'Stream open'; $('transport').className = 'tag good';
-  }); stream.addEventListener('snapshot', snapshot); for (const type of ['state.update','coglet.status','task.update','chat.message','action.start','action.result','hud.update','bus']) {
+  }); stream.addEventListener('snapshot', snapshot); for (const type of ['state.update','coglet.status','task.update','chat.message','action.start','action.result','hud.update','watchdog.stall','watchdog.clear','bus']) {
   stream.addEventListener(type, event => receive(event, type)); } stream.addEventListener('error', event => {
     // A named SSE "error" message is application data, not a transport failure.
   if (typeof event.data === 'string' && event.data.length) { receive(event, 'error'); return; } transport = stream.readyState === EventSource.CLOSED ? 'closed' : 'reconnecting'; $('transport').textContent = transport === 'closed' ? 'Stream closed' : 'Reconnecting · state may be stale';

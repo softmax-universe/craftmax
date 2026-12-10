@@ -182,7 +182,7 @@
   },
   "examples/aide-command-deck/hud.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c3f2d6f7a794877b07f63f19b50824cf86a24446087ee48072dc666358c96cad",
+    "executableSignature": "1859028a9873f93b1029556d479285f1e448b258c83810e59ba3e87d1fa20696",
     "callsSignature": "d3712268f657a789352632dc6cd59cf65448e76d2b6d15c2748375c447ecd452",
     "callCount": 75,
     "sendSites": [
@@ -429,9 +429,9 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "8ca0a977c5d3b2db5a5671fd6444dad7abecb83ee5e67825fd75c1120304acb9",
-    "callsSignature": "64edf90d3b8e49e982beebe97e7eb87e403829833e2a1810e8f08398015fec64",
-    "callCount": 316,
+    "executableSignature": "76e48ee3b3d132b01cc16175b29cb11a57b3caa029d2be3e75d15b8087179dca",
+    "callsSignature": "75b2349e20fd754025ca5963285748f03b9c07b742c42a80df29944d0873f8e5",
+    "callCount": 317,
     "sendSites": [
       {
         "context": "<module>/Sidecar/emit",
@@ -573,16 +573,16 @@
   },
   "examples/aide-command-deck/ui-telemetry.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "8779c5b530ae7f03da0548a316d1fddaf71a941f7f7ba8c414e0e5952a28b792",
-    "callsSignature": "de87c9e27d14bc279b491c66224d2194922e5d46c1f9238628cfacea915969d9",
+    "executableSignature": "18daabe5f2fca07215de5333ccbe06231a21d4cc4f3801743743a455aea15db4",
+    "callsSignature": "f3b33e025d22e6c67b61c37f2521be2c52f53d31c583ce9c729f87dafae61767",
     "callCount": 6,
     "sendSites": [],
     "imports": []
   },
   "examples/aide-command-deck/ui.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "5790abb7988b0ff98a355c2de0d330fd222981ae9fad41af8d27c3c6bf60d079",
-    "callsSignature": "e09d82548426d7437f5823576ecba738ecc155901ebd6234b42813e0ec303eac",
+    "executableSignature": "e1b4e61a85127bc8a4b2c2003bdc000d65eb76d886c5b92aea2006573c33a2fc",
+    "callsSignature": "0dcb63fd6131b9ff05081653658725c0722baab4ddce5542071c55fda735369e",
     "callCount": 8,
     "sendSites": [],
     "imports": [
@@ -853,9 +853,9 @@
   },
   "examples/aide-command-deck/watchdog.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "0dd3bf7e8eb888f4218c6e6d6f82ab8eae1c42660c8f4f3b140cd7910c264e42",
-    "callsSignature": "e08717be3ea07ea93c5b9ea2cb7d6b73f58efe1155b171622c945a48cfe96c2b",
-    "callCount": 53,
+    "executableSignature": "b306c83433259385fe21ef57856230fa7d7d3f1875448a66e362e0ccf0eecf97",
+    "callsSignature": "1c427bb0ed79e734b8b72717082034b12f81f7e5ba323744ecf36c683ad38ac0",
+    "callCount": 62,
     "sendSites": [],
     "imports": [
       {

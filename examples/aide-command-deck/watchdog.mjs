@@ -23,16 +23,24 @@ export function progressEvidence(receipt) {
 export function startWatchdog({sidecar,pause,body,schedule=setInterval,unschedule=clearInterval}) {
   const histories=new Map(), pending=new Map();let closed=false,flight=false;
   const original=sidecar.emit;
-  // Retain only completed, attributed actions; polling snapshots/replayed receipts
-  // must not manufacture a streak. Each job gets an independent 30-receipt window.
+  const key=target=>`${target.kind}:${target.id}`;
+  function targetFor(task) {
+    const goal=sidecar.view.goals.find(g=>g.id===task.goal_id && g.status==='active');
+    return goal ? {kind:'goal',id:goal.id} : {kind:'task',id:task.id};
+  }
+  function activeTargets() {
+    return new Set(sidecar.view.tasks.filter(t=>t.status==='in_progress' && t.conversation_id===sidecar.thread).map(t=>key(targetFor(t))));
+  }
+  // Aggregate a goal across its correlated jobs; never guess unattributed work.
   function observe(type,data) {
     if(type!=='action.result' || !data.task_id || data.body!==body)return;
     const outcome=actionOutcome(data.receipt);
     if(!['done','failed','rejected','stuck','cancelled'].includes(outcome.status))return;
     const task=sidecar.view.tasks.find(t=>t.id===data.task_id && t.status==='in_progress' && t.conversation_id===sidecar.thread);
     if(!task)return;
-    let history=histories.get(task.id);
-    if(!history)histories.set(task.id,history={seen:new Set(),receipts:[]});
+    const target=targetFor(task), id=key(target);
+    let history=histories.get(id);
+    if(!history)histories.set(id,history={target,task_id:task.id,seen:new Set(),receipts:[]});
     if(history.seen.has(data.id))return;
     history.seen.add(data.id);if(history.seen.size>500)history.seen.delete(history.seen.values().next().value);
     history.receipts.push(progressEvidence(data.receipt));history.receipts=history.receipts.slice(-30);
@@ -42,18 +50,24 @@ export function startWatchdog({sidecar,pause,body,schedule=setInterval,unschedul
   async function tick() {
     if(closed || flight)return;flight=true;
     try {
-      const active=new Set(sidecar.view.tasks.filter(t=>t.status==='in_progress' && t.conversation_id===sidecar.thread).map(t=>t.id));
+      const active=activeTargets();
       for(const id of histories.keys())if(!active.has(id) && !pending.has(id))histories.delete(id);
       for(const [id,h] of histories) {
         if(!active.has(id) && !pending.has(id))continue;
         let streak=0;for(let i=h.receipts.length-1;i>=0 && h.receipts[i]==='zero';i--)streak++;
+        // A still-active producer may recover after a refused/uncertain pause.
+        // Inactive pending work must still retry its unacknowledged retirement.
+        if(streak<15 && active.has(id)){
+          if(pending.delete(id))sidecar.emit('watchdog.clear',{task_id:h.task_id,goal_id:h.target.kind==='goal'?h.target.id:undefined});
+          continue;
+        }
         if(streak<15 && !pending.has(id))continue;
-        const target=pending.get(id) ?? {kind:'task',id};pending.set(id,target);
+        const target=pending.get(id) ?? h.target;pending.set(id,target);
         let paused=false;
         try {const ack=await pause(target);if(ack?.paused!==true)throw Error('Watchdog retirement was not acknowledged');paused=true;}
-        catch {sidecar.error({code:'watchdog.pause_failed',task_id:id,message:'Watchdog could not confirm producer retirement; retrying scoped pause.'});}
+        catch {sidecar.error({code:'watchdog.pause_failed',task_id:h.task_id,message:'Watchdog could not confirm producer retirement; retrying scoped pause.'});}
         if(closed)break;
-        sidecar.emit('watchdog.stall',{task_id:id,body,consecutive:streak,window:h.receipts.length,paused,
+        sidecar.emit('watchdog.stall',{task_id:h.task_id,...(target.kind==='goal'?{goal_id:target.id}:{}),body,consecutive:streak,window:h.receipts.length,paused,
           message:paused?'Paused: no net progress':'Stalled: pause not yet acknowledged'});
         if(paused){pending.delete(id);histories.delete(id);}
       }
