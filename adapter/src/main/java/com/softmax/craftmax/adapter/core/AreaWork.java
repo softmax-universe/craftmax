@@ -54,7 +54,7 @@ public final class AreaWork {
     private int cursor;
     private BlockWork block;
     private FlightStepper approach;
-    private int approachedCursor = -1, approachOffset;
+    private int approachedCursor = -1;
     private Object held;
     private boolean hasHeld;
     public AreaWork(BodyPort body,Action action) {
@@ -65,7 +65,10 @@ public final class AreaWork {
         // return flight; other composites retain their existing order.
         if (action.op().equals("mc.clear_area")) {
             int x=n(action.args(),"x"),z=n(action.args(),"z");
+            int xx=n(action.args(),"x2"),zz=n(action.args(),"z2");
             cells=cells.stream().sorted(Comparator.<Cell>comparingInt(c->-c.y())
+                .thenComparingInt(c->Math.min(Math.min(c.x()-Math.min(x,xx),Math.max(x,xx)-c.x()),
+                    Math.min(c.z()-Math.min(z,zz),Math.max(z,zz)-c.z())))
                 .thenComparingDouble(c->Math.pow(c.x()-x,2)+Math.pow(c.z()-z,2))
                 .thenComparingInt(Cell::x).thenComparingInt(Cell::z)).toList();
         }
@@ -99,55 +102,77 @@ public final class AreaWork {
         skipped.add(Map.of("pos",c.wire(),"code",code));cursor++;
         return completion();
     }
+    private static boolean overlapsCell(Vec3 p, Cell cell) {
+        return p.x() >= cell.x() - 0.5 && p.x() <= cell.x() + 1.5
+            && p.y() >= cell.y() - 0.8 && p.y() <= cell.y() + 1.2
+            && p.z() >= cell.z() - 0.5 && p.z() <= cell.z() + 1.5;
+    }
+    private boolean selfOverlaps(Cell cell) {
+        return overlapsCell(body.position(), cell);
+    }
     private Vec3 findApproachSpot(Cell cell) {
         int[][] offsets = {
             {0,1,0},{2,0,0},{-2,0,0},{0,0,2},{0,0,-2},
             {0,2,0},{1,1,0},{-1,1,0},{0,1,1},{0,1,-1},
             {2,1,0},{-2,1,0},{0,1,2},{0,1,-2},{1,2,0},{-1,2,0},{0,2,1},{0,2,-1},
-            {2,0,0},{-2,0,0},{0,0,2},{0,0,-2},{0,-2,0}
+            {0,-2,0}
         };
-        if (approachedCursor != cursor) { approachedCursor = cursor; approachOffset = 0; }
-        while (approachOffset < offsets.length) {
-            int[] o = offsets[approachOffset++];
+        // A changing world may invalidate arrival, but never bounce through
+        // speculative offsets for the same cell. Actual observation is rechecked.
+        if (approachedCursor == cursor) return null;
+        approachedCursor = cursor;
+        boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
+        Vec3 best=null; int bestCount=-1; boolean bestClearOfBox=false; boolean bestElevated=false; double bestDistance=Double.MAX_VALUE;
+        for (int[] o : offsets) {
             Vec3 p = new Vec3(cell.x() + 0.5 + o[0], cell.y() + 0.1 + o[1], cell.z() + 0.5 + o[2]);
-            if (body.canRoam(p) && !body.blocked(p)) return p;
+            if ((!dig && overlapsCell(p, cell)) || !body.canRoam(p) || body.blocked(p)
+                || body.blocks().observeCheckFrom(probe(cell),p)!=null) continue;
+            int count=0; boolean clearOfBox=true;
+            for(int i=cursor;i<cells.size();i++) {
+                Cell remaining=cells.get(i);
+                if (!dig && overlapsCell(p, remaining)) clearOfBox = false;
+                if(body.claimedBlock(remaining) && body.blocks().observeCheckFrom(probe(remaining),p)==null) count++;
+            }
+            boolean elevated=p.y()>cell.y()+.5;
+            double distance=body.position().distance(p);
+            if((!dig && clearOfBox && !bestClearOfBox)
+                || ((dig || clearOfBox==bestClearOfBox) && (count>bestCount || (count==bestCount && (elevated && !bestElevated
+                || elevated==bestElevated && distance<bestDistance))))) {
+                best=p;bestCount=count;bestClearOfBox=clearOfBox;bestElevated=elevated;bestDistance=distance;
+            }
         }
-        return null;
+        return best;
+    }
+    private Action probe(Cell cell) {
+        boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
+        return new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),cell.wire());
     }
     private boolean startApproach(Cell cell) {
         if (body.walks()) return false;
         Vec3 spot = findApproachSpot(cell);
         if (spot == null) return false;
-        approach = new FlightStepper(spot, 0.8, 0.2, 40);
+        approach = new FlightStepper(spot, 0.8, 0.001, 40);
         return true;
     }
     public Result tick(long now,BooleanSupplier active) {
         if(cells==null) collectSnapshot();
         if(!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
         if(completion()!=null) return completion();
-        // If flying into reach of the current cell, step the approach first.
-        if (approach != null) {
-            Vec3 at = body.position();
-            Vec3 next = approach.step(at, p -> !body.canRoam(p) || body.blocked(p));
-            if (!next.equals(at)) body.move(next);
-            if (approach.phase() == FlightStepper.Phase.MOVING) return null;
-            FlightStepper.Phase donePhase = approach.phase();
-            approach = null;
-            if (donePhase == FlightStepper.Phase.NO_PATH) {
-                return new Result("failed", "interrupted", "out_of_reach", evidence());
-            }
-        }
+        boolean creativeClear=action.op().equals("mc.clear_area") && body.blocks().creativeClear();
+        int commits=0, fastSkips=0;
+        while (true) {
+        if(!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
         if (block != null && !body.claimedBlock(cells.get(cursor))) {
             block.cancel(); block = null;
             return skip(cells.get(cursor), "not_in_claim", active);
         }
         // Skip up to 64 already_air / occupied / not_in_claim cells per tick so empty space costs zero ticks.
-        int fastSkips = 0;
         while (block == null && fastSkips < 64) {
             if (completion() != null) return completion();
             Cell cell = cells.get(cursor);
             // Recheck authorization on every tick, before any block read (including skip decisions).
             if(!body.claimedBlock(cell)) {
+                approach=null;
                 Result r = skip(cell,"not_in_claim",active);
                 if (r != null) return r;
                 fastSkips++; continue;
@@ -155,10 +180,27 @@ public final class AreaWork {
             boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
             Map<String,Object> args=new LinkedHashMap<>(cell.wire());
             Action primitive=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
+            // Air is a native no-op, not a block-identity observation. Probe only
+            // through the loaded/authorized platform guard, including mid-flight
+            // when another actor may have removed the target since the last tick.
+            if(action.op().equals("mc.clear_area") && body.blocks().clearAir(primitive)) {
+                approach=null;
+                Result r=skip(cell,"already_air",active);
+                if(r!=null) return r;
+                fastSkips++; continue;
+            }
+            if (approach != null) {
+                Vec3 at = body.position();
+                Vec3 next = approach.step(at, p -> !body.canRoam(p) || body.blocked(p));
+                if (!next.equals(at)) body.move(next);
+                if (approach.phase() == FlightStepper.Phase.MOVING) return null;
+                FlightStepper.Phase donePhase = approach.phase();
+                approach = null;
+                if (donePhase == FlightStepper.Phase.NO_PATH)
+                    return new Result("failed", "interrupted", "out_of_reach", evidence());
+            }
             String observationGate=body.blocks().observeCheck(primitive);
-            // A collision-free pose does not imply line of sight. Try each
-            // bounded candidate once, then re-run the ordinary observation gate
-            // at the actual arrival pose; never credit an unseen cell.
+            // Preflight hypothetical LOS, then recheck the actual arrival pose.
             if ("out_of_reach".equals(observationGate) && startApproach(cell)) return null;
             if(observationGate!=null) return new Result("failed","interrupted",observationGate,evidence());
             String current=body.blocks().block(primitive);
@@ -185,10 +227,10 @@ public final class AreaWork {
             args.put(dig?"expectedBlock":"block",dig?current:action.args().get("block"));
             primitive=new Action(action.id(),primitive.op(),action.body(),action.deadlineS(),args);
             String gate=body.blocks().check(primitive,null);
-            if ("out_of_reach".equals(gate) && startApproach(cell)) return null;
+            if (("out_of_reach".equals(gate) || (!dig && "occupied".equals(gate) && selfOverlaps(cell))) && startApproach(cell)) return null;
             if(gate!=null) return new Result("failed","interrupted",gate,evidence());
-            // Use the platform's timing policy for both survival and creative digs.
-            block=new BlockWork(body.blocks(),primitive,now);
+            // Only creative clear batches are immediate; other digs use platform timing.
+            block=new BlockWork(body.blocks(),primitive,now,creativeClear);
         }
         if (block == null) return null;
         Result result=block.tick(now,active);
@@ -198,9 +240,10 @@ public final class AreaWork {
         if(result.evidence().containsKey("held")) {held=result.evidence().get("held");hasHeld=true;}
         block=null;cursor++;
         Result done=completion();
-        // Start the next protected dig on this commit tick rather than paying
-        // an extra idle tick per block. BlockWork durations are >=1ms, so this
-        // tail call cannot commit a second block or recurse again at `now`.
-        return done!=null ? done : tick(now,active);
+        if(done!=null) return done;
+        if(creativeClear && ++commits>=8) return null;
+        // Survival starts the next timed primitive on this same commit tick;
+        // creative clear can commit up to eight, with fresh per-cell guards.
+        }
     }
 }

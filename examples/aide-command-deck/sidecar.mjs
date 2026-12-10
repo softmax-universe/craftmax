@@ -5,6 +5,7 @@ import {voiceHudLabel,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import {slowActivity} from './activity.mjs';
+import {createTrace,traceMarkdown} from './trace.mjs';
 // Read-only progress: planned blocks versus receipt-confirmed mutations.
 import {planOptional,validateCompositeReceipt} from '../../driver/src/optional-acts.mjs';
 import {validateParams,validateResult} from '../../driver/src/schema.mjs';
@@ -111,7 +112,9 @@ export class Sidecar {
     this.thread = null; this.noticePairs = [];
     this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
     this.progress = createProgressTracker(limit);
-    this.view = {status:{connected:false,flaps:0},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[],progress:this.progress.snapshot()};
+    this.trace = createTrace({sanitize,limit});
+    this.traceTasks = new Map(); this.traceChat = new Map(); this.traceSlow = null;
+    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[],progress:this.progress.snapshot()};
   }
   pinThread(thread) {
     if (typeof thread !== 'string' || !thread) throw Error('Expected conversation thread');
@@ -144,15 +147,47 @@ export class Sidecar {
     return true;
   }
   snapshot() { return structuredClone(this.view); }
+  traceSnapshot() {
+    const body=this.view.status.body;
+    return sanitize({thread:this.thread,body:body?.body ?? body ?? null,entries:this.trace.entries()});
+  }
+  recordTrace(type,d,at) {
+    const append=(kind,data)=>this.trace.append(kind,data,at);
+    if(type==='chat.message') {
+      const key=d.id ?? `${d.thread}:${d.seq}`, stamp=JSON.stringify(d);
+      if(this.traceChat.get(key)===stamp)return;
+      this.traceChat.set(key,stamp);
+      while(this.traceChat.size>this.limit)this.traceChat.delete(this.traceChat.keys().next().value);
+      if(['user','assistant','cogent'].includes(d.role))append(d.role==='user'?'user':'cogent',d);
+    } else if(type==='hud.update')append('hud',d);
+    else if(type==='trace.action' || (!this.transportTrace && ['action.start','action.result'].includes(type)))append('action',d);
+    else if(type==='error')append('error',d);
+    else if(type==='state.update' && typeof d.status?.busy==='boolean') {
+      const value={loop:'slow',busy:d.status.busy,activity:d.status.activity};
+      const stamp=JSON.stringify(value);
+      if(stamp!==this.traceSlow){this.traceSlow=stamp;append('task',value);}
+    } else if(type==='task.update') {
+      const next=new Map();
+      for(const t of (d.tasks ?? []).slice(-200)) {
+        const value={loop:'builder',id:t.id,title:t.title,status:t.status,phase:t.loop?.phase,error:t.error ?? t.last_error};
+        const stamp=JSON.stringify(value);next.set(t.id,stamp);
+        if(this.traceTasks.get(t.id)!==stamp)append('task',value);
+      }
+      for(const id of this.traceTasks.keys())if(!next.has(id))append('task',{loop:'builder',id,status:'no longer observed'});
+      this.traceTasks=next;
+    }
+  }
   emit(type, data) {
     if (type === 'chat.message' && !this.acceptThread(data.thread)) return null;
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
     const event = {id:++this.sequence,type,time:new Date().toISOString(),data:sanitize(data)};
+    this.recordTrace(type,event.data,event.time);
     const v = this.view, d = event.data;
     if (type === 'action.start' || type === 'action.result') {
       v.progress = this.progress.update(type,d); d.progress = v.progress;
     }
-    if (type === 'state.update') Object.assign(v, d);
+    if (type === 'state.update') {const status={...v.status,...d.status};Object.assign(v,d);v.status=status;}
+    if (type === 'hud.update') v.status.hud = d.text;
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
@@ -197,13 +232,14 @@ export class Sidecar {
   }
   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
-export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,selectHelper,action,getState,getTasks,voiceHud=()=>{},voice={}}) {
+export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,history,selectHelper,action,getState,getTasks,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,...voice});
   const handleRealtime=realtimeRoutes({sidecar,chat,...voice});
   return async (req,res) => {
     const path = req.url;
-    if (path !== '/' && !['/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    const traceRequest=path==='/api/trace' || path==='/api/trace?format=md';
+    if (!traceRequest && path !== '/' && !['/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
@@ -222,9 +258,15 @@ export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,s
         if(req.headers.origin !== origin)throw Error('Exact voice Origin required');
         await handleRealtime(req,res,json);return true;
       }
-      if (path.startsWith('/api/voice/')) {await handleVoice(req,res,json);return true;}
+      if (path==='/api/voice/prewarm' && req.headers.origin!==origin)throw Error('Exact voice Origin required');
+      if (path.startsWith('/api/voice/') && path!=='/api/voice/prewarm') {await handleVoice(req,res,json);return true;}
       if (req.method === 'GET') {
-        if (path === '/') {res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});res.end(html.replace('<script>', () => '<script id="cm-boot-snapshot" type="application/json">'+JSON.stringify(sidecar.snapshot()).replaceAll('<','\\u003c')+'</script><script>'));}
+        if(traceRequest) {
+          const trace=sidecar.traceSnapshot();
+          if(path.endsWith('?format=md')) {res.writeHead(200,{'content-type':'text/markdown; charset=utf-8','cache-control':'no-store'});res.end(traceMarkdown(trace));}
+          else json(200,trace);
+        }
+        else if (path === '/') {res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});res.end(html.replace('<script>', () => '<script id="cm-boot-snapshot" type="application/json">'+JSON.stringify(sidecar.snapshot()).replaceAll('<','\\u003c')+'</script><script>'));}
         else if (path === '/api/history') json(200,await history());
         else if (path === '/api/overview') json(200,sidecar.snapshot());
         else if (path === '/api/stream') sidecar.stream(req,res);
@@ -237,7 +279,11 @@ export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,s
         const p = JSON.parse(body);
         if (path === '/api/chat') {
           if(typeof p.text !== 'string' || !p.text.trim()) throw Error('Expected nonempty text');
-          json(200,await chat(p.text,req.headers['x-craftmax-voice-turn']));
+          json(200,await chat(p.text,p.source==='voice'?{source:'voice'}:{},req.headers['x-craftmax-voice-turn']));
+        } else if (path === '/api/voice/prewarm') {
+          if(!p || typeof p!=='object' || Array.isArray(p) || Object.keys(p).length)throw Error('Expected empty object');
+          if(!prewarm)json(503,{error:'Prewarm not configured'});
+          else json(202,prewarm());
         } else if (path === '/api/cancel') json(200,await cancel());
         else if (path === '/api/helper') {if(typeof p.body !== 'string') throw Error('Expected body');json(200,await selectHelper(p.body));}
         else if (path === '/api/action') json(200,await action(p.op,p.args ?? {}));

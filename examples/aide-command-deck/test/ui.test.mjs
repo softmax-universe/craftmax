@@ -6,11 +6,11 @@ import {sidecarHTML as html} from '../ui.mjs';
 
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const fixture = () => ({status:{body:'helper-a',busy:true}, bodies:[{body:'helper-a',name:'Oak'}], state:{body:'helper-a',data:{hp:18,pos:{x:0,y:64,z:0},owner:{player:'David',online:true,pos:{x:3,y:64,z:4}}}},tasks:[{id:'t',title:'Build shelter',status:'running'}],goals:[{title:'Stay safe',status:'active'}]});
-function harness({boot=fixture(),mobile=false,fetcher,now=Date.now()}={}) {
+function harness({boot=fixture(),mobile=false,fetcher,clipboard,now=Date.now()}={}) {
   const nodes = new Map(), calls = [], streamEvents = new Map(), docEvents = new Map();
   let document;
   class Node {
-    constructor(tag='div') { this.tagName=tag.toUpperCase(); this.children=[]; this.dataset={}; this.attrs={}; this.events=new Map(); this.value=''; this.disabled=false; this.hidden=false; this._text=''; this.className=''; this.inert=false; }
+    constructor(tag='div') { this.tagName=tag.toUpperCase(); this.children=[]; this.dataset={}; this.attrs={}; this.events=new Map(); this.value=''; this.disabled=false; this.hidden=false; this._text=''; this.className=''; this.inert=false; this.style={}; }
     set textContent(v) { this._text=String(v); this.children=[]; }
     get textContent() { return this._text + this.children.map(n=>n.textContent).join(''); }
     append(...children) { this.children.push(...children); }
@@ -52,12 +52,53 @@ function harness({boot=fixture(),mobile=false,fetcher,now=Date.now()}={}) {
     close(){this.readyState=2;}
   }
   const media={matches:mobile,addEventListener(name,fn){this.change=fn;}};
-  const context={document,EventSource,window:{matchMedia:()=>media,addEventListener(){}},setInterval(){},fetch:async(path,options)=>{calls.push({path,...options,body:JSON.parse(options.body)});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
+  const context={document,EventSource,navigator:{clipboard},window:{matchMedia:()=>media,addEventListener(){}},setInterval(){},fetch:async(path,options)=>{calls.push({path,...options,body:options.body?JSON.parse(options.body):undefined});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
   context.Date=class extends Date { static now() { return now; } };
   vm.runInNewContext(script,context,{timeout:1000});
   return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
 }
 const walk = node => [node,...node.children.flatMap(walk)];
+
+test('HUD telemetry and subtle feed chips hydrate, stream, dedupe, clear and render hostile text literally',()=>{
+  const boot=fixture();boot.status.hud='Build tower';
+  boot.chat=[chatMessage('u','user','Build',1),chatMessage('r','assistant','Working',3)];
+  const update=(text,at)=>({text,source:text?'task':'clear',at});
+  boot.recent_events=[{id:'h0',type:'hud.update',time:2000,data:update('Build tower',2000)}];
+  const h=harness({boot}), chips=()=>walk(h.$('chat-list')).filter(n=>n.className==='hud-chip');
+  assert.equal(h.$('hud-status').textContent,'HUD · Build tower');assert.equal(chips().length,1);
+  assert.equal(h.$('chat-list').children[1],chips()[0]); // Between the two chat messages.
+  h.event('hud.update',update('Build tower',4000),'h1');assert.equal(chips().length,1);
+  h.event('hud.update',update('Listening…',5000),'h2');assert.equal(chips().length,2);
+  assert.equal(h.$('hud-status').textContent,'HUD · Listening…');
+  h.event('hud.update',update('',6000),'h3');assert.equal(chips().at(-1).textContent,'HUD · clear');
+  h.event('hud.update',update('',6000),'h3');assert.equal(chips().length,3);
+  const hostile='<img src=x onerror=alert(1)>';
+  h.event('hud.update',update(hostile,7000),'h4');
+  assert.equal(h.$('hud-status').textContent,'HUD · '+hostile);assert.equal(chips().at(-1).textContent,'HUD · '+hostile);
+  assert.equal(walk(h.$('chat-list')).filter(n=>n.tagName==='IMG').length,0);
+  h.event('state.update',{status:{busy:false}},'s');assert.equal(h.$('hud-status').textContent,'HUD · '+hostile);
+  const replay={...boot,status:{...boot.status,hud:''},recent_events:[...boot.recent_events,
+    {id:'h2',type:'hud.update',data:update('Listening…',5000)}, {id:'h3',type:'hud.update',data:update('',6000)}]};
+  h.event('snapshot',replay,'reconnect');h.event('snapshot',replay,'reconnect-again');
+  assert.equal(chips().length,3);assert.equal(h.$('hud-status').textContent,'HUD · clear');
+  assert.match(html,/\.hud-chip \{[^}]*font-size:11px/);
+});
+
+test('Copy trace fetches Markdown once and writes clipboard; denied clipboard safely displays text',async()=>{
+  const trace='# Trace\n<img src=x onerror=bad()>', copied=[];
+  const h=harness({clipboard:{writeText:async value=>copied.push(value)},fetcher:async()=>({ok:true,text:async()=>trace})});
+  await h.$('copy-trace').fire('click');
+  assert.deepEqual(copied,[trace]);assert.equal(h.calls[0].path,'/api/trace?format=md');assert.equal(h.calls[0].method,'GET');
+  assert.equal(h.$('trace-status').textContent,'Trace copied');assert.equal(h.$('copy-trace').disabled,false);
+  for(const clipboard of [undefined,{writeText:async()=>{throw Error('denied');}}]) {
+    const fallback=harness({clipboard,fetcher:async()=>({ok:true,text:async()=>trace})});
+    await fallback.$('copy-trace').fire('click');
+    assert.equal(fallback.$('trace-fallback').hidden,false);assert.equal(fallback.$('trace-text').textContent,trace);
+    assert.equal(walk(fallback.$('trace-text')).some(n=>n.tagName==='IMG'),false);
+  }
+  const failed=harness({fetcher:async()=>({ok:false,status:400})});await failed.$('copy-trace').fire('click');
+  assert.match(failed.$('trace-status').textContent,/failed \(400\)/);assert.equal(failed.$('copy-trace').disabled,false);
+});
 
 test('boot snapshot hydrates mission and vitals before SSE construction, even while Speaker busy',()=>{
   const h=harness();
@@ -66,6 +107,49 @@ test('boot snapshot hydrates mission and vitals before SSE construction, even wh
   assert.match(h.$('vital-fields').textContent,/HP18Helper XYZ0.0 \/ 64.0 \/ 0.0Owner XYZ3.0 \/ 64.0 \/ 4.0Distance5.0 blocks/);
   assert.equal(h.$('send').disabled,false);
   assert.equal(h.$('action-follow').disabled,false);
+});
+test('receipt progress hydrates and streams in both strips while inspector leaves Chat live',async()=>{
+  const boot=fixture();boot.progress={active:true,label:'mc.fill_area',done:2,total:8,unit:'blocks changed',pct:25};
+  const h=harness({boot});
+  for(const prefix of ['loop','mission']) {
+    assert.equal(h.$(prefix+'-progress').hidden,false);
+    assert.equal(h.$(prefix+'-progress-bar').value,25);
+    assert.match(h.$(prefix+'-progress-text').textContent,/25% · 2\/8/);
+  }
+  await h.$('tab-vitals').fire('click');
+  assert.equal(h.$('panel-vitals').hidden,false);assert.equal(h.$('panel-chat').hidden,false);
+  h.event('action.result',{id:'fill',op:'mc.fill_area',progress:{...boot.progress,active:false,done:3,pct:37.5}},'fill-result');
+  for(const prefix of ['loop','mission'])assert.match(h.$(prefix+'-progress-text').textContent,/37.5% · 3\/8.*last receipt/);
+  await h.$('dock-toggle').fire('click');
+  assert.equal(h.$('inspector-dock').hidden,true);assert.equal(h.$('panel-chat').hidden,false);
+  h.event('chat.message',{id:'live',role:'assistant',text:'Still live'},'chat-live');
+  assert.match(h.$('chat-list').textContent,/Still live/);
+  h.event('action.start',{id:'unknown',op:'mc.dig',progress:{active:true,label:'mc.dig',done:0,total:null,pct:null,unit:'blocks changed'}},'unknown-start');
+  assert.equal(h.$('loop-progress-bar').hidden,true);assert.match(h.$('mission-progress-text').textContent,/progress unknown/);
+});
+test('collapsed Errors inspector preserves unread stream and reconnect errors until expanded',async()=>{
+  const h=harness();await h.$('tab-errors').fire('click');await h.$('dock-toggle').fire('click');
+  h.event('error',{message:'Hidden stream error'},'hidden-error');
+  assert.equal(h.$('unread-errors').textContent,'Errors · 1 unread');
+  const boot=fixture();boot.errors=[{id:'hidden-error',data:{message:'Hidden stream error'}},{id:'reconnect-error',data:{message:'Reconnect error'}}];
+  h.streamEvents.get('snapshot')({data:JSON.stringify(boot)});
+  assert.equal(h.$('unread-errors').textContent,'Errors · 2 unread');
+  assert.equal(h.$('inspector-dock').hidden,true);
+  await h.$('dock-toggle').fire('click');
+  assert.equal(h.$('unread-errors').textContent,'Errors · 0 unread');
+  h.event('error',{message:'Visible error'},'visible-error');assert.equal(h.$('unread-errors').textContent,'Errors · 0 unread');
+});
+test('switching away from collapsed Errors does not read unseen errors',async()=>{
+  for(const target of ['running','messages','vitals']) {
+    const h=harness();await h.$('tab-errors').fire('click');await h.$('dock-toggle').fire('click');
+    h.event('error',{message:'Not yet viewed'},'unseen');
+    await h.$('tab-'+target).fire('click');
+    assert.equal(h.$('inspector-dock').hidden,false);
+    assert.equal(h.$('panel-errors').hidden,true);
+    assert.equal(h.$('unread-errors').textContent,'Errors · 1 unread');
+    await h.$('tab-errors').fire('click');
+    assert.equal(h.$('unread-errors').textContent,'Errors · 0 unread');
+  }
 });
 test('safe Markdown renders bold, lists, fences, inline code and literal hostile HTML',()=>{
   const boot=fixture();boot.chat=[{role:'assistant',text:'**Ready** mc.follow and `literal`\n- one\n- <img src=x onerror=alert(1)>\n```html\n<script>evil()</script>\n```\n[click](javascript:alert(1))'}];
@@ -120,7 +204,7 @@ test('task events update pinned mission and terminal work is excluded across tab
   const h=harness();await h.$('tab-messages').fire('click');
   h.event('task.update',{tasks:[{title:'Old',status:'completed'},{title:'New',status:'working'}],goals:[{title:'Done',status:'done'}]},'task');
   assert.equal(h.$('current-task').textContent,'New');assert.equal(h.$('active-goal').textContent,'No active goal reported');
-  assert.equal(h.$('panel-chat').hidden,true);assert.equal(h.$('panel-messages').hidden,false);assert.equal(h.$('mission-strip').hidden,false);
+  assert.equal(h.$('panel-chat').hidden,false);assert.equal(h.$('inspector-dock').hidden,false);assert.equal(h.$('panel-messages').hidden,false);assert.equal(h.$('mission-strip').hidden,false);
   await h.$('tab-messages').fire('keydown',{key:'ArrowRight'});assert.equal(h.$('tab-errors').attrs['aria-selected'],'true');
 });
 test('drawer is modal only below 860, closes with scrim/Escape, traps focus, resets on desktop',async()=>{
@@ -247,7 +331,7 @@ test('introspection expansion and collapse survive task, state and snapshot stre
   const boot=fixture();boot.tasks[0].live_activity=activity();
   const h=harness({boot,now:activityNow});
   await h.$('tab-running').fire('click');await h.$('live-activity').fire('click');
-  assert.equal(h.$('panel-chat').hidden,false);assert.equal(h.$('panel-running').hidden,true);
+  assert.equal(h.$('panel-chat').hidden,false);assert.equal(h.$('inspector-dock').hidden,true);
   assert.equal(h.$('introspection').hidden,false);assert.equal(h.$('live-activity').attrs['aria-expanded'],'true');
   const tasks=[{...boot.tasks[0],live_activity:activity({phase:'verify',activity_tail:[{kind:'notice',at:activityNow,summary:'Checking build'}]})}];
   h.event('task.update',{tasks},'task-progress');
