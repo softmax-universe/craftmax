@@ -95,6 +95,8 @@
                   },
                   "state": {
                     "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
                     "description": "Canonical Bukkit block-data string when this observed block has state properties. block remains the plain resource ID."
                   }
                 }

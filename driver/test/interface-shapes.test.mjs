@@ -57,6 +57,10 @@ test('place accepts bounded state strings and query preserves canonical states b
   const block = { pos: point, block: args.block, state: 'minecraft:oak_stairs[facing=east,half=top]' };
   const result = { status: 'done', code: 'queried', note: '', evidence: { what: 'nearest_blocks', blocks: [block] } };
   assert.equal(validateResult('mc.query', result).ok, true);
+  for (const state of [null, 1, {}, '', 'x'.repeat(513)]) {
+    const bad = {...block, state};
+    assert.equal(validateResult('mc.query', {...result, evidence:{what:'nearest_blocks',blocks:[bad]}}).ok, false);
+  }
   assert.equal(validateResult('mc.place', { status: 'rejected', code: 'bad_args', note: '', evidence: {} }).ok, true);
 });
 
@@ -156,6 +160,13 @@ test('state requires the complete pushed observation with strict nested shapes',
     near: answers.nearest_blocks.blocks, scan: [], entities: answers.entities.entities, task: null };
   const event = (d) => ({ seq: 1, at: 1, body: 'h_pip', data: d });
   assert.equal(validateEvent('mc.state', event(data)).ok, true);
+  for (const key of ['near', 'scan']) {
+    const block = {pos:point, block:'minecraft:chest', state:'minecraft:chest[facing=east]'};
+    assert.equal(validateEvent('mc.state', event({...data,[key]:[block]})).ok, true);
+    for (const state of [null, 1, {}, '', 'x'.repeat(513)])
+      assert.equal(validateEvent('mc.state', event({...data,[key]:[{...block,state}]})).ok, false);
+    assert.equal(validateEvent('mc.state', event({...data,[key]:[{...block,extra:true}]})).ok, false);
+  }
   for (const field of Object.keys(data)) {
     const missing = { ...data }; delete missing[field];
     assert.equal(validateEvent('mc.state', event(missing)).ok, false, field);
