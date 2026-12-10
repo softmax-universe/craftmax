@@ -1,25 +1,6 @@
 # Worker notes
 - Local profiles: strip wire metadata; latch revocation; cancel with Stop receipts.
-- ExpectedDelta: `connector/README.md`, `test/expected-delta*.test.mjs`.
-- Trace: Deck `test/trace.test.mjs`; local≠adapter outcomes.
-- HUD: Deck/macOS tests below; fence late turns.
 - Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.test.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
-- ExpectedDelta: `connector/README.md`; tests `connector/test/expected-delta*.test.mjs`.
-- Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
-- HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`; fence late turns.
-
-- CB-4 custody/PNGs: `minds/design/critique.README.md`; recorded-only/no drift refresh.
-- Census: `driver/test-support/send-site-census/`; review identities, then `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`. Tests never refresh.
-- Creative build: `connector/creative-build.README.md`, profile tests in `connector/test/`; keep survival approval/source and live capability fences.
-- SDK hello: plain bad_args retry once/same socket; pose opt-in.
-- Clear: `connector/area-clear.README.md`, `--suite optional`; floor before reads/flight, cap/fallback parity. `clearAir`: authorized loaded no-op, not dig authority; recheck during flight. Sparse absence≠air; ≤32 exact receipts.
-- Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
-- FSF: Deck `test/fsf-*.test.mjs`, `fsf-body.md`; bind before start, opaque JSON/floats.
-- HUD tests: Deck `{hud-mirror,hud,voice-hud,ui}.test.mjs`, macos-ptt `*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
-- FSF: Deck `fsf-{body,intent}.md`, `test/fsf-*.test.mjs`; native projection closes on custody loss, no v4 tasks.
-- HUD tests: `examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, `examples/macos-ptt/test/*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
-
-- Usage: `minds/model-port/USAGE.md`, `driver/test/quickstart-usage-package.test.mjs`; preserve replay/metering and Docker `/usage`.
 - Required reading for ExpectedDelta, trace/bubbles/FSF/HUD, CB-4, census, creative builds, SDK hello, clear floors and usage: [active fixture notes](../../docs/worker-fixture-notes.md). Relocated verbatim with source provenance; all safety instructions still apply.
 
 - Pose: fresh owner-only/OUTLINE, loaded entity index. Pin queued chat socket+Player identity and menu view through callbacks; release view tokens by identity. Presence epoch retains quit/return across coalescing, separate from Stop. Restrictive reply presence+Stop epochs reach native post-moderation display.
