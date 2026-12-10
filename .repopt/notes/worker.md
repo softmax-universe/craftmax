@@ -2,6 +2,7 @@
 - CB-4: `minds/design/critique.README.md`; pluggable port + host AbortSignal for Stop/disconnect/replacement/expiry/kill. Image bytes/order bind recordings; text-only keys unchanged. Never refresh to hide drift.
 - Send-site census: `driver/test-support/send-site-census/`. After identity review: `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`. Preserve AST/call/import audit; tests never refresh, unchanged packages never rewrite.
 - Creative mc_build: only live `capabilities.creative === true` skips source/chest. Preserve preview mode/digest, bottom-up/support/reach/receipt fences; survival needs source. Tests: `driver/test/creative-build-source.test.mjs`, `minds/test/build-creative.test.js`.
+- HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
 
 - HUD: `node --test examples/aide-command-deck/test/hud.test.mjs` (no Paper/model); review census after transport edits.
 - SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
