@@ -54,7 +54,9 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     }
     List<Map<String,Object>> inventory() { return inventory.wire(); }
     private boolean visible(Location to, Block target, double radius) {
-        Location eye=entity.getEyeLocation();
+        return visibleFrom(entity.getEyeLocation(), to, target, radius);
+    }
+    private boolean visibleFrom(Location eye, Location to, Block target, double radius) {
         if (!eye.getWorld().equals(to.getWorld()) || eye.distanceSquared(to)>radius*radius) return false;
         Vector delta=to.toVector().subtract(eye.toVector()); double d=delta.length();
         if (d<0.001) return true;
@@ -66,6 +68,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         return visible(at,null,16);
     }
     private boolean creative() { return plugin.getConfig().getBoolean("creative-helper", false); }
+    public boolean creativeClear() { return creative(); }
     static org.bukkit.block.data.BlockData orientedData(Material material, Action a) {
         org.bukkit.block.data.BlockData data = material.createBlockData();
         String face = String.valueOf(a.args().getOrDefault("face", ""));
@@ -133,10 +136,19 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             Material.IRON_BLOCK,Material.EMERALD_BLOCK,Material.DEEPSLATE,Material.NETHERRACK).contains(m);
     }
     public String observeCheck(Action a) {
+        Location feet=entity.getLocation();
+        return observeCheckFrom(a, new Vec3(feet.getX(),feet.getY(),feet.getZ()));
+    }
+    public String observeCheckFrom(Action a, Vec3 feet) {
         if(!validHeight(a)) return "not_in_claim";
-        Block b=at(a); Location center=b.getLocation().add(.5,.5,.5);
-        if(!claimed.test(b.getLocation())) return "not_in_claim";
-        if(entity.getLocation().distanceSquared(center)>reach()*reach() || !visible(center,b,reach())) return "out_of_reach";
+        Location pose=new Location(entity.getWorld(),feet.x(),feet.y(),feet.z());
+        Location target=new Location(entity.getWorld(),((Number)a.args().get("x")).intValue(),
+            ((Number)a.args().get("y")).intValue(),((Number)a.args().get("z")).intValue());
+        if(!claimed.test(target)) return "not_in_claim";
+        Location center=target.clone().add(.5,.5,.5);
+        if(pose.distanceSquared(center)>reach()*reach()) return "out_of_reach";
+        Block b=at(a);
+        if(!visibleFrom(pose.clone().add(0,entity.getEyeHeight(),0),center,b,reach())) return "out_of_reach";
         Player p=owner.get();
         if (!plugin.getConfig().getBoolean("require-owner-online", true) && p == null) return null;
         return p==null || !p.getWorld().equals(entity.getWorld()) ? "no_owner_online" : null;
