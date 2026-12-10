@@ -83,19 +83,14 @@
 - small-jobs-product: pre-effect follow/collect/give captures, receive faults latch flush; close fences late receipts. D1b: six real CLIs, never hash-only refresh.
 - Fast-loop daemon: `examples/aide-fast-loop/DAEMON.md`; imported tests read canonical spec. One command owner/body; reserve before discovery and refuse concurrent commands (including Stop), never queue. Idle Stop tolerates stale observations. Reports hash the local daemon, no external checkout.
 - Whole-clear: `connector/area-clear.README.md`; authorize reads, validate generic + operation receipts, retry bounded access poses (collision-free≠LOS). Eight-cell strips retain receipts/break time. Paper20x10x20 needs claim radius16; reinstall driver SDK after schema edits.
-- Fabric heap2GiB≠server heaps; isolated pass≠full clearance.
-- CI build30m/others15m. CB-5 uses CB-3's verified encrypted bridge; no skips.
+- CI build30m/others15m. CB-5 encrypted bridge/no skips.
 
 ## Deck voice
 
-- PCM TTS: forward before EOF, cap 2 MB, cancel reads on disconnect/deadline; hide provider errors. MP3 buffered. `examples/aide-command-deck/test/voice-pcm.test.mjs` proves offline lifecycle, not acoustics.
+- Deck voice/progress/UI: deck README/tests; PCM cap2MB, cancel on disconnect/deadline, MP3 buffered. Offline tests≠acoustics. Progress counts confirmed mutations, never ACKs. Preserve HTML IDs/ARIA/shared state/module ownership.
+- macOS PTT: `examples/macos-ptt/README.md`; tests there. Check≠acoustics. Partials display-only; final `/api/chat`≤400ms after release. Fence late callbacks; discard on focus loss/no retry. Cloud WAV≤1MB; server-only keys.
+- Introspection: `activity.mjs`; public text/tool names, window-scoped builder counts, explicit truncation. Pair relay/Controller deliveries; retain identical consecutive starts. Deck activity/UI tests.
+- Deck: `connector/paper/command-deck.md`; close setup driver; recorded Pi≠world. Node24.12+/`AIDE2_HARNESS_V4`; pin thread/body/owner, intercept RPC before bridge; no shadow hello/turn lock.
+- Voice: deck README/tests. Server-only keys, pinned chat, opt-in replies, no replay. Rearm cancel per response; fence late audio/permission; close tracks/context. Mic mute uses track.enabled independently of TTS/jobs, including late permission. Pip filter gates final POST, consumes ignored IDs; not acoustic privacy. `outcome.mjs` inner status owns boot/stream chips.
 
-- Deck progress: `sidecar.mjs` counts confirmed mutations, not ACKs; regression `test/progress.test.mjs`. UI/drawer separate.
-- Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests.
-- macOS PTT: `examples/macos-ptt/{README.md,test/*.test.mjs}`; `launch.sh --check`≠acoustic proof. Speech partials display-only; release-bound final `/api/chat`, ≤400ms wait; fence late callbacks. Foreground hold/focus discard/no retry. Denied/unavailable Speech or `CRAFTMAX_PTT_STT=cloud`: WAV≤1MB, server-only credentials.
-- Introspection: `activity.mjs`: public text/tool names (8 events); window-scoped builder counts, explicit truncation, unknown slow-loop counts. Pair Controller/relay deliveries; retain identical consecutive tool starts. Tests: `node --test examples/aide-command-deck/test/{activity,ui}.test.mjs`.
-
-- Deck: `connector/paper/command-deck.md`; close setup driver; recorded Pi≠world. Tests: `examples/aide-command-deck/test/`; `AIDE2_HARNESS_V4`, Node24.12+. Pin thread/body/owner; intercept RPC/replies before bridge, no shadow hello/turn lock.
-- Voice: deck README; server-only keys/pinned chat/opt-in replies/no replay. Rearm cancel per response ID; no out-of-band truncation. Fence late audio/permission; close tracks/context. Duplex mic mute toggles audio-track `enabled`, independent of TTS/session/jobs; apply state after late permission. Optional Pip filter gates completed turns before POST (ignored IDs stay consumed); it is not acoustic privacy. `outcome.mjs` inner status controls stream/boot code/note chips, not RPC/follow observations.
-
-- CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.
+- CB-5: `adapter/preview.md`; revocable owner approval/cleanup, bare Stop, uncertainty; no ghosts.
