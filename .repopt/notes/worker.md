@@ -1,4 +1,5 @@
 # Worker notes
+- Creative mc_build: only live `capabilities.creative === true` permits omitted source and skips chest acts. Keep preview mode/digest, canonical bottom-up order, support/reach and receipt barriers; survival source remains mandatory. Fast guard: `node --test driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
 - SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
 
