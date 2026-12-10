@@ -8,7 +8,7 @@ import java.util.function.BooleanSupplier;
 public final class SurvivalWork {
     public static final Set<String> OPS = Set.of("mc.torch", "mc.harvest", "mc.till_sow", "mc.explore");
     /** Further host-ticked body acts: the port's commit is called every tick until it returns a result. */
-    public static final Set<String> ACTS = Set.of("mc.attack");
+    public static final Set<String> ACTS = Set.of("mc.attack", "mc.interact", "mc.ignite");
     public static boolean supports(String op) { return OPS.contains(op) || ACTS.contains(op); }
     public interface Port {
         /** Must check active before reads/effects and again after every protection callback.

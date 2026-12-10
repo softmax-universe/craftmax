@@ -31,6 +31,16 @@ class HelperOpsTest {
         assertEquals(List.of("mc.attack"), optional(1));
     }
 
+    @Test void gateAndPortalActsAreSeparateSwitchesAndOffByDefault() {
+        config.set("optional-acts.interact", true);
+        assertEquals(List.of("mc.interact"), optional(1));
+        config.set("optional-acts.ignite", true);
+        assertEquals(List.of("mc.interact", "mc.ignite"), optional(1));
+        // In the contract but not possible for a mob body: never offered, whatever the host sets.
+        for (String op : List.of("eat", "sleep", "trade", "feed", "breed")) config.set("optional-acts." + op, true);
+        assertEquals(List.of("mc.interact", "mc.ignite"), optional(9));
+    }
+
     private List<String> optional(int stacks) {
         List<String> ops = HelperOps.advertised(config, stacks);
         return ops.subList(HelperOps.BASELINE.size(), ops.size());
