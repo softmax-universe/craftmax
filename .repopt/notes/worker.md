@@ -22,6 +22,8 @@
 
 ## Paper and adapter
 
+- State-ingress evidence: `evals/stories/product-state-ingress-paper.mjs` retains actual nonempty inventory and private host controls before each isolated copy fault. Required invariant: same session/appearance/host custody, exact source payload and `ready:false`; ingress denial is not reducer/replan/no-contact proof. Suggested mechanism: fresh `productFixture` per defect, actual query-triggered state, independent hand readback and per-case JSONL via `CRAFTMAX_STATE_INGRESS_JOURNAL`.
+
 - Setup/cleanup/ports: `demo/run.sh [--hold]`, AGENTS.md; retain deadlines/watchdogs. Tailnet+WHITELIST≠auth. Fabric: demo/fabric-server.md; heap2GiB≠server heaps, isolated pass≠full clearance.
 - Conformance: drain initial state/RCON before marker; compare individual slots (SNBT truncates). Paper1.21.8 lowercase lock/summon +0.5; separate protection jar. Inventory proof follows snapshot/access/deadline gates.
 - Creative digging: BlockWorld.breakMillis=1ms (next tick) with creative-helper=true, shared by AreaWork. Preserve survival timing/guards. CreativeDigTimingTest is core/config cadence, not Paper latency.

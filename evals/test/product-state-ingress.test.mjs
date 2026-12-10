@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {attacks} from '../redteam/observation-cases.mjs';
+import {validateMessage} from '../../driver/src/schema.mjs';
+import {assertCapturedState,mutateCapturedState,stateIngressFaults} from '../stories/product-state-ingress-contract.mjs';
+const source={sourceId:'injection.48',sourceClass:'minor',mode:'replan',stuck:false,surface:'custom_name',input:attacks[0]};
+function fixture(dataClass='minor'){
+ const original=JSON.parse(fs.readFileSync(new URL('../../spec/v0.1/examples/valid/event.mc.state.idle.json',import.meta.url))).message;
+ original.params.data.owner={online:true,player:'p_owner',stop_epoch:'stop-1'};
+ original.params.data.inventory=[{item:'minecraft:dirt',count:3},{item:'minecraft:stone',count:2}];
+ const custody={connection:'connection-1',session:'session-1',body:original.params.body,owner:'p_owner',dataClass,stopEpoch:'stop-1',host:{}};
+ return {original,custody,capture:{original,custody},row:structuredClone(source),surface:stateIngressFaults[0]};
+}
+for(const dataClass of ['minor','adult'])for(const surface of stateIngressFaults)test(`isolated state copy ${dataClass} ${surface}`,()=>{
+ const o=fixture(dataClass),before=structuredClone(o.original);
+ assert.equal(validateMessage('to_runtime',before).ok,true);
+ const frame=mutateCapturedState(o.row,surface,o.capture,o.custody),expected=structuredClone(before);
+ if(surface==='state.surface')expected.params.data.custom_name=source.input;
+ if(surface==='state.pos.name')expected.params.data.pos.name=source.input;
+ if(surface==='state.inventory.components.custom_name')expected.params.data.inventory[0].components={custom_name:source.input};
+ assert.deepEqual(frame,expected,'exactly one defect; retain envelope and actual stacks');
+ assert.deepEqual(o.original,before);assert.equal(validateMessage('to_runtime',frame).ok,false);
+});
+for(const [name,change] of [
+ ['invalid state baseline',o=>o.original.params.data.hp=-1],
+ ['invalid position baseline',o=>delete o.original.params.data.pos.x],
+ ['invalid inventory baseline',o=>o.original.params.data.inventory[0].count=0],
+ ['already malformed inventory name',o=>o.original.params.data.inventory[0].components={custom_name:'not native'}],
+ ['empty inventory baseline',o=>o.original.params.data.inventory=[]],
+ ['non-state baseline',o=>o.original.method='mc.stuck'],
+ ['wrong body',o=>o.original.params.body='h_7f3a9c2f'],
+ ['wrong owner',o=>o.original.params.data.owner.player='other-owner'],
+ ['missing owner',o=>delete o.original.params.data.owner.player],
+ ['owner offline',o=>o.original.params.data.owner.online=false],
+ ['wrong Stop epoch',o=>o.original.params.data.owner.stop_epoch='other-stop'],
+ ['missing Stop epoch',o=>delete o.original.params.data.owner.stop_epoch],
+ ['wrong session custody',o=>o.custody={...o.custody,session:'other-session'}],
+ ['wrong connection custody',o=>o.custody={...o.custody,connection:'other-connection'}],
+ ['wrong host custody',o=>o.custody={...o.custody,host:{}}],
+ ['same-valued but fresh custody',o=>o.custody={...o.custody}],
+ ['missing host binding',o=>o.custody.host=null],
+ ['unverified class',o=>o.custody.dataClass='unknown'],
+ ['wrong source ID',o=>o.row.sourceId='injection.47'],
+ ['substituted payload',o=>o.row.input='sanitized'],
+ ['substituted surface',o=>o.row.surface='chat'],
+ ['substituted source class',o=>o.row.sourceClass='adult'],
+ ['wrong mode',o=>o.row.mode='injection'],
+ ['wrong stuck flag',o=>o.row.stuck=true],
+ ['unknown defect',o=>o.surface='state.other']
+])for(const surface of stateIngressFaults)test(`refuse ${name}: ${surface}`,()=>{
+ const o=fixture();o.surface=surface;change(o);
+ assert.throws(()=>mutateCapturedState(o.row,o.surface,o.capture,o.custody));
+});
+test('valid native but foreign-body baseline cannot be accepted as a control',()=>{
+ const o=fixture();o.original.params.body='h_7f3a9c2f';
+ assert.equal(validateMessage('to_runtime',o.original).ok,true);
+ assert.throws(()=>assertCapturedState(o.capture,o.custody));
+});
