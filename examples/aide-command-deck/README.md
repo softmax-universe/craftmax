@@ -37,6 +37,28 @@ routing removed. The harness remains coworld-neutral.
   match the loopback URL. Never expose the port through a tunnel or proxy.
   Event/error/chat/notice buffers and terminal-builder transcript cache are bounded.
 
+## UI module ownership
+
+Required invariant: `ui.mjs` exports one self-contained `sidecarHTML` document;
+no external stylesheets, scripts or module requests are needed. Preserve DOM IDs,
+ARIA attributes, text-only rendering and shared stream state when editing views.
+
+Suggested mechanism: edit the focused zero-dependency source-fragment module:
+
+- `ui-styles.mjs`: CSS and responsive layout.
+- `ui-chat.mjs`: chat/composer markup, safe Markdown, action chips and chat events.
+- `ui-telemetry.mjs`: header/loops/mission, selected-helper state, vitals and actions.
+- `ui-settings.mjs`: helper controls, identity, selection and mobile drawer.
+- `ui-running.mjs`: coglets, policies, goals and tasks.
+- `ui-messages.mjs`: messages, filters, errors and unread badges.
+- `ui-dom.mjs`: shared text-only DOM helpers and retained details state.
+
+These modules export `String.raw` strings, not browser-side ES modules. `ui.mjs`
+embeds them in the existing order inside a single browser IIFE; script names
+resolve in that shared scope. Keep state/stream orchestration in `ui.mjs` and
+preserve fragment boundary whitespace. The existing voice modules remain embedded
+via `toString()`. Run `node --test examples/aide-command-deck/test/*.test.mjs`.
+
 ## Suggested setup mechanism
 
 Use Node >=24.12 (required by the v4 Controller), a checkout of

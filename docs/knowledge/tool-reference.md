@@ -1975,7 +1975,7 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
 
 ### mc.preview
 
-Optional non-mutating owner-confirmed voxel mask. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.
+Optional non-mutating owner-confirmed voxel mask. Source may be omitted for a trusted live creative helper only; survival requires a source chest. Results explicitly report source:null for source-less creative previews. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.
 
 Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
 
@@ -2219,7 +2219,10 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
                     "y",
                     "z"
                   ],
-                  "type": "object"
+                  "type": [
+                    "object",
+                    "null"
+                  ]
                 },
                 "state": {
                   "enum": [
@@ -2262,7 +2265,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.preview.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional non-mutating owner-confirmed voxel mask. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.",
+  "description": "Optional non-mutating owner-confirmed voxel mask. Source may be omitted for a trusted live creative helper only; survival requires a source chest. Results explicitly report source:null for source-less creative previews. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -2279,7 +2282,6 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
           },
           "required": [
             "op",
-            "source",
             "placements",
             "revision"
           ]
@@ -2296,7 +2298,6 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
           },
           "required": [
             "op",
-            "source",
             "revision",
             "count"
           ]
