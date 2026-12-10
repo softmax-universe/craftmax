@@ -59,6 +59,9 @@ optional-acts:
   explore: false
   craft: false
   smelt: false
+  # Stand and strike one hostile mob within 3 blocks, with the best carried weapon or a fist.
+  # Never players, animals, pets, villagers, golems, or any named, leashed or mounted mob.
+  attack: false
 # Reference placeholders only; the host server chooses its own production limits. Restart to apply.
 limits:
   actions-per-s-connection: 200
