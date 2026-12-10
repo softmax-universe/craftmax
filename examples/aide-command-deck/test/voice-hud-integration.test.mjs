@@ -16,7 +16,7 @@ test('real loopback companion HUD and chat/STT carry the same gesture fence',asy
   const server=createServer((req,res)=>handler(req,res));await once(server.listen(0,'127.0.0.1'),'listening');
   const origin=`http://127.0.0.1:${server.address().port}`;
   handler=createSidecarHandler(store,{origin,voiceHud:v=>{updates.push(v);hud.voiceHud(v);},
-    chat:async (text,turn)=>{admitted.push({text,turn});hud.admitTurn(turn);return {accepted:true};},
+    chat:async (text,options,turn)=>{assert.equal(options.source,'voice');admitted.push({text,turn});hud.admitTurn(turn);return {accepted:true};},
     voice:{transcribe:async()=> 'cloud words'}});
   const client=new DeckClient({origin}),pending=[];
   const session=new Session({client:{chat:(...args)=>client.chat(...args),hud:v=>{

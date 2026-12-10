@@ -248,15 +248,15 @@
   },
   "examples/aide-command-deck/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "ccbc974197a5b1c51d54e3fb75d56dafd37d881d0a356a41aed5c88d14f9d35e",
-    "callsSignature": "ad0a14c1876bf1637be9fad3ea2cd9eba1144b3d3dbae682ac1f5a0f367afddc",
+    "executableSignature": "2844f201425df33dc2769cb02d2612bcc2b8df15212880af898d5c253c56cb57",
+    "callsSignature": "b7859490885fe3f8ac80a19f94dddc49266b07a7227e9290839f0888cef7b7ae",
     "callCount": 129,
     "sendSites": [
       {
         "context": "<module>/launch/receipt",
         "callee": "controls.chat",
         "type": "CallExpression",
-        "signature": "99dbf1eb3a7e1ef22bd9d3b97b48b921cca1ae5cd9533c4114ad70cb08e73fdc"
+        "signature": "05eda292d71314b8fb03b5879af88205843ff3b6f7bf51d014665c927e9a38d3"
       }
     ],
     "imports": [
