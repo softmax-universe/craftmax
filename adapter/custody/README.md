@@ -89,19 +89,20 @@ The original unfinished production acceptance remains unfinished.
   not been upgraded automatically by this language composition; the PDC/item
   custom-data projection below explicitly composes its own String dependencies.
 
-### Empty enchantments checkpoint (not native-qualified)
+### Empty enchantments checkpoint (partial TEST capture)
 
 `PaperEmptyEnchantmentsPlan` adds bounded original empty AVL storage and retained
 comparator/cached-entry aliases to `PaperItemGraph`. It does not admit item-name,
-nonempty enchantments, rendering or production grants. The focused pinned-byte
-JUnit tests pass (18 tests, no skips), but the native fixture is NOT qualified:
-`CustodyEnchantmentsProbe.java:44` fails while opening the hidden bootstrap
-Comparator capture to the fixture's unnamed module (`java.base` does not open
-`java.util`). The focused command is
+nonempty enchantments, rendering or production grants. The focused command is
 `python3 adapter/custody/probe_events.py --native --skip-rarity --prewarm --probe-seconds 90 --output <report>`.
-It exits 1; no success report is produced. Repair fixture/module access and rerun
-before treating this component as native-qualified. Do not use the partial
-pre-failure observations as a passing capture. Production denial is unchanged.
+`evidence/native-empty-enchantments-paper.json` records a successful partial run:
+34 accessible field/path attempts plus two retained-alias/reader controls. The
+fixture catches `InaccessibleObjectException` only for the bootstrap hidden
+Comparator capture; its one omitted field is logged and checked separately, not
+counted as a passed write. `omittedProofs` explicitly includes that capture (and
+rarity for this focused command). Unexpected access failures or census changes
+still fail. No `java.base` production opening was added. This is NOT complete
+native enchantment qualification; production/equipment/world denial is unchanged.
 
 ### Original rarity interpretation (partial qualification)
 

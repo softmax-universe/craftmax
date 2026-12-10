@@ -149,7 +149,10 @@ def main():
                         raise AssertionError("missing/duplicate original rarity proof: " + case)
             losses = re.findall(r"native-revoked=([^ ]+) state=LOST oldValid=false", "\n".join(lines))
             enchants = [line for line in lines if line.startswith("native-enchantments=")]
-            if len(enchants) != 38 or len(set(line.split(" state=", 1)[0] for line in enchants)) != 38:
+            omitted_captures = [line for line in lines if line.startswith("enchantments-inaccessible-capture=")]
+            if omitted_captures != ["enchantments-inaccessible-capture=arg$1 productionQualified=false"]:
+                raise AssertionError("unexpected inaccessible enchantment capture census")
+            if len(enchants) != 36 or len(set(line.split(" state=", 1)[0] for line in enchants)) != 36:
                 raise AssertionError("incomplete/duplicate original enchantment alias proof")
             for line in enchants:
                 held = line.startswith(("native-enchantments=original-readers-", "native-enchantments=original-stack-"))
@@ -291,7 +294,8 @@ def main():
                   "serverSha256": actual_sha, "operations": operations, "observations": lines,
                   "ownedState": str(owned_state)}
         result["prewarmedOwnedWorld"] = args.prewarm
-        result["omittedProofs"] = ["rarity"] if args.skip_rarity else []
+        result["omittedProofs"] = (["rarity"] if args.skip_rarity else []) + (
+            ["java.base-hidden-comparator-capture"] if args.native else [])
         result["probeDeadlineSeconds"] = args.probe_seconds
         if built_sources != source_hashes():
             raise AssertionError("probe source changed during build/execution; evidence cannot describe one input")

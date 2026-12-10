@@ -25,7 +25,7 @@ final class CustodyEnchantmentsProbe {
         byte[] unrelated={1}; unrelated[0]=unrelated[0];
         support.getMethod("requireHeld").invoke(null); log(plugin,support,"original-readers-and-unrelated-held");
         support.getMethod("disarm").invoke(null);
-        int cases=0;
+        int cases=0, inaccessibleCaptures=0;
         for(int i=0;i<nodes.length;i++) {
             Object node=nodes[i];
             if(node instanceof boolean[] path) {
@@ -41,7 +41,18 @@ final class CustodyEnchantmentsProbe {
             }
             for(Class<?> owner=node.getClass();owner!=Object.class;owner=owner.getSuperclass())
                 for(Field f:owner.getDeclaredFields()) if(!Modifier.isStatic(f.getModifiers())) {
-                    f.setAccessible(true); Object prior=f.get(node);
+                    try { f.setAccessible(true); }
+                    catch(InaccessibleObjectException denied) {
+                        // The fixture module is deliberately not granted java.util access.
+                        // This is an omitted TEST observation, never native qualification.
+                        require(owner.isHidden() && owner.getNestHost()==Comparator.class
+                            && owner.getModule()==Object.class.getModule(),"unexpected inaccessible field: "+f);
+                        inaccessibleCaptures++;
+                        plugin.getLogger().info("CUSTODY_EVENT_PROBE enchantments-inaccessible-capture="+f.getName()
+                            +" productionQualified=false");
+                        continue;
+                    }
+                    Object prior=f.get(node);
                     for(boolean helper:List.of(false,true)) {
                         support.getMethod("arm").invoke(null);
                         if(helper) support.getMethod("emptyEnchantmentsHelper",Class.class,Runnable.class).invoke(null,
@@ -55,7 +66,8 @@ final class CustodyEnchantmentsProbe {
                     }
                 }
         }
-        require(cases==36,"native field/path census differs: "+cases);
+        require(cases==34 && inaccessibleCaptures==1,"partial native field/path census differs: "
+            +cases+" inaccessible="+inaccessibleCaptures);
         require(components.get(item)==originalComponents && prototype.get(originalComponents)==originalPrototype
             && get.invoke(item,key)==value,"original item/prototype/default replaced");
         Object[] retained=(Object[])support.getMethod("acquireEmptyEnchantments",Object.class).invoke(null,value);

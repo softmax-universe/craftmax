@@ -1,4 +1,5 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
+- Empty-enchantment TEST capture explicitly omits one inaccessible java.base hidden Comparator capture; require its separate census and `omittedProofs` entry. The remaining 34 write attempts are not complete native/production qualification; never count the omission as a pass.
 - Deck HUD: verify active-task/housekeeping filtering, busy-only Speaker fallback, successful-send dedupe, retry/idle clear and teardown serialization. Voice: exact Host/Origin, 64-char single-line labels, 3s TTL, blur/cancel clear and cross-request admission/gesture fencing (including late listening). Pure Node proof is not live Paper HUD delivery.
 
 ## Rendered critique
