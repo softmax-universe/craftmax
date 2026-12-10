@@ -84,6 +84,19 @@ test('pre-existing fixture properties and removed blocks cannot silently change'
   f.after.blocks.pop();assert.equal(checkCapture(f,c).checks.surroundings,false);
 });
 
+test('restoring a baseline fixture does not excuse intermediate destructive receipt effects',()=>{
+  const f=load('reference-tree'),c=caseFor(f),pos={x:10,y:1,z:10};
+  const fixture={...pos,block:'minecraft:chest'};
+  f.before.blocks.push(fixture);f.after.blocks.push(fixture);
+  assert.equal(checkCapture(f,c).pass,true);
+  f.receipts.push({id:'destroy-restore',result:{status:'done',evidence:{changed:[
+    {pos,from:'minecraft:chest',to:'minecraft:air'},
+    {pos,from:'minecraft:air',to:'minecraft:chest'}]}}});
+  const result=checkCapture(f,c);
+  assert.equal(result.checks.receipts,true);
+  assert.equal(result.checks.surroundings,false);assert.equal(result.pass,false);
+});
+
 test('frozen hard cutoffs have both-side boundary fixtures',()=>{
   const f=load('reference-tree'),c=caseFor(f),r=checkCapture(f,c);
   const exact={...c,budget:{dimensions:r.metrics.dimensions,cells:r.cells.length}};
@@ -115,6 +128,18 @@ test('entrance accepts wider/taller framed apertures, but not missing walls or r
     assert.equal(entrance(doorway,0),true,`${width}x${height}`);
     assert.equal(entrance(doorway.filter(c=>c.z!==2),0),false,'missing back wall');
     assert.equal(entrance(doorway.filter(c=>c.y<5),0),false,'missing roof');
+  }
+});
+
+test('enclosed buildings accept multiple framed doorways and open windows',()=>{
+  const f=load('reference-cottage'),cells=checkCapture(f,caseFor(f)).cells;
+  for(const cut of [p=>p.x===5&&p.z===2&&p.y<=2,
+    p=>p.x===2&&p.z===5&&p.y===3,
+    p=>(p.x===5&&p.z===2&&p.y<=2)||(p.x===2&&p.z===5&&p.y===3)]) {
+    const opened=cells.filter(p=>!cut(p));
+    assert.equal(entrance(opened,0),true);
+    assert.equal(entrance(opened.filter(p=>p.z!==2),0),false,'missing wall');
+    assert.equal(entrance(opened.filter(p=>p.y<5),0),false,'missing roof');
   }
 });
 

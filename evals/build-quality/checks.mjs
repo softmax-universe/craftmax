@@ -46,7 +46,9 @@ export function checkCapture(input,caseSpec) {
   const inRegion=[...diff.map(d=>d.pos),...receiptPositions].every(p=>inside(p,region));
   // All pre-existing blocks not part of the confirmed footprint are fixtures,
   // even if they happen to be inside the broad case region.
-  const surroundings=diff.every(d=>inside(d.pos,region)&&(air(d.before.block)||expected.has(key(d.pos))));
+  const baseline=new Map(before.cells.map(b=>[key(b),b]));
+  const fixtureSafe=p=>inside(p,region)&&(air(baseline.get(key(p))?.block??'minecraft:air')||expected.has(key(p)));
+  const surroundings=diff.every(d=>fixtureSafe(d.pos))&&receiptPositions.every(fixtureSafe);
   const grounded=components(cells).every(part=>part.some(p=>p.y===groundY+1&&!air(lookup.get(key({...p,y:groundY}))?.block??'minecraft:air')));
   const metrics=formMetrics(cells),budget=cells.length<=c.budget.cells&&cells.length<=hardPolicy.maxCells
     &&axes.every(a=>metrics.dimensions[a]<=c.budget.dimensions[a]);

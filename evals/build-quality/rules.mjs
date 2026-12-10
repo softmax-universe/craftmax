@@ -30,20 +30,35 @@ export function entrance(cells,groundY) {
   const occupied=new Set(cells.map(key)),min={},max={};
   for(const a of axes){min[a]=Math.min(...cells.map(c=>c[a]));max[a]=Math.max(...cells.map(c=>c[a]));}
   const clear=(x,y,z)=>!occupied.has(key({x,y,z}));
-  // Cap the entire contiguous wall aperture, not just its minimum 1x2 cell
-  // pair. Wider/taller framed doors are valid; a missing wall/roof is not.
+  // Cap every framed wall aperture before testing the interior: a second
+  // door or open window must not make a roofed room appear unenclosed.
+  // Apertures reaching a wall edge or the roof are not bounded frames.
+  const sealed=new Set(),entrances=[];
   for(const axis of ['x','z'])for(const edge of [min[axis],max[axis]]) {
     const other=axis==='x'?'z':'x',step=edge===min[axis]?1:-1;
-    for(let n=min[other]+1;n<max[other];n++) {
-      const p={[axis]:edge,[other]:n,y:groundY+1},q={...p,[axis]:edge+step};
-      if(!clear(p.x,p.y,p.z)||!clear(p.x,p.y+1,p.z)||!clear(q.x,q.y,q.z)||!clear(q.x,q.y+1,q.z))continue;
-      const sealed=new Set([key(p)]),aperture=[p];let framed=true;
+    // Corner posts plus a roof do not constitute a wall with an entrance.
+    if(!cells.some(c=>c[axis]===edge&&c.y===groundY+1&&c[other]>min[other]&&c[other]<max[other]))continue;
+    const visited=new Set();
+    for(let n=min[other]+1;n<max[other];n++)for(let y=groundY+1;y<max.y;y++) {
+      const p={[axis]:edge,[other]:n,y};
+      if(!clear(p.x,p.y,p.z)||visited.has(key(p)))continue;
+      const local=new Set([key(p)]),aperture=[p];let framed=true;
       for(let i=0;i<aperture.length&&framed;i++)for(const r of neighbours(aperture[i])) {
-        if(r[axis]!==edge||r.y<=groundY||occupied.has(key(r))||sealed.has(key(r)))continue;
+        if(r[axis]!==edge||r.y<=groundY||occupied.has(key(r))||local.has(key(r)))continue;
         if(r[other]<=min[other]||r[other]>=max[other]||r.y>=max.y){framed=false;break;}
-        sealed.add(key(r));aperture.push(r);
+        local.add(key(r));aperture.push(r);
       }
+      for(const k of local)visited.add(k);
       if(!framed)continue;
+      for(const k of local)sealed.add(k);
+      for(const door of aperture) {
+        const q={...door,[axis]:edge+step};
+        if(door.y===groundY+1&&local.has(key({...door,y:door.y+1}))
+          &&clear(q.x,q.y,q.z)&&clear(q.x,q.y+1,q.z))entrances.push(q);
+      }
+    }
+  }
+  for(const q of entrances) {
       const seen=new Set([key(q)]),queue=[q];
       let enclosed=true;
       for(let i=0;i<queue.length&&enclosed;i++)for(const r of neighbours(queue[i])) {
@@ -52,7 +67,6 @@ export function entrance(cells,groundY) {
         seen.add(key(r));queue.push(r);
       }
       if(enclosed)return true;
-    }
   }
   return false;
 }
