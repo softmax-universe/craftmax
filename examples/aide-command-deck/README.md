@@ -178,6 +178,17 @@ and expires after 3 seconds without updates. Clear or chat/STT admission restore
 the latest task intent. The companion supplies an optional opaque turn ID, also
 sent in `X-Craftmax-Voice-Turn` on admission, to fence delayed HUD requests.
 
+The SLOW cell and mission strip show receipt-driven block progress for clear,
+fill, blueprint, place, dig and collect. Planned blocks are the denominator;
+only confirmed changed blocks count toward completion (a terminal receipt may
+remain below 100%). Unknown plans display “progress unknown”, not success.
+Running, Messages, Errors and Helper Vitals live in the collapsed top inspector.
+Expand it with the toolbar button, drag the horizontal separator, or focus the
+separator and use arrows/Home/End or Enter. Chat stays live below every tab;
+short viewports can scroll the workspace to reach the composer.
+Fast Node checks: `node --test examples/aide-command-deck/test/inspector.test.mjs`
+and `node --test examples/aide-command-deck/test/progress.test.mjs`.
+
 Successful HUD writes publish `hud.update` (`{text, source, at}`; source is
 `voice`, `task`, or `clear`) and project the text into `status.hud`. Command Deck
 shows the current label in telemetry and compact `HUD · <text>` chips in Chat.

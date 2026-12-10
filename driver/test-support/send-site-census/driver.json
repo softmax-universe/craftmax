@@ -401,8 +401,8 @@
   },
   "driver/conformance/claim-fixture.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "1a35c8ee3ff55ef9b61b108193ab1fdfa4842483b53262172bc8c743989baab3",
-    "callsSignature": "48341cb4529882e1d3b892c5d27be052c74fe571ec4674083809619cc469cca3",
+    "executableSignature": "701a70088639a18d82ba0a202f4b9627114aa8e6279b9b53060b70fba1916716",
+    "callsSignature": "3e422238bd1a40ef5b9c24473670f4e387e28541ccc47a55b0269d2eabe40786",
     "callCount": 11,
     "sendSites": [],
     "imports": [
@@ -4267,9 +4267,9 @@
   },
   "driver/src/creative-build-job.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "0f3bf90a889466484c076613da190904f0093aa55eeee1fcdc59f587578991aa",
-    "callsSignature": "18a8f8facabbdc142405454f7901978513c2c1a195660fab010ec3ffb30f8cc7",
-    "callCount": 123,
+    "executableSignature": "ad480c65eda927d06b8a8ccb5f3c10c2994aa9ac8706352ee2794e0afbf97812",
+    "callsSignature": "a86c6510c8eec7b4837249c274a14b86c87034b28ab40e7efe3603164c06fe1b",
+    "callCount": 122,
     "sendSites": [
       {
         "context": "<module>/CreativeBuildJob/#barrier/task",

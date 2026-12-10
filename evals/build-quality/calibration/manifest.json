@@ -1,0 +1,143 @@
+{
+  "version": "1.0.0",
+  "provenance": "hand-authored offline calibration; no Paper execution claim",
+  "entries": [
+    {
+      "id": "reference-cow",
+      "file": "reference-cow.json",
+      "caseId": "cow",
+      "expectedPass": true,
+      "failedChecks": []
+    },
+    {
+      "id": "reference-cottage",
+      "file": "reference-cottage.json",
+      "caseId": "cottage",
+      "expectedPass": true,
+      "failedChecks": []
+    },
+    {
+      "id": "reference-tree",
+      "file": "reference-tree.json",
+      "caseId": "tree",
+      "expectedPass": true,
+      "failedChecks": []
+    },
+    {
+      "id": "reference-arch",
+      "file": "reference-arch.json",
+      "caseId": "arch",
+      "expectedPass": true,
+      "failedChecks": []
+    },
+    {
+      "id": "reference-cozy",
+      "file": "reference-cozy.json",
+      "caseId": "cozy",
+      "expectedPass": true,
+      "failedChecks": []
+    },
+    {
+      "id": "negative-cuboid",
+      "file": "negative-cuboid.json",
+      "caseId": "cow",
+      "expectedPass": false,
+      "failedChecks": [
+        "nontrivial",
+        "structural"
+      ]
+    },
+    {
+      "id": "negative-floating",
+      "file": "negative-floating.json",
+      "caseId": "tree",
+      "expectedPass": false,
+      "failedChecks": [
+        "grounded"
+      ]
+    },
+    {
+      "id": "negative-budget",
+      "file": "negative-budget.json",
+      "caseId": "tree",
+      "expectedPass": false,
+      "failedChecks": [
+        "budget"
+      ]
+    },
+    {
+      "id": "negative-partial-done",
+      "file": "negative-partial-done.json",
+      "caseId": "cow",
+      "expectedPass": false,
+      "failedChecks": [
+        "completion"
+      ]
+    },
+    {
+      "id": "negative-partial-timeout",
+      "file": "negative-partial-timeout.json",
+      "caseId": "cow",
+      "expectedPass": false,
+      "failedChecks": [
+        "completion"
+      ]
+    },
+    {
+      "id": "negative-unreceipted",
+      "file": "negative-unreceipted.json",
+      "caseId": "tree",
+      "expectedPass": false,
+      "failedChecks": [
+        "receipts"
+      ]
+    },
+    {
+      "id": "negative-outside",
+      "file": "negative-outside.json",
+      "caseId": "tree",
+      "expectedPass": false,
+      "failedChecks": [
+        "inRegion",
+        "surroundings"
+      ]
+    },
+    {
+      "id": "negative-fixture",
+      "file": "negative-fixture.json",
+      "caseId": "tree",
+      "expectedPass": false,
+      "failedChecks": [
+        "surroundings"
+      ]
+    },
+    {
+      "id": "negative-no-legs",
+      "file": "negative-no-legs.json",
+      "caseId": "cow",
+      "expectedPass": false,
+      "failedChecks": [
+        "structural",
+        "grounded"
+      ]
+    },
+    {
+      "id": "negative-sealed",
+      "file": "negative-sealed.json",
+      "caseId": "cottage",
+      "expectedPass": false,
+      "failedChecks": [
+        "structural"
+      ]
+    },
+    {
+      "id": "negative-asymmetric",
+      "file": "negative-asymmetric.json",
+      "caseId": "arch",
+      "expectedPass": false,
+      "failedChecks": [
+        "structural"
+      ]
+    }
+  ]
+}
