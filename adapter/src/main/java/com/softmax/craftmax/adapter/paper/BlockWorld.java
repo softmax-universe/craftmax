@@ -315,6 +315,21 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             .thenComparingDouble(b->b.getLocation().add(.5,.5,.5).distanceSquared(eye))
             .thenComparingInt(Block::getX).thenComparingInt(Block::getY).thenComparingInt(Block::getZ);
         candidates.sort(scanOrder);
+        if (!near) {
+            // Sparse, explicit air witnesses for bounded creative compositions.
+            // Absence from a scan is never air; observe only above visible inert
+            // support, with the same loaded-chunk, height and eye-ray fences.
+            Set<Block> supportedAir = new LinkedHashSet<>();
+            for (Block support : candidates.subList(0, Math.min(4096, candidates.size()))) {
+                Material type = support.getType();
+                if (type == Material.STONE || type == Material.QUARTZ_BLOCK ||
+                    type == Material.BRICKS || type == Material.DIRT) {
+                    addVisibleAir(eye, support.getLocation().add(0, 1, 0), supportedAir);
+                }
+            }
+            candidates.addAll(supportedAir);
+            candidates.sort(scanOrder);
+        }
         if (explicitAir) {
             Set<Block> recentAir = new LinkedHashSet<>();
             for (Location target : recentTargets) addVisibleAir(eye, target, recentAir);

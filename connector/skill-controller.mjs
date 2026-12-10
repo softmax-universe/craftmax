@@ -171,6 +171,7 @@ export class SkillController {
             const step=ctx.expected[i],r=a.receipt.result;
             return step.kind==='place'?checkPlaceReceipt(r,step):r.status==='done'&&r.code==='arrived'&&arrived(r.evidence.pos,step);
           });
+          if(!proved)return false; // Incomplete pre-place trials may still restore and retry.
           for(const p of ctx.profile.placements)checkPlaced(after.state,p);
           const lastMove=ctx.expected.findLast(s=>s.kind==='goto');
           return proved&&arrived(after.pos,lastMove)&&unchanged(before,after);
