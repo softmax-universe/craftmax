@@ -82,8 +82,7 @@
 
 - Fast-loop: `examples/aide-fast-loop/DAEMON.md`; canonical-spec tests. Reserve owner/body before discovery; concurrent commands (Stop too) refuse/no queue. Idle Stop accepts stale observations. Hash local daemon.
 - Clear: `connector/area-clear.README.md`; authorize reads/check generic+op receipts. Allay preflight: hypothetical feet/eye reach+first-hit LOS, not collision alone; rank remaining coverage/elevation/distance, recheck arrival. Creative clear_area only: ≤8 protected cells/tick, steady hover; keep survival timing/per-cell guards/cap96. Paper20x10x20: radius16; reinstall SDK after schema edits.
-- Fabric heap2GiB≠server heaps; isolated pass≠full clearance.
-- CI build30m/others15m. CB-5 uses CB-3's verified encrypted bridge; no skips.
+- Factory build/protocol/smoke: `examples/coglet-companion/README.md`.
 
 ## Deck voice
 
