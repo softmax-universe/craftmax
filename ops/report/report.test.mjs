@@ -219,6 +219,15 @@ test('projected schema validates surviving structure and finite hashed enums wit
     ['mc.stop', result('done', 'shown', { shown: 'wrong op', moderation: 'passed' })],
   ]) assert.equal(validProjectedResult(op, projected(raw)), false, op);
 });
+test('projected owner query preserves exclusive yaw bounds', () => {
+  const snapshot = {version:1, captured_at:1, pos:{x:0,y:78,z:0}, yaw:0, pitch:0,
+    look:{x:0,y:0,z:1}, looking_at:null, entity:null, under_feet:null};
+  const valid = yaw => validProjectedResult('mc.query', privatePayload({result:{
+    status:'done', code:'queried', note:'', evidence:{what:'owner', owner_snapshot:{...snapshot,yaw}}
+  }}).result);
+  for (const yaw of [-180, 0, 179.999]) assert.equal(valid(yaw), true);
+  for (const yaw of [-180.001, 180, 181]) assert.equal(valid(yaw), false);
+});
 test('one-hour lookup latency: full serialized page, 36000 actions (simulated throughput, no live-hour claim)', async t => {
   const f = fixture(t), wire = [], journal = [], begin = 1700000000000;
   // Independent complete recorded-session templates; never invent Paper receipts.

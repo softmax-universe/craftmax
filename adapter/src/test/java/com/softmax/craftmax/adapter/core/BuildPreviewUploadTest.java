@@ -21,6 +21,19 @@ class BuildPreviewUploadTest {
         return IntStream.range(start, start + count).mapToObj(x -> new Cell(x, 0, 0, "minecraft:stone")).toList();
     }
     Upload begin(int count) { return core.begin(binding, source, "r1", count, 120000); }
+    @Test void nullableSourceRetainsCustodyAndGeometryChecks() {
+        Upload u=core.begin(binding,null,"creative",2,120000);
+        core.append(binding,u.id(),0,cells(0,1));
+        assertThrows(IllegalArgumentException.class,()->core.append(binding,u.id(),1,cells(0,1)));
+        core.append(binding,u.id(),1,cells(1,1));
+        Preview p=core.commit(binding,u.id(),cells(0,2),"digest");
+        assertNull(p.source());assertEquals(cells(0,2),p.cells());
+        Approval grant=core.confirm("owner",p.id()).orElseThrow();
+        Lease lease=core.consume(grant.token(),binding,"digest",100).orElseThrow();
+        assertTrue(core.valid(lease,binding,"digest"));core.cancel("b");
+        assertFalse(core.valid(lease,binding,"digest"));
+        assertNull(core.show(binding,null,cells(-1,1),"r","d",100).source());
+    }
     @Test void full4096UploadsInSixteenChunksAndRendersOnlyOnCompleteCommit() {
         Upload u = begin(4096);
         assertTrue(core.current("b").isEmpty());

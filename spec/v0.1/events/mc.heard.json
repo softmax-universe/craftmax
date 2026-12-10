@@ -37,13 +37,16 @@
           "maxLength": 256
         },
         "owner_pos": {
-          "$ref": "../defs.json#/$defs/pos"
+          "$ref": "../defs.json#/$defs/owner_cell"
         },
         "looking_at": {
           "$ref": "../defs.json#/$defs/looking_at"
         },
         "region": {
           "$ref": "../defs.json#/$defs/region"
+        },
+        "owner_snapshot": {
+          "$ref": "../defs.json#/$defs/owner_snapshot"
         }
       },
       "required": [

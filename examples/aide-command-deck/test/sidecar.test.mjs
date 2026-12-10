@@ -195,3 +195,35 @@ test('bounded builder transcript projection and terminal caching',t=>{
   first.log_tail.push('mutation');assert.deepEqual(cachedBuilderDetail(root,task).log_tail,['worker output']);
   assert.deepEqual(builderDetail(root,{id:'../escape'}),{id:'../escape'});
 });
+
+test('reconnect trims all histories by UTF-8 bytes without mutating retained state',()=>{
+  for(const type of ['chat.message','error','bus']) {
+    const store=new Sidecar();store.pinThread('one');
+    for(let i=0;i<300;i++)store.emit(type,{id:String(i),thread:'one',text:'😀'.repeat(1000)});
+    store.emit('state.update',{state:{seq:42}});
+    const before=store.snapshot(),res=new EventEmitter();let frame;
+    res.writableLength=0;res.writeHead=()=>{};res.write=value=>{frame=value;return true;};
+    res.destroy=()=>assert.fail('healthy reconnect must not be destroyed');res.end=()=>res.emit('close');
+    try {
+      store.stream({},res);
+      assert.ok(Buffer.byteLength(frame)<524400);
+      const snap=JSON.parse(frame.split('data: ')[1]);
+      const key=type==='chat.message'?'chat':type==='error'?'errors':'recent_events';
+      assert.ok(snap[key].length>0);assert.ok(snap[key].length<300);
+      assert.deepEqual(snap[key].at(-1),before[key].at(-1));
+      assert.deepEqual(snap.state,{seq:42});assert.deepEqual(store.snapshot(),before);
+    } finally {store.close();}
+  }
+});
+test('periodic state.update and task.update telemetry do not bloat recent_events or break SSE snapshots',()=>{
+  const store=new Sidecar();
+  const bigState={blocks:Array.from({length:2000},(_,i)=>`minecraft:stone_${i}`)};
+  const bigTasks=[{id:'t1',title:'x'.repeat(12000),status:'running'}];
+  for(let i=0;i<60;i++) {
+    store.emit('state.update',{status:{connected:true},bodies:[],state:bigState});
+    store.emit('task.update',{tasks:bigTasks,goals:[]});
+  }
+  const snap=store.snapshot();
+  assert.equal(snap.recent_events.length,0);
+  assert.ok(Buffer.byteLength(JSON.stringify(snap))<1048576,'SSE snapshot must stay under 1 MiB write cap');
+});

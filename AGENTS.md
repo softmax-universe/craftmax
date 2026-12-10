@@ -4,7 +4,7 @@ You are working on **CraftMax**: an open-source Minecraft Paper adapter plugin (
 
 - Read [OPTIMIZE.md](OPTIMIZE.md) and [CONTRIBUTING.md](CONTRIBUTING.md) first: how this repository is optimized, how to propose ideas/design docs, and how work is claimed, verified, and landed.
 - The design of record is [docs/design.md](docs/design.md). Any Minecraft server can install the CraftMax Paper plugin and connect an external AI sidecar/runtime over the wire contract; keep server-side enforcement clean and product-neutral.
-- General-purpose agent/cogent runtime pieces live in [softmax-universe/coglet](https://github.com/softmax-universe/coglet); Minecraft-specific adapter, spec, driver, and reference mind pieces live here.
+- General-purpose agent/cogent runtime pieces live in [softmax-universe/coglet](https://github.com/softmax-universe/coglet); Minecraft-specific adapter, spec, driver, and reference mind pieces live here. All CraftMax coglet work conforms to the canonical classes (`Adapter` vs. `Router`, `Interface`, `Factory`, `Database`), two-speed optimization (`Journalist` vs. `Code Optimizer`), `ManagePort` (`fd 3 : stdpatch`), and `cog://` addressing documented in [coglets/README.md](coglets/README.md).
 
 ## Repopt v2 Best Practices (`OPTIMIZE.md` & `.repopt/`)
 

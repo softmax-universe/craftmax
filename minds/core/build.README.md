@@ -4,7 +4,12 @@ The public `initialMemory(body)` / `step(event, memory)` in `index.js` routes
 `job.start` with `kind: "build"`. It is synchronous JSON-in/JSON-out; no world,
 clock, network, model or provider is accessed inside a step.
 
-Two parameter forms (no extra fields):
+Two parameter forms (no extra fields). Trusted host build.context may include a
+boolean creative field, derived from the live body capability. Only literal true
+allows source omission (or internal null); creative uses no chest actions and
+requires empty-hand placement receipts. Survival still requires a source chest.
+Both modes preserve support, navigation and exact changed-cell verification:
+
 
 ```json
 {"source":{"x":-6,"y":78,"z":7},"shape":"floor","origin":{"x":0,"y":78,"z":0},"size":{"width":3,"depth":3},"block":"minecraft:oak_planks"}

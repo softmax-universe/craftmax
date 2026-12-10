@@ -1,11 +1,20 @@
 // Serialized into the self-contained page; no imports or credentials in this function.
 export function mountVoice({window,document,fetch,onError,createDuplex,meter={start(){},stop(){}}}) {
   const $=id=>document.getElementById(id), mic=$('voice-record'), mute=$('voice-mute'), status=$('voice-status');
-  const selector=$('voice-mode'),barge=$('voice-barge');let mode=selector?.value??'ptt';
-  const duplex=createDuplex?.({display:message=>display(message),onError,onBarge:value=>{if(barge){barge.textContent=value?'Barge-in · speech only':'Helper jobs unaffected';barge.dataset.active=String(value);}},onStop:()=>{mode='off';if(selector)selector.value='off';mic.disabled=true;}});
+  const selector=$('voice-mode'),barge=$('voice-barge'),micMute=$('voice-mic-mute'),wakeWord=$('voice-wake-word');let mode=selector?.value??'ptt',micMuted=false;
+  const duplex=createDuplex?.({display:(...args)=>display(...args),onError,onBarge:value=>{if(barge){barge.textContent=value?'Barge-in · speech only':'Helper jobs unaffected';barge.dataset.active=String(value);}},onStop:()=>{mode='off';if(selector)selector.value='off';mic.disabled=true;syncMicMute();}});
+  function syncMicMute(){if(micMute){micMute.disabled=mode!=='duplex'||!duplex?.supported;micMute.setAttribute('aria-pressed',String(micMuted));micMute.textContent=micMuted?'Mic muted · M':'Mic Mute · M';}}
+  function toggleMicMute(){
+    if(mode!=='duplex'||!duplex?.supported)return;
+    micMuted=!micMuted;duplex.setMicMuted(micMuted);syncMicMute();
+    display(micMuted?'Duplex mic muted · M to unmute.':'Duplex mic live · M to mute; helper jobs continue.',micMuted);
+  }
+  syncMicMute();micMute?.addEventListener('click',toggleMicMute);
+  duplex?.setWakeWord(!!wakeWord?.checked);
+  wakeWord?.addEventListener('change',()=>duplex?.setWakeWord(wakeWord.checked));
   let muted=true, held=null, acquiring=false, recording=null, uploading=false, epoch=0, speechEpoch=0; let uploadAbort, speechAbort, player, audioURL, speaking=false, queue=[]; const seen=new Set();
-  const supported=!!(window.MediaRecorder?.isTypeSupported('audio/webm;codecs=opus') && window.navigator?.mediaDevices?.getUserMedia); mic.disabled=!supported; function display(message) {
-    mic.setAttribute('aria-pressed',String(!!recording)); mic.textContent=recording?'● Recording — release to send':'Hold to talk · V'; status.textContent=message;
+  const supported=!!(window.MediaRecorder?.isTypeSupported('audio/webm;codecs=opus') && window.navigator?.mediaDevices?.getUserMedia); mic.disabled=!supported; function display(message,quiet=false) {
+    mic.setAttribute('aria-pressed',String(!!recording)); mic.textContent=recording?'● Recording — release to send':'Hold to talk · V'; status.textContent=message;status.dataset.muted=String(quiet);
   }
   display(supported?'Hold mic or V outside text fields · max 10 seconds.':'Microphone requires WebM/Opus and a secure localhost browser.');
   function fail(message,error) {display(message);onError(message,error?.message ?? String(error??''));}
@@ -46,16 +55,18 @@ export function mountVoice({window,document,fetch,onError,createDuplex,meter={st
   mic.addEventListener('pointerup',()=>{if(held==='pointer')stop();}); for(const type of ['pointercancel','lostpointercapture'])mic.addEventListener(type,()=>{if(held==='pointer')stop(true);});
   const editing=element=>element && (['INPUT','TEXTAREA','SELECT'].includes(element.tagName) || element.isContentEditable); document.addEventListener('keydown',event=>{
     if(event.repeat || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || editing(document.activeElement))return;
+    if(event.key?.toLowerCase()==='m' && mode==='duplex'){event.preventDefault();toggleMicMute();return;}
     if(event.key?.toLowerCase()==='v' || (document.activeElement===mic && [' ','Enter'].includes(event.key))) {
       event.preventDefault();start('key');
     }
   }); document.addEventListener('keyup',event=>{
     if(held==='key' && (event.key?.toLowerCase()==='v' || [' ','Enter'].includes(event.key))){event.preventDefault();stop();}
   });
-  const shutdown=()=>{interrupt();duplex?.stop();meter.stop();if(selector){mode='off';selector.value='off';mic.disabled=true;display('Voice off. Helper jobs are unchanged.');}};
-  window.addEventListener('blur',shutdown); document.addEventListener('visibilitychange',()=>{if(document.hidden)shutdown();}); window.addEventListener('pagehide',shutdown);
+  const shutdown=()=>{interrupt();duplex?.stop();meter.stop();if(selector){mode='off';selector.value='off';mic.disabled=true;syncMicMute();display('Voice off. Helper jobs are unchanged.');}};
+  window.addEventListener('blur',()=>{if(mode==='ptt'&&(held||recording||acquiring)){stop(true);meter.stop();}}); window.addEventListener('pagehide',shutdown);
   selector?.addEventListener('change',()=>{
-    interrupt();duplex?.stop();mode=selector.value;mic.disabled=mode!=='ptt'||!supported;
+    interrupt();duplex?.stop();mode=selector.value;mic.disabled=mode!=='ptt'||!supported;syncMicMute();
+    if(mode==='ptt')selector.blur?.();
     if(mode==='duplex')void duplex?.start();else display(mode==='off'?'Voice off. Helper jobs are unchanged.':'Hold mic or V outside text fields · max 10 seconds.');
   });
   if(selector){mic.disabled=mode!=='ptt'||!supported;display('Voice off. Choose PTT or Duplex to enable the microphone.');}

@@ -6,7 +6,7 @@ const flush=()=>new Promise(r=>setImmediate(r));
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
 function harness({permission,fetcher,supported=true,recordError=false}={}) {
   class Target {
-    constructor(){this.events=new Map();this.attrs={};this.tagName='BUTTON';}
+    constructor(){this.events=new Map();this.attrs={};this.dataset={};this.tagName='BUTTON';}
     addEventListener(type,fn){const handlers=this.events.get(type)??[];handlers.push(fn);this.events.set(type,handlers);}
     setAttribute(key,value){this.attrs[key]=value;}
     fire(type,extra={}){let prevented=false;for(const fn of this.events.get(type)??[])fn({key:'',button:0,preventDefault:()=>prevented=true,...extra});return prevented;}
@@ -103,4 +103,22 @@ test('new input discards late STT UI updates; failed STT/TTS preserve text contr
   const failed=harness({fetcher:async()=>Response.json({error:'provider unavailable'},{status:503})});failed.down();await flush();failed.up();await flush();assert.match(failed.$('voice-status').textContent,/Voice send failed/);assert.equal(failed.errors.length,1);
   failed.enable();failed.reply('a');await flush();assert.match(failed.$('voice-status').textContent,/text remains in chat/);
   const unsupported=harness({supported:false});assert.equal(unsupported.$('voice-record').disabled,true);unsupported.down();await flush();assert.equal(unsupported.calls.length,0);
+});
+
+test('selecting PTT blurs the selector and window blur stops recording without flipping PTT back to Off',async()=>{
+  const h=harness();let blurred=false;
+  const sel={tagName:'SELECT',value:'off',events:new Map(),addEventListener(t,fn){this.events.set(t,fn);},blur(){blurred=true;if(h.document.activeElement===this)h.document.activeElement=null;}};
+  const origGet=h.document.getElementById;
+  h.document.getElementById=id=>id==='voice-mode'?sel:origGet(id);
+  const voice=mountVoice({window:h.window,document:h.document,fetch:h.fetch,onError:()=>{}});
+  h.document.activeElement=sel;sel.value='ptt';sel.events.get('change')();
+  assert.equal(blurred,true,'selecting PTT should blur selector so V hotkey works immediately');
+  assert.equal(h.document.activeElement,null);
+  h.window.fire('blur');
+  assert.equal(sel.value,'ptt','window blur must not flip PTT mode back to Off');
+  assert.equal(h.$('voice-record').disabled,false);
+  assert.equal(h.document.fire('keydown',{key:'v'}),true,'V hotkey starts PTT right after selecting PTT');
+  await flush();h.window.fire('blur');await flush();
+  assert.equal(sel.value,'ptt');assert.ok(h.tracks.every(t=>t.stopped));
+  voice.interrupt();
 });

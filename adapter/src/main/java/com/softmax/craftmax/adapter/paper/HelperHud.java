@@ -10,6 +10,10 @@ import org.bukkit.entity.Player;
 
 /** ActionBar status HUD formatting and `/helper hud` command handling. */
 final class HelperHud {
+    static void resting(org.bukkit.entity.Player player, org.bukkit.World world, String name) {
+        if (player != null && player.getWorld().equals(world))
+            player.sendMessage(Component.text("[AI] " + name + ": resting while disconnected."));
+    }
     private HelperHud() {}
 
     static String shortItem(Object raw) {
@@ -48,7 +52,7 @@ final class HelperHud {
     static String renderStatus(Player owner, String name, boolean active, String actionText, String externalStatus,
                                String lastHud, long ticks) {
         if (owner == null) return lastHud;
-        String statusNow = active ? actionText : (!externalStatus.isEmpty() ? externalStatus : "waiting for orders.");
+        String statusNow = !externalStatus.isEmpty() ? externalStatus : (active ? actionText : "waiting for orders.");
         if (!statusNow.equals(lastHud) || ticks % 20 == 0) {
             owner.sendActionBar(Component.text("[AI] " + name + ": " + statusNow));
             return statusNow;

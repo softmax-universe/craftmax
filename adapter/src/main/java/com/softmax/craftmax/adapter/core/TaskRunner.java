@@ -51,6 +51,12 @@ public final class TaskRunner {
         }
         String policy = body.workRefusal();
         if (policy != null) { done.accept(Result.rejected(policy, "host work policy refused")); return; }
+        if (a.op().equals("mc.query") && "owner".equals(a.args().get("what"))) {
+            if (!a.delegation().isEmpty()) { done.accept(Result.rejected("authority_revoked", "owner pose is not delegated")); return; }
+            Map<String,Object> evidence = new LinkedHashMap<>();
+            evidence.put("what", "owner"); evidence.put("owner_snapshot", body.ownerSnapshot());
+            done.accept(new Result("done", "queried", "", evidence)); return;
+        }
         if (a.op().equals("mc.query") && body.blocks() != null) {
             done.accept(new Result("done", "queried", "", body.blocks().query((String)a.args().get("what")))); return;
         }

@@ -50,7 +50,7 @@
               "type": "boolean"
             },
             "pos": {
-              "$ref": "../defs.json#/$defs/pos"
+              "$ref": "../defs.json#/$defs/owner_cell"
             },
             "away_work": {
               "type": "string",
@@ -74,11 +74,21 @@
               "minLength": 1,
               "maxLength": 128
             },
+            "snapshot": {
+              "$ref": "../defs.json#/$defs/owner_snapshot"
+            },
             "stop_epoch": {
               "type": "string",
               "minLength": 1,
               "maxLength": 36,
               "description": "Opaque owner-menu Stop epoch. Stable per body incarnation until Stop, including while disconnected; reference adapter always emits it."
+            },
+            "presence_epoch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "description": "With owner_snapshot_v1, opaque owner-presence custody epoch. Changes on owner connection loss even if offline/online state frames coalesce. It does not stop authorized away work."
+
             }
           },
           "required": [

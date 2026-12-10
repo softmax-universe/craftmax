@@ -11,16 +11,23 @@ ALLOWLIST = ".repopt/file-size-allowlist.json"
 SOURCE_SUFFIXES = {
     ".js", ".mjs", ".cjs", ".jsx", ".ts", ".mts", ".cts", ".tsx",
     ".java", ".kt", ".kts", ".py", ".sh", ".bash", ".rs", ".c", ".h",
-    ".cpp", ".hpp", ".go", ".swift", ".gradle",
+    ".cpp", ".hpp", ".go", ".swift", ".gradle", ".html", ".css", ".scss",
 }
 # Path-based exclusions, not self-declared comments that can hide handwritten code.
-EXCLUDED_DIRS = {"generated", "vendor", "node_modules", "build", "dist", "target"}
+EXCLUDED_DIRS = {
+    "generated", "vendor", "vendored", "node_modules", "build", "dist", "target",
+    "__snapshots__",
+}
 
 
 def source_limit(name):
     p = PurePosixPath(name)
-    if (p.suffix not in SOURCE_SUFFIXES or EXCLUDED_DIRS.intersection(p.parts[:-1])
-            or ".generated." in p.name or p.name.endswith(".lock")):
+    is_source = (p.suffix in SOURCE_SUFFIXES or p.name == "Dockerfile"
+                 or p.name.endswith(".Dockerfile")
+                 or (not p.suffix and "bin" in p.parts[:-1]))
+    if (not is_source or EXCLUDED_DIRS.intersection(p.parts[:-1])
+            or ".generated." in p.name or ".snap." in p.name
+            or p.name.endswith(".lock")):
         return None
     # Conservative scope: all minds source modules, including tests/host glue.
     return 500 if p.parts[0] == "minds" else 1000
@@ -46,6 +53,8 @@ def parse_allowlist(data):
     entries = json.loads(data, object_pairs_hook=unique)
     if not isinstance(entries, dict):
         raise ValueError("allowlist must be a path -> physical LOC object")
+    if list(entries) != sorted(entries):
+        raise ValueError("allowlist paths must be sorted lexicographically")
     for name, ceiling in entries.items():
         p = PurePosixPath(name)
         limit = source_limit(name)
