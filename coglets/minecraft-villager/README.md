@@ -1,5 +1,10 @@
 # Independent Minecraft villager guest (ABI 1.0)
 
+**Canonical class:** **Interface** coglet (`App coglet` / `Controller`
+specialization) running against the trusted non-coglet CraftMax Paper
+**Adapter**, routed by the **Router** coglet in `local-runtime/` (see
+[`../README.md`](../README.md)).
+
 Implementation checkpoint for Duplex Village Slice 3. Five independent villagers,
 [current-provenance native runtime](local-runtime/README.md), shared Surface and
 session-bound Paper observations are implemented. `demo/coglet-village.sh` now

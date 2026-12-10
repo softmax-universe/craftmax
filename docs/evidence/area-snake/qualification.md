@@ -1,5 +1,13 @@
 # Area snake qualification status
 
+## Main conflict resolution (5eb42fe integration)
+
+The only content conflict was the exact-source D1b evidence. Both original byte streams are preserved unchanged in `pre-main-e35e9d3-product-stories.jsonl.gz` and `main-5eb42fe-product-stories.jsonl.gz`. No source conflict required a behavioral rewrite. Union-merged duplicate worker notes were removed to restore the existing 4,000-token budget.
+
+On the merged source, 65 focused Node traversal/receipt/creative tests and all 57 AreaWork/BlockWork/TaskRunner Java tests passed; adapter jar built successfully. Doctor passed all 149 checks without warnings. All six US-OWN-05/07/20 × minor/adult public CLIs ran serially on a fresh owned loopback Paper 1.21.8 fixture with fill/clear/blueprint enabled and default claim/area limits. Every process exited zero with empty stderr and passed checkStoryExecution; all 702 covered source hashes were unchanged before/after each execution. The canonical JSONL contains those actual new outputs. All seven historical/current D1b evidence tests passed.
+
+Roof200 at unchanged 150ms added RTT: minor required 81233.342ms / 147.723 blocks/min and optional 53771.119ms / 223.168; adult required 83959.345ms / 142.926 and optional 53489.141ms / 224.345. Every independent 200-cell verification and unchanged required>=120 / optional>=150 threshold passed. This is exact-source reference qualification, not a controlled speedup or production/live-model claim. Paper stopped after capture. Exact-final-head independent review, CI and merge remain landing gates.
+
 Required invariant for PR #196: independent approval of final source, exact-head required CI green, and merged main. Historical recordings are preserved unchanged; current-source evidence is replaced only after real successful executions. No threshold is relaxed.
 
 At 50ee2d5f3884573812d8fa54f1c8cc2785a421bb:

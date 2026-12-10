@@ -6,7 +6,7 @@ export class Session {
     this.epoch=0;this.seen=new Set();this.queue=[];this.speaking=false;
   }
   silence(){this.speechEpoch=(this.speechEpoch??0)+1;this.queue=[];this.speechAbort?.abort();this.stopPlayback();this.speaking=false;}
-  cancel(){this.epoch++;this.recording=null;this.upload?.abort();this.upload=null;this.silence();}
+  cancel(){this.epoch++;if(this.recording!==null)this.log('Turn discarded.');this.recording=null;this.upload?.abort();this.upload=null;this.silence();}
   device(event) {
     if(this.closed)return;
     if(event.type==='focus'){this.active=event.active===true;if(!this.active)this.cancel();return;}
@@ -16,13 +16,31 @@ export class Session {
       this.lastId=event.id;this.cancel();
       if(this.active && this.ready){this.recording=event.id;this.log('Listening…');}return;
     }
-    if(event.type!=='audio' || event.id!==this.recording || !this.active || !this.ready)return;
+    if(event.id!==this.recording || this.recording===null || !this.active || !this.ready)return;
+    if(event.type==='partial') {
+      if(typeof event.text==='string' && event.text.trim() && event.text.length<=4096)
+        this.log(`Listening: "${displayText(event.text)}"`,{partial:true});
+      return;
+    }
+    if(!['audio','transcript'].includes(event.type))return;
     this.recording=null;
-    if(typeof event.audio!=='string' || event.audio.length>1_333_336){this.log('Invalid audio discarded');return;}
-    const audio=Buffer.from(event.audio,'base64'),epoch=this.epoch,controller=new AbortController();this.upload=controller;
-    this.log('Transcribing…');
-    this.pending=this.client.transcribe(audio,controller.signal).then(()=>{
-      if(epoch===this.epoch)this.log('Transcript admitted to Pip chat (not job completion).');
+    let send;
+    if(event.type==='transcript') {
+      if(typeof event.text!=='string' || !event.text.trim() || event.text.length>4096){this.log('Invalid transcript discarded');return;}
+      send=signal=>this.client.chat(event.text,signal);
+      this.log('Sending…');
+    } else {
+      if(typeof event.audio!=='string' || event.audio.length>1_333_336){this.log('Invalid audio discarded');return;}
+      const audio=Buffer.from(event.audio,'base64');
+      send=signal=>this.client.transcribe(audio,signal);
+      this.log('Transcribing…');
+    }
+    const epoch=this.epoch,controller=new AbortController();this.upload=controller;
+    this.pending=send(controller.signal).then(res=>{
+      if(epoch===this.epoch){
+        const text=typeof res?.text==='string'?displayText(res.text):'';
+        this.log(text?`You: "${text}" (sent to Pip)`:'Transcript admitted to Pip chat (not job completion).');
+      }
     }).catch(()=>{if(epoch===this.epoch)this.log('Voice send failed; do not replay an uncertain admission. Check the deck.');})
       .finally(()=>{if(this.upload===controller)this.upload=null;});
   }
@@ -51,3 +69,5 @@ export class Session {
   }
   close(){this.closed=true;this.cancel();}
 }
+// Recognition/provider text cannot inject terminal control sequences or new lines.
+function displayText(text){return text.replace(/[\r\n]+/g,' ').replace(/[\x00-\x1f\x7f-\x9f]/g,'').trim();}
