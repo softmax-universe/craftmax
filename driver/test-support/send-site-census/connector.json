@@ -366,9 +366,9 @@
   },
   "connector/gateway/gateway.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d7ba61f808eea0856394eca3be75f99e0aedf9cd9c0a91c364777001245bc3f0",
-    "callsSignature": "95ba507b754e05aa786b77db5ea2ce8cd96cf03d8ff23147b359928e9372ceb3",
-    "callCount": 261,
+    "executableSignature": "61372a6b0daa829588fae4c7c780f04db2da478d9186a0d95ea56ed8b6a9b6cb",
+    "callsSignature": "2d68bdaf9604fc0700936fdadcbec85db1cf055dd388d890b11fb6f1c4ada9dc",
+    "callCount": 263,
     "sendSites": [
       {
         "context": "<module>/OwnerView/act",

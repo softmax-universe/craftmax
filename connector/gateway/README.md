@@ -17,6 +17,9 @@ Set these explicitly in the service environment (never put credentials in argv):
 - `CRAFTMAX_SERVER_NAME`: default `minecraft-api`.
 - `SOFTMAX_API`: default `https://softmax.com/api/observatory`.
 - `CRAFTMAX_LISTEN`: default `0.0.0.0:25681`; place the linking endpoint behind TLS.
+- `CRAFTMAX_DEFAULT_CLASS`: `minor` (default) or `adult`. The class of a linked
+  player with no entry in the adapter's `classes.yml`. `adult` gives every such
+  player the cogent's own words, blocklist-checked; any other value stops startup.
 - `CRAFTMAX_LINKS`: private persistent links file (default `links.json` beside
   the module). Its parent must already exist. Writes are atomic with mode 0600.
 - `CRAFTMAX_TEXT_LEDGER`: persistent private text ledger directory (default
@@ -30,7 +33,8 @@ the same endpoint verifies the bearer before unlinking that account.
 `GET /healthz` reports connection counts, never credentials.
 
 Required invariant: every outgoing cogent reply goes through Connector's text
-filter and receipt path; unknown player classes are minor, never adult. No
+filter and receipt path; a player no operator has classed is a minor unless the
+host sets `CRAFTMAX_DEFAULT_CLASS=adult`, and an explicit `minor` always holds. No
 uncertain action is replayed. The [cogent guide](../../docs/cogent-guide.md) is
 checked against the app's exported operational guidance.
 

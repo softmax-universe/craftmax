@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events'
 import { mkdtempSync, readFileSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { Gateway, Links, classIn, httpServer, offlineUuid, ownerId, relayUrl } from './gateway.mjs'
+import { Gateway, Links, classIn, defaultClass, httpServer, offlineUuid, ownerId, relayUrl } from './gateway.mjs'
 
 const KEY = Buffer.alloc(32, 7)
 
@@ -20,6 +20,12 @@ test('a player is an adult only when the adapter\'s record says so', () => {
   assert.equal(classIn(classes, 'Bob'), 'minor')
   assert.equal(classIn(classes, 'Eve'), 'minor')
   assert.equal(classIn('', 'Ada'), 'minor')
+  // A host may make the unclassed adult; an explicit minor still holds.
+  assert.equal(classIn('', 'Ada', 'adult'), 'adult')
+  assert.equal(classIn(`${offlineUuid('Bob')}: minor\n`, 'Bob', 'adult'), 'minor')
+  assert.equal(defaultClass(undefined), 'minor')
+  assert.equal(defaultClass('adult'), 'adult')
+  assert.throws(() => defaultClass('grownup'), /adult or minor/)
 })
 
 test('the relay address keeps the path the Softmax API is under', () => {

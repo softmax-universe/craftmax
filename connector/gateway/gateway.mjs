@@ -55,13 +55,21 @@ export function ownerId(playerKey, name) {
 }
 
 /**
- * The class the adapter has on record for a player: `adult` when an operator
- * has said so, and otherwise `minor`. `classes` is the text of its
- * `classes.yml`, which maps a player's UUID to their class.
+ * The class the adapter has on record for a player: `adult` or `minor` when an
+ * operator has said so (`helper class <name> adult|minor`), and otherwise
+ * `fallback`. `classes` is the text of its `classes.yml`, which maps a
+ * player's UUID to their class.
  */
-export function classIn(classes, name) {
-  const line = new RegExp(`^['"]?${offlineUuid(name)}['"]?:\\s*['"]?adult['"]?\\s*$`, 'm')
-  return line.test(classes) ? 'adult' : 'minor'
+export function classIn(classes, name, fallback = 'minor') {
+  const line = new RegExp(`^['"]?${offlineUuid(name)}['"]?:\\s*['"]?(adult|minor)['"]?\\s*$`, 'm')
+  return line.exec(classes)?.[1] ?? fallback
+}
+
+/** `CRAFTMAX_DEFAULT_CLASS`: the class of a player no operator has classed. Unset is `minor`. */
+export function defaultClass(value) {
+  if (value === undefined || value === '') return 'minor'
+  if (value !== 'adult' && value !== 'minor') throw new Error('CRAFTMAX_DEFAULT_CLASS must be adult or minor')
+  return value
 }
 
 /** `wss://<api>/v2/workspaces/<id>/aide/2/frontend`, as aide-sdk builds it. */
@@ -414,6 +422,7 @@ async function main() {
   const env = (name, fallback) => process.env[name] || fallback
   const adapterDir = env('CRAFTMAX_ADAPTER_DIR', path.join(here, '..', 'plugins', 'CraftmaxAdapter'))
   const api = env('SOFTMAX_API', 'https://softmax.com/api/observatory')
+  const unclassed = defaultClass(process.env.CRAFTMAX_DEFAULT_CLASS)
   const { Connector } = await import('../index.mjs')
   // The connection to each cogent is the AIDE SDK's. From craftmax's own
   // relay code only the list of what a helper offers is used.
@@ -439,7 +448,7 @@ async function main() {
     links,
     playerKey: readFileSync(path.join(adapterDir, 'player-key')),
     classOf: (player) => {
-      try { return classIn(readFileSync(path.join(adapterDir, 'classes.yml'), 'utf8'), player) } catch { return 'minor' }
+      try { return classIn(readFileSync(path.join(adapterDir, 'classes.yml'), 'utf8'), player, unclassed) } catch { return unclassed }
     },
     bridge: ({ connector, workspace, token, chatBody, chatOwner }) =>
       new CogentLink({ sdk, craftmax, connector, url: relayUrl(api, workspace), token, chatBody, chatOwner }),
