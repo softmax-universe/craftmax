@@ -254,9 +254,9 @@
   },
   "examples/aide-command-deck/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "64873263895b5ee9c7bc9faabb9b71315443c61d3d9a9aa1515fce7997b4ad7f",
-    "callsSignature": "d80c85dc040990a49c43ac594e30103bb8e02675643707ab8d9f183296025bcc",
-    "callCount": 131,
+    "executableSignature": "876025c3b040ddc37af7c46ff8167bf22ac8fa2b66864be10f2b3441db9810d8",
+    "callsSignature": "ecd10ddbc74b17d27a5e9a7b28a6818acb33d22a5713a58ca262148ca44b9f1a",
+    "callCount": 135,
     "sendSites": [
       {
         "context": "<module>/launch",
@@ -325,6 +325,12 @@
         "specifier": "../../connector/aide2.mjs",
         "target": "connector/aide2.mjs",
         "signature": "6b8860be147755c734aef932bddda883e2cfefc9bdd39c2d8c723a56a35712df"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../connector/play-profile.mjs",
+        "target": "connector/play-profile.mjs",
+        "signature": "3c36ca821ed03a6a4df28b302b1c7dab6d15e5030ab6234cda83050000111494"
       },
       {
         "kind": "ImportDeclaration",
@@ -530,8 +536,8 @@
   },
   "examples/aide-command-deck/ui-settings.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "4ddabe9b6911449849b7108e10d026a6a744f7fdd6fbb40864856f039270c693",
-    "callsSignature": "a747677b7f6fdf8453aedff455d11dac097b136fb7b03cea23c5ead8928d4ec4",
+    "executableSignature": "26eb46a0e380027225764d30eeafacb58c58a7f9f39d48f7765eef2b25c1ce17",
+    "callsSignature": "9d56e56e08e1f9039e3697f87eb43ec8e737a5a21da1ff5cdfcd32f9875a7ffd",
     "callCount": 4,
     "sendSites": [],
     "imports": []
@@ -546,8 +552,8 @@
   },
   "examples/aide-command-deck/ui-telemetry.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f7b90a7ce219d4b3d117b06b821482b5b444036b7db2a75040d3a76c2b2c1cd9",
-    "callsSignature": "9dcee267a4454081212ab215135c2e19615d6d28e7c02e48d7b0136db2aef618",
+    "executableSignature": "dbbbbbf3c8eacd822cb0f80a72c0fda0fa749bc643fadb43f547a2724769e25e",
+    "callsSignature": "a771c588d8cd3da62d08b78f25113ef724050bd9d686fa0cd4a4ad1c37bac5db",
     "callCount": 6,
     "sendSites": [],
     "imports": []
@@ -1105,7 +1111,7 @@
   },
   "examples/aide-fast-loop/policy.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "1880384c1e6afe0e86907a9e04042d9885bad3cf4ec12920b410aac37b726796",
+    "executableSignature": "f576799e7d6c53e65826fc6596ef9053a1848ce281ff413196dd18c9c11c3daf",
     "callsSignature": "cd716962e95d44306d5d3acccfa3d53db588eac86675c1a88539da1d1e3e8509",
     "callCount": 29,
     "sendSites": [],
@@ -1546,7 +1552,7 @@
   },
   "examples/cogent-e2e/aide-loopback.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "a4d87f529dbdac9cf9f2ed094d99a40588e33671f7d5ebd8d442275cdc91a264",
+    "executableSignature": "403993cd793abdb01028ede8e22aad91e6a69c0df7852136f3d5878e42eac36f",
     "callsSignature": "99732aabd2e62e74ab9b687526ea68063708122adf8ddbc5e722a67073c406f8",
     "callCount": 254,
     "sendSites": [

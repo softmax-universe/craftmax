@@ -65,7 +65,7 @@ export const telemetryScript = String.raw`function selectedBody() { const status
   if ($('loop-slow-val')) $('loop-slow-val').textContent = work.slow;
   if ($('loop-factory-val')) $('loop-factory-val').textContent = active ? (active + ' active') : 'idle (' + list(overview.tasks).length + ' total)';
   const body = object(selectedBody()), state = selectedState(); const owner = {...object(body.owner), ...object(state.owner)};
-  renderVitals(); renderMission(); renderActivity(); $('owner-status').textContent = text(body.name ?? body.body) + ' · ' + text(owner.player ?? owner.name) + ' · ' + (owner.online === true ? 'online' : owner.online === false ? 'offline' : 'presence unknown') + ' · away_work ' + text(owner.away_work) + ' · claim ' + text(state.claim ?? body.claim); }
+  renderVitals(); renderMission(); renderActivity(); $('owner-status').textContent = text(body.name ?? body.body) + ' · ' + text(owner.player ?? owner.name) + ' · ' + text(body.play_profile ?? status.play_profile) + ' · ' + (owner.online === true ? 'online' : owner.online === false ? 'offline' : 'presence unknown') + ' · away_work ' + text(owner.away_work) + ' · claim ' + text(state.claim ?? body.claim); }
 `;
 
 export const diagnosticsScript = String.raw`function diagnostics() {

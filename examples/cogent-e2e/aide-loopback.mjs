@@ -77,7 +77,7 @@ export async function createLoopback({ connector, body, owner, onOwnerRequest, r
   function projectedState(value) {
     const state = value?.bodies?.find(item => item.body === body);
     if (!state) return null;
-    const { server: _server, ...event } = structuredClone(state);
+    const { server: _server, play_profile: _profile, activity: _activity, ...event } = structuredClone(state);
     return event;
   }
   function publish(params) {
