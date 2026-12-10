@@ -124,8 +124,8 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
             attributes: [.posixPermissions: 0o700])
         let wavUrl = dir.appendingPathComponent("turn.wav")
         let wavFile = try? AVAudioFile(forWriting: wavUrl, settings: [
-            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 16000,
-            AVNumberOfChannelsKey: 1, AVLinearPCMBitDepthKey: 16,
+            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: format.sampleRate,
+            AVNumberOfChannelsKey: Int(format.channelCount), AVLinearPCMBitDepthKey: 16,
             AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false
         ], commonFormat: format.commonFormat, interleaved: format.isInterleaved)
         backupDir = dir; backupUrl = wavUrl; backupFile = wavFile
