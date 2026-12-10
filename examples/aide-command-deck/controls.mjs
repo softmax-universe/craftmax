@@ -59,6 +59,7 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
       let confirmation;
       const observed = new Promise(resolve=>{confirmation=resolve;});
       const terminal = connector.act(op,body,args,{deadline_s:op==='mc.follow'?60:10,
+        ...(op==='mc.stop'?{safetyStop:true}:{}),
         ...(op==='mc.follow'?{onStarted:confirmation}:{})});
       const report = (receipt,phase) => {
         const outcome=actionOutcome(receipt);

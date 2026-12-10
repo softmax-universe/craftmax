@@ -85,16 +85,19 @@ export class SkillController {
     this.#check(ctx);
     // mc.query causes the real Adapter's afterResult state emission. Subscribe
     // before dispatch; cached bridge pulls are never objective witnesses.
-    let timer, listener;
+    let timer, listener, barrier, accept;
+    const buffered=[];
     const pending=new Promise((resolve,reject)=>{
+      accept=state=>{
+        if(barrier===undefined){buffered.push(structuredClone(state));return;}
+        if(state.seq<=barrier||(ctx.seq!==undefined&&state.seq<=ctx.seq))return;
+        try {this.#state(ctx,state);ctx.seq=state.seq;resolve(structuredClone(state));}
+        catch(e){reject(e);}
+      };
       timer=setTimeout(()=>reject(fatal('fresh Adapter state deadline exceeded')),this.stateTimeoutMs);
       listener=({server,message})=>{
         if(server!==ctx.route.server||message?.method!=='mc.state'||message.params?.body!==this.body)return;
-        try {
-          const state=this.#state(ctx,message.params);
-          if(ctx.seq!==undefined&&state.seq<=ctx.seq)return;
-          ctx.seq=state.seq;resolve(structuredClone(state));
-        } catch(e){reject(e);}
+        accept(message.params);
       };
       this.connector.on('notification',listener);
     });
@@ -105,6 +108,9 @@ export class SkillController {
       const raw=await this.#send(ctx,'mc.query',payload);
       const receipt=this.#receipt(ctx,raw,'mc.query',payload);
       if(receipt.status!=='done')throw fatal('fresh-state query refused');
+      barrier=this.connector.receiptSequence?.(raw);
+      if(!Number.isSafeInteger(barrier)||barrier<0)throw fatal('query receipt ordering unavailable');
+      for(const state of buffered)accept(state);
       return await pending;
     } finally {clearTimeout(timer);this.connector.off('notification',listener);}
   }
@@ -187,7 +193,13 @@ export class SkillController {
       if(saved) {
         const skill=skills[saved.skillId];
         if(saved.key!==key||saved.mode!=='live'||!skill?.synthesized||skill.digest!==saved.digest)throw fatal('Skill-Memory identity/proof mismatch');
-        const verification=await verifyCandidate({skill,advertisedOps:['mc.goto'],maxTicks:12});
+        let verification;
+        try {verification=await verifyCandidate({skill,advertisedOps:['mc.goto'],maxTicks:12});}
+        catch(error) {
+          if(error.fatal)this.blocked=true;
+          return {kind:'reuse_failed',fatal:!!error.fatal,receipts:ctx.envelopes,
+            face_text:error.fatal?'I could not verify the saved route safely; I stopped and need reconciliation.':'The saved route failed verification; cleanup was verified. Nothing was replayed.'};
+        }
         return {kind:'reused',skillId:skill.id,verification,receipts:ctx.envelopes,face_text:'I reused the saved route and verified every waypoint in the live world.'};
       }
       const skillId=`route-${key.slice(0,20)}-${randomUUID().slice(0,8)}`;

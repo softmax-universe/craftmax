@@ -15,6 +15,7 @@ class SyntheticConnector extends EventEmitter {
   constructor(){super();this.routes=new Map([[body,{server:'fixture',capabilities:{ops:['mc.goto','mc.query','mc.stop']}}]]);this.pos={...origin};this.seq=0;this.calls=[];this.epoch='epoch';this.online=true;this.hp=20;this.inventory=[];}
   state(){return {body,seq:++this.seq,at:Date.now(),data:{pos:{...this.pos},hp:this.hp,inventory:this.inventory,owner:{player:owner,online:this.online,stop_epoch:this.epoch},near:[],scan:[],entities:[],task:null}};}
   emitState(){this.emit('notification',{server:'fixture',message:{method:'mc.state',params:this.state()}});}
+  receiptSequence(raw){return raw.sequence;}
   async act(op,id,args){
     this.calls.push({op,id,args:structuredClone(args)});
     const n=this.calls.length;
@@ -24,6 +25,7 @@ class SyntheticConnector extends EventEmitter {
       if(op==='mc.goto')this.pos={x:args.x,y:args.y,z:args.z};
       raw={id:`receipt-${n}`,source:'adapter',result:{status:'done',code:op==='mc.goto'?'arrived':'queried',note:'',evidence:op==='mc.goto'?{pos:{...this.pos}}:{what:'inventory',inventory:this.inventory}}};
     }
+    raw.sequence=this.seq;
     if(op==='mc.query'&&!this.omitState)this.emitState();
     return raw;
   }
@@ -173,4 +175,33 @@ test('concurrent requests reject rather than queue or merge',async t=>{
   const {controller}=await setup(t,{provider:async input=>{started();await gate;return composeRoute(input);}});
   const first=controller.run(route);await ready;assert.equal(controller.active(body),true);
   await assert.rejects(controller.run(route),/busy/);release();assert.equal((await first).kind,'synthesized');assert.equal(controller.active(body),false);
+});
+
+test('pre-query target state cannot hide contradictory post-receipt world state',async t=>{
+  const {controller,connector,dir}=await setup(t);
+  connector.handle=async(op)=>{
+    if(op==='mc.query') {
+      // Arrives during dispatch/pacing, BEFORE the receipt ordering barrier.
+      connector.emitState();connector.pos={...origin};
+    }
+  };
+  const result=await controller.run(route);
+  assert.equal(result.kind,'synthesis_failed');assert.equal(result.attempts,3);
+  assert.deepEqual(await readdir(dir),[]);
+});
+
+test('reused route failures retain concise cleanup or reconciliation disposition',async t=>{
+  for(const uncertain of [false,true]) {
+    const {controller,connector}=await setup(t);
+    assert.equal((await controller.run(route)).kind,'synthesized');connector.pos={...origin};
+    connector.handle=async(op,args,n)=>{
+      if(op!=='mc.goto')return;
+      if(uncertain)throw Error('lost reply');
+      return {id:`r-${n}`,source:'adapter',result:{status:'rejected',code:'blocked',note:'',evidence:{}}};
+    };
+    const n=moves(connector).length,result=await controller.run(route);
+    assert.equal(result.kind,'reuse_failed');assert.equal(result.fatal,uncertain);
+    assert.match(result.face_text,uncertain?/reconciliation/:/cleanup was verified/);
+    assert.equal(moves(connector).length,n+1);
+  }
 });
