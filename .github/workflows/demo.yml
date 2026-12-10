@@ -482,6 +482,11 @@ jobs:
           npm --prefix evals ci --no-audit --no-fund
           eval "$(demo/server.sh env)"
           CRAFTMAX_JOBS_DISPOSABLE=yes ${{ matrix.world_replay }}
+      - name: Native loaded-only outline border proof
+        if: matrix.shard == 'interaction' && matrix.transport == 'ws'
+        run: |
+          eval "$(demo/server.sh env)"
+          node --test connector/paper/outline-proof.test.mjs
       - name: Recorded owner-team same-suite shared versus independent calls
         if: matrix.owner_team != ''
         run: |

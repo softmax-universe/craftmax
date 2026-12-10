@@ -2,6 +2,8 @@
 *.html.tmp
 .repopt/telemetry/
 node_modules/
+__pycache__/
+*.py[cod]
 adapter/build/
 adapter/.gradle/
 dist/

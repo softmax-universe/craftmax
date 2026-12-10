@@ -19,6 +19,39 @@ class CodecTest {
 		return assertInstanceOf(Inbound.Refused.class, CODEC.decode(text));
 	}
 
+    @Test void legacyProjectionNeverLiesAboutOutOfRangeOwnerFlight() throws Exception {
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        var root = java.nio.file.Path.of(System.getProperty("craftmax.spec"), "examples/valid");
+        for (String method : List.of("mc.heard", "mc.state")) {
+            var original = json.readTree(java.nio.file.Files.readString(root.resolve("event." + method + ".owner-flight.json")));
+            var data = (com.fasterxml.jackson.databind.node.ObjectNode) original.path("message").path("params").path("data");
+            for (int y : new int[]{-2049, -2048, 2047, 2050}) {
+                var position = method.equals("mc.state") ? data.path("owner").path("pos") : data.path("owner_pos");
+                ((com.fasterxml.jackson.databind.node.ObjectNode)position).put("y", y);
+                Map<String,Object> values = json.convertValue(data, new com.fasterxml.jackson.core.type.TypeReference<>() {});
+                var extended = CODEC.sessionEvent(method, 1, 1, "h_test", values, true, 65536);
+                assertEquals(y, method.equals("mc.state") ? extended.at("/params/data/owner/pos/y").asInt() : extended.at("/params/data/owner_pos/y").asInt());
+                var legacy = CODEC.sessionEvent(method, 1, 1, "h_test", values, false, 65536);
+                if (y < -2048 || y > 2047) {
+                    if (method.equals("mc.heard")) assertNull(legacy);
+                    else assertFalse(legacy.at("/params/data/owner").has("pos"));
+                } else {
+                    assertNotNull(legacy);
+                    assertEquals(y, method.equals("mc.state") ? legacy.at("/params/data/owner/pos/y").asInt() : legacy.at("/params/data/owner_pos/y").asInt());
+                }
+                assertEquals(y, position.path("y").asInt(), "projection never mutates source");
+            }
+        }
+    }
+
+    @Test void ownerPresenceEpochIsNegotiatedAndDoesNotMutateSource() {
+        var owner=new java.util.LinkedHashMap<String,Object>();owner.put("online",true);owner.put("presence_epoch","owner-generation");
+        Map<String,Object> data=Map.of("owner",owner);
+        var extended=CODEC.sessionEvent("mc.state",1,1,"h_test",data,true,65536);
+        var legacy=CODEC.sessionEvent("mc.state",1,1,"h_test",data,false,65536);
+        assertEquals("owner-generation",extended.at("/params/data/owner/presence_epoch").asText());
+        assertFalse(legacy.at("/params/data/owner").has("presence_epoch"));assertTrue(owner.containsKey("presence_epoch"));
+    }
 	@Test void notJsonIsAParseErrorWithNullId() {
 		for (String t : List.of("{", "not json", "", "{\"a\":1} trailing", "{\"a\":1,\"a\":2}", "NaN")) {
 			Inbound.Refused r = refused(t);

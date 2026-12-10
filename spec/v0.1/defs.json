@@ -293,6 +293,266 @@
           "maxLength": 128
         }
       }
+    },
+    "precise_pos": {
+      "description": "Exact position in blocks.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": -30000000,
+          "maximum": 30000000
+        },
+        "y": {
+          "type": "number",
+          "minimum": -30000000,
+          "maximum": 30000000
+        },
+        "z": {
+          "type": "number",
+          "minimum": -30000000,
+          "maximum": 30000000
+        }
+      }
+    },
+    "look_vector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "z": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        }
+      }
+    },
+    "target_block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "z",
+        "block",
+        "face",
+        "distance"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        },
+        "y": {
+          "type": "integer",
+          "minimum": -2048,
+          "maximum": 2047
+        },
+        "z": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        },
+        "block": {
+          "$ref": "#/$defs/resource_id"
+        },
+        "face": {
+          "enum": [
+            "up",
+            "down",
+            "north",
+            "south",
+            "east",
+            "west"
+          ]
+        },
+        "distance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 6
+        }
+      }
+    },
+    "target_entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "distance"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[hpe]_[0-9A-Za-z_-]+$",
+          "maxLength": 72
+        },
+        "type": {
+          "$ref": "#/$defs/resource_id"
+        },
+        "distance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 6
+        }
+      }
+    },
+    "owner_snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "captured_at",
+        "pos",
+        "yaw",
+        "pitch",
+        "look",
+        "looking_at",
+        "entity",
+        "under_feet"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "stop_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "description": "Adapter-origin cancellation custody epoch for restrictive reply admission. Changes on native owner Stop; may also change on other cancellation."
+        },
+        "presence_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "description": "Adapter-origin owner-presence custody epoch for restrictive reply admission; not model authority."
+        },
+        "captured_at": {
+          "$ref": "#/$defs/at"
+        },
+        "pos": {
+          "$ref": "#/$defs/precise_pos"
+        },
+        "yaw": {
+          "type": "number",
+          "minimum": -180,
+          "exclusiveMaximum": 180
+        },
+        "pitch": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "look": {
+          "$ref": "#/$defs/look_vector"
+        },
+        "looking_at": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/target_block"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entity": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/target_entity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "under_feet": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z",
+                "block"
+              ],
+              "properties": {
+                "x": {
+                  "type": "integer",
+                  "minimum": -30000000,
+                  "maximum": 30000000
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": -2048,
+                  "maximum": 2047
+                },
+                "z": {
+                  "type": "integer",
+                  "minimum": -30000000,
+                  "maximum": 30000000
+                },
+                "block": {
+                  "$ref": "#/$defs/resource_id"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "description": "Adapter-captured owner-only command context, version 1. Six-block selectable outline ray; entity is occluded by the first block. No custom names/prose."
+    },
+    "owner_cell": {
+      "description": "Integer cell containing owner feet, including flight outside build height.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        },
+        "y": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        },
+        "z": {
+          "type": "integer",
+          "minimum": -30000000,
+          "maximum": 30000000
+        }
+      }
     }
   }
 }

@@ -18,6 +18,15 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 512
+    },
+    "extensions": {
+      "description": "Requested session extensions. Omit for legacy event payloads.",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 1,
+      "items": {
+        "const": "owner_snapshot_v1"
+      }
     }
   }
 }

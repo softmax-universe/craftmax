@@ -1,0 +1,17 @@
+TAP version 13
+# outline-proof PASS targets=stone,dandelion,scaffolding face=north border=unloaded chunks=unchanged diagonal=hit entity=hit target=100015,308,100011
+# Subtest: pinned Paper native outline preserves loaded border targets without loading neighbours
+ok 1 - pinned Paper native outline preserves loaded border targets without loading neighbours
+  ---
+  duration_ms: 768.735959
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 853.06922

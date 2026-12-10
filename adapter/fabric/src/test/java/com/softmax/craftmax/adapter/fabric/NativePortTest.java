@@ -50,6 +50,11 @@ class NativePortTest {
         when(level.mayInteract(any(),any())).thenReturn(true);
         WorldBorder border=mock(WorldBorder.class); when(level.getWorldBorder()).thenReturn(border); when(border.isWithinBounds(any(BlockPos.class))).thenReturn(true);
         when(level.getBlockState(any())).thenReturn(Blocks.AIR.defaultBlockState());
+        var chunks=mock(ServerChunkCache.class);when(level.getChunkSource()).thenReturn(chunks);
+        var chunk=mock(net.minecraft.world.level.chunk.LevelChunk.class);
+        when(chunks.getChunkNow(anyInt(),anyInt())).thenReturn(chunk);
+        when(chunk.getBlockState(any())).thenAnswer(i->level.getBlockState(i.getArgument(0)));
+        when(chunk.getBlockEntities()).thenReturn(Map.of());
         when(level.getBlockState(target.below())).thenReturn(Blocks.STONE.defaultBlockState());
         when(level.clip(any())).thenReturn(BlockHitResult.miss(new net.minecraft.world.phys.Vec3(0,65,0),net.minecraft.core.Direction.UP,target));
         when(level.getEntities(any(net.minecraft.world.entity.Entity.class),any(AABB.class))).thenReturn(List.of());
@@ -66,6 +71,9 @@ class NativePortTest {
         ServerPlayer player=mock(ServerPlayer.class); when(player.gameMode()).thenReturn(net.minecraft.world.level.GameType.SURVIVAL); when(player.getMainHandItem()).thenReturn(ItemStack.EMPTY);
         when(player.level()).thenReturn(level); when(player.getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(3,65,0));
         when(player.getViewVector(1)).thenReturn(new net.minecraft.world.phys.Vec3(-1,0,0));
+        when(player.position()).thenReturn(new net.minecraft.world.phys.Vec3(3,64,0));
+        when(player.getX()).thenReturn(3.0);when(player.getY()).thenReturn(64.0);when(player.getZ()).thenReturn(0.0);
+        when(player.getBoundingBox()).thenReturn(new AABB(2.7,64,-.3,3.3,65.8,.3));
         var players=mock(net.minecraft.server.players.PlayerList.class); when(server.getPlayerList()).thenReturn(players); when(players.getPlayer(owner)).thenReturn(player);
         doReturn(player).when(body).owner();
         barrel=new BarrelBlockEntity(target,Blocks.BARREL.defaultBlockState());
@@ -83,6 +91,60 @@ class NativePortTest {
         when(level.getEntitiesOfClass(eq(net.minecraft.world.entity.item.ItemEntity.class),any(AABB.class))).thenReturn(List.of(item));
         return item;
     }
+    @Test void ownerRayUsesSelectableOutlineForNonCollidingGrass() {
+        var grass=new BlockPos(1,65,0);
+        when(body.owner().getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(3,65.5,.5));
+        when(level.getBlockState(grass)).thenReturn(Blocks.SHORT_GRASS.defaultBlockState());
+        var snapshot=body.ownerSnapshot();
+        assertEquals("minecraft:short_grass",((Map<?,?>)snapshot.get("looking_at")).get("block"));
+        var look=(Map<?,?>)snapshot.get("look");
+        assertEquals(1.0,Math.sqrt(look.values().stream().mapToDouble(v->Math.pow(((Number)v).doubleValue(),2)).sum()),1e-12);
+        for(float yaw:new float[]{Math.nextDown(180f),Math.nextUp(-180f)}) {
+            when(body.owner().getYRot()).thenReturn(yaw);
+            assertEquals((double)yaw,((Number)body.ownerSnapshot().get("yaw")).doubleValue());
+        }
+    }
+    @Test void ownerRayUsesPaperEmptyShapeContextForScaffolding() {
+        var pos=new BlockPos(1,65,0);
+        when(body.owner().getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(3,65.5,.5));
+        when(body.owner().isHolding(net.minecraft.world.item.Items.SCAFFOLDING)).thenReturn(true);
+        when(body.owner().getMainHandItem()).thenReturn(new ItemStack(net.minecraft.world.item.Items.SCAFFOLDING));
+        when(level.getBlockState(pos)).thenReturn(Blocks.SCAFFOLDING.defaultBlockState());
+        // An entity context sees a full cube while holding scaffolding. Paper's
+        // empty context leaves the centre clear at this height, so this ray misses.
+        var state=Blocks.SCAFFOLDING.defaultBlockState();
+        assertNull(state.getShape(level,pos,net.minecraft.world.phys.shapes.CollisionContext.empty())
+            .clip(body.owner().getEyePosition(),body.owner().getEyePosition().add(-6,0,0),pos));
+        assertNotNull(state.getShape(level,pos,net.minecraft.world.phys.shapes.CollisionContext.of(body.owner()))
+            .clip(body.owner().getEyePosition(),body.owner().getEyePosition().add(-6,0,0),pos));
+        assertNull(body.ownerSnapshot().get("looking_at"));
+    }
+    @Test void ownerRayFiltersInvisibleForegroundEntities() {
+        var invisible=mock(net.minecraft.world.entity.LivingEntity.class);
+        var visible=mock(net.minecraft.world.entity.LivingEntity.class);
+        // Friendly-invisible/spectator-viewer exceptions must not diverge from Paper.
+        when(invisible.isInvisible()).thenReturn(true);
+        when(invisible.isInvisibleTo(body.owner())).thenReturn(false);
+        when(level.getEntities(eq(body.owner()),any(AABB.class),any())).thenAnswer(c->{
+            java.util.function.Predicate<net.minecraft.world.entity.Entity> filter=c.getArgument(2);
+            assertFalse(filter.test(invisible));assertTrue(filter.test(visible));
+            return List.of();
+        });
+        assertNull(body.ownerSnapshot().get("entity"));
+    }
+    @Test void ownerRayNeverSelectsEntityBehindFirstBlock() {
+        when(level.getBlockState(new BlockPos(1,65,0))).thenReturn(Blocks.STONE.defaultBlockState());
+        var behind=mock(net.minecraft.world.entity.LivingEntity.class);
+        var front=mock(net.minecraft.world.entity.LivingEntity.class);
+        when(behind.getBoundingBox()).thenReturn(new AABB(-1,64,-.3,0,66,.3));
+        when(front.getBoundingBox()).thenReturn(new AABB(2,64,-.3,2.5,66,.3));
+        doReturn(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(net.minecraft.resources.Identifier.parse("minecraft:cow"))).when(front).getType();
+        when(level.getEntities(eq(body.owner()),any(AABB.class),any())).thenReturn(List.of(behind,front));
+        var snapshot=FabricOwnerSnapshot.capture(body.owner(),e->"e_visible");
+        assertEquals(Map.of("id","e_visible","type","minecraft:cow","distance",0.5),snapshot.get("entity"));
+        when(level.getEntities(eq(body.owner()),any(AABB.class),any())).thenReturn(List.of(behind));
+        assertNull(FabricOwnerSnapshot.capture(body.owner(),e->"e_hidden").get("entity"));
+    }
     @Test @SuppressWarnings("unchecked")
     void stateRetainsAuthoritativeOwnerIdOnlineAndOfflineWithoutVisiblePosition() {
         doReturn(false).when(body).visible(any(),any(),anyDouble());
@@ -91,10 +153,12 @@ class NativePortTest {
         var online=(Map<String,Object>)body.state().get("owner");
         assertEquals(runtime.state.playerId(body.helper.owner()),online.get("player"));
         assertEquals(true,online.get("online")); assertFalse(online.containsKey("pos"));
+        assertNotNull(online.get("snapshot"));
+        assertEquals(List.of(),com.softmax.craftmax.adapter.wire.Schemas.load().validate("defs.json#/$defs/owner_snapshot",new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(online.get("snapshot"))));
         doReturn(null).when(body).owner();
         var offline=(Map<String,Object>)body.state().get("owner");
         assertEquals(online.get("player"),offline.get("player"));
-        assertEquals(false,offline.get("online")); assertFalse(offline.containsKey("pos"));
+        assertEquals(false,offline.get("online")); assertFalse(offline.containsKey("pos"));assertFalse(offline.containsKey("snapshot"));
     }
     @Test void entityLoadOfAlreadyPublishedBodyPreservesItsRunnerAndSelection() {
         when(entity.getUUID()).thenReturn(body.helper.entity());
@@ -556,27 +620,50 @@ class NativePortTest {
             body.runner.tick(); assertEquals(1,results.size()); assertEquals(12,barrel.getItem(0).getCount());
         } finally {client.closeBlocking();}
     }
-    @Test void nativePointedOwnerChatSerializesAgainstHeardSchema() {
+    @Test void nativePointedOwnerChatSerializesAgainstHeardSchema() throws Exception {
         ServerPlayer player=body.owner(); when(player.getUUID()).thenReturn(body.helper.owner()); when(player.blockPosition()).thenReturn(target);
-        when(level.clip(any())).thenAnswer(i->{
-            net.minecraft.world.level.ClipContext ray=i.getArgument(0);
-            assertEquals(player.getEyePosition(),ray.getFrom());
-            assertEquals(player.getEyePosition().add(-6,0,0),ray.getTo());
-            assertTrue(ray.getBlockShape(Blocks.TALL_GRASS.defaultBlockState(),level,target).isEmpty());
-            assertTrue(ray.getFluidShape(net.minecraft.world.level.material.Fluids.WATER.defaultFluidState(),level,target).isEmpty());
-            return new BlockHitResult(new net.minecraft.world.phys.Vec3(1,64,0),net.minecraft.core.Direction.UP,target,false);
-        });
-        FabricRuntime observed=spy(runtime); observed.bodies.put(body.helper.id(),body);
+        when(player.getEyePosition()).thenReturn(new net.minecraft.world.phys.Vec3(3,65.5,.5));
+        when(level.getBlockState(new BlockPos(1,65,0))).thenReturn(Blocks.SHORT_GRASS.defaultBlockState());
+        // Real native traversal: outline selects grass, legacy collider passes it to stone.
+        when(level.getBlockState(new BlockPos(0,65,0))).thenReturn(Blocks.STONE.defaultBlockState());
+        FabricRuntime observed=spy(runtime); observed.bodies.put(body.helper.id(),body);observed.state.helpers.put(body.helper.id(),body.helper);
+        var endpoint=mock(com.softmax.craftmax.adapter.wire.Endpoint.class);when(endpoint.connected(any())).thenReturn(true);
+        var endpointField=FabricRuntime.class.getDeclaredField("endpoint");endpointField.setAccessible(true);endpointField.set(observed,endpoint);
+        observed.connection=new Object();
         var schemas=com.softmax.craftmax.adapter.wire.Schemas.load(); var codec=new com.softmax.craftmax.adapter.wire.Codec(schemas);
         var emitted=new ArrayList<com.fasterxml.jackson.databind.JsonNode>();
         doAnswer(i->{ emitted.add(codec.event(i.getArgument(0),1,1,body.helper.id(),i.getArgument(2))); return null; }).when(observed).emit(eq("mc.heard"),eq(body),anyMap());
+        // Available chunk reads must not escape through ServerLevel#getBlockState,
+        // even for the legacy hit material after the collider traversal completes.
+        var loaded=level.getChunkSource().getChunkNow(0,0);
+        when(loaded.getBlockState(any(BlockPos.class))).thenAnswer(i->{
+            BlockPos p=i.getArgument(0);
+            if(p.equals(new BlockPos(1,65,0)))return Blocks.SHORT_GRASS.defaultBlockState();
+            if(p.equals(new BlockPos(0,65,0)))return Blocks.STONE.defaultBlockState();
+            return Blocks.AIR.defaultBlockState();
+        });
+        clearInvocations(level);
         observed.heard(player,"Pip, move that block"); assertEquals(1,emitted.size());
         var params=emitted.getFirst().path("params");
         assertTrue(schemas.validate("events/mc.heard.json",params).isEmpty(),params.toString());
-        assertEquals(1,params.at("/data/looking_at/x").asInt()); assertFalse(params.at("/data/looking_at").has("pos"));
+        assertEquals(0,params.at("/data/looking_at/x").asInt()); assertEquals("minecraft:stone",params.at("/data/looking_at/block").asText());
+        assertFalse(params.at("/data/looking_at").has("pos"));
+        assertEquals("minecraft:short_grass",params.at("/data/owner_snapshot/looking_at/block").asText());
+        verify(level,never()).clip(any());
+        verify(level,never()).getBlockState(any(BlockPos.class));
     }
     @Test void nativeThreadGuardRejectsOffThreadMutation() {
         when(runtime.server.isSameThread()).thenReturn(false);
         assertThrows(IllegalStateException.class,()->body.commit(action("mc.take"),()->true));
+    }
+    @Test void ownerWorldChangeDuringAgeCallbackCannotEmitNullPoseCommand() {
+        var player=body.owner();when(player.getUUID()).thenReturn(body.helper.owner());
+        var observed=spy(runtime);observed.bodies.put(body.helper.id(),body);observed.state.helpers.put(body.helper.id(),body.helper);
+        var other=mock(ServerLevel.class);
+        doAnswer(c->{when(player.level()).thenReturn(other);return "minor";}).when(observed).dataClass(body.helper.owner());
+        observed.heard(player,"Pip, break that");
+        verify(observed,never()).emit(eq("mc.heard"),eq(body),anyMap());
+        when(player.level()).thenReturn(level);observed.clicked(player,entity);
+        verify(observed,never()).emit(eq("mc.clicked"),eq(body),anyMap());
     }
 }
