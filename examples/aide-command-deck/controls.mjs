@@ -2,8 +2,19 @@
 import { randomUUID } from 'node:crypto';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import { voiceReplyGuide } from '../../connector/aide2.mjs';
+import { freshOwnerCommand } from '../../connector/owner-grounding.mjs';
 export function deckControls({sidecar,relay,connector,bridge,body,owner,settings}) {
-  let inventory, warming;
+  let inventory, warming, submissionGeneration=0;
+  bridge?.on?.('grounding-result',event=>{
+    const r=event.result, result=r?.result, c=event.custody;
+    if(event.body!==body || !c || c.body!==body || c.owner!==owner || c.epoch!==bridge.epoch ||
+        c.route!==connector.routes.get(body) || c.thread!==relay.thread || c.thread!==bridge.thread ||
+        !bridge.ready || !relay.ready || bridge.bodies.get(body)?.owner?.player!==owner || !c.thread ||
+        r?.source!=='adapter' || result?.status!=='done' || result.code!=='shown' ||
+        typeof result.evidence?.shown!=='string')return;
+    sidecar.shown({id:`shown:${r.id}`,thread:c.thread,role:'cogent',
+      text:result.evidence.shown,source:'adapter',command_id:event.command_id,at:Date.now()});
+  });
   const live = () => {
     if(!bridge.ready || !connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player !== owner) throw Error('Pinned helper/owner is not live');
   };
@@ -12,11 +23,13 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner,settings
     const id = randomUUID();
     // Never wait for Speaker completion or hold a per-turn UI lock: mid-turn chat is steering.
     relay.request(method,params).catch(e=>sidecar.error({id,message:e.message}));
+
     return {accepted:true,id,thread:relay.thread};
   };
   const projectState = () => {
     const current = bridge.states.get(body);
-    if(!bridge.ready || !connector.routes.has(body)) {inventory = undefined;return null;}
+    if(!bridge.ready || !connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player!==owner ||
+        current?.data?.owner?.player!==owner) {inventory = undefined;return null;}
     if(inventory && (inventory.route !== connector.routes.get(body) || inventory.epoch !== bridge.epoch ||
         (current?.data?.inventory !== undefined && Number.isSafeInteger(current.seq) && current.seq > inventory.seq))) inventory = undefined;
     return inventory && current ? {...current,data:{...current.data,inventory:inventory.value}} : current ?? null;
@@ -25,8 +38,18 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner,settings
     projectState,
     getSettings:()=>settings.get(),
     applySettings:value=>settings.apply(value),
-    chat:(text,{source}={})=>admit('chat.send',{text,context:{body,owner,
-      ...(source==='voice'?{source:'voice',reply_guidance:voiceReplyGuide}:{})}}),
+    async chat(text,{source}={}) {
+      const generation=submissionGeneration;
+      const command=await freshOwnerCommand({connector,bridge,relay,body,owner,valid:()=>generation===submissionGeneration});
+      if(!command.current())throw Error('Owner context changed during command; not delivered');
+      return command.send(context=>admit('chat.send',{text,context:{...context,...(source==='voice'?{source:'voice',reply_guidance:voiceReplyGuide}:{})}}));
+    },
+    cancel:()=>{
+      const admission=admit('chat.cancel',{});
+      submissionGeneration++; // Only an admitted Cancel fences pending submissions.
+      bridge.cancelGrounding?.();
+      return admission;
+    },
     prewarm() {
       live();
       if(warming)return {accepted:true,coalesced:true};
@@ -36,7 +59,6 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner,settings
       warming.catch(e=>sidecar.error({message:e.message})).finally(()=>{warming=undefined;});
       return {accepted:true};
     },
-    cancel:()=>admit('chat.cancel',{}),
     history:async()=>{
       let after_seq=0,result,messages=[];
       for(let page=0;page<1000;page++) {
