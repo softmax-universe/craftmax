@@ -1924,6 +1924,12 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
           ],
           "type": "string"
         },
+        "state": {
+          "description": "Optional Bukkit block-data string (minecraft:oak_stairs[facing=north,half=top]) or property suffix ([facing=north,half=top]). Must match block; explicit properties override face. Invalid properties/values reject with bad_args. Places one cell only: door halves and bed parts must be placed separately within normal safety rules.",
+          "maxLength": 512,
+          "minLength": 1,
+          "type": "string"
+        },
         "x": {
           "maximum": 30000000,
           "minimum": -30000000,
@@ -2883,6 +2889,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                   },
                   "pos": {
                     "$ref": "../defs.json#/$defs/pos"
+                  },
+                  "state": {
+                    "description": "Canonical Bukkit block-data string when this observed block has state properties. block remains the plain resource ID.",
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -4853,6 +4863,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "none_found"
     ],
     "rejected": [
+      "bad_args",
       "unknown_body",
       "not_here",
       "killed",
@@ -5697,6 +5708,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "properties": {
         "code": {
           "enum": [
+            "bad_args",
             "unknown_body",
             "not_here",
             "killed",

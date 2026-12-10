@@ -1,13 +1,12 @@
 # Worker notes
-- Paper `mc.place.state` accepts a Bukkit block-data string or `[properties]` suffix; explicit fields override `face`, material must match, duplicate/invalid properties reject `bad_args`. Preserve plain `block` IDs and one-cell door/bed semantics; query state stays out of periodic near/scan.
+- Paper states: Bukkit `state` overrides `face`; reject mismatch/duplicates. One-cell writes/periodic scans unchanged; `driver/smoke/block-states-paper.test.mjs`.
 - FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
 
-- HUD: `node --test examples/aide-command-deck/test/hud.test.mjs` (no Paper/model); review census after transport edits.
 - CB-4 caps/timeouts: `minds/design/critique.README.md`. Abort on custody loss; four ordered PNGs bind recording identity. Recorded-only; never refresh drift.
 - Census: `driver/test-support/send-site-census/<directory>.json`. Review identities before `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`; tests never refresh.
 - Creative mc_build: only live `capabilities.creative === true` omits source/skips chest acts. Preserve preview mode/digest, bottom-up order, support/reach/receipts; survival source mandatory. Test `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
-- SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
+- SDK hello: retry bad_args once/plain/same socket; pose opt-in.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
 
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
@@ -25,7 +24,7 @@
 
 ## Paper, transport and clients
 
-- Paper setup/cleanup/ports: `demo/run.sh [--hold]`, `AGENTS.md`; retain suite deadlines/watchdogs. Tailnet+WHITELIST≠auth; no Git secrets. Fabric: `demo/fabric-server.md`.
+- Paper: `AGENTS.md`; keep deadlines/watchdogs. Fabric: `demo/fabric-server.md`. Tailnet/whitelist≠auth; no Git secrets.
 - Conformance: drain initial state; await RCON before marker; compare structurally/read slots individually (SNBT truncates). Paper1.21.8 lowercase `lock`, summons center `+0.5`. Protection fixture separate jar. Resolve live inventories after final snapshot/access/deadline gates.
 - Creative digging: `BlockWorld.breakMillis` returns 1ms (next tick) with `creative-helper=true`, shared by `AreaWork`. Preserve survival timing/guards. `CreativeDigTimingTest`: config + 49-cell core cadence, not Paper latency.
 - `BlockWork`: tick/post-protection generation/cancel checks; count-only hand edits need `sendEquipmentChange`. TaskRunner `stuck`: monotonic 3s. Give: pure StackSlots.transfer, post-callback inventory rechecks; TransferInteraction skips UI only, not protection; full storage never writes/drops. Collection needs delivery capabilities; close controller before Stop grading (follow renewal).

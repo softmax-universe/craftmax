@@ -367,6 +367,10 @@ jobs:
           eval "$(demo/server.sh env)"
           npm --prefix driver run conformance -- --config conformance/config.demo.json \
             --suite connection --suite bodies --suite kill --suite menu --suite villager
+      - name: Paper block-state extension smoke
+        run: |
+          eval "$(demo/server.sh env)"
+          node --test driver/smoke/block-states-paper.test.mjs
       - name: Extracted conformance kit preview (not isolated self-test)
         run: |
           demo/kit.sh
