@@ -75,7 +75,7 @@ function subprocess(f,args,onReady=()=>{}) {
   return new Promise((resolve,reject)=>{
     const p=spawn(process.execPath,args,{cwd:repo,env:f.env});
     const timer=setTimeout(()=>{p.kill('SIGKILL');reject(Error('subprocess deadline'));},10000);
-    let out='',err='',ready=false;p.stdout.on('data',b=>{out+=b;if(!ready&&out.includes('"ready":true')){ready=true;onReady();}});p.stderr.on('data',b=>err+=b);
+    let out='',err='',ready=false;p.stdout.on('data',b=>{out+=b;if(!ready&&out.includes('"ready":true')){ready=true;onReady(p);}});p.stderr.on('data',b=>err+=b);
     p.on('error',e=>{clearTimeout(timer);reject(e);});p.on('exit',code=>{clearTimeout(timer);resolve({code,out,err});});
   });
 }
@@ -198,15 +198,17 @@ test(`product owner reply host ${dataClass}: hostile ${shape} and moderation dro
  assert.ok(f.frames.every(m=>m.method==='mc.reply'));
  assert.equal(f.frames[0].params.args.text,safe);if(drop)assert.notEqual(f.frames[1].params.args.text,safe);
 });
-for(const dataClass of ['minor','adult'])for(const mode of ['limits','program','replies'])
-test(`non-Pip ${mode} ${dataClass} addressed stop reaches actual receiver without inference`,async t=>{
- const f=await fixture(t,dataClass);f.name='[AI] Dot';let pending;
+for(const dataClass of ['minor','adult'])for(const mode of ['limits','program','replies'])for(const stopDelay of [0,750])
+test(`non-Pip ${mode} ${dataClass} addressed stop reaches actual receiver without inference (delay=${stopDelay})`,async t=>{
+ const f=await fixture(t,dataClass);f.name='[AI] Dot';let pending,child,stopTimer;
+ t.after(()=>clearTimeout(stopTimer));
  const heard=text=>{const m=event('mc.heard',dataClass,++f.seq);m.params.data.data_class=dataClass;m.params.data.text=text;f.send(m);};
  f.onFrame=(ws,m)=>{
-  if(m.method==='mc.goto'){pending=m;heard('Dot, stop');return true;}
+  if(m.method==='mc.goto'){pending=m;stopTimer=setTimeout(()=>heard('Dot, stop'),stopDelay);return true;}
   if(m.method==='mc.stop'){
    ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'stopped',note:'',evidence:{cancelled:null}}}));
-   ws.send(JSON.stringify({jsonrpc:'2.0',id:pending.id,result:{status:'cancelled',code:'stopped',note:'',evidence:{}}}));return true;
+   ws.send(JSON.stringify({jsonrpc:'2.0',id:pending.id,result:{status:'cancelled',code:'stopped',note:'',evidence:{}}}));
+   child.stdin.end('stop-received');return true;
   }
  };
  const r=await subprocess(f,['--input-type=module','-e',`
@@ -216,11 +218,15 @@ test(`non-Pip ${mode} ${dataClass} addressed stop reaches actual receiver withou
    const options={claim:{min:{x:-8,y:60,z:-8},max:{x:15,y:100,z:15}},named_places:{source:{x:1,y:78,z:1},target:{x:2,y:78,z:1}},allowed_blocks:['minecraft:dirt'],capabilities:['move-block'],
     port:{async dispatch(a){calls++;return {kind:'llm.reply',correlation_id:a.correlation_id,payload:{reply:{type:'job',kind:'move-block',params:{from:{name:'source'},to:{name:'target'},block:'minecraft:dirt',count:1}}}};}}};
    const h=${mode==='limits'?"await s.createLimitsHost({bindings:[{body,...options}],port:options.port,config:{instructionsPerMinute:1,modelCallsPerHour:1,modelCallsPerDay:1},metricsKey:'private-test-key-000000'})":mode==='program'?'await s.createProgramHost(body,options)':'await s.createOwnerRepliesHost(body,options)'};
+   // flush() drains text, not paced physical effects. Keep the host alive
+   // until the actual receiver witnesses Stop, under the existing 10s deadline.
+   const stopped=new Promise(resolve=>{let ack='';process.stdin.setEncoding('utf8');process.stdin.on('data',b=>ack+=b);process.stdin.once('end',()=>resolve(ack));});
    console.log(JSON.stringify({ready:true}));
-   await new Promise(r=>setTimeout(r,700));await h.flush();
+   if(await stopped!=='stop-received')throw Error('missing receiver Stop acknowledgement');
+   await h.flush();
    if(calls!==1)throw Error('stop invoked inference');h.close();
   }finally{s.close();}
- `],()=>heard('Dot, move source to target'));
+ `],p=>{child=p;heard('Dot, move source to target');});
  assert.equal(r.code,0,r.err);assert.ok(pending);
  assert.equal(f.frames.filter(m=>m.method==='mc.stop').length,1);
  assert.equal(f.frames.some(m=>m.method==='mc.dig'),false);
