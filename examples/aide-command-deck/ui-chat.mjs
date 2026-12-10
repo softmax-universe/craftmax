@@ -28,8 +28,14 @@ export const markdownScript = String.raw`  // Tiny deliberately non-HTML Markdow
   } else { group = null; const p = make('p'); inlineMarkdown(p, line); root.append(p); } } if (fence) { fence.append(make('code', code.join('\n'))); root.append(fence); }
   return root; } `;
 
-export const chatScript = String.raw`  function renderChat() { const target = $('chat-list'); const nearBottom = (target.scrollHeight - target.scrollTop - target.clientHeight) < 80; rememberDetails(target); target.replaceChildren(); const stamp = item => { const value = item.time ?? item.at; const n = new Date(value).getTime(); return Number.isFinite(n) ? n : 0; };
+export const chatScript = String.raw`  function renderChat() { const target = $('chat-list'); const nearBottom = (target.scrollHeight - target.scrollTop - target.clientHeight) < 80; rememberDetails(target); target.replaceChildren(); const stamp = item => { const value = item.time ?? item.at ?? item.data?.at; const n = new Date(value).getTime(); return Number.isFinite(n) ? n : 0; };
   const chat = [...list(overview.chat)].sort((a, b) => Number.isFinite(a.seq) && Number.isFinite(b.seq) ? a.seq - b.seq : stamp(a) - stamp(b));
+  const hud = []; let lastHud;
+  for (const entry of messages) { if(entry.type !== 'hud.update' || typeof entry.data?.text !== 'string') continue;
+    if(entry.data.text !== lastHud) hud.push(entry); lastHud=entry.data.text; }
+  let hudIndex=0; const appendHud = until => { while(hudIndex<hud.length && stamp(hud[hudIndex])<=until) {
+    const entry=hud[hudIndex++], chip=make('p','HUD · ' + (entry.data.text || 'clear'),'hud-chip'); chip.title=time(entry.data.at ?? entry.time); target.append(chip);
+  } };
   const turns = [], byMessage = new Map(), orphans = new Map(); let turn;
   // message_id names the triggering user, not the bubble that owns the receipts.
   for (const message of chat) {
@@ -42,10 +48,10 @@ export const chatScript = String.raw`  function renderChat() { const target = $(
       if (!orphans.has(key)) orphans.set(key, {key, messages:[], actions:[]}); owner = orphans.get(key); }
     owner.actions.push(action);
   }
-  if (!chat.length && !actions.size) empty(target, 'Ready for a conversation. No messages reported yet.');
+  if (!chat.length && !actions.size && !hud.length) empty(target, 'Ready for a conversation. No messages reported yet.');
   for (const item of [...turns, ...orphans.values()]) {
     let reply;
-    for (const message of item.messages) { const user = message.role === 'user'; const row = make('article', undefined, 'entry bubble ' + (user ? 'user' : 'cogent'));
+    for (const message of item.messages) { appendHud(stamp(message)); const user = message.role === 'user'; const row = make('article', undefined, 'entry bubble ' + (user ? 'user' : 'cogent'));
       const header = make('header'); header.append(make('strong', message.role), make('small', time(message.time ?? message.at))); row.append(header, markdown(message.text)); target.append(row);
       if (!user) reply = row;
     }
@@ -53,6 +59,7 @@ export const chatScript = String.raw`  function renderChat() { const target = $(
     if (!reply) { reply = make('article', undefined, 'entry bubble cogent'); reply.append(make('strong', 'Cogent activity', 'muted')); target.append(reply); }
     reply.append(actionGroup(item.actions, item.key));
   }
+  appendHud(Infinity);
   if (nearBottom) target.scrollTop = target.scrollHeight; }
   function actionGroup(items, key) {
     const done = items.filter(action => action.status === 'done').length;

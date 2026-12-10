@@ -84,6 +84,7 @@ export const styles = String.raw`    :root { color-scheme: dark; --bg:#0a0f18; -
     .bubble { border:1px solid var(--line); border-radius:10px; padding:9px 12px; margin:7px 0; background:#121b2b; }
     .bubble.user { margin-left:28px; background:rgba(52,211,153,0.11); border-color:var(--line-hi); }
     .bubble.cogent { margin-right:28px; }
+    .hud-chip { width:fit-content; max-width:100%; margin:4px 0; padding:2px 8px; border:1px solid var(--line); border-radius:999px; color:var(--muted); background:#0c1320; font-size:11px; }
     .entry header { display:flex; flex-wrap:wrap; gap:7px; align-items:baseline; }
     .entry header strong { font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
     .action { border:1px solid var(--line); border-radius:6px; padding:5px 9px; margin:6px 0; background:#0c1320; }

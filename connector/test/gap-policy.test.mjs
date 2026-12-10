@@ -74,7 +74,9 @@ test('policy preserves legacy Factory webhook delivery and restart deduplication
 test('policy delivers and dedupes long missing-operation lists through legacy and canonical file sinks', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'gap-policy-many-ops-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const requiredOps = Array.from({ length: 40 }, (_, i) => `mc.capability_${i}`);
+  // Trusted intent metadata includes the body operation; prose hints must not
+  // silently widen this list (the classifier's strategy is not authoritative).
+  const requiredOps = [...Array.from({ length: 40 }, (_, i) => `mc.capability_${i}`), 'mc.trade'];
   for (const legacy of [false, true]) {
     const dataDir = join(dir, String(legacy)), taskFile = join(dir, `task-${legacy}.json`), path = join(dir, `tickets-${legacy}.jsonl`);
     const command = { id: 'many-ops', text: 'trade', requester: config.owner, requiredOps };
@@ -86,7 +88,7 @@ test('policy delivers and dedupes long missing-operation lists through legacy an
     assert.equal((await runPolicy(options)).ticket.id, first.ticket.id);
     const rows = (await readFile(path, 'utf8')).trim().split('\n').map(JSON.parse);
     assert.equal(rows.length, 1);
-    const missingOps = [...requiredOps, 'mc.trade'].sort();
+    const missingOps = [...requiredOps].sort();
     assert.deepEqual(rows[0][legacy ? 'missingOps' : 'missing_ops'], missingOps);
     if (legacy) {
       assert.deepEqual(rows[0].request, command);

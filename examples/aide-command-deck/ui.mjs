@@ -77,6 +77,7 @@ ${[
   } case 'task.update': for (const key of ['tasks','goals']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; renderRunning(); break; case 'chat.message': {
   const chat = list(overview.chat); const index = chat.findIndex(item => data.id !== undefined && item.id === data.id); if (index < 0) chat.push(data); else chat[index] = data;
   overview.chat = chat.slice(-LIMIT); renderChat(); voice.reply(data); break; } case 'action.start': case 'action.result': recordAction(entry); if (data.progress) overview.progress = data.progress; renderChat(); renderTelemetry(); break;
+  case 'hud.update': overview.status = {...object(overview.status),hud:data.text}; renderTelemetry(); renderChat(); break;
   case 'error': addError(entry); break; } if (!paused) renderMessages();
   } catch (error) { localError('Could not read ' + type + ' event', error.message); } } function openTab(name) {
   if (name === 'chat') { inspector.setCollapsed(true); $('chat-input').focus(); return; }
@@ -95,7 +96,7 @@ ${[
   openTab('running'); inspector.setCollapsed(true);
   const boot = $('cm-boot-snapshot'); if (boot && boot.type === 'application/json' && boot.textContent.trim()) snapshot({data:boot.textContent}); const stream = new EventSource('/api/stream');
   stream.addEventListener('open', () => { if (opened) reconnects++; opened = true; transport = 'open'; $('transport').textContent = 'Stream open'; $('transport').className = 'tag good';
-  }); stream.addEventListener('snapshot', snapshot); for (const type of ['state.update','coglet.status','task.update','chat.message','action.start','action.result','bus']) {
+  }); stream.addEventListener('snapshot', snapshot); for (const type of ['state.update','coglet.status','task.update','chat.message','action.start','action.result','hud.update','bus']) {
   stream.addEventListener(type, event => receive(event, type)); } stream.addEventListener('error', event => {
     // A named SSE "error" message is application data, not a transport failure.
   if (typeof event.data === 'string' && event.data.length) { receive(event, 'error'); return; } transport = stream.readyState === EventSource.CLOSED ? 'closed' : 'reconnecting'; $('transport').textContent = transport === 'closed' ? 'Stream closed' : 'Reconnecting · state may be stale';

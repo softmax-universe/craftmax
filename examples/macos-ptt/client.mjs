@@ -18,6 +18,10 @@ export class DeckClient {
     return this.transport(this.origin+path,{...options,headers:{Origin:this.origin,...options.headers},
       redirect:'error',signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(20000)])});
   }
+  async prewarm(signal) {
+    const r=await this.request('/api/voice/prewarm',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal});
+    return JSON.parse((await bounded(r,4096)).toString());
+  }
   async hud(value) {
     // Short, bounded and independent of recording/admission. No retries or response retention.
     try {
@@ -36,7 +40,7 @@ export class DeckClient {
   }
   async chat(text,signal,turn) {
     if(typeof text!=='string' || !text.trim() || text.length>4096)throw Error('Invalid transcript');
-    const body=JSON.stringify({text});
+    const body=JSON.stringify({text,source:'voice'});
     if(Buffer.byteLength(body)>16384)throw Error('Transcript too large');
     const r=await this.request('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',...(turn?{'X-Craftmax-Voice-Turn':turn}:{})},body,signal});
     const value=JSON.parse((await bounded(r,16384)).toString());
