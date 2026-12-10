@@ -13,11 +13,19 @@ import {BUILD_OPS} from '../../driver/src/creative-build-job.mjs';
 import {CreativeBuilds} from '../creative-build.mjs';
 import {world,placements,source,body,contextFor} from '../../driver/test-support/creative-build-fixture.mjs';
 import {endpoint,until} from './endpoint.mjs';
-async function setup(t,{approve, maxRequests=1024,connectionRate=1000}={}) {
+async function setup(t,{approve, maxRequests=1024,connectionRate=1000,creative=false,dataClass='adult'}={}) {
   const e=await endpoint(t,{limits:{actions_per_s_body:1000,actions_per_s_connection:connectionRate}}),w=world(),worlds=new Map([[body,w]]);
   const announced=JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/event.body.appeared.json',import.meta.url))).message;
-  e.announce=(ws,b)=>{const m=structuredClone(announced);m.params.body=b;m.params.seq=++ws.seq;m.params.data.capabilities.ops=[...BUILD_OPS];ws.send(JSON.stringify(m));};
-  e.respond=async(ws,m)=>{const r=await worlds.get(m.params.body).deliver({kind:m.method,body:m.params.body,payload:m.params.args});ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:r.result}));};
+  e.announce=(ws,b)=>{const m=structuredClone(announced);m.params.body=b;m.params.seq=++ws.seq;m.params.data.capabilities.ops=[...BUILD_OPS];
+    if(creative){m.params.data.capabilities.creative=true;m.params.data.owner.stop_epoch='epoch-one';}
+    m.params.data.owner.data_class=dataClass;ws.send(JSON.stringify(m));};
+  e.respond=async(ws,m)=>{
+    let r;
+    if(creative&&m.method==='mc.place') {
+      const p=m.params.args;w.cells.set(`${p.x},${p.y},${p.z}`,p.block);
+      r={result:{status:'done',code:'placed',evidence:{changed:[{pos:{x:p.x,y:p.y,z:p.z},from:'minecraft:air',to:p.block}],held:null}}};
+    } else r=await worlds.get(m.params.body).deliver({kind:m.method,body:m.params.body,payload:m.params.args});
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:r.result}));};
   const root=mkdtempSync(join(tmpdir(),'creative-build-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
   const c=new Connector({servers:[e.config],minIntervalMs:1,textSafety:{root,context:()=>({owner:'p_owner1',available:true,policy:{data_class:'minor',reply_chars:{minor:512,adult:512},owner_online:true,reply_allowed:true}})}});
   const wss=new WebSocketServer({host:'127.0.0.1',port:0});await once(wss,'listening');
@@ -40,13 +48,44 @@ async function setup(t,{approve, maxRequests=1024,connectionRate=1000}={}) {
   const status=id=>relay.request('pull',{sensor:'mc_build_status',args:{body,job_id:id}});
   return {c,e,w,worlds,b,relay,start,status};
 }
+test('adult creative sandbox builds directly without approval, preview or chest actions',async t=>{
+  let approvals=0;
+  const {start,status,e,w,b}=await setup(t,{creative:true,approve:()=>{approvals++;throw Error('must not consume approval');}});
+  const started=await start({source:undefined,approval:undefined});
+  assert.ok(started.result,JSON.stringify(started));const job=started.result.result;
+  await until(()=>w.cells.size===24).catch(()=>assert.fail(JSON.stringify({job:b.builds.status({body,job_id:job.job_id}),calls:e.applications.map(a=>[a.method,a.params.args])})));let out;
+  for(let n=0;n<100;n++){out=(await status(job.job_id)).result.value;if(out.done)break;await new Promise(r=>setTimeout(r,5));}
+  assert.equal(out.done,true);assert.equal(out.placed,24);assert.equal(approvals,0);
+  assert.ok(out.cells.every(c=>e.applications.some(a=>a.id===c.receipt.id&&a.method==='mc.place')));
+  assert.ok(!e.applications.some(a=>['mc.preview','mc.view_container','mc.take','mc.store'].includes(a.method)));
+});
+test('minor creative helper still needs real approval and cannot use direct omission',async t=>{
+  let approvals=0;
+  const {start,e}=await setup(t,{creative:true,dataClass:'minor',approve:()=>{approvals++;return null;}});
+  assert.equal((await start({source:undefined,approval:undefined})).error.data.code,'invalid');
+  assert.equal((await start({source:undefined})).error.data.code,'approval_required');
+  assert.equal(approvals,1);assert.equal(e.applications.length,0);
+});
+test('direct creative build retains native not_in_claim refusal, never treats it as completion',async t=>{
+  const {start,e,b}=await setup(t,{creative:true,approve:()=>{throw Error('approval bypass expected');}});
+  const respond=e.respond;
+  e.respond=(ws,m)=>m.method==='mc.place'
+    ?ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'not_in_claim',note:'outside live claim',evidence:{}}}))
+    :respond(ws,m);
+  const job=(await start({source:undefined,approval:undefined})).result.result;
+  await until(()=>!b.builds.active(body));
+  const out=b.builds.status({body,job_id:job.job_id});
+  assert.equal(out.done,false);assert.equal(out.placed,0);assert.equal(out.refused,1);
+  assert.equal(out.cells.find(c=>c.outcome==='failed').receipt.code,'not_in_claim');
+  assert.equal(e.applications.filter(a=>a.method==='mc.place').length,1);
+});
 test('catalog requires complete per-body capability set + trusted approval port; schemas self-contained',()=>{
   const connector={routes:new Map([[body,{capabilities:{ops:[...BUILD_OPS]}}]])};
   assert.equal(registration(connector).actuators.some(a=>a.name==='mc_build'),false);
   const catalog=registration(connector,undefined,{builds:true}),tool=catalog.actuators.find(a=>a.name==='mc_build');
   assert.ok(tool);assert.match(tool.description,/Local typed build/);assert.ok(catalog.sensors.find(s=>s.name==='mc_build_status'));
   const valid=new Ajv({strict:false}).compile(tool.args);
-  assert.equal(valid({body,source,placements,approval:'a'}),true);assert.equal(valid({body,source,placements}),false);
+  assert.equal(valid({body,source,placements,approval:'a'}),true);assert.equal(valid({body,source,placements}),true); // Profile-dependent approval is enforced at dispatch.
   assert.equal(valid({body,source,placements,design:{},approval:'a'}),false);
   connector.routes.get(body).capabilities.ops.pop();assert.equal(registration(connector,undefined,{builds:true}).actuators.some(a=>a.name==='mc_build'),false);
 });

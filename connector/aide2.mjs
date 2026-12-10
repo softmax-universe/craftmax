@@ -10,6 +10,7 @@ import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../
 import { parseFrame, IngressBudget } from './security.mjs';
 import { recipeArgs, queryRecipe } from './recipes.mjs';
 import { ownerPreemptionGuide } from './owner-preemption.mjs';
+import { playProfile, playProfiles, playProfileGuide } from './play-profile.mjs';
 
 export const AIDE_VERSION = '2';
 export const AIDE_SUBPROTOCOL = `aide.${AIDE_VERSION}`;
@@ -31,10 +32,10 @@ const blockerGuide = 'Explain a blocked request from the selected body\'s latest
 export const recipeGuide = 'Pull mc_recipe with {item: "stone_bricks"} for exact vanilla 1.21.8 alternatives, yields, ingredient tags, grids and workstations; {item: "lantern", count: 12, mode: "plan"} returns a bounded from-scratch advisory chain via planCraftChain, base materials and fuel. Bare or minecraft: item IDs are accepted here only. recipe_choices maps output item to recipe ID; ingredient_choices maps tag name (without #) to one concrete member. Defaults are deterministic, not globally optimal. Query a dynamic recipe via {recipe: "armor_dye"}; component/remainder recipes cannot be plain-stack plans. No body is needed, no world query/action is sent, and server data packs may differ. Plans do not prove inventory, workstation access or execution; use fresh observations and only advertised actions, inspect real receipts, never replay uncertainty.';
 export const paletteGuide = 'Building palette/material chains (survival): logs -> 4 matching planks; 6 spruce_planks -> 4 spruce_stairs; 6 oak_planks -> 3 oak_door; 4 oak_planks + 2 stick -> 3 oak_fence; 4 stone -> 4 stone_bricks (2x2); cobblestone smelts to stone, sand/red_sand smelts to glass, 6 glass -> 16 glass_pane; 8 iron_nugget + 1 torch -> 1 lantern. Tables, furnaces/fuel and stonecutters are prerequisites where the recipe says so; stonecutting often improves stair yield. Use stone_bricks for masonry, oak_planks for floors/walls, spruce_stairs for pitched roofs, glass_pane for windows, lantern for light, oak_door for entrances and oak_fence for rails. In confirmed creative mode with an advertised creative placement capability, place the final block/material directly; do not invent a survival craft prerequisite. Creative does not bypass claim, reach, capability or placement-state constraints. In survival, plan/acquire/craft then place; a recipe result is not permission or proof of a craft. Query mc_recipe rather than guess other materials or quantities.';
 
-export const typedBuildGuide = 'mc_build is a local typed controller job, not a server capability. Plan a figure as a voxel design, preview/critique it and obtain exact owner approval first. Pull mc_build_status with the returned job_id; only done:true verifies all cells. skipped means observed already correct, not failed placement. Report placed/skipped/refused/missing materials honestly. mc_stop cancels the job. Without a trusted preview approval host, no build is admitted.';
+export const typedBuildGuide = 'mc_build is a local typed controller job, not a server capability. Plan a figure as a voxel design. For the selected creative-sandbox body, call mc_build directly without approval or a source chest; preview/critique is optional and should be used when explicitly requested by the owner. For survival or public-minor, obtain trusted exact owner approval first; survival also requires a source chest. Pull mc_build_status with the returned job_id; only done:true verifies all cells. skipped means observed already correct, not failed placement. Report placed/skipped/refused/missing materials honestly. mc_stop cancels the job. Never infer approval or creative authority from another body.';
 
 export const cogentGuides = Object.freeze(['CraftMax owns this hello guide and schemas; no app-specific standing instructions are required. Names replace wire dots with underscores (mc_goto = mc.goto).',
-      discoveryGuide, stateGuide, blockerGuide,
+      discoveryGuide, playProfileGuide, stateGuide, blockerGuide,
       'Act accepts {body, deadline_s, args} or unambiguous {body, ...actionArgs}; deadline_s defaults to 30 seconds. mc_query pull requires the full {body, deadline_s, args} envelope with no default deadline. Normalized requests must pass the strict CraftMax spec and advertised limits. Only live advertised actuators exist, and the selected body must advertise the operation.',
       followGuide, replyGuide, buildGuide, clearGuide, recipeGuide, paletteGuide, ownerPreemptionGuide,
       'Chat is pinned by the host to one body and owner, never inferred from model text. Inspect source/status/code: source: "adapter" with result.status/code is a terminal adapter receipt; source: "local" or "protocol" is not world success. Reconcile uncertainty from fresh observations without replaying actions.']);
@@ -99,6 +100,9 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
     const schema = eventSchema(op);
     const value = inline(schema, schema.$id);
     value.properties.server = { type: 'string' };
+    if (op === 'mc.state' || op === 'body.appeared') value.properties.play_profile = {
+      type: 'string', enum: [...playProfiles], description: playProfileGuide,
+    };
     value.required = [...value.required, 'server'];
     if (op === 'mc.state') value.properties.activity = {
       description:'App-only correlation of the latest observed task, not a terminal receipt or a freshness guarantee. Omitted for idle state; operation omitted when no matching current-session pending action is known.',
@@ -118,7 +122,7 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   });
   sensors.push({
     name: 'mc_bodies',
-    description: `Pull {} to list live CraftMax helper bodies with body ID (h_...), display name, kind, owner.player (p_...), and capabilities. ${discoveryGuide}`,
+    description: `Pull {} to list live CraftMax helper bodies with body ID (h_...), display name, kind, owner.player (p_...), capabilities and per-body play_profile. ${discoveryGuide} ${playProfileGuide}`,
     pull: { args: { type: 'object', additionalProperties: false, properties: {} } },
   });
   const query = actionSchema('mc.query');
@@ -474,12 +478,13 @@ export class Aide2Bridge extends EventEmitter {
         kind: params.data.kind,
         owner: structuredClone(params.data.owner),
         capabilities: structuredClone(params.data.capabilities),
+        play_profile: playProfile(params.data),
       });
     }
     if (method === 'body.appeared' || method === 'body.gone') this.#prune();
     if (method === 'mc.state') {
       if (this.states.size >= 256 && !this.states.has(params.body)) { this.#disconnect(); return; }
-      const state = {server, ...structuredClone(params)};
+      const state = {server, ...structuredClone(params), play_profile: playProfile(this.bodies.get(params.body))};
       if (params.data.task !== null) state.activity = this.connector.pendingTask(params.body,params.data.task)
         ?? {task_id:params.data.task};
       this.states.set(params.body, state);
@@ -489,7 +494,8 @@ export class Aide2Bridge extends EventEmitter {
     if (held) {
       if (sensor === 'mc_state') held.changed = true;
       else {
-        held.events.push({ server, ...structuredClone(params) });
+        held.events.push({ server, ...structuredClone(params),
+          ...(method === 'body.appeared' ? {play_profile: playProfile(params.data)} : {}) });
         if (held.events.length > 64) { held.events.shift(); held.dropped++; }
       }
       this.#push(sensor);

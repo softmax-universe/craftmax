@@ -59,6 +59,22 @@ function harness({boot=fixture(),mobile=false,fetcher,now=Date.now()}={}) {
 }
 const walk = node => [node,...node.children.flatMap(walk)];
 
+test('profile is visible in status/settings and changes with the selected body, never editable', () => {
+  const boot = fixture();
+  boot.bodies = [{body:'helper-a',name:'Oak',play_profile:'creative-sandbox'}, {body:'helper-b',play_profile:'public-minor'}];
+  boot.status.reply_mode = 'blocklist-moderation';
+  const h = harness({boot});
+  assert.match(h.$('owner-status').textContent,/creative-sandbox/);
+  assert.match(h.$('owner-fields').textContent,/Play profile \(host-derived\)creative-sandboxReply policyblocklist-moderation/);
+  assert.equal(walk(h.$('owner-fields')).some(n=>['SELECT','INPUT','BUTTON'].includes(n.tagName)),false);
+  h.event('state.update',{status:{body:'helper-b',reply_mode:'strict-allowlist'},state:{body:'helper-b',data:{}}},'switch');
+  assert.match(h.$('owner-status').textContent,/public-minor/);
+  assert.doesNotMatch(h.$('owner-status').textContent,/creative-sandbox/);
+  assert.match(h.$('owner-fields').textContent,/public-minorReply policystrict-allowlist/);
+  h.event('state.update',{status:{connected:false,play_profile:null,reply_mode:null},bodies:[],state:null},'disconnect');
+  assert.doesNotMatch(h.$('owner-fields').textContent,/public-minor|creative-sandbox|blocklist-moderation|strict-allowlist/);
+});
+
 test('boot snapshot hydrates mission and vitals before SSE construction, even while Speaker busy',()=>{
   const h=harness();
   assert.equal(h.constructedWithTask,'Build shelter');

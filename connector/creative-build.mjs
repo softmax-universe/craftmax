@@ -1,21 +1,22 @@
 // Local composite catalog, not server wire operations. Approval is host-owned.
 import {CreativeBuildJob,buildRequest,BUILD_OPS} from '../driver/src/creative-build-job.mjs';
+import {BuildObservations} from './creative-build-context.mjs';
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const invalid=code=>Object.assign(Error(code),{code});
 const position={type:'object',additionalProperties:false,required:['x','y','z'],properties:{x:{type:'integer'},y:{type:'integer'},z:{type:'integer'}}};
 const placements={type:'array',minItems:1,maxItems:4096,items:{...position,required:['x','y','z','block'],properties:{...position.properties,block:{type:'string',pattern:'^minecraft:[a-z0-9_]+$'}}}};
 const body={type:'string',pattern:'^h_[0-9a-f]{8,64}$'};
-export const buildActuator={name:'mc_build',description:'Local typed build job, NOT a server mc.build operation. Plan figures as multi-part voxel designs; preview/critique and obtain owner approval for this exact revision/source/site before building. Source is required in survival; omit it only when live capabilities.creative is true. Creative uses no chest actions. Takes survival stock only from the approved chest. Returns a job ID and honest progress, not completion; pull mc_build_status until done is true. Correct observed cells are skipped; conflicts/refusals never overwrite. Report partial results truthfully, never call a partial torso a finished animal. No uncertain action replay.',
-  args:{type:'object',additionalProperties:false,required:['body','approval'],oneOf:[{required:['placements'],not:{required:['design']}},{required:['design'],not:{required:['placements']}}],properties:{body,source:position,placements,
-    approval:{type:'string',pattern:'^[A-Za-z0-9_-]{1,128}$',description:'Single-use approval ID from the trusted owner preview/confirmation host, never invented by the model.'},
+export const buildActuator={name:'mc_build',description:'Local typed build job, NOT a server mc.build operation. Plan figures as multi-part voxel designs. Adult creative-sandbox helpers build directly: no source chest or preview approval is needed. Survival and public-minor profiles still require exact owner approval; source is required without live creative capability. Creative uses no chest actions. Takes survival stock only from the approved chest. Returns a job ID and honest progress, not completion; pull mc_build_status until done is true. Correct observed cells are skipped; conflicts/refusals never overwrite. Report partial results truthfully, never call a partial torso a finished animal. No uncertain action replay.',
+  args:{type:'object',additionalProperties:false,required:['body'],oneOf:[{required:['placements'],not:{required:['design']}},{required:['design'],not:{required:['placements']}}],properties:{body,source:position,placements,
+    approval:{type:'string',pattern:'^[A-Za-z0-9_-]{1,128}$',description:'Required outside adult creative-sandbox: single-use approval ID from the trusted owner preview/confirmation host, never invented by the model.'},
     design:{type:'object',additionalProperties:false,required:['revision','origin','cells'],properties:{revision:{type:'string',pattern:'^[A-Za-z0-9_-]{1,128}$'},origin:position,cells:placements}},
     deadline_s:{type:'integer',minimum:1,maximum:3600,default:300,description:'Whole job wall deadline; ordinary child acts remain bounded at 10s.'}}}};
 export const buildSensor={name:'mc_build_status',description:'Pull bounded typed-build progress and up to 64 cell outcomes with actual receipt IDs. source controller is not an adapter receipt. Follow next_cursor for remaining cells. A started/waiting/failed job is not done; missing_materials is observed shortage, remaining_materials is the unverified bill. mc_stop cancels active work.',
   pull:{args:{type:'object',additionalProperties:false,required:['body','job_id'],properties:{body,job_id:{type:'string',maxLength:36},cursor:{type:'integer',minimum:0,maximum:4096,default:0}}}}};
 export const supportsBuild=route=>BUILD_OPS.every(op=>route?.capabilities.ops.includes(op));
 export class CreativeBuilds {
-  #connector;#approve;#jobs=new Map();#bodies=new Map();#pending=new Map();#closed=false;#dispatch=Promise.resolve();
-  constructor(connector,approve){if(typeof approve!=='function')throw invalid('invalid');this.#connector=connector;this.#approve=approve;}
+  #connector;#approve;#observations;#jobs=new Map();#bodies=new Map();#pending=new Map();#closed=false;#dispatch=Promise.resolve();
+  constructor(connector,approve){if(typeof approve!=='function')throw invalid('invalid');this.#connector=connector;this.#approve=approve;this.#observations=new BuildObservations(connector);}
   active(body){const j=this.#bodies.get(body);return this.#pending.has(body)||j?.active===true||j?.cleanup===true;}
   async start(envelope) {
     if(!object(envelope)||Object.keys(envelope).some(k=>!['body','deadline_s','source','placements','design','approval'].includes(k)))throw invalid('invalid');
@@ -24,14 +25,16 @@ export class CreativeBuilds {
     if(this.active(body))throw invalid('busy');
     if(this.#jobs.size+this.#pending.size>=128)throw invalid('capacity');
     if(!Number.isInteger(deadline_s)||deadline_s<1||deadline_s>3600)throw invalid('invalid');
-    const request=buildRequest(args,route.capabilities);
+    const direct=this.#observations.direct(body,route);
+    const request=buildRequest(args,route.capabilities,{direct});
     // The trusted port atomically consumes approval bound to owner/session,
     // digest/revision/source/claim. It returns fresh context + a restrictive
     // synchronous lease predicate, never an action or pre-made receipt.
-    const pending={cancel:()=>this.#approve.cancel?.({body,request,route})};this.#pending.set(body,pending);
+    const pending={cancel:()=>!direct&&this.#approve.cancel?.({body,request,route})};this.#pending.set(body,pending);
     let lease,accepted=false;
     try {
-    lease=await this.#approve({body,request:structuredClone(request),route,current:()=>this.#pending.get(body)===pending});
+    lease=direct?this.#observations.lease(body,route,request)
+      :await this.#approve({body,request:structuredClone(request),route,current:()=>this.#pending.get(body)===pending});
     if(this.#pending.get(body)!==pending)throw invalid("cancelled");
     if(!lease||typeof lease.valid!=='function'||lease.valid()!==true)throw invalid('approval_required');
     const valid=()=>!this.#closed&&this.#connector.routes.get(body)===route&&supportsBuild(route)&&lease.valid()===true;
@@ -52,7 +55,7 @@ export class CreativeBuilds {
           await new Promise(r=>setTimeout(r,Math.ceil(wait)+1));
         }
         return await this.#connector.act(a.kind,body,a.payload,{deadline_s:10,safetyStop,...((!safetyStop||internalBarrier)&&lease.previewLease?{previewLease:lease.previewLease}:{}),
-          admit:safetyStop?()=>this.#connector.routes.get(body)===route:()=>valid()&&admit()});
+          admit:safetyStop?()=>this.#connector.routes.get(body)===route&&(!direct||!internalBarrier||valid()):()=>valid()&&admit()});
       } finally {release?.();}
     };
     job=new CreativeBuildJob({body,request,context:{...lease.context,creative:route.capabilities.creative===true},valid,deliver,deadline_s});
@@ -94,5 +97,5 @@ export class CreativeBuilds {
     // behind the retired route's admission guard after this body reappears.
     job?.halt('disconnected');void Promise.resolve(p?.cancel?.()).catch(()=>{});
   }
-  close(){this.#closed=true;for(const b of this.#pending.keys())this.gone(b);for(const j of this.#jobs.values()){j.halt('disconnected');void Promise.resolve(j.release?.()).catch(()=>{});}}
+  close(){this.#closed=true;this.#observations.close();for(const b of this.#pending.keys())this.gone(b);for(const j of this.#jobs.values()){j.halt('disconnected');void Promise.resolve(j.release?.()).catch(()=>{});}}
 }
