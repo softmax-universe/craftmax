@@ -174,7 +174,7 @@ async function runScene(f,task,saved,{capture=false,acts,audit=false,beforeActs,
     states();feed({kind:'mc.result',body:f.body,correlation_id:a.correlation_id,payload:response.result});
   }
   const wallMs=performance.now()-started;
-  assert.equal(memory.job.status,task.expected.status,`job ${task.id}: ${memory.job.failure?.code??memory.job.status}`);
+  assert.equal(memory.job.status,task.expected.status,`job ${task.id}: ${JSON.stringify({job:memory.job,results,tape})}`);
   let replay=initial;for(const row of tape){const out=step(row.event,replay);assert.deepEqual(out,row.out,'receipt replay differs');replay=out.memory;}
   if(capture){
     return collect(tape.filter(t=>t.event.kind==='mc.result').map(t=>t.event));
