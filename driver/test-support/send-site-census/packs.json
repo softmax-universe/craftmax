@@ -1,0 +1,23 @@
+{
+  "packs/demo-town/build-village.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "71e145d758ad9dfdcf1048970dfbdd2e8743b5ba9e34cfe09dcb1ec08175afa5",
+    "callsSignature": "77e187291011e0165b52b6d0f6f1c9f8b7affebac28189aae5d74f7ae5a89ddf",
+    "callCount": 70,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/rcon.mjs",
+        "target": "driver/src/rcon.mjs",
+        "signature": "9212adcfc6cb8199617846ed0eb6d02ab36acd6b3017509714c7801d4a71c062"
+      }
+    ]
+  }
+}

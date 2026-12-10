@@ -2,13 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
-import {fileURLToPath} from 'node:url';
-import {audit, buildCensus, classification, collectSources, snapshot} from '../test-support/send-site-census.mjs';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+import os from 'node:os';
+import path from 'node:path';
+import {audit, buildCensus, classification, collectSources, loadSnapshots, packageSnapshots, snapshot, writeSnapshots} from '../test-support/send-site-census.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const sources = collectSources(root);
 const census = buildCensus(root, sources);
-const reviewed = JSON.parse(fs.readFileSync(new URL('../test-support/send-site-census.snapshot.json', import.meta.url), 'utf8'));
+const reviewed = loadSnapshots();
 const host = sources.has('driver/src/mind-hosts.mjs') ? 'driver/src/mind-hosts.mjs' : 'driver/src/agent-session.mjs';
 function mutate(changes) {
   const modified = new Map(sources);
@@ -19,6 +21,62 @@ function rejected(c, expression) {
   const errors = audit(c, reviewed);
   assert(errors.some(error => expression.test(error)), errors.join('\n'));
 }
+
+function temporarySnapshots(t) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'send-site-census-'));
+  t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
+  return pathToFileURL(directory + path.sep);
+}
+
+test('package snapshots round-trip every reviewed identity and isolate package edits', t => {
+  const directory = temporarySnapshots(t);
+  writeSnapshots(reviewed, directory);
+  assert.deepEqual(loadSnapshots(directory), reviewed);
+  const packages = packageSnapshots(reviewed);
+  assert.deepEqual(fs.readdirSync(directory).sort(), Object.keys(packages).map(name => name + '.json').sort());
+  const before = new Map(fs.readdirSync(directory).map(name => [name, fs.readFileSync(new URL(name, directory), 'utf8')]));
+  const changed = structuredClone(reviewed);
+  changed[host].callCount++;
+  writeSnapshots(changed, directory);
+  assert.deepEqual(fs.readdirSync(directory).filter(name => fs.readFileSync(new URL(name, directory), 'utf8') !== before.get(name)), ['driver.json']);
+  assert(audit(census, loadSnapshots(directory)).some(error => error === `unreviewed calls: ${host}`));
+  writeSnapshots(reviewed, directory);
+  assert.deepEqual(loadSnapshots(directory), reviewed);
+});
+
+test('missing package, missing module and stale module remain audit failures', t => {
+  const directory = temporarySnapshots(t);
+  writeSnapshots(reviewed, directory);
+  fs.unlinkSync(new URL('driver.json', directory));
+  assert(audit(census, loadSnapshots(directory)).some(error => error === `unreviewed module/capabilities: ${host}`));
+  const changed = structuredClone(reviewed);
+  delete changed[host];
+  changed['driver/src/census-removed.mjs'] = reviewed[host];
+  writeSnapshots(changed, directory);
+  const errors = audit(census, loadSnapshots(directory));
+  assert(errors.includes(`unreviewed module/capabilities: ${host}`));
+  assert(errors.includes('reviewed module removed: driver/src/census-removed.mjs'));
+  fs.writeFileSync(new URL('obsolete.json', directory), '{}\n');
+  writeSnapshots(reviewed, directory);
+  assert(!fs.existsSync(new URL('obsolete.json', directory)));
+});
+
+test('snapshot loader rejects misplaced/duplicated modules, malformed JSON and symlinks', t => {
+  const directory = temporarySnapshots(t);
+  const target = new URL('connector.json', directory);
+  fs.writeFileSync(target, JSON.stringify({[host]: reviewed[host]}));
+  assert.throws(() => loadSnapshots(directory), /misplaced census module/);
+  fs.writeFileSync(new URL('driver.json', directory), JSON.stringify({[host]: reviewed[host]}));
+  assert.throws(() => loadSnapshots(directory), /misplaced census module/);
+  for (const text of ['{', 'null', '[]']) {
+    fs.writeFileSync(target, text);
+    assert.throws(() => loadSnapshots(directory));
+  }
+  fs.unlinkSync(target);
+  fs.symlinkSync(new URL('driver.json', directory), target);
+  assert.throws(() => loadSnapshots(directory), /invalid census snapshot file/);
+  assert.throws(() => packageSnapshots({'../escape.mjs': {}}), /invalid census module path/);
+});
 
 test('AST census admits only exact reviewed module, invocation and import identities', () => {
   assert.deepEqual(audit(census, reviewed), []);
