@@ -26,8 +26,9 @@ voice:
 delegation:
   enabled: false
   allow-minors: false
-# Reference plot half-width, clamped to 8..64. Default remains a 16x16 claim.
-claim-radius: 8
+# Plot half-width in blocks, from 8 up. The default reaches the world border, so a
+# plot is the whole world it was claimed in; set 8 for the original 16x16 plot.
+claim-radius: 30000000
 roam-margin: 16
 reach: 4
 break-time-multiplier: 1.0

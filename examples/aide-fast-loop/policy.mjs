@@ -41,7 +41,7 @@ export async function fastPolicy(session) {
             const value = (await session.call('pull', { sensor, args })).value;
             const state = value.bodies.find(b => b.body === config.body && b.server === live.server);
             assert.ok(state && session.latest.has(config.body), 'No subscribed live state');
-            const { server, ...wire } = state; return wire;
+            const { server, play_profile, activity, ...wire } = state; return wire;
           },
           act: async (actuator, args) => {
             const receipt = (await session.call('act', { actuator, args })).result;

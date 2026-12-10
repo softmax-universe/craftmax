@@ -44,7 +44,12 @@ test('hello alone teaches generic consumers grounding, sensor access and receipt
   assert.deepEqual(actuator(reg, 'mc_preview').args.anyOf[0].properties.args.properties.op.enum,
     ['show','begin','append','commit','status'], 'model may draft/read; cleanup and lease operations stay trusted host only');
   contains(sensor(reg, 'mc_query').description, ['{body, deadline_s, args: {what: "inventory"}}']);
-  for (const item of reg.actuators.filter(a => !['mc_clear'].includes(a.name))) {
+  for (const item of reg.actuators.filter(a=>a.name!=='mc_clear')) {
+    if(item.name==='mc_grounding') {
+      assert.deepEqual(item.args.required,['body','command_id','selection']);
+      assert.equal(item.args.additionalProperties,false);
+      assert.equal(item.args.properties.text,undefined);continue;
+    }
     contains(item.description, ['discovered live body', 'advertises this operation', 'never guess IDs']);
     for (const branch of item.args.anyOf ?? [item.args]) {
       assert.equal(branch.properties.preview_lease, undefined, 'native lease metadata is trusted-host only');
@@ -69,7 +74,7 @@ test('structure clearing teaches observed and fixed protected floor in app-owned
   const reg=registration(connector());
   for(const text of [reg.guide,actuator(reg,'mc_clear_area').description,sensor(reg,'mc_query').description])
     contains(text,['what: "ground"','ground.pos.y','surface+1','floor_y','never lower it',
-      'null means unknown','ask the owner','roof','Do not substitute mc_collect']);
+      'null means unknown','ask in plain visual/spatial terms','roof','Do not substitute mc_collect']);
   const ajv=new Ajv({strict:false});
   const clear=ajv.compile(actuator(reg,'mc_clear_area').args);
   assert.ok(clear({body:'h_1',x:1,y:77,z:1,x2:3,y2:79,z2:3,floor_y:76}));
