@@ -1,0 +1,79 @@
+package com.softmax.craftmax.adapter.core;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static com.softmax.craftmax.adapter.core.AreaWorkTest.*;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+
+class AreaApproachWorkTest {
+    static class FlyingWorld extends World {
+        Vec3 at=new Vec3(.5,6,.5);
+        List<Vec3> moves=new ArrayList<>();
+        public Vec3 position(){return at;}
+        public void move(Vec3 p){moves.add(p);at=p;}
+        public String observeCheck(Action a){return observeCheckFrom(a,at);}
+        public String block(Action a){assertNull(observeCheck(a));return super.block(a);}
+    }
+    @Test void picksVantageWithMostRemainingReachableCellsAndStaysThere() {
+        Vec3 near=new Vec3(.5,2.1,.5),cluster=new Vec3(2.5,2.1,.5);
+        FlyingWorld w=new FlyingWorld(){
+            public String observeCheckFrom(Action a,Vec3 feet){
+                if(feet.distance(cluster)<.001)return null;
+                return feet.distance(near)<.001 && cell(a).x()==0?null:"out_of_reach";
+            }
+        };
+        w.submit(new Action("cluster","mc.clear_area","h_one",10,box(0,1,0,1,1,0)));w.tick(30);
+        assertEquals("area_cleared",w.results.getFirst().code());
+        assertTrue(cluster.distance(w.moves.getLast())<.001);
+        assertFalse(w.moves.contains(near));
+        assertEquals(2,((List<?>)w.results.getFirst().evidence().get("skipped")).size());
+    }
+    @Test void tiesPreferElevatedThenNearestVisibleCandidate() {
+        Vec3 low=new Vec3(2.5,1.1,.5),high=new Vec3(2.5,2.1,.5),far=new Vec3(-1.5,2.1,.5);
+        FlyingWorld w=new FlyingWorld(){
+            public String observeCheckFrom(Action a,Vec3 feet){
+                return List.of(low,high,far).stream().anyMatch(p->feet.distance(p)<.001)?null:"out_of_reach";
+            }
+        };
+        w.at=new Vec3(3,1,.5);
+        w.submit(new Action("tie","mc.clear_area","h_one",10,box(0,1,0,0,1,0)));w.tick(30);
+        assertEquals("area_cleared",w.results.getFirst().code());assertEquals(high,w.moves.getLast());
+    }
+    @Test void excludesBlockedAndOutsideRoamCandidatesBeforeLosProbe() {
+        Vec3 valid=new Vec3(-1.5,1.1,.5);
+        FlyingWorld w=new FlyingWorld(){
+            public boolean canRoam(Vec3 p){return p.x()<=.5;}
+            public boolean blocked(Vec3 p){return p.x()==.5;}
+            public String observeCheckFrom(Action a,Vec3 feet){
+                // The current pose is checked ordinarily; candidate probes must
+                // never inspect geometry from a forbidden or colliding stance.
+                if(!feet.equals(at)){assertTrue(canRoam(feet));assertFalse(blocked(feet));}
+                return feet.distance(valid)<.001?null:"out_of_reach";
+            }
+        };
+        // Keep the actual flight corridor clear (the blocked candidates are x=.5).
+        w.at=new Vec3(-3,4,.5);
+        w.submit(new Action("bounds","mc.clear_area","h_one",10,box(0,1,0,0,1,0)));w.tick(30);
+        assertEquals("area_cleared",w.results.getFirst().code());assertEquals(valid,w.moves.getLast());
+    }
+    @Test void noVisibleCandidateFailsWithoutAnyPhysicalMoveOrMaterialRead() {
+        FlyingWorld w=new FlyingWorld(){
+            public String observeCheckFrom(Action a,Vec3 feet){return "out_of_reach";}
+            public String block(Action a){fail("unseen material must not be read");return null;}
+        };
+        w.submit(action("mc.clear_area",box(0,1,0,0,1,0)));w.tick(1);
+        assertTrue(w.moves.isEmpty());assertEquals("interrupted",w.results.getFirst().code());
+        assertEquals(0,w.results.getFirst().evidence().get("completed"));
+    }
+    @Test void arrivalLosChangeFailsWithoutTryingOtherOffsetsOrReadingTarget() {
+        Vec3 target=new Vec3(.5,3.1,.5);
+        FlyingWorld w=new FlyingWorld(){
+            public String observeCheck(Action a){return "out_of_reach";}
+            public String observeCheckFrom(Action a,Vec3 feet){return null;}
+            public String block(Action a){fail("arrival must recheck actual LOS");return null;}
+        };
+        w.submit(new Action("changed","mc.clear_area","h_one",10,box(0,1,0,0,1,0)));w.tick(30);
+        assertEquals("interrupted",w.results.getFirst().code());
+        assertTrue(target.distance(w.moves.getLast())<.001);assertEquals(0,w.count);
+    }
+}
