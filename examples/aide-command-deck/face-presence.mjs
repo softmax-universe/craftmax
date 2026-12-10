@@ -116,6 +116,8 @@ export function createFaceObserver({now=()=>0}={}) {
   const face=createFacePresence({now});
   let slowBusy=false, taskStamps=new Map(), activeTask, activeJob, stopped=false;
   const jobs=new Map(), pending=new Set();
+  const reconcileIdle=result=>!slowBusy && !activeTask && !activeJob && !pending.size && ['thinking','revising','working'].includes(result.mood)
+    ?face.consume('loop.activity',{phase:'idle'}):result;
   function reset() {slowBusy=false;taskStamps.clear();activeTask=undefined;activeJob=undefined;jobs.clear();pending.clear();stopped=false;return face.consume('reset');}
   return {snapshot:face.snapshot,consume(type,d={},view={}) {
     if(type==='state.update' && d.status?.connected===false)return reset();
@@ -124,7 +126,7 @@ export function createFaceObserver({now=()=>0}={}) {
       // Speaker may think again within an already-busy turn after a refusal.
       if(d.status.busy && face.snapshot().mood==='snag')return face.consume('loop.activity',{phase:'thinking'});
       if(started && !activeTask && !activeJob && !pending.size)return face.consume('loop.activity',{phase:'thinking'});
-      if(ended && !activeTask && !activeJob && !pending.size && ['thinking','revising','working'].includes(face.snapshot().mood))return face.consume('loop.activity',{phase:'idle'});
+      if(ended)return reconcileIdle(face.snapshot());
     }
     if(type==='task.update') {
       const tasks=(d.tasks ?? []).filter(t=>!t.housekeeping && t.kind!=='housekeeping' && t.type!=='housekeeping' &&
@@ -133,9 +135,9 @@ export function createFaceObserver({now=()=>0}={}) {
       const finished=focused && terminal.has(focused.status ?? focused.state) && taskStamps.get(focused.id)!==JSON.stringify([focused.status ?? focused.state,focused.loop?.phase]);
       const retired=activeTask!=null && !finished && (!focused || !active.has(focused.status ?? focused.state) || focused.loop?.phase==='ended');
       if(retired)activeTask=undefined;
-      const task=finished?focused:tasks.find(t=>active.has(t.status ?? t.state) && t.loop?.phase!=='ended');
+      const task=finished || focused && !retired?focused:tasks.find(t=>active.has(t.status ?? t.state) && t.loop?.phase!=='ended');
       const stamp=t=>JSON.stringify([t.status ?? t.state,t.loop?.phase]);
-      const changed=task && taskStamps.get(task.id)!==stamp(task);
+      const changed=task && (task.id!==activeTask || taskStamps.get(task.id)!==stamp(task));
       taskStamps=new Map(tasks.map(t=>[t.id,stamp(t)]));
       if(changed) {
         if(task.id!==activeTask)face.consume('objective',{id:`task:${task.id}`});
@@ -149,7 +151,7 @@ export function createFaceObserver({now=()=>0}={}) {
     }
     // Logical controller IDs differ from Connector wire IDs. Retire their
     // pending lifetime without counting a duplicate adapter receipt.
-    if(type==='action.settled') {pending.delete(d.id);return face.snapshot();}
+    if(type==='action.settled') {pending.delete(d.id);return reconcileIdle(face.snapshot());}
     if(type==='action.start' || type==='action.result') {
       const selected=view.status?.body?.body ?? view.status?.body;
       if(d.body!=null && selected!=null && d.body!==selected)return face.snapshot();
@@ -179,7 +181,7 @@ export function createFaceObserver({now=()=>0}={}) {
           if(!activeTask)return face.consume('loop.activity',{status:d.status,placed:buildOps.has(normalizedOp(d.op))?d.progress?.placed:undefined});
         }
       }
-      return face.consume(type,d);
+      return reconcileIdle(face.consume(type,d));
     }
     if(type==='controller.job.ended') {
       if(d.job_id!==activeJob || jobs.get(d.job_id)?.terminal || stopped)return face.snapshot();

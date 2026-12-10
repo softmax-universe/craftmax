@@ -221,10 +221,8 @@ export class Sidecar {
       const outcome=actionOutcome(data.receipt);
       // Connector outcomes are preferred when transport tracing is installed.
       if(this.transportTrace && outcome.source!=='controller') {
-        this.face.consume('action.settled',data,this.view);
-        return;
-      }
-      d={...data,...outcome};
+        input='action.settled';
+      } else d={...data,...outcome};
     } else if(!['action.start','state.update','task.update','intent.report','loop.activity','controller.job.ended','tick'].includes(type))return;
     const presence=this.face.consume(input,d,this.view);
     const previous=this.view.presence;

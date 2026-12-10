@@ -159,6 +159,33 @@ test('paused, blocked, ended and removed tasks retire without stale labels',()=>
   }
 });
 
+test('observed successors acquire focus without stealing a live task',()=>{
+  const face=createFaceObserver();
+  const a={id:'a',status:'running',loop:{phase:'work'}},b={id:'b',status:'running',loop:{phase:'condition'}};
+  face.consume('task.update',{tasks:[a,b]});
+  face.consume('action.start',{id:'build',op:'mc.place',args:{block:'stone'}});
+  assert.equal(face.consume('task.update',{tasks:[b,a]}).label,'Building (stone)…');
+  assert.equal(face.consume('task.update',{tasks:[b]}).label,'Planning layout…');
+  assert.equal(face.consume('task.update',{tasks:[{...b,status:'done'}]}).mood,'done');
+});
+
+test('last wire and logical settlements publish idle after Speaker already ended',()=>{
+  for(const logicalFirst of [true,false]) {
+    const sidecar=new Sidecar();sidecar.transportTrace=true;
+    sidecar.emit('state.update',{status:{body:'h_pip',busy:true}});
+    sidecar.emit('action.start',{id:'logical',body:'h_pip',op:'mc.goto'});
+    sidecar.emit('trace.action',{phase:'dispatch-attempt',id:123,body:'h_pip',op:'mc.goto'});
+    sidecar.emit('state.update',{status:{busy:false}});
+    assert.equal(sidecar.snapshot().presence.mood,'working');
+    const logical=()=>sidecar.emit('action.result',{id:'logical',receipt:{source:'adapter',status:'done'}});
+    const wire=()=>sidecar.emit('trace.action',{phase:'result',id:123,body:'h_pip',op:'mc.goto',source:'adapter',status:'done'});
+    (logicalFirst?logical:wire)();
+    assert.equal(sidecar.snapshot().presence.mood,'working');
+    (logicalFirst?wire:logical)();
+    assert.equal(sidecar.snapshot().presence.mood,'idle');
+  }
+});
+
 test('HUD mood opt-in, safe rejection fallback and mood-only transitions',async()=>{
   const commands=[],timers=[];
   const hud=createHudSync({body:'h_pip',supportsMood:true,send:async c=>{commands.push(c);if(c.includes('--mood'))throw Error('old adapter');},schedule:fn=>{timers.push(fn);return timers.length;},unschedule:()=>{}});
