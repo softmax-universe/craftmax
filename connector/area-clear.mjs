@@ -64,8 +64,9 @@ function plan(e,origin) {
 
 export class AreaClears {
   #connector;#jobs=new Map();#bodies=new Map();#observed=new Map();#closed=false;
-  #lane=Promise.resolve();#onStatus;#onNotification;
-  constructor(connector) {
+  #lane=Promise.resolve();#onStatus;#onNotification;#onEnded;
+  constructor(connector,onEnded=()=>{}) {
+    this.#onEnded=onEnded;
     this.#connector=connector;
     this.#onStatus=()=>this.#checkRoutes();
     this.#onNotification=e=>this.#notification(e);
@@ -200,7 +201,7 @@ export class AreaClears {
       j.stop_unconfirmed=false;
       if(j.terminal||this.#closed||performance.now()>=j.deadline) {
         if(!j.terminal){j.terminal=true;j.status='deadline';j.code='deadline';}
-        j.active=false;clearTimeout(j.timer);
+        j.active=false;clearTimeout(j.timer);this.#ended(j);
       } else if(resume&&j.version===version) {
         j.route=route;j.status='running';j.code=null;
         queueMicrotask(()=>{void this.#run(j,j.version);});
@@ -281,13 +282,18 @@ export class AreaClears {
         if(error){this.#cancel(j,error);return;}
       }
       if(!this.#current(j,version,route))return;
-      j.status='done';j.active=false;clearTimeout(j.timer);
+      j.status='done';j.active=false;clearTimeout(j.timer);this.#ended(j);
     } catch {
       if(this.#current(j,version,route))this.#cancel(j,'uncertain');
     } finally {
       // Route loss may have occurred without a status event (disabled endpoint).
       if(j.active&&!j.terminal&&j.version===version&&this.#connector.routes.get(j.body)!==route)this.gone(j.body,false);
     }
+  }
+  #ended(j) {
+    if(j.ended)return;j.ended=true;
+    const status=j.status==='done'?'done':j.status==='cancelled'?'cancelled':j.status==='owner_stopped'?'stopped':'failed';
+    this.#onEnded({job_id:j.id,kind:'clear',status,code:j.code??j.status});
   }
   #snapshot(j,cursor=0) {
     if(!Number.isInteger(cursor)||cursor<0||cursor>j.cells.length)throw fail('invalid');

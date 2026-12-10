@@ -15,7 +15,8 @@ export const buildSensor={name:'mc_build_status',description:'Pull bounded typed
 export const supportsBuild=route=>BUILD_OPS.every(op=>route?.capabilities.ops.includes(op));
 export class CreativeBuilds {
   #connector;#approve;#jobs=new Map();#bodies=new Map();#pending=new Map();#closed=false;#dispatch=Promise.resolve();
-  constructor(connector,approve){if(typeof approve!=='function')throw invalid('invalid');this.#connector=connector;this.#approve=approve;}
+  #onEnded;
+  constructor(connector,approve,onEnded=()=>{}){this.#onEnded=onEnded;if(typeof approve!=='function')throw invalid('invalid');this.#connector=connector;this.#approve=approve;}
   active(body){const j=this.#bodies.get(body);return this.#pending.has(body)||j?.active===true||j?.cleanup===true;}
   async start(envelope) {
     if(!object(envelope)||Object.keys(envelope).some(k=>!['body','deadline_s','source','placements','design','approval'].includes(k)))throw invalid('invalid');
@@ -59,8 +60,15 @@ export class CreativeBuilds {
     if(!valid())throw invalid('approval_required');
     this.#jobs.set(job.id,job);this.#bodies.set(body,job);
     accepted=true;job.release=()=>lease.release?.();job.cleanup=!!lease.release;
-    void job.run().finally(()=>job.release()).then(()=>{job.cleanup=false;},()=>{job.cleanup=false;if(!job.nativeStopped)job.cleanupError=true;});return job.snapshot();
+    void job.run().finally(()=>job.release()).then(()=>{job.cleanup=false;this.#ended(job);},()=>{job.cleanup=false;if(!job.nativeStopped)job.cleanupError=true;this.#ended(job);});return job.snapshot();
     } finally {if(this.#pending.get(body)===pending)this.#pending.delete(body);if(!accepted)await lease?.release?.();}
+  }
+  #ended(job) {
+    const out=job.snapshot();
+    if(job.ended||job.active&&!job.nativeStopped||job.cleanup)return;
+    job.ended=true;
+    const status=out.done?'done':out.status==='cancelled'?'cancelled':out.status==='owner_stopped'?'stopped':'failed';
+    this.#onEnded({job_id:job.id,kind:'build',status,code:job.cleanupError?'cleanup_failed':out.status});
   }
   status(p) {
     if(!object(p)||Object.keys(p).some(k=>!['body','job_id','cursor'].includes(k)))throw invalid('invalid');
@@ -79,6 +87,7 @@ export class CreativeBuilds {
       // A bare native Stop synchronously revokes all preview custody. Its
       // receipt is authoritative even when an earlier scoped release is held.
       if(job){job.nativeStopped=true;job.cleanup=false;job.cleanupError=false;}
+      if(job)this.#ended(job);
       void Promise.resolve(job?.release?.()).catch(()=>{});return out;
     }
     const error=await cleanup;
