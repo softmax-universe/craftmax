@@ -85,7 +85,7 @@
 
 - Deck progress/inspector: counts≠ACKs; select tab before expanding; only visible Errors read. Tests: `test/{progress,inspector,ui}.test.mjs`.
 - Deck UI ownership/tests: `examples/aide-command-deck/README.md#ui-module-ownership`. Inventory epoch fences live inventory/snapshots/helper ABA, not position-only updates. POST fetch/body timeout65s is uncertain; never auto-retry.
-- macOS PTT: `examples/macos-ptt/README.md`; tests `examples/macos-ptt/test/*.test.mjs`; `launch.sh --check` is not acoustic proof. Speech partials are display-only; release-bound finalization waits ≤1.5s then falls back to the same turn's WAV. Fence late callbacks, foreground hold/focus loss and denied permission; denied Speech or `CRAFTMAX_PTT_STT=cloud` uses WAV≤1MB. No retry, server-only credentials.
+- macOS PTT: `examples/macos-ptt/README.md`, `test/*.test.mjs`; `launch.sh --check`≠acoustics. Hold-time partials do not dispatch. Release waits ≤1.5s for finalization, then submits latest nonempty transcript (possibly partial); empty transcript falls back to same-turn WAV≤1MB. Fence late callbacks, foreground hold/focus loss and denied permission. `CRAFTMAX_PTT_STT=cloud` uses WAV. No retry, server-only credentials.
 - Introspection: `activity.mjs` projects public text/tool names only (eight events); builder counts are window-scoped, byte truncation explicit, slow-loop counts unknown. Pair Controller/relay deliveries without collapsing consecutive identical tool starts. Fast regressions: `node --test examples/aide-command-deck/test/activity.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
 
 

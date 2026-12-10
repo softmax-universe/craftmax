@@ -398,6 +398,7 @@ test('late inventory queries cannot overwrite live inventory, snapshots or helpe
     else {
       assert.doesNotMatch(h.$('inventory').textContent,/stone/);
       assert.doesNotMatch(h.$('inventory-status').textContent,/synced ·/);
+      assert.equal(h.$('action-notice').textContent,'Inventory query superseded by newer state');
       if(update!=='helper-ABA') assert.match(h.$('inventory').textContent,/oak_log/);
     }
   }
