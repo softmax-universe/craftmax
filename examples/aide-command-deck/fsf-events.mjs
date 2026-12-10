@@ -42,6 +42,9 @@ export function bindFsfEvents({ connector, server, body, owner, userSource, worl
     if (!Number.isSafeInteger(p.seq) || p.seq <= wireSequence) return;
     wireSequence = p.seq;
     if (message.method === 'body.appeared') live = p.data?.owner?.player === owner;
+    // State can authoritatively replace ownership without another appearance.
+    // Revoke only; a matching state cannot reactivate an unannounced body.
+    if (message.method === 'mc.state' && p.data?.owner && p.data.owner.player !== owner) live = false;
     if (!live) return;
     if (message.method === 'mc.heard') {
       if (p.data?.player !== owner || typeof p.data.text !== 'string' || !p.data.text.length) return;

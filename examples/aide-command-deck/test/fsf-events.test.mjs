@@ -83,6 +83,21 @@ test('foreign, stale, unannounced and replaced ownership cannot enter the pinned
   assert.equal(f.events.length, 2);
 });
 
+test('authoritative state owner replacement revokes chat until fresh matching appearance', () => {
+  const f = fixture(); f.send(appeared);
+  const state = (seq, player) => ({jsonrpc:'2.0',method:'mc.state',params:{body,seq,data:{owner:{player}}}});
+  f.send(state(2, 'p_foreign'));
+  f.send(withSeq(heard, 3));
+  f.send(state(4, owner)); // state is not appearance authority
+  f.send(withSeq(heard, 5));
+  assert.equal(f.events.length, 1);
+  f.send(withSeq(appeared, 6));
+  f.send(withSeq(heard, 7));
+  assert.equal(f.events.length, 3);
+  assert.equal(f.events[2].kind, 'user.request');
+  f.binding.close();
+});
+
 test('disconnect/gone revoke ingress; reconnect needs fresh appearance and keeps source sequence', () => {
   const f = fixture(); f.send(appeared);
   f.connector.emit('transport-closed', {server:'paper',generation:1});
