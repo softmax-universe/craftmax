@@ -91,7 +91,7 @@ it does not rewrite the prepared registry or provider/model configuration. Every
 20 seconds it checks the last 30 completed, body- and task-attributed receipts
 for each active goal across its in-progress tasks in the pinned conversation,
 or each independent task without an active goal. A suffix of 15 zero-change
-or failed actions pauses that goal or blocks that task through Factory, awaiting producer retirement
+or failed actions blocks the validated tasks through Factory (never globally pauses a goal), awaiting producer retirement
 before reporting a confirmed pause. Positive changes and unknown successful
 receipts break the suffix; admission/observation receipts do not count. Unrelated
 tasks continue. Unattributed work is never guessed into a task. A refused pause

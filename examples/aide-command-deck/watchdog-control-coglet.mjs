@@ -36,7 +36,7 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
       refuse('invalid','Expected one goal/task ID and the pinned conversation thread');
     const listed=await ask('task.list',{include_finished:true});
     if(!Array.isArray(listed.tasks))refuse('unavailable','Factory did not return task correlation');
-    let params;
+    let updates;
     if(p.kind==='task') {
       const task=listed.tasks.find(task=>task.id===p.id);
       if(!task)refuse('not_found','Unknown watchdog task');
@@ -44,7 +44,7 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
       if(!['pending','in_progress','blocked'].includes(task.status))refuse('conflict','Task is already finished');
       // Factory tasks have no paused status. blocked retires the producer without
       // cancellation/purge, and permits an explicit subsequent user resume.
-      params={task_id:p.id,status:'blocked',conversation_id:p.thread};
+      updates=[task];
     } else {
       const goals=await ask('goal.list',{include_finished:true});
       const goal=goals.goals?.find(goal=>goal.id===p.id);
@@ -53,7 +53,9 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
       if(!children.length || children.some(task=>task.conversation_id!==p.thread))
         refuse('out_of_scope','Goal is not exclusively correlated to the pinned deck conversation');
       if(!['active','paused'].includes(goal.status))refuse('conflict','Goal is already finished');
-      params={goal_id:p.id,status:'paused',conversation_id:p.thread};
+      // A goal has no conversation owner. Retire only the validated children,
+      // never a global goal pause that could capture newly created foreign work.
+      updates=children;
     }
     // Stable identity survives retries, including a lost retirement acknowledgement.
     // The orchestrator's update handler waits for its producer stop fence before
@@ -61,10 +63,13 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
     const request_id=`deck-watchdog:${event.id}`;
     // Face learns of detected stalls before a potentially slow retirement fence.
     await publish({id:randomUUID(),type:'watchdog.stall',params:{kind:p.kind,id:p.id,paused:false}});
-    await ask(`${p.kind}.update`,params,request_id);
+    for(const task of updates) {
+      if(!Number.isSafeInteger(task.revision) || task.revision<0)refuse('unavailable','Factory did not return a task revision');
+      await ask('task.update',{task_id:task.id,status:'blocked',conversation_id:p.thread,revision:task.revision},`${request_id}:${task.id}:${task.revision}`);
+    }
     // Bus subscribers (including Face) receive only an acknowledged retirement.
     await publish({id:randomUUID(),type:'watchdog.stall',params:{kind:p.kind,id:p.id,paused:true}});
-    return {paused:true,kind:p.kind,id:p.id,status:params.status,request_id};
+    return {paused:true,kind:p.kind,id:p.id,status:'blocked',request_id};
   };
 }
 

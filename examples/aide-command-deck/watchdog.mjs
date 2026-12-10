@@ -30,9 +30,20 @@ export function startWatchdog({sidecar,pause,body,schedule=setInterval,unschedul
   }
   function activeTargets() {
     const active=new Set(sidecar.view.tasks.filter(t=>t.status==='in_progress' && t.conversation_id===sidecar.thread).map(t=>key(targetFor(t))));
-    // Goals remain active between sequential jobs; retain their bounded window.
-    for(const goal of sidecar.view.goals)if(goal.status==='active' && sidecar.view.tasks.some(t=>t.goal_id===goal.id && t.conversation_id===sidecar.thread))active.add(key({kind:'goal',id:goal.id}));
+    // Receipt histories already establish thread correlation. Task projections
+    // are bounded: an active goal must survive even after its last job rolls out.
+    for(const goal of sidecar.view.goals)if(goal.status==='active')active.add(key({kind:'goal',id:goal.id}));
     return active;
+  }
+  function reconcileGoals() {
+    const active=new Set(sidecar.view.goals.filter(g=>g.status==='active').map(g=>g.id));
+    for(const [id,h] of histories)if(h.target.kind==='goal' && !active.has(h.target.id)) {
+      // Observe inactive transitions immediately, not only on the 20s tick:
+      // pause/resume between ticks must start a new receipt window. Keep only
+      // unacknowledged retirement custody so inactive producers still retry.
+      if(pending.has(id)){h.receipts=[];h.seen.clear();}
+      else histories.delete(id);
+    }
   }
   // Aggregate a goal across its correlated jobs; never guess unattributed work.
   function observe(type,data) {
@@ -49,10 +60,15 @@ export function startWatchdog({sidecar,pause,body,schedule=setInterval,unschedul
     history.receipts.push(progressEvidence(data.receipt));history.receipts=history.receipts.slice(-30);
     while(histories.size>200)histories.delete(histories.keys().next().value);
   }
-  sidecar.emit=function(type,data) {const result=original.call(this,type,data);observe(type,data);return result;};
+  sidecar.emit=function(type,data) {
+    const result=original.call(this,type,data);
+    if(type==='task.update' || type==='state.update' && Object.hasOwn(data,'goals'))reconcileGoals();
+    observe(type,data);return result;
+  };
   async function tick() {
     if(closed || flight)return;flight=true;
     try {
+      reconcileGoals();
       const active=activeTargets();
       for(const id of histories.keys())if(!active.has(id) && !pending.has(id))histories.delete(id);
       for(const [id,h] of histories) {

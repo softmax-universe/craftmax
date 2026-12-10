@@ -10,7 +10,7 @@ import {setImmediate as turn,setTimeout as delay} from 'node:timers/promises';
 import {controlHandler} from '../watchdog-control-coglet.mjs';
 import {prepareWatchdogControl,watchdogControllerClass,watchdogPause} from '../watchdog-control.mjs';
 
-const task={id:'task-one',status:'in_progress',goal_id:'goal-one',conversation_id:'deck-thread'};
+const task={revision:1,id:'task-one',status:'in_progress',goal_id:'goal-one',conversation_id:'deck-thread'};
 const goal={id:'goal-one',status:'active'};
 const event=(kind='task',id=kind==='goal'?goal.id:task.id)=>({type:'deck.watchdog.pause',id:'watchdog-request',params:{kind,id,thread:'deck-thread',token:'local-token'}});
 function rig({tasks=[task],goals=[goal],update=async()=>({})}={}) {
@@ -29,15 +29,36 @@ test('task pause publishes blocked with pinned identity and awaits retirement ac
   const pending=handle(event()).then(result=>{done=true;return result;});
   await turn();assert.equal(done,false);
   assert.deepEqual(calls.find(e=>e.type==='watchdog.stall').params,{kind:'task',id:task.id,paused:false});
-  assert.deepEqual(calls.at(-1),{type:'task.update',id:'deck-watchdog:watchdog-request',params:{task_id:task.id,status:'blocked',conversation_id:'deck-thread'}});
+  assert.deepEqual(calls.at(-1),{type:'task.update',id:'deck-watchdog:watchdog-request:task-one:1',params:{task_id:task.id,status:'blocked',conversation_id:'deck-thread',revision:1}});
   ack({});
   assert.deepEqual(await pending,{paused:true,kind:'task',id:task.id,status:'blocked',request_id:'deck-watchdog:watchdog-request'});
 });
 
-test('goal pause touches only its correlated goal, not tasks or unrelated work',async()=>{
+test('goal stall blocks only validated children without globally pausing the goal',async()=>{
   const {handle,calls}=rig({tasks:[task,{id:'other',status:'in_progress',goal_id:'another-goal',conversation_id:'foreign'}]});
   assert.equal((await handle(event('goal'))).paused,true);
-  assert.deepEqual(calls.filter(e=>e.type.endsWith('.update')).map(e=>[e.type,e.params]),[['goal.update',{goal_id:goal.id,status:'paused',conversation_id:'deck-thread'}]]);
+  assert.deepEqual(calls.filter(e=>e.type.endsWith('.update')).map(e=>[e.type,e.params]),[['task.update',{task_id:task.id,status:'blocked',conversation_id:'deck-thread',revision:1}]]);
+});
+
+test('goal retirement never expands its validated task set during awaited publication',async()=>{
+  const tasks=[{...task}],calls=[];
+  const handle=controlHandler({token:'local-token',publish:async e=>{
+    calls.push(e);
+    if(e.type==='watchdog.stall' && !e.params.paused)tasks.push({...task,id:'new-foreign',conversation_id:'foreign'});
+    return {result:{'factory/orchestrator':e.type==='task.list'?{tasks:[...tasks]}:e.type==='goal.list'?{goals:[goal]}:{}}};
+  }});
+  await handle(event('goal'));
+  assert.deepEqual(calls.filter(e=>e.type.endsWith('.update')).map(e=>e.params.task_id),[task.id]);
+  assert.equal(calls.some(e=>e.type==='goal.update'),false);
+});
+
+test('revision conflicts and missing revisions never claim retirement',async()=>{
+  const conflict=rig({update:async()=>{throw Object.assign(Error('revision conflict'),{code:'conflict'});}});
+  await assert.rejects(conflict.handle(event()),e=>e.code==='conflict');
+  assert.equal(conflict.calls.some(e=>e.type==='watchdog.stall' && e.params.paused),false);
+  const missing=rig({tasks:[{...task,revision:undefined}]});
+  await assert.rejects(missing.handle(event()),e=>e.code==='unavailable');
+  assert.equal(missing.calls.some(e=>e.type.endsWith('.update')),false);
 });
 
 test('foreign, mixed, missing and terminal targets fail closed without an update',async()=>{
@@ -106,7 +127,7 @@ test('real v4 Orchestrator update cannot resolve before its retirement fence', {
   const changes=store.db.prepare('SELECT event FROM outbox').all().map(row=>JSON.parse(row.event));
   const change=changes.find(e=>e.type==='task.changed' && e.params.task.status==='blocked');
   assert.equal(change.params.requested_by,'local-watchdog');
-  assert.equal(change.params.request_id,'deck-watchdog:watchdog-request');
+  assert.equal(change.params.request_id,`deck-watchdog:watchdog-request:${task_id}:1`);
 });
 
 function git(cwd,args,input) {
@@ -161,14 +182,18 @@ process.stdin.resume();
   assert.equal(result.paused,true);
   assert.equal(existsSync(join(directory,'instances/factory/builder',task_id)),false);
   assert.equal(existsSync(join(directory,'instances/factory/builder',other_id)),true);
+  // Repeated ordinary reconciliation must not restart an acknowledged blocked job.
+  for(let i=0;i<2;i++)await controller.request({type:'deck.watchdog.pause',id:randomUUID(),params:{kind:'task',id:task_id,thread:'deck-thread',token:control.token}});
+  assert.equal(existsSync(join(directory,'instances/factory/builder',task_id)),false);
+  assert.equal(existsSync(join(directory,'instances/factory/builder',other_id)),true);
   assert.equal(running(task_id),true); // blocked/paused work is retained, not purged
   const read=new OrchestratorStore(join(directory,'data/factory/orchestrator/orchestrator.sqlite'));t.after(()=>read.db.close());
-  assert.equal(read.read('goal',goal_id).status,kind==='goal'?'paused':'active');
-  assert.equal(read.read('task',task_id).status,kind==='task'?'blocked':'pending');
+  assert.equal(read.read('goal',goal_id).status,'active');
+  assert.equal(read.read('task',task_id).status,'blocked');
   assert.deepEqual(read.read('task',other_id),otherBefore);
-  const publication=observed.find(e=>e.kind==='event' && e.name===control.name && e.event?.type===`${kind}.update`);
-  assert.equal(publication.event.params[`${kind}_id`],kind==='goal'?goal_id:task_id);
-  assert.equal(publication.event.id,result.request_id);
+  const publication=observed.find(e=>e.kind==='event' && e.name===control.name && e.event?.type==='task.update');
+  assert.equal(publication.event.params.task_id,task_id);
+  assert.equal(publication.event.id.startsWith(result.request_id+':'+task_id+':'),true);
   assert.ok(observed.some(e=>e.kind==='call.start' && e.name===control.name && e.event?.type==='deck.watchdog.pause'));
   assert.ok(observed.some(e=>e.kind==='event' && e.name===control.name && e.event?.type==='watchdog.stall' && e.event.params.paused===true && e.event.params.id===(kind==='goal'?goal_id:task_id)));
   assert.equal(readFileSync(join(directory,'registry.json'),'utf8'),registryBytes);

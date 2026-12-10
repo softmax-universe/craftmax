@@ -21,8 +21,8 @@ export function cachedBuilderDetail(root,task) {
 export async function factorySnapshot(root) {
   const db = new DatabaseSync(join(root,'data/factory/orchestrator/orchestrator.sqlite'),{readOnly:true});
   try {return {
-    tasks:db.prepare('SELECT * FROM tasks ORDER BY rowid DESC LIMIT 200').all().map(t=>cachedBuilderDetail(root,t)),
-    goals:db.prepare('SELECT * FROM goals ORDER BY rowid DESC LIMIT 200').all(),
+    tasks:db.prepare("SELECT * FROM tasks ORDER BY (status IN ('pending','in_progress','blocked')) DESC, rowid DESC LIMIT 200").all().map(t=>cachedBuilderDetail(root,t)),
+    goals:db.prepare("SELECT * FROM goals ORDER BY (status='active') DESC, rowid DESC LIMIT 200").all(),
   };}finally{db.close();}
 }
 export function tail(path, bytes=32768) {
