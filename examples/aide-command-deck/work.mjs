@@ -11,12 +11,13 @@ export function projectWork(overview, actions, now = Date.now()) {
   const label = item => String(item.title ?? item.name ?? item.goal ?? item.description ?? item.id ?? '');
   const factory = active(overview.tasks), goal = active(overview.goals);
   const matches = action => body != null && (action.body ?? action.args?.body) === body;
-  const selected = list(actions).filter(matches);
-  // A status pull supersedes the original start receipt, including terminal states.
-  const jobs = new Map();
-  for (const action of selected) if (action.source === 'controller' && action.job_id) jobs.set(action.job_id, action);
+  const stamp = action => new Date(action.time ?? action.started).getTime();
+  const selected = list(actions).filter(matches).sort((a,b) => stamp(a) - stamp(b));
+  // Latest authoritative job/Stop supersedes older running reports for this body.
+  const latest = [...selected].reverse().find(action => (action.source === 'controller' && action.job_id)
+    || (action.op === 'mc.stop' && action.status === 'done'));
   const fresh = action => { const age = now - new Date(action.time ?? action.started).getTime(); return Number.isFinite(age) && age >= 0 && age < 30000; };
-  const controller = [...jobs.values()].reverse().find(action => action.status === 'running' && fresh(action));
+  const controller = latest?.source === 'controller' && latest.status === 'running' && fresh(latest) ? latest : null;
   const pending = [...selected].reverse().find(action => action._event === 'action.start' && fresh(action));
   const connected = status.connected !== false;
   const native = connected && data.task != null ? String(reading.activity?.operation ?? 'Minecraft task ' + data.task) : null;
@@ -29,7 +30,7 @@ export function projectWork(overview, actions, now = Date.now()) {
   const busy = status.busy === true;
   const activity = status.activity ?? status.live_activity?.last_tool ?? status.live_activity?.last_thought;
   const speaker = busy ? 'Speaker · ' + (activity || 'working') : null;
-  const intent = busy ? [...list(overview.chat)].reverse().find(message => message.role === 'user')?.text : null;
+  const intent = busy || fast ? [...list(overview.chat)].reverse().find(message => message.role === 'user')?.text : null;
   const last = selected.at(-1);
   return {
     task: factory ? label(factory) : fast ?? speaker ?? 'No current task reported',

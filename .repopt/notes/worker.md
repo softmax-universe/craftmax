@@ -1,5 +1,7 @@
 # Worker notes
 
+- Deck mission projection uses body-scoped action receipts and fresh controller progress; status polls and confirmed Stop supersede starts. Speaker work/user intent fill idle Factory mission slots. Test `node --test examples/aide-command-deck/test/work.test.mjs examples/aide-command-deck/test/ui.test.mjs`; stale reports are not live world proof.
+
 - HUD: `node --test examples/aide-command-deck/test/hud.test.mjs` (no Paper/model); review census after transport edits.
 - CB-4: `minds/design/critique.README.md` owns caps/timeouts. Abort `critiqueDesign` on Stop/disconnect/replacement/expiry/kill. Image bytes/order bind recording identity; text-only keys stay unchanged. Never refresh recordings to mask drift.
 - Census: `driver/test-support/send-site-census/<directory>.json`. Review identities before `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`; tests never refresh.

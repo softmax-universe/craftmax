@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {actionOutcome, unsuccessful} from '../outcome.mjs';
 import {projectWork} from '../work.mjs';
 import {Sidecar, observeController} from '../sidecar.mjs';
+import {deckControls} from '../controls.mjs';
 
 const now = Date.parse('2026-12-10T12:00:00Z');
 const receipt = (status='running', extra={}) => ({source:'controller',job_id:'clear-1',status,done:status==='done',total:8,removed:3,skipped:1,pending:4,...extra});
@@ -58,6 +59,28 @@ test('selected mc_state task and pending RPC work project without unrelated help
   assert.equal(projectWork(v,[],now).task,'mc.place');
   v.state.bodies[0].data.task=null;assert.equal(projectWork(v,[],now).task,'No current task reported');
   const pending={body:'pip',op:'mc.dig',_event:'action.start',time:now};assert.equal(projectWork(v,[pending],now).fast,'running mc.dig');
+});
+test('newer terminal jobs and confirmed Stop do not resurrect older running jobs', () => {
+  const v=view();v.chat=[{role:'user',text:'Clear the plot'}];
+  assert.equal(projectWork(v,[action()],now).goal,'User intent · Clear the plot');
+  for (const latest of [action('done',{job_id:'build-2',op:'mc.build'}),
+    {body:'pip',op:'mc.stop',status:'done',_event:'action.result',time:now}]) {
+    const result=projectWork(v,[action(),latest],now);
+    assert.equal(result.task,'No current task reported');assert.doesNotMatch(result.fast,/Controller/);
+  }
+  const newer=action('running',{job_id:'new',time:now});
+  assert.match(projectWork(v,[newer,action('done')],now).task,/new/);
+});
+test('direct controls scope both pending and terminal receipts to the pinned helper', async () => {
+  const events=[],route={},body='pip',owner='owner';let finish;
+  const controls=deckControls({body,owner,sidecar:{emit:(type,data)=>events.push({type,data}),error:assert.fail},
+    connector:{routes:new Map([[body,route]]),act:()=>new Promise(resolve=>{finish=resolve;})},
+    bridge:{ready:true,epoch:1,bodies:new Map([[body,{owner:{player:owner}}]]),states:new Map()},relay:{}});
+  controls.action('mc.stop');
+  assert.equal(events[0].data.body,body);
+  assert.equal(projectWork(view(),[{...events[0].data,_event:events[0].type,time:now}],now).fast,'running mc.stop');
+  finish({source:'adapter',result:{status:'done',code:'stopped'}});await Promise.resolve();
+  assert.equal(events[1].data.body,body);assert.equal(events[1].data.status,'done');
 });
 test('observer records controller status sensors with body and authoritative outcomes', () => {
   for (const sensor of ['mc_clear_status','mc_build_status']) {

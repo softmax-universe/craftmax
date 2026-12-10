@@ -9,8 +9,8 @@
   },
   "examples/aide-command-deck/controls.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "65f8f1833ed5707cab40f678cb309ae3e6a8d2db582204ee8cd289bb313330a6",
-    "callsSignature": "022df606603d5861cd24ccc6bcd0fc930c1c39de58878441b255c67bcda252f8",
+    "executableSignature": "3bb0e9d5320561922b7e534b4c6d92ac7af69d347aa3cb4ab9da1847b6ae386b",
+    "callsSignature": "52b1fd319299d49f77493af7c1d7a6c4f426bf4fd60c7499eb609149889f5cf9",
     "callCount": 58,
     "sendSites": [
       {
@@ -148,9 +148,9 @@
   },
   "examples/aide-command-deck/outcome.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "84f68c942c8973e1de0871599cfd8391a2408f718ed87fc492dd6012868e83ef",
-    "callsSignature": "bb987b108e527b0b46cff2ac3fadcb10dce5e97d9e04e68d8f9f7c6232709854",
-    "callCount": 3,
+    "executableSignature": "a21123e3a19fec39fb6befeb6587af237ef82cb9016972f4072858036d54beda",
+    "callsSignature": "90a64fae97fc17769f4abde3d35cf4a4f0b7eca91e0e2d675c9e90b4656c823d",
+    "callCount": 6,
     "sendSites": [],
     "imports": []
   },
@@ -343,9 +343,9 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "9ac044a9689cbab23d39e4afef52676de3f172195c56b3da34c7e532b5b00cd8",
-    "callsSignature": "2b0581d91452274946d99a4725e950254f3f40084f48d7166eb45fb8e7ec0d4e",
-    "callCount": 197,
+    "executableSignature": "63b78381c3064eb8d0394e1e63f960fa49af40b740dc63c1cc8e844f5f6784a4",
+    "callsSignature": "6b1e1cee5be2ff2b813c4780fcd2c0be27a5a73aafc63f2e6d317c3b17398598",
+    "callCount": 198,
     "sendSites": [
       {
         "context": "<module>/Sidecar/emit",
@@ -407,8 +407,8 @@
   },
   "examples/aide-command-deck/ui-chat.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "9375d914c1d8f9c4313323bbf0fdd7ec9eb4ae9dca2001f3de195f51d19d1c18",
-    "callsSignature": "591a137c93a3488716c1b4f833b71195a6cab86db7d2cb2d774c479b439cc421",
+    "executableSignature": "fce00b170bfa418c250ca98f9acd020c67f923d16c23d9f188b29e3cacff3564",
+    "callsSignature": "4967e140ae052f560664a80bb0a401ee11382d9af148d453446112af47b96cae",
     "callCount": 4,
     "sendSites": [],
     "imports": []
@@ -455,17 +455,17 @@
   },
   "examples/aide-command-deck/ui-telemetry.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "7970a94de127e710e31d1e45708aaf912b4dd80b37c479c3cd34492de5af9dea",
-    "callsSignature": "93af6837f0cc0b968828375326609f006be88acc4bc153558ca7928850246566",
+    "executableSignature": "e66f00417ac13f66901f39c6f2686eed8c4719e3218faa9aa3b5b12564bf3ded",
+    "callsSignature": "63ade5b1fb17a0dd7275624067e9ba655ef4714695fe2b85869cbb083edb2e1d",
     "callCount": 6,
     "sendSites": [],
     "imports": []
   },
   "examples/aide-command-deck/ui.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "4f44a81ad17bf9f88363ba3a9b9f8d00f47a490a645649709c4fa7fd8808de87",
-    "callsSignature": "14e71b4916556df71f3ce611081d179b7f0bce4daaddb75db87d1c64300908ae",
-    "callCount": 8,
+    "executableSignature": "ed9df1a4792334d87dfa396a1db1eef373b503dca1b36817d52b49d541b60014",
+    "callsSignature": "79c3095b283b89c33188e363c7f7bb8da251e67ce259a4d35531a49bf7551724",
+    "callCount": 9,
     "sendSites": [],
     "imports": [
       {
@@ -497,6 +497,12 @@
         "specifier": "./outcome.mjs",
         "target": "examples/aide-command-deck/outcome.mjs",
         "signature": "f941b7b4f5846f1e37e3f7188207820d652673b52eaac7715e3703d407b42764"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./work.mjs",
+        "target": "examples/aide-command-deck/work.mjs",
+        "signature": "8be6b511cfcfd429d5bf81bc499f60960f62723d55438cb4709567db29b8ca57"
       },
       {
         "kind": "ImportDeclaration",
@@ -628,6 +634,14 @@
         "signature": "ce546842276431d09f149856a8005f89db17bff21499d7383ecb936b18d32e4f"
       }
     ]
+  },
+  "examples/aide-command-deck/work.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "b3e1465665581dd4e0d444d4711b82080157126b183c2ab59a41b38c77f44fab",
+    "callsSignature": "5d54f5c94d44af1f00d7b2e79dd3ecd660bf9bb0666999d0aff155807bc187ca",
+    "callCount": 51,
+    "sendSites": [],
+    "imports": []
   },
   "examples/aide-fast-loop/bench.mjs": {
     "classification": "fixture-only",
