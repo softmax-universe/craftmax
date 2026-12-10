@@ -89,6 +89,13 @@ or world success. Timeout/disconnect/refusal is never automatically retried.
 Focus loss aborts pending HTTP but cannot undo a turn the deck already admitted.
 A new physical press is a new explicit turn, not an uncertain-turn replay.
 
+Each admitted key-down also starts one best-effort `/api/voice/prewarm` request
+with empty JSON and the exact loopback Origin. The deck refreshes owner/gaze
+observations while you speak; failure or a slow read never gates recording or
+upload. Voice turns request 1–2 short, natural Speaker sentences rather than
+spoken coordinates or IDs. Neither prewarm admission nor reply guidance proves
+freshness, completion, or a measured end-to-end latency improvement.
+
 The companion has no provider credentials. On-device audio stays on this Mac;
 the transcript goes to the deck's normal chat/model pipeline. Cloud fallback
 sends audio to the deck's configured speech provider, and optional TTS sends
