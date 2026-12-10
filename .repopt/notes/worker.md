@@ -1,4 +1,5 @@
 # Worker notes
+- Head bubbles: `(cd adapter && ./gradlew test --tests "*HelperBubblesTest" --tests "*HelperBodiesCommandTest")`. Spawn-consumer visibility/non-persistence precede packets; Body.closeVisual covers dismiss/unload/death/crossing. Unit mocks do not prove vanilla rendering.
 - FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
 

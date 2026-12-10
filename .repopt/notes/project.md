@@ -1,4 +1,5 @@
 # CraftMax project notes
+- Required invariant: helper head bubbles are owner-private before spawn, <=28 code points/two lines, absent while idle, non-persistent and UUID-PDC swept on enable/load/unload/disable. `HelperBubbles` owns lifecycle; ActionBar retains full status. Listening faces nearby same-world owner eyes.
 - FSF ingress: `examples/aide-command-deck/fsf-events.md`; opt-in Connector normalization only, no launcher cutover/native effects. Parent integration retains leases/IntentReport/Factory.
 - Deck ActionBar intent is optional staff RCON (`RCON_PORT` + `RCON_PASSWORD`), pinned to live body/owner; active Paper actions retain display priority. No game actions use this transport.
 - Deck ActionBar intent is optional staff RCON (`RCON_PORT` + `RCON_PASSWORD`), pinned to live body/owner; external Face status wins over micro-actions. PTT overlays expire in 3s and yield on admission/clear. No game actions use this transport.
