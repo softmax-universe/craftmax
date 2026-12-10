@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer,request} from 'node:http';
 import {once,EventEmitter} from 'node:events';
-import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Sidecar,createSidecarHandler} from '../sidecar.mjs';
@@ -130,6 +130,23 @@ test('failed Speaker restoration resolves deferred deliveries with an unavailabl
     assert.equal(f.sidecar.view.status.speaker_model,initial.speaker_model);
     f.mode('accept');assert.deepEqual(await f.settings.apply(next),next);
   }
+});
+test('registry restoration write failure restores env and refuses deferred Speaker delivery',async t=>{
+  const f=fixture(t),calls=[];
+  f.runtime.call=(...args)=>{calls.push(args);return Promise.resolve({result:'done'});};
+  f.mode('starting');
+  const applying=f.settings.apply(next),rejected=assert.rejects(applying);
+  const delivery=f.runtime.call('speaker',{id:'waiting'});
+  // A real filesystem failure, independent of user permissions (including root).
+  rmSync(f.path);mkdirSync(f.path);
+  f.settings.observe({kind:'event',name:'controller',event:{type:'coglet.failing',params:{coglet:'speaker'}}});
+  await rejected;
+  assert.equal(process.env.AIDE_SPEAKER_MODEL,initial.speaker_model);
+  assert.equal(process.env.AIDE_SPEAKER_THINKING,initial.speaker_thinking);
+  assert.equal(process.env.AIDE_PI_MODEL,initial.factory_model);
+  assert.equal((await delivery).error?.data?.code,'unavailable');
+  assert.deepEqual(calls,[]);assert.deepEqual(f.settings.get(),initial);
+  assert.equal(f.sidecar.view.status.speaker_model,initial.speaker_model);
 });
 test('builders admitted during Speaker startup consume only accepted models through commit or rollback',async t=>{
   for(const fails of [false,true]) {

@@ -117,9 +117,9 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         // Keep their registration identity: rolling it back would kill that work.
         // The marker is only a reload identity; restored env owns future models.
         source.factory.members.builder=updated.factory.members.builder;
-        writeFileSync(path,JSON.stringify(source,null,2)+'\n');setEnv(current);
-        clearTimeout(timer);speakerStarted=false;
+        setEnv(current);clearTimeout(timer);speakerStarted=false;
         try {
+          writeFileSync(path,JSON.stringify(source,null,2)+'\n');
           const restored=new Promise((resolve,reject)=>{startup={resolve,reject};});
           runtime.reload();
           if(speakerStarted) {
