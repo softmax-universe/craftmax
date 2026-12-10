@@ -275,9 +275,9 @@
   },
   "examples/aide-command-deck/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "bc28274f6168b1b15f79f3916a7b50ea8782d517f79fae83d63dbe0b76f6ee53",
-    "callsSignature": "6220530aaa34833d03f5404da027ddfb5fe761983cd80c140055728e401eccbf",
-    "callCount": 136,
+    "executableSignature": "81abb1d5b1504305af669b5369b55b329d13d275d80d549a25cae588f3adfa47",
+    "callsSignature": "842b645fea207fcf2410c42d6454e471a825d4724f10e3bba9bdc289cec1a5a2",
+    "callCount": 140,
     "sendSites": [
       {
         "context": "<module>/launch",
@@ -346,6 +346,12 @@
         "specifier": "../../connector/aide2.mjs",
         "target": "connector/aide2.mjs",
         "signature": "6b8860be147755c734aef932bddda883e2cfefc9bdd39c2d8c723a56a35712df"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../connector/play-profile.mjs",
+        "target": "connector/play-profile.mjs",
+        "signature": "3c36ca821ed03a6a4df28b302b1c7dab6d15e5030ab6234cda83050000111494"
       },
       {
         "kind": "ImportDeclaration",
@@ -571,8 +577,8 @@
   },
   "examples/aide-command-deck/ui-settings.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "4ddabe9b6911449849b7108e10d026a6a744f7fdd6fbb40864856f039270c693",
-    "callsSignature": "a747677b7f6fdf8453aedff455d11dac097b136fb7b03cea23c5ead8928d4ec4",
+    "executableSignature": "26eb46a0e380027225764d30eeafacb58c58a7f9f39d48f7765eef2b25c1ce17",
+    "callsSignature": "9d56e56e08e1f9039e3697f87eb43ec8e737a5a21da1ff5cdfcd32f9875a7ffd",
     "callCount": 4,
     "sendSites": [],
     "imports": []
@@ -587,8 +593,8 @@
   },
   "examples/aide-command-deck/ui-telemetry.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f7b90a7ce219d4b3d117b06b821482b5b444036b7db2a75040d3a76c2b2c1cd9",
-    "callsSignature": "9dcee267a4454081212ab215135c2e19615d6d28e7c02e48d7b0136db2aef618",
+    "executableSignature": "dbbbbbf3c8eacd822cb0f80a72c0fda0fa749bc643fadb43f547a2724769e25e",
+    "callsSignature": "a771c588d8cd3da62d08b78f25113ef724050bd9d686fa0cd4a4ad1c37bac5db",
     "callCount": 6,
     "sendSites": [],
     "imports": []
@@ -784,6 +790,14 @@
         "signature": "ce546842276431d09f149856a8005f89db17bff21499d7383ecb936b18d32e4f"
       }
     ]
+  },
+  "examples/aide-command-deck/work.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "f8f5a3435d43e01f98bebe8d54ced549b70634d833986e4848adc3df00d8578b",
+    "callsSignature": "766c34cf7ea38068bda1c3bd3e0da817d28ecafceb14efea0a4b81337db21aee",
+    "callCount": 94,
+    "sendSites": [],
+    "imports": []
   },
   "examples/aide-command-deck/world-memory.mjs": {
     "classification": "reviewed-runtime",
@@ -1144,7 +1158,7 @@
   },
   "examples/aide-fast-loop/policy.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "1880384c1e6afe0e86907a9e04042d9885bad3cf4ec12920b410aac37b726796",
+    "executableSignature": "f576799e7d6c53e65826fc6596ef9053a1848ce281ff413196dd18c9c11c3daf",
     "callsSignature": "cd716962e95d44306d5d3acccfa3d53db588eac86675c1a88539da1d1e3e8509",
     "callCount": 29,
     "sendSites": [],
@@ -1585,7 +1599,7 @@
   },
   "examples/cogent-e2e/aide-loopback.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "a4d87f529dbdac9cf9f2ed094d99a40588e33671f7d5ebd8d442275cdc91a264",
+    "executableSignature": "403993cd793abdb01028ede8e22aad91e6a69c0df7852136f3d5878e42eac36f",
     "callsSignature": "99732aabd2e62e74ab9b687526ea68063708122adf8ddbc5e722a67073c406f8",
     "callCount": 254,
     "sendSites": [
@@ -2729,13 +2743,5 @@
         "signature": "a693f8bdfbc3f4db1ee8ae5fd87768c214ba0f99347a7d4c3a142226009edeb7"
       }
     ]
-  },
-  "examples/aide-command-deck/work.mjs": {
-    "classification": "reviewed-runtime",
-    "executableSignature": "f8f5a3435d43e01f98bebe8d54ced549b70634d833986e4848adc3df00d8578b",
-    "callsSignature": "766c34cf7ea38068bda1c3bd3e0da817d28ecafceb14efea0a4b81337db21aee",
-    "callCount": 94,
-    "sendSites": [],
-    "imports": []
   }
 }

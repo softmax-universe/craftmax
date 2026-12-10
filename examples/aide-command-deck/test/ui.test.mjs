@@ -68,6 +68,22 @@ test('shown receipt renders a distinct label with actual moderated wording, not 
   assert.match(rows[1].textContent,/Moderator-rewritten target\./);
 });
 
+test('profile is visible in status/settings and changes with the selected body, never editable', () => {
+  const boot = fixture();
+  boot.bodies = [{body:'helper-a',name:'Oak',play_profile:'creative-sandbox'}, {body:'helper-b',play_profile:'public-minor'}];
+  boot.status.reply_mode = 'blocklist-moderation';
+  const h = harness({boot});
+  assert.match(h.$('owner-status').textContent,/creative-sandbox/);
+  assert.match(h.$('owner-fields').textContent,/Play profile \(host-derived\)creative-sandboxReply policyblocklist-moderation/);
+  assert.equal(walk(h.$('owner-fields')).some(n=>['SELECT','INPUT','BUTTON'].includes(n.tagName)),false);
+  h.event('state.update',{status:{body:'helper-b',reply_mode:'strict-allowlist'},state:{body:'helper-b',data:{}}},'switch');
+  assert.match(h.$('owner-status').textContent,/public-minor/);
+  assert.doesNotMatch(h.$('owner-status').textContent,/creative-sandbox/);
+  assert.match(h.$('owner-fields').textContent,/public-minorReply policystrict-allowlist/);
+  h.event('state.update',{status:{connected:false,play_profile:null,reply_mode:null},bodies:[],state:null},'disconnect');
+  assert.doesNotMatch(h.$('owner-fields').textContent,/public-minor|creative-sandbox|blocklist-moderation|strict-allowlist/);
+});
+
 test('Speaker and controller mission updates render immediately and hydrate on reconnect',()=>{
   const now=Date.now(), boot=fixture();boot.tasks=[];boot.goals=[];boot.status.activity='Using aide_act';
   boot.chat=[{role:'user',text:'Clear <the plot>'}];

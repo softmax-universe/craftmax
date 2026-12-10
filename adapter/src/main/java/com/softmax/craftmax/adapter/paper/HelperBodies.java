@@ -234,7 +234,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             Files.move(temporary, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) { throw new IllegalStateException("cannot save kill switches", e); }
     }
-    private int claimRadius() { return Math.max(8, Math.min(64, plugin.getConfig().getInt("claim-radius", 8))); }
+    static final int WORLD_RADIUS = 30_000_000; // vanilla world border: the default claim-radius, so a plot is the whole world
+    private int claimRadius() { return Math.max(8, Math.min(WORLD_RADIUS, plugin.getConfig().getInt("claim-radius", WORLD_RADIUS))); }
     private String playerId(UUID uuid) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256"); mac.init(new SecretKeySpec(playerKey, "HmacSHA256"));
@@ -606,7 +607,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 index.set(path + ".world", l.getWorld().getUID().toString());
                 index.set(path + ".x", l.getBlockX()); index.set(path + ".z", l.getBlockZ()); save();
                 int width = 2 * claimRadius();
-                player.sendMessage("helper: claimed " + width + " x " + width + " plot");
+                player.sendMessage(claimRadius() >= WORLD_RADIUS ? "helper: claimed this world" : "helper: claimed " + width + " x " + width + " plot");
             }
             case "spawn", "spawn-team" -> {
                 if (!opening.allows(player.getUniqueId())) { player.sendMessage("helper: switched_off"); break; }
