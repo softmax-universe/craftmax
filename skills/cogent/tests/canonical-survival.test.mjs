@@ -9,6 +9,7 @@ import { SurvivalAide, fullConfig } from './survival-fixture.mjs';
 import { skillAvailability } from '../capabilities.mjs';
 const pos = { x: 1, y: 64, z: 2 };
 const cases = [
+  ['mc.view_container', pos, 'container_viewed', { items: [{ slot: 0, item: 'minecraft:oak_log', count: 3 }] }],
   ['mc.craft', { item: 'minecraft:stick', count: 1 }, 'crafted', { item: 'minecraft:stick', count: 4 }],
   ['mc.smelt', { item: 'minecraft:raw_iron', count: 1 }, 'smelted', { item: 'minecraft:iron_ingot', count: 1 }],
   ['mc.attack', { mob: 'minecraft:zombie' }, 'attacked', { mob: 'minecraft:zombie', killed: false }],
