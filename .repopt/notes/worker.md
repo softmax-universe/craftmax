@@ -1,4 +1,5 @@
 # Worker notes
+- Send-site census reviewed storage is `driver/test-support/send-site-census/<top-level-directory>.json`; the flat AST/call/import audit is unchanged. Run `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot` only after reviewing identity changes; unchanged packages are not rewritten and tests never refresh snapshots.
 - SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
 
