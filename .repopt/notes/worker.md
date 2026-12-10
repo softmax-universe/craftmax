@@ -1,5 +1,5 @@
 # Worker notes
-- Preflight: `minds/core/build.README.md#snapshot-preflight-127`; exact fresh binding, restrictive only/draft legacy. Dry never scans; geometry≠runtime.
+- Preflight: `minds/core/build.README.md#snapshot-preflight-127`; draft preserves legacy; dry never scans.
 - FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
 
