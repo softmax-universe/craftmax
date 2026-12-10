@@ -120,6 +120,35 @@ and distance HUD, inventory sync, chat, running work, bus/actions and diagnostic
 At 1440px it is split-stage; at 900px it is compact; below 860px helper controls
 move into an opaque focus-trapped drawer with a dismissible backdrop.
 
+Optional persisted World-Memory (disabled unless `CRAFTMAX_WORLD` is set):
+
+    export CRAFTMAX_WORLD=private-server-overworld
+    # Optional; defaults to $AIDE_WORKSPACE/world-memory, NOT temporary relay storage.
+    export CRAFTMAX_WORLD_MEMORY_DIR=/private/persistent/craftmax-world-memory
+
+The host must supply a stable world/dimension identity and change it when changing
+worlds; the adapter does not currently attest this identity. Never infer it from
+model text or coordinates. Files are keyed by world + pinned owner (not helper),
+written mode 0600, and survive Deck restarts. Different owners/worlds use separate
+files; an invalid or mismatched file refuses startup rather than leaking context.
+Do not reuse the same identity for different worlds or run concurrent writers.
+
+The app adds `data.blackboard` alongside `data.owner` in `mc_state` for the pinned
+helper only: the last 10 confirmed builds and up to 32 explicitly taught facts,
+with bounded nearby/gaze candidates. It is advisory, never fresh visibility or
+build/clear authority. Optional envelope `landmark:{name,kind}` on `mc_build`,
+`mc_blueprint`, `mc_fill_area` and `mc_clear_area` names a structure; metadata is
+stripped before native validation/transport. Typed builds record one job landmark
+from confirmed placed/already-correct cells, including honest partial outcomes;
+direct composite receipts update memory and confirmed clears shrink/remove builds.
+`mc_remember {body,name,fact,at?:"here"|"gaze"}` is a local-only tool restricted
+to the live pinned helper/owner. Use it only for explicit owner teaching; without
+`at` it pins a fact, `here` uses the cached owner cell, and `gaze` requires a native
+block target (never a ray estimate). No spatial database or Minecraft protocol
+changes are involved. Native owner snapshots, action guards and preview approval
+remain authoritative. Memory write errors surface as `world-memory-write-failed`
+bridge status; no action or chat is retried because of a memory error.
+
 Direct reflex controls: Follow owner, Go to observed owner XYZ, Stop, Inventory.
 The operation's accepted ID links to streamed outcomes. `/api/history` retrieves
 and projects public shared-thread history; it never sends history to the bridge.
@@ -213,6 +242,19 @@ header). PCM chunks are forwarded as they arrive, with backpressure and no full
 audio buffering. Both formats are bounded to 2 MB. Disconnects and the deadline
 cancel upstream PCM; partial failures terminate the connection, not a successful
 audio EOF. All voice responses are `no-store`.
+
+Voice transcripts (including Duplex) and `/api/chat` turns with `source: "voice"`
+carry per-turn Speaker guidance: 1–2 short, natural sentences, a direct
+acknowledgement plus action or necessary clarification, without spoken IDs or
+numeric coordinates. Typed chat is unchanged. This is model guidance, not an
+enforced sentence limit or evidence of a measured latency reduction.
+
+PTT key-down also sends a best-effort `POST /api/voice/prewarm` with empty JSON
+`{}`. Exact loopback Host and Origin are required. The endpoint returns `202`
+admission immediately, coalesces an in-flight read-only `mc.query owner` (two-second
+deadline), and lets the adapter publish fresh owner/gaze state through normal
+`mc.state` notifications. It does not admit chat, interrupt jobs, retry a miss,
+or certify that state is fresh; recording and STT never wait for prewarm.
 
 For a global macOS hotkey inside unmodified vanilla Minecraft, see the
 [macOS PTT companion](../macos-ptt/README.md). It uses the same pinned chat
