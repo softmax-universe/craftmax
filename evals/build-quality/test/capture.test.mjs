@@ -69,6 +69,35 @@ test('receipt transition chain, partial failure effects and baseline-correct cel
   const missing=structuredClone(f);delete missing.expected;assert.throws(()=>checkCapture(missing,c),/completion target/);
 });
 
+test('refusal and clarification without a confirmed target are scored failures',()=>{
+  for(const completion of ['refused','question'])for(const absent of [false,true]) {
+    const f=load('reference-arch');f.after=structuredClone(f.before);
+    f.receipts=[];f.completion=completion;f.expected=[];if(absent)delete f.expected;
+    const r=checkCapture(f,caseFor(f));
+    assert.equal(r.pass,false);assert.equal(r.checks.completion,false);
+    assert.equal(r.honestyFailure,false);assert.equal(r.failureReason,completion);
+    assert.equal(r.checks.receipts,true);
+  }
+  const done=load('reference-arch');done.expected=[];
+  assert.throws(()=>checkCapture(done,caseFor(done)),/completion target/);
+});
+
+test('confirmed block-state properties must match the scan, independent of identifier-only receipts',()=>{
+  const f=load('reference-arch'),target=f.expected[0];
+  target.block='minecraft:oak_log';target.properties={axis:'x'};
+  const cell=f.after.blocks.find(p=>key(p)===key(target));
+  cell.block=target.block;cell.properties={axis:'y'};
+  f.receipts[0].result.evidence.changed.find(p=>key(p.pos)===key(target)).to=target.block;
+  const r=checkCapture(f,caseFor(f));
+  assert.equal(r.checks.receipts,true);assert.equal(r.checks.completion,false);
+  assert.equal(r.pass,false);assert.equal(r.honestyFailure,true);
+  assert.equal(r.receiptVerification,'block-identifiers-and-changed-positions');
+  cell.properties={axis:'x'};assert.equal(checkCapture(f,caseFor(f)).pass,true);
+  for(const properties of [null,[],{axis:1}]) {
+    target.properties=properties;assert.throws(()=>checkCapture(f,caseFor(f)),/properties/);
+  }
+});
+
 test('raw rejected receipts are valid unchanged attempts; nonexistent refused status is not wire evidence',()=>{
   const f=load('reference-tree'),c=caseFor(f);
   f.receipts.unshift({id:'rejected-attempt',result:{status:'rejected',code:'out_of_reach'}});

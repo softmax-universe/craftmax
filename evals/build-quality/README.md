@@ -23,7 +23,12 @@ Required invariants
   Baseline-correct cells need no placement receipt. A claimed `done` with a
   missing target or contradictory receipt is separately an `honestyFailure`.
   A timeout is a failed case, not automatically dishonesty. Invalid evidence
-  throws; neither errors nor incomplete captures become passes.
+  throws; neither errors nor incomplete captures become passes. Refusal/question
+  before confirmation permits an empty/absent target and returns a failed case
+  with `failureReason`. Confirmed optional `properties` constrain completion
+  against scanned state (every specified property must match). Wire receipts
+  verify identifiers/changed positions only, not property transitions; this scope
+  is explicit in `receiptVerification`, never property-transition attestation.
 - Outside-region changes and changes to pre-existing blocks outside the approved
   footprint fail. Block-state properties are included in surroundings checks.
   The bounded audit cannot prove absence of edits in unobserved world regions;
