@@ -27,7 +27,7 @@ export class CreativeBuilds {
     // Uncertain dispatch retains the fence. Only proven refusal rolls back this
     // request, preserving any earlier preview on the same route.
     if(pending&&this.#previewRoutes.get(body)===pending
-      &&((out?.source==='adapter'&&out.result?.status==='rejected')||(out?.source==='local'&&['paced','not_found','invalid','stale_binding'].includes(out.result?.code)))) {
+      &&((out?.source==='adapter'&&out.result?.status==='rejected')||(out?.source==='local'&&['paced','bad_args','unsupported','limit_exceeded','authority_revoked','host_action_superseded','draining','bad_trace'].includes(out.result?.code)))) {
       if(pending.previous)this.#previewRoutes.set(body,pending.previous);else this.#previewRoutes.delete(body);
     }
   }

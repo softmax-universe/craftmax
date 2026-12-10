@@ -29,7 +29,7 @@ export class BuildObservations {
     }
     if(method==='body.stopped') {
       const old=this.#seen.get(params.body);
-      if(old?.route===route)this.#seen.set(params.body,{...old,owner:{...old.owner,stop_epoch:params.data.stop_epoch}});
+      if(old?.route===route)this.#seen.set(params.body,{...old,generation:Symbol(),owner:{...old.owner,stop_epoch:params.data.stop_epoch}});
     }
   }
   get(body,route) {
