@@ -6,6 +6,7 @@ import { actionOutcome, unsuccessful } from './outcome.mjs';
 import {slowActivity} from './activity.mjs';
 // Read-only progress: planned blocks versus receipt-confirmed mutations.
 import {planOptional,validateCompositeReceipt} from '../../driver/src/optional-acts.mjs';
+import {validateParams,validateResult} from '../../driver/src/schema.mjs';
 const composites = new Set(['mc.clear_area','mc.fill_area','mc.blueprint']);
 const supported = new Set([...composites,'mc.place','mc.dig','mc.collect']);
 const air = value => ['minecraft:air','minecraft:cave_air','minecraft:void_air'].includes(value);
@@ -19,13 +20,14 @@ function adapterResult(receipt) {
   return null;
 }
 function plan(op,args) {
+  if (!validateParams(op,{body:'h_progress',deadline_s:60,args}).ok) return null;
   if (composites.has(op)) return planOptional(op,args);
   if (op==='mc.collect') return Number.isSafeInteger(args.count) && args.count>0 && args.count<=64 ? args.count : null;
   return ['x','y','z'].every(k=>Number.isSafeInteger(args[k])) ? 1 : null;
 }
 function confirmed(action,result) {
   const {op,args,cells}=action, e=result.evidence;
-  if (!e || !Array.isArray(e.changed)) return 0;
+  if (!validateResult(op,result).ok || !e || !Array.isArray(e.changed)) return 0;
   if (composites.has(op)) {
     validateCompositeReceipt(op,args,cells,result);
     return e.changed.length;
@@ -50,6 +52,7 @@ function confirmed(action,result) {
   return result.status==='done' && e.changed.length===1 ? 1 : 0;
 }
 export function createProgressTracker(limit=500) {
+  if (!Number.isSafeInteger(limit) || limit<1 || limit>2000) throw Error('Invalid progress limit');
   const actions=new Map();
   const idle=()=>({active:false,label:'No block work recorded',done:0,total:null,unit:'blocks changed',pct:null});
   function snapshot() {

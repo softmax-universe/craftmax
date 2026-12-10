@@ -4,11 +4,12 @@ import {createProgressTracker} from '../sidecar.mjs';
 
 const pos={x:0,y:64,z:0}, block='minecraft:stone';
 const changed=(p=pos,from=block,to='minecraft:air')=>({pos:p,from,to});
-const receipt=(evidence,status='done')=>({result:{value:{source:'adapter',result:{status,code:'recorded',evidence}}}});
+const codes={'mc.dig':'broken','mc.place':'placed','mc.collect':'collected','mc.clear_area':'area_cleared','mc.fill_area':'area_filled','mc.blueprint':'blueprint_built'};
+const receipt=(evidence,status='done',op='mc.dig')=>({result:{value:{source:'adapter',result:{status,note:'',code:status==='done'?codes[op]:({cancelled:'stopped',timed_out:'deadline',rejected:'not_in_claim'}[status]??'interrupted'),evidence:{...(['mc.dig','mc.place'].includes(op)?{held:null}:{}),...evidence}}}}});
 const box={...pos,x2:1,y2:64,z2:0};
 function run(op,args,evidence,status='done') {
   const tracker=createProgressTracker();tracker.update('action.start',{id:'a',op,args});
-  return tracker.update('action.result',{id:'a',receipt:receipt(evidence,status)});
+  return tracker.update('action.result',{id:'a',receipt:receipt(evidence,status,op)});
 }
 test('all six ops count confirmed changes, never infer 100% from a done result',()=>{
   for(const op of ['mc.clear_area','mc.fill_area','mc.blueprint']) {
@@ -19,6 +20,16 @@ test('all six ops count confirmed changes, never infer 100% from a done result',
   assert.equal(run('mc.place',{...pos,block},{changed:[changed(pos,'minecraft:air',block)]}).pct,100);
   assert.equal(run('mc.dig',pos,{changed:[changed()]}).done,1);
   assert.equal(run('mc.collect',{block,count:4},{changed:[changed()],completed:1,skipped:[]}).pct,25);
+});
+test('invalid plans and unknown block identities cannot manufacture progress',()=>{
+  for (const from of [undefined,null,'unknown',42]) {
+    assert.equal(run('mc.dig',pos,{changed:[{pos,from,to:'minecraft:air'}]}).done,0);
+    assert.equal(run('mc.clear_area',box,{changed:[{pos,from,to:'minecraft:air'}],completed:1,skipped:[]},'failed').done,0);
+  }
+  assert.equal(run('mc.dig',pos,{changed:[{pos,to:'minecraft:air'}]}).done,0);
+  assert.equal(run('mc.place',pos,{changed:[{pos,from:'minecraft:air'}]}).total,null);
+  assert.equal(run('mc.dig',{...pos,y:9999},{changed:[changed({...pos,y:9999})]}).total,null);
+  for(const limit of [0,-1,NaN,2001]) assert.throws(()=>createProgressTracker(limit));
 });
 test('floor fence, reversed boxes and hollow hut plans use canonical planner',()=>{
   const t=createProgressTracker();
@@ -56,7 +67,7 @@ test('unknown plans, unrelated actions, overlap and result-only recovery stay bo
   t.update('action.start',{id:'a',op:'mc.dig',args:pos});
   t.update('action.start',{id:'b',op:'mc.place',args:{...pos,block}});
   assert.equal(t.update('action.result',{id:'a',receipt:receipt({changed:[changed()]})}).label,'mc.place');
-  assert.equal(t.update('action.result',{id:'b',receipt:receipt({changed:[changed(pos,'minecraft:air',block)]})}).done,1);
+  assert.equal(t.update('action.result',{id:'b',receipt:receipt({changed:[changed(pos,'minecraft:air',block)]},'done','mc.place')}).done,1);
   assert.equal(createProgressTracker().update('action.result',{id:'a',op:'mc.dig',args:pos,receipt:receipt({changed:[changed()]})}).pct,100);
 });
 test('observer retains correlation through ACK and sidecar streams/reconnects the same projection',async()=>{
@@ -81,7 +92,7 @@ test('real AIDE act envelopes expose block args to the receipt projection',async
     const s=new Sidecar(), observe=observeController(s);
     observe({kind:'event',name:'craftmax',event:{id:'start',type:'act',params:{request_id:'a',actuator,args:envelope}}});
     assert.equal(s.snapshot().progress.total,total);
-    observe({kind:'event',name:'craftmax',event:{id:'end',type:'answered',params:{request_id:'a',result:receipt(evidence)}}});
+    observe({kind:'event',name:'craftmax',event:{id:'end',type:'answered',params:{request_id:'a',result:receipt(evidence,'done',actuator.replace('_','.'))}}});
     assert.equal(s.snapshot().progress.done,1);
     assert.equal(s.snapshot().progress.active,false);
     }
