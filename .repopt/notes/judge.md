@@ -1,4 +1,5 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
+- Deck HUD: verify active-task/housekeeping filtering, busy-only Speaker fallback, successful-send dedupe, retry/idle clear and teardown serialization. Pure Node proof is not live Paper HUD delivery.
 
 ## Rendered critique
 
