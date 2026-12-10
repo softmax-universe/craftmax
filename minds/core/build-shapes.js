@@ -7,17 +7,20 @@ import {buildBlock} from './build-palette.js';
 export {buildBlock} from './build-palette.js';
 export const cellKey = p => `${p.x},${p.y},${p.z}`;
 export const cell = p => ({x:p.x,y:p.y,z:p.z});
-export function expandBuild(params) {
-  if(!params || !buildPosition(params.source)) throw new TypeError('build source must be a block position');
+export function expandBuild(params,{creative=false}={}) {
+  const sourceOptional=creative===true;
+  if(!params || !(buildPosition(params.source)
+    || sourceOptional && (!Object.hasOwn(params,'source') || params.source===null))) throw new TypeError('build source must be a block position');
+  const source=params.source??null, requiredSource=sourceOptional?[]:['source'];
   let placements=[];
-  if(keys(params,['source','placements'])) {
+  if(keys(params,[...requiredSource,'placements'],sourceOptional?['source']:[])) {
     if(!Array.isArray(params.placements)) throw new TypeError('placements must be an array');
     placements=params.placements.map(p=>{
       if(!keys(p,['x','y','z','block'])) throw new TypeError('invalid placement');
       return {...p};
     });
   } else {
-    if(!keys(params,['source','shape','origin','size','block']) || !buildPosition(params.origin) || !buildBlock(params.block)) throw new TypeError('invalid named shape');
+    if(!keys(params,[...requiredSource,'shape','origin','size','block'],sourceOptional?['source']:[]) || !buildPosition(params.origin) || !buildBlock(params.block)) throw new TypeError('invalid named shape');
     const dimensions={floor:['width','depth'],wall:['width','height'],hut:['width','depth','height'],pillar:['height'],pyramid:['width','depth','height']}[params.shape];
     if(!dimensions || !keys(params.size,dimensions) || !Object.values(params.size).every(n=>Number.isSafeInteger(n)&&n>0&&n<=32)) throw new TypeError('invalid shape size');
     const {width=1,depth=1,height=1}=params.size;
@@ -29,10 +32,11 @@ export function expandBuild(params) {
       placements.push({x:params.origin.x+x,y:params.origin.y+y,z:params.origin.z+z,block:params.block});
     }
   }
-  if(!placements.length || placements.length>4096 || placements.some(p=>!buildPosition(cell(p))||!buildBlock(p.block)||cellKey(p)===cellKey(params.source))
+  if(!placements.length || placements.length>4096 || placements.some(p=>!buildPosition(cell(p))||!buildBlock(p.block)||(source && cellKey(p)===cellKey(source)))
     || new Set(placements.map(cellKey)).size!==placements.length) throw new TypeError('invalid, duplicate or oversized build');
   // Bottom-up, then nearest-first within the layer. Stable ties make replay exact.
-  const pending=[...placements], ordered=[]; let at=params.source;
+  // Source-less creative previews use the same zero anchor in GhostPreviews.
+  const pending=[...placements], ordered=[]; let at=source??{x:0,y:0,z:0};
   while(pending.length) {
     pending.sort((a,b)=>a.y-b.y || distance(a,at)-distance(b,at) || a.x-b.x || a.z-b.z);
     at=pending.shift(); ordered.push(at);

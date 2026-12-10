@@ -165,6 +165,7 @@ export function buildStep(event,memory) {
     if(!m.available||m.inFlight||m.stop||m.model||['running','waiting-material','stopping-material'].includes(m.job?.status)
       || !p||p.kind!=='build'||typeof p.id!=='string'||!p.id||m.seenJobs.includes(p.id)) return {actions,memory:m};
     let placements, surveyed=null;
+    const creative=m.buildContext?.creative===true;
     const survey=m.buildSurvey; m.buildSurvey=null; // Job-bound, single-use evidence.
     const needsSurvey=survey?.jobId===p.id || p.params?.origins || p.params?.shape==='road'
       || p.params?.shape && !Object.hasOwn(p.params,'size');
@@ -173,12 +174,14 @@ export function buildStep(event,memory) {
         if(survey?.jobId!==p.id)throw new TypeError('fresh job-bound survey required');
         surveyed=prepareSurveyBuild(p.params,survey);placements=surveyed.placements;
         if(m.buildContext && canonical(m.buildContext.claim)!==canonical(survey.claim))throw new TypeError('claim mismatch');
-      } else placements=expandBuild(p.params);
+      } else placements=expandBuild(p.params,{creative});
     }catch{return {actions,memory:m};}
-    if(m.buildContext && (!inClaim(p.params.source,m.buildContext.claim)
+    const source=p.params.source??null;
+    if(m.buildContext && ((source && !inClaim(source,m.buildContext.claim))
       || placements.some(q=>!inClaim(q,m.buildContext.claim)||!m.buildContext.reserved.some(r=>cellKey(r)===cellKey(q)))))return {actions,memory:m};
     m.seenJobs.push(p.id);
-    m.job={id:p.id,kind:'build',source:copy(p.params.source),placements,cruiseY:Math.max(p.params.source.y+2,...placements.map(p=>p.y+2)),completed:[],placed:0,skipped:0,held:null,pos:copy(m.buildPos??m.buildContext?.pos??p.params.source),status:'running',phase:'inventory',missingReported:false};
+    m.job={id:p.id,kind:'build',source:copy(source),placements,cruiseY:Math.max(...(source?[source.y+2]:[]),...placements.map(p=>p.y+2)),completed:[],placed:0,skipped:0,held:null,pos:copy(m.buildPos??m.buildContext?.pos??source),status:'running',phase:'inventory',missingReported:false};
+    if(creative)m.job.creative=true;
     if(surveyed)m.job.surveyed=true;
     if(m.buildRecoveryContext&&!surveyed)m.job.recoveryBinding=copy(m.buildRecoveryContext);
     m.resumeEligible=false;
@@ -229,9 +232,9 @@ export function buildStep(event,memory) {
           else if(j.reconcileInventory&&e.inventory.length>1)stop({code:'multiple_recovery_stacks'},false,null);
           else if(e.inventory.length) {
             j.held=heldCopy(e.inventory[0]);
-            // A fresh observed build material is first returned to the source;
-            // never replay the uncertain take/place or predict its old count.
-            if(j.reconcileInventory && j.placements.some(p=>p.block===j.held.item)) {
+            // Survival returns fresh observed material to the source; creative
+            // must stay empty-handed. Never replay an uncertain take/place.
+            if(!j.creative && j.reconcileInventory && j.placements.some(p=>p.block===j.held.item)) {
               delete j.reconcileInventory;approachSource();
             } else stop({code:'preexisting_held'},false,null);
           } else {delete j.reconcileInventory;inspectNext();}
@@ -250,7 +253,7 @@ export function buildStep(event,memory) {
               if(!next)stop({code:'no_supported_frontier'},false,null);
               else {j.target=next;approach(next,'target');}
             }
-            else if(j.held?.item!==j.target.block)approachSource();
+            else if(!j.creative && j.held?.item!==j.target.block)approachSource();
             else dispatch('mc.place',{...cell(j.target),block:j.target.block},'place');
             // Absence is NOT proof of air. mc.place atomically refuses non-air or
             // unsupported targets; never dig to make an unseen target fit.
@@ -264,7 +267,7 @@ export function buildStep(event,memory) {
           if(e?.item!==j.held?.item||!positive(e.count)||n<0 || (n===0?e.held!==null:(!stack(e.held)||!same(e.held,{item:e.item,count:n}))))stop({code:'invalid_store_evidence'});
           else {j.held=heldCopy(e.held);if(j.held)stop({code:'partial_unload'});else if(remaining().length)dispatch('mc.view_container',j.source,'view');else inspectNext();}
         } else if(phase==='place') {
-          const n=j.held.count-1, change=e?.changed;
+          const n=j.creative?0:j.held.count-1, change=e?.changed;
           if(!Array.isArray(change)||change.length!==1||!point(change[0]?.pos)||cellKey(change[0].pos)!==cellKey(j.target)
             ||change[0].from!=='minecraft:air'||change[0].to!==j.target.block
             ||(n===0?e.held!==null:(!stack(e.held)||!same(e.held,{item:j.target.block,count:n}))))stop({code:'invalid_place_evidence'});

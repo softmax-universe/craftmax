@@ -55,6 +55,14 @@ const fixtureTools = new Set([
   'examples/aide-command-deck/voice.mjs', 'examples/aide-command-deck/voice-ui.mjs',
   'examples/aide-command-deck/voice-session.mjs', 'examples/aide-command-deck/duplex-ui.mjs',
   'examples/aide-command-deck/outcome.mjs',
+  'examples/aide-command-deck/ui-styles.mjs', 'examples/aide-command-deck/ui-chat.mjs',
+  'examples/aide-command-deck/ui-telemetry.mjs', 'examples/aide-command-deck/ui-settings.mjs',
+  'examples/aide-command-deck/ui-running.mjs', 'examples/aide-command-deck/ui-messages.mjs',
+  'examples/aide-command-deck/ui-dom.mjs',
+  'examples/aide-command-deck/activity.mjs',
+  // Opt-in native input companion for the local Command Deck, not product ingress.
+  'examples/macos-ptt/client.mjs', 'examples/macos-ptt/companion.mjs',
+  'examples/macos-ptt/process.mjs', 'examples/macos-ptt/state.mjs',
   // Opt-in disposable Coglet integration; dynamic sibling imports, local peer,
   // RCON setup/observation. Exact files only; product closure may not reach them.
   'examples/cogent-e2e/run.mjs', 'examples/cogent-e2e/live.mjs',
@@ -236,6 +244,50 @@ export function snapshot(census) {
         .map(({line, ...identity}) => identity),
       imports: m.imports.map(({line, ...identity}) => identity),
     }]));
+}
+// Storage is sharded by the module's top-level directory, not by its caller.
+// Keep the flat snapshot/audit contract so cross-package import graph checks and
+// every AST/call/sendSite identity remain independent of the on-disk layout.
+export const snapshotDirectory = new URL('./send-site-census/', import.meta.url);
+export function packageSnapshots(reviewed) {
+  const packages = Object.create(null);
+  for (const [file, record] of Object.entries(reviewed)) {
+    const [directory, ...rest] = file.split('/');
+    if (!/^[a-zA-Z0-9_-]+$/.test(directory) || !rest.length || rest.some(part => !part || part === '.' || part === '..')) {
+      throw new Error(`invalid census module path: ${file}`);
+    }
+    (packages[directory] ??= {})[file] = record;
+  }
+  return packages;
+}
+export function loadSnapshots(directory = snapshotDirectory) {
+  const reviewed = {};
+  for (const item of fs.readdirSync(directory, {withFileTypes: true}).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (!item.isFile() || !/^[a-zA-Z0-9_-]+\.json$/.test(item.name)) {
+      throw new Error(`invalid census snapshot file: ${item.name}`);
+    }
+    const records = JSON.parse(fs.readFileSync(new URL(item.name, directory), 'utf8'));
+    if (!records || typeof records !== 'object' || Array.isArray(records)) throw new Error(`invalid census snapshot: ${item.name}`);
+    const packages = packageSnapshots(records);
+    if (Object.keys(packages).some(name => name + '.json' !== item.name)) {
+      throw new Error(`misplaced census module in ${item.name}`);
+    }
+    Object.assign(reviewed, records);
+  }
+  return reviewed;
+}
+// Explicit review aid only; tests never regenerate reviewed identities.
+export function writeSnapshots(reviewed, directory = snapshotDirectory) {
+  const packages = packageSnapshots(reviewed);
+  fs.mkdirSync(directory, {recursive: true});
+  for (const [name, records] of Object.entries(packages)) {
+    const target = new URL(name + '.json', directory);
+    const text = JSON.stringify(records, null, 2) + '\n';
+    if (!fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== text) fs.writeFileSync(target, text);
+  }
+  for (const name of fs.readdirSync(directory)) {
+    if (name.endsWith('.json') && !Object.hasOwn(packages, name.slice(0, -5))) fs.unlinkSync(new URL(name, directory));
+  }
 }
 export function audit(census, reviewed) {
   const errors = [...census.errors], actual = snapshot(census);

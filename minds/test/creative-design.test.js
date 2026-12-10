@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {inflateSync} from 'node:zlib';
+import {readFileSync} from 'node:fs';
+import {checkCastle} from '../test-support/creative-castle.js';
 import {createArtifact,compileDesign,parseDesign,validateArtifact,toBuildParams,LIMITS} from '../design/index.js';
 import {renderDesign} from '../design/render.js';
 import {expandBuild} from '../core/build-shapes.js';
@@ -146,9 +148,39 @@ test('six recorded programs pass structural rubric and all 24 committed PNG gold
   assert.equal(results.reduce((n,r)=>n+r.views,0),24);
 });
 
+const castleRoot=new URL('../../evals/recordings/creative-design/',import.meta.url);
+const castle=()=>compileDesign(JSON.parse(readFileSync(new URL('castle.json',castleRoot),'utf8')));
+
+test('full enclosing castle: four fixed views, desired bill, explicit world conversion',()=>{
+  const a=freeze(castle());checkCastle(a);
+  assert.deepEqual(a.dimensions,{x:17,y:9,z:17});
+  assert.equal(Object.values(a.materials).reduce((n,v)=>n+v,0),a.cells.length);
+  for(const frame of renderDesign(a)) {
+    assert.deepEqual(frame.png,new Uint8Array(readFileSync(new URL(`castle-${frame.azimuth}.png`,castleRoot))));
+    assert.equal(frame.revision,a.revision);assert.equal(frame.draft,true);
+    assert.equal(frame.availableStock,null);assert.deepEqual(frame.materials,a.materials);
+  }
+  assert.equal(toBuildParams(a,{origin:{x:20,y:78,z:20},source:{x:0,y:78,z:0},
+    claim:{min:{x:20,y:78,z:20},max:{x:36,y:86,z:36}}}).placements.length,a.cells.length);
+});
+
+test('castle cannot pass with missing walls, closed entrance, filled courtyard or truncated towers',()=>{
+  const a=castle(),without=predicate=>createArtifact(a.cells.filter(c=>!predicate(c)));
+  assert.throws(()=>checkCastle(without(c=>c.x===0&&c.y===2&&c.z===8)),/enclosing walls/);
+  assert.throws(()=>checkCastle(without(c=>c.x===8&&c.y===3&&c.z===0)),/lintel/);
+  assert.throws(()=>checkCastle(createArtifact([...a.cells,{x:8,y:1,z:0,block}])),/open entrance/);
+  assert.throws(()=>checkCastle(createArtifact([...a.cells,{x:8,y:1,z:8,block}])),/open courtyard/);
+  assert.throws(()=>checkCastle(without(c=>c.x>=14&&c.z>=14&&c.y===6)),/raised towers/);
+  assert.throws(()=>checkCastle(without(c=>c.x===14&&c.y===8&&c.z===14)),/battlements/);
+  // Renaming all parts cannot make a bad design pass or a good design fail.
+  checkCastle(createArtifact(a.cells.map(c=>({...c,part:'data-only'}))));
+});
+
 test('solid-box cow and degraded fixtures cannot pass structural checks',()=>{
   const solid=run(box({size:[14,10,6],block:'minecraft:iron_block'}));
-  assert.throws(()=>checkFigure('cow',solid));
+  assert.throws(()=>checkFigure('cow',solid),/differentiated materials/);
+  const colouredBox=createArtifact(solid.cells.map(c=>({...c,block:c.x===0?'minecraft:stone':c.block})));
+  assert.throws(()=>checkFigure('cow',colouredBox),/four separated ground contacts/);
   const cow=compileDesign(loadFigure('cow'));
   assert.throws(()=>checkFigure('cow',createArtifact(cow.cells.map(c=>({...c,block})))),/materials/);
   const missingLeg=createArtifact(cow.cells.filter(c=>!(c.x<2&&c.z<2&&c.y<3)));

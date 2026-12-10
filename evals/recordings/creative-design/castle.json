@@ -1,0 +1,635 @@
+{
+  "version": 1,
+  "parts": [
+    {
+      "id": "west",
+      "op": "box",
+      "min": [
+        0,
+        0,
+        3
+      ],
+      "size": [
+        1,
+        5,
+        11
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "east",
+      "op": "box",
+      "min": [
+        16,
+        0,
+        3
+      ],
+      "size": [
+        1,
+        5,
+        11
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "rear",
+      "op": "box",
+      "min": [
+        3,
+        0,
+        16
+      ],
+      "size": [
+        11,
+        5,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "front-left",
+      "op": "box",
+      "min": [
+        3,
+        0,
+        0
+      ],
+      "size": [
+        4,
+        5,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "front-right",
+      "op": "box",
+      "min": [
+        10,
+        0,
+        0
+      ],
+      "size": [
+        4,
+        5,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "lintel",
+      "op": "box",
+      "min": [
+        7,
+        3,
+        0
+      ],
+      "size": [
+        3,
+        2,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "tower-0-0",
+      "op": "box",
+      "min": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        3,
+        8,
+        3
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "merlon-0-0-0-0",
+      "op": "box",
+      "min": [
+        0,
+        8,
+        0
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "merlon-0-0-2-0",
+      "op": "box",
+      "min": [
+        2,
+        8,
+        0
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "merlon-0-0-0-2",
+      "op": "box",
+      "min": [
+        0,
+        8,
+        2
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "merlon-0-0-2-2",
+      "op": "box",
+      "min": [
+        2,
+        8,
+        2
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "tower-0-14",
+      "op": "box",
+      "min": [
+        0,
+        0,
+        14
+      ],
+      "size": [
+        3,
+        8,
+        3
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "merlon-0-14-0-0",
+      "op": "box",
+      "min": [
+        0,
+        8,
+        14
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "merlon-0-14-2-0",
+      "op": "box",
+      "min": [
+        2,
+        8,
+        14
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "merlon-0-14-0-2",
+      "op": "box",
+      "min": [
+        0,
+        8,
+        16
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "merlon-0-14-2-2",
+      "op": "box",
+      "min": [
+        2,
+        8,
+        16
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "tower-14-0",
+      "op": "box",
+      "min": [
+        14,
+        0,
+        0
+      ],
+      "size": [
+        3,
+        8,
+        3
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "merlon-14-0-0-0",
+      "op": "box",
+      "min": [
+        14,
+        8,
+        0
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "merlon-14-0-2-0",
+      "op": "box",
+      "min": [
+        16,
+        8,
+        0
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "merlon-14-0-0-2",
+      "op": "box",
+      "min": [
+        14,
+        8,
+        2
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "merlon-14-0-2-2",
+      "op": "box",
+      "min": [
+        16,
+        8,
+        2
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "tower-14-14",
+      "op": "box",
+      "min": [
+        14,
+        0,
+        14
+      ],
+      "size": [
+        3,
+        8,
+        3
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "merlon-14-14-0-0",
+      "op": "box",
+      "min": [
+        14,
+        8,
+        14
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "merlon-14-14-2-0",
+      "op": "box",
+      "min": [
+        16,
+        8,
+        14
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "merlon-14-14-0-2",
+      "op": "box",
+      "min": [
+        14,
+        8,
+        16
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "merlon-14-14-2-2",
+      "op": "box",
+      "min": [
+        16,
+        8,
+        16
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:stone"
+    },
+    {
+      "id": "wall-merlon-front-4",
+      "op": "box",
+      "min": [
+        4,
+        5,
+        0
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "wall-merlon-rear-4",
+      "op": "box",
+      "min": [
+        4,
+        5,
+        16
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "wall-merlon-west-4",
+      "op": "box",
+      "min": [
+        0,
+        5,
+        4
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "wall-merlon-east-4",
+      "op": "box",
+      "min": [
+        16,
+        5,
+        4
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "wall-merlon-front-6",
+      "op": "box",
+      "min": [
+        6,
+        5,
+        0
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "wall-merlon-rear-6",
+      "op": "box",
+      "min": [
+        6,
+        5,
+        16
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "wall-merlon-west-6",
+      "op": "box",
+      "min": [
+        0,
+        5,
+        6
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "wall-merlon-east-6",
+      "op": "box",
+      "min": [
+        16,
+        5,
+        6
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "wall-merlon-front-10",
+      "op": "box",
+      "min": [
+        10,
+        5,
+        0
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "wall-merlon-rear-10",
+      "op": "box",
+      "min": [
+        10,
+        5,
+        16
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "wall-merlon-west-10",
+      "op": "box",
+      "min": [
+        0,
+        5,
+        10
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "wall-merlon-east-10",
+      "op": "box",
+      "min": [
+        16,
+        5,
+        10
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "wall-merlon-front-12",
+      "op": "box",
+      "min": [
+        12,
+        5,
+        0
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "wall-merlon-rear-12",
+      "op": "box",
+      "min": [
+        12,
+        5,
+        16
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "wall-merlon-west-12",
+      "op": "box",
+      "min": [
+        0,
+        5,
+        12
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:cobblestone"
+    },
+    {
+      "id": "wall-merlon-east-12",
+      "op": "box",
+      "min": [
+        16,
+        5,
+        12
+      ],
+      "size": [
+        1,
+        1,
+        1
+      ],
+      "block": "minecraft:cobblestone"
+    }
+  ]
+}

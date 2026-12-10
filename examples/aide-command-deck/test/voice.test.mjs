@@ -39,6 +39,14 @@ test('STT reuses server multipart transport and admits transcript through the pi
   assert.equal(p.body.get('file').name,'turn.webm');assert.equal(p.body.get('file').type,'audio/webm');assert.equal(p.body.get('model'),'whisper-1');assert.ok(p.signal instanceof AbortSignal);
   assert.doesNotMatch(JSON.stringify(await fetch(s.origin+'/api/overview').then(r=>r.json())),/server-only-key/);
 });
+test('native WAV reaches multipart STT with the correct MIME and filename under existing bounds',async t=>{
+  const uploads=[];const transcribe=providerSTT({key:'server-only',transport:async(_url,p)=>{uploads.push(p.body.get('file'));return Response.json({text:'Hello Pip'});}});
+  const s=await serve(t,{transcribe});
+  assert.equal((await s.post('stt',Buffer.from('mock wav'),{'content-type':'audio/wav',origin:s.origin})).status,200);
+  assert.equal(uploads[0].name,'turn.wav');assert.equal(uploads[0].type,'audio/wav');
+  assert.equal((await s.post('stt',Buffer.alloc(1_000_001),{'content-type':'audio/wav'})).status,400);
+  assert.equal((await s.post('stt','bad',{'content-type':'audio/mp3'})).status,400);assert.equal(uploads.length,1);
+});
 test('TTS uses server-retained cogent reply ID, returns bounded MP3 and never reads caller text',async t=>{
   const requests=[];
   const speak=providerTTS({key:'tts-private',transport:async(url,p)=>{requests.push({url,p});return new Response(Buffer.from('mock MP3'));}});

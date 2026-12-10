@@ -3,7 +3,8 @@ import {buildPosition,cellKey} from './build-shapes.js';
 const exact=(v,fields)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===[...fields].sort().join(',');
 export const inClaim=(p,c)=>['x','y','z'].every(k=>p[k]>=c.min[k]&&p[k]<=c.max[k]);
 export function validBuildContext(c) {
- return exact(c,['moves','inventory_stacks','reach','claim','pos','reserved'])
+ return (exact(c,['moves','inventory_stacks','reach','claim','pos','reserved'])
+    || exact(c,['moves','inventory_stacks','reach','claim','pos','reserved','creative'])&&typeof c.creative==='boolean')
   && ['walk','fly'].includes(c.moves)&&Number.isInteger(c.inventory_stacks)&&c.inventory_stacks>=1&&c.inventory_stacks<=36
   && Number.isFinite(c.reach)&&c.reach>=2&&c.reach<=4
   && exact(c.claim,['min','max'])&&buildPosition(c.claim.min)&&buildPosition(c.claim.max)
