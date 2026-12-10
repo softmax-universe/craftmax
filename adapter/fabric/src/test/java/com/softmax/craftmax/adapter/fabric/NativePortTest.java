@@ -576,7 +576,8 @@ class NativePortTest {
         doAnswer(i->{queue.add(i.getArgument(0));return null;}).when(runtime.server).execute(any(Runnable.class));
         runtime.endpoint.start();
         long until=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
-        while(runtime.endpoint.getPort()==0 && System.nanoTime()<until) Thread.sleep(10);
+        while(runtime.endpoint.getPort()<=0 && System.nanoTime()<until) Thread.sleep(10);
+        assertTrue(runtime.endpoint.getPort()>0, "endpoint must bind before connecting");
         var messages=new java.util.concurrent.LinkedBlockingQueue<String>();
         var client=new org.java_websocket.client.WebSocketClient(java.net.URI.create("ws://127.0.0.1:"+runtime.endpoint.getPort())) {
             public void onOpen(org.java_websocket.handshake.ServerHandshake h) {}

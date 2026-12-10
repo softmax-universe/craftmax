@@ -193,6 +193,7 @@ class HelperBodiesCommandTest {
             if(mode.equals("login")) {
                 var quit=mock(org.bukkit.event.player.PlayerQuitEvent.class);when(quit.getPlayer()).thenReturn(owner);helpers.quit(quit);
                 UUID loginId=owner.getUniqueId();var replacement=mock(Player.class);when(replacement.getUniqueId()).thenReturn(loginId);
+                when(replacement.getWorld()).thenReturn(world);
                 bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(replacement);
                 var join=mock(org.bukkit.event.player.PlayerJoinEvent.class);when(join.getPlayer()).thenReturn(replacement);helpers.joined(join);
             } else if(!mode.equals("same"))field(helpers,"connection",new Object());
@@ -875,7 +876,7 @@ class HelperBodiesCommandTest {
     @Test void gotoHudUsesOwnerDescriptionForOmittedTarget() {
         assertEquals("Coming to you",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of())));
         assertEquals("Coming to you",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("player","p_owner"))));
-        assertEquals("Moving to (1, 80, 2)",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("x",1,"y",80,"z",2))));
+        assertEquals("Moving",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("x",1,"y",80,"z",2))));
     }
 
     @Test void externalFaceHudStatusTakesPrecedenceOverMicroActions() {

@@ -2,8 +2,8 @@
 - Area: y layers (fill/blueprint up, clear down), nearest-corner snake, drain visible cells before hops/after arrival. Defer `no_support` to same-layer frontier; boundedly approach unresolved cells, never read unseen support or revisit unsupported cells before progress. Observation≠eligibility. Preserve active flight/dig and per-cell approach budget. Partial receipts prove layer—not raster—prefixes: coverage/uniqueness/mutations/earlier layers. Keep claim/reach/visibility/protection gates.
 - Census: `driver/test-support/send-site-census/<directory>.json`; unchanged AST/call/import audit. After identity review only: `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`. No unchanged-package writes/test refresh.
 - Creative mc_build: only live `capabilities.creative === true` omits source/chest acts. Keep preview mode/digest, bottom-up order, support/reach/receipts; survival requires source. Tests: `driver/test/creative-build-source.test.mjs`, `minds/test/build-creative.test.js`.
+- HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
 
-- HUD: `node --test examples/aide-command-deck/test/hud.test.mjs` (no Paper/model); review census after transport edits.
 - CB-4: `minds/design/critique.README.md` owns caps/timeouts. Abort `critiqueDesign` on Stop/disconnect/replacement/expiry/kill. Image bytes/order bind recording identity; text-only keys stay unchanged. Never refresh recordings to mask drift.
 - SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.

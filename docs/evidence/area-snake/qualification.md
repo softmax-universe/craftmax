@@ -1,5 +1,13 @@
 # Area snake qualification status
 
+## Final main d4907a6 integration
+
+Integrated main d4907a6488499c76d2030f27c5039b8a7146a86d without source conflicts. Kept both upstream HUD behavior and traversal invariants. Fixed missing fixture body position in CreativeDigTimingTest, missing replacement-player world in HelperBodiesCommandTest, and Fabric test readiness accepting an unbound negative port; no production safety gates changed. Full adapter tests: 949 passed; Fabric Java25 check/test/jar: 266 passed. Focused traversal/receipt/creative Node tests: 65 passed. Doctor: 149 passed after removing a duplicated HUD note.
+
+Because upstream HelperHud.java changed measured source, ran six new actual US-OWN-05/07/20 × minor/adult public story CLIs on an isolated loopback Paper1.21.8 fixture with the rebuilt jar and fill/clear/blueprint enabled. All six exited zero, empty stderr, passed checkStoryExecution, and retained identical complete 702-file source manifests before/after execution. Canonical JSONL contains those real outputs; prior canonical bytes remain unchanged in pre-main-f87a7bc-product-stories.jsonl.gz. All seven D1b evidence tests pass. Owned Paper stopped after capture.
+
+Roof200 at unchanged 150ms added RTT: minor required 84959.691ms / 141.243 blocks/min, optional 54362.345ms / 220.741; adult required 85084.515ms / 141.036, optional 53642.365ms / 223.704. Independent cell verification, inventory/shown-receipt checks and required>=120/optional>=150 gates passed unchanged. Reference source qualification only, not a controlled speedup or live-model/production claim. Independent final-head review and exact-head CI remain landing gates.
+
 ## Main conflict resolution (5eb42fe integration)
 
 The only content conflict was the exact-source D1b evidence. Both original byte streams are preserved unchanged in `pre-main-e35e9d3-product-stories.jsonl.gz` and `main-5eb42fe-product-stories.jsonl.gz`. No source conflict required a behavioral rewrite. Union-merged duplicate worker notes were removed to restore the existing 4,000-token budget.
