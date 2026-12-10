@@ -4,7 +4,8 @@
 
 export const telemetryHTML = String.raw`  <header class="telemetry" aria-label="Live telemetry">
     <div class="row spread"><h1>CraftMax <span class="muted">/ Command Deck</span></h1><div class="row"><button id="drawer-open" type="button" aria-controls="helper-drawer" aria-expanded="false">Helper &amp; controls</button><span id="paper-status" class="tag">Paper unknown</span><span id="mode" class="tag">Mode unknown</span><span id="flaps" class="tag">Flaps unknown</span><span id="transport" class="tag">Connecting</span><button id="unread-errors" type="button">Errors · 0 unread</button></div></div>
-    <div class="meta-row"><p id="speaker-status">Speaker unknown</p><p id="factory-status">Factory unknown</p><p id="owner-status">Helper / owner unknown</p></div>
+    <div class="meta-row"><p id="speaker-status">Speaker unknown</p><p id="factory-status">Factory unknown</p><p id="owner-status">Helper / owner unknown</p><button id="copy-trace" type="button">Copy trace</button><span id="trace-status" role="status"></span></div>
+    <details id="trace-fallback" hidden><summary>Session trace (select and copy)</summary><pre id="trace-text" tabindex="0"></pre></details>
   </header>
 `;
 
@@ -78,7 +79,18 @@ export const diagnosticsScript = String.raw`function diagnostics() {
   fields($('diagnostic-fields'), [['Transport', transport], ['Browser elapsed', age(Date.now() - started)], ['Last event age', lastEventAt === null ? null : age(Date.now() - lastEventAt)], ['Snapshots', snapshots], ['Reconnect opens', reconnects], ['Server started', object(overview.status).started_at]], false); $('diagnostic-json').textContent = json({stream:'/api/stream', readyState:stream.readyState, retained_events:messages.length, retained_errors:errors.length, snapshot_count:snapshots}); }
 `;
 
-export const actionEventsScript = String.raw`for (const name of ['follow','goto','stop','inventory']) $('action-' + name).addEventListener('click', async () => {
+export const actionEventsScript = String.raw`$('copy-trace').addEventListener('click', async () => {
+  const button=$('copy-trace'); button.disabled=true; $('trace-status').textContent='Fetching trace…';
+  try {
+    const response=await fetch('/api/trace?format=md',{method:'GET',cache:'no-store'});
+    if(!response.ok)throw new Error('Trace request failed ('+response.status+')');
+    const trace=await response.text();
+    try { await navigator.clipboard.writeText(trace); $('trace-status').textContent='Trace copied'; $('trace-fallback').hidden=true; }
+    catch (_) { $('trace-text').textContent=trace; $('trace-fallback').hidden=false; $('trace-fallback').open=true; $('trace-status').textContent='Clipboard unavailable · select and copy below'; }
+  } catch(error) { $('trace-status').textContent=error.message; }
+  finally { button.disabled=false; }
+});
+for (const name of ['follow','goto','stop','inventory']) $('action-' + name).addEventListener('click', async () => {
   if (actionPending.has(name)) return; const body = selectedId(); actionPending.add(name); renderVitals();
   $('action-notice').textContent = 'Submitting ' + name + '…'; try { if (body === null) throw new Error('Select a live helper first.');
   const result = await post('/api/action', actionRequest(name)); if (selectedId() !== body) return; const outcome = actionOutcome(result); if (['failed','rejected','stuck','cancelled'].includes(outcome.status) || result.ok === false) throw new Error([outcome.status,outcome.code,outcome.note ?? result.message ?? result.reason].filter(Boolean).map(text).join(' · '));

@@ -18,6 +18,8 @@ import { configuredVoice } from './voice.mjs';
 import { createHudSync } from './hud.mjs';
 import { Rcon } from '../../driver/src/rcon.mjs';
 import { localBuildApproval, localBuildConsentGuide } from './build-approval.mjs';
+import {observeTraceConnector} from './trace.mjs';
+import {redactor} from '../../connector/security.mjs';
 
 export async function launch(env = process.env) {
   const harness = resolve(required(env,'AIDE2_HARNESS_V4'));
@@ -27,6 +29,7 @@ export async function launch(env = process.env) {
   const registry = JSON.parse(readFileSync(join(directory,'registry.json'),'utf8'));
   if (registry.craftmax) throw Error('Remove the retired native craftmax registry entry first');
   const sidecar = new Sidecar();
+  const traceConnector=observeTraceConnector(sidecar,body);
   const workspace = randomUUID(), token = randomUUID();
   const privateDir = mkdtempSync(join(tmpdir(),'craftmax-deck-'));
   let handler, controller, bridge, relay, refreshTimer, hud;
@@ -43,6 +46,7 @@ export async function launch(env = process.env) {
         if(!bridge?.ready || !bridge.connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player !== owner) throw Error('HUD helper not live');
         const response = await rcon.run(command);
         if(response.trim()) throw Error('HUD command rejected');
+        sidecar.emit('hud.update',{body,command,text:command.slice(`helper hud ${body} `.length),source:'rcon',status:'sent'});
       } finally {rcon.close();}
     }});
   }
@@ -64,13 +68,14 @@ export async function launch(env = process.env) {
     relay = localRelay(server,workspace,token,{onThread:t=>sidecar.pinThread(t),onNotice:m=>{sidecar.notice(m);syncHud();}});
     const bootstrap = join(privateDir,'bootstrap.json');
     writeFileSync(bootstrap,JSON.stringify({workspace_id:workspace,credential:token,platform_url:origin}),{mode:0o600});
-    const connector = new Connector({servers:[{id:'paper',url:env.ADAPTER_URL ?? `ws://127.0.0.1:${env.ADAPTER_PORT ?? 25680}`,token:adapterToken}],
+    const connector = new Connector({log:traceConnector.log,servers:[{id:'paper',url:env.ADAPTER_URL ?? `ws://127.0.0.1:${env.ADAPTER_PORT ?? 25680}`,token:adapterToken}],
       textSafety:{root:join(directory,'owner-text'),context:id=>{
         const metadata = bridge?.bodies.get(id), current = bridge?.states.get(id);
         const live = id === body && metadata?.owner?.player === owner && bridge?.ready && connector.routes.has(id);
         return {owner:metadata?.owner?.player,available:!!live,policy:{data_class:metadata?.owner?.data_class,
           owner_online:current?.data?.owner?.online === true,reply_allowed:!!live,mode:replyModeForClass(metadata?.owner?.data_class)}};
       }}});
+    connector.on('action-outcome',value=>traceConnector.outcome(redactor([...connector.credentials])(value)));
     const buildApproval=localBuildApproval({env,body,owner,connector,getBridge:()=>bridge});
     bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner,
       buildApproval,...(buildApproval?{buildConsentGuide:localBuildConsentGuide}:{})});
