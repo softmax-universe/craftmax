@@ -33,7 +33,7 @@ export function policy(o, m) {
     if (r.pending) return r.output;
     return r.ok ? { done: true } : failure(r);
   }
-  const spec = m.stage === 'approach' ? { kind: 'goto', ...log.pos, r: 2, timeout: 40 }
+  const spec = m.stage === 'approach' ? { kind: 'goto', x: log.pos.x, y: m.stump.y, z: log.pos.z, r: 1, timeout: 40 }
     : { kind: 'dig', ...log.pos, expectedBlock: log.name, timeout: 40 };
   const r = action(o,m,spec);
   if (r.pending) return r.output;

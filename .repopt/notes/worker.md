@@ -1,4 +1,5 @@
 # Worker notes
+- Homestead: `node --test skills/cogent/tests/homestead*.test.mjs` (<2s, pure Node). Paper omits air above untouched farmland; offer observed soil to guarded till_sow. Navigate tree work at stump height, not log Y. Material-only store cannot preserve same-material carried components: refuse ambiguous withdrawals.
 - FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
 

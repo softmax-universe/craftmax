@@ -19,6 +19,9 @@ export function policy(o, m) {
   if (!job) return { done: true };
   // Bound work without calling an unfinished sort a success.
   if (m.stage === 'source' && m.transfers >= (p.maxMoves ?? 64)) return { failed: `budget_exhausted: ${m.moved} sorted; rerun to continue` };
+  // Material-only store cannot distinguish our own named/enchanted stack from
+  // withdrawn stock. Refuse before take rather than swap the helper's property.
+  if (m.stage === 'take' && !m.action?._tag && (o.items[job.item] || 0) > 0) return { failed: 'ambiguous_inventory: matching material already carried' };
   const spec = m.stage === 'source' ? { kind: 'goto', ...job.source, r: 2, timeout: 40 }
     : m.stage === 'take' ? { kind: 'take', ...job.source, item: job.item, count: Math.min(64, job.remaining), timeout: 40 }
     : m.stage === 'destination' ? { kind: 'goto', ...job.destination, r: 2, timeout: 40 }

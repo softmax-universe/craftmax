@@ -229,7 +229,7 @@ Paper/client acceptance.
 | Skill | Direct parameters (all optional) | Owner phrases |
 | --- | --- | --- |
 | `sort-chests` | `radius`: 1..16 (default 16); `maxMoves`: 1..64 (default 64) | `sort chests`, `organize chests`, `tidy storage` |
-| `farm-and-replant` | `radius`: 1..8; `count`: 1..64; `crop`: `minecraft:wheat`, `minecraft:carrots`, `minecraft:potatoes`, `minecraft:beetroots` | Source-header phrases; optional trailing count, e.g. `farm and replant 4` |
+| `farm-and-replant` | `radius`: 4..8; `count`: 1..64; `crop`: `minecraft:wheat`, `minecraft:carrots`, `minecraft:potatoes`, `minecraft:beetroots` | Source-header phrases; optional trailing count, e.g. `farm and replant 4` |
 | `fell-and-replant` | `radius`: 1..16; `maxLogs`: 1..64 | Source-header phrases; optional trailing log limit, e.g. `fell and replant 4` |
 
 `sort-chests` approaches and opens up to eight observed nearby chest/barrel
@@ -238,8 +238,18 @@ items into wood, stone, food, tools and misc. The first existing dominant-catego
 container is the destination; empty containers do not invent a category. Each
 successful withdrawal consumes a move budget, not each item. It accumulates actual
 partial take/store counts and reports in-transit holdings on refusal; an unfinished
-sort at its budget is not reported complete. It requires explicit mappings for
+sort at its budget is not reported complete. Same-material stock already carried
+is refused before withdrawal: the material-only wire cannot bind a named or
+enchanted stack to its source. It requires explicit mappings for
 `mc.goto`, `mc.view_container`, `mc.take`, and `mc.store`.
+
+Farm harvest runs once within native action reach from the starting stance; the
+wire has no target/radius selector. The 4..8 radius bounds additional sowing and
+food-chest discovery, not a hidden wider harvest scan. Observed farmland without
+an observed occupant may be offered to `mc.till_sow`; the adapter rechecks actual
+air, soil, seeds and protection before planting. Trees approach at stump height
+so walking bodies do not try to fly to elevated logs; native dig reach still
+limits unusually tall trees.
 
 Farm crop parameters are exact namespaced **block** IDs, not singular food item
 IDs or unnamespaced harvest tokens. Replanting and tree replacement must use

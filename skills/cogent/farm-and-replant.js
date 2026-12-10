@@ -24,7 +24,7 @@ export function policy(o, m) {
   if (m.stage === 'sow') {
     const visible = blocks(o);
     const soil = visible.find(b => b.name === 'minecraft:farmland' && distance(b.pos, m.origin) <= (p.radius ?? 8)
-      && !m.sown.includes(key(b.pos)) && visible.some(a => a.pos.x === b.pos.x && a.pos.z === b.pos.z && a.pos.y === b.pos.y + 1 && air(a)));
+      && !m.sown.includes(key(b.pos)) && !visible.some(a => a.pos.x === b.pos.x && a.pos.z === b.pos.z && a.pos.y === b.pos.y + 1 && !air(a)));
     if (!m.soil && soil) m.soil = soil.pos;
     if (!m.soil) { m.stage = 'survey'; return {}; }
     if (!m.action?._tag && !(o.items[seed] > 0)) return { failed: 'missing_materials: empty farmland needs matching seed' };

@@ -15,7 +15,7 @@ export class Homestead {
   chest(x,y,z,items) { this.block(x,y,z,'chest'); this.chests.set(`${x},${y},${z}`, { ...items }); return this; }
   obs(task,act,sequence) {
     return { task, act, sequence, own: { pos: { ...this.pos }, hp: 20 }, items: { ...this.items },
-      near: [...this.blocks].map(([k,name]) => { const [x,y,z] = k.split(',').map(Number); return { pos: { x,y,z }, name }; }), view: [], truncated: this.truncated };
+      near: [...this.blocks].filter(([,name]) => !this.omitAir || name !== 'minecraft:air').map(([k,name]) => { const [x,y,z] = k.split(',').map(Number); return { pos: { x,y,z }, name }; }), view: [], truncated: this.truncated };
   }
   execute(a) {
     if (this.refuse?.(a)) return { status: 'rejected', code: 'not_in_claim', note: '', evidence: {} };
