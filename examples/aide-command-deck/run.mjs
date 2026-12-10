@@ -17,6 +17,7 @@ import { deckControls } from './controls.mjs';
 import { configuredVoice } from './voice.mjs';
 import { createHudSync } from './hud.mjs';
 import { Rcon } from '../../driver/src/rcon.mjs';
+import {configuredWorldMemory} from './world-memory.mjs';
 import {observeTraceConnector} from './trace.mjs';
 import {redactor} from '../../connector/security.mjs';
 import {prepareWatchdogControl,watchdogControllerClass,watchdogPause} from './watchdog-control.mjs';
@@ -25,6 +26,7 @@ export async function launch(env = process.env, {startWatchdog} = {}) {
   const harness = resolve(required(env,'AIDE2_HARNESS_V4'));
   const directory = resolve(required(env,'AIDE_WORKSPACE'));
   const body = required(env,'CRAFTMAX_BODY'), owner = required(env,'CRAFTMAX_OWNER');
+  const worldMemory=configuredWorldMemory(env,directory,owner);
   const adapterToken = readFileSync(required(env,'ADAPTER_TOKEN_FILE'),'utf8').trim();
   const registry = JSON.parse(readFileSync(join(directory,'registry.json'),'utf8'));
   if (registry.craftmax) throw Error('Remove the retired native craftmax registry entry first');
@@ -75,7 +77,7 @@ export async function launch(env = process.env, {startWatchdog} = {}) {
           owner_online:current?.data?.owner?.online === true,reply_allowed:!!live,mode:replyModeForClass(metadata?.owner?.data_class)}};
       }}});
     connector.on('action-outcome',value=>traceConnector.outcome(redactor([...connector.credentials])(value)));
-    bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner});
+    bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner,worldMemory});
     const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
     handler = createSidecarHandler(sidecar,{html:sidecarHTML,origin,...controls,
       voiceHud:value=>hud?.voiceHud(value),
@@ -96,7 +98,11 @@ export async function launch(env = process.env, {startWatchdog} = {}) {
     startWatchdog ??= (await import('./watchdog.mjs')).startWatchdog;
     watchdog = await startWatchdog({sidecar,pause,body,owner});
     // Relay credentialSource reads the private bootstrap on reconnect; never overwrite the user's file.
-    bridge.on('status', status=>{syncHud();if(status.state==='ready')controls.history().then(syncHud).catch(e=>sidecar.error({message:e.message}));});
+    bridge.on('status', status=>{
+      syncHud();
+      if(status.state==='world-memory-write-failed')sidecar.error({message:'World-Memory could not be persisted; inspect the host memory path/permissions. No action was retried.'});
+      if(status.state==='ready')controls.history().then(syncHud).catch(e=>sidecar.error({message:e.message}));
+    });
     bridge.start();
     let refreshing = false;
     const refresh = async() => {
