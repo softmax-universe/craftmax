@@ -58,6 +58,14 @@ test('BOM separates desired/correct/stock/shortage; missing or stale stock remai
  // CB-1 retains unsupported draft palette names; conversion still validates them.
  assert.deepEqual(createArtifact([{...origin,block:'minecraft:oak_door'}]).materials,{'minecraft:oak_door':1});
 });
+test('BOM accepts mixed chest item types without treating non-build items as materials',()=>{
+ const cells=[{...origin,block}],s=snapshotsFor(cells);
+ s.stock.items=[{item:block,count:1},{item:'minecraft:torch',count:12},{item:'minecraft:diamond_pickaxe',count:1}];
+ const bill=billOfMaterials(cells,s.survey,s.stock);
+ assert.equal(bill.stockKnown,true);assert.deepEqual(bill.fromStock,{[block]:1});assert.deepEqual(bill.missing,{[block]:0});
+ assert.equal(preflightBuild(params(cells),s).complete,true);
+ for(const item of ['torch','minecraft:bad item',''])assert.equal(billOfMaterials(cells,s.survey,{...s.stock,items:[{item,count:1}]}).stockKnown,false);
+});
 test('cave/void air destinations match executor occupancy, not supported placement',()=>{
  const cells=[{...origin,block}];
  for(const air of ['minecraft:cave_air','minecraft:void_air']) {

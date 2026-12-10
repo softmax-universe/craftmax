@@ -49,7 +49,7 @@ export function billOfMaterials(cells,survey,stock) {
     else {add(remaining,p.block);if(!observed.has(cellKey(p)))unknownCells++;}
   }
   const stockKnown=!!(fresh(stock)&&Array.isArray(stock.items)&&stock.items.length<=4096
-    &&stock.items.every(s=>s&&buildBlock(s.item)&&Number.isSafeInteger(s.count)&&s.count>=0&&s.count<=262144));
+    &&stock.items.every(s=>s&&typeof s.item==='string'&&/^minecraft:[a-z][a-z0-9_]{0,127}$/.test(s.item)&&Number.isSafeInteger(s.count)&&s.count>=0&&s.count<=262144));
   if(stockKnown)for(const s of stock.items)add(available,s.item,s.count);
   for(const [b,n] of Object.entries(remaining)) {
     fromStock[b]=stockKnown?Math.min(n,available[b]??0):null;

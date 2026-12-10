@@ -1,4 +1,5 @@
 # Worker notes
+- Preflight: `minds/core/build.README.md#snapshot-preflight-127`; freshness/revisions are trusted host inputs. Draft/absent evidence preserves legacy admission; complete matching reports only restrict, never waive runtime guards. Dry emits no requests. Test `minds/test/build-plan.test.js` and `connector/test/creative-build.test.mjs`.
 - Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.test.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
 - Required reading for ExpectedDelta, trace/bubbles/FSF/HUD, CB-4, census, creative builds, SDK hello, clear floors and usage: [active fixture notes](../../docs/worker-fixture-notes.md). Relocated verbatim with source provenance; all safety instructions still apply.
 
