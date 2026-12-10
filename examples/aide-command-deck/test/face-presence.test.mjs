@@ -115,6 +115,23 @@ test('native projection admits presence only after authenticated focus/report fe
   assert.equal(p.snapshot().presence.mood,'idle');p.close();
 });
 
+test('Speaker recovers inside a busy turn and controller totals reach completion',()=>{
+  const sidecar=new Sidecar();sidecar.pinThread('speaker');
+  sidecar.emit('state.update',{status:{connected:true,body:'h_pip'}});
+  const busy=value=>sidecar.notice({method:'chat.state',params:{thread:'speaker',busy:value,activity:'thinking'}},'controller');
+  busy(true);
+  sidecar.emit('action.result',{id:'failed',op:'mc.place',receipt:{status:'rejected'}});
+  assert.equal(sidecar.snapshot().presence.mood,'snag');
+  busy(true);assert.equal(sidecar.snapshot().presence.mood,'revising');
+  busy(false);assert.equal(sidecar.snapshot().presence.mood,'idle');
+  const result=(status)=>sidecar.emit('action.result',{id:status,op:'mc.build_status',source:'controller',receipt:{source:'controller',job_id:'build',status,done:status==='done',placed:42}});
+  result('running');result('done');
+  assert.equal(sidecar.snapshot().presence.label,'Done! (42 blocks placed)');
+  const face=createFaceObserver();
+  face.consume('action.result',{source:'controller',op:'mc.build',job_id:'j',status:'running',progress:{placed:37}});
+  assert.equal(face.consume('controller.job.ended',{job_id:'j',status:'done'}).label,'Done! (37 blocks placed)');
+});
+
 test('HUD mood opt-in, safe rejection fallback and mood-only transitions',async()=>{
   const commands=[],timers=[];
   const hud=createHudSync({body:'h_pip',supportsMood:true,send:async c=>{commands.push(c);if(c.includes('--mood'))throw Error('old adapter');},schedule:fn=>{timers.push(fn);return timers.length;},unschedule:()=>{}});

@@ -78,7 +78,10 @@ export function createFacePresence({now=()=>0, milestoneIntervalMs=1500}={}) {
     if(type==='loop.activity') {
       if(completed)return {...state};
       if(failures.has(data.status) || failures.has(data.phase))return snag(at);
-      if(data.status==='done' || data.status==='completed')return done(at);
+      if(data.status==='done' || data.status==='completed') {
+        if(count(data.placed)!==null)placed=data.placed;
+        return done(at);
+      }
       if(data.status==='cancelled' || data.phase==='idle')return transition('idle','idle','','',at);
       if(['condition','planning','thinking','revising','work','verify'].includes(data.phase))return plan(at);
     }
@@ -118,8 +121,10 @@ export function createFaceObserver({now=()=>0}={}) {
     if(type==='state.update' && d.status?.connected===false)return reset();
     if(type==='state.update' && typeof d.status?.busy==='boolean') {
       const started=d.status.busy && !slowBusy, ended=!d.status.busy && slowBusy;slowBusy=d.status.busy;
+      // Speaker may think again within an already-busy turn after a refusal.
+      if(d.status.busy && face.snapshot().mood==='snag')return face.consume('loop.activity',{phase:'thinking'});
       if(started && !activeTask && !activeJob && !pending.size)return face.consume('loop.activity',{phase:'thinking'});
-      if(ended && !activeTask && !activeJob && !pending.size && face.snapshot().mood==='thinking')return face.consume('loop.activity',{phase:'idle'});
+      if(ended && !activeTask && !activeJob && !pending.size && ['thinking','revising'].includes(face.snapshot().mood))return face.consume('loop.activity',{phase:'idle'});
     }
     if(type==='task.update') {
       const tasks=(d.tasks ?? []).filter(t=>!t.housekeeping && t.kind!=='housekeeping' && t.type!=='housekeeping' &&
@@ -154,26 +159,27 @@ export function createFaceObserver({now=()=>0}={}) {
         if(previous?.terminal)return face.snapshot();
         const ended=terminal.has(d.status) || failures.has(d.status);
         if(!previous) {
-          jobs.set(d.job_id,{terminal:ended});
+          jobs.set(d.job_id,{terminal:ended,placed:buildOps.has(normalizedOp(d.op))?d.progress?.placed:undefined});
           while(jobs.size>500)jobs.delete(jobs.keys().next().value);
           // A newly seen status poll of an old job cannot displace newer work.
           if(!activeJob || !d.op?.endsWith('_status')) {
             activeJob=d.job_id;
             if(!activeTask)face.consume('objective',{id:`job:${d.job_id}`});
           }
-        } else jobs.set(d.job_id,{terminal:ended});
+        } else jobs.set(d.job_id,{terminal:ended,placed:buildOps.has(normalizedOp(d.op))?d.progress?.placed:undefined});
         if(activeJob!==d.job_id)return face.snapshot();
         if(ended) {
           activeJob=undefined;
-          if(!activeTask)return face.consume('loop.activity',{status:d.status});
+          if(!activeTask)return face.consume('loop.activity',{status:d.status,placed:buildOps.has(normalizedOp(d.op))?d.progress?.placed:undefined});
         }
       }
       return face.consume(type,d);
     }
     if(type==='controller.job.ended') {
       if(d.job_id!==activeJob || jobs.get(d.job_id)?.terminal || stopped)return face.snapshot();
+      const placed=jobs.get(d.job_id)?.placed;
       jobs.set(d.job_id,{terminal:true});activeJob=undefined;
-      return activeTask?face.snapshot():face.consume('loop.activity',{status:d.status});
+      return activeTask?face.snapshot():face.consume('loop.activity',{status:d.status,placed});
     }
     if(['intent.report','loop.activity','tick','voice'].includes(type))return face.consume(type,d);
     return face.snapshot();
