@@ -92,11 +92,314 @@ class HelperBodiesCommandTest {
         Player player = mock(Player.class);
         when(player.getUniqueId()).thenReturn(UUID.fromString(id));
         when(player.getLocation()).thenAnswer(call -> new Location(world, 0, 77, 0));
+        when(player.getEyeLocation()).thenAnswer(call -> new Location(world, 0, 78.62, 0));
         return player;
     }
     private void command(HelperBodies helpers, Player player, String... args) {
         assertTrue(helpers.onCommand(player, null, "helper", args));
     }
+    @Test @SuppressWarnings("unchecked") void commandAndQueryCaptureFreshOwnerOnlyPose() throws Exception {
+        when(owner.isOnline()).thenReturn(true);when(owner.getWorld()).thenReturn(world);
+        bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+        var chunk=mock(Chunk.class);when(chunk.getWorld()).thenReturn(world);when(world.getChunkAt(any(Location.class))).thenReturn(chunk);
+        var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
+        String body=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        var endpoint=mock(Endpoint.class); when(endpoint.connected(any())).thenReturn(true);var heard=new AtomicReference<Map<String,Object>>();
+        doAnswer(c->{heard.set(c.getArgument(2));return null;}).when(endpoint).event(eq("mc.heard"),eq(body),anyMap());
+        field(helpers,"endpoint",endpoint);field(helpers,"connection",new Object());
+        var receive=HelperBodies.class.getDeclaredMethod("heard",UUID.class,String.class,String.class);receive.setAccessible(true);
+        receive.invoke(helpers,owner.getUniqueId(),null,"Pip, break that");
+        var snapshot=(Map<String,Object>)heard.get().get("owner_snapshot");assertNotNull(snapshot);
+        assertEquals(Map.of("x",0.0,"y",77.0,"z",0.0),snapshot.get("pos"));assertNull(snapshot.get("looking_at"));
+        when(owner.getLocation()).thenReturn(new Location(world,3.25,77,2.5,90,0));
+        when(owner.getEyeLocation()).thenReturn(new Location(world,3.25,78.62,2.5,90,0));
+        var result=new AtomicReference<Result>();helpers.handle(new Action("pose-now","mc.query",body,5,Map.of("what","owner")),result::set);
+        assertEquals("queried",result.get().code());var fresh=(Map<String,Object>)result.get().evidence().get("owner_snapshot");
+        assertEquals(Map.of("x",3.25,"y",77.0,"z",2.5),fresh.get("pos"));
+        assertEquals(Map.of("x",0.0,"y",77.0,"z",0.0),snapshot.get("pos"));
+        var stranger=UUID.randomUUID();heard.set(null);receive.invoke(helpers,stranger,null,"Pip, break that");assertNull(heard.get());
+        when(owner.getWorld()).thenReturn(mock(World.class));
+        helpers.handle(new Action("other-world","mc.query",body,5,Map.of("what","owner")),result::set);
+        assertNull(result.get().evidence().get("owner_snapshot"));
+    }
+    @Test @SuppressWarnings("unchecked") void coalescedOwnerQuitJoinRetainsPresenceEpochWithoutStoppingAwayWork() throws Exception {
+        var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
+        String id=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        Object body=((Map<String,Object>)field(helpers,"bodies")).get(id);
+        when(owner.isOnline()).thenReturn(true);when(owner.getWorld()).thenReturn(world);
+        bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+        var chunk=mock(Chunk.class);when(chunk.getWorld()).thenReturn(world);when(world.getChunkAt(any(Location.class))).thenReturn(chunk);
+        when(spawned.getFirst().getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
+        var endpoint=mock(Endpoint.class);when(endpoint.connected(any())).thenReturn(true);when(endpoint.statePerSMax()).thenReturn(1);
+        field(helpers,"endpoint",endpoint);field(helpers,"connection",new Object());
+        var now=new java.util.concurrent.atomic.AtomicLong();field(body,"stateCadence",new com.softmax.craftmax.adapter.core.StateCadence(now::get));
+        when(spawned.getFirst().getEyeLocation()).thenReturn(new Location(world,0,78,0));
+        var events=new ArrayList<Map<String,Object>>();
+        doAnswer(c->{events.add(c.getArgument(2));return null;}).when(endpoint).event(eq("mc.state"),eq(id),anyMap());
+        var publish=HelperBodies.class.getDeclaredMethod("state",body.getClass());publish.setAccessible(true);
+        publish.invoke(helpers,body);assertEquals(1,events.size());
+        String epoch=(String)((Map<?,?>)events.getFirst().get("owner")).get("presence_epoch");assertNotNull(epoch);
+        var moderator=mock(com.softmax.craftmax.adapter.core.DemoModerator.class);
+        when(moderator.moderate(anyString(),any())).thenReturn(new com.softmax.craftmax.adapter.core.Moderator.Decision("Hello","passed"));field(helpers,"moderator",moderator);
+        var menus=(JobMenus)field(helpers,"menus");var inventory=mock(org.bukkit.inventory.Inventory.class);var view=mock(org.bukkit.inventory.InventoryView.class);
+        when(owner.getOpenInventory()).thenReturn(view);when(view.getTopInventory()).thenReturn(inventory);
+        var menuType=Class.forName(JobMenus.class.getName()+"$Menu");var ctor=menuType.getDeclaredConstructors()[0];ctor.setAccessible(true);
+        ((Map<UUID,Object>)field(menus,"menus")).put(owner.getUniqueId(),ctor.newInstance(id,owner.getUniqueId(),inventory,Map.of(),(java.util.function.BooleanSupplier)()->true,new Object()));
+        var duringClose=new AtomicReference<Result>();
+        doAnswer(c->{helpers.handle(new Action("reply-during-quit","mc.reply",id,5,Map.of("text","Hello","owner_presence_epoch",epoch)),duringClose::set);return null;}).when(owner).closeInventory();
+        clearInvocations(owner);
+        var quit=mock(org.bukkit.event.player.PlayerQuitEvent.class);when(quit.getPlayer()).thenReturn(owner);helpers.quit(quit);
+        assertEquals("no_owner_online",duringClose.get().code());verify(owner,never()).sendMessage(any(net.kyori.adventure.text.Component.class));doNothing().when(owner).closeInventory();
+        var join=mock(org.bukkit.event.player.PlayerJoinEvent.class);when(join.getPlayer()).thenReturn(owner);helpers.joined(join);
+        assertEquals(1,events.size(),"quit/join are coalesced by the existing limiter");
+        field(helpers,"moderator",moderator);var result=new AtomicReference<Result>();clearInvocations(owner);
+        helpers.handle(new Action("stale-presence","mc.reply",id,5,Map.of("text","Hello","owner_presence_epoch",epoch)),result::set);
+        assertEquals("no_owner_online",result.get().code());verify(owner,never()).sendMessage(any(net.kyori.adventure.text.Component.class));
+        String fresh=(String)field(body,"presenceEpoch");
+        helpers.handle(new Action("fresh-presence","mc.reply",id,5,Map.of("text","Hello","owner_presence_epoch",fresh)),result::set);
+        assertEquals("shown",result.get().code());verify(owner).sendMessage(any(net.kyori.adventure.text.Component.class));
+        assertEquals(1,events.size(),"native final admission works before updated state publication");
+        now.set(1_000_000_000L);publish.invoke(helpers,body);assertEquals(2,events.size());
+        Map<?,?> returned=(Map<?,?>)events.getLast().get("owner");assertEquals(true,returned.get("online"));
+        assertNotEquals(epoch,returned.get("presence_epoch"));
+        verify(endpoint,never()).event(eq("body.stopped"),anyString(),anyMap());
+        String beforeStop=(String)field(body,"stopEpoch");
+        Action held=new Action("held-before-stop","mc.reply",id,5,Map.of("text","Hello","owner_presence_epoch",fresh,"owner_stop_epoch",beforeStop));
+        clickStop(helpers,id,false);clearInvocations(owner);
+        helpers.handle(held,result::set);
+        assertEquals("no_owner_online",result.get().code());verify(owner,never()).sendMessage(any(net.kyori.adventure.text.Component.class));
+        helpers.handle(new Action("fresh-after-stop","mc.reply",id,5,Map.of("text","Hello","owner_presence_epoch",fresh,"owner_stop_epoch",field(body,"stopEpoch"))),result::set);
+        assertEquals("shown",result.get().code());verify(owner).sendMessage(any(net.kyori.adventure.text.Component.class));
+        assertEquals(fresh,field(body,"presenceEpoch"),"Stop and presence custody stay independent");
+    }
+    @Test void queuedChatCannotCrossRuntimeReplacementOrOfflineToOnline() throws Exception {
+        when(owner.isOnline()).thenReturn(true);when(owner.getWorld()).thenReturn(world);
+        var chunk=mock(Chunk.class);when(chunk.getWorld()).thenReturn(world);when(world.getChunkAt(any(Location.class))).thenReturn(chunk);
+        bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+        var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
+        var endpoint=mock(Endpoint.class);when(endpoint.connected(any())).thenReturn(true);when(endpoint.statePerSMax()).thenReturn(10);field(helpers,"endpoint",endpoint);
+        when(spawned.getFirst().getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
+        when(spawned.getFirst().getEyeLocation()).thenReturn(new Location(world,0,78,0));
+        var scheduler=mock(BukkitScheduler.class);var server=mock(Server.class);
+        when(plugin.getServer()).thenReturn(server);when(server.getScheduler()).thenReturn(scheduler);
+        var queued=new ArrayList<Runnable>();
+        doAnswer(c->{queued.add(c.getArgument(1));return null;}).when(scheduler).runTask(eq(plugin),any(Runnable.class));
+        for(String mode:List.of("same","replace","connect","login")) {
+            bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+            Object origin=mode.equals("connect")?null:new Object();field(helpers,"connection",origin);
+            var chat=mock(org.bukkit.event.player.AsyncPlayerChatEvent.class);
+            when(chat.getPlayer()).thenReturn(owner);when(chat.getMessage()).thenReturn("Pip, break that");
+            helpers.heard(chat);
+            if(mode.equals("login")) {
+                var quit=mock(org.bukkit.event.player.PlayerQuitEvent.class);when(quit.getPlayer()).thenReturn(owner);helpers.quit(quit);
+                UUID loginId=owner.getUniqueId();var replacement=mock(Player.class);when(replacement.getUniqueId()).thenReturn(loginId);
+                bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(replacement);
+                var join=mock(org.bukkit.event.player.PlayerJoinEvent.class);when(join.getPlayer()).thenReturn(replacement);helpers.joined(join);
+            } else if(!mode.equals("same"))field(helpers,"connection",new Object());
+            clearInvocations(owner,endpoint);queued.removeFirst().run();
+            if(mode.equals("same")) {
+                verify(owner,atLeastOnce()).getEyeLocation();verify(endpoint).event(eq("mc.heard"),anyString(),anyMap());
+            } else {
+                verify(owner,never()).getEyeLocation();verify(endpoint,never()).event(eq("mc.heard"),anyString(),anyMap());
+            }
+        }
+    }
+    @Test @SuppressWarnings("unchecked") void ownerObservationDoesNotSpendTheLastPhysicalAwayAction() throws Exception {
+        var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
+        String body=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        var bodiesField=HelperBodies.class.getDeclaredField("bodies");bodiesField.setAccessible(true);
+        Object b=((Map<String,Object>)bodiesField.get(helpers)).get(body);
+        var away=new com.softmax.craftmax.adapter.core.AwayWork(true,true,1000,1,()->0L);away.left(false);
+        field(b,"away",away);field(helpers,"connection",new Object());
+        var runner=mock(com.softmax.craftmax.adapter.core.TaskRunner.class);field(b,"runner",runner);
+        doAnswer(c->{Action a=c.getArgument(0);Consumer<Result> done=c.getArgument(1);
+            var evidence=new HashMap<String,Object>();evidence.put("what","owner");evidence.put("owner_snapshot",null);
+            done.accept(new Result("done",a.op().equals("mc.query")?"queried":"arrived","",evidence));return null;
+        }).when(runner).submit(any(),any());
+        var result=new AtomicReference<Result>();
+        for(int i=0;i<2;i++) {
+            helpers.handle(new Action("observe-"+i,"mc.query",body,5,Map.of("what","owner")),result::set);
+            assertEquals("queried",result.get().code());assertNull(result.get().evidence().get("owner_snapshot"));
+        }
+        helpers.handle(new Action("last-work","mc.goto",body,5,Map.of("x",1,"y",77,"z",0)),result::set);
+        assertEquals("arrived",result.get().code());verify(runner).submit(argThat(a->a.id().equals("last-work")),any());
+        helpers.handle(new Action("spent","mc.query",body,5,Map.of("what","owner")),result::set);
+        assertEquals("away_cap",result.get().code());
+        helpers.handle(new Action("more-work","mc.goto",body,5,Map.of("x",2,"y",77,"z",0)),result::set);
+        assertEquals("away_cap",result.get().code());verify(runner,never()).submit(argThat(a->a.id().equals("more-work")),any());
+    }
+    @Test @SuppressWarnings("unchecked") void refusedDelegatedQueryAndCachedRetryCannotTriggerOwnerState() throws Exception {
+        var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
+        String body=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        Object b=((Map<String,Object>)field(helpers,"bodies")).get(body);
+        ((com.softmax.craftmax.adapter.core.AwayWork)field(b,"away")).returned();
+        when(owner.isOnline()).thenReturn(true);when(owner.getWorld()).thenReturn(world);
+        bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+        when(spawned.getFirst().getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
+        var endpoint=mock(Endpoint.class); when(endpoint.connected(any())).thenReturn(true);when(endpoint.statePerSMax()).thenReturn(20);
+        field(helpers,"endpoint",endpoint);field(helpers,"connection",new Object());
+        var session=new com.softmax.craftmax.adapter.core.Session(helpers);
+        var action=new Action("private-query","mc.query",body,5,Map.of("what","owner"),Map.of("player","p_delegate","epoch","fixture-epoch"));
+        var results=new ArrayList<Result>();clearInvocations(owner);
+        session.submit(action,results::add);session.submit(action,results::add);
+        assertEquals(2,results.size());assertTrue(results.stream().allMatch(r->r.code().equals("authority_revoked")&&!r.evidence().containsKey("owner_snapshot")));
+        verify(owner,never()).getEyeLocation();verify(endpoint,never()).event(eq("mc.state"),anyString(),anyMap());
+        // The normal owner refresh still runs, with its unchanged cadence gate.
+        when(spawned.getFirst().getEyeLocation()).thenReturn(new Location(world,0,78,0));
+        helpers.afterResult(new Action("owner-refresh","mc.query",body,5,Map.of("what","owner")));
+        verify(owner,atLeastOnce()).getEyeLocation();verify(endpoint).event(eq("mc.state"),eq(body),argThat(s->((Map<?,?>)s.get("owner")).containsKey("snapshot")));
+    }
+    @Test @SuppressWarnings("unchecked")
+    void acceptedDelegatedTaskPublishesWithoutOwnerSamplingAndPeriodicOwnerRefreshSurvives() throws Exception {
+        config.set("delegation.enabled", true); config.set("enforce-claims", false); config.set("status-hud", false);
+        var classes = new YamlConfiguration(); classes.set(owner.getUniqueId().toString(), "adult");
+        classes.save(directory.resolve("classes.yml").toFile());
+        UUID delegate = UUID.fromString("00000000-0000-0000-0000-000000000003");
+        // Install a real durable grant, not a mocked admission path.
+        try (var authority = new com.softmax.craftmax.adapter.core.OwnerDelegation(directory.resolve("delegates.txt"), true, false)) {
+            assertTrue(authority.change(owner.getUniqueId(), "adult", delegate, true).get(5, TimeUnit.SECONDS));
+        }
+        var helpers = new HelperBodies(plugin); command(helpers, owner, "spawn", "Pip");
+        String id = persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        Object body = ((Map<String,Object>)field(helpers, "bodies")).get(id);
+        ((com.softmax.craftmax.adapter.core.AwayWork)field(body, "away")).returned();
+        when(owner.isOnline()).thenReturn(true); when(owner.getWorld()).thenReturn(world);
+        bukkit.when(() -> Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+        when(world.getMaxHeight()).thenReturn(256);
+        var chunk = mock(Chunk.class); when(chunk.getWorld()).thenReturn(world);
+        when(world.getChunkAt(any(Location.class))).thenReturn(chunk);
+        Mob entity = spawned.getFirst();
+        when(entity.getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
+        when(entity.getEyeLocation()).thenReturn(new Location(world, 0, 78, 0));
+        var endpoint = mock(Endpoint.class); when(endpoint.connected(any())).thenReturn(true); when(endpoint.statePerSMax()).thenReturn(20); when(endpoint.connected(any())).thenReturn(true);
+        field(helpers, "endpoint", endpoint); field(helpers, "connection", new Object());
+        var now = new java.util.concurrent.atomic.AtomicLong();
+        var cadence = new com.softmax.craftmax.adapter.core.StateCadence(now::get);
+        field(body, "stateCadence", cadence);
+        var delegation = (DelegationCommands)field(helpers, "delegation");
+        var principal = HelperBodies.class.getDeclaredMethod("playerId", UUID.class); principal.setAccessible(true);
+        var grant = Map.of("player", (String)principal.invoke(helpers, delegate), "epoch", delegation.epoch(owner.getUniqueId()));
+        var runner = (com.softmax.craftmax.adapter.core.TaskRunner)field(body, "runner");
+        try {
+            clearInvocations(owner, endpoint);
+            helpers.handle(new Action("delegate-start", "mc.goto", id, 30, Map.of("x", 8, "y", 77, "z", 0), grant), r -> {});
+            assertEquals("delegate-start", runner.activeId());
+            helpers.tick(); // Tick 1, not the independent one-second refresh.
+            verify(endpoint).event(eq("mc.state"), eq(id), argThat(s -> "delegate-start".equals(s.get("task"))
+                && !((Map<?,?>)s.get("owner")).containsKey("snapshot") && !((Map<?,?>)s.get("owner")).containsKey("pos")));
+            verify(owner, never()).getEyeLocation(); verify(owner, never()).getLocation();
+            assertEquals(false, field(body, "statePending"));
+            // A throttled second delegated admission stays task-only on retry.
+            runner.cancel("stopped"); clearInvocations(owner, endpoint);
+            helpers.handle(new Action("delegate-retry", "mc.goto", id, 30, Map.of("x", 9, "y", 77, "z", 0), grant), r -> {});
+            helpers.tick(); verify(endpoint, never()).event(eq("mc.state"), anyString(), anyMap());
+            assertEquals(true, field(body, "statePending"));
+            now.set(1_000_000_000L); helpers.tick();
+            verify(endpoint).event(eq("mc.state"), eq(id), argThat(s -> "delegate-retry".equals(s.get("task"))));
+            verify(owner, never()).getEyeLocation(); verify(owner, never()).getLocation();
+            // Delegated work cannot suppress independent periodic observations.
+            clearInvocations(owner, endpoint); now.set(2_000_000_000L); field(helpers, "ticks", 19);
+            helpers.tick(); verify(owner, atLeastOnce()).getEyeLocation();
+            verify(endpoint).event(eq("mc.state"), eq(id), argThat(s -> ((Map<?,?>)s.get("owner")).containsKey("snapshot")));
+            // Direct owner admission still requests a full nonperiodic refresh.
+            runner.cancel("stopped"); clearInvocations(owner, endpoint); now.set(3_000_000_000L);
+            helpers.handle(new Action("owner-start", "mc.goto", id, 30, Map.of("x", 10, "y", 77, "z", 0)), r -> {});
+            helpers.tick(); verify(owner, atLeastOnce()).getEyeLocation();
+            verify(endpoint).event(eq("mc.state"), eq(id), argThat(s -> "owner-start".equals(s.get("task"))
+                && ((Map<?,?>)s.get("owner")).containsKey("snapshot")));
+            // Both queued server-thread disconnect and socket-only loss must fence
+            // the independent comparison before it can sample private eyes.
+            for (boolean socketOnly : List.of(true, false)) {
+                runner.cancel("stopped"); clearInvocations(owner, endpoint);
+                field(body, "statePending", false); field(helpers, "ticks", 19);
+                if (socketOnly) when(endpoint.connected(any())).thenReturn(false);
+                else field(helpers, "connection", null);
+                helpers.tick(); verify(owner, never()).getEyeLocation();
+                verify(endpoint, never()).event(eq("mc.state"), anyString(), anyMap());
+            }
+        } finally { delegation.close(); }
+    }
+
+    @Test void nestedOpenCloseCannotRestoreAnOuterEmptyMenuView() throws Exception {
+        for(String mode:List.of("nested","existing","pending","replace")) {
+        boolean existing=Set.of("existing","replace").contains(mode);doNothing().when(owner).closeInventory();
+        var port=mock(JobMenus.Port.class);when(port.valid(anyString(),any())).thenReturn(true);when(port.custody(anyString())).thenReturn(()->true);
+        var moderator=mock(com.softmax.craftmax.adapter.core.DemoModerator.class);var menus=new JobMenus(plugin,moderator,port);
+        var inventory=mock(org.bukkit.inventory.Inventory.class);var view=mock(org.bukkit.inventory.InventoryView.class);
+        when(owner.getOpenInventory()).thenReturn(view);when(view.getTopInventory()).thenReturn(inventory);
+        bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+        bukkit.when(()->Bukkit.createInventory(isNull(),eq(27),any(net.kyori.adventure.text.Component.class))).thenReturn(inventory);
+        var nested=new java.util.concurrent.atomic.AtomicBoolean();
+        when(moderator.moderate(anyString(),any())).thenReturn(new com.softmax.craftmax.adapter.core.Moderator.Decision("Jobs","passed"));
+        try(var stacks=mockConstruction(org.bukkit.inventory.ItemStack.class,(stack,context)->when(stack.getItemMeta()).thenReturn(mock(org.bukkit.inventory.meta.ItemMeta.class)))) {
+        if(existing)menus.open(new Action("initial","menu.open","h_fixture",5,Map.of("title","Jobs","items",List.of())),owner,r->assertEquals("menu_opened",r.code()));
+        if(mode.equals("replace"))doAnswer(c->{menus.close(owner.getUniqueId());return null;}).when(owner).closeInventory();
+        clearInvocations(owner);
+        when(moderator.moderate(anyString(),any())).thenAnswer(call->{
+            if(!mode.equals("replace") && nested.compareAndSet(false,true)) {
+                if(mode.equals("nested"))menus.open(new Action("inner","menu.open","h_fixture",5,Map.of("title","Jobs","items",List.of())),owner,r->assertEquals("menu_opened",r.code()));
+                menus.close(owner.getUniqueId());
+            }
+            return new com.softmax.craftmax.adapter.core.Moderator.Decision("Jobs","passed");
+        });
+            menus.open(new Action("outer","menu.open","h_fixture",5,Map.of("title","Jobs","items",List.of())),owner,r->assertEquals("unsupported",r.code()));
+        }
+        assertTrue(((Map<?,?>)field(menus,"menus")).isEmpty());assertTrue(((Map<?,?>)field(menus,"views")).isEmpty());assertTrue(((Map<?,?>)field(menus,"opening")).isEmpty());
+        assertTrue(((Map<?,?>)field(menus,"revisions")).isEmpty());verify(owner,times(mode.equals("nested")?1:0)).openInventory(inventory);
+        }
+    }
+    @Test void menuChoiceRetainsOriginCustodyThroughReentrantInventoryClose() throws Exception {
+        for (String mode : List.of("none","host","body","all","disconnect","replacement")) {
+            boolean revoke=!mode.equals("none");
+            var live=new java.util.concurrent.atomic.AtomicBoolean(true);
+            var port=mock(JobMenus.Port.class);when(port.valid(anyString(),any())).thenReturn(true);
+            var moderator=mock(com.softmax.craftmax.adapter.core.DemoModerator.class);
+            when(moderator.moderate(anyString(),any())).thenReturn(new com.softmax.craftmax.adapter.core.Moderator.Decision("Jobs","passed"));
+            when(port.custody(anyString())).thenReturn(()->true);
+            var menus=new JobMenus(plugin,moderator,port);
+            var inventory=mock(org.bukkit.inventory.Inventory.class);var view=mock(org.bukkit.inventory.InventoryView.class);
+            when(owner.getOpenInventory()).thenReturn(view);when(view.getTopInventory()).thenReturn(inventory);
+            bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+            var choiceType=Class.forName(JobMenus.class.getName()+"$Choice");
+            var choiceCtor=choiceType.getDeclaredConstructors()[0];choiceCtor.setAccessible(true);
+            Object choice=choiceCtor.newInstance("dig",Map.of());
+            var menuType=Class.forName(JobMenus.class.getName()+"$Menu");
+            var ctor=menuType.getDeclaredConstructors()[0];ctor.setAccessible(true);
+            Object origin=new Object();var tokens=(Map<String,Object>)field(menus,"custody");tokens.put("h_fixture",origin);
+            var views=(Map<UUID,Object>)field(menus,"views");Object viewToken=new Object();views.put(owner.getUniqueId(),viewToken);
+            Object menu=ctor.newInstance("h_fixture",owner.getUniqueId(),inventory,Map.of(0,choice),
+                (java.util.function.BooleanSupplier)()->views.get(owner.getUniqueId())==viewToken && live.get() && tokens.get("h_fixture")==origin,viewToken);
+            ((Map<UUID,Object>)field(menus,"menus")).put(owner.getUniqueId(),menu);
+            var scheduler=mock(org.bukkit.scheduler.BukkitScheduler.class);var server=mock(org.bukkit.Server.class);
+            when(plugin.getServer()).thenReturn(server);when(server.getScheduler()).thenReturn(scheduler);
+            var work=new ArrayList<Runnable>();
+            doAnswer(c->{work.add(c.getArgument(1));return null;}).when(scheduler).runTask(eq(plugin),any(Runnable.class));
+            doAnswer(c->{switch(mode) {
+                case "host" -> live.set(false);
+                case "body" -> menus.closeBody("h_fixture");
+                case "all" -> menus.closeAll();
+                case "disconnect" -> menus.disconnected();
+                case "replacement" -> {
+                    var replacement=mock(org.bukkit.inventory.Inventory.class);
+                    bukkit.when(()->Bukkit.createInventory(isNull(),eq(27),any(net.kyori.adventure.text.Component.class))).thenReturn(replacement);
+                    when(view.getTopInventory()).thenReturn(replacement);
+                    try(var stacks=mockConstruction(org.bukkit.inventory.ItemStack.class,(stack,context)->
+                        when(stack.getItemMeta()).thenReturn(mock(org.bukkit.inventory.meta.ItemMeta.class)))) {
+                        menus.open(new Action("replacement","menu.open","h_fixture",5,Map.of("title","Jobs","items",List.of())),owner,r->assertEquals("menu_opened",r.code()));
+                    }
+                }
+                default -> {}
+            } return null;}).when(owner).closeInventory();
+            var click=mock(org.bukkit.event.inventory.InventoryClickEvent.class);
+            when(click.getWhoClicked()).thenReturn(owner);when(click.getView()).thenReturn(view);
+            when(click.getClick()).thenReturn(org.bukkit.event.inventory.ClickType.LEFT);when(click.getRawSlot()).thenReturn(0);
+            menus.click(click);assertEquals(1,work.size());work.getFirst().run();
+            verify(port,times(revoke?0:1)).chosen(eq("h_fixture"),eq("dig"),eq(Map.of()));
+            assertEquals(mode.equals("replacement")?1:0,views.size(),"only an active replacement retains its token");
+            doNothing().when(owner).closeInventory();menus.close(owner.getUniqueId());assertTrue(views.isEmpty());
+        }
+    }
+
     private YamlConfiguration persisted() {
         return YamlConfiguration.loadConfiguration(directory.resolve("bodies.yml").toFile());
     }
@@ -295,7 +598,7 @@ class HelperBodiesCommandTest {
         doAnswer(c->{tasks.add(c.getArgument(1));scheduled.countDown();return null;}).when(scheduler).runTask(eq(plugin),any(Runnable.class));
         var async=Executors.newSingleThreadExecutor();
         doAnswer(c->{async.submit((Runnable)c.getArgument(1));return null;}).when(scheduler).runTaskAsynchronously(eq(plugin),any(Runnable.class));
-        var endpoint=mock(Endpoint.class);var event=new AtomicReference<Map<String,Object>>();
+        var endpoint=mock(Endpoint.class); when(endpoint.connected(any())).thenReturn(true);var event=new AtomicReference<Map<String,Object>>();
         doAnswer(c->{event.set(Map.of("method",c.getArgument(0),"params",Map.of("body",c.getArgument(1),"data",c.getArgument(2))));return null;})
             .when(endpoint).event(eq("mc.heard"),eq(body),anyMap());
         field(helpers,"endpoint",endpoint);field(helpers,"connection",new Object());field(helpers,"sessionId","voice-fixture");
@@ -373,6 +676,9 @@ class HelperBodiesCommandTest {
         var result=new AtomicReference<Result>();
         helpers.handle(new Action("delegate-stop","mc.stop",body,5,Map.of(),grant),result::set);
         assertEquals("busy",result.get().code(),"delegate must never stop an owner's active movement");
+        helpers.handle(new Action("delegate-owner-pose-busy","mc.query",body,5,Map.of("what","owner"),grant),result::set);
+        assertEquals("busy",result.get().code());
+        assertFalse(result.get().evidence().containsKey("owner_snapshot"));
         verify(runner,never()).submit(any(),any());
         // Real runner: rejected owner submissions and synchronous queries must
         // not replace the authority of the accepted delegated movement.
@@ -385,6 +691,25 @@ class HelperBodiesCommandTest {
         ((com.softmax.craftmax.adapter.core.AwayWork)away.get(b)).returned();
         when(owner.isOnline()).thenReturn(true);
         bukkit.when(()->Bukkit.getPlayer(id)).thenReturn(owner);
+        helpers.handle(new Action("delegate-private-pose","mc.query",body,5,Map.of("what","owner"),grant),result::set);
+        assertEquals("authority_revoked",result.get().code());assertFalse(result.get().evidence().containsKey("owner_snapshot"));
+        // Delegated chat must not compute the owner's private snapshot first, and
+        // must not enter a native ray when the speaker's chunk prefix is unknown.
+        bukkit.when(()->Bukkit.getPlayer(friend.getUniqueId())).thenReturn(friend);
+        when(owner.getWorld()).thenReturn(world);when(friend.getWorld()).thenReturn(world);
+        when(friend.getEyeLocation()).thenReturn(new Location(world,15.5,78.62,8.5,-90,0));
+        when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(false);
+        var endpoint=mock(Endpoint.class); when(endpoint.connected(any())).thenReturn(true); var heard=new AtomicReference<Map<String,Object>>();
+        doAnswer(c->{heard.set(c.getArgument(2));return null;}).when(endpoint).event(eq("mc.heard"),eq(body),anyMap());
+        field(helpers,"endpoint",endpoint);field(helpers,"connection",new Object());
+        clearInvocations(owner,world);
+        var receive=HelperBodies.class.getDeclaredMethod("heard",UUID.class,String.class,String.class);receive.setAccessible(true);
+        receive.invoke(helpers,friend.getUniqueId(),null,"Pip, break that");
+        assertNotNull(heard.get()); assertEquals(principal,heard.get().get("player"));
+        assertFalse(heard.get().containsKey("owner_snapshot"));assertNull(heard.get().get("looking_at"));
+        verify(owner,never()).getEyeLocation();verify(friend,never()).rayTraceBlocks(anyDouble(),any());
+        verify(world,never()).rayTraceBlocks(any(),any(),anyDouble(),any(),anyBoolean());
+        field(helpers,"connection",null); // Restore the disconnected command fixture.
         var movement=new AtomicReference<Result>();
         helpers.handle(new Action("delegate-move","mc.goto",body,5,Map.of("x",0,"y",77,"z",0),grant),movement::set);
         assertEquals("delegate-move",active.activeId(),String.valueOf(movement.get()));
@@ -468,7 +793,7 @@ class HelperBodiesCommandTest {
         var type = Class.forName(JobMenus.class.getName() + "$Menu");
         var constructor = type.getDeclaredConstructors()[0]; constructor.setAccessible(true);
         ((Map<UUID,Object>)field(menus, "menus")).put(owner.getUniqueId(),
-            constructor.newInstance(body, owner.getUniqueId(), inventory, Map.of()));
+            constructor.newInstance(body, owner.getUniqueId(), inventory, Map.of(), (java.util.function.BooleanSupplier)()->!disconnected,new Object()));
         if (disconnected) menus.disconnected();
         var server = mock(Server.class); var scheduler = mock(BukkitScheduler.class);
         when(plugin.getServer()).thenReturn(server); when(server.getScheduler()).thenReturn(scheduler);
@@ -488,7 +813,7 @@ class HelperBodiesCommandTest {
         String id = (String)field(body, "id"), initial = (String)field(body, "stopEpoch");
         assertEquals(initial, UUID.fromString(initial).toString());
         when(spawned.getFirst().getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
-        var endpoint = mock(Endpoint.class); when(endpoint.statePerSMax()).thenReturn(10);
+        var endpoint = mock(Endpoint.class); when(endpoint.connected(any())).thenReturn(true); when(endpoint.statePerSMax()).thenReturn(10);
         field(helpers, "endpoint", endpoint); field(helpers, "connection", new Object());
         var order = new ArrayList<String>(); var stopped = new AtomicReference<Map<String,Object>>();
         doAnswer(call -> { order.add("event"); stopped.set(call.getArgument(2)); return null; })
@@ -519,7 +844,7 @@ class HelperBodiesCommandTest {
         Object body = ((Map<String,Object>)field(helpers, "bodies")).values().iterator().next();
         String id = (String)field(body, "id"), initial = (String)field(body, "stopEpoch");
         when(spawned.getFirst().getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
-        var endpoint = mock(Endpoint.class); when(endpoint.statePerSMax()).thenReturn(10);
+        var endpoint = mock(Endpoint.class); when(endpoint.connected(any())).thenReturn(true); when(endpoint.statePerSMax()).thenReturn(10);
         field(helpers, "endpoint", endpoint);
         var appeared = new AtomicReference<Map<String,Object>>();
         doAnswer(call -> { appeared.set(call.getArgument(2)); return null; })

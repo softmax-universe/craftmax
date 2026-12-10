@@ -30,13 +30,32 @@ async function select(f,a,b,response='region selected') {
 }
 
 test('owner ray and position on chat, whisper and click agree with client and server',async t=>{
-  const f=await fixture(t),at=await serverPos(f);
+  const f=await fixture(t,{extensions:['owner_snapshot_v1']}),at=await serverPos(f);
   await f.r.run('setblock 0 79 3 dirt');
   await until(()=>f.o.blockAt(0,79,3)==='dirt');
   await aim(f,.5,79.5,3.5);
   const ray=f.o.bot.blockAtCursor(6); assert.equal(ray.name,'dirt');
   const expected={x:ray.position.x,y:ray.position.y,z:ray.position.z,block:'minecraft:dirt'};
   const data=await heard(f); assert.deepEqual(data.looking_at,expected);
+  const snapshot=data.owner_snapshot; assert.equal(snapshot.version,1);
+  assert.deepEqual(Object.fromEntries(['x','y','z','block'].map(k=>[k,snapshot.looking_at[k]])),expected);
+  assert.ok(['up','down','north','south','east','west'].includes(snapshot.looking_at.face));
+  assert.ok(snapshot.looking_at.distance>0 && snapshot.looking_at.distance<=6);
+  assert.equal(snapshot.under_feet.block,'minecraft:stone');
+  // Fabric's native view vector uses float trig; allow only its angle-conversion
+  // residue, not a different ray. Wire snapshot equality remains exact below.
+  assert.ok(Math.abs(Math.hypot(...Object.values(snapshot.look))-1)<1e-6);
+  assert.ok(Math.abs(snapshot.pos.x-f.o.bot.entity.position.x)<.01);
+  const before=Date.now();
+  // Await the real server rotation before asking on the separate adapter socket.
+  await f.r.run('tp Owner 0 78 0 0 -90');
+  await until(()=>Math.abs(f.o.bot.entity.pitch-Math.PI/2)<.01);
+  const queried=await f.c.act('mc.query',f.body,{what:'owner'});
+  assert.equal(queried.result.code,'queried');
+  assert.equal(queried.result.evidence.owner_snapshot.looking_at,null);
+  assert.ok(queried.result.evidence.owner_snapshot.captured_at>=before);
+  assert.deepEqual(data.owner_snapshot,snapshot);
+  await aim(f,.5,79.5,3.5);
   assert.deepEqual(data.owner_pos,{x:0,y:78,z:0});
   assert.match(await f.r.run('execute if block 0 79 3 dirt'),/Test passed/);
   const places=pointingInput({method:'mc.heard',params:{data}});
@@ -51,13 +70,13 @@ test('owner ray and position on chat, whisper and click agree with client and se
 });
 
 test('no block or a block beyond six blocks produces explicit null, not guessed ground',async t=>{
-  const f=await fixture(t);
+  const f=await fixture(t,{extensions:['owner_snapshot_v1']});
   await aim(f,0,100,0);
   assert.equal(f.o.bot.blockAtCursor(6),null);
-  assert.equal((await heard(f)).looking_at,null);
+  {const data=await heard(f);assert.equal(data.looking_at,null);assert.equal(data.owner_snapshot.looking_at,null);}
   await f.r.run('setblock 0 79 10 dirt'); await until(()=>f.o.blockAt(0,79,10)==='dirt');
   await aim(f,.5,79.5,10.5); assert.equal(f.o.bot.blockAtCursor(6),null);
-  assert.equal((await heard(f)).looking_at,null);
+  {const data=await heard(f);assert.equal(data.looking_at,null);assert.equal(data.owner_snapshot.looking_at,null);}
   await agree(f,await serverPos(f),.15);
 });
 
@@ -90,6 +109,7 @@ test('empty and over-96 selections refuse without stale region; reconnect and cl
   assert.ok(!('region' in await heard(f)));
   await select(f,[0,77,0],[1,77,1]);
   f.c.close();await f.c.whenClosed();f.c=await connector();
+  await f.c.next(m=>m.method==='body.appeared' && m.params.body===f.body);
   assert.ok(!('region' in await heard(f)));
   await select(f,[0,77,0],[1,77,1]);
   await f.r.run('tp Owner 0 78 0');await until(()=>f.o.bot.entity.position.x<1);

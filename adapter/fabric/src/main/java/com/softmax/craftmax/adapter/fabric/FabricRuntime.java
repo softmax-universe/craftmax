@@ -77,6 +77,10 @@ final class FabricRuntime implements ActionHandler {
         }
     }
     static Path resolve(Path base,String value) { Path p=Path.of(value); return p.isAbsolute()?p:base.resolve(p); }
+    void ownerLeft(ServerPlayer player) {
+        assertThread();villagers.quit(player);
+        for(FabricBody b:bodies.values())if(b.helper.owner().equals(player.getUUID()))b.presenceEpoch=UUID.randomUUID().toString();
+    }
     void assertThread() { if(!server.isSameThread()) throw new IllegalStateException("CraftMax native access off server thread"); }
     String dataClass(UUID owner) { return host.ageClasses().dataClass(owner.toString()); }
     boolean claimed(UUID owner,String dimension,Vec3 target) { return host.claims().allows(owner.toString(),dimension,target); }
@@ -199,7 +203,7 @@ final class FabricRuntime implements ActionHandler {
         return bodies.get(b.helper.id())==b && !b.entity.isRemoved() && h!=null && h.entity().equals(b.helper.entity());
     }
     void state(FabricBody b) {
-        if(connection != null && visible(b) && current(b)) b.cadence.publish(endpoint.statePerSMax(), () -> {
+        if(connection != null && endpoint.connected(connection) && visible(b) && current(b)) b.cadence.publish(endpoint.statePerSMax(), () -> {
             Object origin=connection; long generation=b.generation();
             var snapshot=b.state(); // Host age-class callbacks can retire this body.
             if(connection==origin && b.generation()==generation && current(b) && visible(b)) emit("mc.state",b,snapshot);
@@ -235,7 +239,7 @@ final class FabricRuntime implements ActionHandler {
         if(a.op().equals("menu.open")) {terminal.accept(menus.open(a,b));return;}
         if(!a.op().equals("mc.stop")) {
             if(b.runner.activeId()!=null && !Set.of("mc.reply","mc.query").contains(a.op())){terminal.accept(Result.rejected("busy","one task per body"));return;}
-            b.refreshOwner(); String refusal=b.away.admit();
+            b.refreshOwner(); String refusal=a.op().equals("mc.query") && "owner".equals(a.args().get("what")) ? b.away.admitObservation() : b.away.admit();
             if(refusal!=null) {terminal.accept(Result.rejected(refusal,"away budget exhausted"));return;}
         }
         if(a.op().equals("mc.reply")) {
@@ -245,7 +249,7 @@ final class FabricRuntime implements ActionHandler {
             try { decision=moderator.moderate((String)a.args().get("text"),dataClass(b.helper.owner())); }
             catch(RuntimeException e) { terminal.accept(Result.rejected("moderation_dropped","moderator unavailable")); return; }
             if(decision==null || decision.dropped()) { terminal.accept(Result.rejected("moderation_dropped","line refused")); return; }
-            if(!b.custody(originGeneration,originSession) || b.owner()!=owner){terminal.accept(Result.rejected("no_owner_online","custody lost during moderation"));return;}
+            if(!b.custody(originGeneration,originSession) || b.owner()!=owner || a.args().containsKey("owner_presence_epoch") && !b.presenceEpoch.equals(a.args().get("owner_presence_epoch")) || a.args().containsKey("owner_stop_epoch") && !b.stopEpoch.equals(a.args().get("owner_stop_epoch"))){terminal.accept(Result.rejected("no_owner_online","custody lost during moderation"));return;}
             // Private system message only; never broadcast helper replies.
             owner.sendSystemMessage(Component.literal("[AI] "+b.helper.name()+": "+decision.text()));
             terminal.accept(new Result("done","shown","",Map.of("shown",decision.text(),"moderation",decision.status()))); return;
@@ -256,7 +260,7 @@ final class FabricRuntime implements ActionHandler {
     @Override public void refused(Action a,Result refusal,Consumer<Result> done) {
         FabricBody b=bodies.get(a.body()); audit.finish(a,b==null?null:b.ownerId(),sessionId,refusal,done);
     }
-    @Override public void afterResult(Action a) { FabricBody b=bodies.get(a.body()); if(b!=null) state(b); }
+    @Override public void afterResult(Action a) { FabricBody b=bodies.get(a.body()); if(b!=null && a.delegation().isEmpty()) state(b); }
     void tick() {
         assertThread(); ticks++;
         for(FabricGolemRig rig:List.copyOf(retiredRigs)){retiredRigs.remove(rig);rig.close();}
@@ -294,14 +298,10 @@ final class FabricRuntime implements ActionHandler {
         }).toList();
     }
     static Map<String,Object> lookingAt(ServerPlayer player) {
-        var eye=player.getEyePosition();
-        var hit=player.level().clip(new net.minecraft.world.level.ClipContext(eye,eye.add(player.getViewVector(1).scale(6)),
-            net.minecraft.world.level.ClipContext.Block.COLLIDER,net.minecraft.world.level.ClipContext.Fluid.NONE,player));
-        if(!(hit instanceof net.minecraft.world.phys.BlockHitResult block) || hit.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK) return null;
-        var p=block.getBlockPos();
-        if(!player.level().hasChunkAt(p)) return null;
-        Map<String,Object> result=new LinkedHashMap<>(FabricBody.pos(p));
-        result.put("block",FabricBody.blockId(player.level().getBlockState(p))); return result;
+        var ray=FabricOwnerSnapshot.trace(player,net.minecraft.world.level.ClipContext.Block.COLLIDER,
+            net.minecraft.world.phys.shapes.CollisionContext.of(player));
+        if(ray.hit()==null) return null;
+        return FabricOwnerSnapshot.block(player,ray.hit().getBlockPos());
     }
     void heard(ServerPlayer player,String text) {
         heard(player,null,text);
@@ -317,11 +317,15 @@ final class FabricRuntime implements ActionHandler {
     }
     private void heard(ServerPlayer player,String whisper,String text) {
         assertThread(); if(text==null || text.length()>256) return;
-        for(FabricBody b:bodies.values()) {
+        for(FabricBody b:List.copyOf(bodies.values())) {
             if(!visible(b) || b.owner()!=player || !b.entity.level().equals(player.level()) || b.entity.distanceToSqr(player)>16*16) continue;
             String lower=text.toLowerCase(Locale.ROOT), name=b.helper.name().toLowerCase(Locale.ROOT);
             if(whisper!=null ? !b.helper.name().equalsIgnoreCase(whisper) : !lower.startsWith(name+",") && !lower.startsWith(name+":")) continue;
-            Map<String,Object> data=new LinkedHashMap<>(); data.put("player",b.ownerId()); data.put("data_class",dataClass(player.getUUID())); data.put("text",text); data.put("owner_pos",FabricBody.pos(player.blockPosition())); data.put("looking_at",lookingAt(player));
+            Object origin=connection;long generation=b.generation();
+            String age=dataClass(player.getUUID());
+            if(origin==null || connection!=origin || !endpoint.connected(origin) || b.generation()!=generation || !current(b) || !visible(b) || b.owner()!=player || !b.entity.level().equals(player.level()) || b.entity.distanceToSqr(player)>16*16) continue;
+            var snapshot=b.ownerSnapshot();if(snapshot==null)continue;
+            Map<String,Object> data=new LinkedHashMap<>(); data.put("player",b.ownerId()); data.put("data_class",age); data.put("text",text); data.put("owner_pos",FabricBody.pos(player.blockPosition())); data.put("looking_at",lookingAt(player)); data.put("owner_snapshot",snapshot);
             if(b.region!=null) data.put("region",b.region.wire());
             emit("mc.heard",b,data);
             b.region=null;
@@ -330,9 +334,13 @@ final class FabricRuntime implements ActionHandler {
     void clearSelection(UUID owner) {for(var b:bodies.values())if(b.helper.owner().equals(owner))b.clearSelection();}
     void clicked(ServerPlayer player,Entity entity) {
         assertThread();
-        for(var b:bodies.values()) if(b.entity==entity && b.owner()==player && visible(b) && b.entity.distanceToSqr(player)<=16*16) {
-            Map<String,Object> data=new LinkedHashMap<>();data.put("player",b.ownerId());data.put("data_class",dataClass(player.getUUID()));
-            data.put("owner_pos",FabricBody.pos(player.blockPosition()));data.put("looking_at",lookingAt(player));emit("mc.clicked",b,data);
+        for(var b:List.copyOf(bodies.values())) if(b.entity==entity && b.owner()==player && visible(b) && b.entity.distanceToSqr(player)<=16*16) {
+            Object origin=connection;long generation=b.generation();
+            String age=dataClass(player.getUUID());
+            if(origin==null || connection!=origin || !endpoint.connected(origin) || b.generation()!=generation || !current(b) || !visible(b) || b.owner()!=player || !b.entity.level().equals(player.level()) || b.entity.distanceToSqr(player)>16*16) continue;
+            var snapshot=b.ownerSnapshot();if(snapshot==null)continue;
+            Map<String,Object> data=new LinkedHashMap<>();data.put("player",b.ownerId());data.put("data_class",age);
+            data.put("owner_pos",FabricBody.pos(player.blockPosition()));data.put("looking_at",lookingAt(player)); data.put("owner_snapshot",snapshot);emit("mc.clicked",b,data);
         }
     }
     boolean select(ServerPlayer player,net.minecraft.core.BlockPos pos) {

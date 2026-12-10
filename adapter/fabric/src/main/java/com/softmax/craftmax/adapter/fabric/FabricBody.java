@@ -36,6 +36,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     FabricGolemRig rig;
     final TaskRunner runner;
     final AwayWork away;
+    String presenceEpoch=UUID.randomUUID().toString(),stopEpoch=UUID.randomUUID().toString();
     // Admission can invoke third-party claim/protection callbacks before TaskRunner
     // installs its task. Idle Stop must invalidate that pending submission too.
     private long generation;
@@ -58,7 +59,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         configure();
     }
     void cancel(String reason) {
-        generation++;
+        generation++;stopEpoch=UUID.randomUUID().toString();
         if(admitting) admissionCancellation=reason;
         runner.cancel(reason);
     }
@@ -78,7 +79,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     void submit(Action action,java.util.function.Consumer<Result> done) {
         if(action.op().equals("mc.stop")) {
-            generation++;
+            generation++;stopEpoch=UUID.randomUUID().toString();
             if(admitting) admissionCancellation="stopped";
             runner.submit(action,done);
             return;
@@ -126,6 +127,12 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     @Override public Vec3 position() { return new Vec3(entity.getX(), entity.getY(), entity.getZ()); }
     @Override public String ownerId() { return runtime.state.playerId(helper.owner()); }
+    @Override public Map<String,Object> ownerSnapshot() {
+        var p=owner(); if(p==null || !p.level().equals(entity.level()))return null;
+        var snapshot=new LinkedHashMap<>(FabricOwnerSnapshot.capture(p,e -> e instanceof ServerPlayer target ? runtime.state.playerId(target.getUUID())
+            : runtime.bodies.values().stream().filter(b->b.entity==e).map(b->b.helper.id()).findFirst().orElse("e_"+e.getUUID())));
+        snapshot.put("presence_epoch",presenceEpoch);snapshot.put("stop_epoch",stopEpoch);return snapshot;
+    }
     @Override public Vec3 ownerPosition() { ServerPlayer p = owner(); return p == null ? null : new Vec3(p.getX(), p.getY(), p.getZ()); }
     @Override public String workRefusal() {
         if (entity.isRemoved() || !entity.isAlive()) return "body_gone";
@@ -331,7 +338,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         Map<String,Object> owner = new LinkedHashMap<>(); owner.put("player",ownerId()); owner.put("online",owner()!=null); owner.put("away_work",away.setting());
         if(owner()!=null && visible(owner().getEyePosition(),null,16)) owner.put("pos",TaskRunner.pos(ownerPosition()));
         refreshOwner(); boolean online=owner()!=null || away.runningRefusal()==null;
-        owner.put("delegates",List.of()); owner.put("delegation_epoch",runtime.delegationEpoch);
+        owner.put("delegates",List.of()); owner.put("delegation_epoch",runtime.delegationEpoch);owner.put("presence_epoch",presenceEpoch);
+        var snapshot=ownerSnapshot(); if(snapshot!=null)owner.put("snapshot",snapshot);
         result.put("owner",owner); result.put("near",online?scan(4,128):List.of()); result.put("scan",online?scan(16,Integer.MAX_VALUE):List.of()); result.put("entities",online?entities():List.of()); result.put("task",runner.activeId()); return result;
     }
     private BaseContainerBlockEntity container(BlockPos p) {

@@ -68,7 +68,7 @@ export async function launch(env = process.env) {
         const metadata = bridge?.bodies.get(id), current = bridge?.states.get(id);
         const live = id === body && metadata?.owner?.player === owner && bridge?.ready && connector.routes.has(id);
         return {owner:metadata?.owner?.player,available:!!live,policy:{data_class:metadata?.owner?.data_class,
-          owner_online:current?.data?.owner?.online === true,reply_allowed:!!live,mode:'strict-allowlist'}};
+          owner_online:current?.data?.owner?.online === true,reply_allowed:!!live,mode:replyModeForClass(metadata?.owner?.data_class)}};
       }}});
     bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner});
     const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
@@ -100,6 +100,7 @@ export async function launch(env = process.env) {
     return {origin,close,bridge,sidecar,relay};
   }catch(e){await close();throw e;}
 }
+export function replyModeForClass(dataClass) {return dataClass === 'adult' ? 'blocklist-moderation' : 'strict-allowlist';}
 function required(env,key) {if(!env[key])throw Error(`${key} required`);return env[key];}
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   launch().then(runtime=>{

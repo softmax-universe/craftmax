@@ -1,0 +1,60 @@
+{
+  "direction": "to_runtime",
+  "kind": "event",
+  "message": {
+    "jsonrpc": "2.0",
+    "method": "mc.heard",
+    "params": {
+      "seq": 6,
+      "at": 1796352000000,
+      "body": "h_7f3a9c2e",
+      "data": {
+        "player": "p_19c2b04d",
+        "data_class": "adult",
+        "text": "Pip, move that dirt onto the pillar",
+        "owner_pos": {
+          "x": -113,
+          "y": 77,
+          "z": -47
+        },
+        "looking_at": {
+          "x": -114,
+          "y": 77,
+          "z": -47,
+          "block": "minecraft:oak_log"
+        },
+        "owner_snapshot": {
+          "version": 1,
+          "captured_at": 1796814000000,
+          "pos": {
+            "x": -112.25,
+            "y": 77,
+            "z": -46.5
+          },
+          "yaw": 90,
+          "pitch": 20,
+          "look": {
+            "x": -0.9396926207859084,
+            "y": -0.3420201433256687,
+            "z": 0
+          },
+          "looking_at": {
+            "x": -114,
+            "y": 77,
+            "z": -47,
+            "block": "minecraft:oak_log",
+            "face": "sideways",
+            "distance": 2.1
+          },
+          "entity": null,
+          "under_feet": {
+            "x": -113,
+            "y": 76,
+            "z": -47,
+            "block": "minecraft:stone"
+          }
+        }
+      }
+    }
+  }
+}
