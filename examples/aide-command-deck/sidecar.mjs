@@ -114,7 +114,7 @@ export class Sidecar {
     this.progress = createProgressTracker(limit);
     this.trace = createTrace({sanitize,limit});
     this.traceTasks = new Map(); this.traceChat = new Map(); this.traceSlow = null;
-    this.view = {status:{connected:false,flaps:0},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[],progress:this.progress.snapshot()};
+    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[],progress:this.progress.snapshot()};
   }
   pinThread(thread) {
     if (typeof thread !== 'string' || !thread) throw Error('Expected conversation thread');
@@ -186,7 +186,8 @@ export class Sidecar {
     if (type === 'action.start' || type === 'action.result') {
       v.progress = this.progress.update(type,d); d.progress = v.progress;
     }
-    if (type === 'state.update') Object.assign(v, d);
+    if (type === 'state.update') {const status={...v.status,...d.status};Object.assign(v,d);v.status=status;}
+    if (type === 'hud.update') v.status.hud = d.text;
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
@@ -231,14 +232,14 @@ export class Sidecar {
   }
   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
-export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,selectHelper,action,getState,getTasks,voiceHud=()=>{},voice={}}) {
+export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,history,selectHelper,action,getState,getTasks,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,...voice});
   const handleRealtime=realtimeRoutes({sidecar,chat,...voice});
   return async (req,res) => {
     const path = req.url;
     const traceRequest=path==='/api/trace' || path==='/api/trace?format=md';
-    if (!traceRequest && path !== '/' && !['/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    if (!traceRequest && path !== '/' && !['/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
@@ -257,7 +258,8 @@ export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,s
         if(req.headers.origin !== origin)throw Error('Exact voice Origin required');
         await handleRealtime(req,res,json);return true;
       }
-      if (path.startsWith('/api/voice/')) {await handleVoice(req,res,json);return true;}
+      if (path==='/api/voice/prewarm' && req.headers.origin!==origin)throw Error('Exact voice Origin required');
+      if (path.startsWith('/api/voice/') && path!=='/api/voice/prewarm') {await handleVoice(req,res,json);return true;}
       if (req.method === 'GET') {
         if(traceRequest) {
           const trace=sidecar.traceSnapshot();
@@ -277,7 +279,11 @@ export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,s
         const p = JSON.parse(body);
         if (path === '/api/chat') {
           if(typeof p.text !== 'string' || !p.text.trim()) throw Error('Expected nonempty text');
-          json(200,await chat(p.text,req.headers['x-craftmax-voice-turn']));
+          json(200,await chat(p.text,p.source==='voice'?{source:'voice'}:{},req.headers['x-craftmax-voice-turn']));
+        } else if (path === '/api/voice/prewarm') {
+          if(!p || typeof p!=='object' || Array.isArray(p) || Object.keys(p).length)throw Error('Expected empty object');
+          if(!prewarm)json(503,{error:'Prewarm not configured'});
+          else json(202,prewarm());
         } else if (path === '/api/cancel') json(200,await cancel());
         else if (path === '/api/helper') {if(typeof p.body !== 'string') throw Error('Expected body');json(200,await selectHelper(p.body));}
         else if (path === '/api/action') json(200,await action(p.op,p.args ?? {}));

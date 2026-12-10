@@ -26,7 +26,7 @@ class Fake extends EventEmitter {
     this.appear(body,false);
   }
   appear(b=body,emit=true,data={}) {
-    const route={server:'s',generation:++this.sequence,capabilities:{ops:[...ops]}};
+    const route={server:'s',generation:++this.sequence,capabilities:{ops:[...ops],creative:true}};
     this.routes.set(b,route);
     if(emit)this.emit('notification',{server:'s',message:{method:'body.appeared',params:{body:b,data:{pos:pos(0,4,0),...data,owner:{player:'p_00000001',online:true,stop_epoch:'default',...data.owner}}}}});
     return route;
@@ -66,6 +66,27 @@ function setup(t) {
   const start=e=>{const s=m.start(envelope(e));return {initial:s,status:()=>m.status({body:e?.body??body,job_id:s.job_id})};};
   return {c,m,start};
 }
+
+test('settled clear emits exactly one terminal event for each outcome; Stop intent alone never emits',async t=>{
+  for(const expected of ['done','failed','cancelled','stopped']) {
+    const c=new Fake(),ended=[],m=new AreaClears(c,e=>ended.push(e));c.appear();t.after(()=>m.close());
+    const held=deferred(),barrier=deferred();
+    if(expected!=='done')c.handler=a=>a.op==='mc.stop'?barrier.promise:expected==='failed'?adapter(a,{status:'rejected',code:'not_in_claim',evidence:{}}):held.promise;
+    const job=m.start(envelope({max:pos(0,1,0)}));
+    await until(()=>c.calls.length>0);
+    if(expected==='cancelled')void m.stop(body);
+    if(expected==='stopped')c.emit('notification',{server:'s',message:{method:'body.stopped',params:{body,data:{reason:'owner_stop',stop_epoch:'next'}}}});
+    if(expected!=='done') {
+      await until(()=>c.calls.some(a=>a.op==='mc.stop'));
+      assert.equal(ended.length,0,'unconfirmed stop is not terminal settlement');
+      barrier.resolve(adapter(c.calls.find(a=>a.op==='mc.stop'),stopResult));
+    }
+    await until(()=>ended.length===1);
+    assert.equal(ended[0].status,expected);assert.equal(ended[0].job_id,job.job_id);assert.equal(ended[0].kind,'clear');
+    await m.stop(body);m.status({body,job_id:job.job_id});held.resolve({source:'local'});await delay(5);
+    assert.equal(ended.length,1);
+  }
+});
 
 test('native owner Stop retains its current cancelled child prefix without reviving work',async t=>{
   const {c,start}=setup(t),held=deferred();c.handler=a=>a.op==='mc.stop'?adapter(a,stopResult):held.promise;
@@ -198,12 +219,28 @@ test('4000-cell region is driven once without model turns; native filtered and a
   const {initial,status}=start({max:pos(19,10,19)});
   await until(()=>status().done,10000);
   assert.equal(status().total,4000);assert.equal(status().removed,4000-air-filtered);assert.equal(status().skipped,air+filtered);
-  assert.ok(c.calls.length<=1000,`bounded strips must reduce 4000 wire round trips: got ${c.calls.length}`);
+  assert.ok(c.calls.length<=400,`32-cell strips must reduce 4000 round trips below 400 despite route turns: got ${c.calls.length}`);
   assert.equal(new Set(c.calls.map(a=>a.id)).size,c.calls.length);
-  assert.ok(c.calls.every(a=>a.args.y===a.args.y2&&(Math.abs(a.args.x2-a.args.x)+1)*(Math.abs(a.args.z2-a.args.z)+1)<=8));
+  assert.ok(c.calls.every(a=>a.args.y===a.args.y2&&(Math.abs(a.args.x2-a.args.x)+1)*(Math.abs(a.args.z2-a.args.z)+1)<=32));
   const cells=[];for(let cursor=0;cursor!==null;){const s=m.status({body,job_id:initial.job_id,cursor});cells.push(...s.cells);cursor=s.next_cursor;}
   assert.equal(cells.length,4000);assert.ok(cells.every(p=>p.receipt&&p.outcome!=='pending'));
   assert.equal([...c.world.values()].filter(v=>v==='minecraft:stone').length,filtered);
+});
+
+test('empty-air strips need every native receipt despite empty sparse scans',async t=>{
+  const {c,m,start}=setup(t),held=deferred();
+  for(let x=0;x<128;x++)c.world.set(key(pos(x,1,0)),'minecraft:air');
+  c.state({scan:[],near:[]});
+  c.handler=a=>a.op==='mc.stop'?adapter(a,stopResult):held.promise;
+  const {initial,status}=start({max:pos(127,1,0)});
+  await until(()=>c.calls.length===1);
+  assert.equal(status().cells_done,0);assert.equal(status().pending,128);
+  assert.equal(c.calls[0].args.x2-c.calls[0].args.x,31);
+  c.handler=a=>c.apply(a);held.resolve(c.apply(c.calls[0]));
+  await until(()=>status().done);
+  assert.equal(c.calls.length,4);assert.equal(status().removed,0);assert.equal(status().skipped,128);
+  const cells=[...status().cells,...m.status({body,job_id:initial.job_id,cursor:64}).cells];
+  assert.ok(cells.every(c=>c.code==='already_air'&&c.receipt?.op==='mc.clear_area'));
 });
 
 test('not_in_claim is a refusal, never credited as completion',async t=>{
@@ -386,9 +423,9 @@ test('lost batch reconciles actual current cells with fresh IDs, never double cr
   c.handler=a=>{const r=c.apply(a);if(a.op==='mc.clear_area'&&first){first=false;return held.promise;}return r;};
   const {status}=start({max:pos(19,1,19)});await until(()=>c.calls.length===1);
   const old=c.calls[0];assert.ok(old.args.z2-old.args.z>0);
-  c.disconnect();assert.equal(status().cells_done,0);assert.ok(status().cells.slice(0,8).every(c=>c.outcome==='unknown'));
+  c.disconnect();assert.equal(status().cells_done,0);assert.ok(status().cells.slice(0,20).every(c=>c.outcome==='unknown'));
   c.appear();await until(()=>status().done);
-  assert.equal(status().removed,392);assert.equal(status().skipped,8);assert.equal(status().cells_done,400);
+  assert.equal(status().removed,380);assert.equal(status().skipped,20);assert.equal(status().cells_done,400);
   assert.equal(c.calls[1].op,'mc.stop');assert.ok(c.calls.slice(1).every(a=>a.id!==old.id));
   const final=status();held.resolve(changed(old));await delay(5);assert.deepEqual(status(),final);
 });
@@ -398,4 +435,16 @@ test('retains 128 job IDs without eviction and refuses the 129th',async t=>{
   for(let n=0;n<128;n++){const j=start({max:pos(0,1,0)});ids.push(j.initial.job_id);await until(()=>j.status().done);}
   assert.throws(()=>start({max:pos(0,1,0)}),{code:'capacity'});
   for(const id of ids)assert.equal(m.status({body,job_id:id}).done,true);
+});
+test('survival and absent creative capability keep time-budget-safe native children',async t=>{
+  for(const creative of [false,undefined,'true']) {
+    const {c,start}=setup(t);
+    c.routes.get(body).capabilities.creative=creative;
+    const {status}=start({min:pos(0,1,0),max:pos(127,1,0),deadline_s:3600});
+    await until(()=>status().status==='done');
+    const children=c.calls.filter(a=>a.op==='mc.clear_area');
+    assert.equal(children.length,16);
+    assert.ok(children.every(a=>Math.abs(a.args.x2-a.args.x)+1===8));
+    assert.equal(status().removed,128);
+  }
 });

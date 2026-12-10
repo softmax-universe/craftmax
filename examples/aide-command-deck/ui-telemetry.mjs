@@ -4,7 +4,7 @@
 
 export const telemetryHTML = String.raw`  <header class="telemetry" aria-label="Live telemetry">
     <div class="row spread"><h1>CraftMax <span class="muted">/ Command Deck</span></h1><div class="row"><button id="drawer-open" type="button" aria-controls="helper-drawer" aria-expanded="false">Helper &amp; controls</button><span id="paper-status" class="tag">Paper unknown</span><span id="mode" class="tag">Mode unknown</span><span id="flaps" class="tag">Flaps unknown</span><span id="transport" class="tag">Connecting</span><button id="unread-errors" type="button">Errors · 0 unread</button></div></div>
-    <div class="meta-row"><p id="speaker-status">Speaker unknown</p><p id="factory-status">Factory unknown</p><p id="owner-status">Helper / owner unknown</p><button id="copy-trace" type="button">Copy trace</button><span id="trace-status" role="status"></span></div>
+    <div class="meta-row"><p id="speaker-status">Speaker unknown</p><p id="factory-status">Factory unknown</p><p id="owner-status">Helper / owner unknown</p><span id="hud-status" class="tag">HUD · clear</span><button id="copy-trace" type="button">Copy trace</button><span id="trace-status" role="status"></span></div>
     <details id="trace-fallback" hidden><summary>Session trace (select and copy)</summary><pre id="trace-text" tabindex="0"></pre></details>
   </header>
 `;
@@ -61,6 +61,7 @@ export const telemetryScript = String.raw`function selectedBody() { const status
   // mutations (including future aliases) must never inherit the Fast label.
   return ['mc.follow','mc.goto','mc.stop','mc.query','mc.look'].includes(op) ? 'fast' : 'slow';
   } function renderTelemetry() { const status = object(overview.status);
+  $('hud-status').textContent = 'HUD · ' + (status.hud || 'clear');
   const mode = text(status.mode ?? status.adapter); $('mode').textContent = /aide/i.test(mode) ? 'AIDE 2' : /native/i.test(mode) ? 'Native' : 'Mode ' + mode; $('paper-status').textContent = 'Paper ' + text(status.paper_version) + ' · ' + (status.connected === true ? 'connected' : status.connected === false ? 'disconnected' : 'unknown');
   $('paper-status').className = 'tag ' + (status.connected === true ? 'good' : 'bad'); $('flaps').textContent = 'Flaps ' + text(status.flaps); const since = status.started_at == null ? NaN : new Date(status.started_at).getTime();
   $('speaker-status').textContent = 'Speaker · ' + text(status.speaker_model) + ' · ' + (status.busy ? 'active · ' + age(Date.now() - since) : status.busy === false ? 'idle' : 'activity unknown') + (status.activity ? ' · ' + text(status.activity) : ''); const active = list(overview.tasks).filter(task => { const state = String(task.status ?? task.state ?? '').toLowerCase();

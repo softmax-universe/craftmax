@@ -32,6 +32,8 @@ export function mountVoice({window,document,fetch,onError,createDuplex,meter={st
   }
   async function start(source) {
     if(mode!=='ptt' || !supported || held || acquiring || recording || uploading)return; silence();held=source;const turn=++epoch;acquiring=true;let stream; display('Waiting for microphone permission…'); try {
+      // Best effort while the owner speaks; never block recording or retry.
+      void fetch('/api/voice/prewarm',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{});
       stream=await window.navigator.mediaDevices.getUserMedia({audio:true}); if(turn!==epoch || held!==source){stream.getTracks().forEach(t=>t.stop());return;}
       meter.start(stream);
       const recorder=new window.MediaRecorder(stream,{mimeType:'audio/webm;codecs=opus'}), chunks=[]; const r={recorder,stream,timer:null};let bytes=0;recording=r; recorder.ondataavailable=e=>{

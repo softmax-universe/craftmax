@@ -102,6 +102,14 @@ public final class AreaWork {
         skipped.add(Map.of("pos",c.wire(),"code",code));cursor++;
         return completion();
     }
+    private static boolean overlapsCell(Vec3 p, Cell cell) {
+        return p.x() >= cell.x() - 0.5 && p.x() <= cell.x() + 1.5
+            && p.y() >= cell.y() - 0.8 && p.y() <= cell.y() + 1.2
+            && p.z() >= cell.z() - 0.5 && p.z() <= cell.z() + 1.5;
+    }
+    private boolean selfOverlaps(Cell cell) {
+        return overlapsCell(body.position(), cell);
+    }
     private Vec3 findApproachSpot(Cell cell) {
         int[][] offsets = {
             {0,1,0},{2,0,0},{-2,0,0},{0,0,2},{0,0,-2},
@@ -113,21 +121,24 @@ public final class AreaWork {
         // speculative offsets for the same cell. Actual observation is rechecked.
         if (approachedCursor == cursor) return null;
         approachedCursor = cursor;
-        Vec3 best=null; int bestCount=-1; boolean bestElevated=false; double bestDistance=Double.MAX_VALUE;
+        boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
+        Vec3 best=null; int bestCount=-1; boolean bestClearOfBox=false; boolean bestElevated=false; double bestDistance=Double.MAX_VALUE;
         for (int[] o : offsets) {
             Vec3 p = new Vec3(cell.x() + 0.5 + o[0], cell.y() + 0.1 + o[1], cell.z() + 0.5 + o[2]);
-            if (!body.canRoam(p) || body.blocked(p)
+            if ((!dig && overlapsCell(p, cell)) || !body.canRoam(p) || body.blocked(p)
                 || body.blocks().observeCheckFrom(probe(cell),p)!=null) continue;
-            int count=0;
+            int count=0; boolean clearOfBox=true;
             for(int i=cursor;i<cells.size();i++) {
                 Cell remaining=cells.get(i);
+                if (!dig && overlapsCell(p, remaining)) clearOfBox = false;
                 if(body.claimedBlock(remaining) && body.blocks().observeCheckFrom(probe(remaining),p)==null) count++;
             }
             boolean elevated=p.y()>cell.y()+.5;
             double distance=body.position().distance(p);
-            if(count>bestCount || (count==bestCount && (elevated && !bestElevated
-                || elevated==bestElevated && distance<bestDistance))) {
-                best=p;bestCount=count;bestElevated=elevated;bestDistance=distance;
+            if((!dig && clearOfBox && !bestClearOfBox)
+                || ((dig || clearOfBox==bestClearOfBox) && (count>bestCount || (count==bestCount && (elevated && !bestElevated
+                || elevated==bestElevated && distance<bestDistance))))) {
+                best=p;bestCount=count;bestClearOfBox=clearOfBox;bestElevated=elevated;bestDistance=distance;
             }
         }
         return best;
@@ -147,18 +158,6 @@ public final class AreaWork {
         if(cells==null) collectSnapshot();
         if(!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
         if(completion()!=null) return completion();
-        // If flying into reach of the current cell, step the approach first.
-        if (approach != null) {
-            Vec3 at = body.position();
-            Vec3 next = approach.step(at, p -> !body.canRoam(p) || body.blocked(p));
-            if (!next.equals(at)) body.move(next);
-            if (approach.phase() == FlightStepper.Phase.MOVING) return null;
-            FlightStepper.Phase donePhase = approach.phase();
-            approach = null;
-            if (donePhase == FlightStepper.Phase.NO_PATH) {
-                return new Result("failed", "interrupted", "out_of_reach", evidence());
-            }
-        }
         boolean creativeClear=action.op().equals("mc.clear_area") && body.blocks().creativeClear();
         int commits=0, fastSkips=0;
         while (true) {
@@ -173,6 +172,7 @@ public final class AreaWork {
             Cell cell = cells.get(cursor);
             // Recheck authorization on every tick, before any block read (including skip decisions).
             if(!body.claimedBlock(cell)) {
+                approach=null;
                 Result r = skip(cell,"not_in_claim",active);
                 if (r != null) return r;
                 fastSkips++; continue;
@@ -180,6 +180,25 @@ public final class AreaWork {
             boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
             Map<String,Object> args=new LinkedHashMap<>(cell.wire());
             Action primitive=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
+            // Air is a native no-op, not a block-identity observation. Probe only
+            // through the loaded/authorized platform guard, including mid-flight
+            // when another actor may have removed the target since the last tick.
+            if(action.op().equals("mc.clear_area") && body.blocks().clearAir(primitive)) {
+                approach=null;
+                Result r=skip(cell,"already_air",active);
+                if(r!=null) return r;
+                fastSkips++; continue;
+            }
+            if (approach != null) {
+                Vec3 at = body.position();
+                Vec3 next = approach.step(at, p -> !body.canRoam(p) || body.blocked(p));
+                if (!next.equals(at)) body.move(next);
+                if (approach.phase() == FlightStepper.Phase.MOVING) return null;
+                FlightStepper.Phase donePhase = approach.phase();
+                approach = null;
+                if (donePhase == FlightStepper.Phase.NO_PATH)
+                    return new Result("failed", "interrupted", "out_of_reach", evidence());
+            }
             String observationGate=body.blocks().observeCheck(primitive);
             // Preflight hypothetical LOS, then recheck the actual arrival pose.
             if ("out_of_reach".equals(observationGate) && startApproach(cell)) return null;
@@ -208,7 +227,7 @@ public final class AreaWork {
             args.put(dig?"expectedBlock":"block",dig?current:action.args().get("block"));
             primitive=new Action(action.id(),primitive.op(),action.body(),action.deadlineS(),args);
             String gate=body.blocks().check(primitive,null);
-            if ("out_of_reach".equals(gate) && startApproach(cell)) return null;
+            if (("out_of_reach".equals(gate) || (!dig && "occupied".equals(gate) && selfOverlaps(cell))) && startApproach(cell)) return null;
             if(gate!=null) return new Result("failed","interrupted",gate,evidence());
             // Only creative clear batches are immediate; other digs use platform timing.
             block=new BlockWork(body.blocks(),primitive,now,creativeClear);
