@@ -1,3 +1,5 @@
+import {createRequire} from 'node:module';
+import {once} from 'node:events';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,readFile,mkdir,writeFile,access,symlink,rm} from 'node:fs/promises';
@@ -139,4 +141,31 @@ test('chat renderer refuses arbitrary prose and preserves exact ticket alias',()
   assert.equal(renderChat(`Minecraft capability ready: mc.collect (ticket ${alias}).`),`Minecraft Factory ticket ${alias} is ready. Please ask again.`);
   assert.throws(()=>renderChat('untrusted https://example.com'),/unrecognized/);
   assert.throws(()=>ticketAlias('not-a-uuid'),/UUID/);
+});
+const require=createRequire(new URL('../../connector/package.json',import.meta.url));
+const {WebSocket}=require('ws');
+test('offline heartbeat cannot precede hello and each reconnect starts a fresh sequence', {timeout:5000}, async t=>{
+  let heartbeat;
+  t.mock.method(globalThis,'setInterval',callback=>{heartbeat=callback;return null;});
+  const fixture=await createOffline({FixtureAide,fixtureConfig});
+  t.after(()=>fixture.close());
+  for(let connection=0;connection<2;connection++) {
+    const ws=new WebSocket(fixture.server.url),messages=[];
+    t.after(()=>ws.terminate());
+    ws.on('message',bytes=>messages.push(JSON.parse(bytes)));
+    await once(ws,'open');
+    // Exercise the exact heartbeat-between-accept-and-hello interleaving.
+    heartbeat();
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:'hello',method:'hello',params:{token:'offline-demo'}}));
+    while(messages.length<3)await once(ws,'message');
+    assert.equal(messages[0].id,'hello','authentication response must precede all notifications');
+    assert.equal(messages[1].method,'body.appeared');
+    assert.equal(messages[1].params.seq,1,'sequence must reset on every connection');
+    assert.equal(messages[2].method,'mc.state');
+    assert.equal(messages[2].params.seq,2);
+    heartbeat();
+    await once(ws,'message');
+    assert.equal(messages[3].params.seq,3);
+    ws.close();await once(ws,'close');
+  }
 });
