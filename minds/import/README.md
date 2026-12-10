@@ -22,7 +22,9 @@ existing directories. It does not dispatch Minecraft acts.
 Isotropic fitting preserves aspect ratio and y-up; minimum coordinates move to
 zero. Flat axes occupy one cell. The full requested volume is capped, not only
 the hollow result. Fixed limits: 8 MiB/file, 16 MiB aggregate, 32 reads, 24576
-vertices, 8192 triangles, 2 million triangle/cell candidate tests, five seconds
+vertices, 8192 triangles, 122880 aggregate decoded GLB attribute/index rows
+(at most four numbers per row, including distinct aliased accessors),
+2 million triangle/cell candidate tests, five seconds
 of cooperative host work, PNG <=2048/axis and <=1048576 pixels. Inputs exceeding
 limits fail without partial artifacts. Files changing during reads are refused.
 The deadline is a bounded-work safeguard, not hard real-time OS preemption;

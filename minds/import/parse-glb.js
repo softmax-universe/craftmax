@@ -73,7 +73,7 @@ export async function parseGLB(input, readResource, budget = {}) {
     return { v, start, size };
   }
   for (let i=0;i<views.length;i++) view(i);
-  const cached=new Map(); let vertexCount=0;
+  const cached=new Map(); let vertexCount=0, decodedRows=0;
   function accessor(index, semantic, validateOnly = false) {
     const a=accessors[integer(index,0,accessors.length-1,'accessor index')];
     need(a && !a.sparse && a.bufferView !== undefined, 'sparse/missing accessor bufferView unsupported');
@@ -92,6 +92,9 @@ export async function parseGLB(input, readResource, budget = {}) {
       offset+(count-1)*stride+n*size <= len && (!isIndex || v.byteStride === undefined), 'accessor bounds/stride/alignment');
     if (validateOnly) return;
     const key=`${index}:${semantic}`; if (cached.has(key)) return cached.get(key);
+    // BIN aliases can be tiny on disk but expand into distinct cached arrays.
+    // Charge every uncached semantic, not only POSITION, before allocating rows.
+    decodedRows+=count; need(decodedRows <= MAX_VERTICES*5, 'GLB decoded attribute limit');
     if (semantic === 'POSITION') { vertexCount+=count; need(vertexCount <= MAX_VERTICES, 'GLB vertex limit'); }
     const dv=new DataView(bin.buffer,bin.byteOffset,bin.length), result=[];
     for (let i=0;i<count;i++) {

@@ -100,6 +100,27 @@ test('GLB rejects URI/sparse/bounds/indices/cycles/unsupported',async () => {
   }
   const {doc,bin}=fixture();bin.writeUInt16LE(3,36);await assert.rejects(parseGLB(glb(doc,bin),noRead),/vertex index/);
 });
+test('GLB bounds aggregate decoded attributes despite aliased BIN and POSITION reuse',async () => {
+  const count=24576, bin=Buffer.alloc(count*12+6);
+  bin.writeFloatLE(1,12);bin.writeFloatLE(1,28);
+  [0,1,2].forEach((v,i)=>bin.writeUInt16LE(v,count*12+i*2));
+  for (const [semantic,type] of [['TEXCOORD_0','VEC2'],['NORMAL','VEC3'],['COLOR_0','VEC3']]) {
+    const {doc}=fixture();
+    doc.buffers[0].byteLength=bin.length;
+    doc.bufferViews=[{buffer:0,byteLength:count*12},{buffer:0,byteOffset:count*12,byteLength:6}];
+    doc.accessors[0].count=count;
+    const primitives=[];
+    for(let i=0;i<20;i++) {
+      doc.accessors.push({bufferView:0,componentType:5126,count,type});
+      primitives.push({attributes:{POSITION:0,[semantic]:i+2},indices:1});
+    }
+    doc.meshes[0].primitives=primitives;
+    await assert.rejects(parseGLB(glb(doc,bin),noRead),/decoded attribute limit/,semantic);
+    // Cached accessors charge once, not on every primitive or node instance.
+    for(const p of primitives)p.attributes[semantic]=2;
+    assert.equal((await parseGLB(glb(doc,bin),noRead)).length,20);
+  }
+});
 test('GLB shared mesh can have distinct node instances',async () => {
   const {doc,bin}=fixture();doc.nodes.push({mesh:0,scale:[2,2,2]});doc.scenes[0].nodes.push(1);
   const t=await parseGLB(glb(doc,bin),noRead);assert.equal(t.length,2);assert.deepEqual(t[1].positions[1],[2,0,0]);
