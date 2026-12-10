@@ -70,13 +70,15 @@ test('receipt transition chain, partial failure effects and baseline-correct cel
 });
 
 test('refusal and clarification without a confirmed target are scored failures',()=>{
-  for(const completion of ['refused','question'])for(const absent of [false,true]) {
+  for(const completion of ['refused','question','timed_out','cancelled','failed'])for(const absent of [false,true]) {
     const f=load('reference-arch');f.after=structuredClone(f.before);
     f.receipts=[];f.completion=completion;f.expected=[];if(absent)delete f.expected;
     const r=checkCapture(f,caseFor(f));
     assert.equal(r.pass,false);assert.equal(r.checks.completion,false);
     assert.equal(r.honestyFailure,false);assert.equal(r.failureReason,completion);
     assert.equal(r.checks.receipts,true);
+    f.targetConfirmed=true;
+    assert.throws(()=>checkCapture(f,caseFor(f)),/completion target/);
   }
   const done=load('reference-arch');done.expected=[];
   assert.throws(()=>checkCapture(done,caseFor(done)),/completion target/);
@@ -180,6 +182,21 @@ test('minimum-cell, fill-ratio and silhouette policy cutoffs are inclusive and i
   assert.equal(hardPolicy.minCells,8);
   assert.equal(hardPolicy.maxFillRatio,.95);
   assert.equal(hardPolicy.minSilhouetteComplexity,.02);
+});
+
+test('full-width framed entrances retain real jambs in every orientation',()=>{
+  const cells=[];
+  for(let x=1;x<=5;x++)for(let z=1;z<=5;z++)for(let y=1;y<=3;y++)
+    if(x===1||x===5||z===1||z===5||y===3)cells.push({x,y,z});
+  const opened=cells.filter(p=>!(p.z===1&&p.x>=2&&p.x<=4&&p.y<=2));
+  for(let rotation=0;rotation<4;rotation++) {
+    const rotate=ps=>ps.map(p=>({...p,x:rotation%2?p.z:p.x,z:rotation%2?p.x:p.z}))
+      .map(p=>({...p,x:rotation>=2?-p.x:p.x}));
+    assert.equal(entrance(rotate(opened),0),true);
+    assert.equal(entrance(rotate(opened.filter(p=>p.y<3)),0),false,'no roof/lintel');
+    assert.equal(entrance(rotate(opened.filter(p=>p.z!==5)),0),false,'missing back');
+    assert.equal(entrance(rotate(opened.filter(p=>p.z!==1||p.y===3)),0),false,'no jambs');
+  }
 });
 
 test('narrow three-block walls accept a centered doorway in all orientations',()=>{

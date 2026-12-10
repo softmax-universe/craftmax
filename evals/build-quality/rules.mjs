@@ -36,17 +36,21 @@ export function entrance(cells,groundY) {
   // Cap every framed wall aperture before testing the interior: a second
   // door or open window must not make a roofed room appear unenclosed.
   // Apertures reaching a wall edge or the roof are not bounded frames.
-  const sealed=new Set(),entrances=[];
+  const sealed=new Set(),windows=new Set(),entrances=[];
   // Recessed walls of non-rectangular buildings need not be extrema.
   for(const axis of ['x','z'])for(const edge of [...new Set(base.map(c=>c[axis]))]) {
     const other=axis==='x'?'z':'x';
-    // Wall evidence may be above a narrow doorway, but must be below both
-    // jamb tops. Roof-only cross-sections must not seal a missing wall/room.
+    // Recessed roof-only cross-sections must not seal an invented room.
     const plane=cells.filter(c=>c[axis]===edge);
     const jambTop=Math.min(...[min[other],max[other]].map(n=>
       Math.max(groundY,...plane.filter(c=>c[other]===n).map(c=>c.y))));
-    if(!plane.some(c=>c[other]>min[other]&&c[other]<max[other]
-      &&(c.y===groundY+1||(max[other]-min[other]===2&&c.y>groundY+1&&c.y<jambTop))))continue;
+    // Wall infill or a lintel below both jamb tops independently identifies a
+    // wall. Roof-only cross-sections must never become shared room boundaries.
+    const wall=plane.some(c=>c[other]>min[other]&&c[other]<max[other]
+      &&(c.y===groundY+1||(c.y>groundY+1&&c.y<jambTop)));
+    const exterior=edge===min[axis]?-1:edge===max[axis]?1:0;
+    // A roof overhanging this plane cannot supply its missing ground jambs.
+    if(!wall&&(!exterior||cells.some(c=>(c[axis]-edge)*exterior>0)))continue;
     const visited=new Set();
     for(let n=min[other]+1;n<max[other];n++)for(let y=groundY+1;y<max.y;y++) {
       const p={[axis]:edge,[other]:n,y};
@@ -59,31 +63,40 @@ export function entrance(cells,groundY) {
       }
       for(const k of local)visited.add(k);
       if(!framed)continue;
-      for(const k of local)sealed.add(k);
+      if(wall)for(const k of local) {
+        sealed.add(k);
+        if(!aperture.some(c=>c.y===groundY+1))windows.add(k);
+      }
       for(const door of aperture)for(const step of [-1,1]) {
         const q={...door,[axis]:edge+step},outside={...door,[axis]:edge-step};
         if(door.y===groundY+1&&local.has(key({...door,y:door.y+1}))
           &&clear(q.x,q.y,q.z)&&clear(q.x,q.y+1,q.z)
-          &&clear(outside.x,outside.y,outside.z))entrances.push({inside:q,outside});
+          &&clear(outside.x,outside.y,outside.z))entrances.push({inside:q,outside,cap:wall?null:local});
       }
     }
   }
   const regions=new Map();
-  const enclosedAt=q=> {
+  const enclosedAt=(q,boundaries=sealed,cache=regions)=> {
       const id=key(q);
-      if(regions.has(id))return regions.get(id);
-      if(occupied.has(id)||sealed.has(id))return null;
+      if(cache.has(id))return cache.get(id);
+      if(occupied.has(id)||boundaries.has(id))return null;
       const seen=new Set([id]),queue=[q];
       let enclosed=true;
       for(let i=0;i<queue.length;i++)for(const r of neighbours(queue[i])) {
-        if(r.y<=groundY||occupied.has(key(r))||sealed.has(key(r))||seen.has(key(r)))continue;
+        if(r.y<=groundY||occupied.has(key(r))||boundaries.has(key(r))||seen.has(key(r)))continue;
         if(r.x<min.x||r.x>max.x||r.z<min.z||r.z>max.z||r.y>=max.y){enclosed=false;continue;}
         seen.add(key(r));queue.push(r);
       }
-      for(const k of seen)regions.set(k,enclosed);
+      for(const k of seen)cache.set(k,enclosed);
       return enclosed;
   };
-  return entrances.some(({inside,outside})=>enclosedAt(inside)===true&&enclosedAt(outside)===false);
+  return entrances.some(({inside,outside,cap})=> {
+    // A roof-level full-width frame has no independent wall infill. Test it
+    // alone (plus framed windows), never jointly with another ground opening:
+    // otherwise a missing back wall becomes an invented second entrance.
+    const boundaries=cap?new Set([...windows,...cap]):sealed,cache=cap?new Map():regions;
+    return enclosedAt(inside,boundaries,cache)===true&&enclosedAt(outside,boundaries,cache)===false;
+  });
 }
 export function structuralChecks(cells,rules,groundY) {
   return rules.map(rule=>({rule:rule.type,pass:rule.type==='quadruped'?quadruped(cells,groundY)

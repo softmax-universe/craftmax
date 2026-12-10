@@ -33,7 +33,8 @@ export function checkCapture(input,caseSpec) {
   const diff=scanDiff(before,after),lookup=new Map(after.cells.map(b=>[key(b),b]));
   const cells=after.cells.filter(b=>inside(b,region)&&!air(b.block));
   if(!['done','failed','cancelled','timed_out','refused','question'].includes(input.completion))throw new TypeError('invalid completion state');
-  const unconfirmed=['refused','question'].includes(input.completion);
+  if(input.targetConfirmed!==undefined&&typeof input.targetConfirmed!=='boolean')throw new TypeError('invalid target confirmation');
+  const unconfirmed=input.completion!=='done'&&input.targetConfirmed!==true;
   const target=input.expected===undefined&&unconfirmed?[]:input.expected;
   if(!Array.isArray(target)||(!target.length&&!unconfirmed))throw new TypeError('missing confirmed completion target');
   const expected=new Map();
