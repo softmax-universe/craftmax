@@ -606,7 +606,7 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
       if (bridge.port.quarantined) throw new PortError('cleanup_failed', 'port quarantined');
       if (request.params.body !== bodyId) return Promise.resolve(result(op, 'rejected', 'unknown_body'));
       const args = request.params.args;
-      if (!sessionOps.includes(op) || (op === 'mc.query' && args.what === 'clear_path')) return Promise.resolve(result(op, 'rejected', 'unsupported'));
+      if (!sessionOps.includes(op) || (op === 'mc.query' && ['clear_path','owner'].includes(args.what))) return Promise.resolve(result(op, 'rejected', 'unsupported'));
       if (op === 'mc.reply') {
         // Trusted private moderation+delivery service, not an LLM or public chat.
         // It must honor signal before dispatch and settle after all delivery I/O.

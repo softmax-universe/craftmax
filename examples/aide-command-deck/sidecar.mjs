@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { voiceRoutes } from './voice.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
+import {slowActivity} from './activity.mjs';
 export function hint(value) {
   const text = JSON.stringify(value);
   for (const [pattern, advice] of [
@@ -30,7 +31,7 @@ export function sanitize(value) {
 export class Sidecar {
   constructor(limit = 500) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 2000) throw Error('Invalid buffer limit');
-    this.thread = null;
+    this.thread = null; this.noticePairs = [];
     this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
     this.view = {status:{connected:false,flaps:0},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[]};
   }
@@ -44,14 +45,24 @@ export class Sidecar {
     this.error({message:'Rejected foreign or unpinned conversation thread',thread,expected:this.thread});
     return false;
   }
-  notice(message) {
+  notice(message, source='relay') {
     if (!this.acceptThread(message.params?.thread)) return false;
+    // Controller and relay each deliver the same notice. Pair across sources,
+    // never dedupe by label: successive genuine calls can have identical text.
+    const key=JSON.stringify([message.method,message.params]);
+    const duplicate=this.noticePairs.findIndex(n=>n.source!==source && n.key===key);
+    if(duplicate>=0) {this.noticePairs.splice(duplicate,1);return true;}
+    this.noticePairs.push({source,key});this.noticePairs=this.noticePairs.slice(-32);
     const p = message.params;
     if (message.method === 'chat.message' && p.message) this.emit('chat.message',{
       ...p.message,id:p.message.id ?? `${p.thread}:${p.message.seq}`,time:p.message.at,thread:p.thread,
     });
     if (message.method === 'chat.state') this.emit('state.update',{status:{...this.view.status,busy:p.busy,
+      live_activity:slowActivity(this.view.status.busy?this.view.status.live_activity:null,p),
       activity:p.activity,started_at:p.busy?(this.view.status.started_at ?? Date.now()):null}});
+    if(message.method==='chat.message' && ['assistant','cogent'].includes(p.message?.role) && this.view.status.busy) {
+      this.emit('state.update',{status:{...this.view.status,live_activity:slowActivity(this.view.status.live_activity,{busy:true,summary:p.message.text})}});
+    }
     return true;
   }
   snapshot() { return structuredClone(this.view); }
@@ -92,7 +103,12 @@ export class Sidecar {
     if (this.clients.size >= 20) {res.writeHead(503);res.end();return;}
     res.writeHead(200,{'content-type':'text/event-stream','cache-control':'no-cache','connection':'keep-alive','x-accel-buffering':'no'});
     const snap = this.snapshot();
-    while (snap.recent_events.length > 0 && Buffer.byteLength(JSON.stringify(snap)) > 524288) snap.recent_events.shift();
+    // Histories duplicate streamed data; trim the projection, never live state.
+    while (Buffer.byteLength(JSON.stringify(snap)) > 524288) {
+      const histories = [snap.recent_events,snap.chat,snap.errors].filter(items=>items.length);
+      if (!histories.length) break;
+      for (const items of histories) items.splice(0,Math.ceil(items.length/2));
+    }
     this.write(res,`retry: 1500\nevent: snapshot\ndata: ${JSON.stringify(snap)}\n\n`);
     this.clients.add(res);
     const heartbeat = setInterval(() => this.write(res,': heartbeat\n\n'),15000);
@@ -166,7 +182,7 @@ export function observeController(sidecar) {
     const p=event.params ?? {};
     // Reject before projecting onto any retained or streamed surface, not only
     // the chat transcript. Diagnostics include thread identity, never its text.
-    if(['chat.message','chat.state'].includes(event.type) && !sidecar.notice({method:event.type,params:p})) return;
+    if(['chat.message','chat.state'].includes(event.type) && !sidecar.notice({method:event.type,params:p},'controller')) return;
     sidecar.emit('bus',{publisher:name,event,direction:event.from?'-> AIDE':'<- Bus'});
     if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || p.sensor === 'mc_query'))) {
       const id=p.request_id ?? event.id, op=p.op ?? (p.actuator ?? p.sensor).replace('_','.');

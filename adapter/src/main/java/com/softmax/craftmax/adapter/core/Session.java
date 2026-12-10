@@ -45,6 +45,15 @@ public final class Session {
 	 */
 	public void submit(Action action, Consumer<Result> reply) {
 		if (closed) return;
+        Action original = originals.get(action.id());
+        // Idempotency belongs to the original helper and authority attribution,
+        // not to anyone who reuses its id. Never disclose/refresh a cached owner
+        // observation to a delegate, nor replace the rightful owner's receipt.
+        if (original != null && (!original.body().equals(action.body())
+                || !original.delegation().equals(action.delegation()))) {
+            reply.accept(Result.rejected("authority_revoked", "action id belongs to different authority"));
+            return;
+        }
 		Result stored = results.get(action.id());
 		if (stored != null) {
 			reply.accept(stored);

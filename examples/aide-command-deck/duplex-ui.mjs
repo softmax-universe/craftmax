@@ -17,7 +17,7 @@ export function micMeter({window,node}) {
   return {start,stop};
 }
 export function mountDuplex({window,fetch,DuplexSpeech,VoiceTurns,meter,display,onError,onBarge,onStop}) {
-  let current=null,muted=true;
+  let current=null,muted=true,micMuted=false,wakeWord=false;
   const supported=!!(window.RTCPeerConnection && window.AudioContext && window.navigator?.mediaDevices?.getUserMedia);
   const post=(path,data,signal)=>fetch('/api/voice/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal});
   const send=(s,event)=>{if(s===current && s.channel?.readyState==='open')s.channel.send(JSON.stringify(event));};
@@ -48,6 +48,7 @@ export function mountDuplex({window,fetch,DuplexSpeech,VoiceTurns,meter,display,
     try {
       const stream=await window.navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
       if(s!==current){stream.getTracks().forEach(t=>t.stop());return;}s.stream=stream;
+      for(const track of stream.getAudioTracks())track.enabled=!micMuted;
       for(const track of stream.getTracks())track.onended=()=>failed(s,'Microphone disconnected.');
       s.context=new window.AudioContext();await s.context.resume();if(s!==current)return;
       meter.start(stream,s.context);s.gain=s.context.createGain();s.gain.gain.value=0;s.gain.connect(s.context.destination);
@@ -61,6 +62,10 @@ export function mountDuplex({window,fetch,DuplexSpeech,VoiceTurns,meter,display,
       },setSpeaking:value=>{if(!value)onBarge(false);}});
       s.turns=new VoiceTurns(async(id,args)=>{
         if(s!==current)return;
+        if(micMuted){display('Duplex mic muted · M to unmute.',true);return;}
+        if(wakeWord && !/\bpip\b/i.test(args.text)){
+          display('Ignored background speech (wake word: Pip)',true);return;
+        }
         try {
           const r=await post('turn',{session:s.id,id,text:args.text},s.abort.signal);
           const result=await r.json();if(s!==current)return;
@@ -72,7 +77,7 @@ export function mountDuplex({window,fetch,DuplexSpeech,VoiceTurns,meter,display,
       s.peer.ontrack=e=>{if(s!==current)return;s.source?.disconnect();s.source=s.context.createMediaStreamSource(e.streams[0]);s.source.connect(s.gain);};
       s.peer.onconnectionstatechange=()=>{if(['failed','disconnected','closed'].includes(s.peer.connectionState))failed(s,'Duplex disconnected; helper work is unchanged.');};
       s.channel=s.peer.createDataChannel('oai-events');
-      s.channel.onopen=()=>{if(s!==current)return;clearTimeout(s.timeout);display('Duplex mic live · interrupt speech freely; helper jobs continue.');pump(s);};
+      s.channel.onopen=()=>{if(s!==current)return;clearTimeout(s.timeout);display(micMuted?'Duplex mic muted · M to unmute.':'Duplex mic live · M to mute; helper jobs continue.',micMuted);pump(s);};
       s.channel.onclose=()=>failed(s,'Voice channel closed.');
       s.channel.onmessage=event=>{
         if(s!==current)return;
@@ -111,6 +116,8 @@ export function mountDuplex({window,fetch,DuplexSpeech,VoiceTurns,meter,display,
   return {start,stop,supported,
     interrupt(){if(current?.speech)current.speech.bargeIn();},
     setMuted(value){muted=value;if(value)this.interrupt();},
+    setMicMuted(value){micMuted=!!value;current?.stream?.getAudioTracks().forEach(track=>{track.enabled=!micMuted;});},
+    setWakeWord(value){wakeWord=!!value;},
     reply(message){const s=current;if(!s?.speech || muted || s.speech.speaking)return;if(s.queue.length<5)s.queue.push(message.text);pump(s);},
   };
 }

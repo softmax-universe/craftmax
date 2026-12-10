@@ -42,6 +42,11 @@ Check non-`done` results: refusal is normal, not success. Action names, args,
 operation-specific done evidence, events and approved menu labels use generated
 `protocol.d.ts` from `spec/v0.1/`. Numeric bounds still require runtime validation.
 
+The SDK requests `owner_snapshot_v1` by default. Read `hello.extensions` for
+the negotiated extension. An adapter that answers the extended hello with
+`bad_args` gets one plain hello retry on the same socket. Pass
+`connect({extensions: []})` to start with a plain hello.
+
 The session retains the latest 1,000 events by default. Reuse page cursors and
 check `truncated`. It never reconnects or resends work; create a new Connector
 and AgentSession after disconnect. WebSocket, WSS and bounded NDJSON/TLS framing

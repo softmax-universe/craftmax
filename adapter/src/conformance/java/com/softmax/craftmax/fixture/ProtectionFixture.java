@@ -15,6 +15,9 @@ public final class ProtectionFixture extends JavaPlugin implements Listener, Com
     public void onEnable() { getServer().getPluginManager().registerEvents(this,this); getCommand("cmprotect").setExecutor(this); }
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (!sender.hasPermission("craftmax.fixture")) return true;
+        if(args.length==1 && args[0].equals("outline-proof")) {
+            OutlineProof.run(this,sender); return true;
+        }
         if(args.length==2 && args[0].equals("refresh-item")) {
             // Observation-only: re-publish this item's CURRENT server stack.
             // Paper can retain a pre-partial-pickup tracker snapshot even for a

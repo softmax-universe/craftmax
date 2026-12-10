@@ -10,7 +10,7 @@ export function contract(file) {
   return cache.get(file);
 }
 const annotations = new Set(['$schema', '$id', '$defs', '$comment', 'title', 'description', 'default', 'examples', 'deprecated', 'readOnly', 'writeOnly']);
-const keywords = new Set(['$ref', 'type', 'const', 'enum', 'properties', 'required', 'additionalProperties', 'items', 'uniqueItems', 'minimum', 'maximum', 'minLength', 'maxLength', 'pattern', 'minItems', 'maxItems', 'minProperties', 'maxProperties', 'oneOf', 'anyOf', 'allOf', 'not']);
+const keywords = new Set(['$ref', 'type', 'const', 'enum', 'properties', 'required', 'additionalProperties', 'items', 'uniqueItems', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'minLength', 'maxLength', 'pattern', 'minItems', 'maxItems', 'minProperties', 'maxProperties', 'oneOf', 'anyOf', 'allOf', 'not']);
 function equal(a, b) {
   if (a === b || (Number.isNaN(a) && Number.isNaN(b))) return true;
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
@@ -34,6 +34,10 @@ export function validate(value, schema, { file = '', root = schema } = {}) {
     if (parents.has(s)) throw new Error('recursive schemas are not supported');
     const next = new Set(parents).add(s);
     for (const k of Object.keys(s)) if (!annotations.has(k) && !keywords.has(k)) throw new Error(`unsupported schema keyword ${k}`);
+    // Modern JSON Schema uses numeric exclusive bounds, not legacy boolean flags.
+    for (const k of ['exclusiveMinimum', 'exclusiveMaximum']) {
+      if (Object.hasOwn(s, k) && !Number.isFinite(s[k])) throw new Error(`invalid ${k}: expected finite number`);
+    }
     if (s.$ref) {
       const { target, targetDoc, targetFile } = reference(s.$ref, doc, name);
       supported(target, targetDoc, targetFile, next);
@@ -62,7 +66,12 @@ export function validate(value, schema, { file = '', root = schema } = {}) {
     if (s.type && !(Array.isArray(s.type) ? s.type : [s.type]).some(t => types[t])) throw new Error(`${path}: expected ${s.type}`);
     if ('const' in s && !equal(v, s.const)) throw new Error(`${path}: const mismatch`);
     if (s.enum && !s.enum.some(x => equal(v, x))) throw new Error(`${path}: enum mismatch`);
-    if (typeof v === 'number' && ((s.minimum !== undefined && v < s.minimum) || (s.maximum !== undefined && v > s.maximum))) throw new Error(`${path}: number out of range`);
+    if (typeof v === 'number' && (
+      (s.minimum !== undefined && v < s.minimum) ||
+      (s.maximum !== undefined && v > s.maximum) ||
+      (s.exclusiveMinimum !== undefined && v <= s.exclusiveMinimum) ||
+      (s.exclusiveMaximum !== undefined && v >= s.exclusiveMaximum)
+    )) throw new Error(`${path}: number out of range`);
     if (typeof v === 'string') {
       if ((s.minLength !== undefined && [...v].length < s.minLength) || (s.maxLength !== undefined && [...v].length > s.maxLength) || (s.pattern && !new RegExp(s.pattern, 'u').test(v))) throw new Error(`${path}: invalid string`);
     }

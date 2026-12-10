@@ -1975,7 +1975,7 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
 
 ### mc.preview
 
-Optional non-mutating owner-confirmed voxel mask. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.
+Optional non-mutating owner-confirmed voxel mask. Source may be omitted for a trusted live creative helper only; survival requires a source chest. Results explicitly report source:null for source-less creative previews. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.
 
 Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
 
@@ -2219,7 +2219,10 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
                     "y",
                     "z"
                   ],
-                  "type": "object"
+                  "type": [
+                    "object",
+                    "null"
+                  ]
                 },
                 "state": {
                   "enum": [
@@ -2262,7 +2265,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.preview.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional non-mutating owner-confirmed voxel mask. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.",
+  "description": "Optional non-mutating owner-confirmed voxel mask. Source may be omitted for a trusted live creative helper only; survival requires a source chest. Results explicitly report source:null for source-less creative previews. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -2279,7 +2282,6 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
           },
           "required": [
             "op",
-            "source",
             "placements",
             "revision"
           ]
@@ -2296,7 +2298,6 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
           },
           "required": [
             "op",
-            "source",
             "revision",
             "count"
           ]
@@ -2575,6 +2576,14 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     "required": [
                       "ground"
                     ]
+                  },
+                  {
+                    "properties": {
+                      "owner_snapshot": {}
+                    },
+                    "required": [
+                      "owner_snapshot"
+                    ]
                   }
                 ]
               },
@@ -2621,6 +2630,14 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     },
                     "required": [
                       "ground"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "owner_snapshot": {}
+                    },
+                    "required": [
+                      "owner_snapshot"
                     ]
                   }
                 ]
@@ -2669,6 +2686,14 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     "required": [
                       "ground"
                     ]
+                  },
+                  {
+                    "properties": {
+                      "owner_snapshot": {}
+                    },
+                    "required": [
+                      "owner_snapshot"
+                    ]
                   }
                 ]
               },
@@ -2715,6 +2740,14 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     },
                     "required": [
                       "ground"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "owner_snapshot": {}
+                    },
+                    "required": [
+                      "owner_snapshot"
                     ]
                   }
                 ]
@@ -2763,6 +2796,14 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     "required": [
                       "clear"
                     ]
+                  },
+                  {
+                    "properties": {
+                      "owner_snapshot": {}
+                    },
+                    "required": [
+                      "owner_snapshot"
+                    ]
                   }
                 ]
               },
@@ -2774,6 +2815,61 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               },
               "required": [
                 "ground"
+              ]
+            },
+            {
+              "not": {
+                "anyOf": [
+                  {
+                    "properties": {
+                      "blocks": {}
+                    },
+                    "required": [
+                      "blocks"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "inventory": {}
+                    },
+                    "required": [
+                      "inventory"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "entities": {}
+                    },
+                    "required": [
+                      "entities"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "clear": {}
+                    },
+                    "required": [
+                      "clear"
+                    ]
+                  },
+                  {
+                    "properties": {
+                      "ground": {}
+                    },
+                    "required": [
+                      "ground"
+                    ]
+                  }
+                ]
+              },
+              "properties": {
+                "owner_snapshot": {},
+                "what": {
+                  "const": "owner"
+                }
+              },
+              "required": [
+                "owner_snapshot"
               ]
             }
           ],
@@ -2857,13 +2953,24 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               },
               "type": "array"
             },
+            "owner_snapshot": {
+              "oneOf": [
+                {
+                  "$ref": "../defs.json#/$defs/owner_snapshot"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "what": {
               "enum": [
                 "nearest_blocks",
                 "inventory",
                 "entities",
                 "clear_path",
-                "ground"
+                "ground",
+                "owner"
               ],
               "type": "string"
             }
@@ -2899,7 +3006,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "inventory",
             "entities",
             "clear_path",
-            "ground"
+            "ground",
+            "owner"
           ],
           "type": "string"
         }
@@ -2990,6 +3098,18 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/mc.reply.json`.
     "args": {
       "additionalProperties": false,
       "properties": {
+        "owner_presence_epoch": {
+          "description": "Optional restrictive custody fence copied from an adapter-origin owner snapshot. The adapter refuses delivery after owner presence changes. It grants no permissions.",
+          "maxLength": 36,
+          "minLength": 1,
+          "type": "string"
+        },
+        "owner_stop_epoch": {
+          "description": "Optional restrictive cancellation fence copied from an adapter-origin owner snapshot. Refuses delivery after native owner Stop; grants no permissions.",
+          "maxLength": 36,
+          "minLength": 1,
+          "type": "string"
+        },
         "text": {
           "maxLength": 1000,
           "minLength": 1,
@@ -4898,6 +5018,32 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         }
       ]
     },
+    "look_vector": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "maximum": 1,
+          "minimum": -1,
+          "type": "number"
+        },
+        "y": {
+          "maximum": 1,
+          "minimum": -1,
+          "type": "number"
+        },
+        "z": {
+          "maximum": 1,
+          "minimum": -1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "type": "object"
+    },
     "looking_at": {
       "oneOf": [
         {
@@ -4980,6 +5126,142 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "pattern": "^[a-z]+\\.[a-z_]+$",
       "type": "string"
     },
+    "owner_cell": {
+      "additionalProperties": false,
+      "description": "Integer cell containing owner feet, including flight outside build height.",
+      "properties": {
+        "x": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        },
+        "z": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "type": "object"
+    },
+    "owner_snapshot": {
+      "additionalProperties": false,
+      "description": "Adapter-captured owner-only command context, version 1. Six-block selectable outline ray; entity is occluded by the first block. No custom names/prose.",
+      "properties": {
+        "captured_at": {
+          "$ref": "#/$defs/at"
+        },
+        "entity": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/target_entity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "look": {
+          "$ref": "#/$defs/look_vector"
+        },
+        "looking_at": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/target_block"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pitch": {
+          "maximum": 90,
+          "minimum": -90,
+          "type": "number"
+        },
+        "pos": {
+          "$ref": "#/$defs/precise_pos"
+        },
+        "presence_epoch": {
+          "description": "Adapter-origin owner-presence custody epoch for restrictive reply admission; not model authority.",
+          "maxLength": 36,
+          "minLength": 1,
+          "type": "string"
+        },
+        "stop_epoch": {
+          "description": "Adapter-origin cancellation custody epoch for restrictive reply admission. Changes on native owner Stop; may also change on other cancellation.",
+          "maxLength": 36,
+          "minLength": 1,
+          "type": "string"
+        },
+        "under_feet": {
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "block": {
+                  "$ref": "#/$defs/resource_id"
+                },
+                "x": {
+                  "maximum": 30000000,
+                  "minimum": -30000000,
+                  "type": "integer"
+                },
+                "y": {
+                  "maximum": 2047,
+                  "minimum": -2048,
+                  "type": "integer"
+                },
+                "z": {
+                  "maximum": 30000000,
+                  "minimum": -30000000,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "x",
+                "y",
+                "z",
+                "block"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "version": {
+          "const": 1
+        },
+        "yaw": {
+          "exclusiveMaximum": 180,
+          "minimum": -180,
+          "type": "number"
+        }
+      },
+      "required": [
+        "version",
+        "captured_at",
+        "pos",
+        "yaw",
+        "pitch",
+        "look",
+        "looking_at",
+        "entity",
+        "under_feet"
+      ],
+      "type": "object"
+    },
     "player_id": {
       "description": "A player: p_ plus a keyed hash of the account ID.",
       "maxLength": 72,
@@ -5004,6 +5286,33 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           "maximum": 30000000,
           "minimum": -30000000,
           "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "type": "object"
+    },
+    "precise_pos": {
+      "additionalProperties": false,
+      "description": "Exact position in blocks.",
+      "properties": {
+        "x": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "number"
+        },
+        "y": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "number"
+        },
+        "z": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "number"
         }
       },
       "required": [
@@ -5063,6 +5372,77 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       },
       "maxItems": 96,
       "type": "array"
+    },
+    "target_block": {
+      "additionalProperties": false,
+      "properties": {
+        "block": {
+          "$ref": "#/$defs/resource_id"
+        },
+        "distance": {
+          "maximum": 6,
+          "minimum": 0,
+          "type": "number"
+        },
+        "face": {
+          "enum": [
+            "up",
+            "down",
+            "north",
+            "south",
+            "east",
+            "west"
+          ]
+        },
+        "x": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 2047,
+          "minimum": -2048,
+          "type": "integer"
+        },
+        "z": {
+          "maximum": 30000000,
+          "minimum": -30000000,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z",
+        "block",
+        "face",
+        "distance"
+      ],
+      "type": "object"
+    },
+    "target_entity": {
+      "additionalProperties": false,
+      "properties": {
+        "distance": {
+          "maximum": 6,
+          "minimum": 0,
+          "type": "number"
+        },
+        "id": {
+          "maxLength": 72,
+          "pattern": "^[hpe]_[0-9A-Za-z_-]+$",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/resource_id"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "distance"
+      ],
+      "type": "object"
     },
     "villager_click": {
       "description": "Adapter-issued opaque token unique to one click and runtime session; never reusable for another click.",
@@ -5520,6 +5900,9 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
         },
         "open": {
           "type": "boolean"
+        },
+        "owner_snapshot": {
+          "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/owner_snapshot"
         },
         "placed": {
           "type": "boolean"
