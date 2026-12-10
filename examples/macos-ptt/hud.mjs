@@ -15,9 +15,9 @@ export function createVoiceHud({send,now=Date.now,schedule=setTimeout,unschedule
     });
   };
   return {
-    update(state,text) {
-      latest={state,...(typeof text==='string'?{text:text.replace(/[\p{Cc}\p{Cf}§]/gu,' ').replace(/\s+/g,' ').trim().slice(0,64)}:{})};
-      if(pending?.state!=='listening' || state==='clear' || state==='listening')pending=latest;
+    update(state,text,turn) {
+      latest={state,...(turn?{turn}:{}),...(typeof text==='string'?{text:text.replace(/[\p{Cc}\p{Cf}§]/gu,' ').replace(/\s+/g,' ').trim().slice(0,64)}:{})};
+      pending=latest;
       if(timer)unschedule(timer);timer=undefined;
       if(state==='clear' || now()-last>=throttleMs)flush();
       else arm(throttleMs-(now()-last));

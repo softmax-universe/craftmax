@@ -26,19 +26,19 @@ export class DeckClient {
       await r.body?.cancel();
     } catch {} // Older decks and unavailable optional HUDs are harmless.
   }
-  async transcribe(audio,signal) {
+  async transcribe(audio,signal,turn) {
     if(!Buffer.isBuffer(audio) || audio.length<=44 || audio.length>1_000_000 ||
        audio.toString('ascii',0,4)!=='RIFF' || audio.toString('ascii',8,12)!=='WAVE')throw Error('Invalid/oversized WAV');
-    const r=await this.request('/api/voice/stt',{method:'POST',headers:{'Content-Type':'audio/wav'},body:audio,signal});
+    const r=await this.request('/api/voice/stt',{method:'POST',headers:{'Content-Type':'audio/wav',...(turn?{'X-Craftmax-Voice-Turn':turn}:{})},body:audio,signal});
     const value=JSON.parse((await bounded(r,16384)).toString());
     if(value.error || value.accepted!==true || typeof value.text!=='string')throw Error('Deck did not confirm chat admission; do not replay');
     return value;
   }
-  async chat(text,signal) {
+  async chat(text,signal,turn) {
     if(typeof text!=='string' || !text.trim() || text.length>4096)throw Error('Invalid transcript');
     const body=JSON.stringify({text});
     if(Buffer.byteLength(body)>16384)throw Error('Transcript too large');
-    const r=await this.request('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body,signal});
+    const r=await this.request('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',...(turn?{'X-Craftmax-Voice-Turn':turn}:{})},body,signal});
     const value=JSON.parse((await bounded(r,16384)).toString());
     if(value.error || value.accepted!==true)throw Error('Deck did not confirm chat admission; do not replay');
     return {...value,text};

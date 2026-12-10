@@ -28,9 +28,14 @@ export function hudLabel(view) {
   return (label.slice(0,100-suffix.length) + suffix).trim();
 }
 
+export function voiceTurnId(value) {
+  if(value !== undefined && (typeof value !== 'string' || !/^[\w-]{1,64}$/.test(value)))throw Error('Invalid voice turn');
+  return value;
+}
 export function voiceHudLabel(value) {
   if (!value || !['listening','partial','sending','clear'].includes(value.state) ||
       (value.text !== undefined && typeof value.text !== 'string')) throw Error('Invalid voice HUD state');
+  voiceTurnId(value.turn);
   const words = text(value.text).slice(0,64);
   if (value.state === 'clear') return '';
   if (value.state === 'listening') return 'Listening…';
@@ -40,7 +45,9 @@ export function voiceHudLabel(value) {
 
 export function createHudSync({body,send,delayMs=150,voiceTtlMs=3000,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
   if (!/^h_[\w-]+$/.test(body)) throw Error('Invalid HUD body');
-  let desired, sent, timer, flight, closed=false, taskLabel='', voiceLabel='', expiry, admitted=false;
+  let desired, sent, timer, flight, closed=false, taskLabel='', voiceLabel='', expiry, admitted=false, voiceTurn;
+  const retired=new Set();
+  const retire=turn=>{if(turn){retired.add(turn);if(retired.size>256)retired.delete(retired.values().next().value);}};
   const project = (immediate=false) => {
     desired=voiceLabel || taskLabel;
     if(timer)unschedule(timer);timer=undefined;
@@ -70,13 +77,18 @@ export function createHudSync({body,send,delayMs=150,voiceTtlMs=3000,onError=()=
     voiceHud(value) {
       const label=voiceHudLabel(value);
       if(closed)return;
-      if(value.state==='clear'){clearVoice();return;}
+      if(value.turn) {
+        if(retired.has(value.turn))return;
+        if(value.state==='clear'){retire(value.turn);if(voiceTurn===value.turn)clearVoice();return;}
+        if(voiceTurn!==value.turn){retire(voiceTurn);voiceTurn=value.turn;admitted=false;}
+      }
+      if(value.state==='clear'){retire(voiceTurn);clearVoice();return;}
       if(value.state==='listening')admitted=false;
       if(admitted)return; // Ignore a delayed partial/sending POST from the admitted turn.
       voiceLabel=label;if(expiry)unschedule(expiry);
       expiry=schedule(clearVoice,voiceTtlMs);expiry?.unref?.();project(true);
     },
-    admitTurn() {admitted=true;clearVoice();},
+    admitTurn(turn) {retire(turn ?? voiceTurn);if(turn && voiceTurn!==turn)return;admitted=true;clearVoice();},
     // Adapter reconnect may have lost the external label, even if unchanged.
     invalidate() {sent=undefined;},
     async close() {

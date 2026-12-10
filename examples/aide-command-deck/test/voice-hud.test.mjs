@@ -35,6 +35,19 @@ test('admission clears overlay and fences delayed sending; serialized writes end
   assert.match(commands.at(-1),/Planning$/);assert.ok(!commands.some(x=>x.includes('late')));
   hud.voiceHud({state:'listening'});await tick();assert.match(commands.at(-1),/Listening/);await hud.close();
 });
+test('gesture identity fences late listening/admission/clear without losing a coalesced new gesture',async()=>{
+  const c=clock(),commands=[];
+  const hud=createHudSync({body:'h_pip',...c,send:async x=>commands.push(x)});
+  hud.syncHud({tasks:[{title:'Build',status:'active'}]});await c.advance(150);
+  hud.admitTurn('old'); // Chat may beat the independent listening HTTP request.
+  hud.voiceHud({state:'listening',turn:'old'});await tick();assert.match(commands.at(-1),/Build$/);
+  hud.voiceHud({state:'partial',text:'new words',turn:'new'});await tick();assert.match(commands.at(-1),/new words/);
+  hud.admitTurn('old');hud.voiceHud({state:'clear',turn:'old'});await tick();assert.match(commands.at(-1),/new words/);
+  hud.admitTurn('new');hud.voiceHud({state:'sending',text:'late',turn:'new'});await tick();assert.match(commands.at(-1),/Build$/);
+  hud.voiceHud({state:'partial',text:'third',turn:'third'});await tick();
+  hud.voiceHud({state:'clear',turn:'third'});hud.voiceHud({state:'listening',turn:'third'});await tick();assert.match(commands.at(-1),/Build$/);
+  await hud.close();
+});
 test('HTTP HUD hook requires exact Host and Origin and valid bounded JSON POST; no provider needed',async t=>{
   const store=new Sidecar(),updates=[];let handler;
   const server=createServer((req,res)=>handler(req,res));await once(server.listen(0,'127.0.0.1'),'listening');

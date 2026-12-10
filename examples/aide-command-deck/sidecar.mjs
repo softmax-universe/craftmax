@@ -1,7 +1,7 @@
 // Read-only observation projection. This store never grants Minecraft authority.
 import { randomUUID } from 'node:crypto';
 import { voiceRoutes } from './voice.mjs';
-import {voiceHudLabel} from './hud.mjs';
+import {voiceHudLabel,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import {slowActivity} from './activity.mjs';
@@ -129,6 +129,7 @@ export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,s
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
       // Defend localhost endpoints against DNS rebinding as well as cross-origin writes.
       if (origin && req.headers.host !== new URL(origin).host) throw Error('Foreign host');
+      voiceTurnId(req.headers['x-craftmax-voice-turn']);
       if(path === '/api/voice/hud') {
         if(req.headers.origin !== origin)throw Error('Exact voice Origin required');
         if(req.method !== 'POST' || (req.headers['content-type'] ?? '').split(';')[0] !== 'application/json')throw Error('Expected JSON POST');
@@ -156,7 +157,7 @@ export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,s
         const p = JSON.parse(body);
         if (path === '/api/chat') {
           if(typeof p.text !== 'string' || !p.text.trim()) throw Error('Expected nonempty text');
-          json(200,await chat(p.text));
+          json(200,await chat(p.text,req.headers['x-craftmax-voice-turn']));
         } else if (path === '/api/cancel') json(200,await cancel());
         else if (path === '/api/helper') {if(typeof p.body !== 'string') throw Error('Expected body');json(200,await selectHelper(p.body));}
         else if (path === '/api/action') json(200,await action(p.op,p.args ?? {}));

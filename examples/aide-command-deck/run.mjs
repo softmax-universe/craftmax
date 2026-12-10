@@ -74,7 +74,7 @@ export async function launch(env = process.env) {
     const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
     handler = createSidecarHandler(sidecar,{html:sidecarHTML,origin,...controls,
       voiceHud:value=>hud?.voiceHud(value),
-      chat:async text=>{const receipt=await controls.chat(text);if(receipt.accepted===true)hud?.admitTurn();return receipt;},
+      chat:async (text,turn)=>{const receipt=await controls.chat(text);if(receipt.accepted===true)hud?.admitTurn(turn);return receipt;},
       voice:configuredVoice(env),
       getState:()=>sidecar.snapshot().state,getTasks:()=>sidecar.snapshot().tasks,
       selectHelper:requested=>{if(requested!==body)throw Error('This deck is host-pinned; restart with another CRAFTMAX_BODY');return {body};}});
