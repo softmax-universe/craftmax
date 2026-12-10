@@ -85,6 +85,7 @@
 
 - Fast-loop: `examples/aide-fast-loop/DAEMON.md`; canonical-spec tests. Reserve owner/body before discovery; concurrent commands (Stop too) refuse/no queue. Idle Stop accepts stale observations. Hash local daemon.
 - Clear: `connector/area-clear.README.md`; authorize reads/check generic+op receipts. Allay preflight: hypothetical feet/eye reach+first-hit LOS, not collision alone; rank remaining coverage/elevation/distance, recheck arrival. Creative clear_area only: ≤8 protected cells/tick, steady hover; keep survival timing/per-cell guards/cap96. Paper20x10x20: radius16; reinstall SDK after schema edits.
+- Required: bounded nearest-block frames retain terrain support alongside supported-air witnesses; share their distance tier so a dense floor cannot evict all stone support. `BlockWorldTest.denseFloorRetainsBothSupportedAirAndStoneWithinBoundedScan` regresses the 256-entry boundary; visibility/recent-write priority remain fenced.
 - Factory build/protocol/smoke: `examples/coglet-companion/README.md`.
 
 ## Deck voice

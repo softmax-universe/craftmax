@@ -329,7 +329,10 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                         visible(b.getLocation().add(.5,.999,.5),b,near?reach():SCAN_RADIUS)) candidates.add(b);
                 }
         // Bound the frame, favour points of interest over the ubiquitous terrain floor.
-        Comparator<Block> scanOrder = Comparator.<Block>comparingInt(b->b.getType()==Material.STONE?1:0)
+        // Supported air and terrain share a distance tier: putting all air first
+        // can evict every stone support from a dense floor's bounded frame.
+        Comparator<Block> scanOrder = Comparator.<Block>comparingInt(b->
+            b.getType()==Material.STONE || scanAir(b.getType()) ? 1 : 0)
             .thenComparingDouble(b->b.getLocation().add(.5,.5,.5).distanceSquared(eye))
             .thenComparingInt(Block::getX).thenComparingInt(Block::getY).thenComparingInt(Block::getZ);
         candidates.sort(scanOrder);

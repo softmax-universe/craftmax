@@ -177,6 +177,35 @@ class BlockWorldTest {
         }
     }
 
+    @Test void denseFloorRetainsBothSupportedAirAndStoneWithinBoundedScan() {
+        World world = mock(World.class); Mob mob = mock(Mob.class);
+        Location eye = new Location(world, .5, 64.5, .5);
+        when(mob.getWorld()).thenReturn(world);
+        when(mob.getEyeLocation()).thenReturn(eye); when(mob.getLocation()).thenReturn(eye);
+        when(world.getMinHeight()).thenReturn(63); when(world.getMaxHeight()).thenReturn(65);
+        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+        Map<String, Block> cells = new java.util.HashMap<>();
+        when(world.getBlockAt(anyInt(), anyInt(), anyInt())).thenAnswer(call -> {
+            int x = call.getArgument(0), y = call.getArgument(1), z = call.getArgument(2);
+            return cells.computeIfAbsent(x + ":" + y + ":" + z, ignored -> {
+                Block cell = block(world, x, z, y == 63 ? Material.STONE : Material.AIR);
+                when(cell.getY()).thenReturn(y);
+                when(cell.getLocation()).thenAnswer(unused -> new Location(world, x, y, z));
+                return cell;
+            });
+        });
+        AdapterPlugin plugin = mock(AdapterPlugin.class);
+        when(plugin.getConfig()).thenReturn(new YamlConfiguration());
+        BlockWorld port = new BlockWorld(plugin, mob, null, () -> null, loc -> true,
+            UUID::toString, id -> "adult", null, null, null);
+        List<?> blocks = (List<?>)port.query("nearest_blocks").get("blocks");
+        assertEquals(256, blocks.size(), "exercise the real truncation boundary");
+        assertTrue(blocks.contains(wire(0, 0, "minecraft:air")), "keep observed target air");
+        assertTrue(blocks.contains(Map.of("pos", Map.of("x", 0, "y", 63, "z", 0),
+            "block", "minecraft:stone")), "keep its adjacent support, not only air");
+        assertEquals(blocks.size(), blocks.stream().distinct().count());
+    }
+
     private static Block block(World world, int x, int z, Material material) {
         Block block = mock(Block.class);
         when(block.getX()).thenReturn(x);
