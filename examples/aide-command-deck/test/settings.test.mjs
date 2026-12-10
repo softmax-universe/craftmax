@@ -15,11 +15,11 @@ function fixture(t) {
   const directory=mkdtempSync(join(tmpdir(),'deck-settings-')),path=join(directory,'registry.json');
   const registry={speaker:{environment:['PATH'],entrypoint:'speaker'},factory:{config:{keep:'memory'},members:{builder:{environment:['PATH']},orchestrator:{keep:true}}}};
   writeFileSync(path,JSON.stringify(registry));
-  const sidecar=new Sidecar();let reloads=0,mode='accept',settings;
-  const runtime={reload(){reloads++;if(mode==='throw')throw Error('reload failed');if(['accept','starting'].includes(mode))settings.observe({kind:'coglet.status',name:'speaker',health:'running'});if(mode==='accept')settings.observe({kind:'event',name:'controller',event:{type:'coglet.started',params:{coglet:'speaker'}}});}};
+  const sidecar=new Sidecar(),registrations=[];let reloads=0,mode='accept',settings;
+  const runtime={reload(){registrations.push(JSON.parse(readFileSync(path,'utf8')));reloads++;if(mode==='throw')throw Error('reload failed');if(['accept','starting'].includes(mode))settings.observe({kind:'coglet.status',name:'speaker',health:'running'});if(mode==='accept')settings.observe({kind:'event',name:'controller',event:{type:'coglet.started',params:{coglet:'speaker'}}});}};
   settings=modelSettings({directory,env:{AIDE_SPEAKER_MODEL:initial.speaker_model,AIDE_PI_MODEL:initial.factory_model,AIDE_SPEAKER_THINKING:initial.speaker_thinking},sidecar,controller:()=>runtime});
   t.after(()=>{settings.close();sidecar.close();rmSync(directory,{recursive:true,force:true});});
-  return {settings,sidecar,path,registry,reloads:()=>reloads,mode:value=>{mode=value;}};
+  return {settings,sidecar,path,registry,registrations,reloads:()=>reloads,mode:value=>{mode=value;}};
 }
 test('settings validate both models and thinking, trim model whitespace and reject malformed input',()=>{
   assert.deepEqual(validateSettings({...initial,speaker_model:' vendor/speaker '}),initial);
@@ -57,7 +57,10 @@ test('silent or thrown reload refusal rolls back disk, env and telemetry and per
   const f=fixture(t);
   for(const mode of ['silent','throw']) {
     f.mode(mode);await assert.rejects(f.settings.apply(next),/restart Speaker|reload failed/);
-    assert.deepEqual(f.settings.get(),initial);assert.deepEqual(JSON.parse(readFileSync(f.path,'utf8')),f.registry);
+    assert.deepEqual(f.settings.get(),initial);
+    const rolledBack=JSON.parse(readFileSync(f.path,'utf8'));
+    assert.deepEqual(rolledBack.speaker,f.registry.speaker);
+    assert.deepEqual(rolledBack.factory.members.builder.command_deck_models,{factory_model:next.factory_model});
     assert.equal(process.env.AIDE_PI_MODEL,initial.factory_model);assert.equal(f.sidecar.view.status.speaker_model,initial.speaker_model);
   }
   f.mode('accept');assert.deepEqual(await f.settings.apply(next),next);
@@ -77,6 +80,17 @@ test('spawn attempt cannot publish success; qualified startup and failure settle
   f.settings.observe({kind:'event',name:'controller',event:{type:'coglet.failing',params:{coglet:'speaker'}}});
   await rejection;assert.deepEqual(f.settings.get(),next);
   assert.deepEqual(JSON.parse(readFileSync(f.path,'utf8')).speaker.command_deck_models,next);
+});
+test('rollback preserves registrations of builders admitted during Speaker startup',async t=>{
+  const f=fixture(t);f.mode('starting');
+  const applying=f.settings.apply(next),rejection=assert.rejects(applying,/failed to start/);
+  f.settings.observe({kind:'coglet.status',name:'factory/builder/new-task',health:'running'});
+  f.settings.observe({kind:'event',name:'controller',event:{type:'coglet.failing',params:{coglet:'speaker'}}});
+  await rejection;
+  assert.equal(f.registrations.length,2);
+  assert.deepEqual(f.registrations[1].factory.members.builder,f.registrations[0].factory.members.builder);
+  assert.deepEqual(f.settings.get(),initial);
+  assert.equal(process.env.AIDE_PI_MODEL,initial.factory_model);
 });
 async function serve(t,f) {
   let handler;const server=createServer((req,res)=>handler(req,res));

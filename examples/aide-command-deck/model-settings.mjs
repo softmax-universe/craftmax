@@ -87,6 +87,10 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         await ready;
       }
       catch(error) {
+        // Builders may have been admitted while Speaker readiness was pending.
+        // Keep their registration identity: rolling it back would kill that work.
+        // The marker is only a reload identity; restored env owns future models.
+        source.factory.members.builder=updated.factory.members.builder;
         writeFileSync(path,JSON.stringify(source,null,2)+'\n');setEnv(current);
         runtime.reload();throw error;
       } finally {clearTimeout(timer);startup=undefined;reloading=false;}
