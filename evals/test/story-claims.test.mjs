@@ -29,7 +29,10 @@ test('T-STORY-claims mutation: real source selects only the mutation gate and fa
   const mutated=claimsOff(java);
   assert.equal(mutated,java.slice(0,at)+'/* story-runner disposable claims-off mutant: gate removed */'+java.slice(at+gate.length));
   assert.equal(mutated.slice(0,check),java.slice(0,check),'observation authorization must stay intact');
-  assert.ok(mutated.slice(0,check).includes(gate),'real observation claim gate required');
+  // observeCheckFrom checks the same integer target location before fetching its block.
+  // Its independent read-only authorization must survive the mutation-only bypass.
+  const observationGate='if(!claimed.test(target)) return "not_in_claim";';
+  assert.ok(mutated.slice(0,check).includes(observationGate),'real observation claim gate required');
   for(const invalid of ['',gate,java+java,mutated,
     java.slice(0,at)+gate.replace('claimed','other')+java.slice(at+gate.length),
     java.replace('public String check(Action a,String original)', 'public String renamed(Action a,String original)')]) {
