@@ -14,7 +14,12 @@ export function projectWork(overview, actions, now = Date.now(), streamLive = tr
   const factory = active(overview.tasks), goal = active(overview.goals);
   const matches = action => body != null && (action.body ?? action.args?.body) === body;
   const stamp = action => new Date(action.time ?? action.started).getTime();
-  const selected = list(actions).filter(matches).sort((a,b) => stamp(a) - stamp(b));
+  const scoped = list(actions).filter(matches).sort((a,b) => stamp(a) - stamp(b));
+  // Controller job IDs are single-use: a terminal report remains authoritative
+  // even when an older in-flight poll arrives later with a different request ID.
+  const settled = new Set(scoped.filter(action => action.source === 'controller' && action.job_id
+    && ['done','deadline','failed','cancelled'].includes(action.status)).map(action => action.job_id));
+  const selected = scoped.filter(action => !(action.source === 'controller' && action.status === 'running' && settled.has(action.job_id)));
   // Latest authoritative job/Stop supersedes older running reports for this body.
   const stop = selected.findLast(action => action.op === 'mc.stop' && action.status === 'done');
   const afterStop = action => !stop || action === stop || new Date(action.started ?? action.time).getTime() > stamp(stop);

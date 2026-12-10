@@ -147,6 +147,24 @@ test('late controller result started before Stop stays historical in mission and
   assert.match(h.$('chat-list').textContent,/Working: mc.build/);
 });
 
+test('delayed running polls stay historical after terminal authority, including snapshot replay',()=>{
+  for (const status of ['done','deadline','failed','cancelled']) for(const replay of [false,true]) {
+    const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const now=Date.now();
+    const settled={id:'terminal-poll',op:'mc.clear_status',body:'helper-a',started:now-1000,receipt:{source:'controller',job_id:'j',status,done:status==='done'}};
+    const delayed={id:'older-poll',op:'mc.clear_status',body:'helper-a',started:now-2000,receipt:{source:'controller',job_id:'j',status:'running'}};
+    if(replay)boot.recent_events=[{type:'action.result',time:new Date(now-500).toISOString(),data:settled},{type:'action.result',time:new Date(now).toISOString(),data:delayed}];
+    const h=harness({boot,now});
+    if(!replay){h.event('action.result',settled,'terminal');h.tick(1);h.event('action.result',delayed,'delayed');}
+    assert.equal(h.$('current-task').textContent,'No current task reported');
+    assert.doesNotMatch(h.$('chat-list').textContent,/Working:/);
+    assert.match(h.$('chat-list').textContent,/mc.clear_status · running/);
+    h.tick(1);h.event('action.result',{...delayed,id:'new-job',receipt:{source:'controller',job_id:'new',status:'running'}},'new');
+    assert.match(h.$('current-task').textContent,/Controller/);
+    assert.match(h.$('chat-list').textContent,/Working:/);
+  }
+});
+
 test('stream failure retires current work until a fresh snapshot, without rewriting Paper connection',()=>{
   const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
   const h=harness({boot});

@@ -105,6 +105,19 @@ test('late controller results begun before confirmed Stop cannot resurrect work'
   assert.match(projectWork(view(),[stop,fresh],now).task,/Controller/);
 });
 
+test('terminal job authority survives delayed running responses with distinct request IDs', () => {
+  for (const status of ['done','deadline','failed','cancelled']) {
+    const settled=action(status,{id:'terminal-poll',started:now-1000,time:now-500});
+    const delayed=action('running',{id:'older-poll',started:now-2000,time:now});
+    const result=projectWork(view(),[settled,delayed],now);
+    assert.equal(result.task,'No current task reported');
+    assert.doesNotMatch(result.fast,/Controller/);
+    const fresh=action('running',{id:'new-poll',job_id:'new-job',started:now,time:now});
+    assert.match(projectWork(view(),[settled,delayed,fresh],now).task,/new-job/);
+    assert.match(projectWork(view(),[{...settled,body:'other'},delayed],now).task,/Controller/);
+  }
+});
+
 test('Factory loop-only tasks retain priority and unselected native readings confer no work', () => {
   const v=view();v.tasks=[{title:'Loop task',loop:{phase:'running'}}];
   assert.equal(projectWork(v,[action()],now).task,'Loop task');
