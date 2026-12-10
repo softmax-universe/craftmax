@@ -38,6 +38,7 @@ test('neutral harness + CraftMax deck: Pip follow/goto/stop/build on Paper', { s
   t.after(() => {for(const [k,v] of Object.entries(before)) v===undefined?delete process.env[k]:process.env[k]=v;});
   f.c.close(); await f.c.whenClosed(); // Fixture transport is setup/observation only.
   const runtime = await launch({AIDE2_HARNESS_V4:resolve(harness), AIDE_WORKSPACE:directory,
+    AIDE_SPEAKER_MODEL_CONFIG:config, AIDE_BUILDER_MODEL_CONFIG:config,
     CRAFTMAX_BODY:f.body, CRAFTMAX_OWNER:f.data.owner.player,
     ADAPTER_TOKEN_FILE:tokenFile, ADAPTER_URL:endpoint.url, COMMAND_DECK_PORT:'0'});
   t.after(() => runtime.close());

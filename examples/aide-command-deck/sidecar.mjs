@@ -11,8 +11,10 @@ export function hint(value) {
     [/not_in_claim/, 'Stand near your helper and run /helper claim in Minecraft.'],
     [/owner_away/, 'Join the server or enable away-work.'],
     [/busy/, 'Wait for the current operation, or cancel it before retrying.'],
+    [/credits exhausted|insufficient_quota/i, 'Check OpenAI billing/credits. Text and direct controls remain available.'],
     [/401|unauthorized/i, 'Check the configured provider credential.'],
     [/429|rate.limit/i, 'Provider rate limit: wait before retrying.'],
+    [/Voice unavailable/i, 'Check OpenAI voice access and configuration. Text and direct controls remain available.'],
     [/disconnect|offline|unavailable/i, 'Check Paper and the adapter WebSocket connection.'],
     [/schema|invalid|32602/i, 'Check the action arguments against the registered schema.'],
   ]) if (pattern.test(text)) return advice;

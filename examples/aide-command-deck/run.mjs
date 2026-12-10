@@ -17,18 +17,22 @@ import { deckControls } from './controls.mjs';
 import { configuredVoice } from './voice.mjs';
 import { createHudSync } from './hud.mjs';
 import { Rcon } from '../../driver/src/rcon.mjs';
+import { preflight } from './preflight.mjs';
 
 export async function launch(env = process.env) {
   const harness = resolve(required(env,'AIDE2_HARNESS_V4'));
   const directory = resolve(required(env,'AIDE_WORKSPACE'));
   const body = required(env,'CRAFTMAX_BODY'), owner = required(env,'CRAFTMAX_OWNER');
+  // Fail before any Controller, relay, HTTP server, HUD or private runtime files.
+  const { voiceDiagnostic } = await preflight(env);
   const adapterToken = readFileSync(required(env,'ADAPTER_TOKEN_FILE'),'utf8').trim();
   const registry = JSON.parse(readFileSync(join(directory,'registry.json'),'utf8'));
   if (registry.craftmax) throw Error('Remove the retired native craftmax registry entry first');
   const sidecar = new Sidecar();
+  if (voiceDiagnostic) {sidecar.error({message:voiceDiagnostic});console.warn(voiceDiagnostic);}
   const workspace = randomUUID(), token = randomUUID();
   const privateDir = mkdtempSync(join(tmpdir(),'craftmax-deck-'));
-  let handler, controller, bridge, relay, refreshTimer, hud;
+  let handler, controller, bridge, relay, refreshTimer, hud, restoreEnvironment;
   const syncHud = () => {
     if(bridge?.ready && bridge.connector.routes.has(body) && bridge.bodies.get(body)?.owner?.player === owner) hud?.syncHud(sidecar.view);
     else hud?.invalidate();
@@ -55,7 +59,7 @@ export async function launch(env = process.env) {
   const close = () => closing ??= (async() => {
     clearInterval(refreshTimer);await hud?.close();sidecar.close();bridge?.stop();controller?.stop();relay?.close();
     server.closeAllConnections();await new Promise(resolve => server.close(resolve));
-    rmSync(privateDir,{recursive:true,force:true});
+    rmSync(privateDir,{recursive:true,force:true});restoreEnvironment?.();
   })();
   try {
     await once(server.listen(port,'127.0.0.1'),'listening');
@@ -79,10 +83,16 @@ export async function launch(env = process.env) {
       getState:()=>sidecar.snapshot().state,getTasks:()=>sidecar.snapshot().tasks,
       selectHelper:requested=>{if(requested!==body)throw Error('This deck is host-pinned; restart with another CRAFTMAX_BODY');return {body};}});
     const { Controller } = await import(pathToFileURL(join(harness,'controller/controller.ts')));
-    const before = process.env.AIDE_BOOTSTRAP;
     const observe = observeController(sidecar);
-    try {process.env.AIDE_BOOTSTRAP = bootstrap;controller = new Controller(directory,event=>{observe(event);syncHud();});}
-    finally {if(before===undefined)delete process.env.AIDE_BOOTSTRAP;else process.env.AIDE_BOOTSTRAP=before;}
+    // The Controller reads process.env again for restarted/instanced builders.
+    // Keep the checked model paths and private bootstrap alive until shutdown.
+    const settings = {AIDE_BOOTSTRAP:bootstrap,...Object.fromEntries(
+      ['AIDE_SPEAKER_MODEL_CONFIG','AIDE_BUILDER_MODEL_CONFIG','AIDE_PI_MODEL','AIDE_SPEAKER_MODEL','AIDE_SPEAKER_THINKING']
+        .filter(key=>env[key]!==undefined).map(key=>[key,env[key]]))};
+    const before = Object.fromEntries(Object.keys(settings).map(key=>[key,process.env[key]]));
+    restoreEnvironment = () => {for(const [key,value] of Object.entries(before))if(value===undefined)delete process.env[key];else process.env[key]=value;};
+    Object.assign(process.env,settings);
+    controller = new Controller(directory,event=>{observe(event);syncHud();});
     // Relay credentialSource reads the private bootstrap on reconnect; never overwrite the user's file.
     bridge.on('status', status=>{syncHud();if(status.state==='ready')controls.history().then(syncHud).catch(e=>sidecar.error({message:e.message}));});
     bridge.start();

@@ -59,36 +59,89 @@ resolve in that shared scope. Keep state/stream orchestration in `ui.mjs` and
 preserve fragment boundary whitespace. The existing voice modules remain embedded
 via `toString()`. Run `node --test examples/aide-command-deck/test/*.test.mjs`.
 
-## Suggested setup mechanism
+## Canonical launcher
 
-Use Node >=24.12 (required by the v4 Controller), a checkout of
-`softmax-universe/aide-harness-v4`, and an already prepared workspace with
-`registry.json`, `coglets.git`, dependencies and configured Speaker/Factory model
-routing. Stop that workspace's existing Controller before starting this launcher;
-this process owns its Controller, but does not stop any external process. It does
-not provision providers, request inference keys, mutate registry/model config,
-spawn a fixture owner, start Paper, or change the world's terrain during setup.
-Use the current coworld-neutral v4 registry; a retired native `craftmax` entry is
-refused.
+Use Node >=24.12, a current coworld-neutral checkout of
+`softmax-universe/aide-harness-v4`, and the harness's native agent prerequisites
+(including its Pi installation and bubblewrap for model runs). Install that
+checkout's Controller dependencies once:
 
-From the CraftMax root:
+    npm --prefix /absolute/path/to/aide-harness-v4/controller ci
 
-    npm --prefix connector ci
-    npm --prefix driver ci
-    npm --prefix minds ci --ignore-scripts
-    export AIDE2_HARNESS_V4=/absolute/path/to/aide-harness-v4
-    export AIDE_WORKSPACE=/absolute/path/to/prepared-workspace
-    export ADAPTER_TOKEN_FILE=/private/path/to/adapter.token
-    export ADAPTER_URL=ws://127.0.0.1:25680
-    export CRAFTMAX_BODY=h_observed_body
-    export CRAFTMAX_OWNER=p_observed_owner
-    node examples/aide-command-deck/run.mjs
+Start Paper separately. Stop any existing Connector for this adapter: a second
+authenticated adapter connection replaces the first. Join Paper and claim/spawn
+the helper normally; obtain the pinned `h_...` / `p_...` IDs from trusted live
+discovery, not display names or account UUIDs.
 
-Open the printed `http://127.0.0.1:25800` URL. `COMMAND_DECK_PORT=0` selects a free
-port. Join Paper and claim/spawn the pinned helper normally. Obtain IDs from
-trusted live discovery (not display names or account UUIDs). The private relay
-bootstrap is temporary, mode 0600, and never replaces the workspace bootstrap.
-SIGINT/SIGTERM closes the owned Controller, bridge, SSE clients and relay.
+From any directory, run the launcher with your **already configured inference**:
+
+    AIDE2_HARNESS_V4=/absolute/path/to/aide-harness-v4 \
+    AIDE_MODEL_CONFIG=/private/path/to/existing-pi-models.json \
+    AIDE_PI_MODEL=your-provider/your-model \
+    ADAPTER_TOKEN_FILE=/private/path/to/adapter.token \
+    ADAPTER_URL=ws://127.0.0.1:25680 \
+    CRAFTMAX_BODY=h_observed_body \
+    CRAFTMAX_OWNER=p_observed_owner \
+    /absolute/path/to/craftmax/examples/aide-command-deck/launch.sh
+
+`AIDE_MODEL_CONFIG` is a caller-owned Pi `models.json` file, not a key or a
+Hermes configuration file. It must already contain working provider/model
+routing and authentication usable inside the harness's agent sandbox. The
+launcher never requests or exports inference keys, provisions a provider, or
+prints model-file contents. `AIDE_SPEAKER_MODEL_CONFIG` and
+`AIDE_BUILDER_MODEL_CONFIG` may instead select distinct existing Pi files;
+each overrides `AIDE_MODEL_CONFIG` for its role. `AIDE_SPEAKER_MODEL` optionally
+overrides `AIDE_PI_MODEL` for the fast Speaker. File/JSON checks are not proof of
+successful inference or sufficient provider balance.
+
+The launcher automatically runs `npm --prefix driver ci`,
+`npm --prefix connector ci`, and `npm --prefix minds ci --ignore-scripts` when
+dependencies are missing, manifests/lockfiles changed, or **any file** under
+`spec/v0.1` or `sdk/js` is newer than
+`driver/node_modules/@softmax/craftmax-client/package.json`. Otherwise it leaves
+installed dependencies alone. It creates an ephemeral workspace under
+`TMPDIR` (or the OS temporary directory), seeds `registry.json` without the
+retired native `craftmax` entry, and builds `coglets.git` using the harness's
+supported `pin.mjs` API. Source snapshots dereference the harness's inherited
+coglet files; the harness checkout is not modified. Both private model copies
+are named `model.json`, mode 0600, inside that mode-0700 workspace.
+
+This entrypoint always owns a fresh workspace; it does not reuse an inherited
+`AIDE_WORKSPACE`. SIGINT/SIGTERM is forwarded to its child; exit removes the
+owned workspace and its model copies. It does not start Paper, spawn an owner,
+change terrain, or stop another process. Abrupt SIGKILL/host failure cannot run
+cleanup; remove leftover `craftmax-deck-workspace-*` directories privately.
+
+Before `run.mjs` creates runtime files, opens HTTP/RCON/relay, or constructs a
+Controller, it requires **both** explicit model config paths to be readable
+JSON objects. Missing Speaker or Factory configuration is fatal: it refuses
+the local relay's unsupported `/inference` fallback. It also checks the Paper
+WebSocket endpoint's TCP/TLS reachability with a 500 ms deadline, without a
+WebSocket/auth handshake that could displace a live Connector. Reachability
+does not prove adapter authentication, helper ownership or Minecraft readiness;
+the real Connector still verifies those. Failure exits without starting a
+Controller; fix the diagnostic and launch again.
+
+With `OPENAI_API_KEY` already present, an optional, nonfatal 1.5-second OpenAI
+Realtime model-access check makes no audio or paid generation request. A 401
+or 429 appears in the UI diagnostics without blocking text or direct controls.
+A quota/credit error specifically says **Voice unavailable: OpenAI credits
+exhausted**; a plain rate limit is labeled separately. Provider bodies and keys
+are never projected. This lightweight access check cannot guarantee credit
+balance or voice quality, and a successful check may still precede an audio
+request failing. Without the key there is no provider request.
+
+Open the printed `http://127.0.0.1:25800` URL. `COMMAND_DECK_PORT=0` selects a
+free port. The private relay bootstrap is temporary, mode 0600, and never
+replaces a caller bootstrap. SIGINT/SIGTERM closes the owned Controller,
+bridge, SSE clients and relay.
+
+For an **already prepared, stopped** workspace, use `node .../run.mjs` directly
+with `AIDE_WORKSPACE`, `AIDE2_HARNESS_V4`, both explicit
+`AIDE_SPEAKER_MODEL_CONFIG` / `AIDE_BUILDER_MODEL_CONFIG` paths, and the same
+adapter/identity settings. This lower-level entrypoint performs preflight but
+does not install dependencies, copy configs or seed/delete the workspace;
+it rejects a retired native `craftmax` registry entry.
 
 The cockpit has a persistent Current Task / Active Goal strip, HP/position/owner
 and distance HUD, inventory sync, chat, running work, bus/actions and diagnostics.
@@ -259,6 +312,7 @@ deck session; closing WebRTC stops the provider stream. All voice routes are
 
 ### Offline checks
 
+    node --test examples/aide-command-deck/test/preflight.test.mjs examples/aide-command-deck/test/launch-setup.test.mjs
     node --test examples/aide-command-deck/test/*.test.mjs
     npm --prefix connector test
     AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/*.test.mjs
@@ -266,6 +320,8 @@ deck session; closing WebRTC stops the provider stream. All voice routes are
 
 The default suite runs offline real HTTP/WS + real Connector/Aide2Bridge fixtures,
 safe-DOM execution tests and redaction/thread/escaping/buffer/cache regressions.
+Launcher/preflight unit tests use injected transports/timers/pinning and local
+temporary files: no sleeps, Playwright, provider calls, or live Paper required.
 Voice tests use mocked STT/TTS/Realtime HTTP transports and browser media/audio
 APIs, including VAD speech-only cancellation, once-only transcripts during pending
 admissions, delayed permission/session responses, exact Origin, bounds, meter,

@@ -35,9 +35,14 @@ test('real v4 workspace launcher: one craftmax conversation for deck and mc.hear
   t.after(()=>rmSync(directory,{recursive:true,force:true}));
   const e=await endpoint(t),owner=JSON.parse(readFileSync(new URL('../../../spec/v0.1/examples/valid/event.body.appeared.json',import.meta.url))).message.params.data.owner.player;
   const tokenFile=join(directory,'adapter.token');writeFileSync(tokenFile,e.config.token,{mode:0o600});
+  const modelFile=join(directory,'model.json');writeFileSync(modelFile,'{}',{mode:0o600}); // No model coglets in this routing fixture.
   const rcon=await hudRcon(t);
-  const runtime=await launch({...rcon.env,AIDE2_HARNESS_V4:harness,AIDE_WORKSPACE:directory,CRAFTMAX_BODY:bodyId(1),CRAFTMAX_OWNER:owner,ADAPTER_TOKEN_FILE:tokenFile,ADAPTER_URL:e.config.url,COMMAND_DECK_PORT:'0'});
+  const inherited=Object.fromEntries(['AIDE_BOOTSTRAP','AIDE_SPEAKER_MODEL_CONFIG','AIDE_BUILDER_MODEL_CONFIG'].map(key=>[key,process.env[key]]));
+  const runtime=await launch({...rcon.env,AIDE2_HARNESS_V4:harness,AIDE_WORKSPACE:directory,AIDE_SPEAKER_MODEL_CONFIG:modelFile,AIDE_BUILDER_MODEL_CONFIG:modelFile,CRAFTMAX_BODY:bodyId(1),CRAFTMAX_OWNER:owner,ADAPTER_TOKEN_FILE:tokenFile,ADAPTER_URL:e.config.url,COMMAND_DECK_PORT:'0'});
   t.after(()=>runtime.close());
+  assert.equal(process.env.AIDE_SPEAKER_MODEL_CONFIG,modelFile);
+  assert.equal(process.env.AIDE_BUILDER_MODEL_CONFIG,modelFile);
+  assert.equal(JSON.parse(readFileSync(process.env.AIDE_BOOTSTRAP)).platform_url,runtime.origin);
   const wait=async f=>{const end=Date.now()+15000;while(!await f()){if(Date.now()>end)throw Error('Timed out');await new Promise(r=>setTimeout(r,10));}};
   await wait(()=>runtime.bridge.ready && runtime.bridge.bodies.size===1);
   const post=text=>fetch(runtime.origin+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text})}).then(r=>r.json());
@@ -56,4 +61,5 @@ test('real v4 workspace launcher: one craftmax conversation for deck and mc.hear
   runtime.sidecar.notice({method:'chat.state',params:{thread:runtime.bridge.thread,busy:false}});
   await wait(()=>rcon.commands.at(-1)===`helper hud ${bodyId(1)} clear`);
   await runtime.close();assert.equal(rcon.commands.at(-1),`helper hud ${bodyId(1)} clear`);
+  for(const [key,value] of Object.entries(inherited))assert.equal(process.env[key],value);
 });
