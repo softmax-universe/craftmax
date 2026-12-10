@@ -2192,7 +2192,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
                   "type": "integer"
                 },
                 "revision": {
-                  "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                  "pattern": "^(?:[A-Za-z0-9_-]{1,128}|sha256:[0-9a-f]{64})$",
                   "type": "string"
                 },
                 "source": {
@@ -2466,7 +2466,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
           "type": "array"
         },
         "revision": {
-          "pattern": "^[A-Za-z0-9_-]{1,128}$",
+          "pattern": "^(?:[A-Za-z0-9_-]{1,128}|sha256:[0-9a-f]{64})$",
           "type": "string"
         },
         "source": {

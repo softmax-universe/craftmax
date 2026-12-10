@@ -4,6 +4,7 @@ import {randomUUID,createHash} from 'node:crypto';
 import {initialMemory,step} from '../../minds/core/index.js';
 import {expandBuild,cellKey,cell} from '../../minds/core/build-shapes.js';
 import {validBuildContext} from '../../minds/core/build-access.js';
+import {createArtifact} from '../../minds/design/index.js';
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===[...keys].sort().join(',');
 export const BUILD_OPS=Object.freeze(['mc.query','mc.goto','mc.view_container','mc.take','mc.store','mc.place','mc.stop','mc.reply']);
 const fail=code=>Object.assign(Error(code),{code});
@@ -15,12 +16,19 @@ export function buildRequest(args) {
   let placements=args.placements,revision=null;
   if(form==='design') {
     const d=args.design;
-    if(!exact(d,['revision','origin','cells'])||typeof d.revision!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(d.revision)
+    if(!exact(d,['revision','origin','cells'])||typeof d.revision!=='string'||!/^(?:[A-Za-z0-9_-]{1,128}|sha256:[0-9a-f]{64})$/.test(d.revision)
       ||!exact(d.origin,['x','y','z'])||!Object.values(d.origin).every(Number.isSafeInteger)
       ||!Array.isArray(d.cells)||d.cells.length>4096)throw fail('invalid');
     revision=d.revision;
+    // CB-1 digests include semantic part labels. Validate before projecting to
+    // executor cells; never silently lose the revision by using placements.
+    if(revision.startsWith('sha256:')) {
+      try{if(createArtifact(d.cells).revision!==revision)throw fail('invalid');}catch{throw fail('invalid');}
+    }
     placements=d.cells.map(p=>{
-      if(!exact(p,['x','y','z','block'])||!['x','y','z'].every(k=>Number.isSafeInteger(p[k])))throw fail('invalid');
+      if(!(exact(p,['x','y','z','block'])||exact(p,['x','y','z','block','part']))
+        ||(p.part!==undefined&&(typeof p.part!=='string'||!/^[-a-zA-Z0-9_]{1,48}$/.test(p.part)))
+        ||!['x','y','z'].every(k=>Number.isSafeInteger(p[k])))throw fail('invalid');
       return {x:p.x+d.origin.x,y:p.y+d.origin.y,z:p.z+d.origin.z,block:p.block};
     });
   }
@@ -39,7 +47,7 @@ export function buildRequest(args) {
 }
 
 export class CreativeBuildJob {
-  #memory;#deliver;#valid;#deadline;#cells;#halt=null;#calls=0;#maxActions;#wake;#running=false;#settled=false;#stopTask=null;#stopInternal=true;#expiryTimer;
+  #memory;#deliver;#valid;#deadline;#cells;#failure=null;#halt=null;#calls=0;#maxActions;#wake;#running=false;#settled=false;#stopTask=null;#stopInternal=true;#expiryTimer;
   constructor({body,request,context,valid,deliver,deadline_s=300,maxActions=32768}) {
     if(!validBuildContext(context)||typeof valid!=='function'||typeof deliver!=='function'
       ||!Number.isInteger(deadline_s)||deadline_s<1||deadline_s>3600
@@ -106,6 +114,9 @@ export class CreativeBuildJob {
         if(!outcome||outcome.source!=='adapter'||typeof outcome.id!=='string') {this.halt('uncertain');break;}
         const more=this.#feed({kind:'mc.result',body:this.body,correlation_id:a.correlation_id,payload:outcome.result});
         const j=this.#memory.job;
+        if(j.status==='needs-help'&&j.failure&&a.kind!=='mc.stop'&&a.kind!=='mc.reply') {
+          this.#failure={reason:j.failure.code,receipt:{id:outcome.id,op:a.kind,status:outcome.result.status,code:outcome.result.code}};
+        }
         if(j.completed.length>before) {
           const c=this.#cells.find(c=>cellKey(c)===cellKey(target));
           c.outcome=a.kind==='mc.place'?'placed':'observed-already-correct';
@@ -123,7 +134,12 @@ export class CreativeBuildJob {
         // A reserved Stop is available even after the ordinary action budget.
         if(this.#memory.stop||!this.#settled)await this.#barrier();
       }
-    } catch {this.halt('uncertain');this.#memory.stop={unconfirmed:true};}
+    } catch {
+      // A rejected child is uncertain, not proof of native cancellation. Preserve
+      // an already confirmed Stop: late failures must not Stop successor work.
+      this.halt('uncertain');
+      if(!this.#settled||this.#memory.stop)await this.#barrier();
+    }
     finally{clearTimeout(this.#expiryTimer);this.#settled=true;}
     return this.snapshot();
   }
@@ -138,7 +154,7 @@ export class CreativeBuildJob {
       status:this.#halt??j.status,done,total:this.#cells.length,placed:j.placed,skipped:j.skipped,
       refused:this.#cells.filter(c=>c.outcome==='failed').length,pending:remaining.filter(c=>c.outcome==='pending').length,
       missing_materials:missing,remaining_materials:Object.entries(counts).map(([block,count])=>({block,count})),
-      held:structuredClone(j.held),stop_unconfirmed:!!this.#memory.stop,cursor,next_cursor:cursor+cells.length<this.#cells.length?cursor+cells.length:null,cells};
+      held:structuredClone(j.held),failure:structuredClone(this.#failure),stop_unconfirmed:!!this.#memory.stop,cursor,next_cursor:cursor+cells.length<this.#cells.length?cursor+cells.length:null,cells};
     if(Buffer.byteLength(JSON.stringify(result))>32768)throw fail('capacity');
     return result;
   }
