@@ -1,4 +1,5 @@
 # Worker notes
+- ExpectedDelta: `connector/README.md`; tests `connector/test/expected-delta*.test.mjs`.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
 - Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
 - FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.

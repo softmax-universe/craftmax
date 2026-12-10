@@ -22,6 +22,30 @@ comes from the admitted JSON snapshot, never by re-reading caller args or getter
 It changes neither results nor wire messages; unknown/local results return undefined.
 Metrics consume it after completion and never expose body/click as labels.
 
+## ExpectedDelta no-repeat admission
+
+Required invariant: a helper cannot dispatch a fourth identical expected mutation
+on the same live route after three consecutive terminal surprises. Identity is
+`(op, args)` from the validated JSON snapshot, with object keys sorted recursively
+and array order preserved; transport IDs and deadlines are excluded. An adapter
+receipt with non-`done` status, or an explicit zero mutation delta, is a surprise.
+Protocol rejections count too; local pacing/disconnection is not an adapter receipt.
+
+`expected-delta.mjs` tracks block operations (dig/place/collect/clear_area/fill_area/
+blueprint/harvest/interact), inventory take/store/pickup/craft/smelt, and owner give.
+It uses `changed` array length/numeric value, `count`, or `given` respectively;
+missing evidence is not invented zero. A successful nonzero result resets the
+streak. A different admitted mutation starts a new streak. Reads, speech, previews
+and Stop neither count nor clear it. Routes/body incarnations are isolated.
+
+Further identical attempts return `source: local`, `status: cancelled`,
+`code: stall_detected`, and `evidence: {op, surprises: 3, limit: 3}` without a send.
+Expected mutations on one route serialize until terminal custody (`paced` while
+pending), so concurrent calls cannot run ahead of the cap. Other bodies and Stop
+remain available. No queue, retry, elapsed-time watchdog, or new wire code exists.
+Tests (pure Node and loopback dispatch, not Paper):
+`node --test connector/test/expected-delta*.test.mjs`.
+
 ## Optional streaming model adapter
 
 `model-stream.mjs` exports `streamingModelBackend({url, model, headers,
