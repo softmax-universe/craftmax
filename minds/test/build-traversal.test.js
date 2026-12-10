@@ -23,6 +23,12 @@ for(const width of [3,4]) for(const shape of ['floor','wall','hut','pyramid']) {
     assert.deepEqual(expandBuild({source:params.source,placements:[...expected].reverse()}),cells);
   });
 }
+test('dense wall starts at a nearest corner even when source faces its middle',()=>{
+  const cells=expandBuild({source:{x:2,y:0,z:-2},origin:{x:0,y:1,z:0},shape:'wall',size:{width:5,height:3},block:'minecraft:dirt'});
+  assert.equal(cells[0].x,0);
+  assert.deepEqual(cells.slice(0,5).map(p=>p.x),[0,1,2,3,4]);
+  assert.equal(travel(cells),cells.length-1);
+});
 test('nearest high corner and sparse nearest-neighbor ties are deterministic',()=>{
   const params={source:{x:20,y:0,z:20},origin:{x:0,y:1,z:0},shape:'floor',size:{width:4,depth:6},block:'minecraft:dirt'};
   const cells=expandBuild(params);assert.deepEqual(cells[0],{x:3,y:1,z:5,block:params.block});
