@@ -1,6 +1,7 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
 - FSF ingress is not native Fast/Slow execution: verify pinned owner/body/source, fresh appearance after reconnect, no replay/actions, and no builder-running/task-terminal claims.
 - Deck HUD: verify active-task/housekeeping filtering, busy-only Speaker fallback, successful-send dedupe, retry/idle clear and teardown serialization. Pure Node proof is not live Paper HUD delivery.
+- Deck HUD: verify active-task/housekeeping filtering, busy-only Speaker fallback, successful-send dedupe, retry/idle clear and teardown serialization. Voice: exact Host/Origin, 64-char single-line labels, 3s TTL, blur/cancel clear and cross-request admission/gesture fencing (including late listening). Pure Node proof is not live Paper HUD delivery.
 
 ## Rendered critique
 
