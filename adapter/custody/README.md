@@ -157,6 +157,23 @@ records consumed source/server hashes, and verifies all owned ports close.
 `PROJECTED_NOT_QUALIFIED`, if ever reached, is still not a grant/commit/resume test.
 Production grants and equipment/world denial remain unchanged.
 
+The recovered `PaperSoundEventPlan` projects ONLY the reached SoundEvent value,
+its original Optional/range and ResourceLocation/String interpretation. It is
+NOT wired into `PaperItemGraph`: the original BREAK_SOUND Holder owner/key/tags
+closure remains unsupported and refused. `PaperSoundEventPlanTest` exercises
+empty/present/malformed ranges, fixed consumers and transformed equal/helper
+writes with stale receipts using pinned-byte layout fixtures, NOT native grants.
+The ordinary diagnostic snapshots direct holder/immediate-child fields before
+its eight read/refusal controls; `retainedHolderFields=true` is not a recursive
+owner/key/tags claim. No enumeration of the complete registry is acceptance.
+`evidence/native-ordinary-sound-value-paper.json` records the actual eight
+read/refusal controls, retained immediate fields, unchanged BREAK_SOUND refusal,
+productionGrants=false and verified cleanup. It does not record write grants.
+
+PR80 GitGuardian exact source-hash findings and offline provenance regression:
+[`evidence/pr80-security-provenance.md`](evidence/pr80-security-provenance.md).
+Verified noncredential provenance does not clear the remote failed security check.
+
 ### Original rarity interpretation (partial qualification)
 
 `PaperRarityPlan` joins pinned vanilla rarity/color instance fields, inherited

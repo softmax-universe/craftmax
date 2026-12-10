@@ -39,12 +39,14 @@ public final class NativeOrdinaryItemProbe {
         int soundControls=0;
         for(int i=0;i<keys.length;i++) if("BREAK_SOUND".equals(names.get(keys[i]))) {
             Object holder=values[i];
-            soundControls=verifySoundValue(loader,field(holder.getClass(),"value").get(holder));
             inspectFields("holder",holder,holderCensus,retained);
             for(String name:List.of("owner","tags","type","key","value")) {
                 Object child=field(holder.getClass(),name).get(holder);
                 if(child!=null) inspectFields("holder."+name,child,holderCensus,retained);
             }
+            // Snapshot direct holder/immediate-child fields BEFORE controls.
+            // This is not a recursive owner/key/tags closure qualification.
+            soundControls=verifySoundValue(loader,field(holder.getClass(),"value").get(holder));
         }
         if(holderCensus.isEmpty()) throw new AssertionError("ordinary BREAK_SOUND holder missing");
         Collections.sort(holderCensus);

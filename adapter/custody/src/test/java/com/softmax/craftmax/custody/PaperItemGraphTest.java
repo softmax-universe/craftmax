@@ -27,6 +27,7 @@ class PaperItemGraphTest {
         Map.entry(N+"world.item.component.TooltipDisplay", Set.of("hideTooltip","hiddenComponents")),
         Map.entry(N+"world.item.enchantment.ItemEnchantments", Set.of("enchantments")),
         Map.entry(N+"resources.ResourceLocation", Set.of("namespace","path")),
+        Map.entry(N+"sounds.SoundEvent", Set.of("location","fixedRange")),
         Map.entry(N+"world.item.Rarity", Set.of("id","name","color")),
         Map.entry(N+"ChatFormatting", Set.of("name","code","isFormat","toString","id","color")), 
         Map.entry(N+"world.item.Items", Set.of("STONE")),

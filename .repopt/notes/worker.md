@@ -1,6 +1,5 @@
 # Worker notes
-- Custody cold ITEM_NAME composes fixed storage/edges on admission/publication; `PaperItemNameGraphTest` proves pinned-layout controls, not ordinary-stack native qualification. Operations/gaps: `adapter/custody/README.md`.
-- Custody test inputs, filtering, native registry admission and runtime receipt rules: `adapter/custody/README.md#focused-custody-test-operations`.
+- Custody operations/gaps: `adapter/custody/README.md`; production OFF. Sound/name tests are layout-only. PR80 hash false-positive provenance: `adapter/custody/evidence/pr80-security-provenance.md`; remote clearance still required.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
 
 - HUD: `node --test examples/aide-command-deck/test/hud.test.mjs` (no Paper/model); review census after transport edits.
