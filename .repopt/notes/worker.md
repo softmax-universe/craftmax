@@ -75,6 +75,7 @@
 
 ## Deck voice
 
+- Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests.
 - macOS PTT: `examples/macos-ptt/README.md`; tests `examples/macos-ptt/test/*.test.mjs`; native `launch.sh --check` is not acoustic proof. Foreground-only hold/focus discard/no retry; WAV≤1MB, server-only credentials.
 - Introspection: `activity.mjs` projects public text/tool names only (eight events); builder counts are window-scoped, byte truncation explicit, slow-loop counts unknown. Pair Controller/relay deliveries without collapsing consecutive identical tool starts. Fast regressions: `node --test examples/aide-command-deck/test/activity.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
 

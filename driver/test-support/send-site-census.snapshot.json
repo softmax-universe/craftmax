@@ -15878,11 +15878,67 @@
       }
     ]
   },
+  "examples/aide-command-deck/ui-chat.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "51f964774ee3773abd6ffe9db8f65aa5c38a74020dd5f4ba5a012d4fb70064cf",
+    "callsSignature": "a624b5d1b6b350967a7b4be59b0b0565d45f4fd81038878b8c48191ef95cba25",
+    "callCount": 4,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/aide-command-deck/ui-dom.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "b7f1dfd74fd0945f56e088d0b8a5c51e081fc48de7c21c65aac605a998e36923",
+    "callsSignature": "2b617f0af9ac6ace991c86840a4f73baca2253f5b1a2c4b58602453e93a8b564",
+    "callCount": 2,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/aide-command-deck/ui-messages.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "05798e4f888410f48d692489b5216d1fb1624d2e6a6302a24bb59d747fe5316e",
+    "callsSignature": "c25dc0363f612b885835ac86bde7536b1c67a241b59b07e621605944f7f58849",
+    "callCount": 4,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/aide-command-deck/ui-running.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "0654c0058f039b21b6ab2fce37c4c0464359ab482c363923dc222bc563efd622",
+    "callsSignature": "d70fc9126455892e23c5721b76ccc98ada9c7bbd90da8c5ac2a2f7879f3cfd65",
+    "callCount": 2,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/aide-command-deck/ui-settings.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "2f3c73bd70e1ff3f3adc25d6013e454aa799cd8531d34b1c5547e527ef71fbf1",
+    "callsSignature": "74608615fd1f28bcf517c1a5a95ef0b3d7caf1dc8123f6520a5691f13ea2d5a2",
+    "callCount": 4,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/aide-command-deck/ui-styles.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "b2edf9016d1e081ab2efafbbbb0c3e27883a55a9759ac4aa92a82a36b8341710",
+    "callsSignature": "3f7419259360e16d2feee357a9d6850883ae1354ef9d7861f3b171b859bb984a",
+    "callCount": 1,
+    "sendSites": [],
+    "imports": []
+  },
+  "examples/aide-command-deck/ui-telemetry.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "7970a94de127e710e31d1e45708aaf912b4dd80b37c479c3cd34492de5af9dea",
+    "callsSignature": "93af6837f0cc0b968828375326609f006be88acc4bc153558ca7928850246566",
+    "callCount": 6,
+    "sendSites": [],
+    "imports": []
+  },
   "examples/aide-command-deck/ui.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "15d263f0d8aba74ed2e80d483b26e71ca76298ca3c0f180a0d8c60d65def1d61",
-    "callsSignature": "da2ec7bebe1407fdb9635800c842e03f6797b0dcb26da6943f6c330a97c99bed",
-    "callCount": 7,
+    "executableSignature": "4f44a81ad17bf9f88363ba3a9b9f8d00f47a490a645649709c4fa7fd8808de87",
+    "callsSignature": "14e71b4916556df71f3ce611081d179b7f0bce4daaddb75db87d1c64300908ae",
+    "callCount": 8,
     "sendSites": [],
     "imports": [
       {
@@ -15914,6 +15970,48 @@
         "specifier": "./outcome.mjs",
         "target": "examples/aide-command-deck/outcome.mjs",
         "signature": "f941b7b4f5846f1e37e3f7188207820d652673b52eaac7715e3703d407b42764"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./ui-styles.mjs",
+        "target": "examples/aide-command-deck/ui-styles.mjs",
+        "signature": "aa437d902d573f9908870607b5dfdc92b6d46ac3a878c4e2ef04e70106340cdc"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./ui-telemetry.mjs",
+        "target": "examples/aide-command-deck/ui-telemetry.mjs",
+        "signature": "ce04610b065017bbc924bc513fb4e6656b5abc5987523cea0193c6a480c24eaa"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./ui-settings.mjs",
+        "target": "examples/aide-command-deck/ui-settings.mjs",
+        "signature": "b01e8fbd249355cf06090d64ef585b17d2ff0d8e823c4db392b97b23cf29068e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./ui-chat.mjs",
+        "target": "examples/aide-command-deck/ui-chat.mjs",
+        "signature": "e56f55fc146a587d79606d8cedd509a5f9f836c57bf4a013acff60fced156ed0"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./ui-running.mjs",
+        "target": "examples/aide-command-deck/ui-running.mjs",
+        "signature": "20902706a9e8eb27b123003d173738cd25c2b07e359b778c83a278abdf380e5e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./ui-messages.mjs",
+        "target": "examples/aide-command-deck/ui-messages.mjs",
+        "signature": "efe9825a69cb70049553616f24f63443889d23716870468387e728cddca71841"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./ui-dom.mjs",
+        "target": "examples/aide-command-deck/ui-dom.mjs",
+        "signature": "26bf63af5ba80a5184db69e49e3c7cff1773f8f80325672e07524068cca5da59"
       }
     ]
   },
