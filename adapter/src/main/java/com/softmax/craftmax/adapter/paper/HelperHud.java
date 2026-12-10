@@ -50,11 +50,28 @@ final class HelperHud {
         };
     }
 
+    static String status(boolean active, String actionText, String externalStatus) {
+        return !externalStatus.isEmpty() ? externalStatus
+            : (active && !actionText.isEmpty() ? actionText : "waiting for orders.");
+    }
+
+    /** At most 28 code points including a single optional line break. */
+    static String bubbleText(String status) {
+        String text = status.replaceAll("[\\p{Cntrl}\\s]+", " ").trim();
+        if (text.isEmpty() || text.equalsIgnoreCase("waiting for orders.")) return "";
+        int[] points = text.codePoints().toArray();
+        if (points.length > 27) text = new String(points, 0, 26).stripTrailing() + "…";
+        if (text.codePointCount(0, text.length()) <= 18) return text;
+        int end = text.offsetByCodePoints(0, 18);
+        int split = text.lastIndexOf(' ', end);
+        if (split <= 0) return text.substring(0, end) + "\n" + text.substring(end);
+        return text.substring(0, split) + "\n" + text.substring(split + 1);
+    }
+
     static String renderStatus(Player owner, String name, boolean active, String actionText, String externalStatus,
                                String lastHud, long ticks) {
         if (owner == null) return lastHud;
-        String statusNow = !externalStatus.isEmpty() ? externalStatus
-            : (active && !actionText.isEmpty() ? actionText : "waiting for orders.");
+        String statusNow = status(active, actionText, externalStatus);
         if (!statusNow.equals(lastHud) || ticks % 20 == 0) {
             owner.sendActionBar(Component.text("[AI] " + name + ": " + statusNow));
             return statusNow;

@@ -1,7 +1,9 @@
 # Worker notes
-- Trace: `examples/aide-command-deck/test/trace.test.mjs`; distinguish local/adapter outcomes.
+- Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
 - FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
+
+- Trace: `examples/aide-command-deck/test/trace.test.mjs`; distinguish local/adapter outcomes.
 
 
 - CB-4 caps/timeouts: `minds/design/critique.README.md`. Abort on custody loss; four ordered PNGs bind recording identity. Recorded-only; never refresh drift.
@@ -88,7 +90,7 @@
 
 - Deck progress: `sidecar.mjs` counts confirmed mutations, not ACKs; regression `test/progress.test.mjs`. UI/drawer separate.
 - Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests.
-- macOS PTT: `examples/macos-ptt/README.md`; tests `examples/macos-ptt/test/*.test.mjs`; native `launch.sh --check` is not acoustic proof. On-device Speech partials are display-only, final `/api/chat` admission is release-bound with ≤400ms final wait; identity-fence late callbacks. Foreground-only hold/focus discard/no retry; denied/unavailable Speech or `CRAFTMAX_PTT_STT=cloud` uses WAV≤1MB; server-only credentials.
+- PTT: `examples/macos-ptt/README.md` + tests. Native check≠acoustics. Speech partials display-only; release-bound final `/api/chat` waits ≤400ms. Fence late callbacks; foreground hold/focus discard/no retry. Cloud fallback: WAV≤1MB, server-only keys.
 - `activity.mjs`: public text/tool names only (8 events); window-scoped builder counts, explicit byte truncation, unknown slow-loop counts. Pair Controller/relay; retain identical consecutive tool starts. Test: `node --test examples/aide-command-deck/test/{activity,ui}.test.mjs`.
 
 
