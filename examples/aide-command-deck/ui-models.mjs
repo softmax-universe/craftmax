@@ -12,6 +12,7 @@ export const modelsHTML = `<section id="panel-settings" class="panel" role="tabp
   <button id="settings-apply" type="submit">Apply</button><p id="settings-status" role="status" aria-live="polite"></p>
   </form></section>`;
 export const modelsStyles = `
+#inspector-dock:has(#panel-settings:not([hidden])) {min-height:180px}
 .model-settings {display:grid;grid-template-columns:minmax(140px,1fr) minmax(0,3fr);gap:12px;max-width:850px;padding:16px}
 .model-settings select,.model-settings input {width:100%;min-width:0;padding:10px;background:var(--panel,#161d28);color:inherit;border:1px solid #465265;border-radius:6px}
 .model-settings [hidden] {display:none}

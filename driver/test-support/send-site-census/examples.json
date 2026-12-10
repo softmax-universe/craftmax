@@ -598,7 +598,7 @@
   },
   "examples/aide-command-deck/ui-models.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "01e4d6c29fa1ec110385caf35110bbb5cdaf4cd2193c3a414fcee5b1d9a9f6df",
+    "executableSignature": "fb6c18f39ccf36a8edb34ada97fa81b81d14a8990c759b766300aef6f77a5342",
     "callsSignature": "3696586e4b8257f756bbd0f1730d81d2ce426e1d77a6dc01f75324ad781ddd6e",
     "callCount": 6,
     "sendSites": [],
