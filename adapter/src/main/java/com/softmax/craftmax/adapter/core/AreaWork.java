@@ -43,9 +43,23 @@ public final class AreaWork {
         for(long cy=minY;cy<=maxY;cy++) for(long cx=minX;cx<=maxX;cx++) for(long cz=minZ;cz<=maxZ;cz++)
             if(!hollow || cx==minX || cx==maxX || cy==minY || cy==maxY || cz==minZ || cz==maxZ)
                 cells.add(new Cell((int)cx,(int)cy,(int)cz));
-        cells.sort(Comparator.<Cell>comparingInt(c->action.op().equals("mc.clear_area")?-c.y():c.y())
-            .thenComparingInt(Cell::x).thenComparingInt(Cell::z));
-        return List.copyOf(cells);
+        return snake(cells, action.op().equals("mc.clear_area"), new Vec3(x,y,z));
+    }
+    /** Each layer starts at its nearest corner; the next layer retraces the snake. */
+    public static List<Cell> snake(List<Cell> cells, boolean clear, Vec3 start) {
+        Map<Integer,List<Cell>> layers=new TreeMap<Integer,List<Cell>>(clear?Comparator.reverseOrder():Comparator.naturalOrder());
+        for(Cell c:cells) layers.computeIfAbsent(c.y(),k->new ArrayList<>()).add(c);
+        List<Cell> ordered=new ArrayList<>(); Vec3 at=start;
+        for(List<Cell> layer:layers.values()) {
+            int minX=layer.stream().mapToInt(Cell::x).min().orElseThrow(), maxX=layer.stream().mapToInt(Cell::x).max().orElseThrow();
+            int minZ=layer.stream().mapToInt(Cell::z).min().orElseThrow(), maxZ=layer.stream().mapToInt(Cell::z).max().orElseThrow();
+            int sx=Math.abs(at.x()-(minX+.5))<=Math.abs(at.x()-(maxX+.5))?1:-1;
+            int sz=Math.abs(at.z()-(minZ+.5))<=Math.abs(at.z()-(maxZ+.5))?1:-1;
+            layer.sort(Comparator.<Cell>comparingInt(c->sx*c.x()).thenComparingInt(c->
+                (((sx==1?c.x()-minX:maxX-c.x())&1)==0?sz:-sz)*c.z()));
+            ordered.addAll(layer); Cell last=layer.getLast(); at=new Vec3(last.x()+.5,last.y()+.5,last.z()+.5);
+        }
+        return List.copyOf(ordered);
     }
     private final BodyPort body;
     private final Action action;
@@ -59,16 +73,8 @@ public final class AreaWork {
     private boolean hasHeld;
     public AreaWork(BodyPort body,Action action) {
         this.body=body;this.action=action;
-        cells=action.op().equals("mc.collect")?null:plan(action, body.maxAreaCells());
-        // Clear begins at the explicitly supplied first corner of each bounded
-        // strip. This also lets the host reverse alternate layers without a
-        // return flight; other composites retain their existing order.
-        if (action.op().equals("mc.clear_area")) {
-            int x=n(action.args(),"x"),z=n(action.args(),"z");
-            cells=cells.stream().sorted(Comparator.<Cell>comparingInt(c->-c.y())
-                .thenComparingDouble(c->Math.pow(c.x()-x,2)+Math.pow(c.z()-z,2))
-                .thenComparingInt(Cell::x).thenComparingInt(Cell::z)).toList();
-        }
+        cells=action.op().equals("mc.collect")?null:new ArrayList<>(snake(
+            plan(action, body.maxAreaCells()), action.op().equals("mc.clear_area"), body.position()));
     }
     /** Same visible, bounded snapshot as required mc.query; no hidden search/navigation. */
     @SuppressWarnings("unchecked")
@@ -98,6 +104,25 @@ public final class AreaWork {
         if(!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
         skipped.add(Map.of("pos",c.wire(),"code",code));cursor++;
         return completion();
+    }
+    private int selectedCursor = -1;
+    /** Drain observable cells at the current hover before paying for another hop.
+     * Never inspect foreign blocks, cross a layer, or retarget an in-flight dig. */
+    private void selectCell() {
+        if(action.op().equals("mc.collect") || selectedCursor==cursor) return;
+        selectedCursor=cursor;
+        int best=cursor; double nearest=Double.POSITIVE_INFINITY;
+        Vec3 at=body.position(); int y=cells.get(cursor).y();
+        boolean dig=action.op().equals("mc.clear_area");
+        for(int i=cursor;i<cells.size() && cells.get(i).y()==y;i++) {
+            Cell c=cells.get(i);
+            if(!body.claimedBlock(c)) continue;
+            Action probe=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),c.wire());
+            if(body.blocks().observeCheck(probe)==null) {best=i;break;}
+            double d=at.distance(new Vec3(c.x()+.5,c.y()+.5,c.z()+.5));
+            if(d<nearest) {nearest=d;best=i;}
+        }
+        if(best!=cursor) cells.add(cursor,cells.remove(best));
     }
     private Vec3 findApproachSpot(Cell cell) {
         int[][] offsets = {
@@ -145,6 +170,7 @@ public final class AreaWork {
         int fastSkips = 0;
         while (block == null && fastSkips < 64) {
             if (completion() != null) return completion();
+            selectCell();
             Cell cell = cells.get(cursor);
             // Recheck authorization on every tick, before any block read (including skip decisions).
             if(!body.claimedBlock(cell)) {

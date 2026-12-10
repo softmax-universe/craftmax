@@ -27,6 +27,14 @@ export function buildRequest(args) {
   if(!Array.isArray(placements)||placements.length>4096)throw fail('invalid');
   try{placements=expandBuild({source:args.source,placements}).map(p=>({...cell(p),block:p.block}));}catch{throw fail('invalid');}
   const source=cell(args.source);
+  // Preview approval identity is canonical, not the controller's travel route.
+  // Keep the installed Java preview's stable bottom-up/squared-nearest order.
+  const pending=[...placements]; placements=[]; let at=source;
+  const distance=p=>(p.x-at.x)**2+(p.y-at.y)**2+(p.z-at.z)**2;
+  while(pending.length) {
+    pending.sort((a,b)=>a.y-b.y||distance(a)-distance(b)||a.x-b.x||a.z-b.z);
+    at=pending.shift();placements.push(at);
+  }
   // Approval uses the single world-space bounding box, never an arbitrary
   // local-coordinate encoding's origin (which can be offset against its cells).
   const origin={},dimensions={};

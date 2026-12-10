@@ -31,6 +31,45 @@ class AreaWorkTest {
         }
         void submit(Action a){runner.submit(a,results::add);} void tick(int n){for(int i=0;i<n;i++){now+=50;runner.tick();}}
     }
+    static int travel(List<AreaWork.Cell> cells) {
+        int d=0; for(int i=1;i<cells.size();i++) {
+            var a=cells.get(i-1);var b=cells.get(i);
+            d+=Math.abs(a.x()-b.x())+Math.abs(a.y()-b.y())+Math.abs(a.z()-b.z());
+        } return d;
+    }
+    @Test void snakesPreserveCellSetsLayersAndEliminateRowAndLayerFlybacks() {
+        for(String op:List.of("mc.fill_area","mc.clear_area")) for(int width:List.of(3,4)) {
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,width-1,3,5));args.put("block","minecraft:dirt");
+            var snake=AreaWork.plan(action(op,args));
+            var raster=new ArrayList<>(snake);raster.sort(Comparator.comparingInt(AreaWork.Cell::y)
+                .thenComparingInt(AreaWork.Cell::x).thenComparingInt(AreaWork.Cell::z));
+            assertEquals(new HashSet<>(raster),new HashSet<>(snake));assertEquals(raster.size(),snake.size());
+            assertEquals(snake.size()-1,travel(snake));assertTrue(travel(snake)<travel(raster));
+            for(int i=1;i<snake.size();i++) assertTrue(op.equals("mc.clear_area")?
+                snake.get(i).y()<=snake.get(i-1).y():snake.get(i).y()>=snake.get(i-1).y());
+            var near=AreaWork.snake(snake,op.equals("mc.clear_area"),new Vec3(20,0,20));
+            assertEquals(width-1,near.getFirst().x());assertEquals(5,near.getFirst().z());
+        }
+    }
+    @Test void drainsReachableCellsBeforeMovingWithoutCrossingLayer() {
+        for(String op:List.of("mc.clear_area","mc.fill_area")) {
+            World w=new World() {
+                Vec3 at=new Vec3(.5,2,.5); boolean moved;
+                public Vec3 position(){return at;}
+                public void move(Vec3 p) {
+                    // z=1 is occluded at the initial pose, but z=2 is visible.
+                    assertTrue(commits.contains(new AreaWork.Cell(0,1,2)),"drain visible cell before hop");
+                    moved=true;at=p;
+                }
+                public String observeCheck(Action a) {return !moved && cell(a).z()==1?"out_of_reach":null;}
+            };
+            if(op.equals("mc.clear_area")) for(int z=0;z<3;z++)w.world.put(new AreaWork.Cell(0,1,z),"minecraft:dirt");
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,0,1,2));args.put("block","minecraft:dirt");
+            w.submit(new Action("cluster",op,"h_one",20,args));w.tick(150);
+            assertEquals("done",w.results.getFirst().status());
+            assertEquals(List.of(new AreaWork.Cell(0,1,0),new AreaWork.Cell(0,1,2),new AreaWork.Cell(0,1,1)),w.commits);
+        }
+    }
     @Test void filteredClearPreservesUnselectedStructuresAndReportsEveryCell(){
         World w=new World();
         w.world.put(new AreaWork.Cell(0,1,0),"minecraft:dirt");
@@ -42,11 +81,11 @@ class AreaWorkTest {
         assertEquals(1,w.count);
         assertEquals(List.of(Map.of("pos",Map.of("x",1,"y",1,"z",0),"code","filtered")),w.results.getFirst().evidence().get("skipped"));
     }
-    @Test void clearStripStartsAtFirstCornerAndRetainsTopDownOrder(){
+    @Test void clearStripStartsNearestBodyAndRetainsTopDownSnake(){
         World w=new World();w.boundary=4;
         for(int y=1;y<=2;y++)for(int z=0;z<4;z++)w.world.put(new AreaWork.Cell(0,y,z),"minecraft:dirt");
         w.submit(new Action("reverse","mc.clear_area","h_one",10,box(0,1,3,0,2,0)));w.tick(40);
-        assertEquals(List.of(new AreaWork.Cell(0,2,3),new AreaWork.Cell(0,2,2),new AreaWork.Cell(0,2,1),new AreaWork.Cell(0,2,0),
+        assertEquals(List.of(new AreaWork.Cell(0,2,0),new AreaWork.Cell(0,2,1),new AreaWork.Cell(0,2,2),new AreaWork.Cell(0,2,3),
             new AreaWork.Cell(0,1,3),new AreaWork.Cell(0,1,2),new AreaWork.Cell(0,1,1),new AreaWork.Cell(0,1,0)),w.commits);
         assertEquals(8,w.results.getFirst().evidence().get("completed"));
     }
@@ -95,7 +134,7 @@ class AreaWorkTest {
     }
     @Test void plannerBoundsBeforeAllocationAndOrdersTopDown(){
         var p=AreaWork.plan(action("mc.clear_area",box(1,2,1,0,1,0)));
-        assertEquals(new AreaWork.Cell(0,2,0),p.getFirst());assertEquals(new AreaWork.Cell(1,1,1),p.getLast());
+        assertEquals(new AreaWork.Cell(0,2,0),p.getFirst());assertEquals(new AreaWork.Cell(0,1,0),p.getLast());
         assertThrows(IllegalArgumentException.class,()->AreaWork.plan(action("mc.clear_area",box(-30000000,-2048,-30000000,30000000,2047,30000000))));
         assertEquals(96,AreaWork.plan(action("mc.clear_area",box(0,0,0,95,0,0))).size());
     }

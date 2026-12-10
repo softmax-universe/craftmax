@@ -1,4 +1,5 @@
 # Worker notes
+- Area composites traverse complete y layers (fill/blueprint bottom-up, clear top-down), snake from the nearest corner, and drain observable cells before another hover hop. Partial native receipts prove a layer prefix, not a fixed raster-cell prefix; validate coverage/uniqueness/mutations and require full earlier layers. Ordinary claim/reach/visibility/protection gates remain authoritative.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
 - Usage: `minds/model-port/USAGE.md`; metering/replies/replay, `quickstart-usage-package.test.mjs`, Docker `/usage` allowlist.
 
