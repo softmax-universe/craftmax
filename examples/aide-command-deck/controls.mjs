@@ -86,14 +86,14 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner,settings
       }
       const route = connector.routes.get(body), epoch = bridge.epoch;
       const id = randomUUID(), started = performance.now();
-      sidecar.emit('action.start',{id,op,args,wait_for:op==='mc.follow'?'started':'completed',direction:'-> Paper',status:'admitted'});
+      sidecar.emit('action.start',{id,op,body,args,wait_for:op==='mc.follow'?'started':'completed',direction:'-> Paper',status:'admitted'});
       let confirmation;
       const observed = new Promise(resolve=>{confirmation=resolve;});
       const terminal = connector.act(op,body,args,{deadline_s:op==='mc.follow'?60:10,
         ...(op==='mc.follow'?{onStarted:confirmation}:{})});
       const report = (receipt,phase) => {
         const outcome=actionOutcome(receipt);
-        sidecar.emit('action.result',{id,op,receipt,phase,...outcome,latency_ms:performance.now()-started,direction:'<- Paper'});
+        sidecar.emit('action.result',{id,op,body,receipt,phase,...outcome,latency_ms:performance.now()-started,direction:'<- Paper'});
         if(unsuccessful(outcome.status))sidecar.error({op,receipt});
         if(op==='mc.query' && args.what==='inventory' && receipt.source==='adapter' && receipt.result?.status==='done' &&
             bridge.ready && connector.routes.get(body) === route && bridge.epoch === epoch) {
