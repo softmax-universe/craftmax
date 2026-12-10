@@ -1,4 +1,24 @@
+---
+status: rejected
+proposal_id: 2026-12-04-helper-memory
+origin: "critic:craftmax-saturation"
+created: 2026-12-04
+subsystems: [minds]
+critic_verdict: reject
+routed_at: "2026-12-10T17:25:26+00:00"
+---
+
 # Helper memory: durable primitive and storage integration
+
+## Decision & Outcome
+
+Critic pass against main `44226857` on 2026-12-10.
+
+Duplicate implementation plan, not a rejection of durable helper memory. This proposal already states it was implemented; `docs/ideas/helper-memory.md` records all three original acceptance boxes plus the later-session storage integration and regression evidence. Preserve both historical slices, but do not dispatch another memory implementation or substitute coordinate lookup for the storage-transfer proof.
+
+No new builder estimate is asserted for this terminal disposition; no new
+implementation or physical acceptance run is authorized or claimed.
+
 
 Implemented across the primitive PR #103 and the storage-integration follow-up.
 

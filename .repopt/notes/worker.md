@@ -1,15 +1,16 @@
 # Worker notes
 - Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
 - ExpectedDelta: `connector/README.md`; tests `connector/test/expected-delta*.test.mjs`.
+- Mandatory topic instructions: `docs/runbooks/build-quality-note-continuity.md` (creative builds/CB-4, HUD, census, SDK hello, clearing, bubbles, FSF). Relocated instructions remain active.
+- Mandatory repaired-main instructions: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`; all remain active.
 
+- Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 - CB-4: `minds/design/critique.README.md`; abort on custody loss. Four ordered PNGs bind recorded-only identities; no drift refresh.
 - Census: `driver/test-support/send-site-census/`; review identities, then `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`. Tests never refresh.
 - Creative build: live `capabilities.creative === true` alone skips source/chests. Keep preview/digest, bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
 - Clear: `connector/area-clear.README.md`, `--suite optional`; floor before reads/flight, cap/fallback parity. `clearAir`: authorized loaded no-op, not dig authority; recheck during flight. Sparse absence≠air; ≤32 exact receipts.
 - FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; opaque wire JSON preserves floats; leases: `fsf-body.md`.
 - HUD tests: `examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, `examples/macos-ptt/test/*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
-
-- Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Test it + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 
 - Grounding: admission commits tokens; pin receipt epoch/route/owner/thread; only host shown labels receipts.
 - Required reading for ExpectedDelta, trace/bubbles/FSF/HUD, CB-4, census, creative builds, SDK hello, clear floors and usage: [active fixture notes](../../docs/worker-fixture-notes.md). Relocated verbatim with source provenance; all safety instructions still apply.
@@ -42,9 +43,7 @@
 - Grounding: `minds/README.md`; session+sequence receipts, trusted typed hints/owner aliases only. Text: `minds/test/{reply-filter,owner-reply-gate,owner-text-gate,limits}.test.js`, `evals/{replies,limits}/`; owner-wide reservations/Stop, pre-effect ACK/unsent retirement.
 - Programs: `minds/test/{programs,program-owner}.test.js`; floor-cell goto receipts, parse before kit/claim gates, kill/exhaustion latch, reject FIFOs. Learning/privacy/expiry: `minds/programs/LEARNING.md`.
 
-- Stories: `evals/counterfactual/README.md`; stage canonical palette in mutant builds. Require six wrong NBR01 views + unchanged baseline/restored catalogs; watchdog10m/catalog,35m CI,180s/story; retain timeouts.
-- Recovery/discovery/upkeep: `project.md`; `minds/core/{storage-network,build-survey}.README.md`, `minds/away/upkeep.README.md`. Memory/privacy/commit: `minds/memory/README.md`; token refresh/no partial recordings: `minds/model-port/README.md`.
-- Jobs: `evals/jobs/README.md`; reinstall driver links after edits. `joinOwner` closes pre-login sockets (`bot.quit` may be absent). Bound RCON polls; fresh `forcedMove` per teleport/open; no transfer retry. Product `mc.give` needs `ownerDelivery`; no legacy give.
+- Mandatory: `docs/runbooks/build-quality-recovery-notes.md`.
 
 - Craft/furnace: `minds/crafting/{README,furnace.README}.md`; fence slots/intents/conservation/writers; empty fuel may burn. `mc_recipe`: `connector/data/README.md`, offline pinned graph, hypothetical stock/stations≠authority. Refresh changed AST census modules only. Low-eye visibility≠action LOS: nearest-first basement cuts, bounded ground inspection, no blind digs.
 - `adapter/recipes.md`: opt-in plain recipes, 2x2/table/stonecutter, detached cooking, coal/charcoal capacity, atomic output≠native furnace parity. `driver/smoke/recipes-paper.test.mjs` on/off; `no_workstation` needs schema+generated declarations.
@@ -83,8 +82,7 @@
 
 - Fast-loop: `examples/aide-fast-loop/DAEMON.md`; canonical-spec tests. Reserve owner/body before discovery; concurrent commands (Stop too) refuse/no queue. Idle Stop accepts stale observations. Hash local daemon.
 - Clear: `connector/area-clear.README.md`; authorize reads/check generic+op receipts. Allay preflight: hypothetical feet/eye reach+first-hit LOS, not collision alone; rank remaining coverage/elevation/distance, recheck arrival. Creative clear_area only: ≤8 protected cells/tick, steady hover; keep survival timing/per-cell guards/cap96. Paper20x10x20: radius16; reinstall SDK after schema edits.
-- Fabric heap2GiB≠server heaps; isolated pass≠full clearance.
-- CI build30m/others15m. CB-5 uses CB-3's verified encrypted bridge; no skips.
+- Factory build/protocol/smoke: `examples/coglet-companion/README.md`.
 
 ## Deck voice
 
@@ -102,5 +100,7 @@
 - Voice: deck README; server-only keys, pinned chat, opt-in replies, no replay. Fence response-ID cancel/late audio/permission; close tracks/context. Mic mute sets audio-track `enabled` even after late permission; independent of TTS/jobs. Pip filter gates completed turns (ignored IDs stay consumed), not acoustic privacy. `outcome.mjs` inner status owns stream/boot code/note chips; RPC/follow observations≠completion.
 
 - CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.
+- BQ evidence: `evals/build-quality/README.md`; refused/question may lack a target. Match specified target properties to world state; identifier-only receipts never attest property transitions.
+- BQ entrance: inspect recessed planes; sealed frames separate enclosed interior/exterior. Narrow doorway lintels need material below both jamb tops, not ground-level infill or roof-only planes. Guard: `node --test evals/build-quality/test/capture.test.mjs` (rotated narrow/L-shape, missing wall/roof, internal-only door; isolated inclusive 8-cell/.95-fill/.02-silhouette boundaries).
 
 - Integration: fresh Deck command queries remain separate from voice prewarm. Strip only app metadata (`landmark`) from flat progress envelopes; receipt-confirmed mutations remain authoritative.
