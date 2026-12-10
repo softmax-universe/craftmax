@@ -25,6 +25,12 @@ export async function factorySnapshot(root) {
     goals:db.prepare("SELECT * FROM goals ORDER BY (status='active') DESC, rowid DESC LIMIT 200").all(),
   };}finally{db.close();}
 }
+// Receipt correlation must not depend on the bounded once-per-second UI snapshot.
+export function factoryTask(root,id) {
+  const db=new DatabaseSync(join(root,'data/factory/orchestrator/orchestrator.sqlite'),{readOnly:true});
+  try {return db.prepare('SELECT t.*, g.status AS goal_status FROM tasks t LEFT JOIN goals g ON g.id=t.goal_id WHERE t.id=?').get(id);}
+  finally {db.close();}
+}
 export function tail(path, bytes=32768) {
   const fd=openSync(path,'r');
   try {const size=fstatSync(fd).size, start=Math.max(0,size-bytes), buffer=Buffer.alloc(Math.min(size,bytes));

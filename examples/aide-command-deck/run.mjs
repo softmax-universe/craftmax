@@ -12,7 +12,7 @@ import { Aide2Bridge } from '../../connector/aide2.mjs';
 import { localRelay } from './relay.mjs';
 import { Sidecar, createSidecarHandler, observeController } from './sidecar.mjs';
 import { sidecarHTML } from './ui.mjs';
-import { factorySnapshot } from './factory.mjs';
+import { factorySnapshot, factoryTask } from './factory.mjs';
 import { deckControls } from './controls.mjs';
 import { configuredVoice } from './voice.mjs';
 import { createHudSync } from './hud.mjs';
@@ -98,7 +98,7 @@ export async function launch(env = process.env, {startWatchdog} = {}) {
     // The detector owns evidence/thresholds; its only producer-control authority
     // is this scoped, acknowledged request to our registered local coglet.
     startWatchdog ??= (await import('./watchdog.mjs')).startWatchdog;
-    watchdog = await startWatchdog({sidecar,pause,body,owner});
+    watchdog = await startWatchdog({sidecar,pause,body,owner,resolveTask:id=>factoryTask(directory,id)});
     // Relay credentialSource reads the private bootstrap on reconnect; never overwrite the user's file.
     bridge.on('status', status=>{
       syncHud();

@@ -20,13 +20,13 @@ export function progressEvidence(receipt) {
   return 'unknown';
 }
 
-export function startWatchdog({sidecar,pause,body,schedule=setInterval,unschedule=clearInterval}) {
+export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterval,unschedule=clearInterval}) {
   const histories=new Map(), pending=new Map();let closed=false,flight=false;
   const original=sidecar.emit;
   const key=target=>`${target.kind}:${target.id}`;
   function targetFor(task) {
-    const goal=sidecar.view.goals.find(g=>g.id===task.goal_id && g.status==='active');
-    return goal ? {kind:'goal',id:goal.id} : {kind:'task',id:task.id};
+    const active=Object.hasOwn(task,'goal_status') ? task.goal_status==='active' : sidecar.view.goals.some(g=>g.id===task.goal_id && g.status==='active');
+    return active ? {kind:'goal',id:task.goal_id} : {kind:'task',id:task.id};
   }
   function activeTargets() {
     const active=new Set(sidecar.view.tasks.filter(t=>t.status==='in_progress' && t.conversation_id===sidecar.thread).map(t=>key(targetFor(t))));
@@ -50,9 +50,18 @@ export function startWatchdog({sidecar,pause,body,schedule=setInterval,unschedul
     if(type!=='action.result' || !data.task_id || data.body!==body)return;
     const outcome=actionOutcome(data.receipt);
     if(!['done','failed','rejected','stuck','cancelled'].includes(outcome.status))return;
-    const task=sidecar.view.tasks.find(t=>t.id===data.task_id && t.status==='in_progress' && t.conversation_id===sidecar.thread);
-    if(!task)return;
+    // Publisher receipts can precede the 1s projection or follow task completion.
+    // Production resolves identity directly from the read-only Factory store.
+    let task;
+    try {task=resolveTask ? resolveTask(data.task_id) : sidecar.view.tasks.find(t=>t.id===data.task_id);}
+    catch {
+      // A missing observation may have been progress: never pause on stale zeros.
+      for(const h of histories.values())h.receipts=[];
+      sidecar.error({code:'watchdog.correlation_failed',message:'Watchdog could not correlate an action receipt.'});return;
+    }
+    if(!task || task.conversation_id!==sidecar.thread)return;
     const target=targetFor(task), id=key(target);
+    if(target.kind==='task' && task.status!=='in_progress')return;
     let history=histories.get(id);
     if(!history)histories.set(id,history={target,task_id:task.id,seen:new Set(),receipts:[]});
     if(history.seen.has(data.id))return;
