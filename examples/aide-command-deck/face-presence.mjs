@@ -115,10 +115,10 @@ export function createFacePresence({now=()=>0, milestoneIntervalMs=1500}={}) {
 export function createFaceObserver({now=()=>0}={}) {
   const face=createFacePresence({now});
   let slowBusy=false, taskStamps=new Map(), activeTask, activeJob, stopped=false;
-  const jobs=new Map(), pending=new Set(), retired=new Set();
+  const jobs=new Map(), pending=new Set(), outstanding=new Set(), retired=new Set(), retiredTasks=new Set();
   const reconcileIdle=result=>!slowBusy && !activeTask && !activeJob && !pending.size && ['thinking','revising','working'].includes(result.mood)
     ?face.consume('loop.activity',{phase:'idle'}):result;
-  function reset() {slowBusy=false;taskStamps.clear();activeTask=undefined;activeJob=undefined;jobs.clear();pending.clear();retired.clear();stopped=false;return face.consume('reset');}
+  function reset() {slowBusy=false;taskStamps.clear();activeTask=undefined;activeJob=undefined;jobs.clear();pending.clear();outstanding.clear();retired.clear();retiredTasks.clear();stopped=false;return face.consume('reset');}
   return {snapshot:face.snapshot,consume(type,d={},view={}) {
     if(type==='state.update' && d.status?.connected===false)return reset();
     if(type==='state.update' && typeof d.status?.busy==='boolean') {
@@ -129,7 +129,7 @@ export function createFaceObserver({now=()=>0}={}) {
       if(ended)return reconcileIdle(face.snapshot());
     }
     if(type==='task.update') {
-      const tasks=(d.tasks ?? []).filter(t=>!t.housekeeping && t.kind!=='housekeeping' && t.type!=='housekeeping' &&
+      const tasks=(d.tasks ?? []).filter(t=>!retiredTasks.has(t.id) && !t.housekeeping && t.kind!=='housekeeping' && t.type!=='housekeeping' &&
         !/shared\/(?:general|coworlds\/[\w-]+)\/apps\/[^\s]+\.md\b/i.test(t.description ?? ''));
       const focused=tasks.find(t=>t.id===activeTask);
       const finished=focused && terminal.has(focused.status ?? focused.state) && taskStamps.get(focused.id)!==JSON.stringify([focused.status ?? focused.state,focused.loop?.phase]);
@@ -151,21 +151,26 @@ export function createFaceObserver({now=()=>0}={}) {
     }
     // Logical controller IDs differ from Connector wire IDs. Retire their
     // pending lifetime without counting a duplicate adapter receipt.
-    if(type==='action.settled') {pending.delete(d.id);return reconcileIdle(face.snapshot());}
+    if(type==='action.settled') {pending.delete(d.id);outstanding.delete(d.id);return reconcileIdle(face.snapshot());}
     if(type==='action.start' || type==='action.result') {
       const selected=view.status?.body?.body ?? view.status?.body;
       if(d.body!=null && selected!=null && d.body!==selected)return face.snapshot();
       if(d.id!=null && retired.has(d.id))return face.snapshot();
       if(type==='action.start') {
+        if(d.id!=null)outstanding.add(d.id);
+        while(outstanding.size>2000)outstanding.delete(outstanding.values().next().value);
         if(physical(d.op)) {stopped=false;if(d.id!=null)pending.add(d.id);}
         return face.consume(type,d);
       }
       pending.delete(d.id);
+      outstanding.delete(d.id);
       if(d.op==='mc.stop' && d.status==='done') {
-        for(const id of pending)retired.add(id);
+        for(const id of outstanding)retired.add(id);
         while(retired.size>2000)retired.delete(retired.values().next().value);
         for(const job of jobs.values())job.terminal=true;
-        stopped=true;activeJob=undefined;pending.clear();return face.consume(type,d);
+        if(activeTask!=null)retiredTasks.add(activeTask);
+        while(retiredTasks.size>2000)retiredTasks.delete(retiredTasks.values().next().value);
+        stopped=true;activeTask=undefined;activeJob=undefined;pending.clear();outstanding.clear();return face.consume(type,d);
       }
       if(stopped)return face.snapshot();
       if(d.source==='controller' && d.job_id) {

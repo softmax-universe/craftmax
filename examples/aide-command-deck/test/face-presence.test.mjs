@@ -202,6 +202,21 @@ test('Stop retires pending requests and jobs across successor work',()=>{
   assert.equal(sidecar.snapshot().presence.label,'Done! (0 blocks placed)');
 });
 
+test('Stop fences previously unseen status jobs and focused task snapshots',()=>{
+  const sidecar=new Sidecar();
+  sidecar.emit('state.update',{status:{body:'h_pip',busy:true}});
+  sidecar.emit('task.update',{tasks:[{id:'old-task',status:'running'}]});
+  sidecar.emit('action.start',{id:'old-poll',op:'mc.build_status'});
+  sidecar.emit('action.result',{id:'stop',op:'mc.stop',receipt:{source:'adapter',result:{status:'done'}}});
+  sidecar.emit('action.start',{id:'next',op:'mc.goto'});
+  sidecar.emit('action.result',{id:'old-poll',op:'mc.build_status',receipt:{source:'controller',job_id:'unseen',status:'done',done:true,placed:99}});
+  assert.equal(sidecar.snapshot().presence.label,'Moving to the worksite…');
+  sidecar.emit('task.update',{tasks:[{id:'old-task',status:'done'}]});
+  assert.equal(sidecar.snapshot().presence.label,'Moving to the worksite…');
+  sidecar.emit('task.update',{tasks:[{id:'old-task',status:'done'},{id:'fresh',status:'running'}]});
+  assert.equal(sidecar.snapshot().presence.label,'Planning layout…');
+});
+
 test('HUD mood opt-in, safe rejection fallback and mood-only transitions',async()=>{
   const commands=[],timers=[];
   const hud=createHudSync({body:'h_pip',supportsMood:true,send:async c=>{commands.push(c);if(c.includes('--mood'))throw Error('old adapter');},schedule:fn=>{timers.push(fn);return timers.length;},unschedule:()=>{}});
