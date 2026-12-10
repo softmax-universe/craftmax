@@ -1,6 +1,6 @@
 # Worker notes
-- Deck voice: trusted source/guidance in chat context; coalesced exact-Origin prewarm is not freshness proof. Guard: `examples/aide-command-deck/test/voice-prewarm.test.mjs`.
-- CB-4: `minds/design/critique.README.md`; pluggable port+host AbortSignal binds Stop/disconnect/replacement/expiry/kill. Image bytes/order bind recordings; text keys unchanged. Never refresh to mask drift.
+- Deck voice/prewarm guards: `examples/aide-command-deck/test/voice-prewarm.test.mjs`. Prewarm admission never proves freshness.
+- CB-4: `minds/design/critique.README.md`; port+AbortSignal binds Stop/disconnect/replacement/expiry/kill. Image bytes/order bind recordings; text keys unchanged. Never mask drift.
 - Census shards: `driver/test-support/send-site-census/`; review AST/call/import changes before `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`. Tests never refresh; unchanged shards stay untouched.
 - Creative mc_build: live `capabilities.creative === true` alone permits omitted source/no chest. Preserve preview/digest/order/support/reach/receipts; survival requires source. Tests: `driver/test/creative-build-source.test.mjs`, `minds/test/build-creative.test.js`.
 - SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
