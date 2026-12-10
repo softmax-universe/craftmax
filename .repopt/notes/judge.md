@@ -1,11 +1,12 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
+- Terminal wakes: lost-ACK/reconnect must preserve payload and app/thread/capability fences. Require settlement+cleanup, one Router/Speaker system input, intact chat provenance.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; attempts≠receipts, missing counts≠zero.
-- FSF != native: pin identity/routes, fresh reconnect appearance; no replay/false task claims. Pause needs same-route adapter Stop receipt, never local/refused.
+- FSF adapters != native: pin routes; fresh reconnect; no replay. Pause needs same-route adapter Stop receipt. FSF-3 != Work; terminal IDs never revive; no builder claims. `examples/aide-command-deck/fsf-{body,intent}.md`.
 - Deck HUD: active-task/housekeeping filters, busy-only Speaker fallback, send-success dedupe, retry/idle clear, serialized teardown. Voice: exact Host/Origin, 48-char single-line labels, 3s TTL, blur/cancel clear, cross-request admission/gesture fences (also late listening). Node tests != live Paper HUD proof.
 
 ## Rendered critique
 
-- CB-4: run `node --test minds/test/creative-critique.test.js minds/test/model-images.test.js` with the no-network guard. Verify exact four PNG inputs, hostile replies, capped revisions and late-reply cancellation; reviewed/exhausted outputs remain drafts. Recorded geometry improvement is not live vision, owner approval or Paper execution proof.
+- CB-4: no-network tests `minds/test/{creative-critique,model-images}.test.js`: four exact PNGs, hostile replies, capped revisions, late cancellation; reviewed/exhausted=drafts. Recorded geometry≠live vision, approval or Paper proof.
 
 ## Review gotchas
 
