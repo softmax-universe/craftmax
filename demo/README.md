@@ -104,6 +104,26 @@ Staff kill/release runs through the operator console or RCON, not a new wire act
 
 With a disposable server held on the tailnet and `DemoViewer` explicitly whitelisted, load `demo/server.sh env` and run `node driver/demo/tailnet-smoke.mjs`. `run.sh` also explicitly admits the catalog's `Owner`, `Stranger`, `AwayWitness`, `OpeningPeer` and `Neighbor` fixture accounts; it does not allow arbitrary names. The probe checks a denied login, an allowed separate owner, a terminal-driven move and independent client/RCON positions. This is a bot probe, not the vanilla-human acceptance below; CI's loopback acceptance does not pretend to test tailnet routing.
 
+## Automated evidence, 2026-12-10
+
+The literal CI `demo/run.sh` job completed successfully at `8d4eac26`:
+[reference-acceptance job](https://github.com/softmax-universe/craftmax/actions/runs/48524383055/job/149075156369),
+artifact `reference-demo-acceptance`. Its log ends with
+`PASS: demo acceptance complete; stopping owned server` and the story reports
+8 passing checks, zero failures/skips. The overall historical workflow failed
+in a separate eval job; that failure is not waived or described as green.
+
+The [pool attempt and targeted follow-up](../docs/evidence/faults/reference-demo-2026-12-10-worker-a4-attempt3.json)
+retain a failed tailnet full-wrapper attempt, not a pass. The driver suite
+passed (1,896 pass, zero failures, one existing skip), but a conformance fixture
+incorrectly passed remote cleartext WS to the production Connector. The fixture
+now uses the existing local transparent bridge while preserving the production
+remote-WSS requirement and the selected upstream/CA. The three affected real
+Paper checks and the independent denied-login/terminal-movement probe passed
+on the tailnet after that fix; all owned ports closed after teardown. These
+focused checks do not substitute for a fresh complete-wrapper exit 0, which
+remains pending.
+
 ## Manual acceptance record
 
 Automated Mineflayer observation is not a vanilla human check. Record the tested commit, host, whitelist name (privately), vanilla version, join result, own helper/body ID, terminal action/result and visible movement/block/reply outcomes, plus whether tick-by-tick movement is smooth. Confirm a non-whitelisted name is refused. Do not mark slice 6 fully accepted until a person has actually joined and driven their own helper. The partner-facing fold-back of wire.md's open points is a separate PR/decision; this implementation does not edit interface.md or integration.md.
