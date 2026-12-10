@@ -77,7 +77,7 @@
 ## Deck voice
 
 - Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests.
-- macOS PTT: `examples/macos-ptt/README.md`; tests `examples/macos-ptt/test/*.test.mjs`; native `launch.sh --check` is not acoustic proof. Foreground-only hold/focus discard/no retry; WAV≤1MB, server-only credentials.
+- macOS PTT: `examples/macos-ptt/README.md`; tests `examples/macos-ptt/test/*.test.mjs`; native `launch.sh --check` is not acoustic proof. On-device Speech partials are display-only, final `/api/chat` admission is release-bound with ≤400ms final wait; identity-fence late callbacks. Foreground-only hold/focus discard/no retry; denied/unavailable Speech or `CRAFTMAX_PTT_STT=cloud` uses WAV≤1MB; server-only credentials.
 - Introspection: `activity.mjs` projects public text/tool names only (eight events); builder counts are window-scoped, byte truncation explicit, slow-loop counts unknown. Pair Controller/relay deliveries without collapsing consecutive identical tool starts. Fast regressions: `node --test examples/aide-command-deck/test/activity.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
 
 - Deck: `connector/paper/command-deck.md`; close setup driver; recorded Pi≠world. Tests: `examples/aide-command-deck/test/`; `AIDE2_HARNESS_V4`, Node24.12+. Pin thread/body/owner; intercept RPC before bridge, no shadow hello/turn lock.

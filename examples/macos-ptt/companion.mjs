@@ -7,9 +7,10 @@ import {once} from 'node:events';
 import {DeckClient} from './client.mjs';
 import {Session} from './state.mjs';
 import {childLifetime} from './process.mjs';
+import {terminalLog} from './output.mjs';
 
 if(process.platform!=='darwin')throw Error('This companion requires macOS; portable tests use node --test examples/macos-ptt/test/*.test.mjs');
-const log=text=>console.error(text);
+const log=terminalLog(process.stderr);
 const client=new DeckClient({origin:process.env.CRAFTMAX_DECK_ORIGIN});
 let player,native,stopNative,closing=false;
 const controller=new AbortController();

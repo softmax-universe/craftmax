@@ -2,6 +2,7 @@
 import AppKit
 import AVFoundation
 import CoreGraphics
+import Speech
 
 func emit(_ value: [String: Any]) {
     if let data = try? JSONSerialization.data(withJSONObject: value) {
@@ -29,7 +30,21 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
     var tap: CFMachPort?
     var observer: NSObjectProtocol?
     var poll: Timer?
+    var recognizer: SFSpeechRecognizer?
+    var engine: AVAudioEngine?
+    var request: SFSpeechAudioBufferRecognitionRequest?
+    var recognition: SFSpeechRecognitionTask?
+    var latest = ""
+    var speechComplete = false
+    var finalizing = false
+    var finalTimer: Timer?
+    let earcons = ProcessInfo.processInfo.environment["CRAFTMAX_PTT_EARCON"] != "0"
     init(key: CGKeyCode) { self.key = key }
+    func cue(_ name: String) {
+        guard earcons, let sound = NSSound(named: NSSound.Name(name)) else { return }
+        sound.volume = 0.15
+        sound.play() // asynchronous; never wait for playback
+    }
     func focus() {
         let now = allowedFrontmost()
         if now != active {
@@ -67,9 +82,70 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         start()
     }
     func start() {
-        guard recorder == nil, allowedFrontmost() else { return }
+        guard allowedFrontmost() else { return }
+        // A fresh press retires any previous turn still waiting for its final callback.
+        finish(send: false)
         sequence += 1
         do {
+            if let recognizer = recognizer, recognizer.isAvailable,
+               recognizer.supportsOnDeviceRecognition,
+               SFSpeechRecognizer.authorizationStatus() == .authorized {
+                try startSpeech(recognizer)
+            } else {
+                try startCloud()
+            }
+            emit(["type": "start", "id": sequence])
+            cue("Tink")
+            timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: false) { [weak self] _ in
+                self?.finish(send: allowedFrontmost())
+            }
+        } catch {
+            diagnostic("Microphone recording failed; turn discarded.")
+            finish(send: false)
+        }
+    }
+    func startSpeech(_ recognizer: SFSpeechRecognizer) throws {
+        let audioEngine = AVAudioEngine()
+        let input = audioEngine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            throw NSError(domain: "Microphone unavailable", code: 1)
+        }
+        let audioRequest = SFSpeechAudioBufferRecognitionRequest()
+        audioRequest.requiresOnDeviceRecognition = true
+        audioRequest.shouldReportPartialResults = true
+        latest = ""; speechComplete = false; finalizing = false
+        engine = audioEngine; request = audioRequest
+        let id = sequence
+        recognition = recognizer.recognitionTask(with: audioRequest) { [weak self] result, error in
+            // Speech callbacks are not guaranteed to arrive on the event-tap run loop.
+            DispatchQueue.main.async {
+                guard let self = self, self.sequence == id, self.request === audioRequest else { return }
+                guard allowedFrontmost() else { self.finish(send: false); return }
+                if let result = result {
+                    let text = result.bestTranscription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !text.isEmpty, text != self.latest {
+                        self.latest = text
+                        emit(["type": "partial", "id": id, "text": text])
+                    }
+                    if result.isFinal { self.speechComplete = true }
+                }
+                if error != nil {
+                    self.speechComplete = true
+                    // Never restart capture mid-hold; the next gesture can use WAV fallback.
+                    self.recognizer = nil
+                    diagnostic("On-device recognition ended; next hold will use cloud STT.")
+                }
+                if self.finalizing && self.speechComplete { self.deliverSpeech() }
+            }
+        }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+            audioRequest.append(buffer)
+        }
+        audioEngine.prepare()
+        try audioEngine.start()
+    }
+    func startCloud() throws {
             let dir = FileManager.default.temporaryDirectory.appendingPathComponent("craftmax-ptt-" + UUID().uuidString)
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false,
                 attributes: [.posixPermissions: 0o700])
@@ -82,17 +158,50 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
             recorder = r
             r.delegate = self
             guard r.record(forDuration: 10) else { throw NSError(domain: "Recording could not start", code: 1) }
-            emit(["type": "start", "id": sequence])
-            timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: false) { [weak self] _ in
-                self?.finish(send: allowedFrontmost())
-            }
-        } catch {
-            diagnostic("Microphone recording failed; turn discarded.")
-            finish(send: false)
+    }
+    func stopEngine() {
+        if let engine = engine {
+            engine.stop()
+            engine.inputNode.removeTap(onBus: 0)
+            self.engine = nil
         }
+    }
+    func clearSpeech() {
+        finalTimer?.invalidate(); finalTimer = nil
+        stopEngine()
+        let task = recognition
+        recognition = nil; request = nil; finalizing = false; latest = ""
+        task?.cancel() // detach first: queued callbacks cannot publish after cancellation
+    }
+    func deliverSpeech() {
+        guard request != nil, finalizing else { return }
+        let text = latest
+        clearSpeech()
+        if allowedFrontmost() && !text.isEmpty {
+            emit(["type": "transcript", "id": sequence, "text": text])
+        } else { emit(["type": "cancel", "id": sequence]) }
     }
     func finish(send: Bool) {
         timer?.invalidate(); timer = nil
+        if let request = request {
+            if !send || !allowedFrontmost() {
+                clearSpeech()
+                emit(["type": "cancel", "id": sequence])
+                return
+            }
+            guard !finalizing else { return }
+            finalizing = true
+            stopEngine()
+            request.endAudio()
+            cue("Pop")
+            if speechComplete { deliverSpeech() }
+            else {
+                finalTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
+                    self?.deliverSpeech()
+                }
+            }
+            return
+        }
         guard let r = recorder else {
             if let dir = directory { try? FileManager.default.removeItem(at: dir) }; directory = nil
             return
@@ -100,6 +209,7 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         recorder = nil // detach before delegate callbacks from stop()
         r.delegate = nil
         r.stop()
+        if send { cue("Pop") }
         defer {
             if let dir = directory { try? FileManager.default.removeItem(at: dir) }
             directory = nil
@@ -169,4 +279,20 @@ guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
     diagnostic("Microphone denied. Enable your terminal in Privacy & Security > Microphone, then relaunch."); exit(1)
 }
 let driver = Driver(key: keyName == "v" ? 9 : 61)
-driver.run()
+if ProcessInfo.processInfo.environment["CRAFTMAX_PTT_STT"] == "cloud" {
+    diagnostic("Cloud STT selected.")
+    driver.run()
+} else {
+    // Permission is settled before keys are registered, never during a hold.
+    SFSpeechRecognizer.requestAuthorization { status in
+        DispatchQueue.main.async {
+            if status == .authorized, let recognizer = SFSpeechRecognizer(locale: Locale.current),
+               recognizer.supportsOnDeviceRecognition {
+                driver.recognizer = recognizer
+                diagnostic("On-device streaming STT enabled.")
+            } else { diagnostic("On-device speech unavailable or denied; using cloud STT.") }
+            driver.run()
+        }
+    }
+    RunLoop.main.run()
+}
