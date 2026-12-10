@@ -15,7 +15,7 @@ import net.minecraft.server.permissions.Permissions;
 /** All native reads, authorization and mutation execute synchronously on the server thread. */
 final class FabricCommands {
     static boolean staff(CommandSourceStack s) { return s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER); }
-    static final Set<String> STAFF=Set.of("open","class","kill","release");
+    static final Set<String> STAFF=Set.of("open","class","kill","release","hud");
     static boolean whisper(CommandSourceStack source,String command,Supplier<FabricRuntime> supplier) {
         String[] words=Commands.trimOptionalPrefix(command).strip().split("\\s+",3);
         if(words.length!=3 || !Set.of("msg","tell","w","minecraft:msg","minecraft:tell","minecraft:w").contains(words[0].toLowerCase(Locale.ROOT))) return false;
@@ -24,7 +24,7 @@ final class FabricCommands {
     }
     static void register(CommandDispatcher<CommandSourceStack> dispatcher,Supplier<FabricRuntime> runtime) {
         var root=Commands.literal("helper").executes(c->execute(c.getSource(),"help","",runtime));
-        for(String op:List.of("claim","spawn","dismiss","status","away","open","class","kill","release","help")) {
+        for(String op:List.of("claim","spawn","dismiss","status","away","open","class","kill","release","hud","help")) {
             // Staff literals remain parseable so denied chat commands receive an explicit refusal.
             // Authorization is checked at execution, never inferred from command-tree visibility.
             var node=Commands.literal(op)
@@ -115,6 +115,11 @@ final class FabricCommands {
                     case "open" -> {
                         if(a.length==0 || a.length==1 && a[0].equals("status")) message=openingStatus(r.state.opening);
                         else {StagedOpening next=parseOpening(source,a);r.opening(next);message=openingStatus(next);}
+                    }
+                    case "hud" -> {
+                        if(a.length<2) throw new IllegalArgumentException("hud <id> <text|clear>");
+                        r.setHud(a[0], args.strip().substring(a[0].length()).strip());
+                        return 1;
                     }
                     default -> throw new IllegalArgumentException("unknown command");
                 }

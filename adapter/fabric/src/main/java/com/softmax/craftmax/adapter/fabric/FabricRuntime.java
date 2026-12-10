@@ -32,6 +32,8 @@ final class FabricRuntime implements ActionHandler {
     final CraftmaxHostSpi host;
     final CraftmaxHostSpi.ClaimPolicy defaultClaims;
     final boolean enforceClaims;
+    final boolean creativeHelper;
+    final int areaMaxCells;
     final long awayMillis;
     final int awayActions;
     final List<String> operations;
@@ -50,6 +52,8 @@ final class FabricRuntime implements ActionHandler {
     FabricRuntime(MinecraftServer server, Path dir, Properties config, java.util.function.UnaryOperator<CraftmaxHostSpi> integration) throws IOException {
         this.server=server; state=new FabricState(dir);
         enforceClaims=Boolean.parseBoolean(config.getProperty("enforce-claims","false"));
+        creativeHelper=Boolean.parseBoolean(config.getProperty("creative-helper","false"));
+        areaMaxCells=Math.max(1,Math.min(2000,Integer.parseInt(config.getProperty("area-max-cells","96"))));
         var reference=new CraftmaxHostSpi(
             (owner,world,target)->!enforceClaims || state.claimed(UUID.fromString(owner),world,target.x(),target.z()),
             new DemoModerator(120,300,List.of("badword","fuck","shit","discord.gg")),
@@ -198,7 +202,17 @@ final class FabricRuntime implements ActionHandler {
     void emit(String method,FabricBody b,Map<String,Object> data) { if(connection!=null) endpoint.event(method,b.helper.id(),data); }
     void appeared(FabricBody b) {
         if(!visible(b)) return;
-        emit("body.appeared",b,Map.of("kind",b.helper.kind(),"name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work",b.away.setting(),"delegates",List.of(),"delegation_epoch",delegationEpoch),"pos",TaskRunner.pos(b.position()),"capabilities",Map.of("moves",b.walks()?"walk":"fly","inventory_stacks",b.cargo.capacity(),"ops",operations,"handoff",false,"data_class",true)));
+        Map<String,Object> caps=new LinkedHashMap<>();
+        caps.put("moves",b.walks()?"walk":"fly");caps.put("inventory_stacks",b.cargo.capacity());
+        caps.put("ops",operations);caps.put("handoff",false);caps.put("data_class",true);
+        if(creativeHelper) caps.put("creative",true);
+        emit("body.appeared",b,Map.of("kind",b.helper.kind(),"name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work",b.away.setting(),"delegates",List.of(),"delegation_epoch",delegationEpoch),"pos",TaskRunner.pos(b.position()),"capabilities",caps));
+    }
+    void setHud(String id, String text) {
+        assertThread();
+        FabricBody b=bodies.get(id);
+        if(b==null) throw new IllegalArgumentException("unknown helper");
+        b.setExternalStatus(text);
     }
     boolean current(FabricBody b) {
         var h=state.helpers.get(b.helper.id());
