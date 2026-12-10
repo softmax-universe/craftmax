@@ -453,12 +453,13 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             else b.runner.tick();
             if (b.visual != null && bodies.containsKey(b.id)) b.visual.tick(working && b.workRefusal() == null && !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy());
             if (!bodies.containsKey(b.id)) continue;
-            if (!b.walker() && b.runner.activeId() == null)
-                HelperBubbles.animateIdle(b.entity, b.anchor, b.externalStatus, ticks);
+            HelperMood mood = b.presence.tick(b.entity, b.player(), b.anchor,
+                b.externalMood != null ? b.externalMood : HelperMood.infer(HelperHud.status(b.runner.activeId() != null, b.statusText, b.externalStatus)),
+                b.walker(), b.runner.activeId() != null, plugin.getConfig().getBoolean("status-hud", true), ticks);
             b.entity.setVelocity(new Vector());
             b.trackChunk();
             bubbles.update(b.entity, b.player(), HelperHud.status(b.runner.activeId() != null, b.statusText, b.externalStatus),
-                b.externalStatus, plugin.getConfig().getBoolean("status-hud", true));
+                mood, plugin.getConfig().getBoolean("status-hud", true));
             if (plugin.getConfig().getBoolean("status-hud", true)) {
                 b.lastHud = HelperHud.renderStatus(b.player(), b.name, b.runner.activeId() != null,
                     b.statusText, b.externalStatus, b.lastHud, ticks);
@@ -555,10 +556,10 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length == 0) return false;
         if (args[0].equals("hud")) {
-            return HelperHud.handleCommand(sender, args, normalized -> {
+            return HelperHud.handleCommand(sender, args, (normalized, mood) -> {
                 Body target = bodies.get(args[1]);
                 if (target == null) return "helper: unknown body";
-                target.externalStatus = normalized;
+                target.externalStatus = normalized; target.externalMood = mood;
                 target.lastHud = "";
                 return null;
             });
@@ -827,6 +828,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         String visualAction = "";
         String statusText = "waiting for orders.";
         String externalStatus = "";
+        HelperMood externalMood;
+        final HelperPresence presence = new HelperPresence();
         String lastHud = "";
         void closeVisual() { bubbles.remove(entity); if (visual != null) visual.close(); }
         final GroundNavigation ground;

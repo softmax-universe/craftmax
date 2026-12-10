@@ -35,6 +35,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     final FabricGroundNavigation navigation;
     FabricGolemRig rig;
     final TaskRunner runner;
+    final FabricPresence presence;
     final AwayWork away;
     String presenceEpoch=UUID.randomUUID().toString(),stopEpoch=UUID.randomUUID().toString();
     // Admission can invoke third-party claim/protection callbacks before TaskRunner
@@ -56,6 +57,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         away=new AwayWork(runtime.state.away.getOrDefault(helper.owner(),false),protectionActor!=null,
             runtime.awayMillis,runtime.awayActions,()->System.nanoTime()/1_000_000);
         runner = new TaskRunner(this, () -> System.nanoTime() / 1_000_000, (task, pos) -> runtime.emit("mc.stuck", this, Map.of("task", task, "pos", pos, "reason", "no_progress")));
+        presence = new FabricPresence(this);
         configure();
     }
     void cancel(String reason) {
@@ -75,7 +77,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if(admitting || tickCustody!=null)return;
         long originGeneration=generation;Object originSession=runtime.connection;
         tickCustody=()->custody(originGeneration,originSession);
-        try {runner.tick();} finally {tickCustody=null;}
+        boolean hadTask=runner.activeId()!=null;
+        try {runner.tick();} finally {tickCustody=null;if(hadTask || runner.activeId()!=null)presence.anchor();}
     }
     void submit(Action action,java.util.function.Consumer<Result> done) {
         if(action.op().equals("mc.stop")) {
@@ -111,13 +114,14 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public boolean walks(){return helper.kind().equals("golem");}
     @Override public void navigate(Vec3 target,double radius,long now,BooleanSupplier active){navigation.tick(target,radius,now,active);}
     void tickBody(){
+        presence.tick();
         if(walks()){
             long originGeneration=generation;Object originSession=runtime.connection;
             navigation.fall(()->custody(originGeneration,originSession));
             if(rig==null)rig=new FabricGolemRig(this);rig.tick();
         }
     }
-    void removeRig(){if(rig!=null){runtime.retiredRigs.add(rig);rig=null;}}
+    void removeRig(){presence.clear();if(rig!=null){runtime.retiredRigs.add(rig);rig=null;}}
     ServerLevel level() { return (ServerLevel)entity.level(); }
     String dimension() { return level().dimension().identifier().toString(); }
     ServerPlayer owner() {

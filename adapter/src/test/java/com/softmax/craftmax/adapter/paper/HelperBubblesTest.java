@@ -1,5 +1,7 @@
 package com.softmax.craftmax.adapter.paper;
 
+import com.softmax.craftmax.adapter.core.HelperMood;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -45,6 +47,9 @@ class HelperBubblesTest {
         when(body.getUniqueId()).thenReturn(UUID.randomUUID());
         when(body.getWorld()).thenReturn(world);
         when(body.isValid()).thenReturn(true);
+        when(body.getLocation()).thenAnswer(c -> new Location(world, 1, 69.5, 2));
+        when(body.getWidth()).thenReturn(0.35);
+        when(body.getHeight()).thenReturn(0.6);
         when(body.getEyeLocation()).thenAnswer(c -> new Location(world, 1, 70, 2));
         owner = player(); stranger = player();
         bukkit = mockStatic(Bukkit.class);
@@ -92,7 +97,7 @@ class HelperBubblesTest {
         return display;
     }
 
-    private void status(String text) { hud.update(body, owner, text, text, true); }
+    private void status(String text) { hud.update(body, owner, text, HelperMood.infer(text), true); }
 
     @Test void privateFromSpawnAndOnlyOneDisplayFollowingHead() {
         status("Building unicorn · 45%");
@@ -118,12 +123,12 @@ class HelperBubblesTest {
         status("waiting for orders.");
         assertTrue(entities.isEmpty());
         status("Thinking");
-        hud.update(body, owner, "Thinking", "", false);
+        hud.update(body, owner, "Thinking", HelperMood.THINKING, false);
         assertTrue(entities.isEmpty());
         status("Thinking");
-        hud.update(body, null, "Thinking", "", true);
+        hud.update(body, null, "Thinking", HelperMood.THINKING, true);
         assertTrue(entities.isEmpty());
-        hud.update(body, owner, "waiting for orders.", "", true);
+        hud.update(body, owner, "waiting for orders.", HelperMood.IDLE, true);
         assertEquals(3, displays.size());
     }
 
@@ -202,9 +207,147 @@ class HelperBubblesTest {
         verify(owner).showEntity(plugin, display);
     }
 
+    @Test void explicitMoodParsingAndLegacyFallbackRemainIndependentOfText() {
+        for (HelperMood mood : HelperMood.values()) {
+            var parsed = HelperCommand.parseHud(new String[]{"hud", "h_1", "--mood", mood.name().toLowerCase(java.util.Locale.ROOT), "Any", "text"});
+            assertEquals(mood, parsed.mood());
+            assertEquals("Any text", parsed.text());
+        }
+        var legacy = HelperCommand.parseHud(new String[]{"hud", "h_1", "Listening…"});
+        assertNull(legacy.mood());
+        assertEquals(HelperMood.LISTENING, HelperMood.infer(legacy.text()));
+        assertEquals(HelperMood.THINKING, HelperMood.infer("Thinking about it"));
+        assertEquals(HelperMood.REVISING, HelperMood.infer("Replanning the roof"));
+        assertEquals(HelperMood.SNAG, HelperMood.infer("Retrying the build"));
+        assertEquals(HelperMood.DONE, HelperMood.infer("Done!"));
+        assertEquals(HelperMood.WORKING, HelperMood.infer("Almost done"));
+        assertEquals(HelperMood.IDLE, HelperMood.infer("waiting for orders."));
+        assertEquals(new HelperCommand.HudStatus("", null), HelperCommand.parseHud(new String[]{"hud", "h_1"}));
+        assertEquals(new HelperCommand.HudStatus("", null), HelperCommand.parseHud(new String[]{"hud", "h_1", "--mood", "done", "clear"}));
+        assertEquals(100, HelperCommand.parseHud(new String[]{"hud", "h_1", "x".repeat(200)}).text().length());
+        for (String[] bad : List.of(new String[]{"hud"}, new String[]{"hud", "h_1", "--mood"},
+                new String[]{"hud", "h_1", "--mood", "thinking"}, new String[]{"hud", "h_1", "--mood", "bogus", "text"}))
+            assertThrows(IllegalArgumentException.class, () -> HelperCommand.parseHud(bad));
+    }
+
+    @Test void unauthorizedAndInvalidMoodCommandsCannotMutateStatus() {
+        var sender = mock(org.bukkit.command.CommandSender.class);
+        var updates = new ArrayList<HelperCommand.HudStatus>();
+        java.util.function.BiFunction<String, HelperMood, String> set = (text, mood) -> { updates.add(new HelperCommand.HudStatus(text, mood)); return null; };
+        HelperHud.handleCommand(sender, new String[]{"hud", "h_1", "--mood", "done", "Finished"}, set);
+        assertTrue(updates.isEmpty());
+        when(sender.hasPermission("craftmax.staff")).thenReturn(true);
+        HelperHud.handleCommand(sender, new String[]{"hud", "h_1", "--mood", "bogus", "Finished"}, set);
+        assertTrue(updates.isEmpty());
+        HelperHud.handleCommand(sender, new String[]{"hud", "h_1", "--mood", "done", "Finished"}, set);
+        assertEquals(List.of(new HelperCommand.HudStatus("Finished", HelperMood.DONE)), updates);
+    }
+
+    @Test void bubblesUseMoodColorsAndIdleRemovesTheLabel() {
+        for (HelperMood mood : HelperMood.values()) {
+            if (mood == HelperMood.IDLE) continue;
+            hud.update(body, owner, "Planning", mood, true);
+            verify(displays.getFirst(), atLeastOnce()).setBackgroundColor(Color.fromARGB(mood.backgroundArgb()));
+        }
+        assertEquals(Color.fromARGB(160, 15, 23, 42), Color.fromARGB(HelperMood.WORKING.backgroundArgb()));
+        assertEquals(Color.fromARGB(160, 38, 65, 86), Color.fromARGB(HelperMood.LISTENING.backgroundArgb()));
+        assertEquals(Color.fromARGB(190, 130, 78, 20), Color.fromARGB(HelperMood.SNAG.backgroundArgb()));
+        assertNotEquals(Color.fromARGB(HelperMood.THINKING.backgroundArgb()), Color.fromARGB(HelperMood.REVISING.backgroundArgb()));
+        assertEquals(1, displays.size());
+        hud.update(body, owner, "Planning", HelperMood.IDLE, true);
+        assertTrue(entities.isEmpty());
+    }
+
+    @Test void bounceSpinAndHeadShakeAreBoundedAndSnagStopsWobbling() {
+        assertEquals(0, HelperPresence.pose(HelperMood.THINKING, 0).height());
+        assertTrue(HelperPresence.pose(HelperMood.THINKING, 10).height() > 0);
+        assertTrue(HelperPresence.pose(HelperMood.REVISING, 10).yaw() > HelperPresence.pose(HelperMood.THINKING, 10).yaw());
+        assertTrue(HelperPresence.pose(HelperMood.SNAG, 2).yaw() > 0);
+        assertTrue(HelperPresence.pose(HelperMood.SNAG, 6).yaw() < 0);
+        assertEquals(0, HelperPresence.pose(HelperMood.SNAG, 16).yaw());
+        assertEquals(0, HelperPresence.pose(HelperMood.SNAG, 200).yaw());
+        for (HelperMood mood : HelperMood.values()) for (long age = 0; age < 30; age++) {
+            var pose = HelperPresence.pose(mood, age);
+            assertTrue(pose.height() >= 0 && pose.height() <= 0.32);
+            assertTrue(Math.abs(pose.yaw()) < 360);
+        }
+        var state = new HelperPresence();
+        state.mood(HelperMood.THINKING, 0);
+        state.mood(HelperMood.SNAG, 10);
+        assertEquals(HelperMood.REVISING, state.mood(HelperMood.REVISING, 11));
+    }
+
+    @Test void animationUsesAnchorNotAccumulatedOffsetsAndSweepsWholeBody() {
+        var state = new HelperPresence();
+        Location anchor = body.getLocation();
+        state.tick(body, owner, anchor, HelperMood.THINKING, false, false, true, 0);
+        when(body.getLocation()).thenReturn(anchor.clone().add(0, 0.1, 0));
+        state.tick(body, owner, anchor, HelperMood.THINKING, false, false, true, 10);
+        var at = ArgumentCaptor.forClass(Location.class);
+        verify(body).teleport(at.capture());
+        assertEquals(anchor.getY() + HelperPresence.pose(HelperMood.THINKING, 10).height(), at.getValue().getY(), 1e-9);
+        assertEquals(30, at.getValue().getYaw());
+        assertEquals(69.5, anchor.getY());
+        clearInvocations(body, world);
+        when(world.hasCollisionsIn(any())).thenReturn(true);
+        state.tick(body, owner, anchor, HelperMood.THINKING, false, false, true, 20);
+        verify(body, never()).teleport(any(Location.class));
+        var swept = ArgumentCaptor.forClass(org.bukkit.util.BoundingBox.class);
+        verify(world).hasCollisionsIn(swept.capture());
+        assertEquals(69.5 + 0.14 + 0.6, swept.getValue().getMaxY(), 1e-9);
+        assertEquals(0.35, swept.getValue().getWidthX(), 1e-9);
+    }
+
+    @Test void walkingAndActiveBodiesNeverMoveFaceOrCelebrate() {
+        for (HelperMood mood : HelperMood.values()) {
+            new HelperPresence().tick(body, owner, body.getLocation(), mood, true, false, true, 0);
+            new HelperPresence().tick(body, owner, body.getLocation(), mood, false, true, true, 0);
+        }
+        verify(body, never()).teleport(any(Location.class));
+        verify(body, never()).setRotation(anyFloat(), anyFloat());
+        verify(world, never()).hasCollisionsIn(any());
+        verify(owner, never()).spawnParticle(any(Particle.class), any(Location.class), anyInt(), anyDouble(), anyDouble(), anyDouble(), anyDouble());
+    }
+
+    @Test void doneDoubleHopCelebratesOnlyOwnerOnceAndSettlesAfterThirtyTicks() {
+        var state = new HelperPresence();
+        var position = new java.util.concurrent.atomic.AtomicReference<>(body.getLocation());
+        Location anchor = position.get().clone();
+        when(body.getLocation()).thenAnswer(c -> position.get().clone());
+        doAnswer(c -> { position.set(((Location)c.getArgument(0)).clone()); return true; }).when(body).teleport(any(Location.class));
+        for (int tick = 0; tick < 30; tick++) {
+            HelperMood mood = state.tick(body, owner, anchor, HelperMood.DONE, false, false, true, tick);
+            assertEquals(HelperMood.DONE, mood);
+            hud.update(body, owner, "Finished!", mood, true);
+            if (tick == 7 || tick == 22) assertTrue(position.get().getY() > anchor.getY() + 0.3);
+            if (tick == 15) assertEquals(anchor.getY(), position.get().getY(), 1e-9);
+        }
+        HelperMood settled = state.tick(body, owner, anchor, HelperMood.DONE, false, false, true, 30);
+        assertEquals(HelperMood.IDLE, settled);
+        hud.update(body, owner, "Finished!", settled, true);
+        assertTrue(entities.isEmpty());
+        assertEquals(anchor, position.get());
+        assertEquals(HelperMood.IDLE, state.tick(body, owner, anchor, HelperMood.DONE, false, false, true, 100));
+        verify(owner).spawnParticle(eq(Particle.HAPPY_VILLAGER), any(Location.class), eq(6), anyDouble(), anyDouble(), anyDouble(), eq(0.0));
+        verify(owner).spawnParticle(eq(Particle.NOTE), any(Location.class), eq(3), anyDouble(), anyDouble(), anyDouble(), eq(0.0));
+        verifyNoInteractions(stranger);
+        verify(world, never()).spawnParticle(any(Particle.class), any(Location.class), anyInt());
+        assertEquals(HelperMood.WORKING, state.mood(HelperMood.WORKING, 101));
+        assertEquals(HelperMood.DONE, state.mood(HelperMood.DONE, 102));
+    }
+
+    @Test void disabledAbsentOwnerAndActiveCompletionDoNotReplayParticles() {
+        for (int mode = 0; mode < 3; mode++) {
+            var state = new HelperPresence();
+            state.tick(body, mode == 0 ? null : owner, body.getLocation(), HelperMood.DONE, false, mode == 1, mode != 2, 0);
+            state.tick(body, owner, body.getLocation(), HelperMood.DONE, false, false, true, 1);
+        }
+        verify(owner, never()).spawnParticle(any(Particle.class), any(Location.class), anyInt(), anyDouble(), anyDouble(), anyDouble(), anyDouble());
+    }
+
     @Test void listeningRotatesFromBodyEyesToNearbyOwnerEyesOnly() {
         for (String text : List.of("Listening…", "Listening: build a unicorn", "Listening...")) {
-            status(text);
+            new HelperPresence().tick(body, owner, body.getLocation(), HelperMood.infer(text), false, false, true, 0);
             var yaw = ArgumentCaptor.forClass(Float.class);
             var pitch = ArgumentCaptor.forClass(Float.class);
             verify(body).setRotation(yaw.capture(), pitch.capture());
@@ -213,11 +356,10 @@ class HelperBubblesTest {
             assertEquals(0, actual.getDirection().distance(expected), 1.0e-6);
             clearInvocations(body);
         }
-        status("Thinking");
         when(owner.getEyeLocation()).thenReturn(new Location(world, 100, 70, 0));
-        status("Listening…");
+        new HelperPresence().tick(body, owner, body.getLocation(), HelperMood.LISTENING, false, false, true, 0);
         when(owner.getWorld()).thenReturn(mock(World.class));
-        status("Listening…");
+        new HelperPresence().tick(body, owner, body.getLocation(), HelperMood.LISTENING, false, false, true, 0);
         verify(body, never()).setRotation(anyFloat(), anyFloat());
         assertTrue(entities.isEmpty());
     }

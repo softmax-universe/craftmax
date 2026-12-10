@@ -81,7 +81,7 @@ final class FabricRuntime implements ActionHandler {
     static Path resolve(Path base,String value) { Path p=Path.of(value); return p.isAbsolute()?p:base.resolve(p); }
     void ownerLeft(ServerPlayer player) {
         assertThread();villagers.quit(player);
-        for(FabricBody b:bodies.values())if(b.helper.owner().equals(player.getUUID()))b.presenceEpoch=UUID.randomUUID().toString();
+        for(FabricBody b:bodies.values())if(b.helper.owner().equals(player.getUUID())) {b.presenceEpoch=UUID.randomUUID().toString();b.presence.clear();}
     }
     void assertThread() { if(!server.isSameThread()) throw new IllegalStateException("CraftMax native access off server thread"); }
     String dataClass(UUID owner) { return host.ageClasses().dataClass(owner.toString()); }
@@ -183,7 +183,7 @@ final class FabricRuntime implements ActionHandler {
     void visibilityChanged(FabricBody b,boolean before,String reason) {
         boolean after=visible(b); if(before==after) return;
         if(after) { appeared(b); state(b); }
-        else emit("body.gone",b,Map.of("reason",reason));
+        else {b.presence.clear();emit("body.gone",b,Map.of("reason",reason));}
     }
     void opening(StagedOpening next) throws IOException {
         assertThread(); Map<String,Boolean> before=visibility(); state.opening(next);
@@ -212,13 +212,13 @@ final class FabricRuntime implements ActionHandler {
         });
     }
     @Override public void opened(Object c) {
-        assertThread(); menus.closeAll(); villagers.disconnected(); for(FabricBody b:bodies.values()) {b.clearSelection();b.cancel("disconnected");}
+        assertThread(); menus.closeAll(); villagers.disconnected(); for(FabricBody b:bodies.values()) {b.clearSelection();b.presence.clear();b.cancel("disconnected");}
         connection=c; sessionId=UUID.randomUUID().toString(); for(FabricBody b:bodies.values()) { b.cadence.reset(); appeared(b); state(b); }
     }
     @Override public void closed(Object c) {
         assertThread(); if(connection!=c) return; connection=null; menus.disconnected(); villagers.disconnected();
         for(FabricBody b:bodies.values()) {
-            b.clearSelection(); b.cancel("disconnected");
+            b.clearSelection(); b.presence.clear(); b.cancel("disconnected");
             if(visible(b) && b.owner()!=null) b.owner().sendSystemMessage(Component.literal("[AI] "+b.helper.name()+": resting while disconnected."));
         }
     }
