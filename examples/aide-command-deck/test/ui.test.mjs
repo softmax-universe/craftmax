@@ -82,6 +82,18 @@ test('Speaker and controller mission updates render immediately and hydrate on r
   }
 });
 
+test('delayed running reports for a settled job do not hide a newer live job',()=>{
+  const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+  const h=harness({boot});
+  const report=(id,job_id,status)=>h.event('action.result',{id,op:'mc.clear',body:'helper-a',receipt:{source:'controller',job_id,status,done:status==='done'}},id);
+  report('terminal-old','old','done');
+  h.tick(1);report('running-new','new','running');
+  assert.match(h.$('chat-list').textContent,/Working: mc.clear/);
+  h.tick(1);report('delayed-old','old','running');
+  assert.match(h.$('current-task').textContent,/Controller · mc.clear · running · new/);
+  assert.match(h.$('chat-list').textContent,/Working: mc.clear/);
+});
+
 test('live disconnect and clock expiry retire controller Working summaries but preserve receipt history',()=>{
   for(const transition of ['disconnect','expiry']) {
     const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
