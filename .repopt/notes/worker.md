@@ -1,5 +1,6 @@
 # Worker notes
 - Hello: bad_args retries once/plain/same-socket; pose opt-in.
+- SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
 
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.

@@ -98,15 +98,17 @@ test('speech-only output is opt-in and serialized through response.done plus aud
   h.event('output_audio_buffer.stopped');assert.equal(h.sent('response.create').length,2);
   h.duplex.setMuted(true);assert.equal(h.contexts[0].volume.gain.value,0);assert.equal(h.sent('response.cancel').length,1);assert.equal(h.calls.filter(c=>c.path.endsWith('/turn')).length,0);h.duplex.stop();
 });
-test('Off/PTT/Duplex selector defaults off, keeps hotkey fenced and shuts down mic on visibility/pagehide/blur',async()=>{
-  for(const end of ['blur','pagehide','visibilitychange']) {
-    const h=harness();const voice=h.mount();assert.equal(h.nodes.get('voice-record').disabled,true);assert.equal(h.calls.length,0);
-    h.select('duplex');await flush();h.open();assert.equal(h.tracks.length,1);
-    h.nodes.get('voice-mute').fire('click');voice.seed([{id:'history'}]);voice.reply({id:'history',role:'cogent',text:'old'});voice.reply({id:'user',role:'user',text:'input'});voice.reply({id:'reply',role:'assistant',text:'fresh'});voice.reply({id:'reply',role:'assistant',text:'fresh'});
-    assert.equal(h.sent('response.create').length,1);
-    if(end==='visibilitychange'){h.document.hidden=true;h.document.fire(end);}else h.window.fire(end);
-    assert.ok(h.tracks.every(t=>t.stopped));assert.equal(h.nodes.get('voice-mode').value,'off');assert.equal(h.timers.size,0);
-  }
+test('Off/PTT/Duplex selector defaults off, keeps Duplex alive across blur/tab switch, and shuts down mic on pagehide',async()=>{
+  const h=harness();const voice=h.mount();assert.equal(h.nodes.get('voice-record').disabled,true);assert.equal(h.calls.length,0);
+  h.select('duplex');await flush();h.open();assert.equal(h.tracks.length,1);
+  h.nodes.get('voice-mute').fire('click');voice.seed([{id:'history'}]);voice.reply({id:'history',role:'cogent',text:'old'});voice.reply({id:'user',role:'user',text:'input'});voice.reply({id:'reply',role:'assistant',text:'fresh'});voice.reply({id:'reply',role:'assistant',text:'fresh'});
+  assert.equal(h.sent('response.create').length,1);
+  // Blur and background tab switches must keep Duplex active so the player can play Minecraft while talking.
+  h.window.fire('blur');h.document.hidden=true;h.document.fire('visibilitychange');
+  assert.equal(h.nodes.get('voice-mode').value,'duplex');assert.ok(h.tracks.every(t=>!t.stopped));
+  // Closing/leaving the page shuts down the mic cleanly.
+  h.window.fire('pagehide');
+  assert.ok(h.tracks.every(t=>t.stopped));assert.equal(h.nodes.get('voice-mode').value,'off');assert.equal(h.timers.size,0);
 });
 test('late permission or session response cannot resurrect old resources or stop a replacement session',async()=>{
   const permission=deferred();let oldStream;const h=harness({permission:stream=>{oldStream=stream;return permission.promise;}});

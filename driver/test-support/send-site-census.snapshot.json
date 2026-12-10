@@ -15900,9 +15900,9 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "9d49f058776e1412b8262d14aad7c210c2ce8c60d5c566a14f9ef1f99ed59ad4",
-    "callsSignature": "75702a8a1013b70dd57d15fc1e23e0d4f03a81ab950222bcbeee312fcb270c61",
-    "callCount": 187,
+    "executableSignature": "f79223839a0ca11f615ef19f78c749d896376d5b8313fcee0fd73b146187d953",
+    "callsSignature": "1e69a9d7c4d9979cf4fe47d603f7d29489f4e52be588727e1781a90b072104c4",
+    "callCount": 190,
     "sendSites": [
       {
         "context": "<module>/Sidecar/emit",
@@ -15920,7 +15920,7 @@
         "context": "<module>/Sidecar/stream",
         "callee": "this.write",
         "type": "CallExpression",
-        "signature": "054fc2208deba71c5cf4bff57ef242aee305e6a2f941dc212f29c2d0415bdfaa"
+        "signature": "48aa0c9507145c059a8a35342220db60b78ef74d2e65811a54226cfc5891949b"
       },
       {
         "context": "<module>/Sidecar/stream/heartbeat",
@@ -15958,8 +15958,8 @@
   },
   "examples/aide-command-deck/ui.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "04f4b3b52e92e5e23447d5f640f15c5f306d0296729ae33be5c578cb7a1b4cce",
-    "callsSignature": "a1047683bdfd1f86c9c7508ae6ad164771149ac0ae8f1f2356597f73695d19db",
+    "executableSignature": "2b5d087f0280e6d88f8bc304612e9b98d91b0efe0112d2e6c6732326d2bcd6a1",
+    "callsSignature": "2686b79b1ae434e1e877094747e3fe1540d7768b2c2760519dd67505563be5fb",
     "callCount": 7,
     "sendSites": [],
     "imports": [
@@ -16018,9 +16018,9 @@
   },
   "examples/aide-command-deck/voice-ui.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "e2c13d162654e4b01ac7416c3f7fdb2c8799947f7272c488a945808bb323db89",
-    "callsSignature": "cfbe0bb9c5c4e4c8867b074b0c645030e14d35c148503a4794a1d5e8162de17b",
-    "callCount": 136,
+    "executableSignature": "d3a1ac0aa37b30b989656ed3bd3ab610a859b942406f3f9def410aada58061a7",
+    "callsSignature": "ab21d0750edb86a30f0ab49fb0cbdd481960978ba5d526d5400dc52d5ed96176",
+    "callCount": 137,
     "sendSites": [
       {
         "context": "<module>/mountVoice/start/response",

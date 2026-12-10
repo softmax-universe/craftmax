@@ -12,122 +12,127 @@ export const sidecarHTML = String.raw`<!doctype html>
   <meta name="color-scheme" content="dark">
   <title>CraftMax · Command Deck</title>
   <style>
-    :root { color-scheme: dark; --bg:#111516; --panel:#191f20; --line:#334043; --ink:#edf2ef; --muted:#a6b6b4; --accent:#b7e5bc; --danger:#ffb3a9; }
+    :root { color-scheme: dark; --bg:#0a0f18; --panel:#101724; --panel2:#141d2e; --line:rgba(148,163,184,0.18); --line-hi:rgba(52,211,153,0.36); --ink:#edf2f7; --muted:#94a3b8; --accent:#34d399; --cyan:#38bdf8; --amber:#fbbf24; --danger:#fb7185; }
     * { box-sizing:border-box; min-width:0; }
-    body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 "Segoe UI",Arial,sans-serif; overflow-wrap:anywhere; }
-    button,input,select,textarea { font:inherit; color:inherit; background:#202829; border:1px solid var(--line); border-radius:6px; max-width:100%; }
-    button { cursor:pointer; padding:9px 11px; min-height:40px; }
-    button:hover { border-color:var(--accent); }
-    button:disabled { cursor:wait; opacity:.55; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; overflow-wrap:anywhere; }
+    button,input,select,textarea { font:inherit; color:inherit; background:var(--panel2); border:1px solid var(--line); border-radius:7px; max-width:100%; }
+    button { cursor:pointer; padding:6px 11px; min-height:32px; transition:border-color .14s,background .14s; }
+    button:hover { border-color:var(--accent); background:#182438; }
+    button:disabled { cursor:not-allowed; opacity:.5; }
     :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-    input,select,textarea { padding:9px; width:100%; }
-    textarea { resize:vertical; min-height:76px; max-height:240px; }
+    input,select,textarea { padding:7px 9px; width:100%; }
+    textarea { resize:vertical; min-height:58px; max-height:180px; background:#0d1420; }
     h1,h2,h3,p { margin:0; }
-    h1 { font-size:17px; letter-spacing:.02em; }
-    h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:16px 0 8px; }
-    h3 { font-size:14px; }
-    small,.muted { color:var(--muted); font-size:12px; }
-    pre { font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; margin:8px 0 0; max-width:100%; }
-    summary { cursor:pointer; color:var(--muted); padding:5px 0; }
+    h1 { font-size:15px; font-weight:600; letter-spacing:.01em; }
+    h2 { font-size:11px; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); margin:12px 0 6px; }
+    h3 { font-size:13px; }
+    small,.muted { color:var(--muted); font-size:11px; }
+    pre { font:11.5px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; margin:6px 0 0; max-width:100%; }
+    summary { cursor:pointer; color:var(--muted); padding:4px 0; font-size:12px; }
     details { max-width:100%; }
     [hidden] { display:none !important; }
-    .sidecar { width:100%; max-width:560px; margin:0 auto; padding:14px; }
-    .row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+    .row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
     .spread { justify-content:space-between; }
-    .identity { border:1px solid var(--line); border-radius:9px; background:var(--panel); padding:12px; margin:12px 0; }
-    .identity dl { display:grid; grid-template-columns:80px minmax(0,1fr); margin:10px 0; gap:4px 8px; font-size:12px; }
+    .tag { font-size:11px; padding:2px 8px; border:1px solid var(--line); border-radius:999px; color:var(--muted); background:var(--panel); }
+    .good { color:var(--accent); border-color:var(--line-hi); background:rgba(52,211,153,0.08); }
+    .bad { color:var(--danger); border-color:rgba(251,113,133,0.4); background:rgba(251,113,133,0.08); }
+    .sidecar { max-width:1540px; height:100dvh; margin:0 auto; padding:10px 14px; display:grid; grid-template-columns:320px minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:10px 14px; }
+    .telemetry { grid-column:1/-1; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 12px; display:flex; flex-direction:column; gap:5px; }
+    .telemetry h1 { font-size:14px; display:flex; align-items:center; gap:6px; }
+    .telemetry p { font-size:11.5px; color:var(--muted); }
+    .telemetry .meta-row { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; }
+    .telemetry button { min-height:28px; padding:3px 9px; font-size:11.5px; }
+    .telemetry button.unread { color:#ffe4e6; background:#5f1d2c; border-color:#fb7185; }
+    .identity { margin:0; overflow:auto; border:1px solid var(--line); border-radius:10px; background:var(--panel); padding:10px 12px; }
+    .identity dl { display:grid; grid-template-columns:76px minmax(0,1fr); margin:6px 0; gap:3px 8px; font-size:12px; }
     dt { color:var(--muted); } dd { margin:0; white-space:pre-wrap; }
-    label { display:block; font-size:12px; color:var(--muted); }
-    label select { margin-top:5px; color:var(--ink); }
-    .tag { font-size:11px; padding:3px 7px; border:1px solid var(--line); border-radius:5px; color:var(--muted); }
-    .good { color:var(--accent); } .bad { color:var(--danger); }
-    nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; border-bottom:1px solid var(--line); padding-bottom:9px; }
-    nav button { padding:8px 3px; background:transparent; border-color:transparent; font-size:12px; }
-    nav button[aria-selected="true"] { color:var(--accent); background:#26342b; border-color:#45654b; }
-    .badge { display:inline-block; margin-left:2px; font-size:10px; color:var(--danger); }
-    .panel { padding-top:12px; }
-    .empty { color:var(--muted); padding:18px 0; font-size:13px; }
-    .entry { padding:10px 0; border-bottom:1px solid #2b3436; }
-    .entry .text { white-space:pre-wrap; margin-top:5px; }
-    .bubble { border:1px solid var(--line); border-radius:9px; padding:10px; margin:9px 0; background:var(--panel); }
-    .bubble.user { margin-left:20px; background:#203129; }
-    .bubble.cogent { margin-right:20px; }
-    .entry header { display:flex; flex-wrap:wrap; gap:7px; align-items:baseline; }
-    .entry header strong { font-size:12px; }
-    .action { border:1px solid var(--line); border-radius:6px; padding:6px 9px; margin:8px 0; background:var(--panel); }
-    .action summary { color:var(--accent); font:12px/1.5 ui-monospace,Consolas,monospace; }
-    .action.bad summary { color:var(--danger); }
-    .composer { position:sticky; bottom:0; background:var(--bg); border-top:1px solid var(--line); padding:12px 0 4px; margin-top:14px; }
-    .composer .row { margin-top:7px; }
-    .primary { color:#152017; background:var(--accent); border-color:var(--accent); font-weight:600; }
-    .filters { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:7px; margin-bottom:9px; }
-    .filters input { grid-column:1/-1; }
-    .notice { white-space:pre-wrap; color:var(--danger); font-size:12px; margin-top:7px; }
+    label { display:block; font-size:11.5px; color:var(--muted); }
+    label select { margin-top:4px; color:var(--ink); }
+    .identity .metrics { margin:6px 0; display:grid; grid-template-columns:auto minmax(0,1fr); gap:3px 10px; font-size:12px; }
     .metrics { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; font-size:12px; margin-top:6px; }
     .metrics span { color:var(--muted); }
-    .diagnostics { border-top:1px solid var(--line); margin-top:16px; padding-top:5px; }
-    .telemetry { position:sticky; top:0; z-index:10; background:var(--bg); border-bottom:1px solid var(--line); padding:8px 0; }
-    .telemetry h1 { font-size:14px; }
-    .telemetry .row { gap:4px 8px; }
-    .telemetry p { font-size:12px; margin-top:4px; }
-    .telemetry button { min-height:30px; padding:3px 7px; font-size:12px; }
-    .telemetry button.unread { color:#ffd4cd; background:#572821; border-color:#b85b4f; }
-    .identity { padding:9px; margin:8px 0; }
-    .identity .metrics { margin:8px 0; grid-template-columns:auto minmax(0,1fr); }
+    .vitals { border-block:1px solid var(--line); padding:8px 0; margin:8px 0; }
+    .vitals h2 { margin:0 0 6px; }
+    .vitals dl { grid-template-columns:82px minmax(0,1fr); }
+    .vitals pre { max-height:110px; overflow:auto; background:#0b111c; border:1px solid var(--line); border-radius:6px; padding:6px 8px; }
+    .quick-actions { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:8px 0; }
+    .quick-actions button { font-size:11.5px; min-height:30px; padding:5px 8px; }
+    .workspace { min-height:0; display:flex; flex-direction:column; border:1px solid var(--line); border-radius:10px; background:var(--panel); overflow:hidden; }
+    .loop-strip { flex-shrink:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px; background:var(--line); border-bottom:1px solid var(--line); }
+    .loop-cell { background:#0c1320; padding:6px 10px; display:flex; align-items:center; gap:7px; min-height:36px; border:0; border-radius:0; text-align:left; font-size:11.5px; }
+    .loop-cell:hover { background:#111c2e; }
+    .loop-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; background:var(--muted); }
+    .loop-cell[data-loop="fast"] .loop-dot { background:var(--cyan); }
+    .loop-cell[data-loop="slow"] .loop-dot { background:var(--amber); }
+    .loop-cell[data-loop="factory"] .loop-dot { background:var(--accent); }
+    .loop-k { font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); flex-shrink:0; }
+    .loop-v { color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    nav { flex-shrink:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:6px 10px; background:#0d1421; border-bottom:1px solid var(--line); }
+    nav button { min-height:30px; padding:4px 6px; background:transparent; border-color:transparent; font-size:12px; color:var(--muted); }
+    nav button[aria-selected="true"] { color:var(--accent); background:rgba(52,211,153,0.12); border-color:var(--line-hi); font-weight:600; }
+    .badge { display:inline-block; margin-left:3px; font-size:10px; color:var(--danger); font-weight:700; }
+    #mission-strip { flex-shrink:0; background:#0d1720; border-bottom:2px solid var(--line-hi); padding:7px 12px; display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; }
+    #mission-strip small { display:block; color:var(--accent); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; }
+    #mission-strip p { max-height:2.8em; overflow:auto; font-size:12.5px; color:var(--ink); }
+    .panel { min-height:0; overflow:auto; flex:1; padding:10px 12px; overscroll-behavior:contain; }
+    #panel-chat { display:flex; flex-direction:column; padding:0; }
+    #chat-list { flex:1; overflow:auto; padding:10px 12px; }
+    .empty { color:var(--muted); padding:14px 0; font-size:12.5px; }
+    .entry { padding:8px 0; border-bottom:1px solid var(--line); }
+    .entry .text { white-space:pre-wrap; margin-top:4px; }
+    .bubble { border:1px solid var(--line); border-radius:10px; padding:9px 12px; margin:7px 0; background:#121b2b; }
+    .bubble.user { margin-left:28px; background:rgba(52,211,153,0.11); border-color:var(--line-hi); }
+    .bubble.cogent { margin-right:28px; }
+    .entry header { display:flex; flex-wrap:wrap; gap:7px; align-items:baseline; }
+    .entry header strong { font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+    .action { border:1px solid var(--line); border-radius:6px; padding:5px 9px; margin:6px 0; background:#0c1320; }
+    .action summary { color:var(--accent); font:11.5px/1.4 ui-monospace,Consolas,monospace; }
+    .action.bad summary { color:var(--danger); }
+    .composer { flex-shrink:0; background:#0c1320; border-top:1px solid var(--line); padding:9px 12px; display:flex; flex-direction:column; gap:6px; }
+    .voice-bar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:5px 8px; border-radius:8px; background:#101827; border:1px solid var(--line); }
+    .voice-bar label { display:inline; font-size:11px; color:var(--muted); }
+    .voice-bar select { width:auto; min-width:84px; padding:4px 8px; min-height:28px; font-size:12px; }
+    .voice-bar button { min-height:28px; padding:4px 10px; font-size:12px; }
+    .voice-bar meter { width:64px; height:10px; }
+    .primary { color:#062116; background:var(--accent); border-color:var(--accent); font-weight:600; }
+    .primary:hover { background:#4ade80; border-color:#4ade80; }
+    .filters { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; margin-bottom:8px; }
+    .filters input { grid-column:1/-1; }
+    .notice { white-space:pre-wrap; color:var(--danger); font-size:11.5px; }
     .chips { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px; }
-    .chips button { min-height:32px; padding:4px 9px; font-size:12px; }
-    .chips button[aria-pressed="true"] { color:var(--accent); border-color:var(--accent); background:#26342b; }
+    .chips button { min-height:28px; padding:3px 9px; font-size:11.5px; }
+    .chips button[aria-pressed="true"] { color:var(--accent); border-color:var(--line-hi); background:rgba(52,211,153,0.12); }
     .loop-fields { display:grid; grid-template-columns:70px minmax(0,1fr); gap:3px 8px; font-size:12px; }
     select { text-overflow:ellipsis; }
     pre,dd,.text,summary { word-break:break-word; }
-    .sidecar { max-width:1540px; height:100dvh; display:grid; grid-template-columns:320px minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:12px 20px; }
-    .telemetry { grid-column:1/-1; position:static; padding:0 0 9px; }
-    .identity { margin:0; overflow:auto; }
-    .workspace { min-height:0; display:flex; flex-direction:column; }
-    nav { flex-shrink:0; }
-    .panel { min-height:0; overflow:auto; flex:1; padding:12px 6px 0; overscroll-behavior:contain; }
-    #panel-chat { display:flex; flex-direction:column; }
-    #chat-list { flex:1; }
-    .composer { flex-shrink:0; }
-    #mission-strip { flex-shrink:0; background:#202d26; border:1px solid #45654b; border-radius:8px; padding:10px 12px; margin-top:10px; display:grid; gap:6px; }
-    #mission-strip small { display:block; color:var(--accent); text-transform:uppercase; letter-spacing:.07em; }
-    #mission-strip p { max-height:3em; overflow:auto; }
-    .vitals { border-block:1px solid var(--line); padding:10px 0; margin:12px 0; }
-    .vitals h2 { margin:0 0 8px; }
-    .vitals dl { grid-template-columns:86px minmax(0,1fr); }
-    .vitals pre { max-height:160px; overflow:auto; }
-    .quick-actions { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:10px 0; }
-    .quick-actions button { font-size:12px; }
-    .markdown p { white-space:pre-wrap; margin:5px 0; }
-    .markdown ul { padding-left:22px; margin:5px 0; }
-    .markdown pre { background:#101718; padding:10px; border-radius:6px; }
-    .markdown code,.mc-chip { font:12px/1.5 ui-monospace,Consolas,monospace; }
-    .mc-chip { display:inline-block; color:var(--accent); border:1px solid #45654b; border-radius:4px; padding:0 4px; background:#203129; }
-    .diagnostics { flex-shrink:0; max-height:25vh; overflow:auto; margin-top:8px; }
+    .markdown p { white-space:pre-wrap; margin:4px 0; }
+    .markdown ul { padding-left:20px; margin:4px 0; }
+    .markdown pre { background:#090e17; padding:8px; border-radius:6px; border:1px solid var(--line); }
+    .markdown code,.mc-chip { font:12px/1.45 ui-monospace,Consolas,monospace; }
+    .mc-chip { display:inline-block; color:var(--accent); border:1px solid var(--line-hi); border-radius:4px; padding:0 4px; background:rgba(52,211,153,0.1); }
+    .diagnostics { flex-shrink:0; max-height:22vh; overflow:auto; border-top:1px solid var(--line); padding:4px 12px; background:#0b111c; }
     #voice-record { touch-action:none; user-select:none; }
-    #voice-record[aria-pressed="true"] { color:#ffb4ac; border-color:#ff6b62; background:#4b2020; }
+    #voice-record[aria-pressed="true"] { color:#ffe4e6; border-color:#fb7185; background:#5f1d2c; }
     #drawer-open,#drawer-close,#drawer-scrim { display:none; }
-    @media(min-width:860px) and (max-width:1100px) { .sidecar { grid-template-columns:265px minmax(0,1fr); gap:10px; padding:10px; } }
+    @media(min-width:860px) and (max-width:1100px) { .sidecar { grid-template-columns:248px minmax(0,1fr); gap:8px; padding:8px; } }
     @media(max-width:859px) {
-      .sidecar { grid-template-columns:minmax(0,1fr); padding:10px; gap:8px; }
+      .sidecar { grid-template-columns:minmax(0,1fr); padding:8px; gap:6px; }
       #drawer-open,#drawer-close { display:inline-block; }
-      .identity { position:fixed; inset:0 auto 0 0; width:min(360px,90vw); z-index:40; border-radius:0; padding:16px; background:#191f20; transform:translateX(-100%); visibility:hidden; transition:transform .18s; }
+      .identity { position:fixed; inset:0 auto 0 0; width:min(340px,90vw); z-index:40; border-radius:0; padding:14px; background:#101724; transform:translateX(-100%); visibility:hidden; transition:transform .18s; }
       body.drawer-open .identity { transform:translateX(0); visibility:visible; }
-      body.drawer-open #drawer-scrim { display:block; position:fixed; inset:0; width:100%; height:100%; z-index:30; background:rgba(0,0,0,.7); border:0; border-radius:0; }
+      body.drawer-open #drawer-scrim { display:block; position:fixed; inset:0; width:100%; height:100%; z-index:30; background:rgba(0,0,0,.72); border:0; border-radius:0; }
       .telemetry #factory-status,.telemetry #owner-status { display:none; }
-      #mission-strip { padding:8px 10px; font-size:12px; }
+      #mission-strip { grid-template-columns:1fr; padding:6px 10px; gap:4px; }
     }
     @media(prefers-reduced-motion:reduce) { .identity { transition:none; } }
-    @media(max-width:340px) { .sidecar { padding:9px; } nav button { font-size:11px; } }
+    @media(max-width:340px) { .sidecar { padding:6px; } nav button { font-size:11px; } }
   </style>
 </head>
 <body>
 <main class="sidecar">
   <header class="telemetry" aria-label="Live telemetry">
-    <div class="row spread"><h1>CraftMax <span class="muted">/ Command Deck</span></h1><button id="drawer-open" type="button" aria-controls="helper-drawer" aria-expanded="false">Helper &amp; controls</button><span id="transport" class="tag">Connecting</span><button id="unread-errors" type="button">Errors · 0 unread</button></div>
-    <div class="row"><span id="paper-status" class="tag">Paper unknown</span><span id="mode" class="tag">Mode unknown</span><span id="flaps" class="tag">Flaps unknown</span></div>
-    <p id="speaker-status">Speaker unknown</p><p id="factory-status">Factory unknown</p>
-    <p id="owner-status">Helper / owner unknown</p>
+    <div class="row spread"><h1>CraftMax <span class="muted">/ Command Deck</span></h1><div class="row"><button id="drawer-open" type="button" aria-controls="helper-drawer" aria-expanded="false">Helper &amp; controls</button><span id="paper-status" class="tag">Paper unknown</span><span id="mode" class="tag">Mode unknown</span><span id="flaps" class="tag">Flaps unknown</span><span id="transport" class="tag">Connecting</span><button id="unread-errors" type="button">Errors · 0 unread</button></div></div>
+    <div class="meta-row"><p id="speaker-status">Speaker unknown</p><p id="factory-status">Factory unknown</p><p id="owner-status">Helper / owner unknown</p></div>
   </header>
   <button id="drawer-scrim" type="button" aria-label="Close helper drawer" tabindex="-1"></button>
   <aside id="helper-drawer" class="identity" aria-label="Helper controls">
@@ -142,6 +147,11 @@ export const sidecarHTML = String.raw`<!doctype html>
     <details><summary>Identity &amp; exact state</summary><dl id="identity-fields"></dl><pre id="identity-json">unknown</pre></details>
   </aside>
   <div id="workspace" class="workspace">
+  <div id="loop-strip" class="loop-strip" aria-label="Execution loops">
+    <button type="button" class="loop-cell" data-loop="fast" id="loop-fast"><span class="loop-dot"></span><span class="loop-k">Fast</span><span class="loop-v" id="loop-fast-val">idle</span></button>
+    <button type="button" class="loop-cell" data-loop="slow" id="loop-slow"><span class="loop-dot"></span><span class="loop-k">Slow</span><span class="loop-v" id="loop-slow-val">idle</span></button>
+    <button type="button" class="loop-cell" data-loop="factory" id="loop-factory"><span class="loop-dot"></span><span class="loop-k">Factory</span><span class="loop-v" id="loop-factory-val">0 active</span></button>
+  </div>
   <nav role="tablist" aria-label="Sidecar views">
     <button id="tab-chat" role="tab" aria-selected="true" aria-controls="panel-chat" data-tab="chat">Chat</button>
     <button id="tab-running" role="tab" aria-selected="false" aria-controls="panel-running" data-tab="running" tabindex="-1">Running</button>
@@ -155,8 +165,7 @@ export const sidecarHTML = String.raw`<!doctype html>
       <label for="chat-input">Message Speaker</label>
       <textarea id="chat-input" placeholder="Ask your helper…" aria-describedby="chat-hint"></textarea>
       <div class="row spread"><small id="chat-hint">Enter send · Shift Enter newline</small><div class="row"><button id="cancel" type="button">Cancel</button><button id="send" class="primary" type="submit">Send</button></div></div>
-      <div class="row"><label for="voice-mode">Voice</label><select id="voice-mode"><option value="off" selected>Off</option><option value="ptt">PTT</option><option value="duplex">Duplex</option></select><button id="voice-record" type="button" aria-label="Hold to talk" aria-pressed="false" aria-describedby="voice-status">Hold to talk · V</button><button id="voice-mute" type="button" aria-pressed="true">TTS muted</button></div>
-      <div class="row"><label for="voice-level">Mic level</label><meter id="voice-level" min="0" max="1" value="0">0</meter><span id="voice-barge" role="status" data-active="false">Helper jobs unaffected</span></div>
+      <div class="voice-bar"><label for="voice-mode">Voice</label><select id="voice-mode"><option value="off" selected>Off</option><option value="ptt">PTT</option><option value="duplex">Duplex</option></select><button id="voice-record" type="button" aria-label="Hold to talk" aria-pressed="false" aria-describedby="voice-status">Hold to talk · V</button><button id="voice-mute" type="button" aria-pressed="true">TTS muted</button><label for="voice-level">Mic</label><meter id="voice-level" min="0" max="1" value="0">0</meter><small id="voice-barge" role="status" data-active="false">Helper jobs unaffected</small></div>
       <div id="voice-status" class="notice" role="status" aria-live="polite"></div>
       <div id="chat-notice" class="notice" role="status"></div>
     </form>
@@ -233,7 +242,12 @@ return node; };
   $('paper-status').className = 'tag ' + (status.connected === true ? 'good' : 'bad'); $('flaps').textContent = 'Flaps ' + text(status.flaps); const since = status.started_at == null ? NaN : new Date(status.started_at).getTime();
   $('speaker-status').textContent = 'Speaker · ' + text(status.speaker_model) + ' · ' + (status.busy ? 'active · ' + age(Date.now() - since) : status.busy === false ? 'idle' : 'activity unknown') + (status.activity ? ' · ' + text(status.activity) : ''); const active = list(overview.tasks).filter(task => { const state = String(task.status ?? task.state ?? '').toLowerCase();
   if (['done','completed','failed','cancelled','canceled','blocked','rejected'].includes(state)) return false; return ['running','active','in_progress','working','building','verifying','assigned'].includes(state) || (task.loop?.phase && task.loop.phase !== 'ended'); }).length;
-  $('factory-status').textContent = 'Factory · ' + text(status.factory_model) + ' · ' + active + ' active'; const body = object(selectedBody()), state = selectedState(); const owner = {...object(body.owner), ...object(state.owner)};
+  $('factory-status').textContent = 'Factory · ' + text(status.factory_model) + ' · ' + active + ' active';
+  const lastAct = [...actions.values()].at(-1);
+  if ($('loop-fast-val')) $('loop-fast-val').textContent = lastAct ? (lastAct._event === 'action.start' ? 'running ' + text(lastAct.op) : text(lastAct.op) + ' · ' + text(lastAct.status) + (lastAct.latency_ms != null ? ' · ' + lastAct.latency_ms + 'ms' : '')) : 'idle';
+  if ($('loop-slow-val')) $('loop-slow-val').textContent = status.busy ? ('working · ' + age(Date.now() - since) + (status.activity ? ' · ' + text(status.activity) : '')) : 'idle';
+  if ($('loop-factory-val')) $('loop-factory-val').textContent = active ? (active + ' active') : 'idle (' + list(overview.tasks).length + ' total)';
+  const body = object(selectedBody()), state = selectedState(); const owner = {...object(body.owner), ...object(state.owner)};
   renderVitals(); renderMission(); $('owner-status').textContent = text(body.name ?? body.body) + ' · ' + text(owner.player ?? owner.name) + ' · ' + (owner.online === true ? 'online' : owner.online === false ? 'offline' : 'presence unknown') + ' · away_work ' + text(owner.away_work) + ' · claim ' + text(state.claim ?? body.claim); }
   function renderIdentity() { const status = object(overview.status); const body = selectedBody();
   $('identity-name').textContent = typeof body === 'object' && body ? text(body.name ?? body.body) : 'Helper ' + text(body); const state = selectedState(); const owner = {...object(object(body).owner), ...object(state.owner)};
@@ -256,12 +270,12 @@ return node; };
   if (!errors.length) return empty(target, 'No errors reported in this snapshot.'); for (const entry of [...errors].reverse()) { const data = object(entry.data ?? entry);
   const row = make('article', undefined, 'entry'); row.append(make('small', time(entry.time)), make('p', data.message ?? data.error ?? entry, 'text bad')); if (data.hint) row.append(make('p', data.hint, 'text muted'));
   row.append(details('Full diagnostic', entry, 'error:' + errorKey(entry))); target.append(row); } }
-  function renderChat() { const target = $('chat-list'); rememberDetails(target); target.replaceChildren(); const stamp = item => { const value = item.time ?? item.at; const n = new Date(value).getTime(); return Number.isFinite(n) ? n : 0; };
+  function renderChat() { const target = $('chat-list'); const nearBottom = (target.scrollHeight - target.scrollTop - target.clientHeight) < 80; rememberDetails(target); target.replaceChildren(); const stamp = item => { const value = item.time ?? item.at; const n = new Date(value).getTime(); return Number.isFinite(n) ? n : 0; };
   const chat = [...list(overview.chat)].sort((a, b) => Number.isFinite(a.seq) && Number.isFinite(b.seq) ? a.seq - b.seq : stamp(a) - stamp(b)); const unlinked = [...actions.values()].filter(action => !chat.some(message => action.message_id !== undefined && message.id === action.message_id)).sort((a,b) => stamp(a) - stamp(b)); if (!chat.length && !actions.size) empty(target, 'Ready for a conversation. No messages reported yet.');
   for (const message of chat) { while (unlinked.length && stamp(unlinked[0]) <= stamp(message)) target.append(actionChip(unlinked.shift())); const row = make('article', undefined, 'entry bubble ' + (message.role === 'user' ? 'user' : 'cogent'));
   const header = make('header'); header.append(make('strong', message.receipt === true ? 'Minecraft shown receipt' : message.role === 'user' ? 'user' : 'cogent'), make('small', time(message.time ?? message.at))); row.append(header, markdown(message.text)); target.append(row);
   for (const action of actions.values()) { if (action.message_id !== undefined && action.message_id === message.id) row.append(actionChip(action)); }
-  } for (const action of unlinked) target.append(actionChip(action)); }
+  } for (const action of unlinked) target.append(actionChip(action)); if (nearBottom) target.scrollTop = target.scrollHeight; }
   function actionChip(action) { const state = action.status ?? 'unknown'; const chip = details(text(action.direction) + ' · ' + text(action.op) + ' · ' + text(state) + (action.code !== undefined ? ' · ' + text(action.code) : '') + (action.latency_ms !== undefined ? ' · ' + text(action.latency_ms) + 'ms' : ''), action, 'action:' + action.id);
   chip.className = 'action' + (['rejected','failed','stuck','cancelled'].includes(state) ? ' bad' : ''); chip.title = action.note ?? ''; return chip; }
   function renderRunning() { for (const id of ['coglets','goals','tasks']) rememberDetails($(id)); $('policies').textContent = json(selectedState().policies ?? selectedState().policy ?? 'unknown');
@@ -342,7 +356,8 @@ return node; };
   }); $('helper').addEventListener('change', async () => { const selected = $('helper').value;
   if (!selected) return; $('helper').disabled = true; $('helper-notice').textContent = 'Selecting helper…'; try { await post('/api/helper', {body:selected}); $('helper-notice').textContent = 'Selection accepted; identity follows the stream.'; }
   catch (error) { $('helper-notice').textContent = error.message; localError('Helper selection failed', error.message); } finally { renderIdentity(); } });
-  $('message-search').addEventListener('input', renderMessages); $('unread-errors').addEventListener('click', () => { openTab('errors'); $('tab-errors').focus(); }); for (const chip of document.querySelectorAll('[data-filter]')) chip.addEventListener('click', () => {
+  $('message-search').addEventListener('input', renderMessages); $('unread-errors').addEventListener('click', () => { openTab('errors'); $('tab-errors').focus(); });
+  $('loop-fast')?.addEventListener('click', () => openTab('messages')); $('loop-slow')?.addEventListener('click', () => openTab('chat')); $('loop-factory')?.addEventListener('click', () => openTab('running')); for (const chip of document.querySelectorAll('[data-filter]')) chip.addEventListener('click', () => {
   messageFilter = chip.dataset.filter; for (const button of document.querySelectorAll('[data-filter]')) button.setAttribute('aria-pressed', String(button === chip)); renderMessages();
   }); $('message-type').addEventListener('change', renderMessages); $('pause').addEventListener('click', () => {
   paused = !paused; if (paused) frozenMessages = messages.slice(); $('pause').textContent = paused ? 'Resume' : 'Pause'; $('pause').setAttribute('aria-pressed', String(paused)); renderMessages();
