@@ -138,7 +138,10 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
       ...(localClear.length ? ['For a whole-area excavation use mc_clear ONCE with explicit inclusive min/max, preserved floor and blocks allowlist, rather than guessing hundreds of mc_clear_area boxes. Discover the body first. Poll mc_clear_status by job_id: cells_done/total is receipt-confirmed progress, not estimated time. mc_stop preempts immediately; wait for its receipt. Only done:true means the region is finished. Transport recovery inspects current cells after Stop; never replay old child IDs. Confirm ambiguous region/floor/filter with the owner before starting destructive work.'] : []),
       ...(builds ? [buildConsentGuide ?? typedBuildGuide] : []), cogentGuides.at(-1)].join('\n\n'),
     sensors, actuators: [...localClear, ...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
-      const s = op === 'mc.preview' ? structuredClone(actionSchema(op)) : actionSchema(op);
+      const s = ['mc.preview','mc.stop'].includes(op) ? structuredClone(actionSchema(op)) : actionSchema(op);
+      // Cancellation scope is trusted host custody, not a model-selectable tool
+      // argument. Owner-requested Stop remains bare and unconditional.
+      if(op === 'mc.stop')delete s.properties.args.properties.owner_stop_epoch;
       if(op === 'mc.preview')s.properties.args.properties.op.enum=['show','begin','append','commit','status'];
       const context = op === 'mc.follow' ? `${followGuide} ${blockerGuide}` : op === 'mc.reply' ? `${replyGuide} ${blockerGuide}`
         : op === 'mc.clear_area' ? `${buildGuide} ${clearGuide}`
