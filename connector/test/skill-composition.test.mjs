@@ -21,7 +21,7 @@ class World extends EventEmitter {
     if(op==='mc.goto'){this.pos={x:args.x,y:args.y,z:args.z};result={status:'done',code:'arrived',note:'',evidence:{pos:this.pos}};}
     if(op==='mc.place'){
       if(!this.contradict)this.block=args.block;
-      result={status:'done',code:'placed',note:'',evidence:{held:[],changed:[{pos:target,from:'minecraft:air',to:args.block}]}};
+      result={status:'done',code:'placed',note:'',evidence:{held:null,changed:[{pos:target,from:'minecraft:air',to:args.block}]}};
       if(this.refuse)result={status:'failed',code:'blocked',note:'',evidence:{}};
     }
     if(op==='mc.query')result={status:'done',code:'queried',note:'',evidence:{what:'inventory',inventory:[]}};
