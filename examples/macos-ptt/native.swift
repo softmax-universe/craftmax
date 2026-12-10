@@ -38,6 +38,9 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
     var speechComplete = false
     var finalizing = false
     var finalTimer: Timer?
+    var backupFile: AVAudioFile?
+    var backupDir: URL?
+    var backupUrl: URL?
     let earcons = ProcessInfo.processInfo.environment["CRAFTMAX_PTT_EARCON"] != "0"
     init(key: CGKeyCode) { self.key = key }
     func cue(_ name: String) {
@@ -114,6 +117,18 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         let audioRequest = SFSpeechAudioBufferRecognitionRequest()
         audioRequest.requiresOnDeviceRecognition = true
         audioRequest.shouldReportPartialResults = true
+        audioRequest.addsPunctuation = true
+        audioRequest.taskHint = .dictation
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("craftmax-ptt-speech-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false,
+            attributes: [.posixPermissions: 0o700])
+        let wavUrl = dir.appendingPathComponent("turn.wav")
+        let wavFile = try? AVAudioFile(forWriting: wavUrl, settings: [
+            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: format.sampleRate,
+            AVNumberOfChannelsKey: Int(format.channelCount), AVLinearPCMBitDepthKey: 16,
+            AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false
+        ], commonFormat: format.commonFormat, interleaved: format.isInterleaved)
+        backupDir = dir; backupUrl = wavUrl; backupFile = wavFile
         latest = ""; speechComplete = false; finalizing = false
         engine = audioEngine; request = audioRequest
         let id = sequence
@@ -130,17 +145,18 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
                     }
                     if result.isFinal { self.speechComplete = true }
                 }
-                if error != nil {
+                if let error = error {
                     self.speechComplete = true
-                    // Never restart capture mid-hold; the next gesture can use WAV fallback.
-                    self.recognizer = nil
-                    diagnostic("On-device recognition ended; next hold will use cloud STT.")
+                    if self.latest.isEmpty {
+                        diagnostic("On-device speech note: \(error.localizedDescription)")
+                    }
                 }
                 if self.finalizing && self.speechComplete { self.deliverSpeech() }
             }
         }
-        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak wavFile] buffer, _ in
             audioRequest.append(buffer)
+            try? wavFile?.write(from: buffer)
         }
         audioEngine.prepare()
         try audioEngine.start()
@@ -166,9 +182,14 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
             self.engine = nil
         }
     }
-    func clearSpeech() {
+    func clearSpeech(removeBackup: Bool = true) {
         finalTimer?.invalidate(); finalTimer = nil
         stopEngine()
+        backupFile = nil
+        if removeBackup {
+            if let dir = backupDir { try? FileManager.default.removeItem(at: dir) }
+            backupDir = nil; backupUrl = nil
+        }
         let task = recognition
         recognition = nil; request = nil; finalizing = false; latest = ""
         task?.cancel() // detach first: queued callbacks cannot publish after cancellation
@@ -176,9 +197,15 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
     func deliverSpeech() {
         guard request != nil, finalizing else { return }
         let text = latest
-        clearSpeech()
+        let dir = backupDir, url = backupUrl
+        clearSpeech(removeBackup: false)
+        backupDir = nil; backupUrl = nil
+        defer { if let dir = dir { try? FileManager.default.removeItem(at: dir) } }
         if allowedFrontmost() && !text.isEmpty {
             emit(["type": "transcript", "id": sequence, "text": text])
+        } else if allowedFrontmost(), let url = url, let data = try? Data(contentsOf: url), data.count > 44, data.count <= 1_000_000 {
+            diagnostic("On-device speech returned empty; falling back to cloud STT for this turn.")
+            emit(["type": "audio", "id": sequence, "audio": data.base64EncodedString()])
         } else { emit(["type": "cancel", "id": sequence]) }
     }
     func finish(send: Bool) {
@@ -196,7 +223,7 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
             cue("Pop")
             if speechComplete { deliverSpeech() }
             else {
-                finalTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
+                finalTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: false) { [weak self] _ in
                     self?.deliverSpeech()
                 }
             }
