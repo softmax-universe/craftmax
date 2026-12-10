@@ -59,6 +59,7 @@ const fixtureTools = new Set([
   'examples/aide-command-deck/ui-telemetry.mjs', 'examples/aide-command-deck/ui-settings.mjs',
   'examples/aide-command-deck/ui-running.mjs', 'examples/aide-command-deck/ui-messages.mjs',
   'examples/aide-command-deck/ui-dom.mjs',
+  'examples/aide-command-deck/ui-models.mjs', 'examples/aide-command-deck/model-settings.mjs',
   'examples/aide-command-deck/activity.mjs',
   // Opt-in native input companion for the local Command Deck, not product ingress.
   'examples/macos-ptt/client.mjs', 'examples/macos-ptt/companion.mjs',

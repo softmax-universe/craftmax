@@ -30,6 +30,7 @@ export async function launch(env = process.env) {
   const workspace = randomUUID(), token = randomUUID();
   const privateDir = mkdtempSync(join(tmpdir(),'craftmax-deck-'));
   let handler, controller, bridge, relay, refreshTimer, hud, settings;
+  const beforeBootstrap=process.env.AIDE_BOOTSTRAP;
   const syncHud = () => {
     if(bridge?.ready && bridge.connector.routes.has(body) && bridge.bodies.get(body)?.owner?.player === owner) hud?.syncHud(sidecar.view);
     else hud?.invalidate();
@@ -55,6 +56,7 @@ export async function launch(env = process.env) {
   let closing;
   const close = () => closing ??= (async() => {
     clearInterval(refreshTimer);await hud?.close();sidecar.close();bridge?.stop();controller?.stop();settings?.close();relay?.close();
+    if(beforeBootstrap===undefined)delete process.env.AIDE_BOOTSTRAP;else process.env.AIDE_BOOTSTRAP=beforeBootstrap;
     server.closeAllConnections();await new Promise(resolve => server.close(resolve));
     rmSync(privateDir,{recursive:true,force:true});
   })();
@@ -78,10 +80,10 @@ export async function launch(env = process.env) {
       getState:()=>sidecar.snapshot().state,getTasks:()=>sidecar.snapshot().tasks,
       selectHelper:requested=>{if(requested!==body)throw Error('This deck is host-pinned; restart with another CRAFTMAX_BODY');return {body};}});
     const { Controller } = await import(pathToFileURL(join(harness,'controller/controller.ts')));
-    const before = process.env.AIDE_BOOTSTRAP;
     const observe = observeController(sidecar);
-    try {process.env.AIDE_BOOTSTRAP = bootstrap;controller = new Controller(directory,event=>{settings.observe(event);observe(event);syncHud();});}
-    finally {if(before===undefined)delete process.env.AIDE_BOOTSTRAP;else process.env.AIDE_BOOTSTRAP=before;}
+    // Replacement Speaker and future builders also need the private bootstrap.
+    process.env.AIDE_BOOTSTRAP = bootstrap;
+    controller = new Controller(directory,event=>{settings.observe(event);observe(event);syncHud();});
     // Relay credentialSource reads the private bootstrap on reconnect; never overwrite the user's file.
     bridge.on('status', status=>{syncHud();if(status.state==='ready')controls.history().then(syncHud).catch(e=>sidecar.error({message:e.message}));});
     bridge.start();

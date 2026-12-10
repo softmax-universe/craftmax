@@ -16,7 +16,8 @@ export function validateSettings(value) {
   return result;
 }
 export function modelSettings({directory,env=process.env,sidecar,controller}) {
-  const path=join(directory,'registry.json'), pending=new Set(), builders=new Set();
+  const path=join(directory,'registry.json'), pending=new Set(), builders=new Set(), busyThreads=new Set();
+  let reloading=false, speakerStarted=false;
   const read=()=>JSON.parse(readFileSync(path,'utf8'));
   const registry=read();
   let current=validateSettings(registry.speaker?.command_deck_models ?? {
@@ -29,7 +30,13 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
   setEnv(current);publish();
   return {
     get:()=>({...current}),
-    observe({kind,name,call_id,health}) {
+    observe({kind,name,call_id,health,event}) {
+      if(name==='speaker' && kind==='event' && event?.type==='chat.state') {
+        const {thread,busy}=event.params ?? {};
+        if(typeof thread==='string' && busy===true)busyThreads.add(thread);
+        else if(busy===false)busyThreads.delete(thread);
+      }
+      if(reloading && kind==='coglet.status' && name==='speaker' && health==='running')speakerStarted=true;
       if(name==='speaker' || name?.startsWith('factory/')) {
         if(kind==='call.start')pending.add(call_id);
         if(kind==='call.result')pending.delete(call_id);
@@ -44,7 +51,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
       const next=validateSettings(value);
       if(JSON.stringify(next)===JSON.stringify(current))return {...current};
       // Reload fences/replaces Speaker's warm Pi. Never deliberately interrupt admitted work.
-      if(sidecar.view.status.busy || pending.size || builders.size || sidecar.view.tasks.some(t=>['pending','running','working','in_progress'].includes(t.status)))throw Error('Wait for Speaker and Factory work to finish before applying models');
+      if(sidecar.view.status.busy || busyThreads.size || pending.size || builders.size || sidecar.view.tasks.some(t=>['pending','running','working','in_progress'].includes(t.status)))throw Error('Wait for Speaker and Factory work to finish before applying models');
       const runtime=controller();
       if(typeof runtime?.reload!=='function')throw Error('Live model settings require an AIDE Controller with Registry reload support');
       const source=read(), updated=structuredClone(source);
@@ -62,8 +69,17 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         renameSync(temporary,path);
       } catch(error) {try{unlinkSync(temporary);}catch{}throw error;}
       setEnv(next);
-      try {runtime.reload();}
-      catch(error) {writeFileSync(path,JSON.stringify(source,null,2)+'\n');setEnv(current);throw error;}
+      // Controller.reload logs invalid registries instead of throwing. Its synchronous
+      // Speaker start observation proves the new registry was accepted and spawned.
+      reloading=true;speakerStarted=false;
+      try {
+        runtime.reload();
+        if(!speakerStarted)throw Error('Controller did not restart Speaker with the selected models');
+      }
+      catch(error) {
+        writeFileSync(path,JSON.stringify(source,null,2)+'\n');setEnv(current);
+        runtime.reload();throw error;
+      } finally {reloading=false;}
       current=next;publish();return {...current};
     },
     close() {for(const [key,value] of Object.entries(before)) {if(value===undefined)delete process.env[key];else process.env[key]=value;}}

@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer,request} from 'node:http';
+import {once,EventEmitter} from 'node:events';
+import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {Sidecar,createSidecarHandler} from '../sidecar.mjs';
+import {deckControls} from '../controls.mjs';
+import {modelSettings,validateSettings} from '../model-settings.mjs';
+
+const initial={speaker_model:'vendor/speaker',factory_model:'vendor/builder',speaker_thinking:'off'};
+const next={speaker_model:'other/speaker',factory_model:'other/builder',speaker_thinking:'medium'};
+function fixture(t) {
+  const directory=mkdtempSync(join(tmpdir(),'deck-settings-')),path=join(directory,'registry.json');
+  const registry={speaker:{environment:['PATH'],entrypoint:'speaker'},factory:{config:{keep:'memory'},members:{builder:{environment:['PATH']},orchestrator:{keep:true}}}};
+  writeFileSync(path,JSON.stringify(registry));
+  const sidecar=new Sidecar();let reloads=0,mode='accept',settings;
+  const runtime={reload(){reloads++;if(mode==='throw')throw Error('reload failed');if(mode==='accept')settings.observe({kind:'coglet.status',name:'speaker',health:'running'});}};
+  settings=modelSettings({directory,env:{AIDE_SPEAKER_MODEL:initial.speaker_model,AIDE_PI_MODEL:initial.factory_model,AIDE_SPEAKER_THINKING:initial.speaker_thinking},sidecar,controller:()=>runtime});
+  t.after(()=>{settings.close();sidecar.close();rmSync(directory,{recursive:true,force:true});});
+  return {settings,sidecar,path,registry,reloads:()=>reloads,mode:value=>{mode=value;}};
+}
+test('settings validate both models and thinking, trim model whitespace and reject malformed input',()=>{
+  assert.deepEqual(validateSettings({...initial,speaker_model:' vendor/speaker '}),initial);
+  for(const value of [null,[],{},'model',...['', ' ',4,'a\nb','x'.repeat(513)].flatMap(model=>[{...initial,speaker_model:model},{...initial,factory_model:model}]),...['high','',null,4].map(speaker_thinking=>({...initial,speaker_thinking}))])assert.throws(()=>validateSettings(value));
+});
+test('apply updates child env, registry identity and live SSE status, preserving unrelated config',t=>{
+  const f=fixture(t),res=new EventEmitter(),frames=[];
+  res.writeHead=()=>{};res.write=frame=>{frames.push(frame);return true;};res.end=()=>res.emit('close');res.writableLength=0;
+  f.sidecar.stream({},res);
+  assert.deepEqual(f.settings.get(),initial);assert.deepEqual(f.settings.apply(next),next);
+  assert.equal(process.env.AIDE_SPEAKER_MODEL,next.speaker_model);assert.equal(process.env.AIDE_PI_MODEL,next.factory_model);assert.equal(process.env.AIDE_SPEAKER_THINKING,'medium');
+  const registry=JSON.parse(readFileSync(f.path,'utf8'));
+  assert.deepEqual(registry.speaker.command_deck_models,next);
+  assert.deepEqual(registry.factory.members.builder.command_deck_models,{factory_model:next.factory_model});
+  assert.deepEqual(registry.factory.config,f.registry.factory.config);assert.deepEqual(registry.factory.members.orchestrator,f.registry.factory.members.orchestrator);
+  assert.ok(registry.speaker.environment.includes('AIDE_SPEAKER_THINKING'));assert.ok(registry.factory.members.builder.environment.includes('AIDE_PI_MODEL'));
+  assert.equal(f.sidecar.snapshot().status.speaker_model,next.speaker_model);
+  assert.match(frames.at(-1),/event: state.update/);assert.match(frames.at(-1),/other\/builder/);
+  assert.deepEqual(f.settings.apply(next),next);assert.equal(f.reloads(),1);
+  const persisted=modelSettings({directory:join(f.path,'..'),env:{},sidecar:f.sidecar,controller:()=>({})});
+  assert.deepEqual(persisted.get(),next);persisted.close();
+});
+test('busy Speaker threads, calls and builder lifetimes refuse changes without touching disk',t=>{
+  const f=fixture(t),before=readFileSync(f.path,'utf8');
+  const blocked=()=>{assert.throws(()=>f.settings.apply(next),/Wait for/);assert.equal(readFileSync(f.path,'utf8'),before);};
+  f.sidecar.view.status.busy=true;blocked();f.sidecar.view.status.busy=false;
+  f.settings.observe({kind:'event',name:'speaker',event:{type:'chat.state',params:{thread:'not-the-deck',busy:true}}});blocked();
+  f.settings.observe({kind:'event',name:'speaker',event:{type:'chat.state',params:{thread:'not-the-deck',busy:false}}});
+  f.settings.observe({kind:'call.start',name:'speaker',call_id:'one'});blocked();f.settings.observe({kind:'call.result',name:'speaker',call_id:'one'});
+  f.settings.observe({kind:'coglet.status',name:'factory/builder/task',health:'running'});blocked();f.settings.observe({kind:'coglet.status',name:'factory/builder/task',health:'stopped'});
+  f.sidecar.view.tasks=[{status:'pending'}];blocked();f.sidecar.view.tasks=[];
+  assert.deepEqual(f.settings.apply(next),next);
+});
+test('silent or thrown reload refusal rolls back disk, env and telemetry and permits retry',t=>{
+  const f=fixture(t);
+  for(const mode of ['silent','throw']) {
+    f.mode(mode);assert.throws(()=>f.settings.apply(next),/restart Speaker|reload failed/);
+    assert.deepEqual(f.settings.get(),initial);assert.deepEqual(JSON.parse(readFileSync(f.path,'utf8')),f.registry);
+    assert.equal(process.env.AIDE_PI_MODEL,initial.factory_model);assert.equal(f.sidecar.view.status.speaker_model,initial.speaker_model);
+  }
+  f.mode('accept');assert.deepEqual(f.settings.apply(next),next);
+});
+async function serve(t,f) {
+  let handler;const server=createServer((req,res)=>handler(req,res));
+  await once(server.listen(0,'127.0.0.1'),'listening');const origin=`http://127.0.0.1:${server.address().port}`;
+  handler=createSidecarHandler(f.sidecar,{html:'',origin,...deckControls({settings:f.settings})});
+  t.after(()=>{server.closeAllConnections();server.close();});return origin;
+}
+test('GET/POST settings validate at the HTTP boundary and publish live status',async t=>{
+  const f=fixture(t),origin=await serve(t,f);
+  const get=await fetch(origin+'/api/settings');assert.equal(get.status,200);assert.equal(get.headers.get('cache-control'),'no-store');assert.deepEqual(await get.json(),initial);
+  const post=value=>fetch(origin+'/api/settings',{method:'POST',headers:{'content-type':'application/json',origin},body:JSON.stringify(value)});
+  for(const bad of [null,{},[],{...next,speaker_model:''},{...next,factory_model:4},{...next,speaker_thinking:'high'}])assert.equal((await post(bad)).status,400);
+  assert.deepEqual(f.settings.get(),initial);const response=await post(next);assert.equal(response.status,200);assert.deepEqual(await response.json(),next);
+  assert.deepEqual(await fetch(origin+'/api/settings').then(r=>r.json()),next);assert.equal(f.sidecar.view.status.factory_model,next.factory_model);
+  assert.equal((await fetch(origin+'/api/settings',{method:'POST',headers:{'content-type':'text/plain'},body:'{}'})).status,400);
+  assert.equal((await fetch(origin+'/api/settings',{method:'PUT'})).status,400);
+});
+test('settings GET and POST reject foreign Host and Origin before invoking controls',async t=>{
+  const f=fixture(t),origin=await serve(t,f);
+  for(const method of ['GET','POST']) {
+    for(const headers of [{host:'attacker.example'},{origin:'https://attacker.example'},{origin:'null'}]) {
+      const status=await new Promise((resolve,reject)=>{const r=request(origin+'/api/settings',{method,headers:{'content-type':'application/json',...headers}},res=>{res.resume();resolve(res.statusCode);});r.on('error',reject);r.end(method==='POST'?JSON.stringify(next):undefined);});
+      assert.equal(status,400);
+    }
+  }
+  assert.equal(f.reloads(),0);assert.deepEqual(f.settings.get(),initial);
+});
