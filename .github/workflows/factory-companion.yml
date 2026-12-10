@@ -1,0 +1,36 @@
+name: Native Factory companion
+on:
+  pull_request:
+    paths:
+      - 'examples/coglet-companion/**'
+      - '.github/workflows/factory-companion.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'examples/coglet-companion/**'
+      - '.github/workflows/factory-companion.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  factory-companion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: 2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          targets: wasm32-wasip1
+          components: rustfmt
+      - name: Pinned library and production guest build
+        run: bash examples/coglet-companion/build.sh
+      - name: Format and locked native check
+        working-directory: examples/coglet-companion
+        run: |
+          cargo fmt --package craftmax-coglet-companion -- --check
+          cargo check --locked
+      - name: Real Factory DatabaseStep, process death and fail-closed recovery
+        working-directory: examples/coglet-companion
+        run: python3 smoke.py
