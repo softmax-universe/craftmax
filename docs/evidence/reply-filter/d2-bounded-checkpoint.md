@@ -65,8 +65,16 @@ After locked driver/connector/minds/evals and runtime requirements installation,
 the isolated reproduction passes and the complete product-runtime suite passes:
 ` .venv/bin/python -m unittest discover -s connector/runtime/product -v`
 62 tests, zero failures (Python3.14/Node22 locally; CI uses Python3.12/Node24).
-No timeout, authority or fixture gate was weakened. A fresh hosted run remains
-necessary; local success does not establish the cause of the earlier CI failure.
+No timeout, authority or fixture gate was weakened. The fresh hosted run at
+05595c44 repeats the same startup failure (AIDE2 run48518054546), while required
+repopt-hygiene now passes. Matching CI versions locally with locked dependencies
+(`npx --yes --package node@24.12.0 -c '.venv-ci/bin/python -m unittest discover -s connector/runtime/product -v'`, Python3.12.16)
+also passes62/62. Local success does not establish the hosted failure's cause.
+Added bounded startup-failure diagnostics in the test: retain already public test
+control events/task exceptions and at most16KiB of disposable runtime stderr,
+using a nonblocking read. The original fail-closed assertion/deadlines remain;
+this is diagnosis, not a claimed runtime repair. Hosted rerun must identify the
+actual child/control failure before any authority or timeout change.
 
 Focused product-policy, authority-grief, story-map and story-readiness tests:
 51 passed, zero failed/skipped. The independent collector investigation also

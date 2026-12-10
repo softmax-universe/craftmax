@@ -1,5 +1,6 @@
 """Product SDK authority fences and real authenticated socket integration."""
 import asyncio
+import io
 import json
 import struct
 from unittest.mock import AsyncMock, patch
@@ -91,6 +92,23 @@ sys.exit(not result.wasSuccessful())
         result = subprocess.run([sys.executable, '-c', code],
             cwd=Path(__file__).resolve().parent, capture_output=True, text=True, timeout=20)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_startup_failure_diagnostics_do_not_block_on_live_stderr(self):
+        original = Session.start
+
+        async def stopped_before_route(session, path):
+            await original(session, path)
+            session.stop('injected pre-route failure')
+
+        stream = io.StringIO()
+        suite = unittest.TestSuite([SessionTests('test_backend_close_revokes_endpoint_session')])
+        with patch.object(Session, 'start', stopped_before_route):
+            result = unittest.TextTestRunner(stream=stream).run(suite)
+        self.assertEqual(len(result.failures), 1, stream.getvalue())
+        self.assertEqual(result.errors, [], stream.getvalue())
+        self.assertIn('surface stopped before fixture route readiness; events=', stream.getvalue())
+        self.assertIn('tasks=', stream.getvalue())
+        self.assertIn('runtime=', stream.getvalue())
 
     def test_closed_request_shape_and_safe_integer_profile(self):
         import copy
@@ -592,7 +610,18 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
         end = time.monotonic() + 10
         while not any(e['type'] == 'event' for e in self.events):
             self.assertLess(time.monotonic(), end)
-            self.assertFalse(self.session.stopped, 'surface stopped before fixture route readiness')
+            if self.session.stopped:
+                # Fail closed as before, but retain the child/task cause instead
+                # of hiding CI-only startup failures behind a boolean assertion.
+                errors = [repr(task.exception()) for task in self.session.tasks
+                          if task.done() and not task.cancelled() and task.exception()]
+                os.set_blocking(self.h.proc.stderr.fileno(), False)
+                try:
+                    diagnostic = os.read(self.h.proc.stderr.fileno(), 16_384).decode(errors='replace')
+                except BlockingIOError:
+                    diagnostic = '<runtime stderr not yet available>'
+                self.fail(f'surface stopped before fixture route readiness; '
+                          f'events={self.events!r}; tasks={errors!r}; runtime={diagnostic}')
             await asyncio.sleep(.01)
 
     async def act(self, req=None):

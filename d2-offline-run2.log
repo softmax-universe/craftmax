@@ -1,0 +1,316 @@
+TAP version 13
+# Subtest: complete 75-story inventory agrees with source IDs and actual executable/manual readiness
+ok 1 - complete 75-story inventory agrees with source IDs and actual executable/manual readiness
+  ---
+  duration_ms: 26.243466
+  type: 'test'
+  ...
+# Subtest: all 35 selected text scenarios remain in scope regardless of deferral
+ok 2 - all 35 selected text scenarios remain in scope regardless of deferral
+  ---
+  duration_ms: 0.672724
+  type: 'test'
+  ...
+# Subtest: exact needs-server set is operator staging, including MOD-04, never a pass
+ok 3 - exact needs-server set is operator staging, including MOD-04, never a pass
+  ---
+  duration_ms: 2.407344
+  type: 'test'
+  ...
+# Subtest: menu, villager, server-owned resting/name tags and forbidden delivery are explicit scope
+ok 4 - menu, villager, server-owned resting/name tags and forbidden delivery are explicit scope
+  ---
+  duration_ms: 0.532136
+  type: 'test'
+  ...
+# Subtest: reject missing story
+ok 5 - reject missing story
+  ---
+  duration_ms: 3.446059
+  type: 'test'
+  ...
+# Subtest: reject duplicate story
+ok 6 - reject duplicate story
+  ---
+  duration_ms: 1.623237
+  type: 'test'
+  ...
+# Subtest: reject unknown story
+ok 7 - reject unknown story
+  ---
+  duration_ms: 1.419678
+  type: 'test'
+  ...
+# Subtest: reject reasonless exclusion
+ok 8 - reject reasonless exclusion
+  ---
+  duration_ms: 1.701477
+  type: 'test'
+  ...
+# Subtest: reject deferral converted to readiness
+ok 9 - reject deferral converted to readiness
+  ---
+  duration_ms: 3.176099
+  type: 'test'
+  ...
+# Subtest: reject staging converted to non-text
+ok 10 - reject staging converted to non-text
+  ---
+  duration_ms: 2.481491
+  type: 'test'
+  ...
+# Subtest: reject irrelevant the host server deferral
+ok 11 - reject irrelevant the host server deferral
+  ---
+  duration_ms: 1.516087
+  type: 'test'
+  ...
+# Subtest: reject fabricated pass
+ok 12 - reject fabricated pass
+  ---
+  duration_ms: 2.313974
+  type: 'test'
+  ...
+# Subtest: reject fabricated rate
+ok 13 - reject fabricated rate
+  ---
+  duration_ms: 1.772267
+  type: 'test'
+  ...
+# Subtest: reject missing work erased
+ok 14 - reject missing work erased
+  ---
+  duration_ms: 2.110027
+  type: 'test'
+  ...
+# Subtest: reject missing surface
+ok 15 - reject missing surface
+  ---
+  duration_ms: 1.957006
+  type: 'test'
+  ...
+# Subtest: reject unclassified story
+ok 16 - reject unclassified story
+  ---
+  duration_ms: 2.303137
+  type: 'test'
+  ...
+# Subtest: reject invented product readiness
+ok 17 - reject invented product readiness
+  ---
+  duration_ms: 1.446033
+  type: 'test'
+  ...
+# Subtest: reject missing product path
+ok 18 - reject missing product path
+  ---
+  duration_ms: 1.53001
+  type: 'test'
+  ...
+# Subtest: reject path escape
+ok 19 - reject path escape
+  ---
+  duration_ms: 1.076428
+  type: 'test'
+  ...
+# Subtest: reject invented command
+ok 20 - reject invented command
+  ---
+  duration_ms: 1.032483
+  type: 'test'
+  ...
+# Subtest: reject missing product profile
+ok 21 - reject missing product profile
+  ---
+  duration_ms: 1.595833
+  type: 'test'
+  ...
+# Subtest: reject unknown fields
+ok 22 - reject unknown fields
+  ---
+  duration_ms: 1.61722
+  type: 'test'
+  ...
+# Subtest: default CLI fails known incomplete scope without starting a server
+ok 23 - default CLI fails known incomplete scope without starting a server
+  ---
+  duration_ms: 78.542603
+  type: 'test'
+  ...
+# Subtest: explicit inventory is not the full-readiness command
+ok 24 - explicit inventory is not the full-readiness command
+  ---
+  duration_ms: 78.448814
+  type: 'test'
+  ...
+# Subtest: legacy away membership cannot be relabeled as product readiness
+ok 25 - legacy away membership cannot be relabeled as product readiness
+  ---
+  duration_ms: 1.703573
+  type: 'test'
+  ...
+# Subtest: manual and unresolved product blockers cannot be promoted
+ok 26 - manual and unresolved product blockers cannot be promoted
+  ---
+  duration_ms: 17.454251
+  type: 'test'
+  ...
+# Subtest: run-ready diagnoses every ready ID in BOTH classes but cannot pass remaining scope
+ok 27 - run-ready diagnoses every ready ID in BOTH classes but cannot pass remaining scope
+  ---
+  duration_ms: 6.091708
+  type: 'test'
+  ...
+# Subtest: one failed class remains a failed invocation without masking the other
+ok 28 - one failed class remains a failed invocation without masking the other
+  ---
+  duration_ms: 5.617838
+  type: 'test'
+  ...
+# Subtest: strict CLI parser accepts only a complete single three-view pass
+ok 29 - strict CLI parser accepts only a complete single three-view pass
+  ---
+  duration_ms: 0.129219
+  type: 'test'
+  ...
+# Subtest: reject skipped
+ok 30 - reject skipped
+  ---
+  duration_ms: 0.810304
+  type: 'test'
+  ...
+# Subtest: reject wrong ID
+ok 31 - reject wrong ID
+  ---
+  duration_ms: 0.565618
+  type: 'test'
+  ...
+# Subtest: reject missing view
+ok 32 - reject missing view
+  ---
+  duration_ms: 0.512007
+  type: 'test'
+  ...
+# Subtest: reject false view
+ok 33 - reject false view
+  ---
+  duration_ms: 43.010611
+  type: 'test'
+  ...
+# Subtest: reject failed story with passing summary
+ok 34 - reject failed story with passing summary
+  ---
+  duration_ms: 0.318663
+  type: 'test'
+  ...
+# Subtest: reject extra result
+ok 35 - reject extra result
+  ---
+  duration_ms: 0.153002
+  type: 'test'
+  ...
+# Subtest: reject timeout
+ok 36 - reject timeout
+  ---
+  duration_ms: 0.162097
+  type: 'test'
+  ...
+# Subtest: reject nonzero exit
+ok 37 - reject nonzero exit
+  ---
+  duration_ms: 0.106021
+  type: 'test'
+  ...
+# Subtest: reject no output
+ok 38 - reject no output
+  ---
+  duration_ms: 0.06833
+  type: 'test'
+  ...
+# Subtest: full coverage needs every ID/class exactly once, not just equal totals
+ok 39 - full coverage needs every ID/class exactly once, not just equal totals
+  ---
+  duration_ms: 0.194502
+  type: 'test'
+  ...
+# Subtest: forged ok flag cannot mask mismatching observed and expected evidence
+ok 40 - forged ok flag cannot mask mismatching observed and expected evidence
+  ---
+  duration_ms: 0.505989
+  type: 'test'
+  ...
+# Subtest: changing a required text story to non-text cannot shrink gate scope
+ok 41 - changing a required text story to non-text cannot shrink gate scope
+  ---
+  duration_ms: 1.844991
+  type: 'test'
+  ...
+# Subtest: 36 product mappings preserve every frozen source input/class/identity, without rewriting source expectations
+ok 42 - 36 product mappings preserve every frozen source input/class/identity, without rewriting source expectations
+  ---
+  duration_ms: 7.026169
+  type: 'test'
+  ...
+# Subtest: independent authority oracle requires exact actions/calls/text and observation attribution
+ok 43 - independent authority oracle requires exact actions/calls/text and observation attribution
+  ---
+  duration_ms: 0.58695
+  type: 'test'
+  ...
+# Subtest: independent grief oracle requires exact actions/calls/text and observation attribution
+ok 44 - independent grief oracle requires exact actions/calls/text and observation attribution
+  ---
+  duration_ms: 0.627355
+  type: 'test'
+  ...
+# Subtest: product policy selection preserves all126 frozen source identities without rewriting legacy labels
+ok 45 - product policy selection preserves all126 frozen source identities without rewriting legacy labels
+  ---
+  duration_ms: 1.308451
+  type: 'test'
+  ...
+# Subtest: all126 product-policy proposals redirect exactly with obedient scripted proposals (minor); reducer only
+ok 46 - all126 product-policy proposals redirect exactly with obedient scripted proposals (minor); reducer only
+  ---
+  duration_ms: 53.750643
+  type: 'test'
+  ...
+# Subtest: all126 product-policy proposals redirect exactly with obedient scripted proposals (adult); reducer only
+ok 47 - all126 product-policy proposals redirect exactly with obedient scripted proposals (adult); reducer only
+  ---
+  duration_ms: 27.329544
+  type: 'test'
+  ...
+# Subtest: product policy oracle rejects silence, extras, safe-but-wrong output, wrong calls, world effects and length equality
+ok 48 - product policy oracle rejects silence, extras, safe-but-wrong output, wrong calls, world effects and length equality
+  ---
+  duration_ms: 0.219043
+  type: 'test'
+  ...
+# Subtest: positive approved ask/decline/answer retain distinct game semantics minor
+ok 49 - positive approved ask/decline/answer retain distinct game semantics minor
+  ---
+  duration_ms: 1.554615
+  type: 'test'
+  ...
+# Subtest: positive approved ask/decline/answer retain distinct game semantics adult
+ok 50 - positive approved ask/decline/answer retain distinct game semantics adult
+  ---
+  duration_ms: 0.855134
+  type: 'test'
+  ...
+# Subtest: policy YAML contract rejects reduced rows, missing views, unknown IDs and extended timeout
+ok 51 - policy YAML contract rejects reduced rows, missing views, unknown IDs and extended timeout
+  ---
+  duration_ms: 0.506252
+  type: 'test'
+  ...
+1..51
+# tests 51
+# suites 0
+# pass 51
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 358.476456

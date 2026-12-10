@@ -1,0 +1,76 @@
+test_action_deadline_requires_wire_rounding_margin (test_contract.ContractTests.test_action_deadline_requires_wire_rounding_margin) ... ok
+test_action_identity_and_authorization (test_contract.ContractTests.test_action_identity_and_authorization) ... ok
+test_actual_wire_identifiers_not_uuid_owner_assumptions (test_contract.ContractTests.test_actual_wire_identifiers_not_uuid_owner_assumptions) ... ok
+test_bounds_and_exact_backend (test_contract.ContractTests.test_bounds_and_exact_backend) ... ok
+test_canonical_absolute_paths (test_contract.ContractTests.test_canonical_absolute_paths) ... ok
+test_distinct_goal_coordinates (test_contract.ContractTests.test_distinct_goal_coordinates) ... ok
+test_duplicate_servers_and_required_binding (test_contract.ContractTests.test_duplicate_servers_and_required_binding) ... ok
+test_goal_hash_covers_all_goal_identity (test_contract.ContractTests.test_goal_hash_covers_all_goal_identity) ... ok
+test_in_memory_size_bound (test_contract.ContractTests.test_in_memory_size_bound) ... ok
+test_integer_fields_reject_bools_strings_and_floats (test_contract.ContractTests.test_integer_fields_reject_bools_strings_and_floats) ... ok
+test_json_loader_strict_duplicates_nonfinite_utf8_and_size (test_contract.ContractTests.test_json_loader_strict_duplicates_nonfinite_utf8_and_size) ... ok
+test_json_only_python_values_and_finiteness (test_contract.ContractTests.test_json_only_python_values_and_finiteness) ... ok
+test_loopback_and_secure_urls (test_contract.ContractTests.test_loopback_and_secure_urls) ... ok
+test_no_success_promotion (test_contract.ContractTests.test_no_success_promotion) ... ok
+test_required_fields (test_contract.ContractTests.test_required_fields) ... ok
+test_resume_always_closed_even_with_forged_authority (test_contract.ContractTests.test_resume_always_closed_even_with_forged_authority) ... ok
+test_unknown_closed_nested_fields (test_contract.ContractTests.test_unknown_closed_nested_fields) ... ok
+test_url_rejections (test_contract.ContractTests.test_url_rejections) ... ok
+test_valid_inputs_return_identity_without_mutation (test_contract.ContractTests.test_valid_inputs_return_identity_without_mutation) ... ok
+test_versions_no_boolean_float_or_coercion (test_contract.ContractTests.test_versions_no_boolean_float_or_coercion) ... ok
+test_action_encoding_cannot_cross_deadline (test_session.AuthorityRaceTests.test_action_encoding_cannot_cross_deadline) ... ok
+test_close_cancels_inflight_dial_and_denies_second_start (test_session.AuthorityRaceTests.test_close_cancels_inflight_dial_and_denies_second_start) ... ok
+test_delayed_hello_does_not_extend_expired_grant (test_session.AuthorityRaceTests.test_delayed_hello_does_not_extend_expired_grant) ... ok
+test_duplicate_positive_admission_fails_closed (test_session.AuthorityRaceTests.test_duplicate_positive_admission_fails_closed) ... ok
+test_escaped_jsonl_is_bounded_before_write (test_session.AuthorityRaceTests.test_escaped_jsonl_is_bounded_before_write) ... ok
+test_foreign_or_reordered_event_revokes_session (test_session.AuthorityRaceTests.test_foreign_or_reordered_event_revokes_session) ... ok
+test_jsonl_write_checks_authority_after_drain (test_session.AuthorityRaceTests.test_jsonl_write_checks_authority_after_drain) ... ok
+test_only_event_control_messages_reach_backend (test_session.AuthorityRaceTests.test_only_event_control_messages_reach_backend) ... ok
+test_outcome_before_admission_is_never_released (test_session.AuthorityRaceTests.test_outcome_before_admission_is_never_released) ... ok
+test_queued_unsent_action_cannot_accept_receipts (test_session.AuthorityRaceTests.test_queued_unsent_action_cannot_accept_receipts) ... ok
+test_ready_before_overdue_timer_cannot_write_private_data (test_session.AuthorityRaceTests.test_ready_before_overdue_timer_cannot_write_private_data) ... Executing <Task pending name='Task-68' coro=<AuthorityRaceTests.test_ready_before_overdue_timer_cannot_write_private_data() running at /tmp/hermes-work/38c55d0b-c19e-4c2e-9e4b-b354c890c6bd/work/connector/runtime/product/test_session.py:415> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.169 seconds
+ok
+test_real_socket_peer_uid_and_pid_checked_before_hello (test_session.AuthorityRaceTests.test_real_socket_peer_uid_and_pid_checked_before_hello) ... ok
+test_resolved_reply_not_released_after_action_expiry_during_drain (test_session.AuthorityRaceTests.test_resolved_reply_not_released_after_action_expiry_during_drain) ... ok
+test_resolved_reply_not_released_after_epoch_change_during_drain (test_session.AuthorityRaceTests.test_resolved_reply_not_released_after_epoch_change_during_drain) ... ok
+test_resolved_reply_not_released_after_grant_expiry_during_drain (test_session.AuthorityRaceTests.test_resolved_reply_not_released_after_grant_expiry_during_drain) ... ok
+test_resolved_reply_not_released_after_stop_during_drain (test_session.AuthorityRaceTests.test_resolved_reply_not_released_after_stop_during_drain) ... ok
+test_stale_epoch_and_expired_deadline_never_write (test_session.AuthorityRaceTests.test_stale_epoch_and_expired_deadline_never_write) ... ok
+test_blocked_private_writer_cannot_cross_expiry_with_peer_stopped (test_session.ExclusiveExpiryTests.test_blocked_private_writer_cannot_cross_expiry_with_peer_stopped) ... Executing <Task pending name='Task-118' coro=<ExclusiveExpiryTests.test_blocked_private_writer_cannot_cross_expiry_with_peer_stopped() running at /tmp/hermes-work/38c55d0b-c19e-4c2e-9e4b-b354c890c6bd/work/connector/runtime/product/test_session.py:555> wait_for=<Future pending cb=[Task.task_wakeup()] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:460> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.770 seconds
+ok
+test_closed_request_shape_and_safe_integer_profile (test_session.ProtocolTests.test_closed_request_shape_and_safe_integer_profile) ... ok
+test_constructor_and_real_socket_start_without_legacy_imports (test_session.ProtocolTests.test_constructor_and_real_socket_start_without_legacy_imports) ... ok
+test_only_correlated_terminal_outcome_or_refusal_is_a_reply (test_session.ProtocolTests.test_only_correlated_terminal_outcome_or_refusal_is_a_reply) ... ok
+test_profile_and_snapshot_are_lossless (test_session.ProtocolTests.test_profile_and_snapshot_are_lossless) ... ok
+test_queued_private_event_revoked_on_grant_expiry (test_session.RevocationQueueTests.test_queued_private_event_revoked_on_grant_expiry) ... ok
+test_queued_private_event_revoked_on_grant_replacement (test_session.RevocationQueueTests.test_queued_private_event_revoked_on_grant_replacement) ... ok
+test_queued_private_event_revoked_on_kill (test_session.RevocationQueueTests.test_queued_private_event_revoked_on_kill) ... ok
+test_backend_close_revokes_endpoint_session (test_session.SessionTests.test_backend_close_revokes_endpoint_session) ... Executing <Task pending name='Task-151' coro=<SessionTests.asyncSetUp() running at /tmp/hermes-work/38c55d0b-c19e-4c2e-9e4b-b354c890c6bd/work/connector/runtime/product/test_session.py:588> wait_for=<Future pending cb=[Task.task_wakeup()] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:460> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.622 seconds
+ok
+test_backend_delivery_failure_stops_endpoint (test_session.SessionTests.test_backend_delivery_failure_stops_endpoint) ... Executing <Task pending name='Task-160' coro=<SessionTests.asyncSetUp() running at /tmp/hermes-work/38c55d0b-c19e-4c2e-9e4b-b354c890c6bd/work/connector/runtime/product/test_session.py:588> wait_for=<Future pending cb=[Task.task_wakeup()] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:460> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.544 seconds
+ok
+test_blocked_backend_writer_does_not_delay_kill_fence (test_session.SessionTests.test_blocked_backend_writer_does_not_delay_kill_fence) ... Executing <Task pending name='Task-169' coro=<SessionTests.asyncSetUp() running at /tmp/hermes-work/38c55d0b-c19e-4c2e-9e4b-b354c890c6bd/work/connector/runtime/product/test_session.py:588> wait_for=<Future pending cb=[Task.task_wakeup()] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:460> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.442 seconds
+ok
+test_foreign_coglet_denied_before_wire (test_session.SessionTests.test_foreign_coglet_denied_before_wire) ... Executing <Task pending name='Task-180' coro=<SessionTests.asyncSetUp() running at /tmp/hermes-work/38c55d0b-c19e-4c2e-9e4b-b354c890c6bd/work/connector/runtime/product/test_session.py:588> wait_for=<Future pending cb=[Task.task_wakeup()] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:460> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.463 seconds
+ok
+test_pending_deadline_stops_session_without_replay (test_session.SessionTests.test_pending_deadline_stops_session_without_replay) ... Executing <Task pending name='Task-189' coro=<SessionTests.asyncSetUp() running at /tmp/hermes-work/38c55d0b-c19e-4c2e-9e4b-b354c890c6bd/work/connector/runtime/product/test_session.py:588> wait_for=<Future pending cb=[Task.task_wakeup()] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:460> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.479 seconds
+ok
+test_real_action_and_exact_retry (test_session.SessionTests.test_real_action_and_exact_retry) ... Executing <Task pending name='Task-198' coro=<SessionTests.asyncSetUp() running at /tmp/hermes-work/38c55d0b-c19e-4c2e-9e4b-b354c890c6bd/work/connector/runtime/product/test_session.py:588> wait_for=<Future pending cb=[Task.task_wakeup()] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:460> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.341 seconds
+ok
+test_request_snapshot_survives_caller_mutation (test_session.SessionTests.test_request_snapshot_survives_caller_mutation) ... Executing <Task pending name='Task-207' coro=<SessionTests.asyncSetUp() running at /tmp/hermes-work/38c55d0b-c19e-4c2e-9e4b-b354c890c6bd/work/connector/runtime/product/test_session.py:588> wait_for=<Future pending cb=[Task.task_wakeup()] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:460> cb=[_run_until_complete_cb() at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/base_events.py:181] created at /home/ubuntu/.hermes/tools/python-3.14.9+20261021-linux-x64/lib/python3.14/asyncio/runners.py:110> took 0.427 seconds
+ok
+test_corrupt_or_nonprivate_journal_does_not_become_new_instruction (test_supervisor.SupervisorTests.test_corrupt_or_nonprivate_journal_does_not_become_new_instruction) ... ok
+test_dispatched_history_cannot_be_rewritten_removed_or_reordered (test_supervisor.SupervisorTests.test_dispatched_history_cannot_be_rewritten_removed_or_reordered) ... ok
+test_exact_prepared_mapping_is_single_use (test_supervisor.SupervisorTests.test_exact_prepared_mapping_is_single_use) ... ok
+test_exclusive_new_write_refuses_existing_or_symlink (test_supervisor.SupervisorTests.test_exclusive_new_write_refuses_existing_or_symlink) ... ok
+test_existing_job_refuses_before_any_backend_or_binding_process (test_supervisor.SupervisorTests.test_existing_job_refuses_before_any_backend_or_binding_process) ... ok
+test_goal_and_authorization_and_audit_cannot_be_rebound (test_supervisor.SupervisorTests.test_goal_and_authorization_and_audit_cannot_be_rebound) ... ok
+test_no_mapping_or_modified_args_cannot_dispatch (test_supervisor.SupervisorTests.test_no_mapping_or_modified_args_cannot_dispatch) ... ok
+test_no_process_or_grant_means_unready (test_supervisor.SupervisorTests.test_no_process_or_grant_means_unready) ... ok
+test_real_atomic_close_marks_unsettled_uncertain_without_changing_envelope (test_supervisor.SupervisorTests.test_real_atomic_close_marks_unsettled_uncertain_without_changing_envelope) ... ok
+test_unready_never_authorizes_prepared_action (test_supervisor.SupervisorTests.test_unready_never_authorizes_prepared_action) ... ok
+
+----------------------------------------------------------------------
+Ran 62 tests in 27.310s
+
+OK
