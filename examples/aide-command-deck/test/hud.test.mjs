@@ -20,7 +20,7 @@ test('HUD formats active intent and explicit percentage without inventing progre
   for(const progress of [NaN,Infinity,-1,101,'42',{phase:'building'}])
     assert.equal(hudLabel({tasks:[task({progress})]}),'Plan and build Eiffel Tower');
   const long=hudLabel({tasks:[task({title:'X'.repeat(150),progress:100})]});
-  assert.equal(long.length,100);assert.ok(long.endsWith(' (100%)'));
+  assert.equal(long.length,48);assert.ok(long.endsWith(' (100%)'));
   assert.equal(hudLabel({tasks:[task({title:'Build\n\0 a\t tower'})]}),'Build a tower');
   assert.equal(hudLabel({tasks:[task({title:'CLEAR'})]}),'Task: CLEAR');
 });
@@ -37,9 +37,9 @@ test('HUD ignores housekeeping and inactive work, prefers world task over Speake
   for(const status of ['done','failed','cancelled','blocked','paused','pending','queued','ended'])
     assert.equal(hudLabel({tasks:[task({status,loop:{phase:'working'}})]}),'');
   assert.equal(hudLabel({tasks:[task({loop:{phase:'ended'}})]}),'');
-  assert.equal(hudLabel({tasks:[memory],status:{busy:true,activity:'Thinking'},chat:view.chat}),'Planning: Build a cabin');
-  assert.equal(hudLabel({status:{busy:true,activity:'Thinking'}}),'Thinking');
-  assert.equal(hudLabel({status:{busy:true}}),'Planning');
+  assert.equal(hudLabel({tasks:[memory],status:{busy:true,activity:'Thinking'},chat:view.chat}),'Thinking…');
+  assert.equal(hudLabel({status:{busy:true,activity:'Thinking'}}),'Thinking…');
+  assert.equal(hudLabel({status:{busy:true}}),'Thinking…');
   assert.equal(hudLabel({status:{busy:false,activity:'Thinking'},chat:view.chat}),'');
 });
 

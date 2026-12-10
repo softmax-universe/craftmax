@@ -59,6 +59,31 @@ function harness({boot=fixture(),mobile=false,fetcher,now=Date.now()}={}) {
 }
 const walk = node => [node,...node.children.flatMap(walk)];
 
+test('HUD telemetry and subtle feed chips hydrate, stream, dedupe, clear and render hostile text literally',()=>{
+  const boot=fixture();boot.status.hud='Build tower';
+  boot.chat=[chatMessage('u','user','Build',1),chatMessage('r','assistant','Working',3)];
+  const update=(text,at)=>({text,source:text?'task':'clear',at});
+  boot.recent_events=[{id:'h0',type:'hud.update',time:2000,data:update('Build tower',2000)}];
+  const h=harness({boot}), chips=()=>walk(h.$('chat-list')).filter(n=>n.className==='hud-chip');
+  assert.equal(h.$('hud-status').textContent,'HUD · Build tower');assert.equal(chips().length,1);
+  assert.equal(h.$('chat-list').children[1],chips()[0]); // Between the two chat messages.
+  h.event('hud.update',update('Build tower',4000),'h1');assert.equal(chips().length,1);
+  h.event('hud.update',update('Listening…',5000),'h2');assert.equal(chips().length,2);
+  assert.equal(h.$('hud-status').textContent,'HUD · Listening…');
+  h.event('hud.update',update('',6000),'h3');assert.equal(chips().at(-1).textContent,'HUD · clear');
+  h.event('hud.update',update('',6000),'h3');assert.equal(chips().length,3);
+  const hostile='<img src=x onerror=alert(1)>';
+  h.event('hud.update',update(hostile,7000),'h4');
+  assert.equal(h.$('hud-status').textContent,'HUD · '+hostile);assert.equal(chips().at(-1).textContent,'HUD · '+hostile);
+  assert.equal(walk(h.$('chat-list')).filter(n=>n.tagName==='IMG').length,0);
+  h.event('state.update',{status:{busy:false}},'s');assert.equal(h.$('hud-status').textContent,'HUD · '+hostile);
+  const replay={...boot,status:{...boot.status,hud:''},recent_events:[...boot.recent_events,
+    {id:'h2',type:'hud.update',data:update('Listening…',5000)}, {id:'h3',type:'hud.update',data:update('',6000)}]};
+  h.event('snapshot',replay,'reconnect');h.event('snapshot',replay,'reconnect-again');
+  assert.equal(chips().length,3);assert.equal(h.$('hud-status').textContent,'HUD · clear');
+  assert.match(html,/\.hud-chip \{[^}]*font-size:11px/);
+});
+
 test('boot snapshot hydrates mission and vitals before SSE construction, even while Speaker busy',()=>{
   const h=harness();
   assert.equal(h.constructedWithTask,'Build shelter');

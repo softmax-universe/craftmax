@@ -111,7 +111,7 @@ export class Sidecar {
     this.thread = null; this.noticePairs = [];
     this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
     this.progress = createProgressTracker(limit);
-    this.view = {status:{connected:false,flaps:0},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[],progress:this.progress.snapshot()};
+    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[],progress:this.progress.snapshot()};
   }
   pinThread(thread) {
     if (typeof thread !== 'string' || !thread) throw Error('Expected conversation thread');
@@ -152,7 +152,8 @@ export class Sidecar {
     if (type === 'action.start' || type === 'action.result') {
       v.progress = this.progress.update(type,d); d.progress = v.progress;
     }
-    if (type === 'state.update') Object.assign(v, d);
+    if (type === 'state.update') {const status={...v.status,...d.status};Object.assign(v,d);v.status=status;}
+    if (type === 'hud.update') v.status.hud = d.text;
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
