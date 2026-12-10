@@ -52,7 +52,7 @@ export const chatScript = String.raw`  function renderChat() { const target = $(
   for (const item of [...turns, ...orphans.values()]) {
     let reply;
     for (const message of item.messages) { appendHud(stamp(message)); const user = message.role === 'user'; const row = make('article', undefined, 'entry bubble ' + (user ? 'user' : 'cogent'));
-      const header = make('header'); header.append(make('strong', message.role), make('small', time(message.time ?? message.at))); row.append(header, markdown(message.text)); target.append(row);
+      const header = make('header'); header.append(make('strong', message.receipt === true ? 'Minecraft shown receipt' : user ? 'user' : 'cogent'), make('small', time(message.time ?? message.at))); row.append(header, markdown(message.text)); target.append(row);
       if (!user) reply = row;
     }
     if (!item.actions.length) continue;
