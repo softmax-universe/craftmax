@@ -72,12 +72,14 @@ test('D1b preserves pre-recipe eddd1b3 executions with their complete original s
 for(const [original,artifact] of [
  ['08aad7d71c5b2f94092dbac9c4cc5611c6a3a4f4','d1b-08aad7d-product-stories.jsonl'],
  ['08662454a24e6510c84ec3933986405cbd6a52d8','d1b-08662454-product-stories.jsonl'],
- // Main's retained canonical artifact matches this historical tree, not merged HEAD.
- ['1a9a4bb9c001e530a4db94f8ddc0bbe22e72369d','d1b-product-stories.jsonl']
+ // Preserve both source identities; merge integration does not requalify executions.
+ ['1a9a4bb9c001e530a4db94f8ddc0bbe22e72369d','d1b-main-1a9a4bb-product-stories.jsonl'],
+ ['e4951a6017a9ed80d54a48170abf163e142087c6','d1b-product-stories.jsonl']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const hashes=new Map();
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const rows=fs.readFileSync(new URL(`docs/evidence/reply-filter/${artifact}`,root),'utf8').trim().split('\n').map(JSON.parse);
+
  assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
  for(const id of ['US-OWN-05','US-OWN-07','US-OWN-20'])for(const dataClass of ['minor','adult']){
   const r=rows.find(r=>r.id===id&&r.dataClass===dataClass);assert.ok(r,`${id}/${dataClass}`);
