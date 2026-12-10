@@ -35,6 +35,7 @@ def main():
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyPdcStringProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEmptyComponentProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyResourceLocationProbe.java",
+                    ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyRarityProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEntityRegistrationProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyContainerListProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyBarrelTerminalProbe.java",
@@ -129,6 +130,17 @@ def main():
                 matches = [line for line in lines if line.startswith(f"native-equipment-writer={case} ")]
                 if len(matches) != 1 or f"state={state} oldValid={'true' if state == 'HELD' else 'false'}" not in matches[0]:
                     raise AssertionError("missing/duplicate equipment writer evidence: " + case)
+            rarity_fields = [f"rarity-{f}" for f in ("id", "name", "color", "enum-name", "enum-ordinal")]
+            rarity_fields += [f"color-{f}" for f in ("name", "code", "isFormat", "toString", "id", "color", "enum-name", "enum-ordinal")]
+            rarity_fields += ["rgb-value", "rarity-enum-bytes", "rarity-own-bytes", "color-enum-bytes", "color-own-bytes", "color-display-bytes"]
+            for rarity in ("COMMON", "UNCOMMON", "RARE", "EPIC"):
+                expected = [f"{rarity}-original-readers-and-unrelated-held"]
+                expected += [f"{rarity}-{field}-{mode}" for field in rarity_fields for mode in ("identical", "helper-denied")]
+                for case in expected:
+                    state = "HELD" if case.endswith("unrelated-held") else "LOST"
+                    matches = [line for line in lines if line.startswith(f"native-rarity={case} state={state} oldValid={'true' if state == 'HELD' else 'false'} ")]
+                    if len(matches) != 1:
+                        raise AssertionError("missing/duplicate original rarity proof: " + case)
             losses = re.findall(r"native-revoked=([^ ]+) state=LOST oldValid=false", "\n".join(lines))
             if set(grants) != OPERATIONS or set(losses) != OPERATIONS or len(grants) != 6 or len(losses) != 6:
                 raise AssertionError("incomplete native grant/loss evidence")

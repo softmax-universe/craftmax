@@ -174,6 +174,7 @@ final class CustodyEventProbe {
                 CustodyPdcStringProbe.run(plugin,pdc,Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null));
                 CustodyEmptyComponentProbe.run(plugin,handle.getClass().getMethod("getMainHandItem").invoke(handle),Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null));
                 CustodyResourceLocationProbe.run(plugin,handle.getClass().getClassLoader(),Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null));
+                CustodyRarityProbe.run(plugin,handle.getClass().getClassLoader(),Class.forName("com.softmax.craftmax.custody.NativeProbeSupport",true,null));
                 nativeItemStorageChecks(handle.getClass().getMethod("getMainHandItem").invoke(handle));
                 nativeStaticInterpretationChecks(handle.getClass().getClassLoader());
                 nativePaletteStorageChecks(left);

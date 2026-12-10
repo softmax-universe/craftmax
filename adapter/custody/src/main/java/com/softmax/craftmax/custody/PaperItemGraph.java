@@ -23,6 +23,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
     private final PaperPdcGraph nbt;
     private final PaperEmptyComponentPlan emptyComponents;
     private final PaperResourceLocationPlan resourceLocations;
+    private final PaperRarityPlan rarities;
     private final PaperContainerGraph containers;
     private final JdkStorageGraph jdk;
     private final Class<?> stack, patched, simple, empty, custom, slot, emptyPatch;
@@ -47,6 +48,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
         nbt = new PaperPdcGraph(Class.forName("org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer", false, loader), maxChildren);
         emptyComponents = new PaperEmptyComponentPlan(loader,maxChildren);
         resourceLocations = new PaperResourceLocationPlan(loader,maxChildren,maxChildren);
+        rarities = new PaperRarityPlan(loader,maxChildren,maxChildren);
         containers = new PaperContainerGraph(loader,maxChildren);
         Class<?> equipment = pin(loader, "net.minecraft.world.entity.EntityEquipment", "f1df75423be0246cfc58da34f54aaaf0263bb86a5be50f0f6f6a14c58deba01d");
         slot = pin(loader, "net.minecraft.world.entity.EquipmentSlot", "f71a05c5a8348fc0c069411687fcc4a10fc172ad8f70da50d9e13db002b6bb87");
@@ -85,7 +87,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
         }
         Class<?> types = pin(loader, "net.minecraft.core.component.DataComponents", "dafb9e21f66529fec0afae8fc243f0a9f30e74ce917e6b5f72685cccc95900b3");
         Class<?> type = Class.forName("net.minecraft.core.component.DataComponentType", false, loader);
-        for (String key : List.of("MAX_STACK_SIZE", "MAX_DAMAGE", "DAMAGE", "REPAIR_COST", "CUSTOM_DATA", "ATTRIBUTE_MODIFIERS", "TOOLTIP_DISPLAY", "ITEM_MODEL")) {
+        for (String key : List.of("MAX_STACK_SIZE", "MAX_DAMAGE", "DAMAGE", "REPAIR_COST", "CUSTOM_DATA", "ATTRIBUTE_MODIFIERS", "TOOLTIP_DISPLAY", "ITEM_MODEL", "RARITY")) {
             Field f = types.getDeclaredField(key);
             if (f.getType() != type || !Modifier.isStatic(f.getModifiers()) || !Modifier.isFinal(f.getModifiers()) || !f.trySetAccessible())
                 throw new IllegalArgumentException("unsupported component constant: " + key);
@@ -96,6 +98,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
                 case "ATTRIBUTE_MODIFIERS" -> emptyComponents.attributesType();
                 case "TOOLTIP_DISPLAY" -> emptyComponents.tooltipType();
                 case "ITEM_MODEL" -> resourceLocations.locationType();
+                case "RARITY" -> rarities.rarityType();
                 default -> Integer.class;
             });
         }
@@ -154,11 +157,17 @@ final class PaperItemGraph implements NativeGraph.Reader {
             BindingPlan locations=resourceLocations.read(models,resources);
             fixed.addAll(locations.fixedStorage()); edges.addAll(locations.edges());
         }
+        List<Object> rarityValues=closure.stream().filter(rarities::accepts).toList();
+        if(!rarityValues.isEmpty()) {
+            BindingPlan rarityPlan=rarities.read(rarityValues,resources);
+            fixed.addAll(rarityPlan.fixedStorage()); edges.addAll(rarityPlan.edges());
+        }
         return new NativeGraph.Dependencies(edges,fixed);
     }
     @Override public List<Object> children(Object value) {
         Class<?> type = value.getClass();
         if(containers.accepts(value)) return containers.children(value);
+        if(rarities.accepts(value)) return List.of(); // full fixed closure validated in dependencies
         if(resourceLocations.accepts(value)) return List.of(); // validated/projected as fixed dependencies
         if(emptyComponents.accepts(value)) {
             emptyComponents.nodes(value); // validate here; fixed storage composes in dependencies

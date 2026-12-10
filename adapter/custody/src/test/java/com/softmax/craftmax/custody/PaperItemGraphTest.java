@@ -26,8 +26,10 @@ class PaperItemGraphTest {
         Map.entry(N+"world.item.component.ItemAttributeModifiers", Set.of("modifiers")),
         Map.entry(N+"world.item.component.TooltipDisplay", Set.of("hideTooltip","hiddenComponents")),
         Map.entry(N+"resources.ResourceLocation", Set.of("namespace","path")),
+        Map.entry(N+"world.item.Rarity", Set.of("id","name","color")),
+        Map.entry(N+"ChatFormatting", Set.of("name","code","isFormat","toString","id","color")), 
         Map.entry(N+"world.item.Items", Set.of("STONE")),
-        Map.entry(N+"core.component.DataComponents", Set.of("MAX_STACK_SIZE","MAX_DAMAGE","DAMAGE","REPAIR_COST","CUSTOM_DATA","ATTRIBUTE_MODIFIERS","TOOLTIP_DISPLAY","ITEM_MODEL")),
+        Map.entry(N+"core.component.DataComponents", Set.of("MAX_STACK_SIZE","MAX_DAMAGE","DAMAGE","REPAIR_COST","CUSTOM_DATA","ATTRIBUTE_MODIFIERS","TOOLTIP_DISPLAY","ITEM_MODEL","RARITY")),
         Map.entry("org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer", Set.of("customDataTags")),
         Map.entry(N+"nbt.CompoundTag", Set.of("tags")), Map.entry(N+"nbt.ListTag", Set.of("list")),
         Map.entry(N+"nbt.ByteArrayTag", Set.of("data")), Map.entry(N+"nbt.IntArrayTag", Set.of("data")),
@@ -59,7 +61,9 @@ class PaperItemGraphTest {
                 String internal = name.replace('.','/');
                 String[] interfaces = name.endsWith("PatchedDataComponentMap") || name.endsWith("$SimpleMap") || name.endsWith("DataComponentMap$1")
                     ? new String[]{"net/minecraft/core/component/DataComponentMap"} : new String[0];
-                cw.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | (iface ? Opcodes.ACC_INTERFACE|Opcodes.ACC_ABSTRACT : 0), internal, null, "java/lang/Object", interfaces);
+                boolean enumType=name.equals(N+"world.item.Rarity") || name.equals(N+"ChatFormatting");
+                String parent=enumType?"java/lang/Enum":"java/lang/Object";
+                cw.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | (iface ? Opcodes.ACC_INTERFACE|Opcodes.ACC_ABSTRACT : 0), internal, null, parent, interfaces);
                 List<String[]> constants = new ArrayList<>();
                 cr.accept(new ClassVisitor(Opcodes.ASM9) {
                     @Override public FieldVisitor visitField(int access, String field, String desc, String signature, Object value) {
@@ -70,7 +74,9 @@ class PaperItemGraphTest {
                 }, ClassReader.SKIP_CODE|ClassReader.SKIP_DEBUG|ClassReader.SKIP_FRAMES);
                 if (!iface) {
                     MethodVisitor m = cw.visitMethod(Opcodes.ACC_PUBLIC,"<init>","()V",null,null);
-                    m.visitCode(); m.visitVarInsn(Opcodes.ALOAD,0); m.visitMethodInsn(Opcodes.INVOKESPECIAL,"java/lang/Object","<init>","()V",false); m.visitInsn(Opcodes.RETURN); m.visitMaxs(1,1); m.visitEnd();
+                    m.visitCode(); m.visitVarInsn(Opcodes.ALOAD,0);
+                    if(enumType) { m.visitLdcInsn("LAYOUT"); m.visitInsn(Opcodes.ICONST_0); }
+                    m.visitMethodInsn(Opcodes.INVOKESPECIAL,parent,"<init>",enumType?"(Ljava/lang/String;I)V":"()V",false); m.visitInsn(Opcodes.RETURN); m.visitMaxs(3,1); m.visitEnd();
                 }
                 if (!constants.isEmpty()) {
                     MethodVisitor m = cw.visitMethod(Opcodes.ACC_STATIC,"<clinit>","()V",null,null); m.visitCode();
@@ -135,6 +141,40 @@ class PaperItemGraphTest {
             assertTrue(has(closure,expected));
         assertEquals(1,get(stack,"count"));
         assertEquals(List.of(),reader.children(constant("world.item.Items","STONE")));
+    }
+    private Object rarity() throws Exception {
+        Object color=node("ChatFormatting"); set(color,"name",new String("white"));
+        set(color,"toString",new String("section-f")); set(color,"color",Integer.valueOf(0xffffff));
+        Object rarity=node("world.item.Rarity"); set(rarity,"name",new String("common")); set(rarity,"color",color);
+        return rarity;
+    }
+    @SuppressWarnings("unchecked")
+    @Test void rarityComposesOriginalEnumColorBoxAndStringsAsFixedStorage() throws Exception {
+        Object rarity=rarity(),color=get(rarity,"color");
+        ((Reference2ObjectMap<Object,Object>)get(prototype,"map")).put(constant("core.component.DataComponents","RARITY"),rarity);
+        var resource=new CustodyLedger.Resource("item","rarity");
+        NativeGraph.Projection p=graph.project(stack,Set.of(resource));
+        for(Object expected:List.of(rarity,color,get(color,"color"),get(rarity,"name"),get(color,"name"),get(color,"toString")))
+            assertTrue(p.dependencies().storage().stream().anyMatch(root->root.root()==expected));
+        Field bytes=String.class.getDeclaredField("value"); bytes.setAccessible(true);
+        Object backing=bytes.get(get(rarity,"name"));
+        assertTrue(p.dependencies().storage().stream().anyMatch(root->root.root()==backing));
+        var ledger=new CustodyLedger(()->true,16); var boundary=new WriteBoundary(ledger,2048);
+        var lease=boundary.bindAndAcquire("helper",()->new BindingPlan(List.of(new BindingPlan.Storage(stack,Set.of(resource),graph)),List.of()));
+        assertTrue(ledger.validate(ledger.receipt(lease)));
+        try(var ignored=boundary.before(rarity,null,"equal rarity field write")) {
+            assertFalse(ledger.validate(ledger.receipt(lease)));
+        }
+    }
+    @Test void rarityRefusesUnknownNullColorMissingTextAndBounds() throws Exception {
+        var plan=new PaperRarityPlan(loader,1,128); var resources=Set.of(new CustodyLedger.Resource("item","rarity"));
+        Object rarity=rarity(); assertDoesNotThrow(()->plan.read(List.of(rarity),resources));
+        assertThrows(IllegalArgumentException.class,()->plan.read(List.of(rarity,rarity),resources));
+        assertThrows(IllegalArgumentException.class,()->plan.read(List.of(new Object()),resources));
+        assertThrows(IllegalArgumentException.class,()->plan.read(List.of(rarity),Set.of()));
+        set(rarity,"color",null); assertThrows(IllegalArgumentException.class,()->plan.read(List.of(rarity),resources));
+        Object malformed=rarity(); set(malformed,"name",null);
+        assertThrows(IllegalArgumentException.class,()->plan.read(List.of(malformed),resources));
     }
     @SuppressWarnings("unchecked")
     @Test void customDataFollowsNbtMapListAndPrimitiveAliasesInPrototypeAndPatch() throws Exception {

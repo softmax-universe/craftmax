@@ -301,6 +301,27 @@ public final class NativeProbeSupport {
         old = current;
     }
     /** TEST-only selected ordinary model profile; no production/session issuance. */
+    public static java.lang.reflect.Field[] rarityJdkFields() throws Exception {
+        var name=Enum.class.getDeclaredField("name"); var ordinal=Enum.class.getDeclaredField("ordinal");
+        var rgb=Integer.class.getDeclaredField("value");
+        for(var f:List.of(name,ordinal,rgb)) f.setAccessible(true);
+        return new java.lang.reflect.Field[]{name,ordinal,rgb};
+    }
+    public static void acquireRarities(Object[] values) throws Exception {
+        if(values.length==0) throw new IllegalArgumentException("test rarities required");
+        var plan=new PaperRarityPlan(values[0].getClass().getClassLoader(),128,8192);
+        if(lease!=null) { LEDGER.release(lease); lease=null; }
+        retryBinding(()->lease=BOUNDARY.bindAndAcquire("test-rarity",()->plan.read(Arrays.asList(values),Set.of(ITEM_RESOURCE))));
+        old=LEDGER.receipt(lease); requireHeld();
+    }
+    public static void rarityHelper(Class<?> anchor,Runnable commit) throws Exception {
+        var prior=old;
+        var provenance=new WriterProvenance(anchor,"nativeRarityCommit",
+            "(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V",List.of());
+        commitAtQuiescence(prior,List.of(ITEM_RESOURCE),provenance,commit::run);
+        requireLost();
+        if(LEDGER.validate(prior)) throw new AssertionError("rarity borrowed helper authority");
+    }
     public static void acquireResourceLocations(Object[] locations) throws Exception {
         if(locations.length==0) throw new IllegalArgumentException("test locations required");
         var plan=new PaperResourceLocationPlan(locations[0].getClass().getClassLoader(),128,8192);
