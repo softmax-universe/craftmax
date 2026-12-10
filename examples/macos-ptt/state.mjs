@@ -23,6 +23,7 @@ export class Session {
         // No await/retry: warming must never gate recognition or chat admission.
         try {void Promise.resolve(this.client.prewarm?.(warm.signal)).catch(()=>{});}catch{}
         if(this.ready){this.recording=event.id;this.voiceTurn=randomUUID();this.hud.update('listening');this.log('Listening…');}
+
       }return;
     }
     if(event.id!==this.recording || this.recording===null || !this.active || !this.ready)return;

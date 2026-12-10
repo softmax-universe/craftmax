@@ -90,11 +90,12 @@ Focus loss aborts pending HTTP but cannot undo a turn the deck already admitted.
 A new physical press is a new explicit turn, not an uncertain-turn replay.
 
 Each fresh focused key-down also fires a best-effort `POST /api/voice/prewarm`
-with the exact loopback Origin and no transcript/audio. This is a client-side
-integration hook only: the current Command Deck does not expose that endpoint,
-so it rejects the request and no owner/world warming occurs. A future deck may
-implement the hook. It never blocks capture or admission, never retries, and is
-aborted on focus loss, a new hold, or exit.
+with empty JSON and the exact loopback Origin. The deck refreshes owner/gaze
+observations while you speak; failure or a slow read never gates recording or
+upload. Voice turns request 1–2 short, natural Speaker sentences rather than
+spoken coordinates or IDs. Neither prewarm admission nor reply guidance proves
+freshness, completion, or a measured end-to-end latency improvement.
+The request never retries and is aborted on focus loss, a new hold, or exit.
 
 The companion has no provider credentials. On-device audio stays on this Mac;
 the transcript goes to the deck's normal chat/model pipeline. Cloud fallback
