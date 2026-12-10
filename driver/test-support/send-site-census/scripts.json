@@ -1,0 +1,29 @@
+{
+  "scripts/generate-tool-docs.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "a918997f2153b1528558613b61eb5878381318294e206676917ee293d7c5df22",
+    "callsSignature": "c327ae624ad9903259846af362376ae577025c8eda191272ab6d0341161d73f0",
+    "callCount": 70,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "adc07dd52502856c5d5afa99c2a1dd74263df2bdc529159def9b1a196e13bf56"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "7fdb752aaba6fadad5aa8fc9c416896fdf8a4fd35f7efb2cdfc6ab54c2c7d31e"
+      }
+    ]
+  }
+}
