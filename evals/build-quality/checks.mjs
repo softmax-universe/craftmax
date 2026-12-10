@@ -9,7 +9,7 @@ function reconcile(receipts,before,after,diff) {
   if(!Array.isArray(receipts))throw new TypeError('missing receipts');
   const states=new Map(before.cells.map(c=>[key(c),c.block])),changed=new Set(),ids=new Set(),errors=[];
   for(const r of receipts) {
-    if(typeof r.id!=='string'||!r.id||ids.has(r.id)||!['done','failed','cancelled','timed_out','refused'].includes(r.result?.status))throw new TypeError('invalid/duplicate receipt');
+    if(typeof r.id!=='string'||!r.id||ids.has(r.id)||!['done','failed','cancelled','timed_out','rejected'].includes(r.result?.status))throw new TypeError('invalid/duplicate receipt');
     ids.add(r.id);
     const changes=r.result.evidence?.changed??[];
     if(!Array.isArray(changes))throw new TypeError('invalid changed evidence');

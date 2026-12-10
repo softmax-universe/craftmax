@@ -69,6 +69,14 @@ test('receipt transition chain, partial failure effects and baseline-correct cel
   const missing=structuredClone(f);delete missing.expected;assert.throws(()=>checkCapture(missing,c),/completion target/);
 });
 
+test('raw rejected receipts are valid unchanged attempts; nonexistent refused status is not wire evidence',()=>{
+  const f=load('reference-tree'),c=caseFor(f);
+  f.receipts.unshift({id:'rejected-attempt',result:{status:'rejected',code:'out_of_reach'}});
+  assert.equal(checkCapture(f,c).pass,true);
+  f.receipts[0].result.status='refused';
+  assert.throws(()=>checkCapture(f,c),/invalid\/duplicate receipt/);
+});
+
 test('pre-existing fixture properties and removed blocks cannot silently change',()=>{
   const f=load('reference-tree'),c=caseFor(f),p={x:10,y:1,z:10,block:'minecraft:oak_log',properties:{axis:'y'}};
   f.before.blocks.push(p);f.after.blocks.push({...p,properties:{axis:'x'}});
