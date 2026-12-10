@@ -108,9 +108,11 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         // held stays latched after the cap; only a physical release rearms.
     }
     func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
-        finish(send: flag && allowedFrontmost())
+        if self.recorder === recorder { finish(send: flag && allowedFrontmost()) }
     }
-    func audioRecorderEncodeErrorDidOccur(_ recorder: AVAudioRecorder, error: Error?) { finish(send: false) }
+    func audioRecorderEncodeErrorDidOccur(_ recorder: AVAudioRecorder, error: Error?) {
+        if self.recorder === recorder { finish(send: false) }
+    }
     func shutdown(_ code: Int32 = 0) -> Never {
         finish(send: false)
         if let tap = tap { CGEvent.tapEnable(tap: tap, enable: false) }

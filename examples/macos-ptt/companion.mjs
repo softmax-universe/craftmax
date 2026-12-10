@@ -18,7 +18,7 @@ const session=new Session({client,tts:process.env.CRAFTMAX_PTT_TTS==='1',log,
   play:async(audio,signal)=>{
     if(signal.aborted)return;
     const path=join(directory,randomUUID()+'.mp3');await writeFile(path,audio,{mode:0o600});
-    if(signal.aborted)return;
+    if(signal.aborted){await rm(path,{force:true});return;}
     const child=spawn('/usr/bin/afplay',[path],{stdio:'ignore'});player=child;
     const abort=()=>child.kill('SIGTERM');signal.addEventListener('abort',abort,{once:true});
     try {const [code]=await once(child,'exit');if(code!==0 && !signal.aborted)throw Error('afplay failed');}
