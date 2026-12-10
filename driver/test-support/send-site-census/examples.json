@@ -1721,27 +1721,27 @@
   },
   "examples/cogent-e2e/offline.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f9608139b2aea9b7323995866ec445363f47f69f6320874a374a356367ddfb56",
-    "callsSignature": "86c982698e9baa224b27d8ba6dde1500fb7d8a42b1535a3b8bf7d23c8f1d5a72",
-    "callCount": 44,
+    "executableSignature": "e66fa4b32629cd9a71ef9456eda47ae3bd5223c0fd562968d304b98e8021bd97",
+    "callsSignature": "555ce96198d7d478428122494f9b768e4594b7516a75143f6e315ef5a75bb525",
+    "callCount": 47,
     "sendSites": [
       {
         "context": "<module>/createOffline/send",
-        "callee": "socket.send",
+        "callee": "session.ws.send",
         "type": "CallExpression",
-        "signature": "cc291f00961ef29d1e34da8304c7a4582bd91877eda79529b11570a5080b9dca"
+        "signature": "842e9fd2ee5b23471ea26fd8205bbeaa4ff86cdf29c7fc4118a7b86380b733f6"
       },
       {
         "context": "<module>/createOffline/state",
         "callee": "send",
         "type": "CallExpression",
-        "signature": "630f8e5a98cdc71304278a2a6425e3020048de87dea3d794c4542e608d06e5b5"
+        "signature": "81c9bea587c3c2e28708506395521f64239bfdcce609711db57bda4b22c72618"
       },
       {
         "context": "<module>/createOffline/announce",
         "callee": "send",
         "type": "CallExpression",
-        "signature": "2f839392f62dc00a1fdaadb981dbbfb61b5ecb4cb20f8672151261e7fc1399fe"
+        "signature": "ba2e524a8740bd64e808647b88745a88f7103ccc3fb22ff24092a2fd1a6592e8"
       },
       {
         "context": "<module>/createOffline",
