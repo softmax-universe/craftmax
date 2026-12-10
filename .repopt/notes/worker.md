@@ -1,12 +1,8 @@
 # Worker notes
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
 - Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
-- FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
-- HUD tests: `examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, `examples/macos-ptt/test/*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
-- FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; lease bridge docs: `fsf-body.md`.
 - FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; opaque wire JSON preserves floats; leases: `fsf-body.md`.
-- Trace: `examples/aide-command-deck/test/trace.test.mjs`; distinguish local/adapter outcomes.
-- HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
+- HUD tests: `examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, `examples/macos-ptt/test/*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
 
 
 - CB-4 caps/timeouts: `minds/design/critique.README.md`. Abort on custody loss; four ordered PNGs bind recording identity. Recorded-only; never refresh drift.
