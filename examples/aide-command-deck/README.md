@@ -101,6 +101,21 @@ and projects public shared-thread history; it never sends history to the bridge.
 Factory observation is read-only and optional when its SQLite store is absent.
 Terminal transcript projections are cached; active transcripts remain live.
 
+Optional Paper ActionBar intent: configure both `RCON_PORT` and `RCON_PASSWORD`
+in the launcher's environment (`MC_HOST` defaults to `127.0.0.1`). Without both,
+the Deck works normally and opens no RCON connection. Keep RCON private; these
+are staff credentials, never browser settings. Only `helper hud <pinned-body>`
+is sent; direct controls still use Connector. The 150 ms debounce coalesces
+updates and sends only changed labels (Factory is polled each second). An active
+non-housekeeping Factory task wins over a busy Speaker's intent/latest user
+request or activity. Explicit numeric `progress_pct`, `progress_percent`, or
+`progress` in 0..100 adds a percentage; no progress is inferred from loop phase.
+Registration-memory tasks under `shared/{general,coworlds/<id>}/apps/*.md` and
+explicit housekeeping markers are excluded. Idle and graceful shutdown clear
+the external label; failed sends retry on the next update, without blocking work.
+Paper's active operation label always takes precedence over this intent label.
+
+Fast, dependency-free HUD regression: `node --test examples/aide-command-deck/test/hud.test.mjs`.
 Click the phase/elapsed/activity line in the mission strip to open Introspection
 inside Chat. It updates from builder sessions and the shared-thread slow loop,
 retaining only eight tool events/public summaries per source. Private thinking,
