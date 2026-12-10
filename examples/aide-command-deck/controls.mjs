@@ -44,6 +44,7 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
     action(op,args={}) {
       live();
       if(!['mc.follow','mc.goto','mc.stop','mc.query'].includes(op))throw Error('Unknown direct action');
+      if(op!=='mc.stop' && bridge.builds?.active(body))throw Error('Build is active; Stop it before direct actions');
       if(op==='mc.follow' && args.player!==owner)throw Error('Follow is pinned to the owner');
       if(op==='mc.goto') {
         const pos = bridge.states.get(body)?.data?.owner?.pos;
@@ -54,7 +55,7 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
       sidecar.emit('action.start',{id,op,args,wait_for:op==='mc.follow'?'started':'completed',direction:'-> Paper',status:'admitted'});
       let confirmation;
       const observed = new Promise(resolve=>{confirmation=resolve;});
-      const terminal = connector.act(op,body,args,{deadline_s:op==='mc.follow'?60:10,
+      const terminal = op==='mc.stop' && bridge.builds ? bridge.builds.stop(body) : connector.act(op,body,args,{deadline_s:op==='mc.follow'?60:10,
         ...(op==='mc.follow'?{onStarted:confirmation}:{})});
       const report = (receipt,phase) => {
         const outcome=actionOutcome(receipt);

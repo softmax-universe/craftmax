@@ -58,7 +58,10 @@ ${[
   } snapshots++; lastEventAt = Date.now(); if (activeTab === 'errors') for (const item of errors) readErrors.add(errorKey(item));
   renderAll(); } catch (error) { localError('Could not read stream snapshot', error.message); } }
   function recordAction(entry) { const data = object(entry.data); const key = data.id ?? entry.id;
-  if (key === undefined) return; const outcome = entry.type === 'action.result' ? actionOutcome(data.receipt) : {}; actions.set(key, {...actions.get(key), time:entry.time, ...data, ...outcome, _event:entry.type}); if (actions.size > LIMIT) actions.delete(actions.keys().next().value);
+  if (key === undefined) return; const outcome = entry.type === 'action.result' ? actionOutcome(data.receipt) : {}; const action = {...actions.get(key), time:entry.time, ...data, ...outcome, _event:entry.type};
+  // Move correlated results to the end: latest activity follows stream order,
+  // not the insertion order of action starts (also during snapshot replay).
+  actions.delete(key); actions.set(key, action); if (actions.size > LIMIT) actions.delete(actions.keys().next().value);
   } function receive(event, type) { try {
   const entry = ingest(event, type); if (entry.id !== undefined && seen.has(String(entry.id))) return; if (entry.id !== undefined) seen.add(String(entry.id));
       // Keep replay protection bounded along with the visible event buffer.
@@ -68,7 +71,7 @@ ${[
   case 'coglet.status': { const items = list(overview.coglets).filter(item => item.name !== data.name); overview.coglets = [...items, data]; renderRunning(); break;
   } case 'task.update': for (const key of ['tasks','goals']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; renderRunning(); break; case 'chat.message': {
   const chat = list(overview.chat); const index = chat.findIndex(item => data.id !== undefined && item.id === data.id); if (index < 0) chat.push(data); else chat[index] = data;
-  overview.chat = chat.slice(-LIMIT); renderChat(); voice.reply(data); break; } case 'action.start': case 'action.result': recordAction(entry); renderChat(); break;
+  overview.chat = chat.slice(-LIMIT); renderChat(); voice.reply(data); break; } case 'action.start': case 'action.result': recordAction(entry); renderChat(); renderTelemetry(); break;
   case 'error': addError(entry); break; } if (!paused) renderMessages();
   } catch (error) { localError('Could not read ' + type + ' event', error.message); } } function openTab(name) {
   activeTab = name; for (const tab of document.querySelectorAll('[data-tab]')) { const selected = tab.dataset.tab === name;

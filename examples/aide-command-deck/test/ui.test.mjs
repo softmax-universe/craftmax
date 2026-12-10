@@ -313,6 +313,51 @@ test('terminal builder work and idle slow loop cannot advertise live activity',(
   assert.equal(h.$('live-activity').hidden,true);assert.equal(h.$('introspection-feed').children.length,0);
 });
 
+test('loop telemetry attributes aliases and publisher provenance on stream and boot replay',()=>{
+  const cases=[
+    ...['mc.fill_area','mc_fill_area','mc.build','mc_build','build','mc.clear_area','mc_clear_area','clear','clear_area','mc.blueprint'].map(op=>({op,loop:'slow'})),
+    ...['mc.dig','mc.place','mc.goto','mc.query','mc_build'].map(op=>({op,publisher:'factory/builder/task-1',loop:'factory'})),
+    ...['speaker','slow-loop','runtime/speaker','runtime/slow_loop'].map(publisher=>({op:'mc.follow',publisher,loop:'slow'})),
+    ...['mc.follow','mc_follow','mc.goto','mc.stop','mc.query'].map(op=>({op,loop:'fast'})),
+    {op:'mc.fill_area',publisher:'minecraft-fast-loop',loop:'slow'},
+    {op:'mc.future_world_mutation',loop:'slow'},
+    {op:'mc.place',publisher:'unrecognized',loop:'slow'}
+  ];
+  for(const {loop,...action} of cases) for(const replay of [false,true]) {
+    const boot=fixture(),data={id:'action',...action,status:'running'};
+    if(replay)boot.recent_events=[{type:'action.start',id:'start',data}];
+    const h=harness({boot});if(!replay)h.event('action.start',data,'start');
+    assert.match(h.$('loop-'+loop+'-val').textContent,new RegExp('running '+action.op.replaceAll('.','\\.')),JSON.stringify({action,replay}));
+    for(const other of ['fast','slow','factory'].filter(name=>name!==loop)) assert.ok(!h.$('loop-'+other+'-val').textContent.includes(action.op),other+' must not show '+action.op);
+    assert.match(h.$('loop-slow-val').textContent,/working/,'Speaker busy information is retained');
+    assert.match(h.$('loop-factory-val').textContent,/1 active/,'Factory task count is retained');
+  }
+});
+test('interleaved starts and correlated results retain publisher and latest activity per loop immediately',()=>{
+  const h=harness(),receipt={source:'adapter',result:{status:'done'}};
+  h.event('action.start',{id:'factory',op:'mc.place',publisher:'factory/builder/t'},'1');
+  h.event('action.start',{id:'slow',op:'mc.build',publisher:'speaker'},'2');
+  h.event('action.start',{id:'fast-old',op:'mc.follow'},'3');
+  h.event('action.start',{id:'fast-new',op:'mc.goto'},'4');
+  assert.match(h.$('loop-fast-val').textContent,/running mc.goto/);
+  h.event('action.result',{id:'fast-old',receipt,latency_ms:7},'5');
+  assert.equal(h.$('loop-fast-val').textContent,'mc.follow · done · 7ms');
+  assert.match(h.$('loop-slow-val').textContent,/running mc.build/);
+  assert.match(h.$('loop-factory-val').textContent,/running mc.place/);
+  h.event('action.result',{id:'factory',receipt,latency_ms:20},'6');
+  assert.match(h.$('loop-factory-val').textContent,/1 active · mc.place · done · 20ms/);
+  assert.doesNotMatch(h.$('loop-fast-val').textContent,/mc.place/);
+  h.event('action.result',{id:'slow',receipt,latency_ms:30},'7');
+  assert.match(h.$('loop-slow-val').textContent,/working.*mc.build · done · 30ms/);
+  assert.equal(h.$('loop-fast-val').textContent,'mc.follow · done · 7ms');
+  // Snapshot replay must produce the same per-loop ordering, not Map insertion order.
+  const boot=fixture();boot.recent_events=[
+    {type:'action.start',data:{id:'a',op:'mc.follow'}},
+    {type:'action.start',data:{id:'b',op:'mc.goto'}},
+    {type:'action.result',data:{id:'a',receipt,latency_ms:7}}
+  ];
+  assert.equal(harness({boot}).$('loop-fast-val').textContent,'mc.follow · done · 7ms');
+});
 test('each production module is under 1000 physical lines; no HTML injection APIs or external page resources',()=>{
   const directory=new URL('../',import.meta.url);
   // Include extracted sources; opt-in voice transports are not page resources.

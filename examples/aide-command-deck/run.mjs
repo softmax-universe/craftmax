@@ -17,6 +17,7 @@ import { deckControls } from './controls.mjs';
 import { configuredVoice } from './voice.mjs';
 import { createHudSync } from './hud.mjs';
 import { Rcon } from '../../driver/src/rcon.mjs';
+import { localBuildApproval, localBuildConsentGuide } from './build-approval.mjs';
 
 export async function launch(env = process.env) {
   const harness = resolve(required(env,'AIDE2_HARNESS_V4'));
@@ -70,7 +71,9 @@ export async function launch(env = process.env) {
         return {owner:metadata?.owner?.player,available:!!live,policy:{data_class:metadata?.owner?.data_class,
           owner_online:current?.data?.owner?.online === true,reply_allowed:!!live,mode:replyModeForClass(metadata?.owner?.data_class)}};
       }}});
-    bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner});
+    const buildApproval=localBuildApproval({env,body,owner,connector,getBridge:()=>bridge});
+    bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner,
+      buildApproval,...(buildApproval?{buildConsentGuide:localBuildConsentGuide}:{})});
     const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
     handler = createSidecarHandler(sidecar,{html:sidecarHTML,origin,...controls,voice:configuredVoice(env),
       getState:()=>sidecar.snapshot().state,getTasks:()=>sidecar.snapshot().tasks,

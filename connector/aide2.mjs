@@ -93,7 +93,7 @@ function normalizeAct(p) {
   return Object.hasOwn(p, 'args') ? { ...p, deadline_s }
     : { body, deadline_s, args: rest };
 }
-export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false} = {}) {
+export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false, buildConsentGuide} = {}) {
   const supported = new Set([...connector.routes.values()].flatMap(r => r.capabilities.ops));
   const sensors = ['mc.state', ...events].map(op => {
     const schema = eventSchema(op);
@@ -128,11 +128,15 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   sensors.push(structuredClone(clearSensor));
   const localClear = [...connector.routes.values()].some(supportsClear) ? [structuredClone(clearActuator)] : [];
   const localBuild = builds && [...connector.routes.values()].some(supportsBuild) ? [structuredClone(buildActuator)] : [];
+  if(localBuild.length && buildConsentGuide) {
+    localBuild[0].description=buildConsentGuide;
+    localBuild[0].args.properties.approval.description=buildConsentGuide;
+  }
   sensors.push({ name: 'mc_recipe', description: recipeGuide, pull: { args: structuredClone(recipeArgs) } });
   return { app: structuredClone(app),
     guide: [...cogentGuides.slice(0, -1),
       ...(localClear.length ? ['For a whole-area excavation use mc_clear ONCE with explicit inclusive min/max, preserved floor and blocks allowlist, rather than guessing hundreds of mc_clear_area boxes. Discover the body first. Poll mc_clear_status by job_id: cells_done/total is receipt-confirmed progress, not estimated time. mc_stop preempts immediately; wait for its receipt. Only done:true means the region is finished. Transport recovery inspects current cells after Stop; never replay old child IDs. Confirm ambiguous region/floor/filter with the owner before starting destructive work.'] : []),
-      ...(builds ? [typedBuildGuide] : []), cogentGuides.at(-1)].join('\n\n'),
+      ...(builds ? [buildConsentGuide ?? typedBuildGuide] : []), cogentGuides.at(-1)].join('\n\n'),
     sensors, actuators: [...localClear, ...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = op === 'mc.preview' ? structuredClone(actionSchema(op)) : actionSchema(op);
       if(op === 'mc.preview')s.properties.args.properties.op.enum=['show','begin','append','commit','status'];
@@ -168,7 +172,7 @@ export class Aide2Bridge extends EventEmitter {
   #token;
   constructor({ connector, platformURL, workspaceId, token, app, chatBody, chatOwner,
     reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024,
-    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval }) {
+    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval, buildConsentGuide }) {
     super();
     this.url = relayURL(platformURL, workspaceId);
     if (typeof token !== 'string' || !token || /\s/.test(token)) throw Error('invalid relay credential');
@@ -179,6 +183,8 @@ export class Aide2Bridge extends EventEmitter {
     if (!Number.isSafeInteger(emptyCatalogGraceMs) || emptyCatalogGraceMs < 0) throw Error('invalid bridge limit');
     Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, emptyCatalogGraceMs });
     if(buildApproval !== undefined && typeof buildApproval !== 'function')throw Error('invalid build approval port');
+    if(buildConsentGuide !== undefined && (typeof buildApproval !== 'function' || typeof buildConsentGuide !== 'string' || !buildConsentGuide))throw Error('invalid build consent guide');
+    this.buildConsentGuide=buildConsentGuide;
     this.clears=new AreaClears(connector);
     this.explicitBuildApproval=!!buildApproval;
     this.buildApproval=buildApproval??previewApproval(connector);
@@ -301,7 +307,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #register(forceEmpty = false) {
     if (!this.bound || this.present === false || this.registering) return;
-    const params = registration(this.connector, this.app, {builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.values()].some(r=>supportsBuild(r)&&r.capabilities.ops.includes("mc.preview")))}), encoded = registrationDigest(params);
+    const params = registration(this.connector, this.app, {buildConsentGuide:this.buildConsentGuide,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.values()].some(r=>supportsBuild(r)&&r.capabilities.ops.includes("mc.preview")))}), encoded = registrationDigest(params);
     if (params.actuators.length > 0 && this.emptyCatalogTimer) {
       clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     }

@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {EventEmitter} from 'node:events';
+import {localBuildApproval,localBuildConsentGuide} from '../build-approval.mjs';
+import {CreativeBuilds} from '../../../connector/creative-build.mjs';
+import {BUILD_OPS,buildRequest} from '../../../driver/src/creative-build-job.mjs';
+import {registration} from '../../../connector/aide2.mjs';
+import {deckControls} from '../controls.mjs';
+
+function fixture(env={CRAFTMAX_AUTO_APPROVE_BUILD:'1'}) {
+  const body='h_12345678',owner='p_12345678',route={server:'paper',capabilities:{ops:BUILD_OPS}};
+  const connector=Object.assign(new EventEmitter(),{routes:new Map([[body,route]])});
+  const metadata={owner:{player:owner},capabilities:{moves:'fly',inventory_stacks:1}};
+  const bridge={ready:true,epoch:1,bodies:new Map([[body,metadata]]),states:new Map([[body,{data:{pos:{x:0.5,y:64,z:0},owner:{player:owner,online:true,stop_epoch:'epoch-1'}}}]])};
+  const request=buildRequest({approval:'local-auto',source:{x:0,y:64,z:2},placements:[{x:2,y:64,z:0,block:'minecraft:stone'}]});
+  const approve=localBuildApproval({env,body,owner,connector,getBridge:()=>bridge});
+  return {body,owner,route,connector,metadata,bridge,request,approve,start:()=>approve({body,request,route})};
+}
+
+test('standing consent is exact opt-in; default schema and guide stay strict',()=>{
+  for(const value of [undefined,'0','true','yes',1])assert.equal(fixture({CRAFTMAX_AUTO_APPROVE_BUILD:value}).approve,undefined);
+  const f=fixture(),strict=registration(f.connector,undefined,{builds:true});
+  assert.match(strict.guide,/obtain exact owner approval/);
+  const local=registration(f.connector,undefined,{builds:true,buildConsentGuide:localBuildConsentGuide});
+  const actuator=local.actuators.find(a=>a.name==='mc_build');
+  assert.match(local.guide,/approval:"local-auto"/);
+  assert.match(actuator.args.properties.approval.description,/local policy marker/);
+  assert.ok(actuator.args.required.includes('approval'));
+  assert.match(strict.actuators.find(a=>a.name==='mc_build').description,/obtain owner approval/);
+});
+
+test('lease pins owner/body/route/session/Stop epoch and never resurrects',()=>{
+  for(const mutate of [
+    f=>f.bridge.ready=false, f=>f.bridge.epoch++, f=>f.connector.routes.set(f.body,{...f.route}),
+    f=>f.metadata.owner.player='p_other', f=>f.bridge.states.get(f.body).data.owner.online=false,
+    f=>f.bridge.states.get(f.body).data.owner.player='p_other',
+    f=>f.bridge.states.get(f.body).data.owner.stop_epoch='epoch-2',
+    f=>f.bridge.bodies.set(f.body,{...f.metadata}),
+  ]) {
+    const f=fixture(),lease=f.start();assert.equal(lease.valid(),true);
+    const saved=structuredClone(f.bridge.states.get(f.body));mutate(f);
+    assert.equal(lease.valid(),false);f.bridge.ready=true;f.bridge.states.set(f.body,saved);
+    assert.equal(lease.valid(),false);lease.release();assert.equal(f.connector.listenerCount('notification'),0);
+  }
+  const f=fixture();assert.equal(f.approve({body:'h_other',request:f.request,route:f.route}),null);
+  f.request.approval='invented';assert.equal(f.start(),null);
+});
+
+test('native owner Stop revokes synchronously before state refresh; foreign events do not',()=>{
+  const f=fixture(),lease=f.start();
+  const notice=(server,body,method)=>f.connector.emit('notification',{server,message:{method,params:{body,data:{}}}});
+  notice('foreign',f.body,'body.stopped');notice('paper','h_other','body.stopped');assert.equal(lease.valid(),true);
+  notice('paper',f.body,'body.stopped');assert.equal(lease.valid(),false);lease.release();
+});
+
+test('opt-in admits a real controller job without preview; disabled has no replacement port',async()=>{
+  const f=fixture(),sent=[];
+  f.connector.servers=new Map([['paper',{lastSend:0,connectionGap:0,bodyNext:new Map()}]]);
+  f.connector.options={now:()=>performance.now()};
+  f.connector.act=async(op,body,args,{admit})=>{
+    assert.equal(admit(),true);sent.push(op);
+    return {source:'adapter',id:'receipt-1',result:{status:'failed',code:'not_in_claim',evidence:{}}};
+  };
+  const builds=new CreativeBuilds(f.connector,f.approve);
+  const result=await builds.start({body:f.body,source:f.request.source,placements:f.request.placements,approval:'local-auto'});
+  assert.equal(typeof result.job_id,'string');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(sent.includes('mc.query'));assert.ok(!sent.includes('mc.preview'));
+  assert.equal(builds.status({body:f.body,job_id:result.job_id}).done,false);
+  builds.close();assert.equal(f.connector.listenerCount('notification'),0);
+});
+
+test('creative source-free local build obtains a lease without weakening survival source validation',()=>{
+  const f=fixture();f.route.capabilities.creative=true;
+  f.request=buildRequest({approval:'local-auto',placements:f.request.placements},f.route.capabilities);
+  const lease=f.approve({body:f.body,request:f.request,route:f.route});assert.ok(lease);assert.equal(lease.valid(),true);lease.release();
+  assert.throws(()=>buildRequest({approval:'local-auto',placements:f.request.placements},{}),/invalid/);
+});
+
+test('Deck direct controls cannot interrupt build except via controller Stop',async()=>{
+  const f=fixture();let stops=0;
+  f.bridge.builds={active:()=>true,stop:async()=>{stops++;return {source:'adapter',result:{status:'done',code:'stopped'}};}};
+  f.connector.act=()=>{throw Error('must use controller Stop');};
+  const controls=deckControls({...f,sidecar:{emit(){},error(){}},relay:{}});
+  for(const op of ['mc.follow','mc.goto','mc.query'])assert.throws(()=>controls.action(op,{}),/Build is active/);
+  assert.equal(controls.action('mc.stop').accepted,true);
+  await new Promise(resolve=>setImmediate(resolve));assert.equal(stops,1);
+});
