@@ -1,7 +1,5 @@
 # Worker notes
-- CB-4: `critiqueDesign` accepts a pluggable port plus host AbortSignal; wire Stop/disconnect/replacement/expiry/kill to abort. `minds/design/critique.README.md` documents caps/timeouts. Model-port image bytes/order join recording identity; text-only keys stay unchanged. Never refresh recordings to mask drift.
-- Census: `driver/test-support/send-site-census/<top-level-directory>.json`; AST/call/import audit unchanged. After identity review, run `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`; rewrite changed packages only, never in tests.
-- Creative mc_build: only live `capabilities.creative === true` permits omitted source and skips chest acts. Keep preview mode/digest, canonical bottom-up order, support/reach and receipt barriers; survival source remains mandatory. Fast guard: `node --test driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
+
 - HUD: `node --test examples/aide-command-deck/test/hud.test.mjs` (no Paper/model); review census after transport edits.
 - CB-4: `minds/design/critique.README.md` owns caps/timeouts. Abort `critiqueDesign` on Stop/disconnect/replacement/expiry/kill. Image bytes/order bind recording identity; text-only keys stay unchanged. Never refresh recordings to mask drift.
 - Census: `driver/test-support/send-site-census/<directory>.json`. Review identities before `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`; tests never refresh.
