@@ -9,6 +9,10 @@ public final class BlockWork {
         String check(Action action, String original);
         /** Check claim/reach/visibility before a composite reads even an air/occupied cell. */
         default String observeCheck(Action action) { return null; }
+        /** Planning only: check claim/reach/LOS from hypothetical feet without moving or reading material. */
+        default String observeCheckFrom(Action action, Vec3 feet) { return "out_of_reach"; }
+        /** Opt-in host policy; only clear_area uses immediate, bounded dig batches. */
+        default boolean creativeClear() { return false; }
         String block(Action action);
         default String snapshot(Action action) { return block(action); }
         long breakMillis(Action action);
@@ -23,8 +27,12 @@ public final class BlockWork {
     private final long started, duration;
     private boolean cancelled;
     public BlockWork(Port port, Action action, long now) {
+        this(port, action, now, false);
+    }
+    public BlockWork(Port port, Action action, long now, boolean immediateDig) {
         this.port = port; this.action = action; original = port.snapshot(action);
-        started = now; duration = action.op().equals("mc.dig") ? Math.max(1, port.breakMillis(action)) : 1;
+        started = now; duration = action.op().equals("mc.dig")
+            ? (immediateDig && port.creativeClear() ? 0 : Math.max(1, port.breakMillis(action))) : 1;
     }
     public String check() { return port.check(action, original); }
     public Result tick(long now, java.util.function.BooleanSupplier active) {
