@@ -1856,8 +1856,8 @@
   },
   "examples/macos-ptt/client.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "e1f3258184c6809fdc429bfc80022aac1b794c5c9fcc075baa05e8aab7e68ba4",
-    "callsSignature": "5ddf6da2cad938ffeec607879e8fe89140cb5e4956689b914c312f6df2615660",
+    "executableSignature": "7b9289268ed8b950b7857e3eeb1180477e6dc30e0b3618bac8c45468295481d1",
+    "callsSignature": "3eb3845edee64d29b3f07f6c299e33db60ebec16da8155522d2373cf048c0834",
     "callCount": 74,
     "sendSites": [
       {

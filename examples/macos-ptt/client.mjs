@@ -32,7 +32,7 @@ export class DeckClient {
   }
   async chat(text,signal) {
     if(typeof text!=='string' || !text.trim() || text.length>4096)throw Error('Invalid transcript');
-    const body=JSON.stringify({text});
+    const body=JSON.stringify({text,source:'voice'});
     if(Buffer.byteLength(body)>16384)throw Error('Transcript too large');
     const r=await this.request('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body,signal});
     const value=JSON.parse((await bounded(r,16384)).toString());
