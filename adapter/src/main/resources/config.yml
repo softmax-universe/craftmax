@@ -27,6 +27,10 @@ voice:
   allow-adults: false
   url: ws://127.0.0.1:8787/adapter
   token-file: voice.token
+# The class a player is given when their first helper is created: adult or minor.
+# An adult hears their cogent's own words, checked against the blocklist; a minor
+# hears a few fixed sentences. Change one player with `helper class <player> minor|adult`.
+default-class: adult
 # Optional owner delegation; restart to change host policy. Never enabled by an owner.
 delegation:
   enabled: false

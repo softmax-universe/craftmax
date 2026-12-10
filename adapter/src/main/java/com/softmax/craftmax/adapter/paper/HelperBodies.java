@@ -860,7 +860,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             ground=entity instanceof IronGolem?new GroundNavigation(entity,this::canRoam):null;
             String path = "helpers." + id;
             index.set(path + ".owner", owner.toString()); index.set(path + ".name", name); index.set(path + ".world", entity.getWorld().getUID().toString());
-            index.set(path + ".cx", anchor.getBlockX() >> 4); index.set(path + ".cz", anchor.getBlockZ() >> 4); save();
+            index.set(path + ".cx", anchor.getBlockX() >> 4); index.set(path + ".cz", anchor.getBlockZ() >> 4); save(); PlayerClasses.recordAtCreation(plugin, classes, classesFile, owner);
             actor = Bukkit.getPlayer(owner);
             away = new AwayWork("on".equals(index.getString("owners." + owner + ".away-work", "off")), actor != null,
                 Math.max(1, (long)(plugin.getConfig().getDouble("away-work.minutes", 15) * 60000)),
