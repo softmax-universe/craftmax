@@ -1,4 +1,11 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
+- Deck HUD: verify active-task/housekeeping filtering, busy-only Speaker fallback, successful-send dedupe, retry/idle clear and teardown serialization. Pure Node proof is not live Paper HUD delivery.
+
+## Rendered critique
+
+- CB-4: run `node --test minds/test/creative-critique.test.js minds/test/model-images.test.js` with the no-network guard. Verify exact four PNG inputs, hostile replies, capped revisions and late-reply cancellation; reviewed/exhausted outputs remain drafts. Recorded geometry improvement is not live vision, owner approval or Paper execution proof.
+
+## Review gotchas
 
 - Ground-clear proof must distinguish roofs/null from confirmed surface, test reversed overlapping boxes, and compare full-depth stone terrain plus owner-visible floor. Authored tool recordings are not live-model generalization.
 - Neutral-harness acceptance: run CraftMax-owned forbidden-identifier mutants and recorded-Pi Paper follow/goto/stop/build; admission or scripted decisions alone are not physical success or model-grounding proof.
