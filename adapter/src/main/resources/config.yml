@@ -62,6 +62,11 @@ optional-acts:
   # Stand and strike one hostile mob within 3 blocks, with the best carried weapon or a fist.
   # Never players, animals, pets, villagers, golems, or any named, leashed or mounted mob.
   attack: false
+  # Open or close one fence gate within reach. No other block is ever used.
+  interact: false
+  # Light one complete, empty 2x3 obsidian portal frame with carried flint and steel
+  # (overworld only). No other fire is ever lit.
+  ignite: false
 # Reference placeholders only; the host server chooses its own production limits. Restart to apply.
 limits:
   actions-per-s-connection: 200
