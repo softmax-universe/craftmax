@@ -180,6 +180,14 @@
       }
     ]
   },
+  "examples/aide-command-deck/fsf-intent.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "bf500a489529ae6644112df578c543b0bb1f7ae603ff396ab6b0f66294e265de",
+    "callsSignature": "d3b428de574a1609e816161786d60b8757f0e055e4167c62c5085fee4e428ec9",
+    "callCount": 55,
+    "sendSites": [],
+    "imports": []
+  },
   "examples/aide-command-deck/hud.mjs": {
     "classification": "fixture-only",
     "executableSignature": "014c77365eb12830e49f98136205ebba45d3b4192019c81e5bb4f413a998c5bd",
@@ -281,9 +289,9 @@
   },
   "examples/aide-command-deck/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f6e0221b8464e2af7d397ea4af931a7e068a2999998dfb6a173d9d9392c74fc4",
-    "callsSignature": "b99a3582bd8ae9798d465aec5c1c8b18816f63cac9bd4815005a5b09716d415f",
-    "callCount": 127,
+    "executableSignature": "db6387c23eb06c438699c030f56b68112a50b975b3231ec2ad6ab36d5be90909",
+    "callsSignature": "8261aa66ab52082330c86b08987490540e96dc5646acb4719371b476f4c68d14",
+    "callCount": 129,
     "sendSites": [
       {
         "context": "<module>/launch/receipt",
