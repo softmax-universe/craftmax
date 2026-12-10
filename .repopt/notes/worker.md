@@ -1,8 +1,7 @@
 # Worker notes
-
-- HUD: `node --test examples/aide-command-deck/test/hud.test.mjs` (no Paper/model); review census after transport edits.
+- HUD: `node --test examples/aide-command-deck/test/hud.test.mjs` (offline); turn IDs fence late updates. Review census after transport edits.
 - CB-4: `minds/design/critique.README.md` owns caps/timeouts. Abort `critiqueDesign` on Stop/disconnect/replacement/expiry/kill. Image bytes/order bind recording identity; text-only keys stay unchanged. Never refresh recordings to mask drift.
-- Census: `driver/test-support/send-site-census/<directory>.json`; flat AST/call/import audit. Review before `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`; unchanged packages untouched; tests never refresh.
+- Census: `driver/test-support/send-site-census/<directory>.json`. Review AST identities before `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`; tests never refresh.
 - Creative mc_build: only live `capabilities.creative === true` omits source/skips chest acts. Preserve preview mode/digest, bottom-up order, support/reach/receipts; survival source mandatory. Test `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
 - SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.

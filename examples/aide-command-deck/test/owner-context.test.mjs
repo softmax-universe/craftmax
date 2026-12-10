@@ -14,6 +14,18 @@ function fixture() {
   const controls=deckControls({sidecar:{error:assert.fail},relay,connector,bridge,body:'h',owner:'p'});
   return {controls,bridge,connector,relay,sends,queries,finishes,finish:r=>finish(r)};
 }
+test('Deck projects state only when route and state both belong to the pinned owner',()=>{
+  const f=fixture(),state={data:{owner:{player:'p',snapshot:structuredClone(snapshot)}}};
+  f.bridge.states.set('h',state);
+  assert.deepEqual(f.controls.projectState(),state);
+  f.bridge.bodies.set('h',{owner:{player:'foreign'}});
+  assert.equal(f.controls.projectState(),null);
+  f.bridge.bodies.set('h',{owner:{player:'p'}});
+  state.data.owner.player='foreign';
+  assert.equal(f.controls.projectState(),null);
+  delete state.data.owner.player;
+  assert.equal(f.controls.projectState(),null);
+});
 const receipt=()=>({source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:structuredClone(snapshot)}}});
 test('Deck queries every command and never uses cached or caller pose',async()=>{
   const f=fixture();const pending=f.controls.chat('break that',{owner_snapshot:'forged'});

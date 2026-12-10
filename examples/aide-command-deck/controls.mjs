@@ -27,7 +27,8 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
   };
   const projectState = () => {
     const current = bridge.states.get(body);
-    if(!bridge.ready || !connector.routes.has(body)) {inventory = undefined;return null;}
+    if(!bridge.ready || !connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player!==owner ||
+        current?.data?.owner?.player!==owner) {inventory = undefined;return null;}
     if(inventory && (inventory.route !== connector.routes.get(body) || inventory.epoch !== bridge.epoch ||
         (current?.data?.inventory !== undefined && Number.isSafeInteger(current.seq) && current.seq > inventory.seq))) inventory = undefined;
     return inventory && current ? {...current,data:{...current.data,inventory:inventory.value}} : current ?? null;
