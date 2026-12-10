@@ -107,6 +107,9 @@ async function fileSubmit(filename, ticket, factoryRecord, resolvedTicketIds = [
     const fd = await open(filename, 'a', 0o600);
     try { await fd.writeFile(`${JSON.stringify(factoryRecord ?? { ...ticket, ...result })}\n`); await fd.sync(); }
     finally { await fd.close(); }
+    // Persist a newly created journal's directory entry before acknowledging it.
+    const dir = await open(path.dirname(filename), 'r');
+    try { await dir.sync(); } finally { await dir.close(); }
     return result;
   } finally { await rmdir(lock); }
 }
@@ -174,7 +177,7 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
         const issues = await jsonRequest(`${destination}?state=all&per_page=100&page=${page}`, { headers }, timeoutMs, fetchImpl);
         if (!Array.isArray(issues)) throw Error('invalid GitHub issue list');
         const found = issues.find(i => !i.pull_request && !resolvedTicketIds.includes(String(i.number))
-          && typeof i.body === 'string' && i.body.split('\n').includes(marker));
+          && typeof i.body === 'string' && i.body.split(/\r?\n/).includes(marker));
         if (found) return receipt({ ticket_id: String(found.number), url: found.html_url, status: 'duplicate' });
         if (issues.length < 100) break;
       }

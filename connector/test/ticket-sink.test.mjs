@@ -122,7 +122,11 @@ test('GitHub lists all states with pagination, creates issue with labels and ded
   const sink = createTicketSink(config);
   const result = await Promise.all([sink.submit(ticket()), sink.submit(ticket())]);
   assert.deepEqual(result.map(r => r.status), ['created', 'duplicate']);
-  assert.equal((await createTicketSink(config).submit(ticket())).status, 'duplicate');
+  // GitHub/browser edits can normalize an existing issue body to CRLF.
+  issues.at(-1).body = issues.at(-1).body.replaceAll('\n', '\r\n');
+  const restarted = await createTicketSink(config).submit(ticket());
+  assert.equal(restarted.status, 'duplicate');
+  assert.equal(restarted.ticket_id, result[0].ticket_id);
   assert.equal(s.calls.filter(c => c.method === 'POST').length, 1);
   assert.equal(s.calls.filter(c => c.method === 'GET').length, 4);
   assert.throws(() => sink.submit({ ...ticket(), target_repo: 'other/repo' }), /differs/);

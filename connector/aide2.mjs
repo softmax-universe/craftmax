@@ -197,12 +197,15 @@ export class Aide2Bridge extends EventEmitter {
     this.clears??=new AreaClears(this.connector);
     this.connector.on('notification', this.onNotification);
     this.connector.on('status', this.onStatus);
+    // Terminal adapter closes fence routes without scheduling a backoff status.
+    this.connector.on('transport-closed', this.onStatus);
     this.connector.start(); this.#dial();
   }
   stop() {
     this.running = false; clearTimeout(this.retry); clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     this.connector.off('notification', this.onNotification);
     this.connector.off('status', this.onStatus);
+    this.connector.off('transport-closed', this.onStatus);
     this.#disconnect();
   }
   #clearSubscriptions() {
