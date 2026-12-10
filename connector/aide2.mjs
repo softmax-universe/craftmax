@@ -11,6 +11,7 @@ import { parseFrame, IngressBudget } from './security.mjs';
 import { recipeArgs, queryRecipe } from './recipes.mjs';
 import {GroundingCommands,groundingActuator} from './owner-grounding.mjs';
 import { ownerPreemptionGuide } from './owner-preemption.mjs';
+import { playProfile, playProfiles, playProfileGuide } from './play-profile.mjs';
 import {bindWorldMemory,buildLandmarkOutcome,remember,rememberActuator,memoryGuide,blackboardSchema,namedActionSchema,takeLandmark} from './world-memory-bridge.mjs';
 
 export const AIDE_VERSION = '2';
@@ -38,10 +39,10 @@ export const paletteGuide = 'Building palette/material chains (survival): logs -
 
 export const typedClearGuide = 'For a whole-area excavation use mc_clear ONCE with explicit inclusive min/max, preserved floor and blocks allowlist, rather than guessing hundreds of mc_clear_area boxes. Discover the body first. Poll mc_clear_status by job_id: cells_done/total is receipt-confirmed progress, not estimated time. mc_stop preempts immediately; wait for its receipt. Only done:true means the region is finished. Transport recovery inspects current cells after Stop; never replay old child IDs. Confirm ambiguous region/floor/filter with the owner before starting destructive work.';
 
-export const typedBuildGuide = 'mc_build is a local typed controller job, not a server capability. Plan a figure as a voxel design, preview/critique it and obtain exact owner approval first. Pull mc_build_status with the returned job_id; only done:true verifies all cells. skipped means observed already correct, not failed placement. Report placed/skipped/refused/missing materials honestly. mc_stop cancels the job. Without a trusted preview approval host, no build is admitted.';
+export const typedBuildGuide = 'mc_build is a local typed controller job, not a server capability. Plan a figure as a voxel design. For the selected creative-sandbox body, call mc_build directly without approval or a source chest; preview/critique is optional and should be used when explicitly requested by the owner. For survival or public-minor, obtain trusted exact owner approval first; survival also requires a source chest. Pull mc_build_status with the returned job_id; only done:true verifies all cells. skipped means observed already correct, not failed placement. Report placed/skipped/refused/missing materials honestly. mc_stop cancels the job. Never infer approval or creative authority from another body.';
 
 export const cogentGuides = Object.freeze(['CraftMax owns this hello guide and schemas; no app-specific standing instructions are required. Names replace wire dots with underscores (mc_goto = mc.goto).',
-      discoveryGuide, stateGuide, groundingGuide, blockerGuide,
+      discoveryGuide, playProfileGuide, stateGuide, groundingGuide, blockerGuide,
       'Act accepts {body, deadline_s, args} or unambiguous {body, ...actionArgs}; deadline_s defaults to 30 seconds. mc_query pull requires the full {body, deadline_s, args} envelope with no default deadline. Normalized requests must pass the strict CraftMax spec and advertised limits. Only live advertised actuators exist, and the selected body must advertise the operation.',
       followGuide, replyGuide, conciseReplyGuide, voiceReplyGuide, buildGuide, clearGuide, recipeGuide, paletteGuide, ownerPreemptionGuide,
       'Chat is pinned by the host to one body and owner, never inferred from model text. Inspect source/status/code: source: "adapter" with result.status/code is a terminal adapter receipt; source: "local" or "protocol" is not world success. Reconcile uncertainty from fresh observations without replaying actions.']);
@@ -106,6 +107,9 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
     const schema = eventSchema(op);
     const value = inline(schema, schema.$id);
     value.properties.server = { type: 'string' };
+    if (op === 'mc.state' || op === 'body.appeared') value.properties.play_profile = {
+      type: 'string', enum: [...playProfiles], description: playProfileGuide,
+    };
     value.required = [...value.required, 'server'];
     if (op === 'mc.state') value.properties.activity = {
       description:'App-only correlation of the latest observed task, not a terminal receipt or a freshness guarantee. Omitted for idle state; operation omitted when no matching current-session pending action is known.',
@@ -126,7 +130,7 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   });
   sensors.push({
     name: 'mc_bodies',
-    description: `Pull {} to list live CraftMax helper bodies with body ID (h_...), display name, kind, owner.player (p_...), and capabilities. ${discoveryGuide}`,
+    description: `Pull {} to list live CraftMax helper bodies with body ID (h_...), display name, kind, owner.player (p_...), capabilities and per-body play_profile. ${discoveryGuide} ${playProfileGuide}`,
     pull: { args: { type: 'object', additionalProperties: false, properties: {} } },
   });
   const query = actionSchema('mc.query');
@@ -138,6 +142,7 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   const localBuild = builds && [...connector.routes.values()].some(supportsBuild) ? [{...structuredClone(buildActuator),args:worldMemory?namedActionSchema(buildActuator.args):structuredClone(buildActuator.args)}] : [];
   if(localBuild.length && buildConsentGuide) {
     localBuild[0].description=buildConsentGuide;
+    localBuild[0].args.required.push('approval');
     localBuild[0].args.properties.approval.description=buildConsentGuide;
   }
   sensors.push({ name: 'mc_recipe', description: recipeGuide, pull: { args: structuredClone(recipeArgs) } });
@@ -251,6 +256,7 @@ export class Aide2Bridge extends EventEmitter {
     if (this.running) return;
     this.running = true;
     this.clears??=new AreaClears(this.connector);
+    this.builds??=this.#newBuilds();
     this.unbindMemory=bindWorldMemory(this,this.worldMemory);
     this.connector.on('notification', this.onNotification);
     this.connector.on('status', this.onStatus);
@@ -281,7 +287,7 @@ export class Aide2Bridge extends EventEmitter {
     this.clears?.close();
     this.clears=this.running?new AreaClears(this.connector):null;
     this.builds?.close();
-    this.builds=this.buildApproval ? this.#newBuilds() : null;
+    this.builds=this.running&&this.buildApproval ? this.#newBuilds() : null;
     this.connector.stop();
   }
   #disconnect(expected = this.ws) {
@@ -415,7 +421,8 @@ export class Aide2Bridge extends EventEmitter {
   }
   #register(forceEmpty = false) {
     if (!this.bound || this.present === false || this.registering) return;
-    const params = registration(this.connector, this.app, {grounding:{body:this.chatBody,owner:this.chatOwner},buildConsentGuide:this.buildConsentGuide,worldMemory:!!this.worldMemory,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.values()].some(r=>supportsBuild(r)&&r.capabilities.ops.includes("mc.preview")))}), encoded = registrationDigest(params);
+    const params = registration(this.connector, this.app, {buildConsentGuide:this.buildConsentGuide,worldMemory:!!this.worldMemory,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.entries()].some(([body,r])=>supportsBuild(r)&&(r.capabilities.ops.includes("mc.preview")||playProfile(this.bodies.get(body))==='creative-sandbox'))),grounding:{body:this.chatBody,owner:this.chatOwner}}), encoded = registrationDigest(params);
+
     if (params.actuators.length > 0 && this.emptyCatalogTimer) {
       clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     }
@@ -571,12 +578,16 @@ export class Aide2Bridge extends EventEmitter {
       if(op !== 'mc.stop')throw refusal('busy');
       return {result:await this.builds.stop(p.body)};
     }
+    if(op==='mc.stop'&&this.builds?.previewActive(p.body))return {result:await this.builds.stop(p.body)};
+    const preview=op==='mc.preview'&&['show','begin'].includes(p.args.op)
+      ?this.builds?.previewRequested(p.body):undefined;
     let started;
     const confirmation = new Promise(resolve => { started = resolve; });
     const terminal = this.connector.act(op, p.body, p.args, { deadline_s: p.deadline_s, safetyStop:op === 'mc.stop', ...(landmark?{landmark}:{}),
       ...(wait_for === 'started' ? { onStarted: started } : {}) });
     // Connector retains the terminal waiter/deadline and never replays the action.
     const result = await (wait_for === 'started' ? Promise.race([confirmation, terminal]) : terminal);
+    if(preview)this.builds?.previewResult(p.body,preview,result);
     return method === 'pull' ? { value: result } : { result };
   }
   #inOwnerScope(body) {return !this.chatBody || body===this.chatBody && this.owners.get(body)===this.chatOwner;}
@@ -608,6 +619,7 @@ export class Aide2Bridge extends EventEmitter {
         kind: params.data.kind,
         owner: structuredClone(params.data.owner),
         capabilities: structuredClone(params.data.capabilities),
+        play_profile: playProfile(params.data),
       });
     }
     if (method === 'body.appeared' || method === 'body.gone') this.#prune();
@@ -618,7 +630,13 @@ export class Aide2Bridge extends EventEmitter {
         this.ownerPresence.set(params.body,presence);
       }
       if (this.states.size >= 256 && !this.states.has(params.body)) { this.#disconnect(); return; }
-      const state = {server, ...structuredClone(params)};
+      const metadata=this.bodies.get(params.body),owner=params.data.owner;
+      if(metadata&&owner) {
+        const changed=owner.player&&owner.player!==metadata.owner.player;
+        metadata.owner={...metadata.owner,...structuredClone(owner),...(changed?{data_class:null}:{})};
+        metadata.play_profile=playProfile(metadata);
+      }
+      const state = {server, ...structuredClone(params), play_profile: playProfile(metadata)};
       if (params.data.task !== null) state.activity = this.connector.pendingTask(params.body,params.data.task)
         ?? {task_id:params.data.task};
       this.states.set(params.body, state);
@@ -630,7 +648,8 @@ export class Aide2Bridge extends EventEmitter {
     if (held) {
       if (sensor === 'mc_state') held.changed = true;
       else if(this.#inOwnerScope(params.body) || method==='body.gone' && params.body===this.chatBody) {
-        held.events.push({ server, ...structuredClone(params) });
+        held.events.push({ server, ...structuredClone(params),
+          ...(method === 'body.appeared' ? {play_profile: playProfile(params.data)} : {}) });
         if (held.events.length > 64) { held.events.shift(); held.dropped++; }
       }
       this.#push(sensor);

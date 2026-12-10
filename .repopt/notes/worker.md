@@ -1,5 +1,7 @@
 # Worker notes
-- Mandatory topic instructions: `docs/runbooks/build-quality-note-continuity.md` (creative builds/CB-4, HUD, census, SDK hello, clearing, bubbles, FSF). Relocated instructions remain active.
+- Profiles: strip metadata, latch revocation, cancel with Stop receipts.
+- ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
+- Required topic runbook: `docs/runbooks/build-quality-note-continuity.md` (CB-4/builds, HUD, census, SDK hello, clearing, bubbles, FSF); all relocated instructions apply.
 - Mandatory repaired-main instructions: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`; all remain active.
 
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
@@ -76,7 +78,7 @@
 - Image: `ops/image/PRODUCT.md`; AIDE2/v4 Node24.12, controller lock, dereference pinned links; Paper≠synthetic, socket-only EPIPE.
 - Custody: `minds/memory/custody.README.md`. Status/stock bypass accept/drain; synchronous stock only (query also emits state). Reconnect/resume request fresh state. Controls fence epochs/outbox before stop; recheck after reentrant authorization.
 - Owner-offline stops all families; explicit resume required. Confirmed cancel releases context but retains ledger/IDs; test cross-family successors.
-- small-jobs-product: pre-effect follow/collect/give captures, receive faults latch flush; close fences late receipts. D1b: six real CLIs, never hash-only refresh.
+- D1b: six real CLIs, never hash-only refresh. Small-jobs: pre-effect follow/collect/give captures; receive faults latch flush; close fences late receipts.
 
 - Fast-loop: `examples/aide-fast-loop/DAEMON.md`; canonical-spec tests. Reserve owner/body before discovery; concurrent commands (Stop too) refuse/no queue. Idle Stop accepts stale observations. Hash local daemon.
 - Clear: `connector/area-clear.README.md`; authorize reads/check generic+op receipts. Allay preflight: hypothetical feet/eye reach+first-hit LOS, not collision alone; rank remaining coverage/elevation/distance, recheck arrival. Creative clear_area only: ≤8 protected cells/tick, steady hover; keep survival timing/per-cell guards/cap96. Paper20x10x20: radius16; reinstall SDK after schema edits.
@@ -99,5 +101,5 @@
 - BQ evidence: `evals/build-quality/README.md`; refused/question may lack a target. Match specified target properties to world state; identifier-only receipts never attest property transitions.
 - BQ entrance: inspect recessed planes; sealed frames separate enclosed interior/exterior. Narrow doorway lintels need material below both jamb tops, not ground-level infill or roof-only planes. Guard: `node --test evals/build-quality/test/capture.test.mjs` (rotated narrow/L-shape, missing wall/roof, internal-only door; isolated inclusive 8-cell/.95-fill/.02-silhouette boundaries).
 
-- Integration: fresh Deck command queries remain separate from voice prewarm. Strip only app metadata (`landmark`) from flat progress envelopes; receipt-confirmed mutations remain authoritative.
+- Deck/World-Memory integration: fresh command queries≠voice prewarm; strip only flat app `landmark` metadata, never receipt-confirmed mutations.
 - Deck local-auto: opt-in; revoke custody loss; fence auto-Stop.

@@ -25,7 +25,6 @@ import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 /** Persistent demo bodies. Paper owns entities; core owns the ticked task lifecycle. */
 final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
-    private static final List<String> OPS = List.of("mc.goto", "mc.follow", "mc.stop", "mc.dig", "mc.place", "mc.query", "mc.reply", "mc.take", "mc.store", "mc.give", "mc.view_container", "mc.pickup", "menu.open");
     private final AdapterPlugin plugin;
     private final int maxHelpersPerOwner;
     private final NamespacedKey idKey, ownerKey, nameKey, partKey;
@@ -172,7 +171,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         previews = new GhostPreviews(plugin, id -> {
             Body b=bodies.get(id); if(b==null||!b.entity.isValid()||b.player()==null||connection==null||!endpoint.connected(connection)||kills.killed(id)||!opening.allows(b.owner)||!auditHealthy()||b.claimBox()==null||!b.player().getWorld().equals(b.entity.getWorld()))return null;
             var box=b.claimBox();var binding=new BuildPreview.Binding(id,b.owner.toString(),sessionId,box.toString()+b.entity.getUniqueId());
-            var at=b.entity.getLocation();Map<String,Object> context=new LinkedHashMap<>();context.put("moves",b.walker()?"walk":"fly");context.put("inventory_stacks",b.walker()?9:1);context.put("reach",4);context.put("claim",Map.of("min",box.min().wire(),"max",box.max().wire()));context.put("pos",point(at).wire());context.put("creative",plugin.getConfig().getBoolean("creative-helper",false));
+            var at=b.entity.getLocation();Map<String,Object> context=new LinkedHashMap<>();context.put("moves",b.walker()?"walk":"fly");context.put("inventory_stacks",b.inventory.size());context.put("reach",4);context.put("claim",Map.of("min",box.min().wire(),"max",box.max().wire()));context.put("pos",point(at).wire());context.put("creative",plugin.getConfig().getBoolean("creative-helper",false));
             return new GhostPreviews.Host(binding,b.player(),b.entity.getWorld(),context,p -> b.claimedBlock(new AreaWork.Cell(p.x(),p.y(),p.z())));
         });
         villagers.start(endpoint);
@@ -234,7 +233,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             Files.move(temporary, target, java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) { throw new IllegalStateException("cannot save kill switches", e); }
     }
-    private int claimRadius() { return Math.max(8, Math.min(64, plugin.getConfig().getInt("claim-radius", 8))); }
+    static final int WORLD_RADIUS = 30_000_000; // vanilla world border: the default claim-radius, so a plot is the whole world
+    private int claimRadius() { return Math.max(8, Math.min(WORLD_RADIUS, plugin.getConfig().getInt("claim-radius", WORLD_RADIUS))); }
     private String playerId(UUID uuid) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256"); mac.init(new SecretKeySpec(playerKey, "HmacSHA256"));
@@ -293,18 +293,12 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private void emit(String op, Body b, Map<String, Object> data) {
         if (connection != null && endpoint != null) endpoint.event(op, b.id, data);
     }
-    private List<String> advertisedOps(Body body) {
-        List<String> ops = new ArrayList<>(OPS);
-        ops.add("mc.preview");
-        for (String op : List.of("mc.clear_area", "mc.fill_area", "mc.blueprint", "mc.collect", "mc.torch", "mc.harvest", "mc.till_sow", "mc.explore", "mc.craft", "mc.smelt"))
-            if ((!op.equals("mc.till_sow") || body.walker()) && plugin.getConfig().getBoolean("optional-acts." + op.substring(3), false)) ops.add(op);
-        return List.copyOf(ops);
-    }
+    private List<String> advertisedOps(Body body) { return HelperOps.advertised(plugin.getConfig(), body.inventory.size()); }
     private void appeared(Body b) {
         if (!terrainReady()) return;
         if (kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy()) return;
         Map<String, Object> caps = new LinkedHashMap<>();
-        caps.put("moves", b.walker() ? "walk" : "fly"); caps.put("inventory_stacks", b.walker() ? 9 : 1);
+        caps.put("moves", b.walker() ? "walk" : "fly"); caps.put("inventory_stacks", b.inventory.size());
         caps.put("ops", advertisedOps(b)); caps.put("handoff", mesh != null); caps.put("data_class", true);
         if (plugin.getConfig().getBoolean("creative-helper", false)) caps.put("creative", true);
         emit("body.appeared", b, Map.of("kind", b.kind(), "name", "[AI] " + b.name,
@@ -350,7 +344,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         String auditSession = sessionId;
         Consumer<Result> audited = r -> { if(previews!=null)previews.settled(a,r); audit.finish(a, b == null ? null : b.ownerId(), auditSession, r, done); };
         if (!terrainReady() && !a.op().equals("mc.stop")) { audited.accept(Result.rejected("killed", "disposable fixture unavailable")); return; }
-        if (terrain != null && (a.op().equals("mc.place") || AreaWork.supports(a.op()) || SurvivalWork.OPS.contains(a.op()) || RecipeWork.OPS.contains(a.op()))) {
+        if (terrain != null && (a.op().equals("mc.place") || HelperOps.OPTIONAL.contains(a.op()))) {
             audited.accept(Result.rejected("unsupported", "terrain fixture supports ordinary dirt digs only")); return;
         }
         if (a.op().startsWith("villager.") && !a.delegation().isEmpty()) { audited.accept(Result.rejected("authority_revoked","villager delegation unsupported")); return; }
@@ -388,7 +382,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
         if (kills.killed(b.id) || !audit.healthy()) { audited.accept(Result.rejected("killed", "safety lock is latched")); return; }
         if (!opening.allows(b.owner)) { audited.accept(Result.rejected("switched_off", "owner outside staged opening")); return; }
-        if ((AreaWork.supports(a.op()) || SurvivalWork.OPS.contains(a.op()) || RecipeWork.OPS.contains(a.op())) && !advertisedOps(b).contains(a.op())) { audited.accept(Result.rejected("unsupported", "operation disabled")); return; }
+        if (HelperOps.OPTIONAL.contains(a.op()) && !advertisedOps(b).contains(a.op())) { audited.accept(Result.rejected("unsupported", "operation disabled")); return; }
         // Private delivery is unavailable even when physical away work is enabled.
         if (b.player() == null && Set.of("mc.reply", "menu.open").contains(a.op())) {
             audited.accept(Result.rejected("no_owner_online", "owner offline")); return;
@@ -460,8 +454,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             else b.runner.tick();
             if (b.visual != null && bodies.containsKey(b.id)) b.visual.tick(working && b.workRefusal() == null && !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy());
             if (!bodies.containsKey(b.id)) continue;
-            if (!b.walker() && b.runner.activeId() == null && b.entity.getLocation().distanceSquared(b.anchor) > 0.0001)
-                b.entity.teleport(b.anchor);
+            if (!b.walker() && b.runner.activeId() == null)
+                HelperBubbles.animateIdle(b.entity, b.anchor, b.externalStatus, ticks);
             b.entity.setVelocity(new Vector());
             b.trackChunk();
             bubbles.update(b.entity, b.player(), HelperHud.status(b.runner.activeId() != null, b.statusText, b.externalStatus),
@@ -607,7 +601,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 index.set(path + ".world", l.getWorld().getUID().toString());
                 index.set(path + ".x", l.getBlockX()); index.set(path + ".z", l.getBlockZ()); save();
                 int width = 2 * claimRadius();
-                player.sendMessage("helper: claimed " + width + " x " + width + " plot");
+                player.sendMessage(claimRadius() >= WORLD_RADIUS ? "helper: claimed this world" : "helper: claimed " + width + " x " + width + " plot");
             }
             case "spawn", "spawn-team" -> {
                 if (!opening.allows(player.getUniqueId())) { player.sendMessage("helper: switched_off"); break; }
@@ -867,7 +861,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             ground=entity instanceof IronGolem?new GroundNavigation(entity,this::canRoam):null;
             String path = "helpers." + id;
             index.set(path + ".owner", owner.toString()); index.set(path + ".name", name); index.set(path + ".world", entity.getWorld().getUID().toString());
-            index.set(path + ".cx", anchor.getBlockX() >> 4); index.set(path + ".cz", anchor.getBlockZ() >> 4); save();
+            index.set(path + ".cx", anchor.getBlockX() >> 4); index.set(path + ".cz", anchor.getBlockZ() >> 4); save(); PlayerClasses.recordAtCreation(plugin, classes, classesFile, owner);
             actor = Bukkit.getPlayer(owner);
             away = new AwayWork("on".equals(index.getString("owners." + owner + ".away-work", "off")), actor != null,
                 Math.max(1, (long)(plugin.getConfig().getDouble("away-work.minutes", 15) * 60000)),

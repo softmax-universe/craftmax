@@ -21,13 +21,14 @@ function fixture(env={CRAFTMAX_AUTO_APPROVE_BUILD:'1'}) {
 test('standing consent is exact opt-in; default schema and guide stay strict',()=>{
   for(const value of [undefined,'0','true','yes',1])assert.equal(fixture({CRAFTMAX_AUTO_APPROVE_BUILD:value}).approve,undefined);
   const f=fixture(),strict=registration(f.connector,undefined,{builds:true});
-  assert.match(strict.guide,/obtain exact owner approval/);
+  assert.match(strict.guide,/For survival or public-minor, obtain trusted exact owner approval first/);
+  assert.doesNotMatch(strict.guide,/approval:"local-auto"/);
   const local=registration(f.connector,undefined,{builds:true,buildConsentGuide:localBuildConsentGuide});
   const actuator=local.actuators.find(a=>a.name==='mc_build');
   assert.match(local.guide,/approval:"local-auto"/);
   assert.match(actuator.args.properties.approval.description,/local policy marker/);
   assert.ok(actuator.args.required.includes('approval'));
-  assert.match(strict.actuators.find(a=>a.name==='mc_build').description,/obtain owner approval/);
+  assert.match(strict.actuators.find(a=>a.name==='mc_build').description,/Survival and public-minor profiles still require exact owner approval/);
 });
 
 test('lease pins owner/body/route/session/Stop epoch and never resurrects',()=>{

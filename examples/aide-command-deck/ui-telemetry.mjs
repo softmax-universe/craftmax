@@ -37,8 +37,8 @@ export const telemetryScript = String.raw`function selectedBody() { const status
   $('inventory').textContent = inventory === undefined ? 'unknown · use Sync inventory' : json(inventory); $('inventory-status').textContent = inventoryReading ? 'Inventory synced · ' + time(inventoryReading.at) : inventory === undefined ? 'Inventory not synced' : 'Inventory · live state'; for (const name of ['follow','goto','stop','inventory']) {
   let unavailable = selectedId() === null; try { actionRequest(name); } catch (_) { unavailable = true; } $('action-' + name).disabled = unavailable || actionPending.has(name);
   } } function renderMission() {
-  const active = items => list(items).find(item => ['running','active','in_progress','working','building','verifying','assigned'].includes(String(item.status ?? item.state).toLowerCase())) ?? list(items).find(item => !['done','completed','failed','cancelled','canceled','rejected','blocked','ended'].includes(String(item.status ?? item.state).toLowerCase())); for (const [id, items, fallback] of [['current-task', overview.tasks, 'No current task reported'], ['active-goal', overview.goals, 'No active goal reported']]) { const item = active(items);
-  const label = item ? text(item.title ?? item.name ?? item.goal ?? item.description ?? item.id ?? item) : fallback; $(id).textContent = label; $(id).title = label; }
+  const work = projectWork(overview, [...actions.values()], Date.now(), !streamStale);
+  for (const [id,label] of [['current-task',work.task],['active-goal',work.goal]]) { $(id).textContent = label; $(id).title = label; }
   } function liveActivities() {
   const sources = list(overview.tasks).filter(task => !['done','completed','failed','cancelled','canceled','rejected','blocked','ended'].includes(String(task.status ?? task.state ?? '').toLowerCase()) && task.loop?.phase !== 'ended' && task.live_activity).map(task => ({label:'Builder · ' + text(task.title ?? task.description ?? task.id), activity:task.live_activity}));
   if (overview.status?.busy && overview.status.live_activity) sources.push({label:'Slow loop',activity:overview.status.live_activity}); return sources;
@@ -67,16 +67,33 @@ export const telemetryScript = String.raw`function selectedBody() { const status
   $('hud-status').textContent = 'HUD · ' + (status.hud || 'clear');
   const mode = text(status.mode ?? status.adapter); $('mode').textContent = /aide/i.test(mode) ? 'AIDE 2' : /native/i.test(mode) ? 'Native' : 'Mode ' + mode; $('paper-status').textContent = 'Paper ' + text(status.paper_version) + ' · ' + (status.connected === true ? 'connected' : status.connected === false ? 'disconnected' : 'unknown');
   $('paper-status').className = 'tag ' + (status.connected === true ? 'good' : 'bad'); $('flaps').textContent = 'Flaps ' + text(status.flaps); const since = status.started_at == null ? NaN : new Date(status.started_at).getTime();
-  $('speaker-status').textContent = 'Speaker · ' + text(status.speaker_model) + ' · ' + (status.busy ? 'active · ' + age(Date.now() - since) : status.busy === false ? 'idle' : 'activity unknown') + (status.activity ? ' · ' + text(status.activity) : ''); const active = list(overview.tasks).filter(task => { const state = String(task.status ?? task.state ?? '').toLowerCase();
-  if (['done','completed','failed','cancelled','canceled','blocked','rejected'].includes(state)) return false; return ['running','active','in_progress','working','building','verifying','assigned'].includes(state) || (task.loop?.phase && task.loop.phase !== 'ended'); }).length;
+  $('speaker-status').textContent = 'Speaker · ' + text(status.speaker_model) + ' · ' + (status.busy ? 'active · ' + age(Date.now() - since) : status.busy === false ? 'idle' : 'activity unknown') + (status.activity ? ' · ' + text(status.activity) : ''); const active = projectWork(overview, [...actions.values()], Date.now(), !streamStale).activeCount;
   $('factory-status').textContent = 'Factory · ' + text(status.factory_model) + ' · ' + active + ' active';
-  const latest = {}; for (const action of actions.values()) latest[actionLoop(action)] = action;
-  const activity = action => action ? (action._event === 'action.start' ? 'running ' + text(action.op) : text(action.op) + ' · ' + text(action.status) + (action.latency_ms != null ? ' · ' + action.latency_ms + 'ms' : '')) : '';
-  if ($('loop-fast-val')) $('loop-fast-val').textContent = activity(latest.fast) || 'idle';
-  if ($('loop-slow-val')) $('loop-slow-val').textContent = [status.busy ? ('working · ' + age(Date.now() - since) + (status.activity ? ' · ' + text(status.activity) : '')) : '', activity(latest.slow)].filter(Boolean).join(' · ') || 'idle';
-  if ($('loop-factory-val')) $('loop-factory-val').textContent = (active ? (active + ' active') : 'idle (' + list(overview.tasks).length + ' total)') + (latest.factory ? ' · ' + activity(latest.factory) : '');
+  const work = projectWork(overview, [...actions.values()], Date.now(), !streamStale);
+  const latest = {}, lanes = {fast:[],slow:[],factory:[]};
+  for (const action of actions.values()) {
+    // Older controller receipts have no publisher: retain their native-work projection.
+    const loop = action.source === 'controller' && !action.publisher ? 'fast' : actionLoop(action);
+    const body = action.body ?? action.args?.body; if (body != null && body !== selectedId()) continue;
+    lanes[loop].push(action); latest[loop] = action;
+  }
+  const activity = (loop) => { const action = latest[loop];
+    const projection = projectWork({...overview, ...(loop === 'fast' ? {} : {status:{...status,busy:false},state:{}})},
+      [...lanes[loop], ...[...actions.values()].filter(item => item.op === 'mc.stop' && item.status === 'done' && !lanes[loop].includes(item))], Date.now(), !streamStale);
+    if (!action) return loop === 'fast' ? (projection.fast.startsWith('Last reported · ') ? 'idle' : projection.fast) : '';
+    if (action.source === 'controller' || projection.fast.startsWith('Controller · ')) return projection.fast;
+    const at = new Date(action.time ?? action.started).getTime();
+    const live = !streamStale && status.connected !== false && (action.time == null || (Date.now() >= at && Date.now() - at < 30000));
+    const scoped = (action.body ?? action.args?.body) != null;
+    return action._event === 'action.start'
+      ? (live && (!scoped || projection.fast === 'running ' + action.op) ? 'running ' : 'Last reported · ') + text(action.op)
+      : text(action.op) + ' · ' + text(action.status) + (action.latency_ms != null ? ' · ' + action.latency_ms + 'ms' : '');
+  };
+  if ($('loop-fast-val')) $('loop-fast-val').textContent = activity('fast') || 'idle';
+  if ($('loop-slow-val')) $('loop-slow-val').textContent = [work.slow !== 'idle' ? work.slow + (!streamStale && status.busy ? ' · working · ' + age(Date.now() - since) : '') : '', activity('slow')].filter(Boolean).join(' · ') || 'idle';
+  if ($('loop-factory-val')) $('loop-factory-val').textContent = (active ? (active + ' active') : 'idle (' + list(overview.tasks).length + ' total)') + (latest.factory ? ' · ' + activity('factory') : '');
   const body = object(selectedBody()), state = selectedState(); const owner = {...object(body.owner), ...object(state.owner)};
-  renderVitals(); renderMission(); renderActivity(); $('owner-status').textContent = text(body.name ?? body.body) + ' · ' + text(owner.player ?? owner.name) + ' · ' + (owner.online === true ? 'online' : owner.online === false ? 'offline' : 'presence unknown') + ' · away_work ' + text(owner.away_work) + ' · claim ' + text(state.claim ?? body.claim); }
+  renderVitals(); renderMission(); renderActivity(); $('owner-status').textContent = text(body.name ?? body.body) + ' · ' + text(owner.player ?? owner.name) + ' · ' + text(body.play_profile ?? status.play_profile) + ' · ' + (owner.online === true ? 'online' : owner.online === false ? 'offline' : 'presence unknown') + ' · away_work ' + text(owner.away_work) + ' · claim ' + text(state.claim ?? body.claim); }
 `;
 
 export const diagnosticsScript = String.raw`function diagnostics() {

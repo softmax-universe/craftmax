@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Connector } from '../../connector/index.mjs';
 import { Aide2Bridge } from '../../connector/aide2.mjs';
+import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
 import { localRelay } from './relay.mjs';
 import { Sidecar, createSidecarHandler, observeController } from './sidecar.mjs';
 import { sidecarHTML } from './ui.mjs';
@@ -76,7 +77,7 @@ export async function launch(env = process.env) {
         return {owner:metadata?.owner?.player,available:!!live,
           custody:`deck:${workspace}:${bridge?.epoch}:${connector.routes.get(id)?.generation}:${id}`,
           policy:{data_class:metadata?.owner?.data_class,
-          owner_online:current?.data?.owner?.online === true,reply_allowed:!!live,mode:replyModeForClass(metadata?.owner?.data_class)}};
+          owner_online:current?.data?.owner?.online === true,reply_allowed:!!live,mode:replyModeForBody(metadata)}};
       }}});
     connector.on('action-outcome',value=>traceConnector.outcome(redactor([...connector.credentials])(value)));
     const buildApproval=localBuildApproval({env,body,owner,connector,getBridge:()=>bridge});
@@ -109,7 +110,9 @@ export async function launch(env = process.env) {
       if(refreshing)return;refreshing=true;
       try {
         const live = bridge.ready && connector.routes.has(body);
+        const metadata = live ? bridge.bodies.get(body) : undefined;
         sidecar.emit('state.update',{status:{...sidecar.view.status,body,connected:!!live,mode:'aide2',
+          play_profile:metadata ? playProfile(metadata) : null,reply_mode:metadata ? replyModeForBody(metadata) : null,
           adapter:env.ADAPTER_URL ?? 'local Paper',speaker_model:env.AIDE_SPEAKER_MODEL ?? 'workspace configured',factory_model:env.AIDE_PI_MODEL ?? 'workspace configured'},
           bodies:live?[...bridge.bodies.values()]:[],state:controls.projectState()});
         sidecar.emit('task.update',existsSync(join(directory,'data/factory/orchestrator/orchestrator.sqlite')) ? await factorySnapshot(directory) : {tasks:[],goals:[]});
@@ -121,7 +124,8 @@ export async function launch(env = process.env) {
     return {origin,close,bridge,sidecar,relay};
   }catch(e){await close();throw e;}
 }
-export function replyModeForClass(dataClass) {return dataClass === 'adult' ? 'blocklist-moderation' : 'strict-allowlist';}
+// Compatibility for callers that have classification only; no creative inference.
+export function replyModeForClass(dataClass) {return replyModeForBody({owner:{data_class:dataClass}});}
 function required(env,key) {if(!env[key])throw Error(`${key} required`);return env[key];}
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
   launch().then(runtime=>{
