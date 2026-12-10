@@ -80,6 +80,19 @@ test('confirmed idle Stop clears explicit preview before a new direct creative b
   assert.equal(stopped.result.result.result.code,'stopped');
   assert.ok((await start({source:undefined,approval:undefined})).result);
 });
+test('delayed explicit Stop receipt cannot clear a successor preview',async t=>{
+  const {b,c,start}=await setup(t,{creative:true,approve:()=>null});
+  const original=c.act.bind(c);let release;
+  c.act=(op,...args)=>op==='mc.stop'?new Promise(resolve=>{release=resolve;}):original(op,...args);
+  b.builds.previewRequested(body);
+  const stopped=b.builds.stop(body);
+  b.builds.previewRequested(body);
+  assert.equal((await start({source:undefined,approval:undefined})).error.data.code,'invalid');
+  release({source:'adapter',result:{status:'done',code:'stopped'}});
+  await stopped;
+  assert.equal(b.builds.previewActive(body),true);
+  assert.equal((await start({source:undefined,approval:undefined})).error.data.code,'invalid');
+});
 test('native owner Stop clears idle preview only after its matching state epoch',async t=>{
   const {b,c,start}=await setup(t,{creative:true});
   b.builds.previewRequested(body);

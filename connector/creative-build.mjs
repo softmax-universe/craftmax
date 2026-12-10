@@ -127,7 +127,7 @@ export class CreativeBuilds {
     return out;
   }
   async stop(body) {
-    const p=this.#pending.get(body),job=this.#bodies.get(body),route=this.#connector.routes.get(body);this.#pending.delete(body);
+    const p=this.#pending.get(body),job=this.#bodies.get(body),route=this.#connector.routes.get(body),preview=this.#previewRoutes.get(body);this.#pending.delete(body);
     // Stop must reach the native runner even if consent cleanup is uncertain or
     // pending approval never created a build job (ordinary work can still run).
     const cleanup=Promise.resolve().then(()=>p?.cancel?.()).then(()=>null,e=>e);
@@ -137,7 +137,7 @@ export class CreativeBuilds {
         {deadline_s:10,safetyStop:true,admit:()=>this.#connector.routes.get(body)===route}):null;
       if(out?.source==='adapter'&&out.result?.status==='done'&&out.result.code==='stopped') {
         // Native Stop retires physical custody even if host cleanup is held.
-        if(this.#connector.routes.get(body)===route)this.#previewRoutes.delete(body);
+        if(this.#connector.routes.get(body)===route&&this.#previewRoutes.get(body)===preview)this.#previewRoutes.delete(body);
         if(job)this.#confirmedStop(job);
         return out;
       }
