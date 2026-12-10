@@ -1,5 +1,5 @@
 # Worker notes
-- Deck watchdog: `test/watchdog*.test.mjs`; 20s/15 zero-progress receipts per pinned task/goal (retain goal history between jobs). Publish detection before awaiting retirement. Scoped registered publisher blocks only validated task IDs with revision CAS (never a global goal pause) and must await orchestrator producer retirement; chat.cancel/mc.stop alone are not retirement. Prepared registry/config stays unchanged; unfinished Factory rows precede terminal turnover in bounded projections.
+- Deck watchdog: `examples/aide-command-deck/WORKER.md`; required 20s/15-receipt goal-window, revision-CAS, scoped acknowledged retirement and unchanged prepared-registry invariants. Tests `test/watchdog*.test.mjs`.
 - Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.test.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
 - ExpectedDelta: `connector/README.md`; tests `connector/test/expected-delta*.test.mjs`.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
