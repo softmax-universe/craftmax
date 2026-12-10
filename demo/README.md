@@ -6,8 +6,10 @@ Use `CRAFTMAX_SERVER_ADAPTER=paper bash scripts/demo-coglet.sh --recorded --smok
 for secondary Paper 1.21.8 / Java 21 compatibility. Each run owns a fresh state
 folder and tears down only its selected server. Fabric exposes the native 26.3
 port at `FABRIC_MC_PORT` (default 25666); `MC_PORT` (25665) is the 1.21.8 test-owner
-proxy. See [Fabric fixture details](fabric-server.md). Other conformance scripts
-remain explicitly Paper fixtures.
+proxy. See [Fabric fixture details](fabric-server.md). Fabric voice enrollment
+uses Pip (one helper per owner); Paper voice enrollment uses Pip and Dot with
+the demo's three-helper capacity. Other conformance scripts remain explicitly
+Paper fixtures.
 
 Face status is staff-only on both adapters:
 `helper hud <bodyId> [--mood idle|listening|thinking|revising|working|snag|done] <text|clear>`.
