@@ -1,17 +1,6 @@
 # Worker notes
 - Mandatory topic instructions: `docs/runbooks/build-quality-note-continuity.md` (creative builds/CB-4, HUD, census, SDK hello, clearing, bubbles, FSF). Relocated instructions remain active.
-- ExpectedDelta: `connector/README.md`; tests `connector/test/expected-delta*.test.mjs`.
-- Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
-- HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`; fence late turns.
-
-- CB-4: `minds/design/critique.README.md`; custody abort, four ordered identity-bound PNGs, recorded-only/no drift refresh.
-- Census: `driver/test-support/send-site-census/`; review identities, then `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`. Tests never refresh.
-- Creative build: live `capabilities.creative === true` alone skips source/chests. Keep preview/digest, bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
-- SDK hello: plain bad_args retry once/same socket; pose opt-in.
-- Clear: `connector/area-clear.README.md`, `--suite optional`; floor before reads/flight, cap/fallback parity. `clearAir`: authorized loaded no-op, not dig authority; recheck during flight. Sparse absence≠air; ≤32 exact receipts.
-- Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
-- FSF: Deck `fsf-{body,intent}.md`, `test/fsf-*.test.mjs`; native projection closes on custody loss, no v4 tasks.
-- HUD tests: `examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, `examples/macos-ptt/test/*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
+- Mandatory repaired-main instructions: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`; all remain active.
 
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 

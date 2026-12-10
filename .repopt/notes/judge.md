@@ -1,8 +1,6 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
 - BQ-1: `evals/build-quality/README.md` owns scan-only capture, raw receipts and halo validation. Authored scans≠Paper proof.
-- Trace: `examples/aide-command-deck/test/trace.test.mjs`; attempts≠receipts, missing counts≠zero.
-- FSF adapters != native: pin routes; fresh reconnect; no replay. Pause needs same-route adapter Stop receipt. FSF-3 != Work; terminal IDs never revive; no builder claims. `examples/aide-command-deck/fsf-{body,intent}.md`.
-- Deck HUD: active-task/housekeeping filters, busy-only Speaker fallback, send-success dedupe, retry/idle clear, serialized teardown. Voice: exact Host/Origin, 48-char single-line labels, 3s TTL, blur/cancel clear, cross-request admission/gesture fences (also late listening). Node tests != live Paper HUD proof.
+- Mandatory repaired-main review instructions: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`; all remain active.
 
 - Required Deck HUD/trace/FSF review instructions: `docs/runbooks/build-quality-note-continuity.md#judge-deck-hud-trace-and-fsf`; all remain active.
 
