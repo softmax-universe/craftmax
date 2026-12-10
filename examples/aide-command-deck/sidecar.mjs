@@ -4,6 +4,7 @@ import { voiceRoutes } from './voice.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import {slowActivity} from './activity.mjs';
+import {createProgressTracker} from './progress.mjs';
 export function hint(value) {
   const text = JSON.stringify(value);
   for (const [pattern, advice] of [
@@ -33,7 +34,8 @@ export class Sidecar {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 2000) throw Error('Invalid buffer limit');
     this.thread = null; this.noticePairs = [];
     this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
-    this.view = {status:{connected:false,flaps:0},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[]};
+    this.progress = createProgressTracker(limit);
+    this.view = {status:{connected:false,flaps:0},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[],progress:this.progress.snapshot()};
   }
   pinThread(thread) {
     if (typeof thread !== 'string' || !thread) throw Error('Expected conversation thread');
@@ -71,6 +73,9 @@ export class Sidecar {
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
     const event = {id:++this.sequence,type,time:new Date().toISOString(),data:sanitize(data)};
     const v = this.view, d = event.data;
+    if (type === 'action.start' || type === 'action.result') {
+      v.progress = this.progress.update(type,d); d.progress = v.progress;
+    }
     if (type === 'state.update') Object.assign(v, d);
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'coglet.status') {
@@ -187,13 +192,16 @@ export function observeController(sidecar) {
     if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || p.sensor === 'mc_query'))) {
       const id=p.request_id ?? event.id, op=p.op ?? (p.actuator ?? p.sensor).replace('_','.');
       const message_id = [...sidecar.view.chat].reverse().find(m=>m.role==='user')?.id;
-      actions.set(id,{id,op,args:p.args,message_id,started:Date.now()});
+      const envelope = p.args ?? {};
+      const {body,deadline_s,wait_for,...flatArgs} = envelope;
+      const args = ['act','pull'].includes(event.type) ? envelope.args ?? flatArgs : p.args;
+      actions.set(id,{id,op,args,message_id,started:Date.now()});
       if(actions.size>500)actions.delete(actions.keys().next().value);
       sidecar.emit('action.start',{...actions.get(id),direction:'-> Paper',status:'running'});
     }
     if(event.type === 'craftmax.act.result' || event.type === 'answered') {
       const id=p.request_id, start=actions.get(id);
-      if(start) {actions.delete(id);const outcome=actionOutcome(p);sidecar.emit('action.result',{...start,receipt:p,...outcome,latency_ms:Date.now()-start.started,direction:'<- Paper'});if(unsuccessful(outcome.status))sidecar.error({op:start.op,receipt:p});}
+      if(start) {const outcome=actionOutcome(p);if(['done','rejected','failed','stuck','cancelled','timed_out'].includes(outcome.status))actions.delete(id);sidecar.emit('action.result',{...start,receipt:p,...outcome,latency_ms:Date.now()-start.started,direction:'<- Paper'});if(unsuccessful(outcome.status))sidecar.error({op:start.op,receipt:p});}
     }
     const bad=failure(p);if(bad && !['answered','craftmax.act.result'].includes(event.type))sidecar.error({event:event.type,receipt:bad});
   };
