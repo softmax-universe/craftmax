@@ -1,19 +1,5 @@
 # Worker notes
-- ExpectedDelta: `connector/README.md`; tests `connector/test/expected-delta*.test.mjs`.
-
 - Deck models: reserve relay admissions until call.start; hold Speaker calls through reload/rollback readiness. Track all busy threads. Deck `test/{settings,relay}.test.mjs`.
-
-- CB-4: `minds/design/critique.README.md`; custody abort, four ordered identity-bound PNGs, recorded-only/no drift refresh.
-- Census: `driver/test-support/send-site-census/`; review identities, then `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`. Tests never refresh.
-- Creative build: live `capabilities.creative === true` alone skips source/chests. Keep preview/digest, bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
-- SDK hello: plain bad_args retry once/same socket; pose opt-in.
-- Clear: `connector/area-clear.README.md`, `--suite optional`; floor before reads/flight, cap/fallback parity. `clearAir`: authorized loaded no-op, not dig authority; recheck during flight. Sparse absence≠air; ≤32 exact receipts.
-- Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
-- FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; opaque wire JSON preserves floats; leases: `fsf-body.md`.
-- HUD: Deck `test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, macos-ptt `test/*hud*.test.mjs`; cap48, write/reconnect/turn fences; Node≠Paper.
-- FSF: Deck `fsf-{body,intent}.md`, `test/fsf-*.test.mjs`; native projection closes on custody loss, no v4 tasks.
-
-- Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 - Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.test.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
 - Required reading for ExpectedDelta, trace/bubbles/FSF/HUD, CB-4, census, creative builds, SDK hello, clear floors and usage: [active fixture notes](../../docs/worker-fixture-notes.md). Relocated verbatim with source provenance; all safety instructions still apply.
 
@@ -26,7 +12,6 @@
 - Security/schema: `docs/adr/001-connector-security.md`; redact credentials, no env logs. Update `spec/v0.1/` schemas/examples/codes together (Node22+/networknt draft2020-12). Product sends require trusted `textSafety`; raw probes use fixture-client. Guard: extracted-kit + `driver/test/text-safety.test.mjs`; review AST before census refresh.
 - Text #71 (policy in `project.md`): shared `~/.craftmax-text-safety`, no tool templates; validate before next()/last-hop, session/body ABA fences. Logical≠wire IDs; click≠revocation lease; `too_late` terminal/no retry. Facts only, live recovery producer, non-demo packs/vocabulary fail closed. `product-owner-wall` pre-effect clarification/receipts/nested core; receive faults latch flush.
 - Uncertain POST/transfers/text never retry (`connector/README.md`). Trusted delegation envelope + final admission, durable grants/immediate revocation; preserve parked work, never replay uncertainty (`docs/ideas/wayfolk-owner-delegation.md`).
-- Source ratchet: `CONTRIBUTING.md#source-size-ratchet`; <=1000/minds500 LOC, shrink-only. Fix behavior via prompt/schema/grounding+eval, not regex routing; retain safety/auth. Fast gate: driver/minds/evals deps, `CRAFTMAX_GATE_BASE`=base SHA; preserve ratchets. Full: owned Paper/jobs consent. Only known prose skips physical; unknown diff fails closed. actionlint; no runner context in job-env.
 - Source size<=1000/minds500 LOC, shrink-only: `CONTRIBUTING.md#source-size-ratchet`. Fix behavior via prompt/schema/grounding+eval, not regex; retain auth. Fast gate needs driver/minds/evals deps and exact `CRAFTMAX_GATE_BASE`. Full: owned Paper/jobs consent. Unknown diff runs physical. actionlint; no runner context in job-env.
 
 ## Paper, transport and clients
