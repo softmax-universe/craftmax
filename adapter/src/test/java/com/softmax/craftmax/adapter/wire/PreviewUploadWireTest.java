@@ -62,6 +62,17 @@ class PreviewUploadWireTest {
         core.commit(binding,u.id(),u.cells(),"server-canonical-digest");
         assertEquals(1,spawns.get());
     }
+    @Test void wireAllowsSourceOmissionButNotExplicitNullOrCallerCreativeAuthority() throws Exception {
+        for (var args : List.of(
+                Map.<String,Object>of("op","show","revision","r1","placements",cells(0,1,"minecraft:stone")),
+                Map.<String,Object>of("op","begin","revision","r1","count",1))) {
+            assertInstanceOf(Inbound.Call.class,codec.decode(frame(args)));
+            var invalid=new HashMap<>(args);invalid.put("source",null);
+            assertInstanceOf(Inbound.Refused.class,codec.decode(frame(invalid)));
+            invalid.remove("source");invalid.put("creative",true);
+            assertInstanceOf(Inbound.Refused.class,codec.decode(frame(invalid)));
+        }
+    }
     @Test void operationSpecificFieldsAndRequiredBoundsFailClosed() throws Exception {
         for (Map<String,Object> args : List.<Map<String,Object>>of(
                 Map.of("op","begin","source",point,"revision","r1","count",4097),
