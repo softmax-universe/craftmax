@@ -346,9 +346,12 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             // Retain visible evidence of our own recent writes even near dense terrain.
             candidates.addAll(0, recentAir);
         }
-        return candidates.stream().limit(max).map(b->Map.<String,Object>of(
+        // Supported, log-adjacent and recent air may overlap. Deduplicate wire
+        // coordinates before truncation, preserving recent-write priority.
+        return candidates.stream().map(b->Map.<String,Object>of(
             "pos",Map.of("x",b.getX(),"y",b.getY(),"z",b.getZ()),
-            "block",scanAir(b.getType())?"minecraft:air":b.getType().getKey().toString())).toList();
+            "block",scanAir(b.getType())?"minecraft:air":b.getType().getKey().toString()))
+            .distinct().limit(max).toList();
     }
     List<Map<String,Object>> near() { return blocks(true, 128, false); }
     List<Map<String,Object>> stateScan() { return blocks(false, Integer.MAX_VALUE, false); }

@@ -885,9 +885,9 @@
   },
   "skills/cogent/synthesizer.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "a026b2bd0b35f09b5832c244ff5ccdb62212348959158a57f89a106692234592",
-    "callsSignature": "710a52969468e3fd2d6328d3566464dfca7dad543c2b03687e285cc28fb9e0d7",
-    "callCount": 55,
+    "executableSignature": "2a006da4424517a2abab8f427976e9c4eb261ef8601f2221076d44c5e056b6ac",
+    "callsSignature": "6e62f0a4b6532dc7f721d1d13d9ef9264694a4d343c61a9719442dc81b7c8acd",
+    "callCount": 58,
     "sendSites": [],
     "imports": [
       {

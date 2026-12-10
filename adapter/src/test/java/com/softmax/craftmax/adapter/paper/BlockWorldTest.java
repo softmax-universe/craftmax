@@ -141,6 +141,42 @@ class BlockWorldTest {
         verify(world, never()).getBlockAt(eq(32), anyInt(), anyInt());
     }
 
+    @Test void supportedLogAdjacentAndRecentAirShareOnePrioritizedWitness() {
+        World world = mock(World.class); Mob mob = mock(Mob.class);
+        Location eye = new Location(world, -2.5, 64.5, .5);
+        when(mob.getWorld()).thenReturn(world);
+        when(mob.getEyeLocation()).thenReturn(eye); when(mob.getLocation()).thenReturn(eye);
+        when(world.getMinHeight()).thenReturn(63); when(world.getMaxHeight()).thenReturn(65);
+        when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
+        Block support = block(world, 0, 0, Material.STONE);
+        when(support.getY()).thenReturn(63);
+        when(support.getLocation()).thenAnswer(call -> new Location(world, 0, 63, 0));
+        Block log = block(world, 1, 0, Material.OAK_LOG);
+        Block target = block(world, 0, 0, Material.AIR);
+        Block otherAir = mock(Block.class); when(otherAir.getType()).thenReturn(Material.AIR);
+        when(world.getBlockAt(anyInt(), anyInt(), anyInt())).thenAnswer(call -> {
+            int x = call.getArgument(0), y = call.getArgument(1), z = call.getArgument(2);
+            if (z == 0 && x == 0 && y == 63) return support;
+            if (z == 0 && x == 0 && y == 64) return target;
+            if (z == 0 && x == 1 && y == 64) return log;
+            Block air = block(world, x, z, Material.AIR);
+            when(air.getY()).thenReturn(y);
+            when(air.getLocation()).thenAnswer(ignored -> new Location(world, x, y, z));
+            return air;
+        });
+        AdapterPlugin plugin = mock(AdapterPlugin.class);
+        when(plugin.getConfig()).thenReturn(new YamlConfiguration());
+        BlockWorld port = new BlockWorld(plugin, mob, null, () -> null, loc -> true,
+            UUID::toString, id -> "adult", null, null, null);
+        for (boolean remembered : List.of(false, true)) {
+            if (remembered) port.rememberMutation(target);
+            List<?> blocks = (List<?>)port.query("nearest_blocks").get("blocks");
+            assertEquals(1, blocks.stream().filter(wire(0, 0, "minecraft:air")::equals).count());
+            assertEquals(blocks.size(), blocks.stream().distinct().count());
+            if (remembered) assertEquals(wire(0, 0, "minecraft:air"), blocks.getFirst());
+        }
+    }
+
     private static Block block(World world, int x, int z, Material material) {
         Block block = mock(Block.class);
         when(block.getX()).thenReturn(x);
