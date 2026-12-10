@@ -139,6 +139,27 @@ test('caller mutation cannot replace image, panel, request or hard verdict durin
   assert.equal(r.status,'graded');assert.equal(r.passed,true);assert.equal(r.panel[1].modelId,defaultPanel[1].modelId);
   assert.equal(r.helperModelIds[0],'helper');
 });
+test('calibration and run pin panel, model inventory and samples across provider callbacks',async()=>{
+  for(const run of [false,true])for(const mutationCall of [1,records.length]){
+    const panel=structuredClone(defaultPanel),helperModelIds=['helper-model-v1'],criticModelIds=['critic-model-v1'];
+    const input=structuredClone(sample),samples=[input],base=recordedJudgePort(records);
+    let calls=0;
+    const port={async complete(request){
+      const result=await base.complete(request);
+      if(++calls===mutationCall){panel[1].modelId='never-calibrated-gpt';
+        helperModelIds[0]=defaultPanel[0].modelId;criticModelIds.push(defaultPanel[1].modelId);
+        input.hard.pass=false;input.capture.png.fill(0);samples.push(input);}
+      return result;
+    }};
+    const cfg={port,panel,helperModelIds,criticModelIds};
+    const result=run?await judgeRun({...cfg,samples}):await calibrate(cfg);
+    const calibration=run?result.calibration:result;
+    assert.equal(calibration.valid,true);assert.equal(calibration.cohort,cohort(defaultPanel));
+    assert.ok(calibration.results.every(r=>r.result.cohort===calibration.cohort));
+    if(run){assert.equal(result.scheduled,1);assert.equal(result.results.length,1);
+      assert.equal(result.results[0].cohort,calibration.cohort);assert.equal(result.results[0].passed,true);}
+  }
+});
 test('changed request cannot reuse the frozen comparison cohort',async()=>{
   const r=await judgeCase({...config(),...sample,caseSpec:{...sample.caseSpec,request:'different request'}});
   assert.equal(r.status,'ungraded');assert.equal(r.reason,'invalid-prompt-cohort');

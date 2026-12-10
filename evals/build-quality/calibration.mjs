@@ -7,7 +7,10 @@ import {defaultPanel,cohort,policy,rubric,dimensions,recognitionMatch} from './j
 import {judgeCase} from './judge.mjs';
 export const calibrationManifest=JSON.parse(readFileSync(new URL('./calibration/judge-manifest.json',import.meta.url)));
 export async function calibrate({port,panel=defaultPanel,helperModelIds,criticModelIds,timeoutMs}) {
-  const manifest=calibrationManifest,results=[];
+  // Pin the whole calibration cohort before any provider callback can mutate
+  // caller-owned identities or the exported manifest.
+  ({panel,helperModelIds,criticModelIds}=structuredClone({panel,helperModelIds,criticModelIds}));
+  const manifest=structuredClone(calibrationManifest),results=[],cohortId=cohort(panel);
   if(manifest.promptSetDigest!==digest(promptSet)||manifest.hardPolicyDigest!==digest(hardPolicy)
     ||manifest.policyDigest!==digest(policy)||manifest.rubricDigest!==digest(rubric))throw new Error('calibration policy drift');
   // Expected outcomes are frozen, but model IDs may be changed for a new
@@ -36,11 +39,16 @@ export async function calibrate({port,panel=defaultPanel,helperModelIds,criticMo
     judgeDrift ||= graded&&(!recognitionOK||!visualOK||!pairwiseOK);
     results.push({id:e.id,hardOK,recognitionOK,visualOK,pairwiseOK,result});
   }
+  ungraded ||= results.some(r=>r.result.cohort!==cohortId);
   return {valid:!judgeDrift&&!hardDrift&&!ungraded,judgeDrift,hardDrift,ungraded,results,
-    manifestDigest:digest(manifest),cohort:cohort(panel),mode:port.mode??'external'};
+    manifestDigest:digest(manifest),cohort:cohortId,mode:port.mode??'external'};
 }
 // Calibration failure never reaches candidate calls, including a live custom port.
-export async function judgeRun({samples,...config}){
+export async function judgeRun({samples,port,...config}){
+  // Keep the same private configuration and scheduled samples for the entire
+  // run, not merely within each individual judgeCase call.
+  ({samples,config}=structuredClone({samples,config}));
+  config.port=port;
   const calibration=await calibrate(config);
   if(!calibration.valid)return {status:'invalid',quality:null,calibration,scheduled:samples.length,results:[]};
   const results=[];
