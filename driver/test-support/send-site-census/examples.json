@@ -552,8 +552,8 @@
   },
   "examples/aide-command-deck/ui-telemetry.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "2edab1271b5e9a97c124ad0b774a996842c5978e804e7bfdf33b2b5654835043",
-    "callsSignature": "ee2aca17943d697daa645064deb40644093dab79cf047672919bdecbe796ffb5",
+    "executableSignature": "746f548a1fb24a3fad5844f33d12211a06419b2f2417e10af8a4ad4e10ca1911",
+    "callsSignature": "b2eb9ab671bf667a11c7f65c7371dabd436979b50d19db81b0035c278deef047",
     "callCount": 6,
     "sendSites": [],
     "imports": []

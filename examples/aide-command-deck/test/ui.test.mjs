@@ -403,6 +403,18 @@ test('late inventory queries cannot overwrite live inventory, snapshots or helpe
     }
   }
 });
+test('new inventory observations preserve query admission and refusal reporting',async()=>{
+  for (const result of [{accepted:true},{status:'rejected',code:'not_in_claim'}]) {
+    let release;
+    const h=harness({fetcher:()=>new Promise(resolve=>{release=()=>resolve({ok:true,text:async()=>JSON.stringify(result)});})});
+    const pending=h.$('action-inventory').fire('click');
+    const state=fixture().state;state.data.inventory=[{item:'oak_log',count:9}];
+    h.event('state.update',{state},'inventory');release();await pending;
+    assert.match(h.$('action-notice').textContent,result.accepted?/Action admitted/:/not_in_claim/);
+    assert.match(h.$('inventory').textContent,/oak_log/);
+    assert.equal(h.$('action-inventory').disabled,false);
+  }
+});
 test('chat locks only its admission request; busy Speaker state cannot lock send',async()=>{
   let release;
   const h=harness({fetcher:()=>new Promise(resolve=>{release=()=>resolve({ok:true,text:async()=>'{"accepted":true}'});})});
