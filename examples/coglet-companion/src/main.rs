@@ -199,14 +199,18 @@ fn run(root: PathBuf) -> Result<()> {
         let result = (|| match parsed.map_err(|e| e.to_string())? {
             Request::Event { _id: _, guest, event } => {
                 let owner = companion.as_mut().ok_or("not booted")?;
-                let result = if matches!(guest.as_str(), "face" | "memory") {
-                    let expected = match (guest.as_str(), event["kind"].as_str()) {
-                        ("face", Some("face.say")) | ("memory", Some("memory.command")) => guests::USER,
-                        _ => return Err("unbound guest inbox kind".into()),
-                    };
-                    if event["source"] != expected { return Err("inbox source differs from pinned binding".into()); }
-                    owner.guest_host.event(&root.join("guests"), &guest, event)
-                } else { guests::event(&root, &guest, event) };
+                // Keep validation inside the result boundary: an invalid inbox
+                // kind/source must drop the owner just like a native step error.
+                let result = (|| {
+                    if matches!(guest.as_str(), "face" | "memory") {
+                        let expected = match (guest.as_str(), event["kind"].as_str()) {
+                            ("face", Some("face.say")) | ("memory", Some("memory.command")) => guests::USER,
+                            _ => return Err("unbound guest inbox kind".into()),
+                        };
+                        if event["source"] != expected { return Err("inbox source differs from pinned binding".into()); }
+                        owner.guest_host.event(&root.join("guests"), &guest, event)
+                    } else { guests::event(&root, &guest, event) }
+                })();
                 if result.is_err() { companion.take(); }
                 result
             }

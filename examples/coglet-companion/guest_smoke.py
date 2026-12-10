@@ -34,4 +34,19 @@ with tempfile.TemporaryDirectory() as tmp:
     fourth = session([{"id":0,"op":"boot"},slow])
     assert all(r["ok"] for r in fourth), fourth
     assert fourth[1]["result"]["committed"]["journal"]["actions"] == [], "Slow replay fence lost"
-    print("PASS: five actual guests initialized; Fast route and Slow intent/start; process reopen retained both replay fences; no body dispatch")
+    # Every guest event refusal closes the session, including validation before
+    # DeviceHandler admission. A subsequent valid event requires explicit reopen.
+    for invalid in [
+        event_request("face", "runtime.inbox", {}, 3),
+        event_request("face", "face.say", {"text": "must not speak"}, 4),
+        event_request("memory", "face.say", {"text": "wrong guest"}, 5),
+    ]:
+        if invalid["event"]["kind"] == "face.say" and invalid["guest"] == "face":
+            invalid["event"]["source"] = "hub:" + "0" * 64
+        valid = event_request("face", "face.say", {"text": "explicitly reopened"}, 6)
+        denied = session([{"id":0,"op":"boot"}, invalid, valid,
+                          {"id":7,"op":"reopen"}, valid])
+        assert denied[0]["ok"] and not denied[1]["ok"], denied
+        assert not denied[2]["ok"] and denied[2]["error"] == "not booted", denied
+        assert denied[3]["ok"] and denied[4]["ok"], denied
+    print("PASS: five actual guests initialized; Fast route and Slow intent/start; process reopen retained both replay fences; inbox source/kind/reserved-event refusals latch closed; no body dispatch")
