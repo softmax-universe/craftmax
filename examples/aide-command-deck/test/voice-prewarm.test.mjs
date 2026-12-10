@@ -75,5 +75,10 @@ test('STT and explicit voice chat carry concise guidance to shared-thread RPC; t
   assert.match(conciseReplyGuide,/at most two short sentences/);
   for(const phrase of ['I will report what succeeds or fails','Nothing is built yet','Never ask for numeric coordinates'])assert.ok(conciseReplyGuide.includes(phrase));
   assert.ok(guide.includes(voiceReplyGuide));assert.match(voiceReplyGuide,/1-2 short, natural sentences/);
+  assert.match(voiceReplyGuide,/one short sentence for normal replies/);
+  assert.ok(!guide.includes('ask the owner for the protected floor Y'));
+  assert.ok(!guide.includes('Name that job and task ID'));
+  assert.match(guide,/identify the protected floor naturally/);
+  assert.match(guide,/keeping its task ID in internal tool context/);
   assert.match(voiceReplyGuide,/numeric coordinates/);assert.match(voiceReplyGuide,/receipt uncertainty/);
 });
