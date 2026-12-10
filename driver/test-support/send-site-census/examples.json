@@ -9,15 +9,21 @@
   },
   "examples/aide-command-deck/controls.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "65f8f1833ed5707cab40f678cb309ae3e6a8d2db582204ee8cd289bb313330a6",
-    "callsSignature": "022df606603d5861cd24ccc6bcd0fc930c1c39de58878441b255c67bcda252f8",
+    "executableSignature": "900b6806fb64d493d16378fcb28fff049015fbcca23d8c4053d00a818f0cd285",
+    "callsSignature": "7d5d6a5910e248c714d0c8379425f87e4d7c538531ed6ec2ebe7dd28aa8cabf1",
     "callCount": 58,
     "sendSites": [
       {
         "context": "<module>/deckControls/admit",
-        "callee": "relay.request",
+        "callee": "send",
         "type": "CallExpression",
-        "signature": "bd8493117363d935862caab1597ace108ae67234e4e3872b1d1e2aefdf4544fe"
+        "signature": "35787f1c380f77508ce654856b5d9aa5ca2b0cbec1a1ddd87a3ba1788dd9a281"
+      },
+      {
+        "context": "<module>/deckControls",
+        "callee": "bridge.sendChat",
+        "type": "CallExpression",
+        "signature": "87f4d30317010f83c00cb4c9d574b0e5fada71912e789e7220e9f5a2e165cf0e"
       },
       {
         "context": "<module>/deckControls",
@@ -156,9 +162,9 @@
   },
   "examples/aide-command-deck/relay.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "ccfa301cd81d4c104109bce6bd728381f939a83a8c09aa534449b2e1843f811a",
-    "callsSignature": "7d083ee372dfb9ec0170201f09622acae0db9ac526fb95211374db3ef80fea6b",
-    "callCount": 79,
+    "executableSignature": "dffc70cb002f9a8be5533f73fc7d01adf7e1ea6510dac5c832c89711ce0f6b13",
+    "callsSignature": "91212a1bb054ee5b31486801431b1c8d2215a21fa1879e4b58ea615d53a95358",
+    "callCount": 78,
     "sendSites": [
       {
         "context": "<module>/localRelay/send",
