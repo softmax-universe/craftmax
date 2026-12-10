@@ -139,6 +139,7 @@ Optional server-only settings:
 | `VOICE_TTS_ENDPOINT` | `https://api.openai.com/v1/audio/speech` |
 | `VOICE_TTS_MODEL` | `gpt-4o-mini-tts` |
 | `VOICE_TTS_VOICE` | `alloy` |
+| `VOICE_TTS_SPEED` | `1.25` (finite number, clamped to `0.5..2.0`) |
 
 Endpoints must be HTTPS and redirects are refused. `POST /api/voice/stt` takes
 raw `audio/webm;codecs=opus` or native `audio/wav` (maximum 1 MB), transcribes server-side, and admits a

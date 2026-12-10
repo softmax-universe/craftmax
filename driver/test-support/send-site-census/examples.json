@@ -553,8 +553,8 @@
   },
   "examples/aide-command-deck/voice.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "cb3d718bde8cdd4ce5651ab9c311d38c79887069db95fceeb068d2377aca3652",
-    "callsSignature": "d3498c343279e9be4b4719230e8e3e3e600fb34aa7006193c416baa1af7ae6a9",
+    "executableSignature": "f4b6af521d9272e75bdc8a1dc2f0b2399483a8e6f2fff7e645eca0e40254f628",
+    "callsSignature": "50c485f0f29dc7f1614e87e73a0c2a9b600f3fd4211fa8661842af3a6163d1f1",
     "callCount": 67,
     "sendSites": [],
     "imports": [

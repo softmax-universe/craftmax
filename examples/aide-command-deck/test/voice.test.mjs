@@ -48,7 +48,7 @@ test('TTS uses server-retained cogent reply ID, returns bounded MP3 and never re
   const s=await serve(t,{speak});
   const r=await s.post('tts',JSON.stringify({id:'reply',text:'attacker text',key:'browser key',voice:'attacker'}));
   assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'audio/mpeg');assert.equal(r.headers.get('cache-control'),'no-store');assert.equal(await r.text(),'mock MP3');
-  const {p}=requests[0];assert.equal(p.headers.Authorization,'Bearer tts-private');assert.deepEqual(JSON.parse(p.body),{model:'gpt-4o-mini-tts',voice:'alloy',input:'Hello, owner.',response_format:'mp3'});
+  const {p}=requests[0];assert.equal(p.headers.Authorization,'Bearer tts-private');assert.deepEqual(JSON.parse(p.body),{model:'gpt-4o-mini-tts',voice:'alloy',speed:1.25,input:'Hello, owner.',response_format:'mp3',instructions:'Speak briskly, naturally, and concisely.'});
   s.store.emit('chat.message',{thread:'shared-thread',id:'user',role:'user',text:'private input'});
   for(const body of [{text:'arbitrary'},{id:'user'},{id:'unknown'}])assert.equal((await s.post('tts',JSON.stringify(body))).status,400);
   assert.equal(requests.length,1);

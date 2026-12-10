@@ -29,6 +29,25 @@ async function serve(t,speak,timeoutMs=1000) {
 }
 const options={timeout:1500};
 
+test('host TTS speed defaults, clamps finite values and rejects malformed configuration',options,async()=>{
+  const saved=globalThis.fetch;
+  try {
+    for(const [speed,expected] of [[undefined,1.25],['1.5',1.5],['0.1',0.5],['3',2],['0.5',0.5],['2.0',2]]) {
+      for(const model of ['gpt-4o-mini-tts','tts-1']) {
+        globalThis.fetch=async(_url,p)=>{
+          const body=JSON.parse(p.body);assert.equal(body.speed,expected);
+          assert.equal(body.instructions,model==='gpt-4o-mini-tts'?'Speak briskly, naturally, and concisely.':undefined);
+          return new Response('audio');
+        };
+        const {speak}=configuredVoice({OPENAI_API_KEY:'private',VOICE_TTS_SPEED:speed,VOICE_TTS_MODEL:model});
+        await speak('Hello',{signal:AbortSignal.timeout(1000)});
+      }
+    }
+    for(const speed of ['', ' ', 'NaN','Infinity','fast',NaN,Infinity,null,true,{}])
+      assert.throws(()=>providerTTS({key:'private',speed}),/Finite TTS speed/);
+  } finally {globalThis.fetch=saved;}
+});
+
 test('PCM first HTTP chunk precedes upstream completion; MP3 defaults are unchanged',options,async t=>{
   const source=upstream(),requests=[];
   const speak=providerTTS({key:'private',transport:async(_url,p)=>{
@@ -43,7 +62,7 @@ test('PCM first HTTP chunk precedes upstream completion; MP3 defaults are unchan
   assert.deepEqual([...((await reader.read()).value)],[1,2]); // upstream is still open
   source.controller.enqueue(Uint8Array.of(3,4));source.controller.close();
   assert.deepEqual([...((await reader.read()).value)],[3,4]);assert.equal((await reader.read()).done,true);
-  assert.deepEqual(requests,[{model:'gpt-4o-mini-tts',voice:'alloy',input:'Hello.',response_format:'pcm'}]);
+  assert.deepEqual(requests,[{model:'gpt-4o-mini-tts',voice:'alloy',speed:1.25,input:'Hello.',response_format:'pcm',instructions:'Speak briskly, naturally, and concisely.'}]);
 
   const mp3=providerTTS({key:'private',transport:async(_url,p)=>{
     assert.equal(JSON.parse(p.body).response_format,'mp3');return new Response('mp3');
