@@ -43,6 +43,15 @@ test('HUD ignores housekeeping and inactive work, prefers world task over Speake
   assert.equal(hudLabel({status:{busy:false,activity:'Thinking'},chat:view.chat}),'');
 });
 
+test('HUD never displays internal Using tool labels, preferring a human-friendly goal',()=>{
+  for(const title of ['Using task_list','Using task_create','  USING\nmc_query  ']) {
+    assert.equal(hudLabel({tasks:[task({title})]}),'Thinking…');
+    assert.equal(hudLabel({tasks:[task({title,name:'Using task_update',goal:'Build a tower'})]}),'Build a tower');
+    assert.equal(hudLabel({tasks:[task({title,progress:42})]}),'Thinking… (42%)');
+  }
+  assert.equal(hudLabel({tasks:[task({title:'Build using stone'})]}),'Build using stone');
+});
+
 test('HUD debounces changes, deduplicates successful sends and clears idle once',async()=>{
   const {hud,commands,timers,flush}=fixture();
   hud.syncHud({tasks:[task()]});hud.syncHud({tasks:[task({progress:42})]});

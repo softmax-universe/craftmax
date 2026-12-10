@@ -26,7 +26,8 @@ export function hudLabel(view) {
     t.loop?.phase !== 'ended' && (active.has(t.status ?? t.state) || !!t.loop?.phase));
   // Descriptions/chat/intent may contain raw session rules or multi-sentence
   // prompts, not a task title. Do not echo them into the ActionBar.
-  let label = task && [task.title,task.name,task.goal].map(text).find(Boolean);
+  // Tool-call activity is internal bookkeeping, not a player-facing intent.
+  let label = task && [task.title,task.name,task.goal].map(text).find(value => value && !/^Using(?:\s|$)/i.test(value));
   if (!label && (task || view.status?.busy === true)) label = 'Thinking…';
   if (!label) return '';
   // The staff command reserves a bare, case-insensitive "clear" for idle.
