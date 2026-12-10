@@ -42,6 +42,13 @@ test('bounded per-world persistence reopens facts/builds and rejects identity mi
   const n=new WorldMemory({world:'test',owner:'p_owner',file});assert.equal(n.recentBuilds.length,10);assert.equal(n.pinned.length,32);assert.equal(n.recentBuilds[0].id,'b2');
   assert.throws(()=>new WorldMemory({world:'other',owner:'p_owner',file}),/identity mismatch/);
 });
+test('maximum-length taught names reopen without corrupting memory',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'world-memory-name-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const file=join(dir,'memory.json'),m=new WorldMemory({world:'test',owner:'p_owner',file});
+  const name='a'.repeat(80);m.remember({name,fact:'owner taught',at:cell(0)});
+  const n=new WorldMemory({world:'test',owner:'p_owner',file});
+  assert.equal(n.pinned[0].name,name);assert.ok(n.pinned[0].id.length<=80);
+});
 test('interrupted area receipts retain committed build and demolition cells',()=>{
   for(const status of ['cancelled','timed_out'])for(const op of ['mc.fill_area','mc.blueprint']) {
     const m=memory(),a=op==='mc.blueprint'?{x:0,y:65,z:6,block:stone,size:{x:2,y:1,z:1},shape:'floor'}:args;

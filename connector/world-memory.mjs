@@ -96,7 +96,7 @@ export class WorldMemory {
   }
   remember({name,fact,at}) {
     if(!clean(name)||!clean(fact)||at!==undefined&&!point(at))throw Error('Invalid taught place/fact');
-    const p={id:`pinned:${name}`,name,fact,taught_at:this.now(),...(at?{kind:'place',bbox:{min:{...at},max:{...at}},center:{...at}}:{kind:'fact'})};
+    const p={id:this.pinned.find(p=>p.name===name)?.id??`pinned:${randomUUID()}`,name,fact,taught_at:this.now(),...(at?{kind:'place',bbox:{min:{...at},max:{...at}},center:{...at}}:{kind:'fact'})};
     this.pinned=this.pinned.filter(p=>p.name!==name).concat(p).slice(-32);this.save();return structuredClone(p);
   }
   observe({id,op,args,source,result,landmark}) {
