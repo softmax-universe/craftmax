@@ -1,6 +1,7 @@
 // Read-only observation projection. This store never grants Minecraft authority.
 import { randomUUID } from 'node:crypto';
 import { voiceRoutes } from './voice.mjs';
+import {voiceHudLabel,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import {slowActivity} from './activity.mjs';
@@ -116,18 +117,27 @@ export class Sidecar {
   }
   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
-export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,history,selectHelper,action,getState,getTasks,voice={}}) {
+export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,history,selectHelper,action,getState,getTasks,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,...voice});
   const handleRealtime=realtimeRoutes({sidecar,chat,...voice});
   return async (req,res) => {
     const path = req.url;
-    if (path !== '/' && !['/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    if (path !== '/' && !['/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
       // Defend localhost endpoints against DNS rebinding as well as cross-origin writes.
       if (origin && req.headers.host !== new URL(origin).host) throw Error('Foreign host');
+      voiceTurnId(req.headers['x-craftmax-voice-turn']);
+      if(path === '/api/voice/hud') {
+        if(req.headers.origin !== origin)throw Error('Exact voice Origin required');
+        if(req.method !== 'POST' || (req.headers['content-type'] ?? '').split(';')[0] !== 'application/json')throw Error('Expected JSON POST');
+        let body='';const timer=setTimeout(()=>req.destroy(),1000);timer.unref();
+        try {for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>1024)throw Error('Request too large');}}
+        finally {clearTimeout(timer);}
+        const value=JSON.parse(body);voiceHudLabel(value);voiceHud(value);json(200,{accepted:true});return true;
+      }
       if (['/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) {
         if(req.headers.origin !== origin)throw Error('Exact voice Origin required');
         await handleRealtime(req,res,json);return true;
@@ -148,7 +158,7 @@ export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,h
         const p = JSON.parse(body);
         if (path === '/api/chat') {
           if(typeof p.text !== 'string' || !p.text.trim()) throw Error('Expected nonempty text');
-          json(200,await chat(p.text,p.source==='voice'?{source:'voice'}:{}));
+          json(200,await chat(p.text,p.source==='voice'?{source:'voice'}:{},req.headers['x-craftmax-voice-turn']));
         } else if (path === '/api/voice/prewarm') {
           if(!p || typeof p!=='object' || Array.isArray(p) || Object.keys(p).length)throw Error('Expected empty object');
           if(!prewarm)json(503,{error:'Prewarm not configured'});
