@@ -3,7 +3,7 @@ const presets = ['openrouter/anthropic/claude-sonnet-5.5','openrouter/anthropic/
 const modelControl = (name,label) => `<label for="${name}-preset">${label}</label>
   <select id="${name}-preset">${presets.map(model=>`<option value="${model}">${model}</option>`).join('')}<option value="custom">Custom model…</option></select>
   <label id="${name}-custom-label" for="${name}-custom" hidden>Custom model</label><input id="${name}-custom" type="text" maxlength="512" placeholder="provider/model" hidden>`;
-export const modelsHTML = `<section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+export const modelsHTML = `<section id="panel-settings" class="panel" role="tabpanel" aria-labelledby="tab-settings" hidden>
   <h2>Model settings</h2><p>Choose models for Pip's Speaker and Factory / Builder. Apply when work is idle; Paper stays running.</p>
   <form id="model-settings" class="model-settings">
   ${modelControl('speaker-model','Speaker model')}

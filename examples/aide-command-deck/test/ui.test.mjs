@@ -439,6 +439,9 @@ test('Settings loads, applies custom models and synchronizes telemetry without c
   assert.equal(h.$('panel-settings').hidden,false);assert.equal(h.calls[0].path,'/api/settings');
   assert.equal(h.$('inspector-dock').hidden,false);assert.equal(h.$('panel-chat').hidden,false);
   assert.equal(h.$('tab-settings').attrs['aria-selected'],'true');
+  // Inspector clips its bounds: every tab needs the shared flex/scroll panel contract.
+  assert.equal(h.$('panel-settings').attrs.class,'panel');
+  assert.match(html,/\.panel \{[^}]*min-height:0;[^}]*overflow:auto;[^}]*flex:1/s);
   assert.equal([...html.matchAll(/id="panel-settings"/g)].length,1);
   h.$('speaker-model-preset').value='custom';await h.$('speaker-model-preset').fire('change');
   h.$('speaker-model-custom').value='vendor/new';await h.$('speaker-model-custom').fire('input');
