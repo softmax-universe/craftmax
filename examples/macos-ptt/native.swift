@@ -3,6 +3,32 @@ import AppKit
 import AVFoundation
 import CoreGraphics
 import Speech
+import Darwin
+
+// read(2) returns available pipe bytes, unlike FileHandle's fill-to-count read.
+// Kept device-free so --check can exercise the real incremental stdin path.
+func readCommands(_ receive: ([String: Any]) -> Void) throws {
+    var pending = Data()
+    var bytes = [UInt8](repeating: 0, count: 8192)
+    while true {
+        let count = Darwin.read(STDIN_FILENO, &bytes, bytes.count)
+        if count == 0 { return }
+        if count < 0 {
+            if errno == EINTR { continue }
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
+        }
+        pending.append(contentsOf: bytes.prefix(count))
+        while let end = pending.firstIndex(of: 10) {
+            let line = Data(pending[..<end]); pending.removeSubrange(...end)
+            guard line.count <= 8192,
+                  let value = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any] else {
+                throw NSError(domain: "Invalid playback command", code: 1)
+            }
+            receive(value)
+        }
+        if pending.count > 8192 { throw NSError(domain: "Playback command too large", code: 1) }
+    }
+}
 
 func emit(_ value: [String: Any]) {
     if let data = try? JSONSerialization.data(withJSONObject: value) {
@@ -355,18 +381,12 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         poll = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.focus() }
         // Bounded playback commands only. EOF releases devices if Node crashes.
         DispatchQueue.global().async {
-            var pending = Data()
-            while let chunk = try? FileHandle.standardInput.read(upToCount: 8192), !chunk.isEmpty {
-                pending.append(chunk)
-                while let end = pending.firstIndex(of: 10) {
-                    let line = Data(pending[..<end]); pending.removeSubrange(...end)
-                    guard line.count <= 8192,
-                          let value = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any] else {
-                        DispatchQueue.main.async { self.shutdown(1) }; return
-                    }
+            do {
+                try readCommands { value in
                     DispatchQueue.main.async { self.playback(value) }
                 }
-                if pending.count > 8192 { DispatchQueue.main.async { self.shutdown(1) }; return }
+            } catch {
+                DispatchQueue.main.async { self.shutdown(1) }; return
             }
             DispatchQueue.main.async { self.shutdown() }
         }
@@ -382,6 +402,10 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
     var signals: [DispatchSourceSignal] = []
 }
 
+if CommandLine.arguments.contains("--check-pipe") {
+    do { try readCommands { emit($0) }; exit(0) }
+    catch { exit(1) }
+}
 if CommandLine.arguments.contains("--check") { diagnostic("Native imports OK (no device access)."); exit(0) }
 let keyName = ProcessInfo.processInfo.environment["CRAFTMAX_PTT_KEY"] ?? "right-option"
 guard ["right-option", "v"].contains(keyName) else { diagnostic("CRAFTMAX_PTT_KEY must be right-option or v"); exit(1) }

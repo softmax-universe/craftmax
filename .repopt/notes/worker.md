@@ -76,12 +76,12 @@
 
 ## Deck voice
 
-- Required invariant: native PTT playback flushes on key-down/focus loss before any Node round trip, and late starts/chunks cannot cross that generation fence. Stream 24 kHz s16le mono PCM with three <=100ms played-back-receipted buffers; do not restore disk/afplay buffering. Key-down prewarm is best effort, never awaited/retried or coupled to chat admission. Suggested checks: portable `pcm.test.mjs` plus native `launch.sh --check`; neither proves acoustic latency.
+- PTT PCM: native key/focus generation fences flush before Node; three <=100ms played-back receipts bound scheduling. Prewarm never gates admission. Native stdin must use incremental read(2), not fill-to-count. `launch.sh --check` tests a short line with stdin open (no devices); portable `pcm.test.mjs` is not acoustic proof.
 
 - Required invariant: PCM TTS must forward before upstream EOF, bound output to 2 MB, and cancel pending reads on disconnect/deadline without exposing provider errors; default MP3 stays buffered. Suggested mechanism: Web stream + bounded Node pipeline; `node --test examples/aide-command-deck/test/voice-pcm.test.mjs` proves lifecycle offline (not live/acoustic latency).
 
 - Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests.
-- macOS PTT: `examples/macos-ptt/README.md`; tests `examples/macos-ptt/test/*.test.mjs`; native `launch.sh --check` is not acoustic proof. On-device Speech partials are display-only, final `/api/chat` admission is release-bound with ≤400ms final wait; identity-fence late callbacks. Foreground-only hold/focus discard/no retry; denied/unavailable Speech or `CRAFTMAX_PTT_STT=cloud` uses WAV≤1MB; server-only credentials.
+- macOS PTT: `examples/macos-ptt/README.md`, portable `test/*.test.mjs`. Foreground hold/release only; partials display-only, late Speech callbacks identity-fenced. Denied/unavailable Speech or `CRAFTMAX_PTT_STT=cloud` uses bounded WAV; credentials stay server-side.
 - Introspection: `activity.mjs` projects public text/tool names only (eight events); builder counts are window-scoped, byte truncation explicit, slow-loop counts unknown. Pair Controller/relay deliveries without collapsing consecutive identical tool starts. Fast regressions: `node --test examples/aide-command-deck/test/activity.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
 
 - Deck: `connector/paper/command-deck.md`; close setup driver; recorded Pi≠world. Tests: `examples/aide-command-deck/test/`; `AIDE2_HARNESS_V4`, Node24.12+. Pin thread/body/owner; intercept RPC before bridge, no shadow hello/turn lock.
