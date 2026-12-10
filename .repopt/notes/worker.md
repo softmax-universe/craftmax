@@ -80,6 +80,8 @@
 
 ## Deck voice
 
+- Deck UI ownership: `examples/aide-command-deck/README.md#ui-module-ownership`. Required invariant: one self-contained page, unchanged IDs/ARIA and shared stream state. Suggested mechanism: edit focused dependency-free `ui-{styles,chat,telemetry,settings,running,messages,dom}.mjs` source fragments, composed in one IIFE by `ui.mjs`; run the full deck tests. Do not add browser imports or external page resources.
+
 - Deck: `connector/paper/command-deck.md`; close setup driver; recorded Pi≠world. Tests: `examples/aide-command-deck/test/`; `AIDE2_HARNESS_V4`, Node24.12+. Pin thread/body/owner; intercept RPC before bridge, no shadow hello/turn lock.
 - Voice: deck README; server-only keys/pinned chat/opt-in replies/no replay. Rearm cancel per response ID; no out-of-band truncation. Fence late audio/permission; close tracks/context. `outcome.mjs` inner status controls stream/boot code/note chips, not RPC/follow observations.
 

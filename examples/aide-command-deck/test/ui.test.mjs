@@ -171,8 +171,11 @@ test('telemetry counts calls and active factory tasks, not completed Minecraft a
   assert.match(before,/1 active/);
 });
 test('each production module is under 1000 physical lines; no HTML injection APIs or external page resources',()=>{
-  const source=readFileSync(new URL('../ui.mjs',import.meta.url),'utf8');
   const directory=new URL('../',import.meta.url);
+  // Include extracted sources; opt-in voice transports are not page resources.
+  const source=readdirSync(directory).filter(name=>/^ui(?:-.+)?\.mjs$/.test(name))
+    .map(name=>readFileSync(new URL(name,directory),'utf8')).join('\n');
+  assert.doesNotMatch(html,/<link\b|<script[^>]+src=|@import/i);
   for(const name of readdirSync(directory).filter(name=>name.endsWith('.mjs'))) {
     const physicalLines=readFileSync(new URL(name,directory),'utf8').trimEnd().split('\n').length;
     assert.ok(physicalLines<1000,name+' must remain under 1000 physical lines, got '+physicalLines);
@@ -182,4 +185,19 @@ test('each production module is under 1000 physical lines; no HTML injection API
   assert.match(html,/@media\(max-width:859px\)/);assert.match(html,/@media\(min-width:860px\) and \(max-width:1100px\)/);
   assert.match(html,/grid-template-columns:320px minmax\(0,1fr\)/);assert.match(html,/background:#[0-9a-f]{6}; transform:translateX/i);
   const mission=html.indexOf('id="mission-strip"'), chat=html.indexOf('id="panel-chat"');assert.ok(mission<chat);
+});
+
+test('focused UI modules are dependency-free strings embedded exactly once',async()=>{
+  const directory=new URL('../',import.meta.url);
+  const modules=readdirSync(directory).filter(name=>/^ui-.+\.mjs$/.test(name)).sort();
+  assert.deepEqual(modules,['ui-chat.mjs','ui-dom.mjs','ui-messages.mjs','ui-running.mjs','ui-settings.mjs','ui-styles.mjs','ui-telemetry.mjs']);
+  for(const name of modules) {
+    const url=new URL(name,directory), source=readFileSync(url,'utf8');
+    assert.doesNotMatch(source,/\bimport\b\s*(?:[({*'"\w]|\()/,name+' must have no runtime dependencies');
+    for(const [key,fragment] of Object.entries(await import(url.href))) {
+      assert.equal(typeof fragment,'string',name+':'+key);
+      assert.ok(fragment.length>0,name+':'+key);
+      assert.equal(html.split(fragment).length-1,1,name+':'+key+' must be composed exactly once');
+    }
+  }
 });
