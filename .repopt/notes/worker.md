@@ -80,6 +80,8 @@
 
 ## Deck voice
 
+- macOS PTT: `examples/macos-ptt/README.md`; `node --test examples/macos-ptt/test/*.test.mjs`, macOS `bash examples/macos-ptt/launch.sh --check`. Listen-only tap/fresh foreground hold, focus discard/no retry; native WAV keeps deck 1 MB bound and server-only provider credentials. Import smoke is not microphone/acoustic proof.
+
 - Deck: `connector/paper/command-deck.md`; close setup driver; recorded Pi≠world. Tests: `examples/aide-command-deck/test/`; `AIDE2_HARNESS_V4`, Node24.12+. Pin thread/body/owner; intercept RPC before bridge, no shadow hello/turn lock.
 - Voice: deck README; server-only keys/pinned chat/opt-in replies/no replay. Rearm cancel per response ID; no out-of-band truncation. Fence late audio/permission; close tracks/context. `outcome.mjs` inner status controls stream/boot code/note chips, not RPC/follow observations.
 
