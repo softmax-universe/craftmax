@@ -33,15 +33,27 @@ Required invariants
   and discards late output. No model reply can execute Minecraft work.
 - Pairwise requests use both image orders for each judge, randomizing which is
   first. Results are normalized back to candidate-win=1, loss=0, tie=.5, then
-  median across orders/judges. Baselines must explicitly identify run, image,
-  same case/cohort and complete coverage. Elo initializes at 1000, K=32,
+  median across orders/judges. Each row's `baselineIdentity` names `runId`,
+  `runContentDigest` (the exact selected baseline report's `contentDigest`, a
+  `sha256:` digest), `caseId`, `cohort`, `imageDigest` and `complete: true`.
+  The image must be the selected opponent capture for that scheduled case/sample.
+  All rows in a pairwise report must use the same complete opponent run/content.
+  Missing/mismatched identity suppresses Elo, not independent rubric quality.
+  Elo initializes at 1000, K=32,
   logistic scale=400, symmetric updates; sample updates have equal weight within
   case, case aggregates have equal weight. No implicit baseline selection.
 - `summarize` takes the full scheduled inventory; errors/ungraded/missing rows
   are counted, never passes or a smaller denominator. Partial/stopped runs are
   diagnostic, have no aggregate quality/Elo and cannot become baselines.
-  `compareRuns` requires complete same-cohort and identical scheduled inventory;
-  an aggregate Elo drop strictly greater than 30 alerts. Cohorts hash full
+  Quality-only complete runs can seed a first baseline but cannot support a
+  regression comparison. Reports retain candidate image digests and per-sample
+  opponent bindings in `samples`, covered by `contentDigest`; report-level
+  `baselineIdentity` projects the common opponent run/content (or is null).
+  `compareRuns` requires complete same-cohort and identical scheduled inventory,
+  a common opponent run/content across both reports, and identical opponent PNG
+  bindings per scheduled sample. Comparing independently initialized Elo against
+  different opponents is not meaningful. An aggregate Elo drop strictly greater
+  than 30 alerts. Cohorts hash full
   prompt set, hard policy, rubric, scoring policy and panel/model identities.
 - `calibrate` grades the fixed scans first. The manifest pins scans, image
   digests, frozen policies and expected outcomes per layer. All five categories

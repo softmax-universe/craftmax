@@ -55,7 +55,7 @@ export async function askJudge(port,request,{timeoutMs=30000}={}) {
   for(let n=0;n<2;n++){
     let reply;
     try{reply=await call(port,request,timeoutMs);}catch{return {status:'ungraded',reason:'provider-unavailable',attempts};}
-    try{if(typeof reply==='string')reply=JSON.parse(reply);validateReply(reply,request);
+    try{reply=typeof reply==='string'?JSON.parse(reply):structuredClone(reply);validateReply(reply,request);
       attempts.push({valid:true,reply:structuredClone(reply)});return {status:'graded',...reply,attempts};
     }catch{attempts.push({valid:false});}
   }
@@ -71,6 +71,7 @@ export async function judgeCase({caseSpec,hard,capture,baseline,baselineIdentity
   catch{return {...identity,status:'ungraded',passed:false,reason:'invalid-prompt-cohort'};}
   try{validatePanel(panel,helperModelIds,criticModelIds);}catch{return {...identity,status:'ungraded',passed:false,reason:'invalid-panel'};}
   if(baseline&&(!baselineIdentity||baselineIdentity.caseId!==caseSpec.id||baselineIdentity.cohort!==identity.cohort
+    ||!/^sha256:[a-f0-9]{64}$/.test(baselineIdentity.runContentDigest??'')
     ||typeof baselineIdentity.runId!=='string'||!baselineIdentity.runId||baselineIdentity.imageDigest!==baseline.imageDigest
     ||baselineIdentity.complete!==true))return {...identity,status:'ungraded',passed:false,reason:'invalid-baseline'};
   const judges=[];

@@ -96,11 +96,11 @@ test('recorded port pins full request and returns independent reply copies',asyn
 });
 test('pairwise both orders through both judges, canonical order scoring and baseline identity',async()=>{
   const control=fixtures.get('judge-half-built'),capture=sample.capture;
-  const baselineIdentity={runId:'baseline-run',caseId:'cow',cohort:cohort(defaultPanel),imageDigest:capture.imageDigest,complete:true};
+  const baselineIdentity={runId:'baseline-run',runContentDigest:digest('baseline-report'),caseId:'cow',cohort:cohort(defaultPanel),imageDigest:capture.imageDigest,complete:true};
   const result=await judgeCase({...config(),...control,baseline:capture,baselineIdentity});
   assert.equal(result.status,'graded');assert.equal(result.recognition,true);assert.equal(result.passed,false);assert.equal(result.pairwise,0);
   for(const j of result.judges)assert.deepEqual(j.pairwise.map(p=>p.candidateIndex).sort(),[0,1]);
-  for(const patch of [{caseId:'tree'},{cohort:'wrong'},{complete:false},{imageDigest:'wrong'},{runId:''}]){
+  for(const patch of [{caseId:'tree'},{cohort:'wrong'},{complete:false},{imageDigest:'wrong'},{runId:''},{runContentDigest:undefined},{runContentDigest:'bad'}]){
     const r=await judgeCase({...config(),...control,baseline:capture,baselineIdentity:{...baselineIdentity,...patch}});assert.equal(r.reason,'invalid-baseline');
   }
 });
@@ -160,6 +160,24 @@ test('calibration and run pin panel, model inventory and samples across provider
       assert.equal(result.results[0].cohort,calibration.cohort);assert.equal(result.results[0].passed,true);}
   }
 });
+test('manifest controls cannot be removed or weakened before calibration',()=>{
+  assert.throws(()=>{calibrationManifest.entries.length=0;},TypeError);
+  assert.throws(()=>{calibrationManifest.entries[0].recognition=false;},TypeError);
+  assert.equal(calibrationManifest.entries.length,11);
+});
+test('provider-owned reply objects cannot change scored values after acceptance',async()=>{
+  const base=recordedJudgePort(records);let first;
+  const port={async complete(request){
+    if(first)for(const d of dimensions)first.scores[d].score=5;
+    const result=await base.complete(request);
+    if(request.layer==='rubric'&&!first){first=result;for(const d of dimensions)result.scores[d].score=1;}
+    return result;
+  }};
+  const result=await judgeCase({...config(),...sample,port});
+  assert.equal(result.passed,false);
+  assert.equal(result.judges[0].rubric.scores.detail.score,1);
+  assert.equal(result.judges[0].rubric.attempts[0].reply.scores.detail.score,1);
+});
 test('changed request cannot reuse the frozen comparison cohort',async()=>{
   const r=await judgeCase({...config(),...sample,caseSpec:{...sample.caseSpec,request:'different request'}});
   assert.equal(r.status,'ungraded');assert.equal(r.reason,'invalid-prompt-cohort');
@@ -173,7 +191,7 @@ test('one wrong pairwise order invalidates calibration despite a correct median'
 const inventory=[{id:'cow-0',caseId:'cow'},{id:'tree-0',caseId:'tree'},{id:'tree-1',caseId:'tree'}];
 const cohortId=cohort(defaultPanel);
 const report=(patch={})=>summarize({runId:'run',cohort:cohortId,scheduled:inventory,
-  results:inventory.map(s=>({id:s.id,status:'graded',passed:true,quality:s.caseId==='cow'?5:3,pairwise:1,cohort:cohortId})),
+  results:inventory.map(s=>({id:s.id,status:'graded',passed:true,quality:s.caseId==='cow'?5:3,pairwise:1,imageDigest:digest(s.id),baselineIdentity:{runId:'opponent',runContentDigest:digest('opponent'),caseId:s.caseId,cohort:cohortId,imageDigest:digest(s.caseId),complete:true},cohort:cohortId})),
   calibration:{valid:true,cohort:cohortId},...patch});
 test('all scheduled samples retained; errors, ungraded, stopped and missing are diagnostic only',()=>{
   const complete=report();assert.equal(complete.quality,4);assert.equal(complete.baselineEligible,true);assert.equal(complete.aggregateElo,1016);

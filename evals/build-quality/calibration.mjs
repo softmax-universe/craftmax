@@ -5,7 +5,8 @@ import {captureScan} from './capture.mjs';
 import {checkCapture} from './checks.mjs';
 import {defaultPanel,cohort,policy,rubric,dimensions,recognitionMatch} from './judge-policy.mjs';
 import {judgeCase} from './judge.mjs';
-export const calibrationManifest=JSON.parse(readFileSync(new URL('./calibration/judge-manifest.json',import.meta.url)));
+const freeze=o=>{if(o&&typeof o==='object'){Object.values(o).forEach(freeze);Object.freeze(o);}return o;};
+export const calibrationManifest=freeze(JSON.parse(readFileSync(new URL('./calibration/judge-manifest.json',import.meta.url))));
 export async function calibrate({port,panel=defaultPanel,helperModelIds,criticModelIds,timeoutMs}) {
   // Pin the whole calibration cohort before any provider callback can mutate
   // caller-owned identities or the exported manifest.
@@ -29,7 +30,7 @@ export async function calibrate({port,panel=defaultPanel,helperModelIds,criticMo
     const hardOK=digest(hard.checks)===digest(e.hardChecks);
     const baseline=e.baselineId?captures.get(e.baselineId).capture:null;
     const result=await judgeCase({caseSpec:c,hard,capture,baseline,panel,helperModelIds,criticModelIds,port,timeoutMs,
-      baselineIdentity:baseline?{runId:`calibration-${manifest.version}`,caseId:c.id,cohort:cohort(panel),imageDigest:baseline.imageDigest,complete:true}:null});
+      baselineIdentity:baseline?{runId:`calibration-${manifest.version}`,runContentDigest:digest(manifest),caseId:c.id,cohort:cohort(panel),imageDigest:baseline.imageDigest,complete:true}:null});
     const graded=result.status==='graded';
     const recognitionOK=graded&&(e.recognition===null||result.judges.every(j=>recognitionMatch(j.recognition.guesses,c)===e.recognition));
     const visualOK=graded&&dimensions.every(d=>(result.medians[d]>=policy.rubric.cutoffs[d])===e.rubricPass);
