@@ -19,5 +19,12 @@ export CARGO_TARGET_DIR RUSTFLAGS
 cargo build --locked --release --target wasm32-wasip1 --manifest-path "$source_dir/coglets/factory/Cargo.toml" >&2
 mkdir -p .build
 cp target/factory/wasm32-wasip1/release/coglet_factory.wasm .build/factory.wasm
+for guest in fast-loop fast-loop-work face memory; do
+  cargo build --locked --release --target wasm32-wasip1 --manifest-path "$source_dir/coglets/$guest/Cargo.toml" >&2
+  artifact="coglet_${guest//-/_}.wasm"
+  [[ "$guest" != fast-loop ]] || artifact=coglet_fast_loop_reference.wasm
+  [[ "$guest" != memory ]] || artifact=coglet_memory_guest.wasm
+  cp "target/factory/wasm32-wasip1/release/$artifact" ".build/$guest.wasm"
+done
 unset CARGO_TARGET_DIR RUSTFLAGS
 cargo build --locked "$@" >&2

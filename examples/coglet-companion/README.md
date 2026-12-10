@@ -92,6 +92,40 @@ identity and the original receipt; `result` observes current committed state.
 Upstream bounds apply (including 1,024 inbox messages and 32 bounded DB steps per
 command); there is no silent compaction or rollover.
 
+## Bounded additional guest embedding (increment, not a five-way router)
+
+`build.sh` now also builds and embeds actual upstream Fast (`fast-loop-reference`),
+Slow (`fast-loop-work`), Face, and Memory Wasm. Fresh initialization commits one
+real WAMR step for each; Memory uses the public immutable inbox boundary and an
+empty-corpus query. Existing Factory command/deployment semantics are unchanged.
+No external action, LLM request, timer, or provider is dispatched.
+
+After boot, normalized FSF input can be submitted to the **Fast** guest:
+
+```json
+{"id":6,"op":"event","guest":"fast","event":{"source":"hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","kind":"user.request","seq":1,"logical_time":1,"payload":{"text":"new task"},"correlation_id":"11111111111111111111111111111111"}}
+```
+
+World observations/surprises require source
+`surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`.
+These are the upstream reference bindings, not authenticated remote identities.
+The reply contains only committed journal effects, usage, status, and record hash.
+The Fast WAL is reopened per operation, preserving its guest replay/custody state;
+missing WALs fail closed. Errors latch the enclosing session closed until reopen.
+Old Factory-only installations are not implicitly upgraded: event requires a guest
+WAL created during fresh approved initialization.
+
+`python3 guest_smoke.py` verifies five real initial guest commits, actual
+`slow.route` emission for a novel request, and no repeated routing effect after
+process reopen. This is **not yet connected five-guest product routing**: Fast's
+`slow.route` carries the original event, whereas Slow accepts planner-authored
+`slow.intent` with a typed mission/task reconciliation contract. No reviewed
+Minecraft planner/skill binding supplies that translation. The host must not
+invent Slow missions or pretend an emitted route was consumed. Face/Memory also
+have separate inbox contracts; normalized FSF input to those targets is refused.
+Upstream Fast still contains the reference counter policy and fixed body skill
+bindings, not a qualified CraftMax policy. No body capability is dispatched.
+
 ## Scope and evidence
 
 `python3 smoke.py` executes real init/submit/duplicate/building/trial/result,
