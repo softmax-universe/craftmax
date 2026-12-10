@@ -63,6 +63,9 @@ export const styles = String.raw`    :root { color-scheme: dark; --bg:#0a0f18; -
     .badge { display:inline-block; margin-left:3px; font-size:10px; color:var(--danger); font-weight:700; }
     #mission-strip { flex-shrink:0; background:#0d1720; border-bottom:2px solid var(--line-hi); padding:7px 12px; display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; }
     #mission-strip small { display:block; color:var(--accent); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; }
+    #live-activity { grid-column:1/-1; text-align:left; width:100%; white-space:normal; overflow-wrap:anywhere; font-size:12px; }
+    #introspection { flex-shrink:0; max-height:230px; overflow:auto; border-bottom:1px solid var(--line-hi); padding:8px 12px; }
+    #introspection .entry { padding:6px; } #introspection ol { padding-left:20px; overflow-wrap:anywhere; }
     #mission-strip p { max-height:2.8em; overflow:auto; font-size:12.5px; color:var(--ink); }
     .panel { min-height:0; overflow:auto; flex:1; padding:10px 12px; overscroll-behavior:contain; }
     #panel-chat { display:flex; flex-direction:column; padding:0; }

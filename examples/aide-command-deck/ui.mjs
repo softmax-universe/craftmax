@@ -81,6 +81,7 @@ ${[
   async function post(path, body) { const response = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}); const raw = await response.text();
   let result; try { result = raw ? JSON.parse(raw) : {}; } catch (_) { result = {message:raw}; } if (!response.ok || result.error) throw new Error(text(result.error ?? result.message ?? ('HTTP ' + response.status)));
   return result; } ${actionEventsScript}${drawerScript}${chatEventsScript}${helperEventsScript}  $('message-search').addEventListener('input', renderMessages); $('unread-errors').addEventListener('click', () => { openTab('errors'); $('tab-errors').focus(); });
+  $('live-activity').addEventListener('click', () => { const open = $('introspection').hidden; openTab('chat'); $('introspection').hidden = !open; $('live-activity').setAttribute('aria-expanded',String(open)); });
   $('loop-fast')?.addEventListener('click', () => openTab('messages')); $('loop-slow')?.addEventListener('click', () => openTab('chat')); $('loop-factory')?.addEventListener('click', () => openTab('running')); ${messageEventsScript}  // Hydrate server-embedded JSON before opening the live connection.
   const boot = $('cm-boot-snapshot'); if (boot && boot.type === 'application/json' && boot.textContent.trim()) snapshot({data:boot.textContent}); const stream = new EventSource('/api/stream');
   stream.addEventListener('open', () => { if (opened) reconnects++; opened = true; transport = 'open'; $('transport').textContent = 'Stream open'; $('transport').className = 'tag good';

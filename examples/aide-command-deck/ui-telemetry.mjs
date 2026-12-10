@@ -15,7 +15,7 @@ export const loopsHTML = String.raw`  <div id="loop-strip" class="loop-strip" ar
   </div>
 `;
 
-export const missionHTML = String.raw`  <section id="mission-strip" aria-label="Current mission" aria-live="polite"><div><small>Current Task</small><p id="current-task">No current task reported</p></div><div><small>Active Goal</small><p id="active-goal">No active goal reported</p></div></section>
+export const missionHTML = String.raw`  <section id="mission-strip" aria-label="Current mission" aria-live="polite"><div><small>Current Task</small><p id="current-task">No current task reported</p></div><div><small>Active Goal</small><p id="active-goal">No active goal reported</p></div><button type="button" id="live-activity" aria-expanded="false" aria-controls="introspection" hidden>Live activity</button></section>
 `;
 
 export const telemetryScript = String.raw`function selectedBody() { const statusBody = object(overview.status).body;
@@ -38,6 +38,18 @@ export const telemetryScript = String.raw`function selectedBody() { const status
   } } function renderMission() {
   const active = items => list(items).find(item => ['running','active','in_progress','working','building','verifying','assigned'].includes(String(item.status ?? item.state).toLowerCase())) ?? list(items).find(item => !['done','completed','failed','cancelled','canceled','rejected','blocked','ended'].includes(String(item.status ?? item.state).toLowerCase())); for (const [id, items, fallback] of [['current-task', overview.tasks, 'No current task reported'], ['active-goal', overview.goals, 'No active goal reported']]) { const item = active(items);
   const label = item ? text(item.title ?? item.name ?? item.goal ?? item.description ?? item.id ?? item) : fallback; $(id).textContent = label; $(id).title = label; }
+  } function liveActivities() {
+  const sources = list(overview.tasks).filter(task => !['done','completed','failed','cancelled','canceled','rejected','blocked','ended'].includes(String(task.status ?? task.state ?? '').toLowerCase()) && task.loop?.phase !== 'ended' && task.live_activity).map(task => ({label:'Builder · ' + text(task.title ?? task.description ?? task.id), activity:task.live_activity}));
+  if (overview.status?.busy && overview.status.live_activity) sources.push({label:'Slow loop',activity:overview.status.live_activity}); return sources;
+  } function elapsed(value) { if (value == null) return 'elapsed unknown'; const ms = Date.now() - new Date(value).getTime(); if (!Number.isFinite(ms)) return 'elapsed unknown'; const seconds = Math.floor(Math.max(0,ms)/1000); return seconds < 60 ? seconds + 's' : Math.floor(seconds/60) + 'm' + String(seconds%60).padStart(2,'0') + 's';
+  } function activityLine(activity) { const tail = list(activity.activity_tail), last = tail.at(-1); const snippet = last?.summary ?? last?.tool ?? activity.last_thought ?? activity.last_tool ?? 'Waiting for recorded activity'; return text(activity.phase).toUpperCase() + ' · ' + elapsed(activity.started_at) + ' · ' + String(snippet).slice(0,160);
+  } function renderActivity() { const sources = liveActivities(), button = $('live-activity'), feed = $('introspection-feed'); button.hidden = !sources.length;
+  if (!sources.length) { $('introspection').hidden = true; button.setAttribute('aria-expanded','false'); feed.replaceChildren(); return; }
+  button.textContent = activityLine(sources[0].activity) + (sources.length > 1 ? ' · +' + (sources.length-1) + ' active' : '') + ' · Introspection';
+  feed.replaceChildren(); for (const source of sources) { const a = object(source.activity), row = make('article',undefined,'entry'); row.append(make('h3',source.label),make('p',activityLine(a)));
+  row.append(make('small', 'Last recorded event · ' + time(a.last_event_at) + (a.last_event_at ? ' · ' + elapsed(a.last_event_at) + ' ago' : '')));
+  const c = a.counts; row.append(make('p',c ? text(c.succeeded) + ' succeeded · ' + text(c.failed) + ' failed · ' + text(c.pending) + ' awaiting recorded result · ' + text(c.scope) : 'Success / failure counts unavailable (tool-start notices only)', 'muted'));
+  const tail = make('ol'); for (const event of list(a.activity_tail).slice(-8)) tail.append(make('li',time(event.at) + ' · ' + text(event.summary ?? event.tool) + (event.status ? ' · ' + text(event.status) : ''))); if (!tail.children.length) tail.append(make('li','Waiting for recorded activity')); row.append(tail); feed.append(row); }
   } function renderTelemetry() { const status = object(overview.status);
   const mode = text(status.mode ?? status.adapter); $('mode').textContent = /aide/i.test(mode) ? 'AIDE 2' : /native/i.test(mode) ? 'Native' : 'Mode ' + mode; $('paper-status').textContent = 'Paper ' + text(status.paper_version) + ' · ' + (status.connected === true ? 'connected' : status.connected === false ? 'disconnected' : 'unknown');
   $('paper-status').className = 'tag ' + (status.connected === true ? 'good' : 'bad'); $('flaps').textContent = 'Flaps ' + text(status.flaps); const since = status.started_at == null ? NaN : new Date(status.started_at).getTime();
@@ -49,7 +61,7 @@ export const telemetryScript = String.raw`function selectedBody() { const status
   if ($('loop-slow-val')) $('loop-slow-val').textContent = status.busy ? ('working · ' + age(Date.now() - since) + (status.activity ? ' · ' + text(status.activity) : '')) : 'idle';
   if ($('loop-factory-val')) $('loop-factory-val').textContent = active ? (active + ' active') : 'idle (' + list(overview.tasks).length + ' total)';
   const body = object(selectedBody()), state = selectedState(); const owner = {...object(body.owner), ...object(state.owner)};
-  renderVitals(); renderMission(); $('owner-status').textContent = text(body.name ?? body.body) + ' · ' + text(owner.player ?? owner.name) + ' · ' + (owner.online === true ? 'online' : owner.online === false ? 'offline' : 'presence unknown') + ' · away_work ' + text(owner.away_work) + ' · claim ' + text(state.claim ?? body.claim); }
+  renderVitals(); renderMission(); renderActivity(); $('owner-status').textContent = text(body.name ?? body.body) + ' · ' + text(owner.player ?? owner.name) + ' · ' + (owner.online === true ? 'online' : owner.online === false ? 'offline' : 'presence unknown') + ' · away_work ' + text(owner.away_work) + ' · claim ' + text(state.claim ?? body.claim); }
 `;
 
 export const diagnosticsScript = String.raw`function diagnostics() {
