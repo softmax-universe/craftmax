@@ -10,6 +10,8 @@ import { createLiveTrialVerifier, LiveTrialError } from '../skills/cogent/live-t
 import { reloadSynthesizedSkills, skills } from '../skills/cogent/library.mjs';
 import { ALL_OPERATIONS } from '../skills/cogent/adapter.mjs';
 import { validateContract, validateReceipt } from '../skills/cogent/schema.mjs';
+import {previewApproval} from './creative-preview.mjs';
+import {buildProfile,composeComposition,checkBuildBaseline,checkPlaced,checkPlaceReceipt,observedBlock} from './skill-build-profile.mjs';
 
 const axes = ['x','y','z'];
 const point = {type:'object',additionalProperties:false,required:axes,properties:{
@@ -40,9 +42,9 @@ export function composeRoute({request}) {
 }
 
 export class SkillController {
-  constructor({connector,body,owner,synthesizedDir,registration,isLive=()=>true,provider=composeRoute,stateTimeoutMs=3000}) {
+  constructor({connector,body,owner,synthesizedDir,registration,isLive=()=>true,provider=input=>input.request.steps?composeComposition(input):composeRoute(input),approve=previewApproval(connector),stateTimeoutMs=3000}) {
     if(!connector?.routes || typeof registration!=='function' || !synthesizedDir || typeof provider!=='function')throw Error('live skill host configuration required');
-    Object.assign(this,{connector,body,owner,synthesizedDir,registration,isLive,provider,stateTimeoutMs});
+    Object.assign(this,{connector,body,owner,synthesizedDir,registration,isLive,provider,approve,stateTimeoutMs});
     this.current=null;this.closed=false;this.blocked=false;
   }
   active(body){return body===this.body&&!!this.current;}
@@ -69,6 +71,8 @@ export class SkillController {
   }
   async #send(ctx,op,payload) {
     this.#check(ctx);
+    if(ctx.profile&&(!ctx.lease||await ctx.lease.refresh()!==true))throw fatal('preview approval revoked; reconcile without replay');
+    this.#check(ctx);
     // Respect the negotiated Connector pacing BEFORE the one and only send.
     // This is not a retry of a local/protocol/unknown outcome.
     const server=this.connector.servers?.get(ctx.route.server);
@@ -79,7 +83,8 @@ export class SkillController {
     }
     this.#check(ctx);
     return this.connector.act(op,this.body,payload.args,{deadline_s:payload.deadline_s,
-      admit:()=>!this.closed&&!ctx.revoked&&this.isLive()&&this.connector.routes.get(this.body)===ctx.route});
+      ...(ctx.lease?{previewLease:ctx.lease.previewLease}:{}),
+      admit:()=>!this.closed&&!ctx.revoked&&this.isLive()&&this.connector.routes.get(this.body)===ctx.route&&(!ctx.lease||ctx.lease.valid()===true)});
   }
   async #fresh(ctx) {
     this.#check(ctx);
@@ -117,7 +122,18 @@ export class SkillController {
   async #act(ctx,op,payload,{cleanup=false}={}) {
     this.#check(ctx);
     const next=ctx.expected[ctx.acts.length];
-    if(!cleanup&&(op!=='mc.goto'||!next||!same(payload.args,next)||payload.args.r!==1||payload.deadline_s!==10||Object.keys(payload.args).sort().join(',')!=='r,x,y,z'))throw Error('candidate action outside typed ExpectedDelta route');
+    if(!cleanup) {
+      if(ctx.profile) {
+        const {kind,...args}=next??{};if(kind==='goto')args.r=1;
+        const equal=JSON.stringify(Object.entries(payload.args).sort())===JSON.stringify(Object.entries(args).sort());
+        if(op!==`mc.${kind}`||payload.body!==this.body||payload.deadline_s!==10||!equal)throw fatal('candidate action outside typed ExpectedDelta composition');
+        if(op==='mc.place') {
+          const state=await this.#fresh(ctx);
+          if(observedBlock(state,next)!=='minecraft:air')throw fatal('target no longer explicit air');
+          ctx.placeAttempted=true;
+        }
+      } else if(op!=='mc.goto'||!next||!same(payload.args,next)||payload.args.r!==1||payload.deadline_s!==10||Object.keys(payload.args).sort().join(',')!=='r,x,y,z')throw Error('candidate action outside typed ExpectedDelta route');
+    }
     validateContract(payload,`ops/${op}.json`);
     const raw=await this.#send(ctx,op,payload);
     // Keep the complete Connector envelope for memory/evidence; never synthesize
@@ -125,29 +141,44 @@ export class SkillController {
     ctx.envelopes.push(structuredClone(raw));
     const receipt=this.#receipt(ctx,raw,op,payload);
     if(!cleanup)ctx.acts.push({payload:structuredClone(payload),receipt:structuredClone(raw)});
+    if(ctx.profile&&op==='mc.place') {
+      if(!checkPlaceReceipt(receipt,next))throw fatal('exact placement delta receipt required; no rollback or retry');
+      checkPlaced(await this.#fresh(ctx),next);
+    }
     return receipt;
   }
   #verifier(ctx) {
-    const config={app:'craftmax',body:this.body,owner:this.owner,state:'mc_state',operations:{'mc.goto':'mc_goto'}};
+    const config={app:'craftmax',body:this.body,owner:this.owner,state:'mc_state',operations:Object.fromEntries(ctx.ops.map(op=>[op,op.replace('.','_')]))};
     // Pin the catalog to this exact immutable Connector route; every IO call
     // still checks route identity, so replacement can never use stale grants.
     const catalog=this.registration();
     const io={
       registry:async()=>{this.#check(ctx);return {apps:[{...catalog,connected:true,unchecked:[]}]};},
       pull:async()=>this.#fresh(ctx),
-      act:async(name,payload)=>this.#act(ctx,'mc.goto',payload),
+      act:async(name,payload)=>this.#act(ctx,name.replace('_','.'),payload),
     };
-    const snapshot=async()=>{
+    const snapshot=async({phase}={})=>{
       const state=await this.#fresh(ctx);
-      return {pos:state.data.pos,hp:state.data.hp,inventory:state.data.inventory};
+      if(ctx.profile&&phase==='before')checkBuildBaseline(ctx.profile,state);
+      return {pos:state.data.pos,hp:state.data.hp,inventory:state.data.inventory,state};
     };
     const unchanged=(before,after)=>before.hp===after.hp&&JSON.stringify(before.inventory)===JSON.stringify(after.inventory);
     const port={snapshot,
       verifyExpectedDelta:async({before,after})=>{
         this.#check(ctx);
+        if(ctx.profile) {
+          const proved=ctx.acts.length===ctx.expected.length&&ctx.acts.every((a,i)=>{
+            const step=ctx.expected[i],r=a.receipt.result;
+            return step.kind==='place'?checkPlaceReceipt(r,step):r.status==='done'&&r.code==='arrived'&&arrived(r.evidence.pos,step);
+          });
+          for(const p of ctx.profile.placements)checkPlaced(after.state,p);
+          const lastMove=ctx.expected.findLast(s=>s.kind==='goto');
+          return proved&&arrived(after.pos,lastMove)&&unchanged(before,after);
+        }
         return ctx.acts.length===ctx.expected.length&&ctx.acts.every((a,i)=>a.receipt.result.status==='done'&&a.receipt.result.code==='arrived'&&arrived(a.receipt.result.evidence.pos,ctx.expected[i]))&&arrived(after.pos,ctx.expected.at(-1))&&unchanged(before,after);
       },
       cleanup:async({before})=>{
+        if(ctx.placeAttempted)throw fatal('block mutation attempted; retain partial effects for reconciliation, never dig or retry');
         // Only goto is admitted, so rollback can affect only this body's cell.
         // Never stop/rollback after route, owner or Stop revocation/uncertainty.
         let after=await snapshot();
@@ -165,16 +196,19 @@ export class SkillController {
     return createLiveTrialVerifier({io,config,port,maxTrials:3});
   }
   async run(input) {
-    if(!input||Object.keys(input).some(k=>!['body','waypoints'].includes(k))||input.body!==this.body||!Array.isArray(input.waypoints)||input.waypoints.length<1||input.waypoints.length>4)throw Error('invalid typed route');
-    const waypoints=input.waypoints.map(p=>{
+    const profile=input?.steps?buildProfile(input,this.body):null;
+    if(!profile&&(!input||Object.keys(input).some(k=>!['body','waypoints'].includes(k))||input.body!==this.body||!Array.isArray(input.waypoints)||input.waypoints.length<1||input.waypoints.length>4))throw Error('invalid typed route');
+    const waypoints=profile?null:input.waypoints.map(p=>{
       if(!p||Object.keys(p).sort().join(',')!=='x,y,z')throw Error('invalid waypoint');
       validateContract({body:this.body,deadline_s:10,args:p},'ops/mc.goto.json');return {x:p.x,y:p.y,z:p.z};
     });
     if(this.current||this.blocked)throw Error('skill controller busy or reconciliation required');
     const route=this.connector.routes.get(this.body);
-    const gap=classifyRequest({request:{requiredOps:['mc.goto','mc.query']},advertisedOps:route?.capabilities.ops??[]});
+    const ops=profile?.ops??['mc.goto'];
+    const gap=classifyRequest({request:{requiredOps:profile?.requiredOps??['mc.goto','mc.query']},advertisedOps:route?.capabilities.ops??[]});
     if(gap.kind==='missing_capability')return {...gap,face_text:'This route needs a missing body primitive; use factory_ticket to persist the gap.'};
-    const ctx={route,expected:waypoints,ids:new Set(),acts:[],envelopes:[],revoked:false};this.current=ctx;
+    if(profile&&route?.capabilities.creative!==true)throw Error('creative mode required for typed composition');
+    const ctx={route,profile,ops,expected:profile?.steps??waypoints,ids:new Set(),acts:[],envelopes:[],revoked:false};this.current=ctx;
     const fence=({server,message})=>{
       if(server!==route.server||message?.params?.body!==this.body)return;
       const owner=message.params.data?.owner;
@@ -183,9 +217,14 @@ export class SkillController {
           (ctx.stopEpoch!==undefined&&(owner.stop_epoch!==ctx.stopEpoch||owner.presence_epoch!==ctx.presenceEpoch)))))ctx.revoked=true;
     };
     this.connector.on('notification',fence);
-    const key=digest({body:this.body,owner:this.owner,waypoints}),manifest=join(this.synthesizedDir,`${key}.json`);
+    const key=digest(profile?{profile:'creative-composition-v1',body:this.body,owner:this.owner,steps:profile.steps}:{body:this.body,owner:this.owner,waypoints}),manifest=join(this.synthesizedDir,`${key}.json`);
     try {
       this.#check(ctx);
+      if(profile) {
+        ctx.lease=await this.approve({body:this.body,request:profile.request,route,current:()=>this.current===ctx&&!ctx.revoked&&!this.closed&&this.isLive()});
+        if(!ctx.lease||!ctx.lease.previewLease||ctx.lease.valid()!==true||typeof ctx.lease.refresh!=='function')throw fatal('exact preview approval required');
+        this.#check(ctx);
+      }
       await reloadSynthesizedSkills({synthesizedDir:this.synthesizedDir,advertisedOps:ALL_OPERATIONS});
       let saved;
       try {saved=JSON.parse(await readFile(manifest,'utf8'));}catch(e){if(e.code!=='ENOENT')throw fatal('Skill-Memory manifest unreadable');}
@@ -194,30 +233,33 @@ export class SkillController {
         const skill=skills[saved.skillId];
         if(saved.key!==key||saved.mode!=='live'||!skill?.synthesized||skill.digest!==saved.digest)throw fatal('Skill-Memory identity/proof mismatch');
         let verification;
-        try {verification=await verifyCandidate({skill,advertisedOps:['mc.goto'],maxTicks:12});}
+        try {verification=await verifyCandidate({skill,advertisedOps:ops,maxTicks:12});}
         catch(error) {
           if(error.fatal)this.blocked=true;
           return {kind:'reuse_failed',fatal:!!error.fatal,receipts:ctx.envelopes,
             face_text:error.fatal?'I could not verify the saved route safely; I stopped and need reconciliation.':'The saved route failed verification; cleanup was verified. Nothing was replayed.'};
         }
-        return {kind:'reused',skillId:skill.id,verification,receipts:ctx.envelopes,face_text:'I reused the saved route and verified every waypoint in the live world.'};
+        return {kind:'reused',skillId:skill.id,verification,receipts:ctx.envelopes,face_text:profile?'I reused the saved composition and verified its receipts and fresh block deltas.':'I reused the saved route and verified every waypoint in the live world.'};
       }
-      const skillId=`route-${key.slice(0,20)}-${randomUUID().slice(0,8)}`;
-      const result=await synthesizeSkill({request:{text:'Visit the explicit waypoints in order',requiredOps:['mc.goto'],skillId,waypoints},advertisedOps:['mc.goto'],provider:this.provider,verifyCandidate,synthesizedDir:this.synthesizedDir,maxAttempts:3,maxTicks:12});
+      const skillId=`${profile?'composition':'route'}-${key.slice(0,20)}-${randomUUID().slice(0,8)}`;
+      const result=await synthesizeSkill({request:{text:profile?'Execute the exact approved typed composition':'Visit the explicit waypoints in order',requiredOps:ops,skillId,...(profile?{steps:profile.steps}:{waypoints})},advertisedOps:ops,provider:this.provider,verifyCandidate,synthesizedDir:this.synthesizedDir,maxAttempts:3,maxTicks:12});
       if(result.kind!=='synthesized') {
         if(result.fatal)this.blocked=true;
-        return {...result,receipts:ctx.envelopes,face_text:result.fatal?'I could not verify the route safely; I stopped trials and need reconciliation.':'The route failed verification after bounded trials; cleanup was verified. Nothing was learned.'};
+        return {...result,receipts:ctx.envelopes,face_text:result.fatal?'I could not verify the skill safely; I stopped trials and need reconciliation.':'The skill failed verification after bounded trials; cleanup was verified. Nothing was learned.'};
       }
       this.#check(ctx);
       await mkdir(this.synthesizedDir,{recursive:true,mode:0o700});
       const temp=`${manifest}.${randomUUID()}.tmp`,handle=await open(temp,'wx',0o600);
-      try {await handle.writeFile(JSON.stringify({key,mode:'live',skillId:result.skillId,digest:skills[result.skillId].digest,waypoints,receipts:ctx.envelopes}));await handle.sync();}finally{await handle.close();}
+      try {await handle.writeFile(JSON.stringify({key,mode:'live',skillId:result.skillId,digest:skills[result.skillId].digest,...(profile?{steps:profile.steps}:{waypoints}),receipts:ctx.envelopes}));await handle.sync();}finally{await handle.close();}
       await rename(temp,manifest);
-      return {...result,receipts:ctx.envelopes,face_text:'I learned the route, verified every waypoint in the live world, and saved it for reuse.'};
+      return {...result,receipts:ctx.envelopes,face_text:profile?'I learned the composition, verified real receipts and fresh block deltas, and saved it for reuse.':'I learned the route, verified every waypoint in the live world, and saved it for reuse.'};
     } catch(error) {
       // Do not turn a post-effect publication error into permission to re-run.
       if(ctx.envelopes.some(r=>r.source==='adapter'&&r.result?.status==='done'&&r.result?.code==='arrived')||error.fatal)this.blocked=true;
       throw error;
-    } finally {this.connector.off('notification',fence);this.current=null;}
+    } finally {
+      try {await ctx.lease?.release?.();}catch(error){this.blocked=true;throw fatal(`preview cleanup failed: ${error.message}`);}
+      finally {this.connector.off('notification',fence);this.current=null;}
+    }
   }
 }

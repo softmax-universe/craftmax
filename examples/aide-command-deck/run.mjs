@@ -80,7 +80,7 @@ export async function launch(env = process.env) {
     // Always wired for this launch. Typed route composition needs no separate
     // provider credentials and never substitutes simulation for live proof.
     bridge.skillController = new SkillController({connector,body,owner,
-      synthesizedDir:join(directory,'skill-memory','routes'),
+      synthesizedDir:join(directory,'skill-memory','routes'),approve:bridge.buildApproval,
       registration:()=>registration(connector),
       isLive:()=>bridge.ready&&bridge.bodies.get(body)?.owner?.player===owner});
     const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
