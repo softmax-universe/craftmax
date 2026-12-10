@@ -137,6 +137,64 @@ test('App discovery and state project independent profiles without changing adap
   assert.equal(b.bodies.get(bodyId(2)).play_profile, 'survival');
 });
 
+test('pinned conversation scopes owner pose across state pull, push, events and fresh query',async t=>{
+  const {snapshot}=await import('./owner-grounding-recording.mjs');
+  const owner=example('body.appeared').params.data.owner.player;
+  const {e,r,b}=await setup(t,{bridge:{chatBody:bodyId(1),chatOwner:owner}});
+  event(e,'body.appeared',p=>{p.body=bodyId(2);p.data.owner.player='p_otherowner';});
+  for(const [body,player] of [[bodyId(1),owner],[bodyId(2),'p_otherowner']])
+    event(e,'mc.state',p=>{p.body=body;p.data.owner.player=player;p.data.owner.snapshot=structuredClone(snapshot);});
+  await until(()=>b.states.size===2);
+  for(const args of [{},{body:bodyId(1)},{body:bodyId(2)}]) {
+    const response=await r.request('pull',{sensor:'mc_state',args});
+    assert.deepEqual(response.result.value.bodies.map(s=>s.body),args.body===bodyId(2)?[]:[bodyId(1)]);
+  }
+  assert.deepEqual((await r.request('pull',{sensor:'mc_bodies'})).result.value.bodies.map(s=>s.body),[bodyId(1)]);
+  await r.request('subscribe',{sensor:'mc_state',interval_ms:50});
+  await until(()=>r.messages.some(m=>m.method==='sense'&&m.params.sensor==='mc_state'));
+  for(const m of r.messages.filter(m=>m.method==='sense'&&m.params.sensor==='mc_state'))assert.deepEqual(m.params.value.bodies.map(s=>s.body),[bodyId(1)]);
+  await r.request('subscribe',{sensor:'mc_heard',interval_ms:50});
+  for(const [body,player] of [[bodyId(2),'p_otherowner'],[bodyId(1),owner]])
+    event(e,'mc.heard',p=>{p.body=body;p.data.player=player;p.data.text='Pip, break that';p.data.owner_snapshot=structuredClone(snapshot);});
+  await until(()=>r.messages.some(m=>m.method==='sense'&&m.params.sensor==='mc_heard'));
+  for(const m of r.messages.filter(m=>m.method==='sense'&&m.params.sensor==='mc_heard'))assert.deepEqual(m.params.events.map(s=>s.body),[bodyId(1)]);
+  const before=e.applications.length;
+  const denied=await r.request('pull',{sensor:'mc_query',args:{body:bodyId(2),deadline_s:10,args:{what:'owner'}}});
+  assert.equal(denied.error.data.code,'not_found');assert.equal(e.applications.length,before);
+  e.respond=(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:snapshot}}}));
+  const allowed=await r.request('pull',{sensor:'mc_query',args:{body:bodyId(1),deadline_s:10,args:{what:'owner'}}});
+  assert.deepEqual(allowed.result.value.result.evidence.owner_snapshot,snapshot);
+});
+test('recorded deictic decisions receive exact command snapshots through game and Deck', async t => {
+  const {createModelPort,recordedBackend}=await import('../../minds/model-port/index.js');
+  const {cases,groundingRequest}=await import('./owner-grounding-recording.mjs');
+  const {deckControls}=await import('../../examples/aide-command-deck/controls.mjs');
+  const owner=example('body.appeared').params.data.owner.player;
+  const {e,r,c,b}=await setup(t,{bridge:{chatBody:bodyId(1),chatOwner:owner}});
+  const port=createModelPort({backend:recordedBackend({directory:new URL('./recordings/owner-grounding/',import.meta.url)})});
+  for(const source of ['game','deck'])for(const sample of cases) {
+    const snapshot=structuredClone(sample.snapshot);
+    let command;
+    if(source==='game') {
+      const before=r.messages.length;
+      event(e,'mc.heard',p=>{p.data.player=owner;p.data.text=sample.line;p.data.owner_snapshot=snapshot;});
+      await until(()=>r.messages.slice(before).some(m=>m.method==='chat.send'));
+      command=r.messages.slice(before).find(m=>m.method==='chat.send').params;
+    } else {
+      e.respond=(ws,m)=>ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:snapshot}}}));
+      const deck=deckControls({sidecar:{error:assert.fail},connector:c,bridge:b,body:bodyId(1),owner,
+        relay:{ready:true,thread:'fixture-thread',request:async(method,params)=>{assert.equal(method,'chat.send');command=params;}}});
+      await new Promise(resolve=>setTimeout(resolve,250));
+      assert.equal((await deck.chat(sample.line)).accepted,true);
+      assert.equal(e.applications.at(-1).params.args.what,'owner');
+    }
+    assert.equal(command.text,sample.line);assert.deepEqual(command.context.owner_snapshot,snapshot);
+    const answer=await port.dispatch({kind:'llm.complete',correlation_id:source+sample.name,payload:groundingRequest(source,command.text,command.context)});
+    assert.deepEqual(answer.payload.reply,sample.reply);
+    if(sample.name==='nothing')assert.equal(answer.payload.reply.op,null);
+  }
+});
+
 test('online owner with away off sees the actual clear task, not an away-mode blocker', async t => {
   const {e,r,b,c} = await setup(t);
   e.hold = true;
@@ -544,7 +602,7 @@ test('AIDE 2 constants, TLS URL fence and schema/capability-derived registration
   assert.equal(ajv.compile(query.pull.args)(args({ what: 'inventory' })), true);
   assert.equal(ajv.compile(query.pull.args)(args({ what: 'xray' })), false);
   c.routes.get(bodyId(1)).capabilities.ops = opNames();
-  assert.equal(registration(c).actuators.length, opNames().length); // wire minus query plus local mc_clear
+  assert.equal(registration(c).actuators.length, opNames().length); // wire minus query, plus mc_clear; grounding needs host authority
 });
 
 test('act/pull preserve adapter receipt, validate args and never replay duplicate IDs', async t => {
