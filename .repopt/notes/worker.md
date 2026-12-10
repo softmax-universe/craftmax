@@ -1,5 +1,5 @@
 # Worker notes
-- Play profile is Connector-local discovery policy (`connector/play-profile.mjs`), not wire negotiation. Direct creative build leases latch notification-time presence revocation; preview cancellation needs a native Stop receipt. Fast proof: `connector/test/{play-profile,creative-build-context,creative-build,aide2}.test.mjs`.
+- Local profiles: strip wire metadata; latch revocation; cancel with Stop receipts.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
 - Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
 - FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
