@@ -81,7 +81,7 @@ export async function runPolicy({ io, config, taskFile, dataDir, once = false, s
     // and the runner independently gate it against the live registration.
     await reloadSynthesizedSkills({ synthesizedDir, advertisedOps: ALL_OPERATIONS });
     const requestsFile = join(dataDir, 'requests.json'), ticketsFile = join(dataDir, 'pending-tickets.json');
-    const identity = { app: config.app, body: config.body, owner: config.owner, operations: config.operations, state: config.state, query: config.query, survival: config.survival, capabilityMappings: config.factory?.capabilityMappings };
+    const identity = { app: config.app, body: config.body, owner: config.owner, operations: config.operations, state: config.state, query: config.query, ...(config.container ? { container: config.container } : {}), survival: config.survival, capabilityMappings: config.factory?.capabilityMappings };
     const requests = await readJSON(requestsFile, true) ?? { identity, entries: {} };
     Object.setPrototypeOf(requests.entries, null);
     if (JSON.stringify(requests.identity) !== JSON.stringify(identity)) throw new Error('policy request identity changed');

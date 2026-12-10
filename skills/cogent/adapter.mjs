@@ -8,7 +8,7 @@ export function checkConfig(config) {
   if (!config || typeof config.app !== 'string' || !config.app) throw new Error('an explicit app ID is required');
   validate(config.body, contract('defs.json').$defs.body_id);
   validate(config.owner, contract('defs.json').$defs.player_id);
-  if (!NAME.test(config.state) || (config.query !== undefined && !NAME.test(config.query)) || (config.survival !== undefined && !NAME.test(config.survival))) throw new Error('use explicit AIDE-safe sensor names; dotted CraftMax methods are not AIDE names');
+  if (!NAME.test(config.state) || (config.query !== undefined && !NAME.test(config.query)) || (config.container !== undefined && !NAME.test(config.container)) || (config.survival !== undefined && !NAME.test(config.survival))) throw new Error('use explicit AIDE-safe sensor names; dotted CraftMax methods are not AIDE names');
   const names = new Set();
   for (const [op, name] of Object.entries(config.operations || {})) {
     if (!ALL_OPERATIONS.includes(op) || !NAME.test(name) || names.has(name)) throw new Error('invalid or ambiguous operation mapping');

@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { skillIndex, retrieveSkills } from '../skill-index.mjs';
+import { skills } from '../library.mjs';
+import { ALL_OPERATIONS } from '../adapter.mjs';
+import { createLLMProvider, synthesizeSkill } from '../synthesizer.mjs';
+
+test('every shipped skill has one-line indexed metadata and capability requirements', () => {
+  const entries = skillIndex();
+  assert.deepEqual(entries.map(e => e.id), Object.keys(skills).sort());
+  assert.equal(entries.length, 20);
+  for (const entry of entries) {
+    assert.ok(entry.description.length > 10);
+    assert.ok(!entry.description.includes('\n'));
+    assert.ok(entry.requiredOps.every(op => op.startsWith('mc.')));
+    assert.ok(entry.requiredOps.length);
+  }
+});
+
+test('retrieval ranks relevant skills, filters body capabilities, caps and orders deterministically', () => {
+  const options = { advertisedOps: [...ALL_OPERATIONS, 'mc.view_container'], limit: 2 };
+  const result = retrieveSkills('haul item count from source chest to destination chest', options);
+  assert.equal(result[0].id, 'haul');
+  assert.ok(result.length <= 2);
+  assert.deepEqual(result, retrieveSkills('haul item count from source chest to destination chest', options));
+  assert.deepEqual(retrieveSkills('haul chest', { advertisedOps: [] }), []);
+  assert.ok(!retrieveSkills('haul chest', { advertisedOps: ['mc.goto', 'mc.store'] }).some(e => e.id === 'haul'));
+  assert.deepEqual(retrieveSkills('qzxv', options), []);
+  assert.deepEqual(retrieveSkills('', options), []);
+  assert.throws(() => retrieveSkills('haul', { limit: 100 }));
+  assert.throws(() => retrieveSkills('x'.repeat(4097)));
+});
+
+test('parameter-sensitive requirements filter variants rather than granting unavailable acts', () => {
+  assert.equal(retrieveSkills('cook meat food', { advertisedOps: ['mc.harvest'], paramsBySkill: { 'get-food': { how: 'cook' } } }).some(e => e.id === 'get-food'), false);
+  assert.equal(retrieveSkills('cook meat food', { advertisedOps: ['mc.smelt'], paramsBySkill: { 'get-food': { how: 'cook' } } })[0].id, 'get-food');
+});
+
+test('new library snapshots index synthesized descriptions without exposing executable code', () => {
+  const library = { custom: { description: 'Collect purple crystals.', requiredOps: ['mc.collect'], policy: () => ({ done: true }) } };
+  const result = retrieveSkills('purple crystals', { library, advertisedOps: ['mc.collect'] });
+  assert.equal(result[0].id, 'custom');
+  assert.equal(JSON.stringify(result).includes('policy'), false);
+  assert.deepEqual(retrieveSkills('purple crystals', { library: {}, advertisedOps: ['mc.collect'] }), []);
+});
+
+test('production model provider receives only selected metadata, not the library', async () => {
+  let captured;
+  const provider = createLLMProvider({ generate: async input => { captured = input; return 'source'; } });
+  const relevantSkills = retrieveSkills('gather wood logs', { advertisedOps: ['mc.collect', 'mc.goto'], limit: 1 });
+  assert.equal(await provider({ request: { text: 'gather wood logs' }, advertisedOps: ['mc.collect', 'mc.goto'], attempt: 1, feedback: [], relevantSkills }), 'source');
+  const prompt = JSON.parse(captured.messages[1].content);
+  assert.deepEqual(prompt.relevantSkills, relevantSkills);
+  assert.equal(prompt.relevantSkills.length, 1);
+  assert.equal(prompt.relevantSkills[0].id, 'gather-wood');
+  assert.equal(JSON.stringify(prompt).includes('policy'), false);
+});
+
+test('synthesis computes bounded relevant context from the current library before invoking the provider', async () => {
+  let input;
+  const result = await synthesizeSkill({ request: { text: 'gather wood logs' }, advertisedOps: ['mc.collect', 'mc.goto'], maxAttempts: 1,
+    provider: async value => { input = value; throw new Error('intentional stop before generation'); } });
+  assert.equal(result.kind, 'synthesis_failed');
+  assert.equal(input.relevantSkills[0].id, 'gather-wood');
+  assert.ok(input.relevantSkills.length <= 3);
+  assert.ok(input.relevantSkills.every(entry => entry.requiredOps.every(op => input.advertisedOps.includes(op))));
+  assert.equal(JSON.stringify(input.relevantSkills).includes('policy'), false);
+});

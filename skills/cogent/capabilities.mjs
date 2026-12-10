@@ -69,5 +69,7 @@ export function advertisedOperations(registry, config) {
   }
   const sensors = app.sensors?.filter(s => s.name === config.survival) ?? [];
   if (config.survival && sensors.length === 1 && sensors[0].pull?.args) ops.push('mc.survival');
+  const containers = app.sensors?.filter(s => s.name === config.container) ?? [];
+  if (config.container && containers.length === 1 && containers[0].pull?.args) ops.push('mc.view_container');
   return ops.sort();
 }

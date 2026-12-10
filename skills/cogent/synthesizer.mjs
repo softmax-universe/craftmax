@@ -5,6 +5,7 @@ import { sandboxSkill } from './skill-sandbox.mjs';
 import { verifyInSimulator } from './simulation.mjs';
 import { skills, reloadSynthesizedSkills, defaultSynthesizedDir } from './library.mjs';
 import { ALL_OPERATIONS } from './adapter.mjs';
+import { retrieveSkills } from './skill-index.mjs';
 export { validateSkillSource } from './skill-sandbox.mjs';
 
 export const generationContract = `Return only ESM exporting default { id, description, requiredOps, phrases, step(obs, mem) { ... } }.
@@ -20,10 +21,10 @@ Every action kind must be a literal and its mc.* op declared in requiredOps. Max
 // Credentials, transport and spend policy never enter generated skill code.
 export function createLLMProvider({ generate }) {
   if (typeof generate !== 'function') throw new Error('LLM generate hook required');
-  return async ({ request, advertisedOps, attempt, feedback, signal }) => {
+  return async ({ request, advertisedOps, attempt, feedback, relevantSkills = [], signal }) => {
     const response = await generate({ signal, messages: [
       { role: 'system', content: generationContract },
-      { role: 'user', content: JSON.stringify({ request, advertisedOps, attempt, feedback }) },
+      { role: 'user', content: JSON.stringify({ request, advertisedOps, attempt, feedback, relevantSkills }) },
     ] });
     return typeof response === 'string' ? response : response?.source;
   };
@@ -46,7 +47,8 @@ export async function synthesizeSkill({ request, advertisedOps = [], provider, s
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     let stage = 'generation', temp, target, published = false;
     try {
-      const source = await deadline(signal => provider({ request: structuredClone(request), advertisedOps: ops, attempt, feedback: structuredClone(failures), signal }), providerTimeoutMs);
+      const relevantSkills = retrieveSkills(typeof request === 'string' ? request : request?.text ?? '', { advertisedOps: ops });
+      const source = await deadline(signal => provider({ request: structuredClone(request), advertisedOps: ops, attempt, feedback: structuredClone(failures), relevantSkills, signal }), providerTimeoutMs);
       stage = 'static_safety';
       const skill = sandboxSkill(source, ops);
       if (request?.requiredOps?.some(op => !skill.requiredOps.includes(op))) throw new Error('candidate drops request requiredOps');

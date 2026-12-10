@@ -29,7 +29,7 @@ The order to build these in, and what each depends on, is in [roadmap.md](../roa
 
 | Idea | Status | Priority | Issue | Source Inspiration |
 | --- | --- | --- | --- | --- |
-| [Add Voyager-style self-verification and skill retrieval to helper skills](voyager-skill-library.md) | `idea` | high | [#1](https://github.com/softmax-universe/craftmax/issues/1) | [MineDojo/Voyager](https://github.com/MineDojo/Voyager) |
+| [Add Voyager-style self-verification and skill retrieval to helper skills](voyager-skill-library.md) | `shipped` | high | [#1](https://github.com/softmax-universe/craftmax/issues/1) | [MineDojo/Voyager](https://github.com/MineDojo/Voyager) |
 | [Define the allay skill API from coworld-minecraft's acts (Mindcraft already mapped)](mindcraft-command-layer.md) | `idea` | medium | [#2](https://github.com/softmax-universe/craftmax/issues/2) | [kolbytn/mindcraft](https://github.com/kolbytn/mindcraft) |
 | [Survey Mineflayer bots and tools for pieces coworld-minecraft doesn't have yet](mineflayer-ecosystem-survey.md) | `shipped` | low | [#3](https://github.com/softmax-universe/craftmax/issues/3) | [Mineflayer README "Projects"](https://github.com/PrismarineJS/mineflayer) |
 | [Rename wire v0.1 and its schemas to the interface's action names](align-wire-names.md) | `shipped` | high | [#23](https://github.com/softmax-universe/craftmax/issues/23) | [roadmap](../roadmap.md) M0 |
