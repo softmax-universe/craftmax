@@ -343,9 +343,9 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "7ee4ef704ae0368a88869436413adf566cb1ba9acfd2d06f1be67293ce50e2a9",
-    "callsSignature": "6b4974ca2b378c6828e98891c69c9e2eb2b1deda6ee12eb36f3e5965d556faf3",
-    "callCount": 198,
+    "executableSignature": "fb82d750b7ab88d2cf99075ecbb7c2da5d2bdfe95c47454f977b6cfc2da6a9e9",
+    "callsSignature": "ec4e59fb16545152913eced5e635f414390af0d6332115fc8a9a585e646d76eb",
+    "callCount": 200,
     "sendSites": [
       {
         "context": "<module>/Sidecar/emit",

@@ -47,6 +47,22 @@ test('sanitize redacts quoted JSON and diagnostic credential assignments inside 
   for(const value of ['opaque','escaped'])assert.ok(!output.includes(value));
   assert.ok(output.includes('safe'));
 });
+test('sanitize fast path preserves plain text and redacts every marker after credential rotation',t=>{
+  const key='COMMAND_DECK_TEST_KEY',before=process.env[key];
+  t.after(()=>{if(before===undefined)delete process.env[key];else process.env[key]=before;});
+  for(const secret of ['first-opaque-value','rotated-opaque-value']) {
+    process.env[key]=secret;
+    assert.equal(sanitize({text:`observation ${secret}`}).text,'observation [redacted]');
+  }
+  for(const text of ['sk-example','ghp_example','gho_example','github_pat_example','AIzaExample',
+    'bEaReR example','API_KEY=example','api-key=example','apikey=example','TOKEN=example',
+    'Password=example','Credential=example','Secret=example','Authorization=example']) {
+    const redacted=sanitize({text}).text;
+    assert.ok(redacted.includes('[redacted]'),text);assert.ok(!redacted.includes('example'),text);
+  }
+  const plain={text:'Build the wall with stone, leaving an entrance.',count:3,nested:[null,true,'minecraft:stone']};
+  assert.deepEqual(sanitize(plain),plain);
+});
 test('GET / boot snapshot escapes </script> and hydrates exact text',async t=>{
   const store=new Sidecar();store.pinThread('craftmax-thread');
   const evil='</script><script>alert(1)</script> $& $` $\' $$';
@@ -106,8 +122,7 @@ test('120 synchronous refresh ticks keep real HTTP SSE snapshot small and chat l
     state.state.seq=tick;store.emit('state.update',state);store.emit('task.update',tasks);
   }
   const elapsed=performance.now()-started;
-  // Report timing rather than turning shared-runner contention into a flaky
-  // correctness failure; the burst has no timers, I/O, or asynchronous waits.
+  assert.ok(elapsed<200,`120 synchronous refresh ticks took ${elapsed.toFixed(1)}ms (budget: <200ms)`);
   const abort=new AbortController();t.after(()=>abort.abort());
   const response=await fetch(origin+'/api/stream',{signal:AbortSignal.any([abort.signal,AbortSignal.timeout(1500)])});
   assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/^text\/event-stream/);
