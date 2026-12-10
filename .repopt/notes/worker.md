@@ -1,6 +1,5 @@
 # Worker notes
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
-- FSF: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind first, opaque JSON preserves floats.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`; fence late turns.
 
 - CB-4: `minds/design/critique.README.md`; custody abort, four ordered identity-bound PNGs, recorded-only/no drift refresh.
