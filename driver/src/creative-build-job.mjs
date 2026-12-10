@@ -58,6 +58,9 @@ export class CreativeBuildJob {
   get active(){return !this.#settled||!!this.#memory.stop;}
   // Called synchronously before an external Stop, disconnect or replacement.
   halt(code='cancelled'){this.#halt??=code;this.#wake?.();}
+  confirmStop() {
+    this.#memory.stop=null;this.#settled=true;clearTimeout(this.#expiryTimer);
+  }
   #barrier(internal=true) {
     if(this.#stopTask&&(internal||!this.#stopInternal))return this.#stopTask;
     this.#stopInternal=internal;
@@ -68,7 +71,7 @@ export class CreativeBuildJob {
     const task=Promise.resolve().then(()=>this.#deliver({kind:'mc.stop',body:this.body,payload:{}},()=>true,true,internal))
       .then(outcome=>{
         if(outcome?.source==='adapter'&&outcome.result?.status==='done'&&outcome.result.code==='stopped') {
-          this.#memory.stop=null;this.#settled=true;clearTimeout(this.#expiryTimer);
+          this.confirmStop();
         }
         return outcome;
       }).catch(()=>({source:'local'})).finally(()=>{if(this.#stopTask===task)this.#stopTask=null;});
@@ -80,7 +83,7 @@ export class CreativeBuildJob {
     this.#expiryTimer=setTimeout(()=>{
       // Confirmed cancellation relinquishes this body's custody even if an old
       // child receipt is held. Its deadline must never Stop successor work.
-      if(this.#settled&&!this.#memory.stop)return;
+      if(this.#settled&&!this.#memory.stop||this.#halt==='owner_stopped')return;
       this.halt('timeout');void this.#barrier();
     },Math.max(0,this.#deadline-performance.now()));
     try {
@@ -120,7 +123,7 @@ export class CreativeBuildJob {
         this.#memory.history=this.#memory.history.slice(-8);
         queue.push(...more);
       }
-      if(this.#halt&&!['cancelled','disconnected'].includes(this.#halt)) {
+      if(this.#halt&&!['cancelled','disconnected','owner_stopped'].includes(this.#halt)) {
         // A reserved Stop is available even after the ordinary action budget.
         if(this.#memory.stop||!this.#settled)await this.#barrier();
       }

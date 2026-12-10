@@ -85,6 +85,8 @@ export async function launch(env = process.env) {
       synthesizedDir:join(directory,'skill-memory','routes'),approve:bridge.buildApproval,
       registration:()=>registration(connector),
       isLive:()=>bridge.ready&&bridge.bodies.get(body)?.owner?.player===owner});
+    // Observation only: admission is not proof of a model reply or world success.
+    bridge.on('job-ended',event=>sidecar.emit('controller.job.ended',event));
     const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
     handler = createSidecarHandler(sidecar,{html:sidecarHTML,origin,...controls,
       voiceHud:value=>hud?.voiceHud(value),
