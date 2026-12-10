@@ -198,12 +198,28 @@ test('4000-cell region is driven once without model turns; native filtered and a
   const {initial,status}=start({max:pos(19,10,19)});
   await until(()=>status().done,10000);
   assert.equal(status().total,4000);assert.equal(status().removed,4000-air-filtered);assert.equal(status().skipped,air+filtered);
-  assert.ok(c.calls.length<=1000,`bounded strips must reduce 4000 wire round trips: got ${c.calls.length}`);
+  assert.ok(c.calls.length<=400,`32-cell strips must reduce 4000 round trips below 400 despite route turns: got ${c.calls.length}`);
   assert.equal(new Set(c.calls.map(a=>a.id)).size,c.calls.length);
-  assert.ok(c.calls.every(a=>a.args.y===a.args.y2&&(Math.abs(a.args.x2-a.args.x)+1)*(Math.abs(a.args.z2-a.args.z)+1)<=8));
+  assert.ok(c.calls.every(a=>a.args.y===a.args.y2&&(Math.abs(a.args.x2-a.args.x)+1)*(Math.abs(a.args.z2-a.args.z)+1)<=32));
   const cells=[];for(let cursor=0;cursor!==null;){const s=m.status({body,job_id:initial.job_id,cursor});cells.push(...s.cells);cursor=s.next_cursor;}
   assert.equal(cells.length,4000);assert.ok(cells.every(p=>p.receipt&&p.outcome!=='pending'));
   assert.equal([...c.world.values()].filter(v=>v==='minecraft:stone').length,filtered);
+});
+
+test('empty-air strips need every native receipt despite empty sparse scans',async t=>{
+  const {c,m,start}=setup(t),held=deferred();
+  for(let x=0;x<128;x++)c.world.set(key(pos(x,1,0)),'minecraft:air');
+  c.state({scan:[],near:[]});
+  c.handler=a=>a.op==='mc.stop'?adapter(a,stopResult):held.promise;
+  const {initial,status}=start({max:pos(127,1,0)});
+  await until(()=>c.calls.length===1);
+  assert.equal(status().cells_done,0);assert.equal(status().pending,128);
+  assert.equal(c.calls[0].args.x2-c.calls[0].args.x,31);
+  c.handler=a=>c.apply(a);held.resolve(c.apply(c.calls[0]));
+  await until(()=>status().done);
+  assert.equal(c.calls.length,4);assert.equal(status().removed,0);assert.equal(status().skipped,128);
+  const cells=[...status().cells,...m.status({body,job_id:initial.job_id,cursor:64}).cells];
+  assert.ok(cells.every(c=>c.code==='already_air'&&c.receipt?.op==='mc.clear_area'));
 });
 
 test('not_in_claim is a refusal, never credited as completion',async t=>{
@@ -386,9 +402,9 @@ test('lost batch reconciles actual current cells with fresh IDs, never double cr
   c.handler=a=>{const r=c.apply(a);if(a.op==='mc.clear_area'&&first){first=false;return held.promise;}return r;};
   const {status}=start({max:pos(19,1,19)});await until(()=>c.calls.length===1);
   const old=c.calls[0];assert.ok(old.args.z2-old.args.z>0);
-  c.disconnect();assert.equal(status().cells_done,0);assert.ok(status().cells.slice(0,8).every(c=>c.outcome==='unknown'));
+  c.disconnect();assert.equal(status().cells_done,0);assert.ok(status().cells.slice(0,20).every(c=>c.outcome==='unknown'));
   c.appear();await until(()=>status().done);
-  assert.equal(status().removed,392);assert.equal(status().skipped,8);assert.equal(status().cells_done,400);
+  assert.equal(status().removed,380);assert.equal(status().skipped,20);assert.equal(status().cells_done,400);
   assert.equal(c.calls[1].op,'mc.stop');assert.ok(c.calls.slice(1).every(a=>a.id!==old.id));
   const final=status();held.resolve(changed(old));await delay(5);assert.deepEqual(status(),final);
 });

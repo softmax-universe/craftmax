@@ -7,7 +7,7 @@
 - Census: `driver/test-support/send-site-census/<directory>.json`. Review identities before `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`; tests never refresh.
 - Creative mc_build: only live `capabilities.creative === true` omits source/skips chest acts. Preserve preview mode/digest, bottom-up order, support/reach/receipts; survival source mandatory. Test `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
 - SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
-- Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
+- Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison. Whole-clear lives in `connector/area-clear*.mjs`, not driver clear-job. Native `clearAir` is only a loaded/claimed/owner-authorized boolean no-op probe, never a non-air identity/dig gate; recheck before each flight step. Sparse scan absence cannot skip cells. Large-job contiguous strips cap at 32; progress still requires exact native per-cell receipts.
 
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 

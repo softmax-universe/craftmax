@@ -125,7 +125,7 @@
   },
   "connector/area-clear-batch.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d8ad9fd82592e5fd486bc3aea314b27b2e351226719f0531aaa4be63947ce8d8",
+    "executableSignature": "6fba27d311a24006f549d6e0b2fc6326c1983a47a9cfc516072fcf891f7a12a6",
     "callsSignature": "292c004feaa2bb56fef8f25d231381af368a8ba485c9ac48cf48614d28a3ae06",
     "callCount": 35,
     "sendSites": [],

@@ -31,6 +31,61 @@ class AreaWorkTest {
         }
         void submit(Action a){runner.submit(a,results::add);} void tick(int n){for(int i=0;i<n;i++){now+=50;runner.tick();}}
     }
+    static class AirProbeWorld extends World {
+        Vec3 at=new Vec3(-20,1,0); int moves,observations;
+        public Vec3 position(){return at;}
+        public void move(Vec3 p){moves++;at=p;}
+        public boolean clearAir(Action a){
+            assertTrue(claimedBlock(cell(a)));
+            assertTrue(cell(a).y()>0,"protected floor must not be probed");
+            return Set.of("minecraft:air","minecraft:cave_air","minecraft:void_air").contains(world.getOrDefault(cell(a),"minecraft:air"));
+        }
+        public String observeCheck(Action a){
+            observations++;
+            assertNotEquals("minecraft:air",world.getOrDefault(cell(a),"minecraft:air"),"air must not need a reach observation");
+            return at.distance(new Vec3(cell(a).x()+.5,cell(a).y()+.5,cell(a).z()+.5))>4?"out_of_reach":null;
+        }
+    }
+    @Test void allAirClearCompletesWithoutFlyingOrObservingBlockIdentities(){
+        AirProbeWorld w=new AirProbeWorld();w.boundary=100;
+        w.world.put(new AreaWork.Cell(1,1,0),"minecraft:cave_air");
+        w.world.put(new AreaWork.Cell(2,1,0),"minecraft:void_air");
+        Vec3 before=w.position();
+        w.submit(new Action("air","mc.clear_area","h_one",60,box(0,1,0,95,1,0)));
+        w.tick(2);
+        Result r=w.results.getFirst();
+        assertEquals("area_cleared",r.code());assertEquals(96,((List<?>)r.evidence().get("skipped")).size());
+        assertEquals(0,w.moves);assertEquals(before,w.position());assertEquals(0,w.observations);assertEquals(0,w.count);
+    }
+    @Test void mixedClearOnlyApproachesNonAirAndPreservesFloorFilterAndClaim(){
+        AirProbeWorld w=new AirProbeWorld();
+        w.world.put(new AreaWork.Cell(1,1,0),"minecraft:dirt");
+        w.world.put(new AreaWork.Cell(1,2,0),"minecraft:stone");
+        w.world.put(new AreaWork.Cell(0,0,0),"minecraft:dirt");
+        var args=new LinkedHashMap<String,Object>(box(0,0,0,2,2,0));
+        args.put("floor_y",0);args.put("blocks",List.of("minecraft:dirt"));
+        w.submit(new Action("mixed","mc.clear_area","h_one",60,args));w.tick(150);
+        assertEquals("area_cleared",w.results.getFirst().code());assertTrue(w.moves>0);
+        assertEquals(List.of(new AreaWork.Cell(1,1,0)),w.commits);
+        assertEquals("minecraft:stone",w.world.get(new AreaWork.Cell(1,2,0)));
+        assertEquals("minecraft:dirt",w.world.get(new AreaWork.Cell(0,0,0)));
+        assertEquals(5,((List<?>)w.results.getFirst().evidence().get("skipped")).size());
+    }
+    @Test void targetBecomingAirDuringApproachCancelsFlightImmediately(){
+        AirProbeWorld w=new AirProbeWorld();
+        var c=new AreaWork.Cell(0,1,0);w.world.put(c,"minecraft:dirt");
+        w.submit(new Action("vanished","mc.clear_area","h_one",60,box(0,1,0,0,1,0)));w.tick(2);
+        assertTrue(w.moves>0);int moves=w.moves;
+        w.world.remove(c);w.tick(1);
+        assertEquals(moves,w.moves);assertEquals("area_cleared",w.results.getFirst().code());assertEquals(0,w.count);
+    }
+    @Test void claimLossDuringApproachDoesNotTakeAnotherFlightStep(){
+        AirProbeWorld w=new AirProbeWorld();w.world.put(new AreaWork.Cell(0,1,0),"minecraft:dirt");
+        w.submit(new Action("lost","mc.clear_area","h_one",60,box(0,1,0,0,1,0)));w.tick(2);
+        int moves=w.moves;assertTrue(moves>0);w.boundary=0;w.tick(1);
+        assertEquals(moves,w.moves);assertEquals(0,w.count);
+        assertEquals(List.of(Map.of("pos",Map.of("x",0,"y",1,"z",0),"code","not_in_claim")),w.results.getFirst().evidence().get("skipped"));
+    }
     @Test void filteredClearPreservesUnselectedStructuresAndReportsEveryCell(){
         World w=new World();
         w.world.put(new AreaWork.Cell(0,1,0),"minecraft:dirt");

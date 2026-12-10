@@ -17,12 +17,18 @@ without it refuse `stop_epoch_required` instead of starting uncancellable work.
 - Regions contain at most 32768 cells ABOVE `floor`; the floor and unlisted
   block types are never excavated. Current claim/reach/visibility, protection,
   break time and endpoint budgets are checked by the ordinary native executor.
-  Native filtering happens only after the observation authorization gate.
+  Native filtering and all non-air block identities still require the observation
+  authorization gate. The server may fast-skip air before approach only after
+  height, current claim, loaded-chunk and owner-policy checks; this boolean no-op
+  probe never loads a chunk or authorizes a dig. Air discovered mid-approach cancels
+  that flight. Sparse query omissions never establish emptiness.
 - Layers run top-down, beginning at the column nearest the fresh observed helper
   position. Within the first layer the next remaining nearest column is chosen
   deterministically (x,z ties); each later layer recomputes nearest-first
-  from the previous layer endpoint to avoid a return flight. Large jobs group up to eight contiguous same-layer cells per
-  native child (small jobs remain single-cell). Each cell is matched by position
+  from the previous layer endpoint to avoid a return flight. Jobs above 96 cells
+  group up to 32 contiguous same-layer cells per native child (small jobs remain
+  single-cell). These are exact straight strips, never bounding boxes over holes
+  or inferred air from sparse scans. Each cell is matched by position
   to exactly one entry in its receipt; duplicate/foreign/missing entries fail closed.
 - The controller owns its body. Other bridge actions refuse busy, except
   `mc_stop`. Stop and whole-job expiry fence continuation immediately and dispatch
@@ -58,7 +64,7 @@ Offline:
 
     npm --prefix driver ci
     npm --prefix connector ci
-    node --test connector/test/area-clear.test.mjs connector/test/aide2.test.mjs
+    node --test connector/test/area-clear*.test.mjs connector/test/aide2.test.mjs
 
 Owned disposable Paper (no live model): enable `CRAFTMAX_CLEAR_AREA=true`,
 `CRAFTMAX_CREATIVE_HELPER=true` and `CRAFTMAX_CLAIM_RADIUS=16` when starting `demo/server.sh`, load its environment,

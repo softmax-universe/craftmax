@@ -7,8 +7,12 @@ public final class BlockWork {
     public interface Port {
         /** Null means allowed; otherwise a stable refusal code. */
         String check(Action action, String original);
-        /** Check claim/reach/visibility before a composite reads even an air/occupied cell. */
+        /** Check claim/reach/visibility before a composite reads a block identity. */
         default String observeCheck(Action action) { return null; }
+        /** Server-only clear no-op probe: true only for loaded, authorized air.
+         * Must not load chunks or disclose any non-air identity. Unsupported ports
+         * retain the ordinary observation path. Never used to authorize a dig. */
+        default boolean clearAir(Action action) { return false; }
         String block(Action action);
         default String snapshot(Action action) { return block(action); }
         long breakMillis(Action action);
