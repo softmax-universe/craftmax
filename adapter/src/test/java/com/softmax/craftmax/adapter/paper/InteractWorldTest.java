@@ -23,16 +23,18 @@ class InteractWorldTest {
     BlockData current;
     String refusal;
     boolean active=true, creative=true;
-    long tick;
+    Runnable reset;
+    long delay;
     int reads;
     Consumer<PlayerInteractEvent> callback=e->{};
     InteractWorld port=new InteractWorld(a->refusal,a->{reads++;return block;},()->player,()->creative,
-        e->callback.accept(e),()->tick);
+        e->callback.accept(e),(r,d)->{reset=r;delay=d;});
     Action action(String kind) { return new Action("i","mc.interact","h_1",10,Map.of("x",0,"y",64,"z",0,"action",kind)); }
     <T extends BlockData> T data(Class<T> type,Material material,String text) {
         T d=mock(type);when(d.getMaterial()).thenReturn(material);when(d.getAsString()).thenReturn(text);return d;
     }
     void install(BlockData d) {
+        var world=mock(org.bukkit.World.class);when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);when(block.getWorld()).thenReturn(world);
         current=d;when(block.getBlockData()).thenAnswer(i->current);when(block.getType()).thenAnswer(i->current.getMaterial());
         doAnswer(i->{current=i.getArgument(0);return null;}).when(block).setBlockData(any(BlockData.class),eq(true));
     }
@@ -74,21 +76,45 @@ class InteractWorldTest {
         var off=data(org.bukkit.block.data.type.Observer.class,Material.OBSERVER,"observer[powered=false]");
         var on=data(org.bukkit.block.data.type.Observer.class,Material.OBSERVER,"observer[powered=true]");
         when(off.clone()).thenReturn(on);when(on.clone()).thenReturn(on);when(on.isPowered()).thenReturn(true);install(off);
+        when(off.clone()).thenReturn(on, on, off);
         Action a=action("ignite");
-        assertNull(port.commit(a,()->active));assertSame(on,current);
-        tick=1;assertNull(port.commit(a,()->active));
-        tick=2;Result r=port.commit(a,()->active);assertEquals("interacted",r.code());
-        assertEquals("ignite",r.evidence().get("action"));assertSame(off,current);
+        Result r=port.commit(a,()->active);assertEquals("interacted",r.code());
+        assertEquals("ignite",r.evidence().get("action"));assertSame(on,current);
+        assertEquals(2,delay);assertEquals(true,((Map<?,?>)r.evidence().get("after")).get("powered"));
+        active=false;reset.run();assertSame(off,current);
         verify(block).setBlockData(on,true);verify(block).setBlockData(off,true);
     }
-    @Test void stoppedPulseHasNoDetachedResetAndRefusesReplacement() {
+    @Test void admittedReleaseSurvivesStopButDoesNotOverwriteReplacement() {
         var off=data(Switch.class,Material.STONE_BUTTON,"button[powered=false]");
         var on=data(Switch.class,Material.STONE_BUTTON,"button[powered=true]");
         when(off.clone()).thenReturn(on);when(on.clone()).thenReturn(on);install(off);
-        Action a=action("pulse");assertNull(port.commit(a,()->active));active=false;tick=30;
-        assertNull(port.commit(a,()->active));verify(block,never()).setBlockData(off,true);
-        active=true;current=data(Switch.class,Material.STONE_BUTTON,"changed");
-        assertEquals("target_changed",port.commit(a,()->active).code());
+        Action a=action("pulse");assertEquals("interacted",port.commit(a,()->active).code());
+        assertEquals(20,delay);active=false;refusal="not_in_claim";
+        current=data(Switch.class,Material.STONE_BUTTON,"changed");
+        reset.run();verify(block,never()).setBlockData(off,true);
+    }
+    @Test void doorPhysicsMaySynchronizePartnerBeforeExplicitWrite() {
+        Door bottom=data(Door.class,Material.OAK_DOOR,"door[half=lower,open=false]");
+        Door opened=data(Door.class,Material.OAK_DOOR,"door[half=lower,open=true]");
+        Door top=data(Door.class,Material.OAK_DOOR,"door[half=upper,open=false]");
+        Door topOpen=data(Door.class,Material.OAK_DOOR,"door[half=upper,open=true]");
+        when(bottom.getHalf()).thenReturn(Bisected.Half.BOTTOM);when(top.getHalf()).thenReturn(Bisected.Half.TOP);
+        when(bottom.clone()).thenReturn(opened);when(opened.isOpen()).thenReturn(true);when(top.clone()).thenReturn(topOpen);
+        Block partner=mock(Block.class);var partnerState=new AtomicReference<BlockData>(top);
+        when(partner.getBlockData()).thenAnswer(i->partnerState.get());when(partner.getY()).thenReturn(65);
+        install(bottom);
+        doAnswer(i->{current=i.getArgument(0);partnerState.set(topOpen);return null;}).when(block).setBlockData(opened,true);
+        port=new InteractWorld(a->refusal,a->((Number)a.args().get("y")).intValue()==64?block:partner,
+            ()->player,()->creative,e->{},(r,d)->{});
+        assertEquals("interacted",port.commit(action("toggle"),()->active).code());
+        verify(partner,never()).setBlockData(any(),anyBoolean());
+    }
+    @Test void partnerClaimCheckedBeforeReadingDoorPartner() {
+        Door bottom=data(Door.class,Material.OAK_DOOR,"door");when(bottom.getHalf()).thenReturn(Bisected.Half.BOTTOM);install(bottom);
+        port=new InteractWorld(a->((Number)a.args().get("y")).intValue()==65?"not_in_claim":null,
+            a->{reads++;return block;},()->player,()->creative,e->{},(r,d)->{});
+        assertEquals("not_in_claim",port.commit(action("toggle"),()->active).code());assertEquals(1,reads);
+        verify(block,never()).setBlockData(any(),anyBoolean());
     }
     @Test void doorTrapdoorGateAndNoteStatesAndComparatorRepeaterSettings() {
         for(Class<? extends BlockData> type:List.of(Door.class,TrapDoor.class,Gate.class,NoteBlock.class))

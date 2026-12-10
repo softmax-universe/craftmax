@@ -176,7 +176,11 @@ arguments are `{x,y,z,action?}`: omit `action` for `toggle`, or request `pulse` 
 or primes TNT and its receipt still says `action: "ignite"`, not `"pulse"`.
 This is distinct from the optional portal operation `mc.ignite` above.
 
-Modern done evidence is `{pos,action,before,after,changed}`. Both snapshots are
+Modern done evidence is `{pos,action,before,after,changed}`. Pulse receipts snapshot
+activation, not the later release. Admission includes a bounded native-style
+release (20 ticks for buttons, 2 otherwise), which survives Stop/owner loss and
+only resets the exact written state in a loaded chunk; it never creates fire.
+Both snapshots are
 `{block,state,powered?,open?}` with a namespaced `block`. `state` is the authoritative
 `BlockData.getAsString()` value, including its block properties, not a synthesized
 material/boolean summary. `changed` is integer 0 or 1; `action` records the actual

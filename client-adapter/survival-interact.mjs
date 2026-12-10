@@ -47,6 +47,8 @@ export async function runNativeInteract({bot,kernel,op,args,options,inspect,near
  if(kernel.fenced)throw new PortError('cleanup_failed','actor retired');
  if(kernel.interactExecution)throw new PortError('busy','interaction owns actor');
  const rejected=code=>({receipt:{status:'rejected',code,cleanup:'released'}});
+ // This native player capability implements only the legacy gate selector.
+ if(op==='mc.interact' && (typeof args.open!=='boolean' || Object.hasOwn(args,'action')))return rejected('unsupported');
  const ignite=op==='mc.ignite',origin=bot.entity.position.clone(),pos={x:args.x,y:args.y,z:args.z};
  const dimension=bot.game.dimension;
  const vector=p=>new origin.constructor(p.x,p.y,p.z);

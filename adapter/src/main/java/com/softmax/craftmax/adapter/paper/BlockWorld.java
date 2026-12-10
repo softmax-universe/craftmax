@@ -442,7 +442,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         if(a.op().equals("mc.interact")) {
             if(!plugin.getConfig().getBoolean("optional-acts.interact",false)) return survivalRefusal("unsupported");
             if(interactions==null) interactions=new InteractWorld(this::observeCheck,this::at,owner,this::creative,
-                event->Bukkit.getPluginManager().callEvent(event),()->(long)Bukkit.getCurrentTick());
+                event->Bukkit.getPluginManager().callEvent(event),(reset,delay)->Bukkit.getScheduler().runTaskLater(plugin,reset,delay));
             return interactions.commit(a,active);
         }
         survivalAction=a; survivalHarvested=0; survivalReplanted=0;

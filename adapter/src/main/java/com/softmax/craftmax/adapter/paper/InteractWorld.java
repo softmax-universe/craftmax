@@ -15,22 +15,18 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
-/** Stationary, protected interaction. Pulse continuations remain in the body's task slot. */
+/** Stationary, protected interaction with bounded, native-style pulse release. */
 final class InteractWorld {
     private final Function<Action,String> check;
     private final Function<Action,Block> target;
     private final Supplier<Player> owner;
     private final BooleanSupplier creative;
     private final Consumer<PlayerInteractEvent> events;
-    private final LongSupplier tick;
-    private Action pending;
-    private BlockData original, written;
-    private Map<String,Object> before;
-    private long resetAt;
+    private final BiConsumer<Runnable,Long> release;
 
     InteractWorld(Function<Action,String> check, Function<Action,Block> target, Supplier<Player> owner,
-                  BooleanSupplier creative, Consumer<PlayerInteractEvent> events, LongSupplier tick) {
-        this.check=check; this.target=target; this.owner=owner; this.creative=creative; this.events=events; this.tick=tick;
+                  BooleanSupplier creative, Consumer<PlayerInteractEvent> events, BiConsumer<Runnable,Long> release) {
+        this.check=check; this.target=target; this.owner=owner; this.creative=creative; this.events=events; this.release=release;
     }
     private static Result refuse(String code) { return Result.rejected(code,"interaction refused"); }
     static Map<String,Object> state(BlockData data) {
@@ -50,6 +46,7 @@ final class InteractWorld {
         if(next instanceof org.bukkit.block.data.type.Comparator c)
             c.setMode(c.getMode()==org.bukkit.block.data.type.Comparator.Mode.COMPARE ? org.bukkit.block.data.type.Comparator.Mode.SUBTRACT : org.bukkit.block.data.type.Comparator.Mode.COMPARE);
         else if(next instanceof Repeater r) r.setDelay(r.getDelay()==r.getMaximumDelay()?r.getMinimumDelay():r.getDelay()+1);
+        else if(next instanceof NoteBlock n) n.setNote(new org.bukkit.Note((n.getNote().getId()+1)%25));
         else if(next instanceof Openable o) o.setOpen(!o.isOpen());
         else if(next instanceof Powerable p) p.setPowered(!p.isPowered());
         return next;
@@ -78,8 +75,6 @@ final class InteractWorld {
         if(action.equals("ignite") && (!creative.getAsBoolean() || !(data instanceof Observer))) return refuse("unsupported");
         if(data instanceof Observer && (!creative.getAsBoolean() || !pulse)) return refuse("unsupported");
         if(pulse && (!(data instanceof Powerable) || data instanceof Openable)) return refuse("unsupported");
-        if(pending==a && tick.getAsLong()<resetAt) return null;
-        if(pending==a && !data.equals(written)) { pending=null; return refuse("target_changed"); }
         Player actor=owner.get(); if(actor==null) return refuse("no_owner_online");
         var event=new PlayerInteractEvent(actor,org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK,
             action.equals("ignite")?new ItemStack(Material.FLINT_AND_STEEL):null,b,BlockFace.UP,EquipmentSlot.HAND);
@@ -95,28 +90,36 @@ final class InteractWorld {
             if(gate!=null) return refuse(gate);
         }
         if(!active.getAsBoolean()) return null;
-        if(pending==a) {
-            b.setBlockData(original,true); pending=null;
-            return done(a,b,before);
-        }
-        before=state(data);
+        var before=state(data);
         BlockData next=toggle(data);
         if(pulse) {
             if(((Powerable)data).isPowered()) return refuse("blocked");
             next=data.clone(); ((Powerable)next).setPowered(true);
-            original=data; written=next.clone(); pending=a;
-            resetAt=tick.getAsLong()+(b.getType().name().endsWith("_BUTTON")?20:2);
         }
         b.setBlockData(next,true);
+        if(pulse) {
+            // Activation admits its bounded release as one effect, like a vanilla button.
+            // Stop/deadline/owner loss must not turn an admitted pulse into a latch.
+            // Never overwrite a different block/state installed by another actor.
+            BlockData written=next.clone(), original=data.clone();
+            long duration=b.getType().name().endsWith("_BUTTON")?20L:2L;
+            release.accept(()->{
+                if(b.getWorld().isChunkLoaded(b.getX()>>4,b.getZ()>>4)
+                    && b.getBlockData().equals(written)) b.setBlockData(original,true);
+            },duration);
+        }
         if(other!=null && next instanceof Openable opened) {
             if(!active.getAsBoolean()) return null;
             gate=check.apply(partnerAction); if(gate!=null) return refuse(gate);
-            if(owner.get()!=actor || !other.getBlockData().equals(otherData)) return refuse("target_changed");
-            BlockData partner=otherData.clone(); ((Openable)partner).setOpen(opened.isOpen()); other.setBlockData(partner,true);
+            BlockData partner=otherData.clone(); ((Openable)partner).setOpen(opened.isOpen());
+            BlockData actual=other.getBlockData();
+            // Applying physics may already have synchronized the other half.
+            if(owner.get()!=actor || (!actual.equals(otherData) && !actual.equals(partner))) return refuse("target_changed");
+            if(!actual.equals(partner)) other.setBlockData(partner,true);
         }
-        if(data instanceof NoteBlock && active.getAsBoolean() && check.apply(a)==null
-            && b.getState() instanceof org.bukkit.block.NoteBlock note) note.play();
-        return pulse?null:done(a,b,before);
+        if(next instanceof NoteBlock note && active.getAsBoolean() && check.apply(a)==null)
+            b.getWorld().playNote(b.getLocation(),note.getInstrument(),note.getNote());
+        return done(a,b,before);
     }
     private Result done(Action a,Block b,Map<String,Object> prior) {
         var after=state(b.getBlockData());

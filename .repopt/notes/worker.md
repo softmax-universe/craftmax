@@ -1,5 +1,5 @@
 # Worker notes
-- Paper interaction: `InteractWorldTest` and `SurvivalWorkTest`; observer ignite is a creative-only power pulse, never fire/TNT. Pulses keep the shared task slot until reset; Stop/revocation never schedules a detached reset. Legacy player gate `open` is unchanged.
+- Interaction: `InteractWorldTest`; creative observer ignite never creates fire/TNT. Receipt snapshots activation; admitted release survives Stop and preserves replacements. Player `open` remains legacy-only.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
 - Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
 - FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
