@@ -131,6 +131,16 @@ passes, one failure, one existing skip). The bridge's exact AST/import identity
 is now inventoried without refreshing any other module or changing product
 reachability. All three fixture ports were closed; this attempt is not acceptance.
 
+The [native worker-a3 current-main attempt](../docs/evidence/faults/reference-demo-2026-12-10-worker-a3-attempt6.json)
+at `2638f56f` (integrating main `07758255`) exited 1 before Paper startup:
+1,896 driver checks passed, one failed, and one existing skip remained. The
+failure at `driver/test/send-site-census.test.mjs:82` names inherited BQ-1 AST
+changes in `minds/design/render.js` and six `evals/build-quality` modules; the
+same failure is present in [main CI](https://github.com/softmax-universe/craftmax/actions/runs/48611545956/job/149392221936).
+No snapshot was refreshed to conceal that failure. The held-tailnet probe was
+not run because acceptance never reached server startup; all three owned ports
+were verified closed. Full worker acceptance and landing remain pending.
+
 ## Manual acceptance record
 
 Automated Mineflayer observation is not a vanilla human check. Record the tested commit, host, whitelist name (privately), vanilla version, join result, own helper/body ID, terminal action/result and visible movement/block/reply outcomes, plus whether tick-by-tick movement is smooth. Confirm a non-whitelisted name is refused. Do not mark slice 6 fully accepted until a person has actually joined and driven their own helper. The partner-facing fold-back of wire.md's open points is a separate PR/decision; this implementation does not edit interface.md or integration.md.
