@@ -74,7 +74,7 @@ test('structure clearing teaches observed and fixed protected floor in app-owned
   const reg=registration(connector());
   for(const text of [reg.guide,actuator(reg,'mc_clear_area').description,sensor(reg,'mc_query').description])
     contains(text,['what: "ground"','ground.pos.y','surface+1','floor_y','never lower it',
-      'null means unknown','ask the owner','roof','Do not substitute mc_collect']);
+      'null means unknown','ask in plain visual/spatial terms','roof','Do not substitute mc_collect']);
   const ajv=new Ajv({strict:false});
   const clear=ajv.compile(actuator(reg,'mc_clear_area').args);
   assert.ok(clear({body:'h_1',x:1,y:77,z:1,x2:3,y2:79,z2:3,floor_y:76}));
