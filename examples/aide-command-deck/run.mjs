@@ -41,13 +41,12 @@ export async function launch(env = process.env) {
   if(env.RCON_PORT && env.RCON_PASSWORD) {
     const rconPort = Number(env.RCON_PORT);
     if(!Number.isSafeInteger(rconPort) || rconPort < 1 || rconPort > 65535) throw Error('Invalid RCON_PORT');
-    hud = createHudSync({body,onError:()=>sidecar.error({message:'HUD sync failed; check RCON and pinned helper ownership'}),send:async command=>{
+    hud = createHudSync({body,onUpdate:update=>sidecar.emit('hud.update',update),onError:()=>sidecar.error({message:'HUD sync failed; check RCON and pinned helper ownership'}),send:async command=>{
       const rcon = await Rcon.connect({host:env.MC_HOST ?? '127.0.0.1',port:rconPort,password:env.RCON_PASSWORD,timeoutMs:1000});
       try {
         if(!bridge?.ready || !bridge.connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player !== owner) throw Error('HUD helper not live');
         const response = await rcon.run(command);
         if(response.trim()) throw Error('HUD command rejected');
-        sidecar.emit('hud.update',{body,command,text:command.slice(`helper hud ${body} `.length),source:'rcon',status:'sent'});
       } finally {rcon.close();}
     }});
   }

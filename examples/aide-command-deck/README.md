@@ -161,8 +161,10 @@ the Deck works normally and opens no RCON connection. Keep RCON private; these
 are staff credentials, never browser settings. Only `helper hud <pinned-body>`
 is sent; direct controls still use Connector. The 150 ms debounce coalesces
 updates and sends only changed labels (Factory is polled each second). An active
-non-housekeeping Factory task wins over a busy Speaker's intent/latest user
-request or activity. Explicit numeric `progress_pct`, `progress_percent`, or
+non-housekeeping Factory task title wins; a busy Speaker without a task title
+shows `Thinking…`, never a raw user prompt. All formatted labels are capped at
+48 characters with word-boundary ellipsis, including quotes and progress.
+Explicit numeric `progress_pct`, `progress_percent`, or
 `progress` in 0..100 adds a percentage; no progress is inferred from loop phase.
 Registration-memory tasks under `shared/{general,coworlds/<id>}/apps/*.md` and
 explicit housekeeping markers are excluded. Idle and graceful shutdown clear
@@ -170,11 +172,19 @@ the external label; failed sends retry on the next update, without blocking work
 Face-driven external status takes precedence over Paper's micro-action labels.
 The loopback-only `POST /api/voice/hud` hook accepts JSON `{state, text?, turn?}`:
 `listening`, `partial`, `sending`, or `clear`. Exact Host and Origin are required;
-text is single-line/control-free and the rendered voice label is capped at 64
+text is single-line/control-free and the rendered voice label is capped at 48
 characters. Voice temporarily overrides task intent, refreshes while PTT is held,
 and expires after 3 seconds without updates. Clear or chat/STT admission restores
 the latest task intent. The companion supplies an optional opaque turn ID, also
 sent in `X-Craftmax-Voice-Turn` on admission, to fence delayed HUD requests.
+
+Successful HUD writes publish `hud.update` (`{text, source, at}`; source is
+`voice`, `task`, or `clear`) and project the text into `status.hud`. Command Deck
+shows the current label in telemetry and compact `HUD · <text>` chips in Chat.
+Identical labels, including refresh/reconnect writes, do not add duplicate chips;
+clear is an empty string in the event and appears as `HUD · clear`. Failed writes
+do not publish a displayed label. This mirrors the external HUD label, not
+Minecraft micro-action status or proof that a player saw it.
 
 Fast, dependency-free HUD regression: `node --test examples/aide-command-deck/test/hud.test.mjs`.
 Click the phase/elapsed/activity line in the mission strip to open Introspection
