@@ -1,0 +1,9 @@
+{
+  "version": "1.0.0",
+  "minCells": 8,
+  "maxFillRatio": 0.95,
+  "minSilhouetteComplexity": 0.02,
+  "connectivity": 6,
+  "maxCells": 4096,
+  "maxDimension": 64
+}

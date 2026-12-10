@@ -88,7 +88,7 @@ test('real AIDE act envelopes expose block args to the receipt projection',async
     ['mc_fill_area',{...box,block},{changed:[changed(pos,'minecraft:air',block)],completed:1,skipped:[{pos:{...pos,x:1},code:'occupied'}]},2],
     ['mc_collect',{block,count:4},{changed:[changed()],completed:1,skipped:[]},4],
   ]) {
-    for (const envelope of [{body:'helper-a',deadline_s:60,args},{body:'helper-a',deadline_s:60,...args}]) {
+    for (const envelope of [{body:'helper-a',deadline_s:60,args},{body:'helper-a',deadline_s:60,...args},...(actuator==='mc_fill_area'?[{body:'helper-a',deadline_s:60,landmark:'Tower',args},{body:'helper-a',deadline_s:60,landmark:'Tower',...args}]:[])]) {
     const s=new Sidecar(), observe=observeController(s);
     observe({kind:'event',name:'craftmax',event:{id:'start',type:'act',params:{request_id:'a',actuator,args:envelope}}});
     assert.equal(s.snapshot().progress.total,total);
