@@ -193,6 +193,8 @@ class HelperBodiesCommandTest {
             if(mode.equals("login")) {
                 var quit=mock(org.bukkit.event.player.PlayerQuitEvent.class);when(quit.getPlayer()).thenReturn(owner);helpers.quit(quit);
                 UUID loginId=owner.getUniqueId();var replacement=mock(Player.class);when(replacement.getUniqueId()).thenReturn(loginId);
+                when(replacement.getWorld()).thenReturn(world);
+                when(replacement.getLocation()).thenReturn(new Location(world,0,77,0));
                 bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(replacement);
                 var join=mock(org.bukkit.event.player.PlayerJoinEvent.class);when(join.getPlayer()).thenReturn(replacement);helpers.joined(join);
             } else if(!mode.equals("same"))field(helpers,"connection",new Object());
