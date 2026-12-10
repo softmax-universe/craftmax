@@ -11,7 +11,9 @@ import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.entity.Display;
 import org.junit.jupiter.api.*;
@@ -30,6 +32,7 @@ class FabricHudTest {
     @BeforeAll static void bootstrap() {NativePortTest.bootstrap();}
     @BeforeEach void setup() throws Exception {
         f=new NativePortTest();f.dir=dir;f.setup();body=f.body;runtime=f.runtime;owner=body.owner();
+        owner.connection=mock(ServerGamePacketListenerImpl.class);
         var hudField=FabricBody.class.getDeclaredField("hud");hudField.setAccessible(true);hudField.set(body,new FabricHud(body));
         original=runtime.endpoint;var field=FabricRuntime.class.getDeclaredField("endpoint");field.setAccessible(true);
         Endpoint endpoint=mock(Endpoint.class);field.set(runtime,endpoint);when(endpoint.connected(session)).thenReturn(true);
@@ -61,7 +64,11 @@ class FabricHudTest {
         String text="Thinking through the complete placement plan before starting the next layer";hud("thinking",text);
         doReturn(true).when(body).blocked(any()); // Keep this test about rendering, not movement.
         body.hud.tick(1);
-        verify(owner).sendOverlayMessage(argThat(c->c.getString().equals("[AI] Pip: "+text)));
+        // Match Paper's dedicated ActionBar packet, not system chat with overlay=true.
+        verify(owner.connection).send(argThat(p->p instanceof ClientboundSetActionBarTextPacket bar
+            && bar.text().getString().equals("[AI] Pip: "+text)));
+        verify(owner,never()).sendOverlayMessage(any());
+        verify(owner,never()).sendSystemMessage(any(),anyBoolean());
         verify((TextDisplayAccess)display).craftmax$text(argThat(c->c.getString().equals(FabricHud.bubbleText(text))));
         verify(display).snapTo(0,66.25,0);
         var order=inOrder(display,f.level);
@@ -91,7 +98,9 @@ class FabricHudTest {
     }
     @Test void idleHasNoBubbleAndActionBarRefreshesEverySecond() {
         body.hud.tick(1);body.hud.tick(2);body.hud.tick(20);
-        verify(owner,times(2)).sendOverlayMessage(any());verify(f.level,never()).addFreshEntity(any());
+        verify(owner.connection,times(2)).send(argThat(p->p instanceof ClientboundSetActionBarTextPacket bar
+            && bar.text().getString().equals("[AI] Pip: "+FabricHud.IDLE)));
+        verifyNoMoreInteractions(owner.connection);verify(f.level,never()).addFreshEntity(any());
         hud("idle","Ready");body.hud.tick(21);verify(f.level,never()).addFreshEntity(any());
     }
     @Test void stopAndDisconnectRetireBubbleWithoutMutationInsideNativeTraversal() {

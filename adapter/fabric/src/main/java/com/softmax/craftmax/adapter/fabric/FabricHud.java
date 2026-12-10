@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import com.softmax.craftmax.adapter.fabric.mixin.DisplayAccess;
@@ -84,7 +85,8 @@ final class FabricHud {
             || body.runtime.connection==null || !body.runtime.endpoint.connected(body.runtime.connection)) {clear();return;}
         String status=status();
         if(!status.equals(lastHud) || ticks%20==0) {
-            owner.sendOverlayMessage(Component.literal("[AI] "+body.helper.name()+": "+status));lastHud=status;
+            // Match Paper's ActionBar transport; sendOverlayMessage uses system chat.
+            owner.connection.send(new ClientboundSetActionBarTextPacket(Component.literal("[AI] "+body.helper.name()+": "+status)));lastHud=status;
         }
         long generation=body.generation();
         language.tick(mood(),ticks,active());
