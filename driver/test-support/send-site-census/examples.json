@@ -289,8 +289,8 @@
   },
   "examples/aide-command-deck/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "db6387c23eb06c438699c030f56b68112a50b975b3231ec2ad6ab36d5be90909",
-    "callsSignature": "8261aa66ab52082330c86b08987490540e96dc5646acb4719371b476f4c68d14",
+    "executableSignature": "7252ca26670cf498ef3846479095a133f130c7f0f05c03fe7c0abfe847b671af",
+    "callsSignature": "76bc55d00d7558c5214f0c57221abfc8e6ebc6ab4d3c0f166887668a41f95186",
     "callCount": 129,
     "sendSites": [
       {
@@ -420,6 +420,12 @@
         "specifier": "../../connector/security.mjs",
         "target": "connector/security.mjs",
         "signature": "671482943ca97ad3b506dd6b69166dbc3057f02473b18d2236ad865caecafbd5"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./workspace.mjs",
+        "target": "examples/aide-command-deck/workspace.mjs",
+        "signature": "e774fee24c0d5470551cf1790fdf6f4b77b53a60eac0b5127a050a996acddb93"
       },
       {
         "kind": "ImportExpression",
@@ -752,6 +758,39 @@
         "specifier": "node:stream/promises",
         "target": null,
         "signature": "ce546842276431d09f149856a8005f89db17bff21499d7383ecb936b18d32e4f"
+      }
+    ]
+  },
+  "examples/aide-command-deck/workspace.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "6055cf6ba7696c40795983237c6cedc21a3906db4b8b82a76de114a8b9e4ef49",
+    "callsSignature": "fee238077aa1abc931870614ca08d83d167db53d7937d1c3bdf6d6f8def9f857",
+    "callCount": 14,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "715e9c5f039bc9849a5db12637f5d5802e55de9a83bbe5f8daf4fd844c283e30"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "d8d7599739025cce7c268d174f2fcdc42a190f1391b3b883a64ecff7f787f6a8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:sqlite",
+        "target": null,
+        "signature": "4a5a54140a272443bbba800f4c62ddadc307a284ea5b9b5f94eeeeeb1a546859"
       }
     ]
   },
