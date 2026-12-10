@@ -85,7 +85,9 @@
 - Deck offline: `*.test.mjs`; private v4: `v4.integration.mjs`.
 
 - PCM TTS: forward before EOF, cap 2MB, cancel on disconnect/deadline, hide provider errors; MP3 stays buffered. Web stream + bounded Node pipeline. `node --test examples/aide-command-deck/test/voice-pcm.test.mjs`: offline lifecycle≠live/acoustic latency.
+- PCM TTS: forward before EOF, cap 2 MB, cancel reads on disconnect/deadline; hide provider errors. MP3 buffered. `examples/aide-command-deck/test/voice-pcm.test.mjs` proves offline lifecycle, not acoustics.
 
+- Deck progress: `sidecar.mjs` counts confirmed mutations, not ACKs; regression `test/progress.test.mjs`. UI/drawer separate.
 - Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests.
 - macOS PTT: `examples/macos-ptt/{README.md,test/*.test.mjs}`; `launch.sh --check`≠acoustic proof. Speech partials display-only; release-bound final `/api/chat`, ≤400ms wait; fence late callbacks. Foreground hold/focus discard/no retry. Denied/unavailable Speech or `CRAFTMAX_PTT_STT=cloud`: WAV≤1MB, server-only credentials.
 - Introspection: `activity.mjs` projects public text/tool names only (eight events); builder counts are window-scoped, byte truncation explicit, slow-loop counts unknown. Pair Controller/relay deliveries without collapsing consecutive identical tool starts. Fast regressions: `node --test examples/aide-command-deck/test/activity.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
