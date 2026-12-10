@@ -45,7 +45,6 @@ export async function launch(env = process.env) {
         if(!bridge?.ready || !bridge.connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player !== owner) throw Error('HUD helper not live');
         const response = await rcon.run(command);
         if(response.trim()) throw Error('HUD command rejected');
-        sidecar.emit('hud.update',{body,command,text:command.slice(`helper hud ${body} `.length),source:'rcon',status:'sent'});
       } finally {rcon.close();}
     }});
   }

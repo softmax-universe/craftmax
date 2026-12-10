@@ -2,6 +2,33 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHudSync,hudLabel,voiceHudLabel,truncateHud} from '../hud.mjs';
 import {Sidecar} from '../sidecar.mjs';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+
+test('launcher RCON wiring publishes only normalized successful changes, including reconnect and repeated clear',async()=>{
+  const source=readFileSync(new URL('../run.mjs',import.meta.url),'utf8');
+  const start=source.indexOf('  if(env.RCON_PORT && env.RCON_PASSWORD)');
+  const end=source.indexOf('  const server =',start);
+  assert.ok(start>=0 && end>start);
+  const sidecar=new Sidecar(), commands=[], body='h_pip', owner='David';
+  const bridge={ready:true,connector:{routes:new Set([body])},bodies:new Map([[body,{owner:{player:owner}}]])};
+  const context={sidecar,body,owner,bridge,env:{RCON_PORT:'25575',RCON_PASSWORD:'fixture'},
+    createHudSync:options=>createHudSync({...options,debounceMs:0}),
+    Rcon:{connect:async()=>({run:async command=>{commands.push(command);return '';},close(){}})}};
+  const hud=vm.runInNewContext('let hud;\n'+source.slice(start,end)+'\nhud;',context);
+  try {
+    hud.voiceHud({state:'listening',turn:'v'});await tick();await tick();
+    hud.invalidate();hud.voiceHud({state:'listening',turn:'v'});await tick();await tick();
+    hud.voiceHud({state:'clear',turn:'v'});await tick();await tick();
+    await hud.close();
+    const updates=sidecar.view.recent_events.filter(e=>e.type==='hud.update').map(e=>e.data);
+    assert.deepEqual(updates.map(({text,source})=>({text,source})),[
+      {text:'Listening…',source:'voice'}, {text:'',source:'clear'}]);
+    assert.ok(updates.every(e=>Number.isFinite(Date.parse(e.at))));
+    assert.equal(sidecar.view.status.hud,'');
+    assert.ok(commands.filter(c=>c.endsWith(' clear')).length>=2);
+  } finally {await hud.close();sidecar.close();}
+});
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 function fixture(send=async()=>{}) {
   const sidecar=new Sidecar(), frames=[], timers=new Map();let seq=0;
