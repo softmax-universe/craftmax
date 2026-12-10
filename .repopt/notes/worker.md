@@ -1,5 +1,5 @@
 # Worker notes
-- Deck watchdog: `test/watchdog*.test.mjs`; 20s/15 zero-progress receipts per pinned Factory task. Scoped registered publisher must await orchestrator producer retirement; chat.cancel/mc.stop alone are not retirement. Prepared registry/config stays unchanged.
+- Deck watchdog: `test/watchdog*.test.mjs`; 20s/15 zero-progress receipts per pinned task/goal (retain goal history between jobs). Publish detection before awaiting retirement. Scoped registered publisher must await orchestrator producer retirement; chat.cancel/mc.stop alone are not retirement. Prepared registry/config stays unchanged.
 - ExpectedDelta: `connector/README.md`; tests `connector/test/expected-delta*.test.mjs`.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`; fence late turns.

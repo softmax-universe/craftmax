@@ -28,6 +28,7 @@ test('task pause publishes blocked with pinned identity and awaits retirement ac
   const {handle,calls}=rig({update:()=>new Promise(resolve=>{ack=resolve;})});
   const pending=handle(event()).then(result=>{done=true;return result;});
   await turn();assert.equal(done,false);
+  assert.deepEqual(calls.find(e=>e.type==='watchdog.stall').params,{kind:'task',id:task.id,paused:false});
   assert.deepEqual(calls.at(-1),{type:'task.update',id:'deck-watchdog:watchdog-request',params:{task_id:task.id,status:'blocked',conversation_id:'deck-thread'}});
   ack({});
   assert.deepEqual(await pending,{paused:true,kind:'task',id:task.id,status:'blocked',request_id:'deck-watchdog:watchdog-request'});
@@ -67,6 +68,12 @@ test('absence of orchestrator acknowledgment and explicit Factory failures are e
   const failure={code:-32000,message:'Retirement fence unavailable',data:{code:'unavailable'}};
   const refused=controlHandler({token:'local-token',publish:async e=>e.type==='task.list'?{result:{'factory/orchestrator':{tasks:[task]}}}:{error:failure}});
   await assert.rejects(refused(event()),e=>e.code==='unavailable' && e.failure===failure);
+});
+
+test('Face receives detected stall when producer retirement fails',async()=>{
+ const {handle,calls}=rig({update:async()=>{throw Error('retirement failed');}});
+ await assert.rejects(handle(event()),/retirement failed/);
+ assert.deepEqual(calls.filter(e=>e.type==='watchdog.stall').map(e=>e.params.paused),[false]);
 });
 
 test('host pause rejects missing thread, wrong target echoes and failed replies',async()=>{

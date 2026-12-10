@@ -16,7 +16,7 @@ test('15 completed zero changes pause one job at 20s and project stall to deck a
  const calls=[];const s=setup(async target=>{calls.push(target);return {paused:true};});assert.equal(s.interval,20000);
  for(let i=0;i<14;i++)s.action(i);await s.watchdog.tick();assert.equal(calls.length,0);
  s.action(14);await s.watchdog.tick();assert.deepEqual(calls,[{kind:'task',id:'job'}]);
- const stall=s.sidecar.view.recent_events.find(e=>e.type==='watchdog.stall');assert.equal(stall.data.paused,true);assert.equal(stall.data.consecutive,15);
+ const stall=s.sidecar.view.recent_events.findLast(e=>e.type==='watchdog.stall');assert.equal(stall.data.paused,true);assert.equal(stall.data.consecutive,15);
  assert.equal(hudLabel(s.sidecar.view),'Paused: no net progress');await s.watchdog.tick();assert.equal(calls.length,1);s.watchdog.close();assert.ok(s.cleared);
 });
 test('steady positive progress, intermittent progress and unknown success break zero streak',async()=>{
@@ -63,6 +63,24 @@ test('one active goal aggregates its zero-progress streak across correlated jobs
  assert.equal(s.sidecar.view.status.watchdog.goal_id,'goal');s.watchdog.close();
 });
 
+test('active goal retains its receipt window between sequential jobs',async()=>{
+ const calls=[];const s=setup(async target=>{calls.push(target);return {paused:true};});
+ const a={...root.tasks[0],goal_id:'goal'};const goals=[{id:'goal',status:'active'}];
+ s.sidecar.emit('task.update',{tasks:[a],goals});
+ for(let i=0;i<14;i++)s.action(i);
+ s.sidecar.emit('task.update',{tasks:[{...a,status:'done'}],goals});
+ await s.watchdog.tick();assert.equal(calls.length,0);
+ s.sidecar.emit('task.update',{tasks:[{...a,status:'done'},{...a,id:'next'}],goals});
+ s.action(14,receipt(0),{task_id:'next'});await s.watchdog.tick();
+ assert.deepEqual(calls,[{kind:'goal',id:'goal'}]);s.watchdog.close();
+});
+test('detected stall is visible before pending retirement resolves',async()=>{
+ let resolve;const s=setup(()=>new Promise(r=>{resolve=r;}));
+ for(let i=0;i<15;i++)s.action(i);
+ const pending=s.watchdog.tick();assert.equal(s.sidecar.view.status.watchdog.paused,false);
+ assert.equal(s.sidecar.view.recent_events.at(-1).type,'watchdog.stall');
+ resolve({paused:true});await pending;assert.equal(s.sidecar.view.status.watchdog.paused,true);s.watchdog.close();
+});
 test('recovered active work is not paused and another job can break a goal streak',async()=>{
  let calls=0;const s=setup(async()=>{calls++;throw Error('pre-apply refusal');});
  for(let i=0;i<15;i++)s.action(i);await s.watchdog.tick();assert.equal(calls,1);

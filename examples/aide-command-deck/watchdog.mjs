@@ -29,7 +29,10 @@ export function startWatchdog({sidecar,pause,body,schedule=setInterval,unschedul
     return goal ? {kind:'goal',id:goal.id} : {kind:'task',id:task.id};
   }
   function activeTargets() {
-    return new Set(sidecar.view.tasks.filter(t=>t.status==='in_progress' && t.conversation_id===sidecar.thread).map(t=>key(targetFor(t))));
+    const active=new Set(sidecar.view.tasks.filter(t=>t.status==='in_progress' && t.conversation_id===sidecar.thread).map(t=>key(targetFor(t))));
+    // Goals remain active between sequential jobs; retain their bounded window.
+    for(const goal of sidecar.view.goals)if(goal.status==='active' && sidecar.view.tasks.some(t=>t.goal_id===goal.id && t.conversation_id===sidecar.thread))active.add(key({kind:'goal',id:goal.id}));
+    return active;
   }
   // Aggregate a goal across its correlated jobs; never guess unattributed work.
   function observe(type,data) {
@@ -63,6 +66,8 @@ export function startWatchdog({sidecar,pause,body,schedule=setInterval,unschedul
         }
         if(streak<15 && !pending.has(id))continue;
         const target=pending.get(id) ?? h.target;pending.set(id,target);
+        // Detection is visible even while retirement is pending or refused.
+        sidecar.emit('watchdog.stall',{task_id:h.task_id,...(target.kind==='goal'?{goal_id:target.id}:{}),body,consecutive:streak,window:h.receipts.length,paused:false,message:'Stalled: pause not yet acknowledged'});
         let paused=false;
         try {const ack=await pause(target);if(ack?.paused!==true)throw Error('Watchdog retirement was not acknowledged');paused=true;}
         catch {sidecar.error({code:'watchdog.pause_failed',task_id:h.task_id,message:'Watchdog could not confirm producer retirement; retrying scoped pause.'});}

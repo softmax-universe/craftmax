@@ -59,6 +59,8 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
     // The orchestrator's update handler waits for its producer stop fence before
     // replying; neither a changed notification nor a database row is an ack.
     const request_id=`deck-watchdog:${event.id}`;
+    // Face learns of detected stalls before a potentially slow retirement fence.
+    await publish({id:randomUUID(),type:'watchdog.stall',params:{kind:p.kind,id:p.id,paused:false}});
     await ask(`${p.kind}.update`,params,request_id);
     // Bus subscribers (including Face) receive only an acknowledged retirement.
     await publish({id:randomUUID(),type:'watchdog.stall',params:{kind:p.kind,id:p.id,paused:true}});
