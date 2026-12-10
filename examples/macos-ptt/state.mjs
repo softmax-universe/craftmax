@@ -1,38 +1,46 @@
 // Pure device/HTTP lifecycle with injected effects; no GUI/microphone in tests.
+import {createVoiceHud} from './hud.mjs';
+import {randomUUID} from 'node:crypto';
 export class Session {
-  constructor({client,play=async()=>{},stopPlayback=()=>{},log=()=>{},tts=false}) {
+  constructor({client,play=async()=>{},stopPlayback=()=>{},log=()=>{},tts=false,hudOptions={}}) {
     Object.assign(this,{client,play,stopPlayback,log,tts});
     this.active=false;this.ready=!tts;this.closed=false;this.recording=null;this.lastId=0;
     this.epoch=0;this.seen=new Set();this.queue=[];this.speaking=false;
+    const hud=createVoiceHud({...hudOptions,send:value=>client.hud?.(value)});
+    this.hud={update:(state,text)=>hud.update(state,text,this.voiceTurn)};
   }
   silence(){this.speechEpoch=(this.speechEpoch??0)+1;this.queue=[];this.speechAbort?.abort();this.stopPlayback();this.speaking=false;}
-  cancel(){this.epoch++;if(this.recording!==null)this.log('Turn discarded.');this.recording=null;this.upload?.abort();this.upload=null;this.silence();}
+  cancel(clearHud=true){if(clearHud)this.hud.update('clear');this.latestText='';this.epoch++;if(this.recording!==null)this.log('Turn discarded.');this.recording=null;this.upload?.abort();this.upload=null;this.silence();}
   device(event) {
     if(this.closed)return;
     if(event.type==='focus'){this.active=event.active===true;if(!this.active)this.cancel();return;}
     if(event.type==='cancel'){if(event.id===this.recording)this.cancel();return;}
     if(event.type==='start') {
       if(!Number.isSafeInteger(event.id) || event.id<=this.lastId)return;
-      this.lastId=event.id;this.cancel();
-      if(this.active && this.ready){this.recording=event.id;this.log('Listening…');}return;
+      this.lastId=event.id;this.cancel(false);
+      if(this.active && this.ready){this.recording=event.id;this.voiceTurn=randomUUID();this.hud.update('listening');this.log('Listening…');}return;
     }
     if(event.id!==this.recording || this.recording===null || !this.active || !this.ready)return;
     if(event.type==='partial') {
-      if(typeof event.text==='string' && event.text.trim() && event.text.length<=4096)
+      if(typeof event.text==='string' && event.text.trim() && event.text.length<=4096) {
+        this.latestText=event.text;this.hud.update('partial',event.text);
         this.log(`Listening: "${displayText(event.text)}"`,{partial:true});
+      }
       return;
     }
     if(!['audio','transcript'].includes(event.type))return;
     this.recording=null;
     let send;
     if(event.type==='transcript') {
-      if(typeof event.text!=='string' || !event.text.trim() || event.text.length>4096){this.log('Invalid transcript discarded');return;}
-      send=signal=>this.client.chat(event.text,signal);
+      if(typeof event.text!=='string' || !event.text.trim() || event.text.length>4096){this.hud.update('clear');this.log('Invalid transcript discarded');return;}
+      this.hud.update('sending',event.text);
+      send=signal=>this.client.chat(event.text,signal,this.voiceTurn);
       this.log('Sending…');
     } else {
-      if(typeof event.audio!=='string' || event.audio.length>1_333_336){this.log('Invalid audio discarded');return;}
+      if(typeof event.audio!=='string' || event.audio.length>1_333_336){this.hud.update('clear');this.log('Invalid audio discarded');return;}
+      this.hud.update('sending',this.latestText);
       const audio=Buffer.from(event.audio,'base64');
-      send=signal=>this.client.transcribe(audio,signal);
+      send=signal=>this.client.transcribe(audio,signal,this.voiceTurn);
       this.log('Transcribing…');
     }
     const epoch=this.epoch,controller=new AbortController();this.upload=controller;
@@ -42,7 +50,7 @@ export class Session {
         this.log(text?`You: "${text}" (sent to Pip)`:'Transcript admitted to Pip chat (not job completion).');
       }
     }).catch(()=>{if(epoch===this.epoch)this.log('Voice send failed; do not replay an uncertain admission. Check the deck.');})
-      .finally(()=>{if(this.upload===controller)this.upload=null;});
+      .finally(()=>{if(this.upload===controller){this.upload=null;this.hud.update('clear');}});
   }
   event(type,value) {
     if(this.closed)return;

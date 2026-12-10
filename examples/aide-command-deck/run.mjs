@@ -76,7 +76,10 @@ export async function launch(env = process.env) {
     bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner});
     settings = modelSettings({directory,env,sidecar,controller:()=>controller});
     const controls = deckControls({sidecar,relay,connector,bridge,body,owner,settings});
-    handler = createSidecarHandler(sidecar,{html:sidecarHTML,origin,...controls,voice:configuredVoice(env),
+    handler = createSidecarHandler(sidecar,{html:sidecarHTML,origin,...controls,
+      voiceHud:value=>hud?.voiceHud(value),
+      chat:async (text,turn)=>{const receipt=await controls.chat(text);if(receipt.accepted===true)hud?.admitTurn(turn);return receipt;},
+      voice:configuredVoice(env),
       getState:()=>sidecar.snapshot().state,getTasks:()=>sidecar.snapshot().tasks,
       selectHelper:requested=>{if(requested!==body)throw Error('This deck is host-pinned; restart with another CRAFTMAX_BODY');return {body};}});
     const { Controller } = await import(pathToFileURL(join(harness,'controller/controller.ts')));

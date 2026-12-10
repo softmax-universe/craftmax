@@ -17,7 +17,8 @@ export function validateSettings(value) {
 }
 export function modelSettings({directory,env=process.env,sidecar,controller}) {
   const path=join(directory,'registry.json'), pending=new Set(), builders=new Set(), busyThreads=new Set();
-  let reloading=false, speakerStarted=false;
+  let reloading=false, speakerStarted=false, startup;
+  const startupEvent=event=>event?.params?.coglet==='speaker' && event?.params?.instance===undefined;
   const read=()=>JSON.parse(readFileSync(path,'utf8'));
   const registry=read();
   let current=validateSettings(registry.speaker?.command_deck_models ?? {
@@ -37,6 +38,11 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         else if(busy===false)busyThreads.delete(thread);
       }
       if(reloading && kind==='coglet.status' && name==='speaker' && health==='running')speakerStarted=true;
+      // Only Controller-owned readiness counts, not the spawn-attempt status.
+      if(reloading && speakerStarted && kind==='event' && name==='controller' && startupEvent(event)) {
+        if(event.type==='coglet.started')startup?.resolve();
+        if(event.type==='coglet.failing')startup?.reject(Error('Replacement Speaker failed to start'));
+      }
       if(name==='speaker' || name?.startsWith('factory/')) {
         if(kind==='call.start')pending.add(call_id);
         if(kind==='call.result')pending.delete(call_id);
@@ -47,8 +53,9 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         }
       }
     },
-    apply(value) {
+    async apply(value) {
       const next=validateSettings(value);
+      if(reloading)throw Error('Model settings are already being applied');
       if(JSON.stringify(next)===JSON.stringify(current))return {...current};
       // Reload fences/replaces Speaker's warm Pi. Never deliberately interrupt admitted work.
       if(sidecar.view.status.busy || busyThreads.size || pending.size || builders.size || sidecar.view.tasks.some(t=>['pending','running','working','in_progress'].includes(t.status)))throw Error('Wait for Speaker and Factory work to finish before applying models');
@@ -69,17 +76,20 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         renameSync(temporary,path);
       } catch(error) {try{unlinkSync(temporary);}catch{}throw error;}
       setEnv(next);
-      // Controller.reload logs invalid registries instead of throwing. Its synchronous
-      // Speaker start observation proves the new registry was accepted and spawned.
+      // A spawn attempt is synchronous; readiness is a separate Controller event.
       reloading=true;speakerStarted=false;
+      let timer;
       try {
+        const ready=new Promise((resolve,reject)=>{startup={resolve,reject};});
         runtime.reload();
         if(!speakerStarted)throw Error('Controller did not restart Speaker with the selected models');
+        timer=setTimeout(()=>startup?.reject(Error('Timed out waiting for replacement Speaker')),8000);
+        await ready;
       }
       catch(error) {
         writeFileSync(path,JSON.stringify(source,null,2)+'\n');setEnv(current);
         runtime.reload();throw error;
-      } finally {reloading=false;}
+      } finally {clearTimeout(timer);startup=undefined;reloading=false;}
       current=next;publish();return {...current};
     },
     close() {for(const [key,value] of Object.entries(before)) {if(value===undefined)delete process.env[key];else process.env[key]=value;}}

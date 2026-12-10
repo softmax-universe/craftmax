@@ -16,7 +16,7 @@ function fixture(t) {
   const registry={speaker:{environment:['PATH'],entrypoint:'speaker'},factory:{config:{keep:'memory'},members:{builder:{environment:['PATH']},orchestrator:{keep:true}}}};
   writeFileSync(path,JSON.stringify(registry));
   const sidecar=new Sidecar();let reloads=0,mode='accept',settings;
-  const runtime={reload(){reloads++;if(mode==='throw')throw Error('reload failed');if(mode==='accept')settings.observe({kind:'coglet.status',name:'speaker',health:'running'});}};
+  const runtime={reload(){reloads++;if(mode==='throw')throw Error('reload failed');if(['accept','starting'].includes(mode))settings.observe({kind:'coglet.status',name:'speaker',health:'running'});if(mode==='accept')settings.observe({kind:'event',name:'controller',event:{type:'coglet.started',params:{coglet:'speaker'}}});}};
   settings=modelSettings({directory,env:{AIDE_SPEAKER_MODEL:initial.speaker_model,AIDE_PI_MODEL:initial.factory_model,AIDE_SPEAKER_THINKING:initial.speaker_thinking},sidecar,controller:()=>runtime});
   t.after(()=>{settings.close();sidecar.close();rmSync(directory,{recursive:true,force:true});});
   return {settings,sidecar,path,registry,reloads:()=>reloads,mode:value=>{mode=value;}};
@@ -25,11 +25,11 @@ test('settings validate both models and thinking, trim model whitespace and reje
   assert.deepEqual(validateSettings({...initial,speaker_model:' vendor/speaker '}),initial);
   for(const value of [null,[],{},'model',...['', ' ',4,'a\nb','x'.repeat(513)].flatMap(model=>[{...initial,speaker_model:model},{...initial,factory_model:model}]),...['high','',null,4].map(speaker_thinking=>({...initial,speaker_thinking}))])assert.throws(()=>validateSettings(value));
 });
-test('apply updates child env, registry identity and live SSE status, preserving unrelated config',t=>{
+test('apply updates child env, registry identity and live SSE status, preserving unrelated config',async t=>{
   const f=fixture(t),res=new EventEmitter(),frames=[];
   res.writeHead=()=>{};res.write=frame=>{frames.push(frame);return true;};res.end=()=>res.emit('close');res.writableLength=0;
   f.sidecar.stream({},res);
-  assert.deepEqual(f.settings.get(),initial);assert.deepEqual(f.settings.apply(next),next);
+  assert.deepEqual(f.settings.get(),initial);assert.deepEqual(await f.settings.apply(next),next);
   assert.equal(process.env.AIDE_SPEAKER_MODEL,next.speaker_model);assert.equal(process.env.AIDE_PI_MODEL,next.factory_model);assert.equal(process.env.AIDE_SPEAKER_THINKING,'medium');
   const registry=JSON.parse(readFileSync(f.path,'utf8'));
   assert.deepEqual(registry.speaker.command_deck_models,next);
@@ -38,29 +38,45 @@ test('apply updates child env, registry identity and live SSE status, preserving
   assert.ok(registry.speaker.environment.includes('AIDE_SPEAKER_THINKING'));assert.ok(registry.factory.members.builder.environment.includes('AIDE_PI_MODEL'));
   assert.equal(f.sidecar.snapshot().status.speaker_model,next.speaker_model);
   assert.match(frames.at(-1),/event: state.update/);assert.match(frames.at(-1),/other\/builder/);
-  assert.deepEqual(f.settings.apply(next),next);assert.equal(f.reloads(),1);
+  assert.deepEqual(await f.settings.apply(next),next);assert.equal(f.reloads(),1);
   const persisted=modelSettings({directory:join(f.path,'..'),env:{},sidecar:f.sidecar,controller:()=>({})});
   assert.deepEqual(persisted.get(),next);persisted.close();
 });
-test('busy Speaker threads, calls and builder lifetimes refuse changes without touching disk',t=>{
+test('busy Speaker threads, calls and builder lifetimes refuse changes without touching disk',async t=>{
   const f=fixture(t),before=readFileSync(f.path,'utf8');
-  const blocked=()=>{assert.throws(()=>f.settings.apply(next),/Wait for/);assert.equal(readFileSync(f.path,'utf8'),before);};
-  f.sidecar.view.status.busy=true;blocked();f.sidecar.view.status.busy=false;
-  f.settings.observe({kind:'event',name:'speaker',event:{type:'chat.state',params:{thread:'not-the-deck',busy:true}}});blocked();
+  const blocked=async()=>{await assert.rejects(f.settings.apply(next),/Wait for/);assert.equal(readFileSync(f.path,'utf8'),before);};
+  f.sidecar.view.status.busy=true;await blocked();f.sidecar.view.status.busy=false;
+  f.settings.observe({kind:'event',name:'speaker',event:{type:'chat.state',params:{thread:'not-the-deck',busy:true}}});await blocked();
   f.settings.observe({kind:'event',name:'speaker',event:{type:'chat.state',params:{thread:'not-the-deck',busy:false}}});
-  f.settings.observe({kind:'call.start',name:'speaker',call_id:'one'});blocked();f.settings.observe({kind:'call.result',name:'speaker',call_id:'one'});
-  f.settings.observe({kind:'coglet.status',name:'factory/builder/task',health:'running'});blocked();f.settings.observe({kind:'coglet.status',name:'factory/builder/task',health:'stopped'});
-  f.sidecar.view.tasks=[{status:'pending'}];blocked();f.sidecar.view.tasks=[];
-  assert.deepEqual(f.settings.apply(next),next);
+  f.settings.observe({kind:'call.start',name:'speaker',call_id:'one'});await blocked();f.settings.observe({kind:'call.result',name:'speaker',call_id:'one'});
+  f.settings.observe({kind:'coglet.status',name:'factory/builder/task',health:'running'});await blocked();f.settings.observe({kind:'coglet.status',name:'factory/builder/task',health:'stopped'});
+  f.sidecar.view.tasks=[{status:'pending'}];await blocked();f.sidecar.view.tasks=[];
+  assert.deepEqual(await f.settings.apply(next),next);
 });
-test('silent or thrown reload refusal rolls back disk, env and telemetry and permits retry',t=>{
+test('silent or thrown reload refusal rolls back disk, env and telemetry and permits retry',async t=>{
   const f=fixture(t);
   for(const mode of ['silent','throw']) {
-    f.mode(mode);assert.throws(()=>f.settings.apply(next),/restart Speaker|reload failed/);
+    f.mode(mode);await assert.rejects(f.settings.apply(next),/restart Speaker|reload failed/);
     assert.deepEqual(f.settings.get(),initial);assert.deepEqual(JSON.parse(readFileSync(f.path,'utf8')),f.registry);
     assert.equal(process.env.AIDE_PI_MODEL,initial.factory_model);assert.equal(f.sidecar.view.status.speaker_model,initial.speaker_model);
   }
-  f.mode('accept');assert.deepEqual(f.settings.apply(next),next);
+  f.mode('accept');assert.deepEqual(await f.settings.apply(next),next);
+});
+test('spawn attempt cannot publish success; qualified startup and failure settle one apply',async t=>{
+  const f=fixture(t);f.mode('starting');
+  const applying=f.settings.apply(next);
+  assert.deepEqual(f.settings.get(),initial);
+  await assert.rejects(f.settings.apply(next),/already being applied/);
+  const ready={type:'coglet.started',params:{coglet:'speaker'}};
+  f.settings.observe({kind:'event',name:'speaker',event:ready});
+  assert.deepEqual(f.settings.get(),initial);
+  f.settings.observe({kind:'event',name:'controller',event:ready});
+  assert.deepEqual(await applying,next);
+  const failed=f.settings.apply(initial);
+  const rejection=assert.rejects(failed,/failed to start/);
+  f.settings.observe({kind:'event',name:'controller',event:{type:'coglet.failing',params:{coglet:'speaker'}}});
+  await rejection;assert.deepEqual(f.settings.get(),next);
+  assert.deepEqual(JSON.parse(readFileSync(f.path,'utf8')).speaker.command_deck_models,next);
 });
 async function serve(t,f) {
   let handler;const server=createServer((req,res)=>handler(req,res));

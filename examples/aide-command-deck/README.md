@@ -111,7 +111,8 @@ The idle Speaker process is replaced to discard its cached model, while Factory
 orchestrator and memory config stay intact. Subsequent builders inherit the new
 model. Model names are not credentials: configure provider access separately.
 Telemetry is published only after Controller accepts the new registration and
-starts the replacement Speaker. Settings survive Deck relaunch and take priority
+qualifies the replacement Speaker as started (bounded eight-second wait). A spawn
+attempt alone cannot publish success. Settings survive Deck relaunch and take priority
 over model environment defaults. A second Controller must not own this workspace.
 
 Fast settings/API/UI regression (no Paper or inference):
@@ -129,7 +130,14 @@ request or activity. Explicit numeric `progress_pct`, `progress_percent`, or
 Registration-memory tasks under `shared/{general,coworlds/<id>}/apps/*.md` and
 explicit housekeeping markers are excluded. Idle and graceful shutdown clear
 the external label; failed sends retry on the next update, without blocking work.
-Paper's active operation label always takes precedence over this intent label.
+Face-driven external status takes precedence over Paper's micro-action labels.
+The loopback-only `POST /api/voice/hud` hook accepts JSON `{state, text?, turn?}`:
+`listening`, `partial`, `sending`, or `clear`. Exact Host and Origin are required;
+text is single-line/control-free and the rendered voice label is capped at 64
+characters. Voice temporarily overrides task intent, refreshes while PTT is held,
+and expires after 3 seconds without updates. Clear or chat/STT admission restores
+the latest task intent. The companion supplies an optional opaque turn ID, also
+sent in `X-Craftmax-Voice-Turn` on admission, to fence delayed HUD requests.
 
 Fast, dependency-free HUD regression: `node --test examples/aide-command-deck/test/hud.test.mjs`.
 Click the phase/elapsed/activity line in the mission strip to open Introspection
