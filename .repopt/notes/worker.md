@@ -1,8 +1,7 @@
 # Worker notes
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; distinguish local/adapter outcomes.
 - FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
-- HUD: `node --test examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`; 48-char labels, successful-write `hud.update`, reconnect dedupe/turn fences. Node != Paper proof.
-- HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
+- HUD: `node --test examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`; 48-char labels, successful-write `hud.update`, reconnect dedupe/turn fences. macOS PTT: `examples/macos-ptt/test/*hud*.test.mjs`; Node≠Paper.
 
 
 - CB-4 caps/timeouts: `minds/design/critique.README.md`. Abort on custody loss; four ordered PNGs bind recording identity. Recorded-only; never refresh drift.
@@ -87,8 +86,7 @@
 - Required: PCM TTS forwards pre-EOF, ≤2MB, cancels reads on disconnect/deadline, hides provider errors; MP3 buffered. Suggested: Web stream/bounded Node pipeline. `node --test examples/aide-command-deck/test/voice-pcm.test.mjs`: offline≠acoustic latency.
 
 
-- Deck progress: `sidecar.mjs` counts confirmed mutations, not ACKs; regression `test/progress.test.mjs`. UI/drawer separate.
-- Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests.
+- Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA; `ui-*.mjs` and deck tests.
 - macOS PTT: `examples/macos-ptt/README.md`; tests `examples/macos-ptt/test/*.test.mjs`; native `launch.sh --check` is not acoustic proof. On-device Speech partials are display-only, final `/api/chat` admission is release-bound with ≤400ms final wait; identity-fence late callbacks. Foreground-only hold/focus discard/no retry; denied/unavailable Speech or `CRAFTMAX_PTT_STT=cloud` uses WAV≤1MB; server-only credentials.
 - `activity.mjs`: public text/tool names only (8 events); window-scoped builder counts, explicit byte truncation, unknown slow-loop counts. Pair Controller/relay; retain identical consecutive tool starts. Test: `node --test examples/aide-command-deck/test/{activity,ui}.test.mjs`.
 
