@@ -1,5 +1,6 @@
 # Worker notes
-- Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.test.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
+- Restart scope: `test/{workspace,restart}.test.mjs` under Deck with Node24/harness; read committed WAL, never edit scope. Existing data without relay identity fails closed.
+- Terminal wake: Deck `test/terminal-wake.test.mjs`, Node24 + `AIDE2_HARNESS_V4`; Stop intent/cleanup pending≠terminal.
 - ExpectedDelta: `connector/README.md`; tests `connector/test/expected-delta*.test.mjs`.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`; fence late turns.

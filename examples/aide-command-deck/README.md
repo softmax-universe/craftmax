@@ -113,6 +113,15 @@ Open the printed `http://127.0.0.1:25800` URL. `COMMAND_DECK_PORT=0` selects a f
 port. Join Paper and claim/spawn the pinned helper normally. Obtain IDs from
 trusted live discovery (not display names or account UUIDs). The private relay
 bootstrap is temporary, mode 0600, and never replaces the workspace bootstrap.
+Workspace identity is not temporary: the launcher reads the single UUID in the
+Controller-owned `data/controller/relay.sqlite` scope table, read-only (including
+its committed WAL), and uses that identity for the local relay and bootstrap.
+Only a workspace without persisted data gets a new UUID; the Controller persists
+it on first start. Existing data without custody, an unreadable/empty/invalid or
+multi-scope custody database fails closed. Do not delete custody or reset history
+to repair startup. Controller mismatch rejection remains authoritative; credentials
+still rotate each launch. Restart regression (Node24, prepared harness checkout):
+`AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/{workspace,restart,terminal-wake}.test.mjs`.
 SIGINT/SIGTERM closes the owned Controller, bridge, SSE clients and relay.
 
 The cockpit has a persistent Current Task / Active Goal strip, HP/position/owner

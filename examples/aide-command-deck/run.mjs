@@ -20,6 +20,7 @@ import { Rcon } from '../../driver/src/rcon.mjs';
 import {configuredWorldMemory} from './world-memory.mjs';
 import {observeTraceConnector} from './trace.mjs';
 import {redactor} from '../../connector/security.mjs';
+import {workspaceIdentity} from './workspace.mjs';
 
 export async function launch(env = process.env) {
   const harness = resolve(required(env,'AIDE2_HARNESS_V4'));
@@ -31,7 +32,7 @@ export async function launch(env = process.env) {
   if (registry.craftmax) throw Error('Remove the retired native craftmax registry entry first');
   const sidecar = new Sidecar();
   const traceConnector=observeTraceConnector(sidecar,body);
-  const workspace = randomUUID(), token = randomUUID();
+  const workspace = workspaceIdentity(directory), token = randomUUID();
   const privateDir = mkdtempSync(join(tmpdir(),'craftmax-deck-'));
   let handler, controller, bridge, relay, refreshTimer, hud;
   const syncHud = () => {
