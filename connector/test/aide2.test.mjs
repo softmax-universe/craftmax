@@ -27,7 +27,7 @@ async function relay(t, { holdHello = false } = {}) {
     r.ws.send(JSON.stringify(m));
   };
   r.reply = (m, result) => r.send({ jsonrpc: '2.0', id: m.id, result });
-  r.hello = m => r.reply(m, { chat: { thread: 'fixture-thread', busy: false } });
+  r.hello = m => r.reply(m, { chat: { thread: r.thread ?? 'fixture-thread', busy: false } });
   r.request = async (method, params, id = `backend-${++r.nextId}`) => {
     const start = r.messages.length;
     r.send({ jsonrpc: '2.0', id, method, params });
@@ -47,6 +47,7 @@ async function relay(t, { holdHello = false } = {}) {
         const m = JSON.parse(data); r.messages.push(m);
         if (m.method === 'hello' && !r.holdHello) r.hello(m);
         if (m.method === 'chat.send') r.reply(m, { seq: 1 });
+        if (m.method === 'controller.job.ended' && !r.holdTerminal) r.reply(m, { thread: r.thread ?? 'fixture-thread', message_id: m.params.job_id });
       });
     });
   });
@@ -61,7 +62,7 @@ function event(e, op, mutate = () => {}) {
   return m;
 }
 async function setup(t, options = {}) {
-  const e = await endpoint(t, { hold: true });
+  const e = await endpoint(t, { hold: true, ...options.endpoint });
   e.hold = false;
   e.respond = (ws, m) => {
     assert.equal(validateMessage('to_adapter', m).ok, true);
@@ -148,6 +149,102 @@ test('recorded whole-clear tool reply starts one job, polls real progress and pr
   assert.equal(status.result.value.status,'cancelled');assert.equal(status.result.value.cells_done,0);
   assert.equal(b.clears.active(recorded.body),false);
 });
+
+for (const terminal of ['done','failed','cancelled','stopped']) test(`settled ${terminal} clear crosses authenticated bridge exactly once`, async t => {
+  const {r,e,b}=await setup(t);
+  event(e,'body.appeared',p=>{p.data.owner.stop_epoch='fixture-epoch';p.data.capabilities.ops=['mc.clear_area','mc.stop','mc.query'];});
+  await until(()=>requests(r).at(-1)?.params.actuators.some(a=>a.name==='mc_clear')&&b.ready);
+  const held=[];
+  e.respond=(ws,m)=>{
+    if(m.method==='mc.clear_area') {held.push({ws,m});return;}
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'done',code:'stopped',note:'',evidence:{cancelled:null}}}));
+  };
+  const input={body:bodyId(1),min:{x:0,y:77,z:0},max:{x:0,y:77,z:0},floor:76,blocks:['minecraft:dirt']};
+  const initial=(await r.request('act',{actuator:'mc_clear',args:input})).result.result;
+  await until(()=>held.length===1);
+  assert.equal(r.messages.filter(m=>m.method==='controller.job.ended').length,0);
+  if(terminal==='cancelled') await r.request('act',{actuator:'mc_stop',args:args()});
+  else if(terminal==='stopped') event(e,'body.stopped',p=>{p.data={reason:'owner_stop',stop_epoch:'new-epoch'};});
+  else {
+    const {ws,m}=held[0];
+    const result=terminal==='done'?{status:'done',code:'area_cleared',note:'',evidence:{changed:[],skipped:[{pos:{x:0,y:77,z:0},code:'already_air'}],completed:0}}:{status:'rejected',code:'not_in_claim',note:'',evidence:{}};
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result}));
+  }
+  await until(()=>r.messages.some(m=>m.method==='controller.job.ended'));
+  const ended=r.messages.filter(m=>m.method==='controller.job.ended');
+  assert.deepEqual(ended[0].params,{job_id:initial.job_id,kind:'clear',status:terminal,code:terminal==='failed'?'not_in_claim':terminal==='stopped'?'owner_stopped':terminal});
+  await r.request('pull',{sensor:'mc_clear_status',args:{body:input.body,job_id:initial.job_id}});
+  await r.request('act',{actuator:'mc_stop',args:args()});
+  await new Promise(resolve=>setTimeout(resolve,20));
+  assert.equal(r.messages.filter(m=>m.method==='controller.job.ended').length,1);
+  assert.equal(r.messages.filter(m=>m.method==='chat.send').length,0,'terminal observation is not owner prose');
+});
+
+const terminalRequests = r => r.messages.filter(m => m.method === 'controller.job.ended');
+
+for (const mode of ['lost ack', 'busy', 'reconnect', 'other thread', 'other app', 'missing capability']) {
+  test(`terminal outbox fences retry after ${mode}`, async t => {
+    const { r, e, b } = await setup(t, { bridge: { timeoutMs: 400 },
+      endpoint: { ops: ['mc.clear_area', 'mc.stop', 'mc.query'] } });
+    event(e, 'body.appeared', p => {
+      p.data.owner.stop_epoch = 'fixture-epoch';
+      p.data.capabilities.ops = ['mc.clear_area', 'mc.stop', 'mc.query'];
+    });
+    await until(() => b.ready && !b.registering && b.bodies.get(bodyId(1))?.owner.stop_epoch === 'fixture-epoch' &&
+      requests(r).at(-1).params.actuators.some(a => a.name === 'mc_clear'));
+    r.holdTerminal = true;
+    const observed = [];
+    b.on('job-ended', value => observed.push(value));
+    e.respond = (ws, m) => ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{
+      status:'done',code:'area_cleared',note:'',evidence:{changed:[],skipped:[
+        {pos:{x:0,y:77,z:0},code:'already_air'}],completed:0}
+    }}));
+    const created = await r.request('act', { actuator:'mc_clear', args:{
+      body:bodyId(1),min:{x:0,y:77,z:0},max:{x:0,y:77,z:0},floor:76,blocks:['minecraft:dirt']
+    }});
+    assert.ok(created.result, JSON.stringify(created));
+    await until(() => terminalRequests(r).length === 1);
+    const [first] = terminalRequests(r);
+    assert.deepEqual(first.params, {job_id:created.result.result.job_id,status:'done',kind:'clear',code:'done'});
+    assert.equal(observed.length, 0);
+
+    if (mode === 'busy') r.reply(first, {busy:true});
+    if (['reconnect', 'other thread', 'other app', 'missing capability'].includes(mode)) {
+      const before = r.messages.length;
+      r.holdHello = true;
+      if (mode === 'other thread') r.thread = 'foreign-thread';
+      if (mode === 'other app') b.app = {id:'different-app',name:'Other App',kind:'minecraft',version:'0.1'};
+      r.ws.terminate();
+      await until(() => r.connections === 2 && r.messages.slice(before).some(m => m.method === 'hello'));
+      assert.equal(terminalRequests(r).length, 1, 'hello is still unacknowledged');
+      if (mode === 'missing capability') {
+        await until(() => b.connector.routes.has(bodyId(1)));
+        e.gone(e.latest, bodyId(1));
+        await until(() => !b.connector.routes.has(bodyId(1)));
+      }
+      r.holdHello = false;
+      r.hello(requests(r).at(-1));
+      await until(() => b.ready && !b.registering);
+      if (['other app', 'other thread', 'missing capability'].includes(mode)) {
+        await new Promise(resolve => setTimeout(resolve, 160));
+        assert.equal(terminalRequests(r).length, 1);
+        assert.equal(observed.length, 0);
+      }
+    }
+    if (['lost ack', 'busy', 'reconnect'].includes(mode)) {
+      await until(() => terminalRequests(r).length === 2);
+      const [, retry] = terminalRequests(r);
+      assert.deepEqual(retry.params, first.params);
+      assert.notEqual(retry.id, first.id);
+      r.reply(retry, {thread:'fixture-thread',message_id:'committed'});
+      await until(() => observed.length === 1);
+      assert.ok(Object.isFrozen(observed[0]));
+      assert.equal(r.connections, mode === 'reconnect' ? 2 : 1);
+    }
+    assert.equal(e.applications.filter(m => m.method === 'mc.clear_area').length, 1);
+    assert.equal(r.messages.filter(m => m.method === 'chat.send').length, 0);
+  });
+}
 
 test('recorded pip come here needs only mc_state; wrong target retries without owner denial', async t => {
   const { createModelPort, recordedBackend } = await import('../../minds/model-port/index.js');
