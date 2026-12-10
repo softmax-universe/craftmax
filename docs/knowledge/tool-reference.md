@@ -2892,6 +2892,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                   },
                   "state": {
                     "description": "Canonical Bukkit block-data string when this observed block has state properties. block remains the plain resource ID.",
+                    "maxLength": 512,
+                    "minLength": 1,
                     "type": "string"
                   }
                 },
