@@ -1,4 +1,5 @@
 # Worker notes
+- Terminal wakes: Node 24 with `AIDE2_HARNESS_V4=../aide-harness-v4` and `node --test examples/aide-command-deck/test/terminal-wake.test.mjs`. Use the merged PR36 harness and its Pi transport fixture. Unconfirmed Stops and pending cleanup do not publish a terminal wake.
 - ExpectedDelta: `connector/README.md`; tests `connector/test/expected-delta*.test.mjs`.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`; fence late turns.

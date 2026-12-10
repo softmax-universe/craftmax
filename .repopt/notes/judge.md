@@ -1,4 +1,5 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
+- Terminal wakes: compare the request across lost ACK and reconnect, including app/thread/capability fences. Require confirmed physical settlement, cleanup failure classification, one Router record and one scheduled Speaker system input with ordinary chat provenance intact.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; attempts≠receipts, missing counts≠zero.
 - FSF != native: pin identity/routes, fresh reconnect appearance; no replay/false task claims. Pause needs same-route adapter Stop receipt, never local/refused.
 - Deck HUD: active-task/housekeeping filters, busy-only Speaker fallback, send-success dedupe, retry/idle clear, serialized teardown. Voice: exact Host/Origin, 48-char single-line labels, 3s TTL, blur/cancel clear, cross-request admission/gesture fences (also late listening). Node tests != live Paper HUD proof.

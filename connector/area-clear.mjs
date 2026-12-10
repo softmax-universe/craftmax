@@ -73,7 +73,7 @@ export class AreaClears {
     connector.on('status',this.#onStatus);connector.on('notification',this.#onNotification);
   }
   active(body){return this.#bodies.get(body)?.active===true;}
-  start(envelope) {
+  start(envelope, onEnded = this.#onEnded) {
     const e=request(envelope),route=this.#connector.routes.get(e.body);
     if(this.#closed||!supportsClear(route))throw fail('not_found');
     if(this.active(e.body))throw fail('busy');
@@ -84,7 +84,7 @@ export class AreaClears {
     const origin=pose(trusted?.pos)?trusted.pos:pose(route.pos)?route.pos:e.min;
     const job={id:randomUUID(),body:e.body,request:e,route,owner:trusted?.owner?.player??route.owner?.player,
       stopEpoch:trusted?.owner?.stop_epoch,
-      cells:plan(e,origin),active:true,status:'running',code:null,version:0,terminal:false,
+      cells:plan(e,origin),onEnded,active:true,status:'running',code:null,version:0,terminal:false,
       stop_unconfirmed:false,stopTask:null,stopAttempts:0,barrierRoute:null,inflight:null,
       deadline:performance.now()+e.deadline_s*1000};
     job.timer=setTimeout(()=>this.#cancel(job,'deadline'),e.deadline_s*1000);
@@ -104,7 +104,10 @@ export class AreaClears {
   stop(body) {
     const j=this.#bodies.get(body);
     if(!j?.active)return Promise.resolve(null);
-    this.#fence(j);j.terminal=true;j.status='cancelled';j.code='cancelled';j.stop_unconfirmed=true;
+    if(!j.terminal) {
+      this.#fence(j);j.terminal=true;j.status='cancelled';j.code='cancelled';
+      clearTimeout(j.timer);
+    }
     return this.#barrier(j,false);
   }
   gone(body,terminal=false) {
@@ -293,7 +296,7 @@ export class AreaClears {
   #ended(j) {
     if(j.ended)return;j.ended=true;
     const status=j.status==='done'?'done':j.status==='cancelled'?'cancelled':j.status==='owner_stopped'?'stopped':'failed';
-    this.#onEnded({job_id:j.id,kind:'clear',status,code:j.code??j.status});
+    j.onEnded({job_id:j.id,kind:'clear',status,code:j.code??j.status});
   }
   #snapshot(j,cursor=0) {
     if(!Number.isInteger(cursor)||cursor<0||cursor>j.cells.length)throw fail('invalid');
