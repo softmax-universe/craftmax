@@ -6,7 +6,7 @@ import {sidecarHTML as html} from '../ui.mjs';
 
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const fixture = () => ({status:{body:'helper-a',busy:true}, bodies:[{body:'helper-a',name:'Oak'}], state:{body:'helper-a',data:{hp:18,pos:{x:0,y:64,z:0},owner:{player:'David',online:true,pos:{x:3,y:64,z:4}}}},tasks:[{id:'t',title:'Build shelter',status:'running'}],goals:[{title:'Stay safe',status:'active'}]});
-function harness({boot=fixture(),mobile=false,fetcher,now=Date.now()}={}) {
+function harness({boot=fixture(),mobile=false,fetcher,clipboard,now=Date.now()}={}) {
   const nodes = new Map(), calls = [], streamEvents = new Map(), docEvents = new Map();
   let document;
   class Node {
@@ -52,7 +52,7 @@ function harness({boot=fixture(),mobile=false,fetcher,now=Date.now()}={}) {
     close(){this.readyState=2;}
   }
   const media={matches:mobile,addEventListener(name,fn){this.change=fn;}};
-  const context={document,EventSource,window:{matchMedia:()=>media,addEventListener(){}},setInterval(){},fetch:async(path,options)=>{calls.push({path,...options,body:JSON.parse(options.body)});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
+  const context={document,EventSource,navigator:{clipboard},window:{matchMedia:()=>media,addEventListener(){}},setInterval(){},fetch:async(path,options)=>{calls.push({path,...options,body:options.body?JSON.parse(options.body):undefined});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
   context.Date=class extends Date { static now() { return now; } };
   vm.runInNewContext(script,context,{timeout:1000});
   return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
@@ -82,6 +82,22 @@ test('HUD telemetry and subtle feed chips hydrate, stream, dedupe, clear and ren
   h.event('snapshot',replay,'reconnect');h.event('snapshot',replay,'reconnect-again');
   assert.equal(chips().length,3);assert.equal(h.$('hud-status').textContent,'HUD · clear');
   assert.match(html,/\.hud-chip \{[^}]*font-size:11px/);
+});
+
+test('Copy trace fetches Markdown once and writes clipboard; denied clipboard safely displays text',async()=>{
+  const trace='# Trace\n<img src=x onerror=bad()>', copied=[];
+  const h=harness({clipboard:{writeText:async value=>copied.push(value)},fetcher:async()=>({ok:true,text:async()=>trace})});
+  await h.$('copy-trace').fire('click');
+  assert.deepEqual(copied,[trace]);assert.equal(h.calls[0].path,'/api/trace?format=md');assert.equal(h.calls[0].method,'GET');
+  assert.equal(h.$('trace-status').textContent,'Trace copied');assert.equal(h.$('copy-trace').disabled,false);
+  for(const clipboard of [undefined,{writeText:async()=>{throw Error('denied');}}]) {
+    const fallback=harness({clipboard,fetcher:async()=>({ok:true,text:async()=>trace})});
+    await fallback.$('copy-trace').fire('click');
+    assert.equal(fallback.$('trace-fallback').hidden,false);assert.equal(fallback.$('trace-text').textContent,trace);
+    assert.equal(walk(fallback.$('trace-text')).some(n=>n.tagName==='IMG'),false);
+  }
+  const failed=harness({fetcher:async()=>({ok:false,status:400})});await failed.$('copy-trace').fire('click');
+  assert.match(failed.$('trace-status').textContent,/failed \(400\)/);assert.equal(failed.$('copy-trace').disabled,false);
 });
 
 test('boot snapshot hydrates mission and vitals before SSE construction, even while Speaker busy',()=>{
