@@ -1,0 +1,16 @@
+{
+  "parser": "8.16.0",
+  "modules": 1013,
+  "reachable": 164,
+  "snapshotted": 563,
+  "invocations": 41716,
+  "classifications": {
+    "reviewed-runtime": 192,
+    "fixture-only": 767,
+    "legacy-callback": 7,
+    "reviewed-tooling": 8,
+    "pure-reducer": 36,
+    "reviewed-simulation": 2,
+    "reviewed-dependency": 1
+  }
+}
