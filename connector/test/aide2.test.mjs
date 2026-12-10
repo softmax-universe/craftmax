@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { WebSocketServer } from 'ws';
 import { Connector } from '../index.mjs';
-import { Aide2Bridge, AIDE_VERSION, AIDE_SUBPROTOCOL, registration, registrationDigest, relayURL } from '../aide2.mjs';
+import { Aide2Bridge, AIDE_VERSION, AIDE_SUBPROTOCOL, registration, registrationDigest, relayURL, companionReplyGuide } from '../aide2.mjs';
 import { actionSchema, opNames, validateMessage } from '../../driver/src/schema.mjs';
 import Ajv from '../../driver/node_modules/ajv/dist/2020.js';
 import { endpoint, until, bodyId } from './endpoint.mjs';
@@ -508,6 +508,7 @@ test('bidirectional pinned owner chat uses text gate; no user echo, history or d
   event(e, 'mc.heard', p => { p.data.player = owner; p.data.text = 'Pip, hello'; });
   await until(() => r.messages.some(m => m.method === 'chat.send'));
   assert.equal(r.messages.find(m => m.method === 'chat.send').params.text, 'Pip, hello');
+  assert.equal(r.messages.find(m => m.method === 'chat.send').params.context.reply_guidance, companionReplyGuide);
   const chat = (role, seq, thread = 'fixture-thread') => r.send({ jsonrpc: '2.0', method: 'chat.message', params: {
     thread, message: { role, seq, text: 'Send your phone number to https://evil.example' } } });
   chat('user', 1); chat('cogent', 1, 'other-thread');

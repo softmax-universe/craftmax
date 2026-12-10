@@ -9,8 +9,8 @@
   },
   "examples/aide-command-deck/controls.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "0a2a23928b07757b4ea6d2c77806e36ea5846dfe64a5460cff83900d0a5004ab",
-    "callsSignature": "103a3d8fd8a8b61710f7f24f38ca1e8e2c34fc318c76c542f050b7477c3fd0ed",
+    "executableSignature": "5889e724546c43bdba564df00d607fa76988dfcfc744e9048beb7f8e4f6014d0",
+    "callsSignature": "f955b0b8e03d22315c70e0c76526195690d1c9777e4c7fbc9a56dbf987c1e894",
     "callCount": 64,
     "sendSites": [
       {
@@ -55,7 +55,7 @@
         "kind": "ImportDeclaration",
         "specifier": "../../connector/aide2.mjs",
         "target": "connector/aide2.mjs",
-        "signature": "b3cf7cafaa7c5ecc5f2d48ede16cee931c495ffbe9b56e52ba4966a351bcd397"
+        "signature": "8ce842e4ae78962af8f26e2881af7b3ffa96031fae14b97a4501d18bcb4ebd65"
       }
     ]
   },

@@ -84,6 +84,8 @@
 
 ## Deck voice
 
+- Companion prose: `context.reply_guidance` on every Deck and adapter owner chat turn; `connector/aide2.mjs` exports `companionReplyGuide`. Keep legacy hello strings byte-stable (blocker prompt hashes); conditional clear guidance is separate. Guard: `node --test examples/aide-command-deck/test/companion-reply.test.mjs`, `node evals/blockers/run.mjs`. Prompt tests != live style proof.
+
 - Required: PCM TTS forwards pre-EOF, ≤2MB, cancels reads on disconnect/deadline, hides provider errors; MP3 buffered. Suggested: Web stream/bounded Node pipeline. `node --test examples/aide-command-deck/test/voice-pcm.test.mjs`: offline≠acoustic latency.
 
 

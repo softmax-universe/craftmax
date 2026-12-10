@@ -7,7 +7,7 @@ import {deckControls} from '../controls.mjs';
 import {configuredVoice} from '../voice.mjs';
 import {providerSTT} from '../../../connector/voice/sidecar.mjs';
 import {providerTTS} from '../../../connector/voice/tts.mjs';
-import {voiceReplyGuide} from '../../../connector/aide2.mjs';
+import {companionReplyGuide} from '../../../connector/aide2.mjs';
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
 async function serve(t,voice={},chat=()=>({accepted:true})) {
   const store=new Sidecar();store.pinThread('shared-thread');
@@ -30,7 +30,7 @@ test('STT reuses server multipart transport and admits transcript through the pi
   const controls=deckControls({sidecar:s.store,relay,body:'h_pinned',owner:'p_pinned',bridge:{ready:true,bodies:new Map([['h_pinned',{owner:{player:'p_pinned'}}]])},connector:{routes:new Map([['h_pinned',{}]])}});
   const r=await s.post('stt',Buffer.from('mock webm bytes'));
   assert.equal(r.status,200);const receipt=await r.json();assert.equal(receipt.text,'Follow me');assert.equal(receipt.accepted,true);assert.equal(receipt.thread,'shared-thread');
-  assert.deepEqual(calls,[{method:'chat.send',params:{text:'Follow me',context:{body:'h_pinned',owner:'p_pinned',source:'voice',reply_guidance:voiceReplyGuide}}}]);
+  assert.deepEqual(calls,[{method:'chat.send',params:{text:'Follow me',context:{body:'h_pinned',owner:'p_pinned',source:'voice',reply_guidance:companionReplyGuide}}}]);
   const {url,p}=requests[0];assert.equal(url,'https://api.openai.com/v1/audio/transcriptions');assert.equal(p.headers.Authorization,'Bearer server-only-key');assert.equal(p.redirect,'error');
   assert.equal(p.body.get('file').name,'turn.webm');assert.equal(p.body.get('file').type,'audio/webm');assert.equal(p.body.get('model'),'gpt-4o-mini-transcribe');assert.ok(p.signal instanceof AbortSignal);
   assert.doesNotMatch(JSON.stringify(await fetch(s.origin+'/api/overview').then(r=>r.json())),/server-only-key/);

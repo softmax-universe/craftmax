@@ -1,7 +1,7 @@
 // Trusted host-pinned controls. Admission is not world success; receipts stream separately.
 import { randomUUID } from 'node:crypto';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
-import { voiceReplyGuide } from '../../connector/aide2.mjs';
+import { companionReplyGuide } from '../../connector/aide2.mjs';
 export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
   let inventory, warming;
   const live = () => {
@@ -23,8 +23,8 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
   };
   return {
     projectState,
-    chat:(text,{source}={})=>admit('chat.send',{text,context:{body,owner,
-      ...(source==='voice'?{source:'voice',reply_guidance:voiceReplyGuide}:{})}}),
+    chat:(text,{source}={})=>admit('chat.send',{text,context:{body,owner,reply_guidance:companionReplyGuide,
+      ...(source==='voice'?{source:'voice'}:{})}}),
     prewarm() {
       live();
       if(warming)return {accepted:true,coalesced:true};

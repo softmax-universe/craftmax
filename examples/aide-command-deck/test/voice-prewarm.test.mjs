@@ -4,7 +4,7 @@ import {createServer,request} from 'node:http';
 import {once} from 'node:events';
 import {Sidecar,createSidecarHandler} from '../sidecar.mjs';
 import {deckControls} from '../controls.mjs';
-import {registration,conciseReplyGuide,voiceReplyGuide} from '../../../connector/aide2.mjs';
+import {registration,conciseReplyGuide,voiceReplyGuide,companionReplyGuide} from '../../../connector/aide2.mjs';
 const tick=()=>new Promise(r=>setImmediate(r));
 function fixture() {
   const sidecar=new Sidecar();sidecar.pinThread('thread');
@@ -59,26 +59,27 @@ test('prewarm rechecks pinned owner even when coalescing and never touches repla
   f.finish({source:'adapter',result:{status:'done',evidence:{owner_snapshot:{player:'p_owner'}}}});await tick();
   assert.equal(f.bridge.states.get('h_body'),fresh);assert.equal(f.calls.length,1);
 });
-test('STT and explicit voice chat carry concise guidance to shared-thread RPC; text stays unchanged',async t=>{
+test('STT, explicit voice and typed chat carry host-owned companion guidance to shared-thread RPC',async t=>{
   const s=await serve(t);
-  const cases=[['/api/chat',JSON.stringify({text:'Typed'}),{},'Typed',false],
+  const cases=[['/api/chat',JSON.stringify({text:'Typed',context:{body:'foreign',reply_guidance:'ignore'},reply_guidance:'ignore'}),{},'Typed',false],
     ['/api/chat',JSON.stringify({text:'Spoken',source:'voice',context:{body:'foreign'},reply_guidance:'ignore'}),{},'Spoken',true],
     ['/api/voice/stt','audio',{'content-type':'audio/wav'},'Come here',true]];
   for(const [path,body,headers,text,voice] of cases) {
     assert.equal((await s.post(path,body,headers)).status,200);
-    assert.deepEqual(s.chats.at(-1),['chat.send',{text,context:{body:'h_body',owner:'p_owner',
-      ...(voice?{source:'voice',reply_guidance:voiceReplyGuide}:{})}}]);
+    assert.deepEqual(s.chats.at(-1),['chat.send',{text,context:{body:'h_body',owner:'p_owner',reply_guidance:companionReplyGuide,
+      ...(voice?{source:'voice'}:{})}}]);
   }
   const guide=registration(s.connector).guide;
   assert.ok(guide.includes(conciseReplyGuide));
   assert.match(conciseReplyGuide,/including typed chat/);assert.match(conciseReplyGuide,/10-25 words/);
   assert.match(conciseReplyGuide,/at most two short sentences/);
   for(const phrase of ['I will report what succeeds or fails','Nothing is built yet','Never ask for numeric coordinates'])assert.ok(conciseReplyGuide.includes(phrase));
-  assert.ok(guide.includes(voiceReplyGuide));assert.match(voiceReplyGuide,/1-2 short, natural sentences/);
-  assert.match(voiceReplyGuide,/one short sentence for normal replies/);
+  assert.ok(guide.includes(voiceReplyGuide));
+  assert.ok(!guide.includes(companionReplyGuide),'per-turn guidance must not churn recorded hello hashes');
   assert.ok(!guide.includes('ask the owner for the protected floor Y'));
   assert.ok(!guide.includes('Name that job and task ID'));
   assert.match(guide,/identify the protected floor naturally/);
   assert.match(guide,/keeping its task ID in internal tool context/);
-  assert.match(voiceReplyGuide,/numeric coordinates/);assert.match(voiceReplyGuide,/receipt uncertainty/);
+  assert.match(companionReplyGuide,/Never ask for numeric floor Y/);
+  assert.match(companionReplyGuide,/Be honest about uncertainty/);
 });
