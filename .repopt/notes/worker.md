@@ -1,6 +1,5 @@
 # Worker notes
 - Deck models: reserve relay admissions until call.start; hold Speaker calls through reload/rollback readiness. Track all busy threads. Deck `test/{settings,relay}.test.mjs`.
-- ExpectedDelta: `connector/README.md`; tests `connector/test/expected-delta*.test.mjs`.
 - Mandatory topic instructions: `docs/runbooks/build-quality-note-continuity.md` (creative builds/CB-4, HUD, census, SDK hello, clearing, bubbles, FSF). Relocated instructions remain active.
 - Mandatory repaired-main instructions: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`; all remain active.
 
