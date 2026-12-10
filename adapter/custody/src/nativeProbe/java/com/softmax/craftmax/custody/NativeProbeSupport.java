@@ -555,6 +555,19 @@ public final class NativeProbeSupport {
             new BindingPlan.Edge(helper,pdc,Set.of(RESOURCE),pdcGraph)))));
         old=LEDGER.receipt(lease); requireHeld();
     }
+    /** Deliberately test-issued original session, never installed in the
+     * production binder registry. Exercises the real adapter receipt consumer. */
+    public static CustodySession equipmentSession(Object helper,Class<?> inventory,Class<?> pdc) throws Exception {
+        return new CustodySession(helper,LEDGER,lease,List.of(ITEM_RESOURCE,RESOURCE),
+            new PaperInventoryWriter(inventory,pdc,true));
+    }
+    public static void equipmentSessionCompleted(CustodySession session) {
+        var current=session.expected();
+        if(!session.resume(current) || session.resume(old) || session.resume(null)
+                || current.sequence()<=old.sequence() || current.helperWrites()<=old.helperWrites())
+            throw new AssertionError("adapter did not consume original equipment session receipt");
+        old=current; requireHeld();
+    }
     public static void equipmentHelper(Class<?> inventory,Class<?> pdc,boolean mainHand,Runnable commit) throws Exception {
         var writer=new PaperInventoryWriter(inventory,pdc,mainHand);
         var prior=old;

@@ -39,6 +39,27 @@ final class CustodyEquipmentWriterProbe {
             acquire.invoke(null,helper);
             helper.getEquipment().setItemInMainHand(null);
             support.getMethod("requireLost").invoke(null);log(fixture,support,"equal-foreign-setter");disarm(support);
+            acquire.invoke(null,helper);
+            Object session=support.getMethod("equipmentSession",Object.class,Class.class,Class.class)
+                .invoke(null,helper,inventoryType,pdc);
+            Class<?> guardType=Class.forName("com.softmax.craftmax.adapter.paper.CustodyGuard",true,loader);
+            Constructor<?> guardConstructor=guardType.getDeclaredConstructor(Object.class);guardConstructor.setAccessible(true);
+            field(inventory,"custody").set(inventory,guardConstructor.newInstance(session));
+            Method beginTask=inventoryType.getDeclaredMethod("beginTask");beginTask.setAccessible(true);
+            Object task=beginTask.invoke(inventory);
+            Object proposal=prepare.invoke(inventory,(Object)new ItemStack[9]);
+            Method nativeCommit=inventoryType.getDeclaredMethod("commitNative",prepared.getClass());nativeCommit.setAccessible(true);
+            nativeCommit.invoke(inventory,proposal);
+            support.getMethod("equipmentSessionCompleted",session.getClass()).invoke(null,session);
+            // The same real adapter preparation is permanently consumed, even
+            // though its identical empty proposal has no visible content delta.
+            try { nativeCommit.invoke(inventory,proposal);throw new AssertionError("prepared proposal replayed"); }
+            catch(InvocationTargetException rejected) {
+                if(!(rejected.getCause() instanceof IllegalStateException)) throw rejected;
+            }
+            Method endTask=inventoryType.getDeclaredMethod("endTask",task.getClass());endTask.setAccessible(true);
+            endTask.invoke(inventory,task);
+            log(fixture,support,"real-session-task-commit-consumed");disarm(support);
             Object entity=helper.getClass().getMethod("getHandle").invoke(helper);
             Field equipment=field(entity,"equipment");Object original=equipment.get(entity);
             Map<Object,Object> items=(Map<Object,Object>)field(original,"items").get(original);
