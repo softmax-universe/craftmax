@@ -31,7 +31,9 @@ test('T-STORY-claims mutation: real source selects only the mutation gate and fa
   assert.equal(mutated.slice(0,check),java.slice(0,check),'observation authorization must stay intact');
   const observe=mutated.indexOf('public String observeCheckFrom(');
   assert.ok(observe>=0 && observe<check,'real observation authorization method required');
-  assert.ok(mutated.slice(observe,check).includes('if(!claimed.test(target)) return "not_in_claim";'),'real observation claim gate required');
+  const observation=mutated.slice(observe,check);
+  assert.ok(observation.includes('if(!claimed.test(target)) return "not_in_claim";'),'real observation claim gate required');
+  assert.ok(observation.indexOf('if(!claimed.test(target))')<observation.indexOf('Block b=at(a);'),'authorize before reading the block');
   for(const invalid of ['',gate,java+java,mutated,
     java.slice(0,at)+gate.replace('claimed','other')+java.slice(at+gate.length),
     java.replace('public String check(Action a,String original)', 'public String renamed(Action a,String original)')]) {
