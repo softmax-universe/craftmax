@@ -40,8 +40,13 @@ export function entrance(cells,groundY) {
   // Recessed walls of non-rectangular buildings need not be extrema.
   for(const axis of ['x','z'])for(const edge of [...new Set(base.map(c=>c[axis]))]) {
     const other=axis==='x'?'z':'x';
-    // Corner posts plus a roof do not constitute a wall with an entrance.
-    if(!cells.some(c=>c[axis]===edge&&c.y===groundY+1&&c[other]>min[other]&&c[other]<max[other]))continue;
+    // Wall evidence may be above a narrow doorway, but must be below both
+    // jamb tops. Roof-only cross-sections must not seal a missing wall/room.
+    const plane=cells.filter(c=>c[axis]===edge);
+    const jambTop=Math.min(...[min[other],max[other]].map(n=>
+      Math.max(groundY,...plane.filter(c=>c[other]===n).map(c=>c.y))));
+    if(!plane.some(c=>c[other]>min[other]&&c[other]<max[other]
+      &&(c.y===groundY+1||(max[other]-min[other]===2&&c.y>groundY+1&&c.y<jambTop))))continue;
     const visited=new Set();
     for(let n=min[other]+1;n<max[other];n++)for(let y=groundY+1;y<max.y;y++) {
       const p={[axis]:edge,[other]:n,y};

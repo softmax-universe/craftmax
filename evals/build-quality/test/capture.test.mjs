@@ -114,6 +114,61 @@ test('frozen hard cutoffs have both-side boundary fixtures',()=>{
   assert.ok(hardPolicy.minCells>0&&hardPolicy.maxFillRatio<1&&hardPolicy.minSilhouetteComplexity>0);
 });
 
+// Complete scan/receipt fixtures isolate each frozen nontrivial-form cutoff.
+function formFixture(points) {
+  const f=load('reference-tree');
+  const ground=f.before.blocks.filter(p=>p.y===f.groundY);
+  const cells=points.map(p=>({...p,block:'minecraft:stone'}));
+  f.before.blocks=ground;f.after.blocks=[...ground,...cells];f.expected=cells;
+  f.receipts=[{id:'boundary',result:{status:'done',evidence:{changed:cells.map(p=>({
+    pos:{x:p.x,y:p.y,z:p.z},from:'minecraft:air',to:p.block}))}}}];
+  const c={...caseFor(f),rules:[],budget:{cells:4096,dimensions:{x:12,y:12,z:12}}};
+  return checkCapture(f,c);
+}
+
+test('minimum-cell, fill-ratio and silhouette policy cutoffs are inclusive and isolated',()=>{
+  const small=Array.from({length:8},(_,i)=>({x:i%4,y:1,z:Math.floor(i/4)*2}));
+  for(const [n,pass] of [[7,false],[8,true]]) {
+    const r=formFixture(small.slice(0,n));
+    assert.equal(r.cells.length,n);assert.equal(r.checks.nontrivial,pass);
+    assert.ok(r.metrics.fillRatio<=hardPolicy.maxFillRatio);
+    assert.ok(r.metrics.silhouetteComplexity>=hardPolicy.minSilhouetteComplexity);
+  }
+  const plane=Array.from({length:100},(_,i)=>({x:i%10,y:1,z:Math.floor(i/10)}));
+  for(const [removed,pass] of [[5,true],[4,false]]) {
+    const r=formFixture(plane.filter(p=>!(p.z===0&&p.x>0&&p.x<=removed)));
+    assert.equal(r.metrics.fillRatio,(100-removed)/100);
+    assert.equal(r.checks.nontrivial,pass);
+    assert.ok(r.metrics.silhouetteComplexity>=hardPolicy.minSilhouetteComplexity);
+  }
+  const cube=Array.from({length:1000},(_,i)=>({x:i%10,y:1+Math.floor(i/100),z:Math.floor(i/10)%10}));
+  for(const [removed,pass] of [[6,true],[5,false]]) {
+    const r=formFixture(cube.filter(p=>!(p.z===0&&p.x>0&&p.x<=removed)));
+    assert.equal(r.metrics.silhouetteComplexity,removed/300);
+    assert.equal(r.checks.nontrivial,pass);
+    assert.ok(r.metrics.fillRatio<=hardPolicy.maxFillRatio);
+  }
+  assert.equal(hardPolicy.minCells,8);
+  assert.equal(hardPolicy.maxFillRatio,.95);
+  assert.equal(hardPolicy.minSilhouetteComplexity,.02);
+});
+
+test('narrow three-block walls accept a centered doorway in all orientations',()=>{
+  const room=[];
+  for(let x=1;x<=3;x++)for(let z=1;z<=5;z++)for(let y=1;y<=4;y++)
+    if(x===1||x===3||z===1||z===5||y===4)room.push({x,y,z});
+  const opened=room.filter(p=>!(p.x===2&&p.z===1&&p.y<=2));
+  opened.push({x:1,y:5,z:4}); // chimney must not change wall admission
+  for(let rotation=0;rotation<4;rotation++) {
+    const rotate=ps=>ps.map(p=>({...p,x:rotation%2?p.z:p.x,z:rotation%2?p.x:p.z}))
+      .map(p=>({...p,x:rotation>=2?-p.x:p.x}));
+    assert.equal(entrance(rotate(opened),0),true,`narrow orientation ${rotation}`);
+    assert.equal(entrance(rotate(opened.filter(p=>p.y<4)),0),false,'missing roof');
+    assert.equal(entrance(rotate(opened.filter(p=>p.z!==5)),0),false,'missing back wall');
+    assert.equal(entrance(rotate(opened.filter(p=>p.z!==1||p.y>=4)),0),false,'missing entrance wall');
+  }
+});
+
 test('entrance requires an interior and roof, quadruped requires a common raised body',()=>{
   const f=load('reference-cottage'),cells=checkCapture(f,caseFor(f)).cells;
   assert.ok(entrance(cells,0));assert.equal(entrance(cells.filter(c=>c.y<5),0),false);
