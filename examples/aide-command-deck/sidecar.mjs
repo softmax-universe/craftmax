@@ -195,7 +195,7 @@ export class Sidecar {
       v.progress = this.progress.update(type,d); d.progress ??= v.progress;
     }
     if (type === 'state.update') {const status={...v.status,...d.status};Object.assign(v,d);v.status=status;}
-    if (type === 'hud.update') v.status.hud = d.text;
+    if (type === 'hud.update') {v.status.hud = d.text;v.status.hud_source=d.source;v.status.hud_mood=d.mood;}
     if (type === 'presence.update') v.presence = d;
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'coglet.status') {
@@ -207,7 +207,7 @@ export class Sidecar {
       v.chat = v.chat.slice(-this.limit);
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
-    if (type !== 'state.update' && type !== 'task.update') v.recent_events = [...v.recent_events,event].slice(-this.limit);
+    if (type !== 'state.update' && type !== 'task.update' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,event].slice(-this.limit);
     const frame = `id: ${event.id}\nevent: ${type}\ndata: ${JSON.stringify(event)}\n\n`;
     for (const res of this.clients) this.write(res,frame);
     this.projectPresence(type,d);
@@ -223,7 +223,7 @@ export class Sidecar {
       // Connector outcomes are preferred when transport tracing is installed.
       if(this.transportTrace && outcome.source!=='controller')return;
       d={...data,...outcome};
-    } else if(!['action.start','state.update','task.update','intent.report','loop.activity','tick'].includes(type))return;
+    } else if(!['action.start','state.update','task.update','intent.report','loop.activity','controller.job.ended','tick'].includes(type))return;
     const presence=this.face.consume(input,d,this.view);
     const previous=this.view.presence;
     if(presence.mood!==previous.mood || presence.label!==previous.label || presence.detail!==previous.detail || presence.milestoneText)

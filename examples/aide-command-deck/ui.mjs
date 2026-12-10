@@ -81,7 +81,7 @@ ${[
   const chat = list(overview.chat); const index = chat.findIndex(item => data.id !== undefined && item.id === data.id); if (index < 0) chat.push(data); else chat[index] = data;
   overview.chat = chat.slice(-LIMIT); renderChat(); renderTelemetry(); voice.reply(data); break; } case 'action.start': case 'action.result': recordAction(entry); if (data.progress) overview.progress = data.progress; renderChat(); renderTelemetry(); break;
   case 'presence.update': overview.presence=data; renderTelemetry(); renderChat(); break;
-  case 'hud.update': overview.status = {...object(overview.status),hud:data.text}; renderTelemetry(); renderChat(); break;
+  case 'hud.update': overview.status = {...object(overview.status),hud:data.text,hud_source:data.source,hud_mood:data.mood}; renderTelemetry(); renderChat(); break;
   case 'error': addError(entry); break; } if (!paused) renderMessages();
   } catch (error) { localError('Could not read ' + type + ' event', error.message); } } function openTab(name) {
   if (name === 'chat') { inspector.setCollapsed(true); $('chat-input').focus(); return; }

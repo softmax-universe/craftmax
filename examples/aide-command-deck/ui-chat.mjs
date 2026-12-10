@@ -35,7 +35,7 @@ export const chatScript = String.raw`  function renderChat() { const target = $(
     if(entry.type !== 'hud.update' || typeof entry.data?.text !== 'string' || overview.presence) continue;
     if(entry.data.text !== lastHud) hud.push(entry); lastHud=entry.data.text; }
   let hudIndex=0; const appendHud = until => { while(hudIndex<hud.length && stamp(hud[hudIndex])<=until) {
-    const entry=hud[hudIndex++], chip=make('p',(entry.type==='presence.update'?'Pip · ':'HUD · ') + (entry.data.milestoneText ?? entry.data.text ?? 'clear'),'hud-chip'); chip.title=time(entry.data.at ?? entry.time); target.append(chip);
+    const entry=hud[hudIndex++], chip=make('p',(entry.type==='presence.update'?'Pip · ':'HUD · ') + (entry.data.milestoneText || entry.data.text || 'clear'),'hud-chip'); chip.title=time(entry.data.at ?? entry.time); target.append(chip);
   } };
   const turns = [], byMessage = new Map(), orphans = new Map(); let turn;
   // message_id names the triggering user, not the bubble that owns the receipts.

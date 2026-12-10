@@ -59,7 +59,7 @@ const fixtureTools = new Set([
   'examples/aide-command-deck/ui-telemetry.mjs', 'examples/aide-command-deck/ui-settings.mjs',
   'examples/aide-command-deck/ui-running.mjs', 'examples/aide-command-deck/ui-messages.mjs',
   'examples/aide-command-deck/ui-dom.mjs',
-  'examples/aide-command-deck/activity.mjs', 'examples/aide-command-deck/face-presence.mjs',
+  'examples/aide-command-deck/activity.mjs',
   // Opt-in native input companion for the local Command Deck, not product ingress.
   'examples/macos-ptt/client.mjs', 'examples/macos-ptt/companion.mjs',
   'examples/macos-ptt/process.mjs', 'examples/macos-ptt/state.mjs',
@@ -85,7 +85,7 @@ export function classification(file) {
       || /^(?:evals|ops|docs)\//.test(file) || fixtureTools.has(file)
       || ['minds/wasm/aide-policy.mjs', 'minds/wasm/record-aide.mjs'].includes(file)) return 'fixture-only';
   if (legacy.has(file)) return 'legacy-callback';
-  if (['minds/villager/crowd.js', 'minds/away/index.js'].includes(file)) return 'pure-reducer';
+  if (['minds/villager/crowd.js', 'minds/away/index.js', 'examples/aide-command-deck/face-presence.mjs'].includes(file)) return 'pure-reducer';
   if (pureDirs.some(dir => file.startsWith(dir)) && !pureExceptions.has(file)) return 'pure-reducer';
   if (file.startsWith('driver/kit/')) return 'reviewed-tooling';
   return 'reviewed-runtime';
