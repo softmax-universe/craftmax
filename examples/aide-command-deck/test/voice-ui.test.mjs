@@ -6,7 +6,7 @@ const flush=()=>new Promise(r=>setImmediate(r));
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
 function harness({permission,fetcher,supported=true,recordError=false}={}) {
   class Target {
-    constructor(){this.events=new Map();this.attrs={};this.tagName='BUTTON';}
+    constructor(){this.events=new Map();this.attrs={};this.dataset={};this.tagName='BUTTON';}
     addEventListener(type,fn){const handlers=this.events.get(type)??[];handlers.push(fn);this.events.set(type,handlers);}
     setAttribute(key,value){this.attrs[key]=value;}
     fire(type,extra={}){let prevented=false;for(const fn of this.events.get(type)??[])fn({key:'',button:0,preventDefault:()=>prevented=true,...extra});return prevented;}

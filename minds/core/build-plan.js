@@ -90,11 +90,11 @@ export function validateSupport(cells,survey,source) {
   return {complete:out.complete,floating:out.unsupported,unknown:out.unknown,conflicts:out.conflicts};
 }
 export function preflightBuild(params,snapshots={}) {
-  const cells=expandBuild(params),{design,survey,claim,stock}=snapshots;
-  const simulation=simulateOrder(cells,survey,params.source),bill=billOfMaterials(cells,survey,stock);
+  const cells=expandBuild(params,{creative:params.source==null}),{design,survey,claim,stock}=snapshots;
+  const simulation=simulateOrder(cells,survey,params.source??undefined),bill=billOfMaterials(cells,survey,stock);
   const designKnown=!!(design&&revision(design.revision)&&buildPosition(design.origin));
   const complete=designKnown&&simulation.complete&&fresh(claim)&&bill.stockKnown;
-  const binding={source:cell(params.source),cells,design:designKnown?{revision:design.revision,origin:cell(design.origin)}:null,
+  const binding={source:params.source==null?null:cell(params.source),cells,design:designKnown?{revision:design.revision,origin:cell(design.origin)}:null,
     surveyRevision:survey?.revision??null,claimRevision:claim?.revision??null,stockRevision:stock?.revision??null};
   const status=!complete?'draft':simulation.conflicts.length?'conflict':simulation.unsupported.length?'unsupported':'supported';
   return {version:1,complete:!!complete,status,executionAuthority:false,orderKind:simulation.orderKind,reachability:'unavailable',binding,

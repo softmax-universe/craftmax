@@ -1,0 +1,1014 @@
+{
+  "skills/cogent/_toolbox.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "a04620fe5fff6f5a9392e2f07bb7ecf1c6a37099b84b5d0ff05e52afb2a37b15",
+    "callsSignature": "1b9b0b5dccc42aad33beaa00d374e08d3474ba9cb4dd0a03c6783f963cadc441",
+    "callCount": 19,
+    "sendSites": [],
+    "imports": []
+  },
+  "skills/cogent/adapter.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "1cc3133ca3e7d9f0f56f679b774a2708d8082e484a2bb350edd3367ffe502383",
+    "callsSignature": "ad299135b0b41549c2b060add0b4bdd6875f21c6901ee9305b0bd419c4cc27e9",
+    "callCount": 52,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./schema.mjs",
+        "target": "skills/cogent/schema.mjs",
+        "signature": "fd937f1604521915db9c514c1a17ceb32952c07654af14f15242029bf0b4b523"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./intent.mjs",
+        "target": "skills/cogent/intent.mjs",
+        "signature": "7242b8790da87dd6dd82713789d8eeddd98037e66b1e7897755fdd76e3eb9cc0"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-contract.mjs",
+        "target": "skills/cogent/survival-contract.mjs",
+        "signature": "ec9346e064bcc3db191467a1ba1b6115b8386a9d675edf703bd968d81bbbe91a"
+      }
+    ]
+  },
+  "skills/cogent/aide-cli.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "86c503925b28e2c0665152796315ce1e9dd4cc2c564d88f98187185f8e9a5099",
+    "callsSignature": "0acd34c17c381f695511e566b2a0183aaf37fc0ff2efb5281910684390d22bcf",
+    "callCount": 60,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "0f6428e3233a4d688832c4aff3dc860dbf395b92435b063054bd9d28c657da2b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:readline",
+        "target": null,
+        "signature": "bac872c0205d0633000a6b51ec5c380e3c0b19e8ee5aab9d3c2f126937cd0809"
+      }
+    ]
+  },
+  "skills/cogent/build-shelter.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "bc49e8be12c8a0befc0d13ff96d3d5edf07356b49bef27f5fd5d56c1cda0a3c6",
+    "callsSignature": "c3c77c36246c3c5da2644b37e35f5f099394da3d34d89ecd800ed22447981969",
+    "callCount": 17,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./_toolbox.js",
+        "target": "skills/cogent/_toolbox.js",
+        "signature": "758aceb1fbc56bef77fddf8546c96f4754a0df5f11f44c2061cbb0deb0b1ec47"
+      }
+    ]
+  },
+  "skills/cogent/capabilities.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "9ecf4cbefc099584db6684b3961babca1b95fbab1c25c573af05e425c4f26589",
+    "callsSignature": "85995816d58ed4f0d087514975c3de087c909fa3ea15a3ecfc62532b015d8b06",
+    "callCount": 31,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./adapter.mjs",
+        "target": "skills/cogent/adapter.mjs",
+        "signature": "a566d7e3f106cc661cebffc9d5652be6ff752005fa77f47f4e85870eb756b7e6"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./library.mjs",
+        "target": "skills/cogent/library.mjs",
+        "signature": "1e1243dce7aebd1477e06b92b1351b83eca02145de3666a7d81cd64d4beacece"
+      }
+    ]
+  },
+  "skills/cogent/craft-tools.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "7d3ccdd0713ff5930b86ffc7ab4421d2b19101ab0f72c846fc9fcba8e0a44e0e",
+    "callsSignature": "692597105812367d3976b41bace14ccc6947ba2f568167873ad05b51c75e43f3",
+    "callCount": 8,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "08d70b1fef89c1d1bfb91c14776e24653ef89175752dffd0497a1f6ed295bbb3"
+      }
+    ]
+  },
+  "skills/cogent/delve.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "c9c8f137ebcb1bcf5118df3a3a555fcef6c675aa1c44e463239cc9b695300205",
+    "callsSignature": "14be6c48c80ee1d40c6f333bb7a077f610fb7f6e02ba3c02a22a57937fee334d",
+    "callCount": 16,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "4f1fb3959fbe490598ac50ba3279c0bb5ec0b5aa037185f806bf3006489a2617"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./tech-tree.js",
+        "target": "skills/cogent/tech-tree.js",
+        "signature": "7a36153bd4df87332b52d9e23e2715c7268f02039b87b290b88372475ed4d581"
+      }
+    ]
+  },
+  "skills/cogent/eat-when-hungry.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "49cb83d27722f7dabb958e2ac496c17e7cd6100bd29127537b65e22d4469c79e",
+    "callsSignature": "5681668026bb1993e3511efa280db3e71826f218562ce03bed699450785b4c14",
+    "callCount": 6,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "eb87fa71e061081d70f1b169046f1275067123a8d27e31aed2e9e150e0bc940f"
+      }
+    ]
+  },
+  "skills/cogent/fight-hostile.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "a991ece7b23930f1a8c48d3d7fe3c31b9f04bf4212c38fd0aa6d8963fdef0797",
+    "callsSignature": "635c00a1cb0b28d4dd9515651579568c1a3f8714b46862465d77ff806f1841a0",
+    "callCount": 8,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "a112b9c23d428a44e1cf1f78b911f780f99bf104244d0f5cb304cc45dae63182"
+      }
+    ]
+  },
+  "skills/cogent/flee-and-return.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "dc01a9203e3bf17fea8f14b6092dc70a1cfbc4d1d9866f876d516b9c0ba6bae5",
+    "callsSignature": "85bd72e501b650ed6e54423b0e405e88b2f548d23386f9e5089afc3e6a600b12",
+    "callCount": 11,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "9c7961d2afc0f8cf1220e23fd5f2de7b388a1632a8f72ba920dbd2023fb1bf08"
+      }
+    ]
+  },
+  "skills/cogent/follow-friend.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "1a6d414dd829be7deca457f0f9f245851dedf424ab4112c28daf2e27bc07ddb7",
+    "callsSignature": "fc42ba725453b0ec016243f85e4e50e17772a85565d500ca27f381be2f956af5",
+    "callCount": 4,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./_toolbox.js",
+        "target": "skills/cogent/_toolbox.js",
+        "signature": "66bd598b442dac23f295e2eb5740a5b6f76b02f065e18dfa314523c90b703cc8"
+      }
+    ]
+  },
+  "skills/cogent/gap-classifier.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "7eb73024e85ac08413f72f0f4d458105bf0b945dc52d95b3a371a6141e19b74b",
+    "callsSignature": "a79631792f4d738c953efa78400bc02c00f07e9d50f58a58878e9441dd1c18f7",
+    "callCount": 15,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./capabilities.mjs",
+        "target": "skills/cogent/capabilities.mjs",
+        "signature": "b21b27c1cf58f70fedd462505cea9f35a6803755ed4dd25174d5b5fb14bbb6d8"
+      }
+    ]
+  },
+  "skills/cogent/gather-wood.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "d3c3ba99668d83c8512bc1da92673ea5830e48c826ab810d9289860a4fe7f282",
+    "callsSignature": "d0124ac7b8e9e6147f46cddeee5af0c5687637b456252fb6ea2c968e21e2a764",
+    "callCount": 12,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./_toolbox.js",
+        "target": "skills/cogent/_toolbox.js",
+        "signature": "cd02fc5ba35243cf6066f34de088064c5f93efdf26ab1151353fda59c85581ec"
+      }
+    ]
+  },
+  "skills/cogent/get-food.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "d978d7f89ae495795be58ec0b3f60d18649b580ff664a57c797fbcb047cf6d25",
+    "callsSignature": "cfcc980cbbb46a89566c737c12b47a9a2a5114ea2cd71db57ad6a1781a14f625",
+    "callCount": 21,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "a9c74742cae45e66ac6085b7b913a7ceb5e212bc656172f5b960e503ae036abf"
+      }
+    ]
+  },
+  "skills/cogent/go-to.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "48267c46c67caf3214efa882e67b57b5367eac7d1e3620c488b094d08df7f5e6",
+    "callsSignature": "0093634eba7718ee11d325f4636fa0f8db798255a880dfdbb138308981ddd200",
+    "callCount": 2,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./_toolbox.js",
+        "target": "skills/cogent/_toolbox.js",
+        "signature": "66bd598b442dac23f295e2eb5740a5b6f76b02f065e18dfa314523c90b703cc8"
+      }
+    ]
+  },
+  "skills/cogent/guard-friend.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "d513ea6e679cecb726d6ab16c19d403d7bdf2c1fd9da0d47a29a0d8fd7aa1089",
+    "callsSignature": "8d926baf47220151161547bbacf5b8be926c22370af946fc78f016fd4b10470f",
+    "callCount": 11,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "ab9289f97b4628e490b9076324a4d089be6cbb3185de37fc852d2bf936ed9bf1"
+      }
+    ]
+  },
+  "skills/cogent/haul.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "4a52db4158ef35dc8a14b3e839f270f2aa5b3624cc08d222a66527ee57040492",
+    "callsSignature": "fdedbaeef8961a8869fd2c416e7503221e04db726e5e6d31dd3385374ce9aaeb",
+    "callCount": 4,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./_toolbox.js",
+        "target": "skills/cogent/_toolbox.js",
+        "signature": "66bd598b442dac23f295e2eb5740a5b6f76b02f065e18dfa314523c90b703cc8"
+      }
+    ]
+  },
+  "skills/cogent/intent.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "32123ac092d5cd1c08fa976da66c9be1d0e33e9909857d42c01a58e37e0d4b31",
+    "callsSignature": "643315eafa09807790d405caa7d9513d8fd06c7821f6928690010fc54a58a9dd",
+    "callCount": 70,
+    "sendSites": [],
+    "imports": []
+  },
+  "skills/cogent/library.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "530444758b13148c68e8bf944846eb8569fa35c9169a41a06b63ff0f2a4f3217",
+    "callsSignature": "de4ddce026d00aef1a7441405f5e8bdc95a4b05bc9dafc648ba6a278920b4172",
+    "callCount": 89,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "82b8c2b1ff66b5f2faebe3b473aef22d10f55d475ae638a68c3ab4016f11b5cd"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "75d08e08ed3f2d1c1c2ee24d464cc927e630aac5a28e9e37146f5e1e51c9e128"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "d8d7599739025cce7c268d174f2fcdc42a190f1391b3b883a64ecff7f787f6a8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:os",
+        "target": null,
+        "signature": "929b06edd8513b3b9b079fec4c1aa9754f9f48cca6339764163ab06fb2b8bd5d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./skill-sandbox.mjs",
+        "target": "skills/cogent/skill-sandbox.mjs",
+        "signature": "c6b7d7a3d4ee018246a292e3f056c378c0bf5d8e6b16092cc0a0ec60dd280c6c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./schema.mjs",
+        "target": "skills/cogent/schema.mjs",
+        "signature": "14bf55f52feb701966154cdee8b2afe6115046e2e92980165990167f96cb6d8a"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./build-shelter.js",
+        "target": "skills/cogent/build-shelter.js",
+        "signature": "591a6ea417375e9cf95568f677ce1d9c306dfda551dc611ce0cf4a8886c32be7"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./gather-wood.js",
+        "target": "skills/cogent/gather-wood.js",
+        "signature": "93a97bf70b58fb653cb8b0893667889794da4f78ea3f78a4cac225fca204e5c2"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./go-to.js",
+        "target": "skills/cogent/go-to.js",
+        "signature": "3229270262d969c6028ae199ad5fa8c48c0d0673be9c4d33839ab7c22e87459c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./follow-friend.js",
+        "target": "skills/cogent/follow-friend.js",
+        "signature": "571b76d8b3eccee9e33dd1c9cda209e35a13afbe03b53e0950b6ac9ed753dab5"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./unstick.js",
+        "target": "skills/cogent/unstick.js",
+        "signature": "2902a632eddce36410c6946dccb70000b6184d99d70c2cd3f5ada80a74439a65"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./scout-stash.js",
+        "target": "skills/cogent/scout-stash.js",
+        "signature": "cffd9963cb56dd4b6e2423950a696bed39d3183cd71a72e650efedcdc027966d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./haul.js",
+        "target": "skills/cogent/haul.js",
+        "signature": "46bd2572e1d4ef8b2157644e13632cc8655589c3640b481e6331e723c9374e96"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./craft-tools.js",
+        "target": "skills/cogent/craft-tools.js",
+        "signature": "8af047a971cbe014df9b7778a0e154faff6a6f811543e94e9f421ac8943ee543"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./mine-stone.js",
+        "target": "skills/cogent/mine-stone.js",
+        "signature": "e809d2c440d428c24c15a972396e206e57b7d010dff49dcb7140192a4c87a068"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./mine-iron.js",
+        "target": "skills/cogent/mine-iron.js",
+        "signature": "bfa3829960af74d90bb2e8077df45c1d4c84bc35bcd8445515e367d2a1e3f833"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./mine-down-safely.js",
+        "target": "skills/cogent/mine-down-safely.js",
+        "signature": "4284652de90f1ae2a24c09dfd5e5bf5c50cb2603c4ccf580635e6c14e03054d7"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./delve.js",
+        "target": "skills/cogent/delve.js",
+        "signature": "8a1c34b25f0208992ef2f466fc9e8e00f34e4718cc5df87582822b5b26637941"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./tech-tree.js",
+        "target": "skills/cogent/tech-tree.js",
+        "signature": "7a36153bd4df87332b52d9e23e2715c7268f02039b87b290b88372475ed4d581"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./prepare-for-night.js",
+        "target": "skills/cogent/prepare-for-night.js",
+        "signature": "59947760ba86d9ee31ea476867a2d7beecd165eee7c43965f6fac6c2c1a1eb8e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./eat-when-hungry.js",
+        "target": "skills/cogent/eat-when-hungry.js",
+        "signature": "a1ff4e15226266c5d865d3aa9341d746658911ca6da141603df5f4c1b015d098"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./get-food.js",
+        "target": "skills/cogent/get-food.js",
+        "signature": "4d955cb5b6963a6166ca2e797bfb21681e9d4c8cf5e50dd72f575469521d6217"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./fight-hostile.js",
+        "target": "skills/cogent/fight-hostile.js",
+        "signature": "285f750e42a0641e847567e3ac70f35736e9369d05762f5c8ddd031e0a171cb0"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./flee-and-return.js",
+        "target": "skills/cogent/flee-and-return.js",
+        "signature": "aeeeaa4746d9b7f66e5ad40d587e5068c84d437ce06bbe5b2a9bf0a51ada2d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./guard-friend.js",
+        "target": "skills/cogent/guard-friend.js",
+        "signature": "97df2564471cec183ac94e114a6e6c5bfa8460bed758d34e8652d59ba352928d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./seal_lava.js",
+        "target": "skills/cogent/seal_lava.js",
+        "signature": "73549f54ad9a148e319e4d01da0dad609e64052912fcf916fad95b0b78c8527c"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "./simulation.mjs",
+        "target": "skills/cogent/simulation.mjs",
+        "signature": "8502975f83fc6c03ecba47c6fb482e3f012d5078bf146d88c6c9cae89254182f"
+      }
+    ]
+  },
+  "skills/cogent/mine-down-safely.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "b742dccfbb448e818da94f76c8e2aaa3e88c94ff47b009bd863ed652c042c9f0",
+    "callsSignature": "15934487f3916735018693371240dc9b6f521d9db4b76c3744734bafc23bb458",
+    "callCount": 6,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "5b642a3bf1fb5fc28b2d485cf8d5832cadee55fdef8d8ba90c928f9d3ae7f84d"
+      }
+    ]
+  },
+  "skills/cogent/mine-iron.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "0047c466c43a1a1c52ba633319e8ae1b446a465886be32b92bc590b4dc94cb10",
+    "callsSignature": "9af46ffce2cd9e61ec5696567b5889517968bb18b8a0baab090cba9e371222b5",
+    "callCount": 12,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "1c96c685b830a8a3ffc862ded750f102a24ce5cc0cb8731712f9d6569e9a5689"
+      }
+    ]
+  },
+  "skills/cogent/mine-stone.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "a59d7db1b08cdb4a2d3483e3a4a5a09669e93f3b538203fc3259795abf96a6d7",
+    "callsSignature": "7ba535e3ca16080bdb234d369b2734b148b080773965879bc7706a2542a31955",
+    "callCount": 10,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "4a46345486b4a36e300849b63425c1ec6ca11f262fbc819c93875b39b879df20"
+      }
+    ]
+  },
+  "skills/cogent/policy.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "1bac562a941171eaa09891fef0e10cfcb28d2295aa4b7870879e8440acf41ae5",
+    "callsSignature": "f4cb094e9c812082de1bc1ca7bdf54fbbef0a3aba9af51f3898591424c01ab37",
+    "callCount": 154,
+    "sendSites": [
+      {
+        "context": "<module>/runPolicy",
+        "callee": "io.chat",
+        "type": "CallExpression",
+        "signature": "a0418099fb86286f0494bf1f3b0a60dd8e880c8ab10228e9a36a92554ec0750c"
+      },
+      {
+        "context": "<module>/runPolicy",
+        "callee": "io.chat",
+        "type": "CallExpression",
+        "signature": "c0780181c4314a98d90b87d4b5cf1553807f3a13fd2021c014e34225a43f043d"
+      },
+      {
+        "context": "<module>/runPolicy",
+        "callee": "io.chat",
+        "type": "CallExpression",
+        "signature": "0d68a66d651bacaef6bc1076df6fed31bb71aebfcb894326c490a78fa5af0f94"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "55f30e35b13dd8057bc4d80bd3260e976693a08ebff700c8399f9ad96d81319d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "0bdf075a14c436719fe9296e8aa76693c00b2c8ae7ad704062d482937c6aba22"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:timers/promises",
+        "target": null,
+        "signature": "77a0cedff628f6a452c054435365aa890332a885e22ff1bb1206414bfca77703"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./aide-cli.mjs",
+        "target": "skills/cogent/aide-cli.mjs",
+        "signature": "927ac9e299a4563ba337c68fecd7a61074f273c48131c144d671ff1d73c36d17"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./runner.mjs",
+        "target": "skills/cogent/runner.mjs",
+        "signature": "c421d074679a930c52eb3d103878643f052513350c511aacd3b675bd4b6bef6d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./adapter.mjs",
+        "target": "skills/cogent/adapter.mjs",
+        "signature": "b9f4e7b6b83a9a8d6b07fb1cae8ef5b188b0f388ba17ba53ce1f7cb1397bac24"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./library.mjs",
+        "target": "skills/cogent/library.mjs",
+        "signature": "2b7dd779619fbe8958309927e754048b75793954002ed4b6ad315eba025f3890"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./capabilities.mjs",
+        "target": "skills/cogent/capabilities.mjs",
+        "signature": "143865ab01d0a15df747bf3316674b6790c191eba54fa16ce59927319a5d42df"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./gap-classifier.mjs",
+        "target": "skills/cogent/gap-classifier.mjs",
+        "signature": "86f85c7c74472283a1ad2d04338c65dbe243084d71656e7469b9b9aa5fb29940"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./synthesizer.mjs",
+        "target": "skills/cogent/synthesizer.mjs",
+        "signature": "4f6b66db7a80261cbdb292f650a897ff2f63be9659dd7220504aeb1053215cf0"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../connector/ticket-sink.mjs",
+        "target": "connector/ticket-sink.mjs",
+        "signature": "0844cb49c229b93224bf37fa1b0f7e19ec271f39a18a142cb3382d9c065154d2"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./skill-recall.js",
+        "target": "skills/cogent/skill-recall.js",
+        "signature": "0098f97f76d9d9c1c6ad31cd823ed8fd8dfb7ab851abca1395738167c1a3d3b5"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./schema.mjs",
+        "target": "skills/cogent/schema.mjs",
+        "signature": "fc47995cb487ff2d1218cf46e9b56c58c512882da9003d291fe9253700fff3e8"
+      }
+    ]
+  },
+  "skills/cogent/prepare-for-night.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "e9c4e69f71e2ec7f2798d06eb4ecb59bdf734fc958393fe61e0a7bca145fad87",
+    "callsSignature": "0556e44273c33366fa130bb3226a11300e9f539a7ba07c76ab7cc11853a9a8eb",
+    "callCount": 12,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "4fc8af505c75063922acd49f5199cfeb54294b15ea57ec5913710763f0042969"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./build-shelter.js",
+        "target": "skills/cogent/build-shelter.js",
+        "signature": "591a6ea417375e9cf95568f677ce1d9c306dfda551dc611ce0cf4a8886c32be7"
+      }
+    ]
+  },
+  "skills/cogent/runner.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "e2f60fedf68b6115e925c3fba573b25339182648221a07f7910d04d1b77f2c6c",
+    "callsSignature": "9c446a4f4585c00589f786b4fcfd35ebf13ed914c98d17fd04c1c2accb323740",
+    "callCount": 52,
+    "sendSites": [
+      {
+        "context": "<module>/MinecraftRunner/tick/raw",
+        "callee": "this.io.act",
+        "type": "CallExpression",
+        "signature": "abf2aaddcd4606e3e31d5cddcf10549223d4041c0cc2b9fe7ed8d0a1c987d77f"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./adapter.mjs",
+        "target": "skills/cogent/adapter.mjs",
+        "signature": "fc74d714cd1cb5fde2658d5fddb31c62634e12f61f873058bcfc02ab7e1cab62"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./schema.mjs",
+        "target": "skills/cogent/schema.mjs",
+        "signature": "294ae8797ac851cc5f6d267801a1131c1c3cfdda92383155bbe0aa08505c684d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./library.mjs",
+        "target": "skills/cogent/library.mjs",
+        "signature": "d100aa13141c8c2c8e1bb41cf883f997a231de08f0a9caa49800169126f184e5"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-contract.mjs",
+        "target": "skills/cogent/survival-contract.mjs",
+        "signature": "ca13a26e210a28a3c90531051910480f480da8f8d85b1e1780c6f818befb8348"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./schema.mjs",
+        "target": "skills/cogent/schema.mjs",
+        "signature": "1f0f83b78d3e7ba2fdf328c31a6de979bbe3f663f4534ec1cd3e7b36da74773a"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./capabilities.mjs",
+        "target": "skills/cogent/capabilities.mjs",
+        "signature": "a22476d15d1926bdb9d224bfe9dc8497a9ec13540b6d2943cd348030e0eb595f"
+      }
+    ]
+  },
+  "skills/cogent/schema.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "078fa2ad3ff74f57484234891a9e10b745534649acb4a71b2b726b023ec0ea96",
+    "callsSignature": "534631aa1b0402d05406f302e6f45890430efca1c6505c44648a4c7a85907aa8",
+    "callCount": 116,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "990f54858601050e8baca3788451698ccac9a60125f1dfdbd16a972a77f89f69"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./intent.mjs",
+        "target": "skills/cogent/intent.mjs",
+        "signature": "291c5e45418e61f3d511791da0f1e3bdb41c2589681f76e6a633840463c0071d"
+      }
+    ]
+  },
+  "skills/cogent/scout-stash.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "74f543260c3395ad43f701bc6f001c8c13eac5fd1b8d49f6a9f2b71eb63e802d",
+    "callsSignature": "c21acf6a96cb8d4fd1e252c7393aaf858b1cbd320c068eb48bb04aa60577aa7e",
+    "callCount": 7,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./_toolbox.js",
+        "target": "skills/cogent/_toolbox.js",
+        "signature": "66bd598b442dac23f295e2eb5740a5b6f76b02f065e18dfa314523c90b703cc8"
+      }
+    ]
+  },
+  "skills/cogent/seal_lava.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "5fdc7db4797d93b3a3ac3ef047b87852df6c81fe2a181f5e3857ff9bc35ce948",
+    "callsSignature": "78d7d3c8965976066d7e23ec131199e3557d94ad7963bbf10ec6e50a9e76e0df",
+    "callCount": 16,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "22a051a2a7f2a0f397219b09a9664b71017f32bbd249c55bb23e353ebe0bc784"
+      }
+    ]
+  },
+  "skills/cogent/simulation.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "9f58d74f6a04ed6c5ad808dce6c7e452f4b7943d4d079226555eff431d489f10",
+    "callsSignature": "01192428e0484c9fef72979b8073ee54d2c476d57ef7693bba08037c428b7426",
+    "callCount": 19,
+    "sendSites": [
+      {
+        "context": "<module>/verifyInSimulator/receipt",
+        "callee": "io.act",
+        "type": "CallExpression",
+        "signature": "860286155297232ffc0532253825a7711dc6608eef5219a2e5e6cc9b05f1ce99"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./runner.mjs",
+        "target": "skills/cogent/runner.mjs",
+        "signature": "c421d074679a930c52eb3d103878643f052513350c511aacd3b675bd4b6bef6d"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "./tests/survival-fixture.mjs",
+        "target": "skills/cogent/tests/survival-fixture.mjs",
+        "signature": "cd533d29116d2f2657abd9b2b577ca42c6449b4ab350a1dff3f3200a71fff83b"
+      }
+    ]
+  },
+  "skills/cogent/skill-recall.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "175d056957ebd11a5e371368f0f2822193614d61ec427f089267aa8781d06890",
+    "callsSignature": "7dc15e4e5e3bc4fa576c96d8dac36cb03b4275ad68358bf3ee380baeb62d5b52",
+    "callCount": 58,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./library.mjs",
+        "target": "skills/cogent/library.mjs",
+        "signature": "98ce2d763a8345b430f32ecafeacd4a114d25571ecdccbbc609b86422edb56dd"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./capabilities.mjs",
+        "target": "skills/cogent/capabilities.mjs",
+        "signature": "44deecc902d15295548d7e8596fd3fe1960c59a87b58ca64c6b5c6be2a671d55"
+      }
+    ]
+  },
+  "skills/cogent/skill-sandbox.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "ca77f8ff8014cf95541e7fa71b7a618a0e827e4e5ca9e6ddd36288e7ac8bd4d2",
+    "callsSignature": "846aa4744a1a4bbf526bc53342ce6d6a9211bae3a48dfc315a687cc4d71d8d25",
+    "callCount": 202,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./vendor/acorn.mjs",
+        "target": "skills/cogent/vendor/acorn.mjs",
+        "signature": "cc2bb98758cd4550ede01b4709bd9f8edb2b9dfad1fb6b92f12e65996f5ad6e2"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "3ac65ef99313c067c142634bcb489e1b6f743072f6f9704903243e1a65a7b185"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./adapter.mjs",
+        "target": "skills/cogent/adapter.mjs",
+        "signature": "4c4a966c7c36d0a5a36dba4f3c684b0f9dbc0b2e80d06e708c81eff36e0633c5"
+      }
+    ]
+  },
+  "skills/cogent/survival-contract.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "bbf2f9036ec42fc9f0b2217da328c73c4a23fb1a0ee5464b48c5a319c4d2eb7a",
+    "callsSignature": "d4d58ba53a5486c3ab473127696e4f947749d1f29a21e26d7ff41c0391458c31",
+    "callCount": 33,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./schema.mjs",
+        "target": "skills/cogent/schema.mjs",
+        "signature": "132d00422581422234dd7524489e766449f7f0e28b7ac60e5c4096ce23c942f4"
+      }
+    ]
+  },
+  "skills/cogent/survival-toolbox.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "36cabb21a5846c51e1861748cdabef57fb3167c65e293534b3e79ab9bfad02ab",
+    "callsSignature": "d77e30c27c24cff8311140707728b879637a3b882883eed96aad02e3af54cc75",
+    "callCount": 43,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./_toolbox.js",
+        "target": "skills/cogent/_toolbox.js",
+        "signature": "cd02fc5ba35243cf6066f34de088064c5f93efdf26ab1151353fda59c85581ec"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-contract.mjs",
+        "target": "skills/cogent/survival-contract.mjs",
+        "signature": "e10bb7aa4c25c0446814fc87971ff2952ef1484052b434e0d901957d39f2b4e3"
+      }
+    ]
+  },
+  "skills/cogent/synthesizer.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "b8d75d6d2c87bb1306fd3bf74cf99caf612134b7d8195fc37bf2bc7d88f00966",
+    "callsSignature": "54c341deb44927368ac668acfe6617f8c474b1f5fcdd92b0c1b159b253306f0b",
+    "callCount": 51,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "82e765cbefca8327ef114144de4b4942134ef8d3dcc6c0c37cfc79fbfc398a0e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "d8d7599739025cce7c268d174f2fcdc42a190f1391b3b883a64ecff7f787f6a8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./skill-sandbox.mjs",
+        "target": "skills/cogent/skill-sandbox.mjs",
+        "signature": "c6b7d7a3d4ee018246a292e3f056c378c0bf5d8e6b16092cc0a0ec60dd280c6c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./simulation.mjs",
+        "target": "skills/cogent/simulation.mjs",
+        "signature": "cb50a54ca2d6f39a5ef5a41fe1f075599b91858a68bd63330e368ecf641ad543"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./library.mjs",
+        "target": "skills/cogent/library.mjs",
+        "signature": "bc1060578786c5425cff6ea66e09f438005c97dba3e76783b4d43c79fe535426"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./adapter.mjs",
+        "target": "skills/cogent/adapter.mjs",
+        "signature": "b94e11cdf0172f8918ccd1b33bc1c621a9defff0880bc1a05a8877b2194d391c"
+      },
+      {
+        "kind": "ExportNamedDeclaration",
+        "specifier": "./skill-sandbox.mjs",
+        "target": "skills/cogent/skill-sandbox.mjs",
+        "signature": "e2e1548736c927c9faab8e0d05a6c087e099f8f639a442f184c1d97807e9f4b8"
+      }
+    ]
+  },
+  "skills/cogent/tech-tree.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "6a88de996f15e857956f59e3e8c6313faad0c4955e5ec85899d4eca97fb4d218",
+    "callsSignature": "1e9fc0438666ad4f75959554830fc80803b9e818ef1e5559fb1489ee04b5259b",
+    "callCount": 19,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./survival-toolbox.js",
+        "target": "skills/cogent/survival-toolbox.js",
+        "signature": "9e5dece9d6b36f8bdec115fa4ba4bfa38ff00c5e6b2740003c306c8db34fbb39"
+      }
+    ]
+  },
+  "skills/cogent/tests/fixture.mjs": {
+    "classification": "reviewed-simulation",
+    "executableSignature": "60e284f14bab7dc7b5581168bffcca306bfdb4fb0a2344a1b571567dd4d05011",
+    "callsSignature": "3ea8155ef717709c50220c6a7eb20a63c6b6bf7a70dc59f8467301b6d1734849",
+    "callCount": 90,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../schema.mjs",
+        "target": "skills/cogent/schema.mjs",
+        "signature": "aeea1cb73cc6b51861da287bd450176c31989125f664a5d69a6b9660ca0c82c8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../adapter.mjs",
+        "target": "skills/cogent/adapter.mjs",
+        "signature": "52cc1a9db9feea54ee9f347fc6b8858a20ea4f420d4a974ced950dfe127e381f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../runner.mjs",
+        "target": "skills/cogent/runner.mjs",
+        "signature": "2d91521c6855c3d8a045a1474f00cf890fae1d6b2a79fa4348518ff8442cb3c6"
+      }
+    ]
+  },
+  "skills/cogent/tests/survival-fixture.mjs": {
+    "classification": "reviewed-simulation",
+    "executableSignature": "6f9acc5264edaf5c7a9d42642370d0d50298ece65cbaaaf1755a83ffefc8bb28",
+    "callsSignature": "04998f2b0bc7d3e47e7285f3171431318cddcffc07cd63f02d1558c85954a2c1",
+    "callCount": 61,
+    "sendSites": [
+      {
+        "context": "<module>/SurvivalAide/act/r",
+        "callee": "super.act",
+        "type": "CallExpression",
+        "signature": "dc705e3dd9d9794654f98a7a7cf8bd9dc0f68dc88d0198be010fdf87c8f29a86"
+      },
+      {
+        "context": "<module>/SurvivalAide/act",
+        "callee": "super.act",
+        "type": "CallExpression",
+        "signature": "dc705e3dd9d9794654f98a7a7cf8bd9dc0f68dc88d0198be010fdf87c8f29a86"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./fixture.mjs",
+        "target": "skills/cogent/tests/fixture.mjs",
+        "signature": "7b5b4888054376116faa0faef65e2b81141babc831768439ca90165e8b947caf"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../survival-contract.mjs",
+        "target": "skills/cogent/survival-contract.mjs",
+        "signature": "8bc367799bd4bced49ad7185ff7ca7c8c7b20f69b8ade71c7146868e6db24f40"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../schema.mjs",
+        "target": "skills/cogent/schema.mjs",
+        "signature": "4f29374a9ec5f54d09a23f8a1de05ee7010f0a97b97f137b821f3c552914c399"
+      }
+    ]
+  },
+  "skills/cogent/unstick.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "2a9285cc72edbd2756f5cf90a30a8d3d8166337a308a7df7c583a3ae5ef812b9",
+    "callsSignature": "518d815fe21371a43eb3f5d9cf85d007177453e89ab2e48adf907a6c577dd951",
+    "callCount": 5,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./_toolbox.js",
+        "target": "skills/cogent/_toolbox.js",
+        "signature": "66bd598b442dac23f295e2eb5740a5b6f76b02f065e18dfa314523c90b703cc8"
+      }
+    ]
+  },
+  "skills/cogent/vendor/acorn.mjs": {
+    "classification": "reviewed-dependency",
+    "executableSignature": "b4c8c70200e72bae33cf1085e0ecb1e792c1b6924ed50cab817caf14f51bb249",
+    "callsSignature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "callCount": 0,
+    "sendSites": [],
+    "imports": []
+  }
+}

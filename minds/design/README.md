@@ -14,6 +14,13 @@ needs four separated ground-reaching legs, a horizontal torso, a distinct head a
 one end, muzzle, eyes and contrasting flank patches; a torso box is not a cow.
 Use named parts and inspect all four previews. The six recorded examples in
 `evals/creative-design/fixtures/` are programs, not live-model success evidence.
+The full castle in `evals/recordings/creative-design/castle.json` adds enclosing
+walls, a three-wide open entrance, an open courtyard and four raised towers.
+Its four committed PNGs and coordinate-only oracle in
+`minds/test-support/creative-castle.js` are checked by the same CB-1 test command.
+Removing walls/towers/battlements, closing the entrance or filling the courtyard
+fails even with convincing part names. The original tower remains an extra
+example, not a substitute for this castle. All previews remain offline drafts.
 
 Suggested mechanism: author version-1 JSON with `parts`, each having a unique
 `id`, an `op` and the fields below. Coordinate arrays are `[x,y,z]`, y is up.

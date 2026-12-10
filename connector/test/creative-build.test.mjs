@@ -67,6 +67,16 @@ test('dry composite uses only supplied snapshots: zero mc.* including missing/st
  }
  assert.equal(approvals,0);assert.deepEqual(e.applications,[]);
 });
+test('source-less creative dry planning stays snapshot-only; survival still requires source',async()=>{
+ const connector={routes:new Map([[body,{capabilities:{ops:[...BUILD_OPS],creative:true}}]]),act:()=>{throw Error('dry emitted an action');}};
+ const builds=new CreativeBuilds(connector,()=>{throw Error('dry consumed approval');});
+ const out=await builds.start({body,placements,dry:true});
+ assert.equal(out.binding.source,null);assert.equal(out.status,'draft');
+ assert.equal(out.executionAuthority,false);assert.equal(out.bill.stockKnown,false);
+ connector.routes.get(body).capabilities.creative=false;
+ await assert.rejects(builds.start({body,placements,dry:true}),{code:'invalid'});
+ builds.close();
+});
 test('trusted complete unsupported preflight refuses connector admission with zero adapter actions',async t=>{
  const floating=placements.map(p=>({...p,y:p.y+20}));
  const {start,e}=await setup(t,{approve:({request})=>{
