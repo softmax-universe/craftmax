@@ -1,0 +1,40 @@
+// Read-only mission/loop projection. Embedded verbatim in the standalone UI.
+export function projectWork(overview, actions, now = Date.now()) {
+  const list = value => Array.isArray(value) ? value : [];
+  const status = overview.status ?? {}, body = status.body?.body ?? status.body;
+  const state = overview.state ?? {};
+  const reading = Array.isArray(state.bodies) ? state.bodies.find(item => item.body === body)
+    ?? (body == null && state.bodies.length === 1 ? state.bodies[0] : {}) : state.body && state.body !== body ? {} : state;
+  const data = reading?.data ?? reading ?? {};
+  const terminal = item => ['done','completed','failed','cancelled','canceled','rejected','blocked','ended'].includes(String(item.status ?? item.state).toLowerCase()) || item.loop?.phase === 'ended';
+  const active = items => list(items).find(item => !terminal(item) && ['running','active','in_progress','working','building','verifying','assigned'].includes(String(item.status ?? item.state).toLowerCase()));
+  const label = item => String(item.title ?? item.name ?? item.goal ?? item.description ?? item.id ?? '');
+  const factory = active(overview.tasks), goal = active(overview.goals);
+  const matches = action => body != null && (action.body ?? action.args?.body) === body;
+  const selected = list(actions).filter(matches);
+  // A status pull supersedes the original start receipt, including terminal states.
+  const jobs = new Map();
+  for (const action of selected) if (action.source === 'controller' && action.job_id) jobs.set(action.job_id, action);
+  const fresh = action => { const age = now - new Date(action.time ?? action.started).getTime(); return Number.isFinite(age) && age >= 0 && age < 30000; };
+  const controller = [...jobs.values()].reverse().find(action => action.status === 'running' && fresh(action));
+  const pending = [...selected].reverse().find(action => action._event === 'action.start' && fresh(action));
+  const connected = status.connected !== false;
+  const native = connected && data.task != null ? String(reading.activity?.operation ?? 'Minecraft task ' + data.task) : null;
+  const progress = action => Object.entries(action.progress ?? {}).map(([key,value]) => key + ' ' + value).join(' · ');
+  const describe = action => String(action.op).replace(/_status$/, '') + ' · ' + (action.controller_status ?? action.status ?? 'running')
+    + (action.job_id ? ' · ' + action.job_id : '') + (progress(action) ? ' · ' + progress(action) : '')
+    + (action.stop_unconfirmed ? ' · stop unconfirmed' : '');
+  const reported = controller ? 'Controller · ' + describe(controller) + ' · last reported' : null;
+  const fast = connected ? reported ?? native ?? (pending ? 'running ' + pending.op : null) : null;
+  const busy = status.busy === true;
+  const activity = status.activity ?? status.live_activity?.last_tool ?? status.live_activity?.last_thought;
+  const speaker = busy ? 'Speaker · ' + (activity || 'working') : null;
+  const intent = busy ? [...list(overview.chat)].reverse().find(message => message.role === 'user')?.text : null;
+  const last = selected.at(-1);
+  return {
+    task: factory ? label(factory) : fast ?? speaker ?? 'No current task reported',
+    goal: goal ? label(goal) : intent ? 'User intent · ' + intent : 'No active goal reported',
+    fast: fast ?? (busy && /\baide_act\b/.test(String(activity)) ? 'awaiting aide_act · no current Minecraft receipt' : null) ?? (last ? 'Last reported · ' + describe(last) + (!fresh(last) || !connected ? ' · stale' : '') : 'idle'),
+    slow: speaker ?? 'idle',
+  };
+}

@@ -36,8 +36,8 @@ export const telemetryScript = String.raw`function selectedBody() { const status
   $('inventory').textContent = inventory === undefined ? 'unknown · use Sync inventory' : json(inventory); $('inventory-status').textContent = inventoryReading ? 'Inventory synced · ' + time(inventoryReading.at) : inventory === undefined ? 'Inventory not synced' : 'Inventory · live state'; for (const name of ['follow','goto','stop','inventory']) {
   let unavailable = selectedId() === null; try { actionRequest(name); } catch (_) { unavailable = true; } $('action-' + name).disabled = unavailable || actionPending.has(name);
   } } function renderMission() {
-  const active = items => list(items).find(item => ['running','active','in_progress','working','building','verifying','assigned'].includes(String(item.status ?? item.state).toLowerCase())) ?? list(items).find(item => !['done','completed','failed','cancelled','canceled','rejected','blocked','ended'].includes(String(item.status ?? item.state).toLowerCase())); for (const [id, items, fallback] of [['current-task', overview.tasks, 'No current task reported'], ['active-goal', overview.goals, 'No active goal reported']]) { const item = active(items);
-  const label = item ? text(item.title ?? item.name ?? item.goal ?? item.description ?? item.id ?? item) : fallback; $(id).textContent = label; $(id).title = label; }
+  const work = projectWork(overview, [...actions.values()]);
+  for (const [id,label] of [['current-task',work.task],['active-goal',work.goal]]) { $(id).textContent = label; $(id).title = label; }
   } function liveActivities() {
   const sources = list(overview.tasks).filter(task => !['done','completed','failed','cancelled','canceled','rejected','blocked','ended'].includes(String(task.status ?? task.state ?? '').toLowerCase()) && task.loop?.phase !== 'ended' && task.live_activity).map(task => ({label:'Builder · ' + text(task.title ?? task.description ?? task.id), activity:task.live_activity}));
   if (overview.status?.busy && overview.status.live_activity) sources.push({label:'Slow loop',activity:overview.status.live_activity}); return sources;
@@ -56,9 +56,9 @@ export const telemetryScript = String.raw`function selectedBody() { const status
   $('speaker-status').textContent = 'Speaker · ' + text(status.speaker_model) + ' · ' + (status.busy ? 'active · ' + age(Date.now() - since) : status.busy === false ? 'idle' : 'activity unknown') + (status.activity ? ' · ' + text(status.activity) : ''); const active = list(overview.tasks).filter(task => { const state = String(task.status ?? task.state ?? '').toLowerCase();
   if (['done','completed','failed','cancelled','canceled','blocked','rejected'].includes(state)) return false; return ['running','active','in_progress','working','building','verifying','assigned'].includes(state) || (task.loop?.phase && task.loop.phase !== 'ended'); }).length;
   $('factory-status').textContent = 'Factory · ' + text(status.factory_model) + ' · ' + active + ' active';
-  const lastAct = [...actions.values()].at(-1);
-  if ($('loop-fast-val')) $('loop-fast-val').textContent = lastAct ? (lastAct._event === 'action.start' ? 'running ' + text(lastAct.op) : text(lastAct.op) + ' · ' + text(lastAct.status) + (lastAct.latency_ms != null ? ' · ' + lastAct.latency_ms + 'ms' : '')) : 'idle';
-  if ($('loop-slow-val')) $('loop-slow-val').textContent = status.busy ? ('working · ' + age(Date.now() - since) + (status.activity ? ' · ' + text(status.activity) : '')) : 'idle';
+  const work = projectWork(overview, [...actions.values()]);
+  if ($('loop-fast-val')) $('loop-fast-val').textContent = work.fast;
+  if ($('loop-slow-val')) $('loop-slow-val').textContent = work.slow;
   if ($('loop-factory-val')) $('loop-factory-val').textContent = active ? (active + ' active') : 'idle (' + list(overview.tasks).length + ' total)';
   const body = object(selectedBody()), state = selectedState(); const owner = {...object(body.owner), ...object(state.owner)};
   renderVitals(); renderMission(); renderActivity(); $('owner-status').textContent = text(body.name ?? body.body) + ' · ' + text(owner.player ?? owner.name) + ' · ' + (owner.online === true ? 'online' : owner.online === false ? 'offline' : 'presence unknown') + ' · away_work ' + text(owner.away_work) + ' · claim ' + text(state.claim ?? body.claim); }

@@ -34,8 +34,8 @@ export const chatScript = String.raw`  function renderChat() { const target = $(
   const header = make('header'); header.append(make('strong', message.role), make('small', time(message.time ?? message.at))); row.append(header, markdown(message.text)); target.append(row);
   for (const action of actions.values()) { if (action.message_id !== undefined && action.message_id === message.id) row.append(actionChip(action)); }
   } for (const action of unlinked) target.append(actionChip(action)); if (nearBottom) target.scrollTop = target.scrollHeight; }
-  function actionChip(action) { const state = action.status ?? 'unknown'; const chip = details(text(action.direction) + ' · ' + text(action.op) + ' · ' + text(state) + (action.code !== undefined ? ' · ' + text(action.code) : '') + (action.latency_ms !== undefined ? ' · ' + text(action.latency_ms) + 'ms' : ''), action, 'action:' + action.id);
-  chip.className = 'action' + (['rejected','failed','stuck','cancelled'].includes(state) ? ' bad' : ''); chip.title = action.note ?? ''; return chip; }
+  function actionChip(action) { const state = action.status ?? 'unknown'; const chip = details(text(action.direction) + ' · ' + text(action.op) + ' · ' + text(state) + (action.code !== undefined ? ' · ' + text(action.code) : '') + (action.latency_ms !== undefined ? ' · ' + text(action.latency_ms) + 'ms' : '') + (action.source === 'controller' ? ' · controller · ' + Object.entries(action.progress ?? {}).map(([key,value])=>key + ' ' + value).join(' · ') : ''), action, 'action:' + action.id);
+  chip.className = 'action' + (['rejected','failed','stuck','cancelled','deadline'].includes(state) ? ' bad' : ''); chip.title = action.note ?? ''; return chip; }
 `;
 
 export const chatEventsScript = String.raw`$('chat-form').addEventListener('submit', async event => { event.preventDefault();

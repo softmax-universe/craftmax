@@ -55,9 +55,32 @@ function harness({boot=fixture(),mobile=false,fetcher,now=Date.now()}={}) {
   const context={document,EventSource,window:{matchMedia:()=>media,addEventListener(){}},setInterval(){},fetch:async(path,options)=>{calls.push({path,...options,body:JSON.parse(options.body)});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
   context.Date=class extends Date { static now() { return now; } };
   vm.runInNewContext(script,context,{timeout:1000});
-  return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
+  return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id,time:new Date(now).toISOString()})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
 }
 const walk = node => [node,...node.children.flatMap(walk)];
+
+test('Speaker and controller mission updates render immediately and hydrate on reconnect',()=>{
+  const now=Date.now(), boot=fixture();boot.tasks=[];boot.goals=[];boot.status.activity='Using aide_act';
+  boot.chat=[{role:'user',text:'Clear <the plot>'}];
+  const data={id:'job',op:'mc.clear',body:'helper-a',receipt:{result:{result:{source:'controller',job_id:'j',status:'running',done:false,total:9,removed:2,pending:7}}}};
+  const event={type:'action.result',time:new Date(now).toISOString(),data};
+  for(const replay of [false,true]) {
+    if(replay)boot.recent_events=[event];
+    const h=harness({boot,now});
+    if(!replay) {
+      assert.equal(h.$('current-task').textContent,'Speaker · Using aide_act');
+      h.event('action.result',data,'running');
+    }
+    assert.match(h.$('current-task').textContent,/Controller · mc.clear · running/);
+    assert.match(h.$('loop-fast-val').textContent,/removed 2 · pending 7/);
+    assert.match(h.$('loop-slow-val').textContent,/Using aide_act/);
+    assert.equal(h.$('active-goal').textContent,'User intent · Clear <the plot>');
+    const done={...data,id:'poll',op:'mc.clear_status',receipt:{result:{value:{source:'controller',job_id:'j',status:'done',done:true,total:9,removed:9,pending:0}}}};
+    h.event('action.result',done,'done');assert.equal(h.$('current-task').textContent,'Speaker · Using aide_act');
+    h.event('state.update',{status:{busy:false}},'idle');assert.equal(h.$('current-task').textContent,'No current task reported');
+    assert.equal(h.$('loop-slow-val').textContent,'idle');
+  }
+});
 
 test('boot snapshot hydrates mission and vitals before SSE construction, even while Speaker busy',()=>{
   const h=harness();

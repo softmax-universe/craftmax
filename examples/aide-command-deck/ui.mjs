@@ -4,6 +4,7 @@ import {mountDuplex,micMeter} from './duplex-ui.mjs';
 import {DuplexSpeech} from '../voice-companion/duplex.mjs';
 import {VoiceTurns} from '../voice-companion/turns.mjs';
 import { actionOutcome } from './outcome.mjs';
+import { projectWork } from './work.mjs';
 import { styles } from './ui-styles.mjs';
 import { telemetryHTML, loopsHTML, missionHTML, telemetryScript, diagnosticsScript, actionEventsScript } from './ui-telemetry.mjs';
 import { settingsHTML, identityScript, drawerScript, helperEventsScript } from './ui-settings.mjs';
@@ -43,6 +44,7 @@ ${missionHTML}${chatHTML}${runningHTML}${messagesHTML}  </div>
   let paused = false; let frozenMessages = []; let messages = [];
   let errors = []; let seen = new Set(); let readErrors = new Set();
   const actionOutcome = ${actionOutcome.toString()};
+  const projectWork = ${projectWork.toString()};
   let actions = new Map(); let inFlight = false; let messageFilter = 'all';
 ${[
   domScript, markdownScript, detailsScript,
@@ -68,7 +70,7 @@ ${[
   case 'coglet.status': { const items = list(overview.coglets).filter(item => item.name !== data.name); overview.coglets = [...items, data]; renderRunning(); break;
   } case 'task.update': for (const key of ['tasks','goals']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; renderRunning(); break; case 'chat.message': {
   const chat = list(overview.chat); const index = chat.findIndex(item => data.id !== undefined && item.id === data.id); if (index < 0) chat.push(data); else chat[index] = data;
-  overview.chat = chat.slice(-LIMIT); renderChat(); voice.reply(data); break; } case 'action.start': case 'action.result': recordAction(entry); renderChat(); break;
+  overview.chat = chat.slice(-LIMIT); renderChat(); renderTelemetry(); voice.reply(data); break; } case 'action.start': case 'action.result': recordAction(entry); renderChat(); renderTelemetry(); break;
   case 'error': addError(entry); break; } if (!paused) renderMessages();
   } catch (error) { localError('Could not read ' + type + ' event', error.message); } } function openTab(name) {
   activeTab = name; for (const tab of document.querySelectorAll('[data-tab]')) { const selected = tab.dataset.tab === name;
