@@ -113,18 +113,6 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     @Override public boolean walks(){return helper.kind().equals("golem");}
     @Override public void navigate(Vec3 target,double radius,long now,BooleanSupplier active){navigation.tick(target,radius,now,active);}
-    String externalStatus = "";
-    private int hudTick = 0;
-    private net.minecraft.world.phys.Vec3 idleAnchor;
-    void setExternalStatus(String raw) {
-        String s = raw == null ? "" : raw.strip();
-        externalStatus = s.equalsIgnoreCase("clear") ? "" : s;
-        ServerPlayer p = owner();
-        if (p != null) {
-            String shown = externalStatus.isEmpty() ? "waiting for orders." : externalStatus;
-            p.sendSystemMessage(net.minecraft.network.chat.Component.literal("[AI] " + helper.name() + ": " + shown), true);
-        }
-    }
     @Override public int maxAreaCells() { return runtime.areaMaxCells; }
     @Override public boolean creativeClear() { return runtime.creativeHelper; }
     void tickBody(){
@@ -133,35 +121,6 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             long originGeneration=generation;Object originSession=runtime.connection;
             navigation.fall(()->custody(originGeneration,originSession));
             if(rig==null)rig=new FabricGolemRig(this);rig.tick();
-        } else if (runner.activeId() == null) {
-            if (idleAnchor == null) idleAnchor = entity.position();
-            String st = externalStatus;
-            boolean listening = st.equals("Listening…") || st.equals("Listening...") || st.startsWith("Listening:");
-            if (listening) {
-                ServerPlayer p = owner();
-                if (p != null && p.level() == level() && p.distanceToSqr(entity) <= 64.0) {
-                    var d = p.getEyePosition().subtract(entity.getEyePosition());
-                    if (d.lengthSqr() > 1.0e-8) {
-                        float yaw = (float)(Math.atan2(-d.x, d.z) * 180.0 / Math.PI);
-                        float pitch = (float)(Math.atan2(-d.y, Math.sqrt(d.x*d.x + d.z*d.z)) * 180.0 / Math.PI);
-                        entity.setYRot(yaw); entity.setYHeadRot(yaw); entity.setXRot(pitch);
-                    }
-                }
-            } else if (!st.isEmpty() && !st.equalsIgnoreCase("waiting for orders.")) {
-                double bob = Math.sin(hudTick * 0.35) * 0.22;
-                var next = idleAnchor.add(0, bob, 0);
-                var bp = BlockPos.containing(next.x, next.y, next.z);
-                if (!level().getBlockState(bp).isAir()) next = idleAnchor;
-                float yaw = (entity.getYRot() + 14.0f) % 360.0f;
-                entity.snapTo(next.x, next.y, next.z, yaw, 0.0f);
-                entity.setYHeadRot(yaw);
-            }
-        } else {
-            idleAnchor = null;
-        }
-        if (++hudTick % 20 == 0 && !externalStatus.isEmpty()) {
-            ServerPlayer p = owner();
-            if (p != null) p.sendSystemMessage(net.minecraft.network.chat.Component.literal("[AI] " + helper.name() + ": " + externalStatus), true);
         }
     }
     void removeRig(){presence.clear();if(rig!=null){runtime.retiredRigs.add(rig);rig=null;}}

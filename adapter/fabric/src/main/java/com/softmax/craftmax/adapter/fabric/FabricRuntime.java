@@ -208,12 +208,6 @@ final class FabricRuntime implements ActionHandler {
         if(creativeHelper) caps.put("creative",true);
         emit("body.appeared",b,Map.of("kind",b.helper.kind(),"name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work",b.away.setting(),"delegates",List.of(),"delegation_epoch",delegationEpoch),"pos",TaskRunner.pos(b.position()),"capabilities",caps));
     }
-    void setHud(String id, String text) {
-        assertThread();
-        FabricBody b=bodies.get(id);
-        if(b==null) throw new IllegalArgumentException("unknown helper");
-        b.setExternalStatus(text);
-    }
     boolean current(FabricBody b) {
         var h=state.helpers.get(b.helper.id());
         return bodies.get(b.helper.id())==b && !b.entity.isRemoved() && h!=null && h.entity().equals(b.helper.entity());

@@ -124,11 +124,6 @@ final class FabricCommands {
                         if(a.length==0 || a.length==1 && a[0].equals("status")) message=openingStatus(r.state.opening);
                         else {StagedOpening next=parseOpening(source,a);r.opening(next);message=openingStatus(next);}
                     }
-                    case "hud" -> {
-                        if(a.length<2) throw new IllegalArgumentException("hud <id> <text|clear>");
-                        r.setHud(a[0], args.strip().substring(a[0].length()).strip());
-                        return 1;
-                    }
                     default -> throw new IllegalArgumentException("unknown command");
                 }
                 source.sendSuccess(()->Component.literal(message),false);
