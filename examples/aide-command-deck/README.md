@@ -37,6 +37,31 @@ routing removed. The harness remains coworld-neutral.
   match the loopback URL. Never expose the port through a tunnel or proxy.
   Event/error/chat/notice buffers and terminal-builder transcript cache are bounded.
 
+## Session trace
+
+GET `/api/trace` returns `{thread,body,entries}` for the pinned session. GET
+`/api/trace?format=md` renders the same interleaved observations as a compact
+transcript. Both share the overview endpoint's exact loopback Host/Origin guards
+and `no-store` policy. The header's Copy trace button copies Markdown; denied or
+unavailable clipboard access displays selectable text locally, never HTML.
+
+The trace retains at most 500 entries and 512 KiB of serialized entry JSON;
+oversize payloads are explicitly omitted, and existing `sanitize` redacts secrets
+before retention. Sequence and timestamp reflect observation order, not peer
+clocks (history backfill retains its original message time separately). Repeated
+unchanged history/task polls do not append new entries. Restart clears the trace.
+
+Command `dispatch-attempt` is a pre-admission Connector observation, not proof of
+execution. The later result retains its actual `source`: only `adapter` is an
+authoritative receipt. Local disconnect/refusal never invents mutation counts.
+Changed/skipped counts come only from adapter evidence arrays; missing evidence
+is unknown, not zero. Duration measures observed dispatch-attempt to outcome.
+The launcher observes every pinned-body Connector path, not only Controller bus
+calls, and records `hud.update` after successful HUD RCON transport. This is
+operator diagnostics, not a persistent audit or a proof of player-visible HUD.
+
+Fast pure-Node coverage: `node --test examples/aide-command-deck/test/trace.test.mjs`.
+
 ## UI module ownership
 
 Required invariant: `ui.mjs` exports one self-contained `sidecarHTML` document;
@@ -107,8 +132,10 @@ the Deck works normally and opens no RCON connection. Keep RCON private; these
 are staff credentials, never browser settings. Only `helper hud <pinned-body>`
 is sent; direct controls still use Connector. The 150 ms debounce coalesces
 updates and sends only changed labels (Factory is polled each second). An active
-non-housekeeping Factory task wins over a busy Speaker's intent/latest user
-request or activity. Explicit numeric `progress_pct`, `progress_percent`, or
+non-housekeeping Factory task title wins; a busy Speaker without a task title
+shows `Thinking…`, never a raw user prompt. All formatted labels are capped at
+48 characters with word-boundary ellipsis, including quotes and progress.
+Explicit numeric `progress_pct`, `progress_percent`, or
 `progress` in 0..100 adds a percentage; no progress is inferred from loop phase.
 Registration-memory tasks under `shared/{general,coworlds/<id>}/apps/*.md` and
 explicit housekeeping markers are excluded. Idle and graceful shutdown clear
@@ -116,11 +143,19 @@ the external label; failed sends retry on the next update, without blocking work
 Face-driven external status takes precedence over Paper's micro-action labels.
 The loopback-only `POST /api/voice/hud` hook accepts JSON `{state, text?, turn?}`:
 `listening`, `partial`, `sending`, or `clear`. Exact Host and Origin are required;
-text is single-line/control-free and the rendered voice label is capped at 64
+text is single-line/control-free and the rendered voice label is capped at 48
 characters. Voice temporarily overrides task intent, refreshes while PTT is held,
 and expires after 3 seconds without updates. Clear or chat/STT admission restores
 the latest task intent. The companion supplies an optional opaque turn ID, also
 sent in `X-Craftmax-Voice-Turn` on admission, to fence delayed HUD requests.
+
+Successful HUD writes publish `hud.update` (`{text, source, at}`; source is
+`voice`, `task`, or `clear`) and project the text into `status.hud`. Command Deck
+shows the current label in telemetry and compact `HUD · <text>` chips in Chat.
+Identical labels, including refresh/reconnect writes, do not add duplicate chips;
+clear is an empty string in the event and appears as `HUD · clear`. Failed writes
+do not publish a displayed label. This mirrors the external HUD label, not
+Minecraft micro-action status or proof that a player saw it.
 
 Fast, dependency-free HUD regression: `node --test examples/aide-command-deck/test/hud.test.mjs`.
 Click the phase/elapsed/activity line in the mission strip to open Introspection
@@ -178,6 +213,19 @@ header). PCM chunks are forwarded as they arrive, with backpressure and no full
 audio buffering. Both formats are bounded to 2 MB. Disconnects and the deadline
 cancel upstream PCM; partial failures terminate the connection, not a successful
 audio EOF. All voice responses are `no-store`.
+
+Voice transcripts (including Duplex) and `/api/chat` turns with `source: "voice"`
+carry per-turn Speaker guidance: 1–2 short, natural sentences, a direct
+acknowledgement plus action or necessary clarification, without spoken IDs or
+numeric coordinates. Typed chat is unchanged. This is model guidance, not an
+enforced sentence limit or evidence of a measured latency reduction.
+
+PTT key-down also sends a best-effort `POST /api/voice/prewarm` with empty JSON
+`{}`. Exact loopback Host and Origin are required. The endpoint returns `202`
+admission immediately, coalesces an in-flight read-only `mc.query owner` (two-second
+deadline), and lets the adapter publish fresh owner/gaze state through normal
+`mc.state` notifications. It does not admit chat, interrupt jobs, retry a miss,
+or certify that state is fresh; recording and STT never wait for prewarm.
 
 For a global macOS hotkey inside unmodified vanilla Minecraft, see the
 [macOS PTT companion](../macos-ptt/README.md). It uses the same pinned chat

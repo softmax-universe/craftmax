@@ -3,6 +3,17 @@ const active = new Set(['running','active','in_progress','working','building','v
 const inactive = new Set(['done','completed','failed','cancelled','canceled','rejected','blocked','paused','pending','queued','ended']);
 const text = value => typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}§]/gu,' ').replace(/\s+/g,' ').trim() : '';
 
+// Budget the whole label, including quotes/progress; never split a word when
+// there is a usable boundary, or leave a dangling UTF-16 surrogate.
+export function truncateHud(value, limit=48) {
+  const label=text(value);
+  if(label.length<=limit)return label;
+  let head=label.slice(0,limit-1).replace(/[\uD800-\uDBFF]$/u,'');
+  const boundary=head.lastIndexOf(' ');
+  if(label[head.length]!==' ' && boundary>0)head=head.slice(0,boundary);
+  return head.trimEnd()+'…';
+}
+
 export function housekeeping(task) {
   if (task.housekeeping === true || task.kind === 'housekeeping' || task.type === 'housekeeping') return true;
   // v4's registration-notice tasks have no typed marker: they write app schemas
@@ -13,11 +24,11 @@ export function housekeeping(task) {
 export function hudLabel(view) {
   const task = (view.tasks ?? []).find(t => !housekeeping(t) && !inactive.has(t.status ?? t.state) &&
     t.loop?.phase !== 'ended' && (active.has(t.status ?? t.state) || !!t.loop?.phase));
-  let label = task && [task.title,task.name,task.goal,task.description].map(text).find(Boolean);
-  if (!label && view.status?.busy === true) {
-    const intent = text(view.status.intent) || text([...(view.chat ?? [])].reverse().find(m=>m.role==='user')?.text);
-    label = intent ? `Planning: ${intent}` : text(view.status.activity) || 'Planning';
-  }
+  // Descriptions/chat/intent may contain raw session rules or multi-sentence
+  // prompts, not a task title. Do not echo them into the ActionBar.
+  // Tool-call activity is internal bookkeeping, not a player-facing intent.
+  let label = task && [task.title,task.name,task.goal].map(text).find(value => value && !/^Using(?:\s|$)/i.test(value));
+  if (!label && (task || view.status?.busy === true)) label = 'Thinking…';
   if (!label) return '';
   // The staff command reserves a bare, case-insensitive "clear" for idle.
   if (label.toLowerCase() === 'clear') label = `Task: ${label}`;
@@ -25,7 +36,7 @@ export function hudLabel(view) {
   // loop phase/counters and elapsed time must never invent progress.
   const progress = task?.progress_pct ?? task?.progress_percent ?? task?.progress;
   const suffix = typeof progress === 'number' && Number.isFinite(progress) && progress >= 0 && progress <= 100 ? ` (${Math.round(progress)}%)` : '';
-  return (label.slice(0,100-suffix.length) + suffix).trim();
+  return truncateHud(label,48-suffix.length) + suffix;
 }
 
 export function voiceTurnId(value) {
@@ -36,16 +47,20 @@ export function voiceHudLabel(value) {
   if (!value || !['listening','partial','sending','clear'].includes(value.state) ||
       (value.text !== undefined && typeof value.text !== 'string')) throw Error('Invalid voice HUD state');
   voiceTurnId(value.turn);
-  const words = text(value.text).slice(0,64);
+  const words = text(value.text);
   if (value.state === 'clear') return '';
   if (value.state === 'listening') return 'Listening…';
-  const suffix = value.state === 'sending' ? ' (sending)' : '';
-  return words ? `"${words.slice(0,64-2-suffix.length)}"${suffix}` : value.state === 'sending' ? 'Sending…' : 'Listening…';
+  const prefix = value.state === 'sending' ? 'Sending: ' : 'Listening: ';
+  return words ? `${prefix}"${truncateHud(words,48-prefix.length-2)}"` : value.state === 'sending' ? 'Sending…' : 'Listening…';
 }
 
-export function createHudSync({body,send,delayMs=150,voiceTtlMs=3000,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
+export function createHudSync({body,send,onUpdate=()=>{},delayMs=150,voiceTtlMs=3000,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
   if (!/^h_[\w-]+$/.test(body)) throw Error('Invalid HUD body');
-  let desired, sent, timer, flight, closed=false, taskLabel='', voiceLabel='', expiry, admitted=false, voiceTurn;
+  let desired, sent, displayed, timer, flight, closed=false, taskLabel='', voiceLabel='', expiry, admitted=false, voiceTurn;
+  const publish = (label,source) => {
+    if(label===displayed)return;
+    displayed=label;onUpdate({text:label,source,at:new Date().toISOString()});
+  };
   const retired=new Set();
   const retire=turn=>{if(turn){retired.add(turn);if(retired.size>256)retired.delete(retired.values().next().value);}};
   const project = (immediate=false) => {
@@ -59,9 +74,9 @@ export function createHudSync({body,send,delayMs=150,voiceTtlMs=3000,onError=()=
   const flush = () => {
     timer=undefined;
     if (closed || flight || desired === undefined || desired === sent) return;
-    const label=desired;
+    const label=desired, source=!label?'clear':voiceLabel?'voice':'task';
     flight=Promise.resolve().then(()=>send(`helper hud ${body} ${label || 'clear'}`))
-      .then(()=>{sent=label;},onError).finally(()=>{
+      .then(()=>{sent=label;publish(label,source);}).catch(onError).finally(()=>{
         flight=undefined;
         if (!closed && desired !== label) arm();
       });
@@ -94,7 +109,7 @@ export function createHudSync({body,send,delayMs=150,voiceTtlMs=3000,onError=()=
     async close() {
       closed=true;if(timer)unschedule(timer);if(expiry)unschedule(expiry);await flight;
       // Clear after any in-flight update, so teardown cannot leave a stale intent.
-      try {await send(`helper hud ${body} clear`);} catch(error) {onError(error);}
+      try {await send(`helper hud ${body} clear`);publish('','clear');} catch(error) {onError(error);}
     },
   };
 }
