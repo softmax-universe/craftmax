@@ -1,0 +1,20 @@
+[package]
+name = "craftmax-coglet-companion"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+coglet-hub = { path = ".source/coglet/crates/coglet-hub", features = ["optimizer-operator"] }
+coglet-runtime = { path = ".source/coglet/crates/coglet-runtime", default-features = false, features = ["native-engine"] }
+coglet-engine-wamr = { path = ".source/coglet/crates/coglet-engine-wamr" }
+coglet-db = { path = ".source/coglet/crates/coglet-db" }
+coglet-factory = { path = ".source/coglet/coglets/factory" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hex = "0.4"
+
+[profile.dev]
+debug = 0
