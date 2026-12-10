@@ -86,6 +86,8 @@ export const styles = String.raw`    :root { color-scheme: dark; --bg:#0a0f18; -
     .voice-bar label { display:inline; font-size:11px; color:var(--muted); }
     .voice-bar select { width:auto; min-width:84px; padding:4px 8px; min-height:28px; font-size:12px; }
     .voice-bar button { min-height:28px; padding:4px 10px; font-size:12px; }
+    .voice-bar input[type="checkbox"] { width:auto; min-height:0; }
+    #voice-status[data-muted="true"] { color:var(--muted); }
     .voice-bar meter { width:64px; height:10px; }
     .primary { color:#062116; background:var(--accent); border-color:var(--accent); font-weight:600; }
     .primary:hover { background:#4ade80; border-color:#4ade80; }

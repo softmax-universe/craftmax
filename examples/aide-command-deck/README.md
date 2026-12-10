@@ -177,9 +177,25 @@ restrictions, leave the text reply available and show diagnostics.
 The Voice selector has Off, PTT, and Duplex modes. Duplex continuously streams
 your microphone to OpenAI Realtime with echo cancellation and noise suppression;
 the live level meter shows local microphone energy. Spoken replies remain muted
-until you opt in with the TTS button. Off, hidden page, blur, page exit, lost mic,
-or a failed connection releases tracks, peer, data channel and audio context.
-There is no automatic reconnect or replay; select Duplex again to consent anew.
+until you opt in with the TTS button. Duplex stays live across blur/tab switches.
+Off, page exit, lost mic, or a failed connection releases tracks, peer, data
+channel and audio context. There is no automatic reconnect or replay; select
+Duplex again to consent anew.
+
+Click `Mic Mute · M` or press M outside editable fields in the focused Command
+Deck to toggle the outbound Duplex audio tracks without closing WebRTC or
+muting helper replies. The button shows `Mic muted · M` while muted, and this
+choice persists across mode/session changes within the page. This is a page
+hotkey, not a global Minecraft hotkey; switch back to the deck to use it.
+
+Optional `Wake word (Pip)` (off by default) admits only completed Duplex
+transcripts containing the standalone name Pip, case-insensitively, anywhere
+in the utterance (for example, “Pip, follow me” or “come here, Pip”). Other
+transcripts show `Ignored background speech (wake word: Pip)` in muted text
+and are never replayed. PTT/text chat is unchanged. This is a local transcript
+admission filter, not an acoustic wake detector: unmuted audio still streams
+to the provider. Muting also rejects late transcripts while muted; it cannot
+undo a chat turn already admitted.
 
 Required invariant: barge-in interrupts speech, not Minecraft jobs. Server VAD
 drives the shared `voice-companion/duplex.mjs` reducer: local playback gain is

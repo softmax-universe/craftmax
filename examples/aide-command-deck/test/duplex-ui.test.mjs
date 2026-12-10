@@ -38,9 +38,9 @@ function harness({permission,fetcher,unsupported=false}={}) {
   const window=new Target();Object.assign(window,{RTCPeerConnection:unsupported?null:Peer,AudioContext:Context,AbortController,
     requestAnimationFrame:fn=>{const id=Symbol();raf.set(id,fn);return id;},cancelAnimationFrame:id=>raf.delete(id),
     navigator:{mediaDevices:{getUserMedia:()=>{
-      const track={stop(){this.stopped=true;}};tracks.push(track);const stream={getTracks:()=>[track]};return permission?permission(stream):Promise.resolve(stream);
+      const track={enabled:true,stop(){this.stopped=true;}};tracks.push(track);const stream={getTracks:()=>[track],getAudioTracks:()=>[track]};return permission?permission(stream):Promise.resolve(stream);
     }}}});
-  const document=new Target(),nodes=new Map(['voice-record','voice-mute','voice-mode','voice-status','voice-level','voice-barge'].map(id=>[id,new Target()]));document.getElementById=id=>nodes.get(id);
+  const document=new Target(),nodes=new Map(['voice-record','voice-mute','voice-mic-mute','voice-wake-word','voice-mode','voice-status','voice-level','voice-barge'].map(id=>[id,new Target()]));document.getElementById=id=>nodes.get(id);
   const fetch=async(path,p)=>{calls.push({path,...p});if(fetcher){const value=await fetcher(path,p);if(value)return value;}
     if(path.endsWith('/session'))return Response.json({id:'session',expiresAt:Date.now()+900000,realtime:{value:'ek_ephemeral',expires_at:Date.now()/1000+60}});
     if(path.endsWith('/turn'))return Response.json({accepted:true});if(path.endsWith('/end'))return Response.json({closed:true});
@@ -151,6 +151,49 @@ test('real HTTP deck controls retain an admitted pending helper action across VA
   await admitted.promise;assert.deepEqual(rpc.map(c=>c.method),['chat.send']);
   const cancel=await fetch(origin+'/api/cancel',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:'{}'});assert.equal(cancel.status,200);assert.deepEqual(rpc.map(c=>c.method),['chat.send','chat.cancel']);
   action.resolve({source:'adapter',result:{status:'done'}});await flush();assert.ok(store.snapshot().recent_events.some(e=>e.type==='action.result'));h.duplex.stop();
+});
+test('mic mute button and M toggle outbound tracks without closing the session or muting replies',async()=>{
+  const h=harness();const voice=h.mount(),button=h.nodes.get('voice-mic-mute');assert.equal(button.disabled,true);
+  h.select('duplex');await flush();h.open();const peer=h.peers[0],track=h.tracks[0];assert.equal(button.disabled,false);
+  button.fire('click');assert.equal(track.enabled,false);assert.equal(button.attrs['aria-pressed'],'true');
+  h.window.fire('blur');assert.equal(track.enabled,false);
+  h.nodes.get('voice-mute').fire('click');voice.reply({id:'reply',role:'assistant',text:'Still building.'});assert.equal(h.sent('response.create').length,1);
+  h.event('input_audio_buffer.committed',{item_id:'late'});h.event('conversation.item.input_audio_transcription.completed',{item_id:'late',transcript:'Pip, stop'});
+  assert.equal(h.calls.filter(c=>c.path.endsWith('/turn')).length,0,'late transcripts are not admitted while muted');
+  h.document.fire('keydown',{key:'M'});assert.equal(track.enabled,true);assert.equal(button.attrs['aria-pressed'],'false');
+  assert.equal(h.peers.length,1);assert.equal(peer.channel.readyState,'open');assert.equal(track.stopped,undefined);
+  assert.ok(h.calls.every(c=>!c.path.endsWith('/end')&&!c.path.includes('/cancel')&&!c.path.includes('/action')));
+  h.select('off');assert.equal(button.disabled,true);assert.equal(track.stopped,true);
+});
+test('M ignores editable fields, composition, repeats and modifier shortcuts and does nothing in Off/PTT',async()=>{
+  const h=harness();h.mount();h.document.fire('keydown',{key:'m'});assert.equal(h.calls.length,0);
+  h.select('duplex');await flush();h.open();
+  for(const field of [{tagName:'INPUT'},{tagName:'TEXTAREA'},{tagName:'SELECT'},{isContentEditable:true}]){
+    h.document.activeElement=field;h.document.fire('keydown',{key:'m'});assert.equal(h.tracks[0].enabled,true);
+  }
+  h.document.activeElement=null;
+  for(const flag of ['repeat','isComposing','ctrlKey','metaKey','altKey']){h.document.fire('keydown',{key:'m',[flag]:true});assert.equal(h.tracks[0].enabled,true);}
+  h.select('ptt');h.document.fire('keydown',{key:'m'});assert.equal(h.nodes.get('voice-mic-mute').attrs['aria-pressed'],'false');
+  h.window.fire('pagehide');
+});
+test('mic mute applies during permission acquisition and survives session replacement',async()=>{
+  const permission=deferred();let stream;let count=0;const h=harness({permission:s=>{if(++count>1)return Promise.resolve(s);stream=s;return permission.promise;}});
+  const start=h.duplex.start();h.duplex.setMicMuted(true);permission.resolve(stream);await start;h.open();assert.equal(h.tracks[0].enabled,false);
+  h.duplex.stop();await h.connect();assert.equal(h.tracks.at(-1).enabled,false);h.duplex.setMicMuted(false);assert.equal(h.tracks.at(-1).enabled,true);h.duplex.stop();
+});
+test('optional Pip wake word gates admission case-insensitively anywhere as a word, without replay',async()=>{
+  const h=harness();h.mount();h.select('duplex');await flush();h.open();
+  const say=(id,text)=>{h.event('input_audio_buffer.committed',{item_id:id});h.event('conversation.item.input_audio_transcription.completed',{item_id:id,transcript:text});};
+  say('default','follow me');assert.equal(h.calls.filter(c=>c.path.endsWith('/turn')).length,1);
+  const checkbox=h.nodes.get('voice-wake-word');checkbox.checked=true;checkbox.fire('change');
+  for(const [id,text] of [['room','talking to another app'],['substring','the pipeline is ready']])say(id,text);
+  const status=h.nodes.get('voice-status');assert.equal(status.textContent,'Ignored background speech (wake word: Pip)');assert.equal(status.dataset.muted,'true');
+  assert.equal(h.calls.filter(c=>c.path.endsWith('/turn')).length,1);
+  for(const [id,text] of [['start','Pip, follow me'],['middle','Could you stop, pIP?'],['end','come here PIP']]){say(id,text);say(id,text);}
+  assert.deepEqual(h.calls.filter(c=>c.path.endsWith('/turn')).map(c=>JSON.parse(c.body).text),['follow me','Pip, follow me','Could you stop, pIP?','come here PIP']);
+  checkbox.checked=false;checkbox.fire('change');say('room','talking to another app');say('new','no wake word needed');
+  assert.equal(h.calls.filter(c=>c.path.endsWith('/turn')).length,5,'ignored turns stay consumed after disabling filter');
+  await flush();assert.equal(status.dataset.muted,'false');h.window.fire('pagehide');
 });
 test('barge-in before response.created cancels the eventual out-of-band response by ID',async()=>{
   const h=harness();await h.connect();h.duplex.setMuted(false);h.duplex.reply({text:'pending speech'});
