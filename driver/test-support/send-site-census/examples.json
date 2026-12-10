@@ -498,8 +498,8 @@
   },
   "examples/aide-command-deck/ui-chat.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "b98bae8e3b3a73bc7f255e2d9542845d493d8a702602606476cde6c021a8c24c",
-    "callsSignature": "c8c775e9f831f1c4d8ace58a9e34229fdd5703310fa354295578a8fc65ac5302",
+    "executableSignature": "9fe71e4dbe2982154ac8189a8f59a1bb26732e98c2b9cfef7142160d8e4afa5f",
+    "callsSignature": "ec166abad32032eeb6afbc5de294a08e261b5fb5ca4d3fc546a15f9f8e0936d9",
     "callCount": 4,
     "sendSites": [],
     "imports": []
@@ -554,9 +554,9 @@
   },
   "examples/aide-command-deck/ui.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "dd837a27ae20345587645c6a18cf541777adab62dfc2a49b58cc897a198aefe7",
-    "callsSignature": "61b3b86b514bced15cd3e32dcf211c8eda0b93d79f34e08d96121f7010f98fbd",
-    "callCount": 10,
+    "executableSignature": "7301f9833198446174767e36f16802d517dcb86bf6cf8d1e999fc064918eabd4",
+    "callsSignature": "13984d29b6f741572bf49b136fd97ee119664d05f4baba06171428a2aca739ea",
+    "callCount": 11,
     "sendSites": [],
     "imports": [
       {
@@ -593,7 +593,7 @@
         "kind": "ImportDeclaration",
         "specifier": "./work.mjs",
         "target": "examples/aide-command-deck/work.mjs",
-        "signature": "8be6b511cfcfd429d5bf81bc499f60960f62723d55438cb4709567db29b8ca57"
+        "signature": "c5eacbe5617828bdf43a85b27bf8285c63901e39984c124c80506ac4a365685d"
       },
       {
         "kind": "ImportDeclaration",
@@ -740,9 +740,9 @@
   },
   "examples/aide-command-deck/work.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "5c9cbc58a440bf01eebb0373e3945b01cf9077cf5ddbfa0c69529f9e9d4280d6",
-    "callsSignature": "4d9f90384be59a0b4578ee90ed0ac68d4b6c0b40dc1baca43c6be7837e668c0f",
-    "callCount": 79,
+    "executableSignature": "f8f5a3435d43e01f98bebe8d54ced549b70634d833986e4848adc3df00d8578b",
+    "callsSignature": "766c34cf7ea38068bda1c3bd3e0da817d28ecafceb14efea0a4b81337db21aee",
+    "callCount": 94,
     "sendSites": [],
     "imports": []
   },

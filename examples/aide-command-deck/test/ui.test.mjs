@@ -104,6 +104,21 @@ test('late terminal polls for an older job preserve newer live work in live and 
   }
 });
 
+test('old-job polls issued after newer work preserve mission and Working in live and replay',()=>{
+  for(const replay of [false,true]) for(const status of ['running','done','deadline','failed','cancelled']) {
+    const now=Date.now(), boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const report=(id,job_id,status,op,at)=>({type:'action.result',time:new Date(at).toISOString(),data:{id,op,body:'helper-a',started:new Date(at).toISOString(),receipt:{source:'controller',job_id,status,done:status==='done'}}});
+    const events=[report('old','old','running','mc.clear',now-3000),report('new','new','running','mc.build',now-2000),report('poll','old',status,'mc.clear_status',now-1000)];
+    if(replay)boot.recent_events=events;
+    const h=harness({boot,now});
+    if(!replay)for(const event of events)h.event(event.type,event.data,event.data.id);
+    assert.match(h.$('current-task').textContent,/mc.build · running · new/);
+    assert.match(h.$('loop-fast-val').textContent,/mc.build · running · new/);
+    assert.match(h.$('chat-list').textContent,/Working: mc.build/);
+    assert.doesNotMatch(h.$('chat-list').textContent,/Working: mc.clear/);
+  }
+});
+
 test('delayed running reports for a settled job do not hide a newer live job',()=>{
   const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
   const h=harness({boot});

@@ -1,3 +1,19 @@
+// Order controller jobs by their first observed request, never by a later poll.
+// Shared by mission and chat so replay and live views agree. No input mutation.
+export function orderWork(actions) {
+  const start = action => new Date(action.started ?? action.time).getTime();
+  const stamp = action => new Date(action.time ?? action.started).getTime();
+  const key = action => action.source === 'controller' && action.job_id
+    ? JSON.stringify([action.body ?? action.args?.body, action.job_id]) : null;
+  const first = new Map();
+  for (const action of actions) {
+    const id = key(action), at = start(action);
+    if (id !== null && Number.isFinite(at)) first.set(id, Math.min(first.get(id) ?? Infinity, at));
+  }
+  const origin = action => first.get(key(action)) ?? start(action);
+  return [...actions].sort((a,b) => origin(a) - origin(b) || start(a) - start(b) || stamp(a) - stamp(b));
+}
+
 // Read-only mission/loop projection. Embedded verbatim in the standalone UI.
 export function projectWork(overview, actions, now = Date.now(), streamLive = true) {
   const list = value => Array.isArray(value) ? value : [];
@@ -19,11 +35,11 @@ export function projectWork(overview, actions, now = Date.now(), streamLive = tr
   // even when an older in-flight poll arrives later with a different request ID.
   const settled = new Set(scoped.filter(action => action.source === 'controller' && action.job_id
     && ['done','deadline','failed','cancelled'].includes(action.status)).map(action => action.job_id));
-  const selected = scoped.filter(action => !(action.source === 'controller' && action.status === 'running' && settled.has(action.job_id)));
+  const selected = orderWork(scoped).filter(action => !(action.source === 'controller' && action.status === 'running' && settled.has(action.job_id)));
   // Latest authoritative job/Stop supersedes older running reports for this body.
   const stop = selected.findLast(action => action.op === 'mc.stop' && action.status === 'done');
-  const afterStop = action => !stop || action === stop || new Date(action.started ?? action.time).getTime() > stamp(stop);
-  const latest = [...selected].sort((a,b) => new Date(a.started ?? a.time).getTime() - new Date(b.started ?? b.time).getTime() || stamp(a) - stamp(b)).reverse().find(action => afterStop(action) && ((action.source === 'controller' && action.job_id)
+  const afterStop = action => !stop || selected.indexOf(action) >= selected.indexOf(stop);
+  const latest = [...selected].reverse().find(action => afterStop(action) && ((action.source === 'controller' && action.job_id)
     || (action.op === 'mc.stop' && action.status === 'done')));
   const fresh = action => { const age = now - new Date(action.time ?? action.started).getTime(); return Number.isFinite(age) && age >= 0 && age < 30000; };
   const controller = latest?.source === 'controller' && latest.status === 'running' && fresh(latest) ? latest : null;

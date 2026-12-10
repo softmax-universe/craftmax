@@ -72,13 +72,13 @@ export const chatScript = String.raw`  function renderChat() { const target = $(
       if (streamStale || overview.status?.connected === false || !Number.isFinite(age) || age < 0 || age >= 30000) return false;
       if (body != null && body !== selected) return false;
       if (action.source === 'controller' && (body == null || selected == null)) return false;
-      const ordered = [...actions.values()].sort((a,b) => new Date(a.started ?? a.time).getTime() - new Date(b.started ?? b.time).getTime() || new Date(a.time ?? a.started).getTime() - new Date(b.time ?? b.started).getTime());
+      const ordered = orderWork([...actions.values()]);
       const settled = candidate => candidate.source === 'controller' && candidate.job_id && ordered.some(other =>
         (other.body ?? other.args?.body) === body && other.source === 'controller' && other.job_id === candidate.job_id &&
         ['done','deadline','failed','cancelled'].includes(other.status));
       if (settled(action) && ['running','started','accepted','admitted'].includes(action.status)) return false;
       const stop = ordered.findLast(other => (other.body ?? other.args?.body) === body && other.op === 'mc.stop' && other.status === 'done');
-      const afterStop = other => !stop || other === stop || new Date(other.started ?? other.time).getTime() > new Date(stop.time ?? stop.started).getTime();
+      const afterStop = other => !stop || ordered.indexOf(other) >= ordered.indexOf(stop);
       if (!afterStop(action)) return false;
       const latest = ordered.findLast(other => (other.body ?? other.args?.body) === body && afterStop(other) &&
         ((other.source === 'controller' && other.job_id &&

@@ -118,6 +118,26 @@ test('terminal job authority survives delayed running responses with distinct re
   }
 });
 
+test('polling an older job after a newer job begins preserves job order', () => {
+  for (const status of ['running','done','deadline','failed','cancelled']) {
+    const old = action('running',{job_id:'old',started:now-3000,time:now-3000});
+    const newer = action('running',{job_id:'new',op:'mc.build',started:now-2000,time:now-2000});
+    const poll = action(status,{job_id:'old',op:'mc.clear_status',started:now-1000,time:now});
+    const result = projectWork(view(),[old,newer,poll],now);
+    assert.match(result.task,/mc.build · running · new/);
+    assert.match(result.fast,/mc.build · running · new/);
+  }
+});
+
+test('known pre-Stop jobs cannot revive via newly issued polls', () => {
+  const old = action('running',{job_id:'old',started:now-3000,time:now-3000});
+  const stop = {body:'pip',op:'mc.stop',status:'done',time:now-2000};
+  const poll = action('running',{job_id:'old',op:'mc.clear_status',started:now-1000,time:now});
+  const result = projectWork(view(),[old,stop,poll],now);
+  assert.equal(result.task,'No current task reported');
+  assert.doesNotMatch(result.fast,/Controller/);
+});
+
 test('Factory loop-only tasks retain priority and unselected native readings confer no work', () => {
   const v=view();v.tasks=[{title:'Loop task',loop:{phase:'running'}}];
   assert.equal(projectWork(v,[action()],now).task,'Loop task');
