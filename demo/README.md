@@ -124,6 +124,13 @@ on the tailnet after that fix; all owned ports closed after teardown. These
 focused checks do not substitute for a fresh complete-wrapper exit 0, which
 remains pending.
 
+The [current-main worker attempt](../docs/evidence/faults/reference-demo-2026-12-10-worker-a2-attempt4.json)
+at `382774f1` exited 1 before Paper startup: the complete driver suite caught
+an unreviewed census entry for the new fixture-only connector bridge (1,896
+passes, one failure, one existing skip). The bridge's exact AST/import identity
+is now inventoried without refreshing any other module or changing product
+reachability. All three fixture ports were closed; this attempt is not acceptance.
+
 ## Manual acceptance record
 
 Automated Mineflayer observation is not a vanilla human check. Record the tested commit, host, whitelist name (privately), vanilla version, join result, own helper/body ID, terminal action/result and visible movement/block/reply outcomes, plus whether tick-by-tick movement is smooth. Confirm a non-whitelisted name is refused. Do not mark slice 6 fully accepted until a person has actually joined and driven their own helper. The partner-facing fold-back of wire.md's open points is a separate PR/decision; this implementation does not edit interface.md or integration.md.

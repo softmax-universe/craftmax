@@ -492,6 +492,21 @@
       }
     ]
   },
+  "driver/conformance/connector-endpoint.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "cc2afecd1bc341df434257b0fda8eb5e15c8620ba2e5308f6ca8c68b7573b567",
+    "callsSignature": "95298f86fbfccdf995de0a93ef413359ec746f89b33b1ecf49027399480718a8",
+    "callCount": 4,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../src/faultproxy.mjs",
+        "target": "driver/src/faultproxy.mjs",
+        "signature": "4c2510e35e119d4c4a05053f549b6ed1f7692d7f652b1159d70df3a8437ea0e3"
+      }
+    ]
+  },
   "driver/conformance/drops-fixture.mjs": {
     "classification": "fixture-only",
     "executableSignature": "29cfde17810316fdab06a46b5cd09d7c375ae2a676d6619b74d094c346a5e1e2",
