@@ -77,7 +77,8 @@ class HelperInventoryTest {
 
     private static ItemStack stack(byte[] bytes) {
         ItemStack item = mock(ItemStack.class);
-        when(item.getType()).thenReturn(org.bukkit.Material.STONE);
+        // A stand-in material: the real enum's isAir() needs a running server registry.
+        when(item.getType()).thenReturn(mock(org.bukkit.Material.class));
         when(item.getAmount()).thenReturn(1);
         when(item.clone()).thenReturn(item);
         when(item.serializeAsBytes()).thenReturn(bytes);
