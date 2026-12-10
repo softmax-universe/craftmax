@@ -1,0 +1,597 @@
+TAP version 13
+# Subtest: authoritative owner change removes old adult profile from App and Face metadata
+not ok 1 - authoritative owner change removes old adult profile from App and Face metadata
+  ---
+  duration_ms: 5132.835975
+  type: 'test'
+  location: '/tmp/hermes-work/c0f135c2-f515-44c5-b904-6ab4b262935b/work/connector/test/aide2.test.mjs:89:1'
+  failureType: 'testCodeFailure'
+  error: 'condition timed out'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    until (file:///tmp/hermes-work/c0f135c2-f515-44c5-b904-6ab4b262935b/work/connector/test/endpoint.mjs:12:40)
+    async TestContext.<anonymous> (file:///tmp/hermes-work/c0f135c2-f515-44c5-b904-6ab4b262935b/work/connector/test/aide2.test.mjs:99:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: App discovery and state project independent profiles without changing adapter events
+ok 2 - App discovery and state project independent profiles without changing adapter events
+  ---
+  duration_ms: 158.981957
+  type: 'test'
+  ...
+# Subtest: online owner with away off sees the actual clear task, not an away-mode blocker
+ok 3 - online owner with away off sees the actual clear task, not an away-mode blocker
+  ---
+  duration_ms: 76.756765
+  type: 'test'
+  ...
+# Subtest: recorded whole-clear tool reply starts one job, polls real progress and preempts through public bridge
+ok 4 - recorded whole-clear tool reply starts one job, polls real progress and preempts through public bridge
+  ---
+  duration_ms: 164.434693
+  type: 'test'
+  ...
+# Subtest: recorded pip come here needs only mc_state; wrong target retries without owner denial
+ok 5 - recorded pip come here needs only mc_state; wrong target retries without owner denial
+  ---
+  duration_ms: 579.407338
+  type: 'test'
+  ...
+# Subtest: mc_recipe is local, read-only, available without bodies, and uses normal duplicate-ID custody
+ok 6 - mc_recipe is local, read-only, available without bodies, and uses normal duplicate-ID custody
+  ---
+  duration_ms: 84.675458
+  type: 'test'
+  ...
+# Subtest: catalog-only hello preserves subscriptions and sequence; presence revokes them
+ok 7 - catalog-only hello preserves subscriptions and sequence; presence revokes them
+  ---
+  duration_ms: 72.069293
+  type: 'test'
+  ...
+# Subtest: relay refusal 1008 permanently stops without replay
+ok 8 - relay refusal 1008 permanently stops without replay
+  ---
+  duration_ms: 79.444197
+  type: 'test'
+  ...
+# Subtest: relay refusal 4001 permanently stops without replay
+ok 9 - relay refusal 4001 permanently stops without replay
+  ---
+  duration_ms: 84.130053
+  type: 'test'
+  ...
+# Subtest: relay refusal 4003 permanently stops without replay
+ok 10 - relay refusal 4003 permanently stops without replay
+  ---
+  duration_ms: 81.879596
+  type: 'test'
+  ...
+# Subtest: duplicate pull/subscribe/unsubscribe IDs retain original result and subscription state
+ok 11 - duplicate pull/subscribe/unsubscribe IDs retain original result and subscription state
+  ---
+  duration_ms: 52.033192
+  type: 'test'
+  ...
+# Subtest: discovery pulls expose live metadata and latest filtered state, pruning gone/disconnected/reset bodies
+ok 12 - discovery pulls expose live metadata and latest filtered state, pruning gone/disconnected/reset bodies
+  ---
+  duration_ms: 135.696371
+  type: 'test'
+  ...
+# Subtest: pull arguments match published schemas and reject null, arrays, unknown fields and invalid IDs
+ok 13 - pull arguments match published schemas and reject null, arrays, unknown fields and invalid IDs
+  ---
+  duration_ms: 103.802782
+  type: 'test'
+  ...
+# Subtest: ergonomic act schemas and dispatch accept canonical/defaulted/flat args without weakening wire validation
+ok 14 - ergonomic act schemas and dispatch accept canonical/defaulted/flat args without weakening wire validation
+  ---
+  duration_ms: 589.735256
+  type: 'test'
+  ...
+# Subtest: idle ping/pong keeps registration stable; missing pong still enters backoff
+ok 15 - idle ping/pong keeps registration stable; missing pong still enters backoff
+  ---
+  duration_ms: 541.918517
+  type: 'test'
+  ...
+# Subtest: AIDE 2 constants, TLS URL fence and schema/capability-derived registration
+ok 16 - AIDE 2 constants, TLS URL fence and schema/capability-derived registration
+  ---
+  duration_ms: 45.913027
+  type: 'test'
+  ...
+# Subtest: act/pull preserve adapter receipt, validate args and never replay duplicate IDs
+ok 17 - act/pull preserve adapter receipt, validate args and never replay duplicate IDs
+  ---
+  duration_ms: 162.436754
+  type: 'test'
+  ...
+# Subtest: subscribe latest state, ordered bounded event batches and unsubscribe
+ok 18 - subscribe latest state, ordered bounded event batches and unsubscribe
+  ---
+  duration_ms: 383.932273
+  type: 'test'
+  ...
+# Subtest: capability change and endpoint disconnect withdraw stale registration/routes
+ok 19 - capability change and endpoint disconnect withdraw stale registration/routes
+  ---
+  duration_ms: 27.03691
+  type: 'test'
+  ...
+# Subtest: relay loss cancels uncertain work; reconnect registers anew with no replay/subscriptions
+ok 20 - relay loss cancels uncertain work; reconnect registers anew with no replay/subscriptions
+  ---
+  duration_ms: 55.176781
+  type: 'test'
+  ...
+# Subtest: backend presence replacement fences old actions and registers again
+ok 21 - backend presence replacement fences old actions and registers again
+  ---
+  duration_ms: 32.308101
+  type: 'test'
+  ...
+# Subtest: bidirectional pinned owner chat uses text gate; no user echo, history or duplicate delivery
+ok 22 - bidirectional pinned owner chat uses text gate; no user echo, history or duplicate delivery
+  ---
+  duration_ms: 142.064438
+  type: 'test'
+  ...
+# Subtest: every event sensor uses its spec-derived value shape
+ok 23 - every event sensor uses its spec-derived value shape
+  ---
+  duration_ms: 129.300918
+  type: 'test'
+  ...
+# Subtest: duplicate in-flight acts dispatch only once; bounded ID cache fails closed
+ok 24 - duplicate in-flight acts dispatch only once; bounded ID cache fails closed
+  ---
+  duration_ms: 44.114697
+  type: 'test'
+  ...
+# Subtest: late hello on a lost connection cannot revive it; stop cancels handshake/RPCs
+ok 25 - late hello on a lost connection cannot revive it; stop cancels handshake/RPCs
+  ---
+  duration_ms: 117.639332
+  type: 'test'
+  ...
+# Subtest: hostile relay binary input fences the adapter session and reconnects cleanly
+ok 26 - hostile relay binary input fences the adapter session and reconnects cleanly
+  ---
+  duration_ms: 50.442851
+  type: 'test'
+  ...
+# Subtest: chat cannot bypass missing OwnerTextGate context or pinned owner
+ok 27 - chat cannot bypass missing OwnerTextGate context or pinned owner
+  ---
+  duration_ms: 77.672943
+  type: 'test'
+  ...
+# Subtest: registration digest ignores route/ops/key ordering, retaining schema changes
+ok 28 - registration digest ignores route/ops/key ordering, retaining schema changes
+  ---
+  duration_ms: 12.774096
+  type: 'test'
+  ...
+# Subtest: live multi-server union refresh dedupes repeats and preserves another server capabilities
+ok 29 - live multi-server union refresh dedupes repeats and preserves another server capabilities
+  ---
+  duration_ms: 1169.150511
+  type: 'test'
+  ...
+# Subtest: capability changes during in-flight hello converge once; unchanged events do not clear subscriptions
+ok 30 - capability changes during in-flight hello converge once; unchanged events do not clear subscriptions
+  ---
+  duration_ms: 152.50828
+  type: 'test'
+  ...
+# Subtest: follow start confirmation (nested) requires matching adapter task, keeps terminal custody and never replays
+ok 31 - follow start confirmation (nested) requires matching adapter task, keeps terminal custody and never replays
+  ---
+  duration_ms: 93.294211
+  type: 'test'
+  ...
+# Subtest: follow start confirmation (flat) requires matching adapter task, keeps terminal custody and never replays
+ok 32 - follow start confirmation (flat) requires matching adapter task, keeps terminal custody and never replays
+  ---
+  duration_ms: 120.324267
+  type: 'test'
+  ...
+# Subtest: follow start refuses a too-short duration deadline and preserves pre-start refusal
+ok 33 - follow start refuses a too-short duration deadline and preserves pre-start refusal
+  ---
+  duration_ms: 31.575953
+  type: 'test'
+  ...
+# Subtest: same-connection body replacement cannot confirm an old follow start
+ok 34 - same-connection body replacement cannot confirm an old follow start
+  ---
+  duration_ms: 51.553825
+  type: 'test'
+  ...
+# Subtest: first presence snapshot does not revoke; later presence ABA does
+ok 35 - first presence snapshot does not revoke; later presence ABA does
+  ---
+  duration_ms: 2.364399
+  type: 'test'
+  ...
+# Subtest: offline revokes ordinary work but retains original-owner cancellation custody
+ok 36 - offline revokes ordinary work but retains original-owner cancellation custody
+  ---
+  duration_ms: 0.393883
+  type: 'test'
+  ...
+# Subtest: replacement, owner change and Stop revoke cancellation custody
+ok 37 - replacement, owner change and Stop revoke cancellation custody
+  ---
+  duration_ms: 0.955945
+  type: 'test'
+  ...
+# Subtest: adult creative sandbox builds directly without approval, preview or chest actions
+ok 38 - adult creative sandbox builds directly without approval, preview or chest actions
+  ---
+  duration_ms: 952.576991
+  type: 'test'
+  ...
+# Subtest: default host advertises direct creative builds without mc.preview capability
+ok 39 - default host advertises direct creative builds without mc.preview capability
+  ---
+  duration_ms: 874.018561
+  type: 'test'
+  ...
+# Subtest: explicit creative preview approval is consumed and cannot be fabricated
+ok 40 - explicit creative preview approval is consumed and cannot be fabricated
+  ---
+  duration_ms: 22.619005
+  type: 'test'
+  ...
+# Subtest: minor creative helper still needs real approval and cannot use direct omission
+ok 41 - minor creative helper still needs real approval and cannot use direct omission
+  ---
+  duration_ms: 31.777113
+  type: 'test'
+  ...
+# Subtest: direct creative build retains native not_in_claim refusal, never treats it as completion
+ok 42 - direct creative build retains native not_in_claim refusal, never treats it as completion
+  ---
+  duration_ms: 114.045766
+  type: 'test'
+  ...
+# Subtest: catalog requires complete per-body capability set + trusted approval port; schemas self-contained
+ok 43 - catalog requires complete per-body capability set + trusted approval port; schemas self-contained
+  ---
+  duration_ms: 45.905007
+  type: 'test'
+  ...
+# Subtest: real AIDE WebSocket starts typed job, polls exact receipt-linked cells, and deduplicates request IDs
+ok 44 - real AIDE WebSocket starts typed job, polls exact receipt-linked cells, and deduplicates request IDs
+  ---
+  duration_ms: 967.591011
+  type: 'test'
+  ...
+# Subtest: model cannot cancel or consume even when native preview is advertised
+ok 45 - model cannot cancel or consume even when native preview is advertised
+  ---
+  duration_ms: 38.479291
+  type: 'test'
+  ...
+# Subtest: bad/missing approval and invalid geometry have zero effects
+ok 46 - bad/missing approval and invalid geometry have zero effects
+  ---
+  duration_ms: 36.524371
+  type: 'test'
+  ...
+# Subtest: active/material-wait jobs exclude unrelated acts; Stop survives saturated replay storage
+ok 47 - active/material-wait jobs exclude unrelated acts; Stop survives saturated replay storage
+  ---
+  duration_ms: 152.504779
+  type: 'test'
+  ...
+# Subtest: malformed emergency Stop cannot consume a valid body Stop reserve
+ok 48 - malformed emergency Stop cannot consume a valid body Stop reserve
+  ---
+  duration_ms: 105.901841
+  type: 'test'
+  ...
+# Subtest: saturated request storage preserves independent immutable Stop IDs for two active bodies
+ok 49 - saturated request storage preserves independent immutable Stop IDs for two active bodies
+  ---
+  duration_ms: 406.089946
+  type: 'test'
+  ...
+# Subtest: saturated Stop preserves failed reply IDs but permits bounded fresh recovery attempts
+ok 50 - saturated Stop preserves failed reply IDs but permits bounded fresh recovery attempts
+  ---
+  duration_ms: 96.706371
+  type: 'test'
+  ...
+# Subtest: internal material barrier carries exact preview lease while explicit Stop never does
+ok 51 - internal material barrier carries exact preview lease while explicit Stop never does
+  ---
+  duration_ms: 85.401779
+  type: 'test'
+  ...
+# Subtest: real connector reserves bare emergency Stop even while automatic scoped receipt is held
+ok 52 - real connector reserves bare emergency Stop even while automatic scoped receipt is held
+  ---
+  duration_ms: 34.740013
+  type: 'test'
+  ...
+# Subtest: settling cleanup never swallows or delays the native explicit Stop receipt
+ok 53 - settling cleanup never swallows or delays the native explicit Stop receipt
+  ---
+  duration_ms: 952.990646
+  type: 'test'
+  ...
+# Subtest: replacement retires refused scoped Stop custody but retains history and current-route emergency Stop
+ok 54 - replacement retires refused scoped Stop custody but retains history and current-route emergency Stop
+  ---
+  duration_ms: 93.193353
+  type: 'test'
+  ...
+# Subtest: current-route non-authority scoped Stop refusal still retires the transport
+ok 55 - current-route non-authority scoped Stop refusal still retires the transport
+  ---
+  duration_ms: 16.134942
+  type: 'test'
+  ...
+# Subtest: bare emergency Stop authority refusal still retires the transport
+ok 56 - bare emergency Stop authority refusal still retires the transport
+  ---
+  duration_ms: 23.795688
+  type: 'test'
+  ...
+# Subtest: revoked automatic Stop preserves successor preview custody on the unchanged route
+ok 57 - revoked automatic Stop preserves successor preview custody on the unchanged route
+  ---
+  duration_ms: 41.917541
+  type: 'test'
+  ...
+# Subtest: late retired scoped Stop refusal cannot disconnect same-socket successor work
+ok 58 - late retired scoped Stop refusal cannot disconnect same-socket successor work
+  ---
+  duration_ms: 119.985404
+  type: 'test'
+  ...
+# Subtest: route replacement invalidates approval lease and no pending continuation crosses generations
+ok 59 - route replacement invalidates approval lease and no pending continuation crosses generations
+  ---
+  duration_ms: 1178.66637
+  type: 'test'
+  ...
+# Subtest: creative direct build works with only its actual child operations
+ok 60 - creative direct build works with only its actual child operations
+  ---
+  duration_ms: 802.560321
+  type: 'test'
+  ...
+# Subtest: requested ghost preview cannot be bypassed by omitting approval
+ok 61 - requested ghost preview cannot be bypassed by omitting approval
+  ---
+  duration_ms: 28.813493
+  type: 'test'
+  ...
+# Subtest: play profile is derived per body, with unknown classification restrictive
+ok 62 - play profile is derived per body, with unknown classification restrictive
+  ---
+  duration_ms: 1.313701
+  type: 'test'
+  ...
+# Subtest: profiles do not inherit another body or trust a supplied profile label
+ok 63 - profiles do not inherit another body or trust a supplied profile label
+  ---
+  duration_ms: 1.028812
+  type: 'test'
+  ...
+# Subtest: creative-helper alias is boolean and never elevates non-adults
+ok 64 - creative-helper alias is boolean and never elevates non-adults
+  ---
+  duration_ms: 0.24715
+  type: 'test'
+  ...
+# (node:3769725) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: replyModeForClass enables blocklist-moderation only for authenticated adults
+ok 65 - replyModeForClass enables blocklist-moderation only for authenticated adults
+  ---
+  duration_ms: 1.011464
+  type: 'test'
+  ...
+# Subtest: adult owners receive free-form Pip replies instead of the minor claim fallback
+ok 66 - adult owners receive free-form Pip replies instead of the minor claim fallback
+  ---
+  duration_ms: 9.094717
+  type: 'test'
+  ...
+# Subtest: creative and survival keep adult replies while a creative minor stays strict
+ok 67 - creative and survival keep adult replies while a creative minor stays strict
+  ---
+  duration_ms: 2.220915
+  type: 'test'
+  ...
+# Subtest: profile is visible in status/settings and changes with the selected body, never editable
+ok 68 - profile is visible in status/settings and changes with the selected body, never editable
+  ---
+  duration_ms: 23.312104
+  type: 'test'
+  ...
+# Subtest: Copy trace fetches Markdown once and writes clipboard; denied clipboard safely displays text
+ok 69 - Copy trace fetches Markdown once and writes clipboard; denied clipboard safely displays text
+  ---
+  duration_ms: 39.738471
+  type: 'test'
+  ...
+# Subtest: boot snapshot hydrates mission and vitals before SSE construction, even while Speaker busy
+ok 70 - boot snapshot hydrates mission and vitals before SSE construction, even while Speaker busy
+  ---
+  duration_ms: 5.321634
+  type: 'test'
+  ...
+# Subtest: safe Markdown renders bold, lists, fences, inline code and literal hostile HTML
+ok 71 - safe Markdown renders bold, lists, fences, inline code and literal hostile HTML
+  ---
+  duration_ms: 3.841026
+  type: 'test'
+  ...
+# Subtest: direct actions POST exact operation and live owner arguments; inventory receipt is visible
+ok 72 - direct actions POST exact operation and live owner arguments; inventory receipt is visible
+  ---
+  duration_ms: 33.163212
+  type: 'test'
+  ...
+# Subtest: unknown or offline owner and invalid coordinates cannot dispatch movement
+ok 73 - unknown or offline owner and invalid coordinates cannot dispatch movement
+  ---
+  duration_ms: 6.586201
+  type: 'test'
+  ...
+# Subtest: inventory reading never leaks to another selected helper
+ok 74 - inventory reading never leaks to another selected helper
+  ---
+  duration_ms: 3.779091
+  type: 'test'
+  ...
+# Subtest: inventory state supersedes an older query and query survives position-only updates
+ok 75 - inventory state supersedes an older query and query survives position-only updates
+  ---
+  duration_ms: 3.485546
+  type: 'test'
+  ...
+# Subtest: chat locks only its admission request; busy Speaker state cannot lock send
+ok 76 - chat locks only its admission request; busy Speaker state cannot lock send
+  ---
+  duration_ms: 7.540536
+  type: 'test'
+  ...
+# Subtest: task events update pinned mission and terminal work is excluded across tabs
+ok 77 - task events update pinned mission and terminal work is excluded across tabs
+  ---
+  duration_ms: 11.122612
+  type: 'test'
+  ...
+# Subtest: drawer is modal only below 860, closes with scrim/Escape, traps focus, resets on desktop
+ok 78 - drawer is modal only below 860, closes with scrim/Escape, traps focus, resets on desktop
+  ---
+  duration_ms: 4.34346
+  type: 'test'
+  ...
+# Subtest: malformed boot and failed action preserve local diagnostics
+ok 79 - malformed boot and failed action preserve local diagnostics
+  ---
+  duration_ms: 6.384402
+  type: 'test'
+  ...
+# Subtest: turn actions form one closed group below the cogent response, never inside user bubbles
+ok 80 - turn actions form one closed group below the cogent response, never inside user bubbles
+  ---
+  duration_ms: 4.553938
+  type: 'test'
+  ...
+# Subtest: pending actions have a standalone cogent working block that moves under the streamed reply
+ok 81 - pending actions have a standalone cogent working block that moves under the streamed reply
+  ---
+  duration_ms: 3.651258
+  type: 'test'
+  ...
+# Subtest: multiple turns retain their own action group including delayed results and multiple replies
+ok 82 - multiple turns retain their own action group including delayed results and multiple replies
+  ---
+  duration_ms: 6.987486
+  type: 'test'
+  ...
+# Subtest: orphaned and unlinked actions stay visible in collapsed cogent blocks without entering a user bubble
+ok 83 - orphaned and unlinked actions stay visible in collapsed cogent blocks without entering a user bubble
+  ---
+  duration_ms: 3.000498
+  type: 'test'
+  ...
+# Subtest: group counts only authoritative done receipts and all inner failure statuses
+ok 84 - group counts only authoritative done receipts and all inner failure statuses
+  ---
+  duration_ms: 2.920825
+  type: 'test'
+  ...
+# Subtest: action chips use inner receipt status, code and note on stream and boot replay
+ok 85 - action chips use inner receipt status, code and note on stream and boot replay
+  ---
+  duration_ms: 42.894488
+  type: 'test'
+  ...
+# Subtest: admission, observation and bare transport success never render done
+ok 86 - admission, observation and bare transport success never render done
+  ---
+  duration_ms: 3.024002
+  type: 'test'
+  ...
+# Subtest: direct HTTP inner refusal shows code and note instead of accepted or done
+ok 87 - direct HTTP inner refusal shows code and note instead of accepted or done
+  ---
+  duration_ms: 5.853259
+  type: 'test'
+  ...
+# Subtest: telemetry counts calls and active factory tasks, not completed Minecraft actions
+ok 88 - telemetry counts calls and active factory tasks, not completed Minecraft actions
+  ---
+  duration_ms: 8.064708
+  type: 'test'
+  ...
+# Subtest: live activity renders builder and busy slow loop public summaries, counts and elapsed time
+ok 89 - live activity renders builder and busy slow loop public summaries, counts and elapsed time
+  ---
+  duration_ms: 2.431118
+  type: 'test'
+  ...
+# Subtest: introspection expansion and collapse survive task, state and snapshot stream updates
+ok 90 - introspection expansion and collapse survive task, state and snapshot stream updates
+  ---
+  duration_ms: 17.526867
+  type: 'test'
+  ...
+# Subtest: activity null is unavailable, never zero success, and disappearing activity clears and closes the feed
+ok 91 - activity null is unavailable, never zero success, and disappearing activity clears and closes the feed
+  ---
+  duration_ms: 11.773363
+  type: 'test'
+  ...
+# Subtest: activity text is literal, tail is bounded, and private extra fields are not displayed
+ok 92 - activity text is literal, tail is bounded, and private extra fields are not displayed
+  ---
+  duration_ms: 5.899293
+  type: 'test'
+  ...
+# Subtest: elapsed is clamped and unknown timestamps and public summary/tool fallbacks remain honest
+ok 93 - elapsed is clamped and unknown timestamps and public summary/tool fallbacks remain honest
+  ---
+  duration_ms: 12.265257
+  type: 'test'
+  ...
+# Subtest: terminal builder work and idle slow loop cannot advertise live activity
+ok 94 - terminal builder work and idle slow loop cannot advertise live activity
+  ---
+  duration_ms: 3.636703
+  type: 'test'
+  ...
+# Subtest: each production module is under 1000 physical lines; no HTML injection APIs or external page resources
+ok 95 - each production module is under 1000 physical lines; no HTML injection APIs or external page resources
+  ---
+  duration_ms: 2.70373
+  type: 'test'
+  ...
+# Subtest: focused UI modules are dependency-free strings embedded exactly once
+ok 96 - focused UI modules are dependency-free strings embedded exactly once
+  ---
+  duration_ms: 2.962332
+  type: 'test'
+  ...
+1..96
+# tests 96
+# suites 0
+# pass 95
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12219.699511

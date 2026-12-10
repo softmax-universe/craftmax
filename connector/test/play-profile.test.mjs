@@ -28,3 +28,9 @@ test('profiles do not inherit another body or trust a supplied profile label', (
   assert.deepEqual([creative, survival, minor].map(playProfile), ['survival', 'survival', 'public-minor']);
   assert.equal(replyModeForBody(minor), 'strict-allowlist');
 });
+test('creative-helper alias is boolean and never elevates non-adults',()=>{
+  for(const data_class of ['adult','minor',undefined])for(const value of [true,false,'true',1]) {
+    assert.equal(playProfile({owner:{data_class},capabilities:{'creative-helper':value}}),
+      data_class!=='adult'?'public-minor':value===true?'creative-sandbox':'survival');
+  }
+});

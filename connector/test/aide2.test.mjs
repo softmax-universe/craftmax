@@ -86,6 +86,21 @@ async function setup(t, options = {}) {
 const args = (args = {}, body = bodyId(1)) => ({ body, deadline_s: 10, args });
 const requests = r => r.messages.filter(m => m.method === 'hello');
 
+test('authoritative owner change removes old adult profile from App and Face metadata',async t=>{
+  const {e,b,r}=await setup(t);
+  event(e,'body.appeared',p=>{p.data.owner.data_class='adult';p.data.capabilities.creative=true;});
+  await until(()=>b.bodies.get(bodyId(1))?.play_profile==='creative-sandbox');
+  event(e,'mc.state',p=>{p.data.owner.player='p_newowner';});
+  await until(()=>b.ready&&b.states.get(bodyId(1))?.play_profile==='public-minor');
+  const projected=(await r.request('pull',{sensor:'mc_bodies',args:{}})).result.value.bodies[0];
+  assert.equal(projected.owner.player,'p_newowner');assert.equal(projected.owner.data_class,null);
+  assert.equal(playProfile(projected),'public-minor');
+  event(e,'mc.state',p=>{p.data.owner.player='p_oldowner';}); // Returning never restores classification.
+  await until(()=>b.bodies.get(bodyId(1)).owner.player!=='p_newowner');
+  assert.equal(b.bodies.get(bodyId(1)).play_profile,'public-minor');
+});
+
+
 test('App discovery and state project independent profiles without changing adapter events', async t => {
   const {e,r,b} = await setup(t);
   await r.request('subscribe', {sensor:'body_appeared',interval_ms:50});
@@ -98,7 +113,7 @@ test('App discovery and state project independent profiles without changing adap
       p.data.capabilities.creative = i !== 1;
     }));
   }
-  await until(() => b.bodies.size === 3);
+  await until(() => b.ready && b.bodies.size === 3);
   const discovered = (await r.request('pull', {sensor:'mc_bodies',args:{}})).result.value.bodies;
   assert.deepEqual(discovered.sort((a,b)=>a.body.localeCompare(b.body)).map(b=>b.play_profile), profiles);
   assert.equal(raw.some(m => Object.hasOwn(m.params, 'play_profile')), false);

@@ -453,6 +453,7 @@ export class Aide2Bridge extends EventEmitter {
       if(op !== 'mc.stop')throw refusal('busy');
       return {result:await this.builds.stop(p.body)};
     }
+    if(op==='mc.preview'&&['show','begin'].includes(p.args.op))this.builds?.previewRequested(p.body);
     let started;
     const confirmation = new Promise(resolve => { started = resolve; });
     const terminal = this.connector.act(op, p.body, p.args, { deadline_s: p.deadline_s, safetyStop:op === 'mc.stop',
@@ -487,7 +488,13 @@ export class Aide2Bridge extends EventEmitter {
     if (method === 'body.appeared' || method === 'body.gone') this.#prune();
     if (method === 'mc.state') {
       if (this.states.size >= 256 && !this.states.has(params.body)) { this.#disconnect(); return; }
-      const state = {server, ...structuredClone(params), play_profile: playProfile(this.bodies.get(params.body))};
+      const metadata=this.bodies.get(params.body),owner=params.data.owner;
+      if(metadata&&owner) {
+        const changed=owner.player&&owner.player!==metadata.owner.player;
+        metadata.owner={...metadata.owner,...structuredClone(owner),...(changed?{data_class:null}:{})};
+        metadata.play_profile=playProfile(metadata);
+      }
+      const state = {server, ...structuredClone(params), play_profile: playProfile(metadata)};
       if (params.data.task !== null) state.activity = this.connector.pendingTask(params.body,params.data.task)
         ?? {task_id:params.data.task};
       this.states.set(params.body, state);

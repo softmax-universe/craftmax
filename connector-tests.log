@@ -1,0 +1,2782 @@
+
+> craftmax-connector@0.0.0 test
+> node --test --test-concurrency=2 test/*.test.mjs gateway/*.test.mjs
+
+TAP version 13
+# Subtest: canonical recipe sensor dispatches offline facts and plans without helper actions
+ok 1 - canonical recipe sensor dispatches offline facts and plans without helper actions
+  ---
+  duration_ms: 14.892928
+  type: 'test'
+  ...
+# Subtest: the SDK is given the address, the credential, and craftmax's sensors and actions
+ok 2 - the SDK is given the address, the credential, and craftmax's sensors and actions
+  ---
+  duration_ms: 0.679244
+  type: 'test'
+  ...
+# Subtest: an act is checked, run on the connector, and refused by name
+ok 3 - an act is checked, run on the connector, and refused by name
+  ---
+  duration_ms: 0.791348
+  type: 'test'
+  ...
+# Subtest: the helper's state and events reach the sensors
+ok 4 - the helper's state and events reach the sensors
+  ---
+  duration_ms: 0.485931
+  type: 'test'
+  ...
+# Subtest: the owner's words go to the cogent, and the cogent's recent words to the owner
+ok 5 - the owner's words go to the cogent, and the cogent's recent words to the owner
+  ---
+  duration_ms: 4.454347
+  type: 'test'
+  ...
+# Subtest: the link says how the cogent is, and when the credential is refused
+ok 6 - the link says how the cogent is, and when the credential is refused
+  ---
+  duration_ms: 0.417445
+  type: 'test'
+  ...
+# Subtest: offline UUIDs are the ones a server in offline mode gives
+ok 7 - offline UUIDs are the ones a server in offline mode gives
+  ---
+  duration_ms: 1.757762
+  type: 'test'
+  ...
+# Subtest: a player is an adult only when the adapter's record says so
+ok 8 - a player is an adult only when the adapter's record says so
+  ---
+  duration_ms: 0.976727
+  type: 'test'
+  ...
+# Subtest: the relay address keeps the path the Softmax API is under
+ok 9 - the relay address keeps the path the Softmax API is under
+  ---
+  duration_ms: 0.558118
+  type: 'test'
+  ...
+# Subtest: a player name stays with the first account, and an account has one player
+ok 10 - a player name stays with the first account, and an account has one player
+  ---
+  duration_ms: 7.271894
+  type: 'test'
+  ...
+# Subtest: a bridge runs for a linked player with a helper, and sees only that helper
+ok 11 - a bridge runs for a linked player with a helper, and sees only that helper
+  ---
+  duration_ms: 13.370311
+  type: 'test'
+  ...
+# Subtest: a credential Softmax refuses is forgotten, and the name stays taken
+ok 12 - a credential Softmax refuses is forgotten, and the name stays taken
+  ---
+  duration_ms: 1.038886
+  type: 'test'
+  ...
+# Subtest: linking takes a bearer token that Softmax vouches for
+ok 13 - linking takes a bearer token that Softmax vouches for
+  ---
+  duration_ms: 661.879915
+  type: 'test'
+  ...
+# Subtest: cogent chat passes through the real Connector minor filter before the adapter socket
+ok 14 - cogent chat passes through the real Connector minor filter before the adapter socket
+  ---
+  duration_ms: 75.541008
+  type: 'test'
+  ...
+# Subtest: negotiated connection gap applies across bodies, without a queue or idle burst credit
+ok 15 - negotiated connection gap applies across bodies, without a queue or idle burst credit
+  ---
+  duration_ms: 48.786002
+  type: 'test'
+  ...
+# Subtest: negotiated body gap is independent; local minimum can only tighten admission
+ok 16 - negotiated body gap is independent; local minimum can only tighten admission
+  ---
+  duration_ms: 19.345994
+  type: 'test'
+  ...
+# Subtest: invalid calls consume no admission and pending cap does not release paced calls
+ok 17 - invalid calls consume no admission and pending cap does not release paced calls
+  ---
+  duration_ms: 15.240789
+  type: 'test'
+  ...
+# Subtest: reconnect negotiates new budgets and forgets old admission, never uncertain work
+ok 18 - reconnect negotiates new budgets and forgets old admission, never uncertain work
+  ---
+  duration_ms: 1021.510336
+  type: 'test'
+  ...
+# Subtest: admission is per endpoint, even when both advertise one action per second
+ok 19 - admission is per endpoint, even when both advertise one action per second
+  ---
+  duration_ms: 8.686425
+  type: 'test'
+  ...
+# Subtest: stalled and reentrant outbound logger cannot bunch actual sends or overfill pending
+ok 20 - stalled and reentrant outbound logger cannot bunch actual sends or overfill pending
+  ---
+  duration_ms: 14.393296
+  type: 'test'
+  ...
+# Subtest: send cadence starts after a synchronous log stall, not before it
+ok 21 - send cadence starts after a synchronous log stall, not before it
+  ---
+  duration_ms: 6.441661
+  type: 'test'
+  ...
+# Subtest: invalid negotiated actions_per_s_connection 0 fails closed before routing
+ok 22 - invalid negotiated actions_per_s_connection 0 fails closed before routing
+  ---
+  duration_ms: 6.257983
+  type: 'test'
+  ...
+# Subtest: invalid negotiated actions_per_s_connection -1 fails closed before routing
+ok 23 - invalid negotiated actions_per_s_connection -1 fails closed before routing
+  ---
+  duration_ms: 5.952172
+  type: 'test'
+  ...
+# Subtest: invalid negotiated actions_per_s_connection 1.5 fails closed before routing
+ok 24 - invalid negotiated actions_per_s_connection 1.5 fails closed before routing
+  ---
+  duration_ms: 6.271575
+  type: 'test'
+  ...
+# Subtest: invalid negotiated actions_per_s_connection null fails closed before routing
+ok 25 - invalid negotiated actions_per_s_connection null fails closed before routing
+  ---
+  duration_ms: 5.983705
+  type: 'test'
+  ...
+# Subtest: invalid negotiated actions_per_s_connection "2" fails closed before routing
+ok 26 - invalid negotiated actions_per_s_connection "2" fails closed before routing
+  ---
+  duration_ms: 6.052646
+  type: 'test'
+  ...
+# Subtest: invalid negotiated actions_per_s_connection undefined fails closed before routing
+ok 27 - invalid negotiated actions_per_s_connection undefined fails closed before routing
+  ---
+  duration_ms: 5.484504
+  type: 'test'
+  ...
+# Subtest: invalid negotiated actions_per_s_body 0 fails closed before routing
+ok 28 - invalid negotiated actions_per_s_body 0 fails closed before routing
+  ---
+  duration_ms: 6.525549
+  type: 'test'
+  ...
+# Subtest: invalid negotiated actions_per_s_body -1 fails closed before routing
+ok 29 - invalid negotiated actions_per_s_body -1 fails closed before routing
+  ---
+  duration_ms: 5.139429
+  type: 'test'
+  ...
+# Subtest: invalid negotiated actions_per_s_body 1.5 fails closed before routing
+ok 30 - invalid negotiated actions_per_s_body 1.5 fails closed before routing
+  ---
+  duration_ms: 6.395331
+  type: 'test'
+  ...
+# Subtest: invalid negotiated actions_per_s_body null fails closed before routing
+ok 31 - invalid negotiated actions_per_s_body null fails closed before routing
+  ---
+  duration_ms: 6.395488
+  type: 'test'
+  ...
+# Subtest: invalid negotiated actions_per_s_body "2" fails closed before routing
+ok 32 - invalid negotiated actions_per_s_body "2" fails closed before routing
+  ---
+  duration_ms: 6.161611
+  type: 'test'
+  ...
+# Subtest: invalid negotiated actions_per_s_body undefined fails closed before routing
+ok 33 - invalid negotiated actions_per_s_body undefined fails closed before routing
+  ---
+  duration_ms: 6.203229
+  type: 'test'
+  ...
+# Subtest: deterministic 10,000-action socket oracle respects both rolling budgets and bounds body memory
+ok 34 - deterministic 10,000-action socket oracle respects both rolling budgets and bounds body memory
+  ---
+  duration_ms: 981.68161
+  type: 'test'
+  ...
+# 10000 connector actions / 100 fixture bodies / 10000 unique IDs; independent rolling-window oracle, synthetic admission time, real loopback sockets; not a wall-clock hour or Paper proof
+# Subtest: blocker explanations are grounded in active tasks and receipts, not guessed settings
+ok 35 - blocker explanations are grounded in active tasks and receipts, not guessed settings
+  ---
+  duration_ms: 7.976098
+  type: 'test'
+  ...
+# Subtest: hello alone teaches generic consumers grounding, sensor access and receipt custody
+ok 36 - hello alone teaches generic consumers grounding, sensor access and receipt custody
+  ---
+  duration_ms: 6.732231
+  type: 'test'
+  ...
+# Subtest: box composites teach part plans for figures and honest partial-build reports
+ok 37 - box composites teach part plans for figures and honest partial-build reports
+  ---
+  duration_ms: 9.323145
+  type: 'test'
+  ...
+# Subtest: structure clearing teaches observed and fixed protected floor in app-owned hello
+ok 38 - structure clearing teaches observed and fixed protected floor in app-owned hello
+  ---
+  duration_ms: 28.916136
+  type: 'test'
+  ...
+# Subtest: follow and reply descriptions teach start versus completion and actual shown text
+ok 39 - follow and reply descriptions teach start versus completion and actual shown text
+  ---
+  duration_ms: 2.578774
+  type: 'test'
+  ...
+# Subtest: descriptive schemas retain strict nested/flat validation and query envelope requirements
+ok 40 - descriptive schemas retain strict nested/flat validation and query envelope requirements
+  ---
+  duration_ms: 24.448571
+  type: 'test'
+  ...
+# Subtest: preview advertised flat and nested forms validate every authoring branch, not custody
+ok 41 - preview advertised flat and nested forms validate every authoring branch, not custody
+  ---
+  duration_ms: 31.469364
+  type: 'test'
+  ...
+# Subtest: registration is deterministic, isolated from caller mutation and free of internal runtime names
+ok 42 - registration is deterministic, isolated from caller mutation and free of internal runtime names
+  ---
+  duration_ms: 35.337393
+  type: 'test'
+  ...
+# Subtest: unmodified aed968b relay + registration compiler accept CraftMax AIDE 2
+ok 43 - unmodified aed968b relay + registration compiler accept CraftMax AIDE 2 # SKIP
+  ---
+  duration_ms: 0.624202
+  type: 'test'
+  ...
+# Subtest: 0.6.0 interop: unmodified v4 backend and demo relay round-trip CraftMax
+ok 44 - 0.6.0 interop: unmodified v4 backend and demo relay round-trip CraftMax # SKIP
+  ---
+  duration_ms: 0.897742
+  type: 'test'
+  ...
+# Subtest: App discovery and state project independent profiles without changing adapter events
+ok 45 - App discovery and state project independent profiles without changing adapter events
+  ---
+  duration_ms: 173.756695
+  type: 'test'
+  ...
+# Subtest: online owner with away off sees the actual clear task, not an away-mode blocker
+ok 46 - online owner with away off sees the actual clear task, not an away-mode blocker
+  ---
+  duration_ms: 77.689002
+  type: 'test'
+  ...
+# Subtest: recorded whole-clear tool reply starts one job, polls real progress and preempts through public bridge
+ok 47 - recorded whole-clear tool reply starts one job, polls real progress and preempts through public bridge
+  ---
+  duration_ms: 172.986068
+  type: 'test'
+  ...
+# Subtest: recorded pip come here needs only mc_state; wrong target retries without owner denial
+ok 48 - recorded pip come here needs only mc_state; wrong target retries without owner denial
+  ---
+  duration_ms: 577.82932
+  type: 'test'
+  ...
+# Subtest: mc_recipe is local, read-only, available without bodies, and uses normal duplicate-ID custody
+ok 49 - mc_recipe is local, read-only, available without bodies, and uses normal duplicate-ID custody
+  ---
+  duration_ms: 82.192841
+  type: 'test'
+  ...
+# Subtest: catalog-only hello preserves subscriptions and sequence; presence revokes them
+ok 50 - catalog-only hello preserves subscriptions and sequence; presence revokes them
+  ---
+  duration_ms: 74.999365
+  type: 'test'
+  ...
+# Subtest: relay refusal 1008 permanently stops without replay
+ok 51 - relay refusal 1008 permanently stops without replay
+  ---
+  duration_ms: 87.58164
+  type: 'test'
+  ...
+# Subtest: relay refusal 4001 permanently stops without replay
+ok 52 - relay refusal 4001 permanently stops without replay
+  ---
+  duration_ms: 81.896587
+  type: 'test'
+  ...
+# Subtest: relay refusal 4003 permanently stops without replay
+ok 53 - relay refusal 4003 permanently stops without replay
+  ---
+  duration_ms: 82.8828
+  type: 'test'
+  ...
+# Subtest: duplicate pull/subscribe/unsubscribe IDs retain original result and subscription state
+ok 54 - duplicate pull/subscribe/unsubscribe IDs retain original result and subscription state
+  ---
+  duration_ms: 49.985361
+  type: 'test'
+  ...
+# Subtest: discovery pulls expose live metadata and latest filtered state, pruning gone/disconnected/reset bodies
+ok 55 - discovery pulls expose live metadata and latest filtered state, pruning gone/disconnected/reset bodies
+  ---
+  duration_ms: 148.710723
+  type: 'test'
+  ...
+# Subtest: pull arguments match published schemas and reject null, arrays, unknown fields and invalid IDs
+ok 56 - pull arguments match published schemas and reject null, arrays, unknown fields and invalid IDs
+  ---
+  duration_ms: 93.290397
+  type: 'test'
+  ...
+# Subtest: ergonomic act schemas and dispatch accept canonical/defaulted/flat args without weakening wire validation
+ok 57 - ergonomic act schemas and dispatch accept canonical/defaulted/flat args without weakening wire validation
+  ---
+  duration_ms: 619.583261
+  type: 'test'
+  ...
+# Subtest: idle ping/pong keeps registration stable; missing pong still enters backoff
+ok 58 - idle ping/pong keeps registration stable; missing pong still enters backoff
+  ---
+  duration_ms: 552.914724
+  type: 'test'
+  ...
+# Subtest: AIDE 2 constants, TLS URL fence and schema/capability-derived registration
+ok 59 - AIDE 2 constants, TLS URL fence and schema/capability-derived registration
+  ---
+  duration_ms: 63.526354
+  type: 'test'
+  ...
+# Subtest: act/pull preserve adapter receipt, validate args and never replay duplicate IDs
+ok 60 - act/pull preserve adapter receipt, validate args and never replay duplicate IDs
+  ---
+  duration_ms: 165.557911
+  type: 'test'
+  ...
+# Subtest: subscribe latest state, ordered bounded event batches and unsubscribe
+ok 61 - subscribe latest state, ordered bounded event batches and unsubscribe
+  ---
+  duration_ms: 398.990726
+  type: 'test'
+  ...
+# Subtest: capability change and endpoint disconnect withdraw stale registration/routes
+ok 62 - capability change and endpoint disconnect withdraw stale registration/routes
+  ---
+  duration_ms: 31.26623
+  type: 'test'
+  ...
+# Subtest: relay loss cancels uncertain work; reconnect registers anew with no replay/subscriptions
+ok 63 - relay loss cancels uncertain work; reconnect registers anew with no replay/subscriptions
+  ---
+  duration_ms: 72.408089
+  type: 'test'
+  ...
+# Subtest: backend presence replacement fences old actions and registers again
+ok 64 - backend presence replacement fences old actions and registers again
+  ---
+  duration_ms: 48.824458
+  type: 'test'
+  ...
+# Subtest: bidirectional pinned owner chat uses text gate; no user echo, history or duplicate delivery
+ok 65 - bidirectional pinned owner chat uses text gate; no user echo, history or duplicate delivery
+  ---
+  duration_ms: 148.031247
+  type: 'test'
+  ...
+# Subtest: every event sensor uses its spec-derived value shape
+ok 66 - every event sensor uses its spec-derived value shape
+  ---
+  duration_ms: 146.895685
+  type: 'test'
+  ...
+# Subtest: duplicate in-flight acts dispatch only once; bounded ID cache fails closed
+ok 67 - duplicate in-flight acts dispatch only once; bounded ID cache fails closed
+  ---
+  duration_ms: 43.856622
+  type: 'test'
+  ...
+# Subtest: late hello on a lost connection cannot revive it; stop cancels handshake/RPCs
+ok 68 - late hello on a lost connection cannot revive it; stop cancels handshake/RPCs
+  ---
+  duration_ms: 121.909982
+  type: 'test'
+  ...
+# Subtest: hostile relay binary input fences the adapter session and reconnects cleanly
+ok 69 - hostile relay binary input fences the adapter session and reconnects cleanly
+  ---
+  duration_ms: 49.924967
+  type: 'test'
+  ...
+# Subtest: chat cannot bypass missing OwnerTextGate context or pinned owner
+ok 70 - chat cannot bypass missing OwnerTextGate context or pinned owner
+  ---
+  duration_ms: 78.121177
+  type: 'test'
+  ...
+# Subtest: registration digest ignores route/ops/key ordering, retaining schema changes
+ok 71 - registration digest ignores route/ops/key ordering, retaining schema changes
+  ---
+  duration_ms: 11.678458
+  type: 'test'
+  ...
+# Subtest: live multi-server union refresh dedupes repeats and preserves another server capabilities
+ok 72 - live multi-server union refresh dedupes repeats and preserves another server capabilities
+  ---
+  duration_ms: 1163.25556
+  type: 'test'
+  ...
+# Subtest: capability changes during in-flight hello converge once; unchanged events do not clear subscriptions
+ok 73 - capability changes during in-flight hello converge once; unchanged events do not clear subscriptions
+  ---
+  duration_ms: 158.676821
+  type: 'test'
+  ...
+# Subtest: follow start confirmation (nested) requires matching adapter task, keeps terminal custody and never replays
+ok 74 - follow start confirmation (nested) requires matching adapter task, keeps terminal custody and never replays
+  ---
+  duration_ms: 96.30014
+  type: 'test'
+  ...
+# Subtest: follow start confirmation (flat) requires matching adapter task, keeps terminal custody and never replays
+ok 75 - follow start confirmation (flat) requires matching adapter task, keeps terminal custody and never replays
+  ---
+  duration_ms: 98.854009
+  type: 'test'
+  ...
+# Subtest: follow start refuses a too-short duration deadline and preserves pre-start refusal
+ok 76 - follow start refuses a too-short duration deadline and preserves pre-start refusal
+  ---
+  duration_ms: 32.011517
+  type: 'test'
+  ...
+# Subtest: same-connection body replacement cannot confirm an old follow start
+ok 77 - same-connection body replacement cannot confirm an old follow start
+  ---
+  duration_ms: 49.134888
+  type: 'test'
+  ...
+# Subtest: all six original close-adjacent receipts violate the 96-cell contract, not frame limits
+ok 78 - all six original close-adjacent receipts violate the 96-cell contract, not frame limits
+  ---
+  duration_ms: 48.224473
+  type: 'test'
+  ...
+# Subtest: real socket replay of the recorded receipt reproduces protocol-failure; validation must stay strict
+ok 79 - real socket replay of the recorded receipt reproduces protocol-failure; validation must stay strict
+  ---
+  duration_ms: 33.560161
+  type: 'test'
+  ...
+# Subtest: native owner Stop retains its current cancelled child prefix without reviving work
+ok 80 - native owner Stop retains its current cancelled child prefix without reviving work
+  ---
+  duration_ms: 30.095713
+  type: 'test'
+  ...
+# Subtest: air-origin changes never prove a removed block
+ok 81 - air-origin changes never prove a removed block
+  ---
+  duration_ms: 3.724358
+  type: 'test'
+  ...
+# Subtest: partial terminal receipts retain confirmed prefix and original refusal codes
+ok 82 - partial terminal receipts retain confirmed prefix and original refusal codes
+  ---
+  duration_ms: 30.431357
+  type: 'test'
+  ...
+# Subtest: negotiated deadline caps constrain child and emergency Stop deadlines
+ok 83 - negotiated deadline caps constrain child and emergency Stop deadlines
+  ---
+  duration_ms: 3.287151
+  type: 'test'
+  ...
+# Subtest: native owner Stop fences between children and its epoch survives reconnect
+ok 84 - native owner Stop fences between children and its epoch survives reconnect
+  ---
+  duration_ms: 807.300108
+  type: 'test'
+  ...
+# Subtest: clear refuses missing Stop custody; foreign/malformed events cannot cancel and state epochs fence work
+ok 85 - clear refuses missing Stop custody; foreign/malformed events cannot cancel and state epochs fence work
+  ---
+  duration_ms: 156.516863
+  type: 'test'
+  ...
+# Subtest: native Stop wins over a held last-child receipt; late success cannot revive or credit it
+ok 86 - native Stop wins over a held last-child receipt; late success cannot revive or credit it
+  ---
+  duration_ms: 14.966814
+  type: 'test'
+  ...
+# Subtest: self-contained schemas, complete capabilities and strict request validation
+ok 87 - self-contained schemas, complete capabilities and strict request validation
+  ---
+  duration_ms: 73.837574
+  type: 'test'
+  ...
+# Subtest: immediate snapshot, top-down nearest-column order, preserved floor and paginated receipt-linked cells
+ok 88 - immediate snapshot, top-down nearest-column order, preserved floor and paginated receipt-linked cells
+  ---
+  duration_ms: 6.795178
+  type: 'test'
+  ...
+# Subtest: 4000-cell region is driven once without model turns; native filtered and air receipts stay honest
+ok 89 - 4000-cell region is driven once without model turns; native filtered and air receipts stay honest
+  ---
+  duration_ms: 90.64482
+  type: 'test'
+  ...
+# Subtest: not_in_claim is a refusal, never credited as completion
+ok 90 - not_in_claim is a refusal, never credited as completion
+  ---
+  duration_ms: 2.772385
+  type: 'test'
+  ...
+# Subtest: reject malformed, incomplete, foreign or duplicate cell receipts
+ok 91 - reject malformed, incomplete, foreign or duplicate cell receipts
+  ---
+  duration_ms: 18.286713
+  type: 'test'
+  ...
+# Subtest: Stop bypasses a held child receipt, releases slot only on confirmed stop, and fences late results
+ok 92 - Stop bypasses a held child receipt, releases slot only on confirmed stop, and fences late results
+  ---
+  duration_ms: 11.225771
+  type: 'test'
+  ...
+# Subtest: failed Stop holds slot and allows bounded fresh explicit retries without replaying work
+ok 93 - failed Stop holds slot and allows bounded fresh explicit retries without replaying work
+  ---
+  duration_ms: 2.560643
+  type: 'test'
+  ...
+# Subtest: Stop retry budget is bounded at eight attempts, with slot still held after exhaustion
+ok 94 - Stop retry budget is bounded at eight attempts, with slot still held after exhaustion
+  ---
+  duration_ms: 3.150952
+  type: 'test'
+  ...
+# Subtest: lost-effect reconnect preserves confirmed cells, waits for fresh Stop, and reconciles with NEW native IDs
+ok 95 - lost-effect reconnect preserves confirmed cells, waits for fresh Stop, and reconciles with NEW native IDs
+  ---
+  duration_ms: 22.827539
+  type: 'test'
+  ...
+# Subtest: a held old-generation Stop cannot prevent a fresh-generation barrier or settle it late
+ok 96 - a held old-generation Stop cannot prevent a fresh-generation barrier or settle it late
+  ---
+  duration_ms: 11.910744
+  type: 'test'
+  ...
+# Subtest: deadline dispatches independent Stop while child receipt is held
+ok 97 - deadline dispatches independent Stop while child receipt is held
+  ---
+  duration_ms: 1005.444593
+  type: 'test'
+  ...
+# Subtest: deadline is absolute across disconnect; expired region only Stops on fresh route
+ok 98 - deadline is absolute across disconnect; expired region only Stops on fresh route
+  ---
+  duration_ms: 1004.317444
+  type: 'test'
+  ...
+# Subtest: body.gone is terminal; new presence may confirm Stop but never resumes clear
+ok 99 - body.gone is terminal; new presence may confirm Stop but never resumes clear
+  ---
+  duration_ms: 5.382377
+  type: 'test'
+  ...
+# Subtest: offline owner, changed owner, and unsolicited presence replacement cancel rather than resume
+ok 100 - offline owner, changed owner, and unsolicited presence replacement cancel rather than resume
+  ---
+  duration_ms: 17.768717
+  type: 'test'
+  ...
+# Subtest: close fences late receipts, removes listeners and cancels without resume
+ok 101 - close fences late receipts, removes listeners and cancels without resume
+  ---
+  duration_ms: 10.627372
+  type: 'test'
+  ...
+# Subtest: ordinary global send lane rechecks endpoint pacing; Stop bypasses waiting work and old receipt
+ok 102 - ordinary global send lane rechecks endpoint pacing; Stop bypasses waiting work and old receipt
+  ---
+  duration_ms: 347.155384
+  type: 'test'
+  ...
+# Subtest: certified local paced no-send is retried; a protocol outcome never credits cells
+ok 103 - certified local paced no-send is retried; a protocol outcome never credits cells
+  ---
+  duration_ms: 11.735635
+  type: 'test'
+  ...
+# Subtest: stale route poses are discarded; no sparse scan is treated as air
+ok 104 - stale route poses are discarded; no sparse scan is treated as air
+  ---
+  duration_ms: 2.186978
+  type: 'test'
+  ...
+# Subtest: MC coordinate edges and exact 32768-cell bound validate without clamping
+ok 105 - MC coordinate edges and exact 32768-cell bound validate without clamping
+  ---
+  duration_ms: 56.117488
+  type: 'test'
+  ...
+# Subtest: a pacing clock reentry that replaces the route cannot admit an old-generation child
+ok 106 - a pacing clock reentry that replaces the route cannot admit an old-generation child
+  ---
+  duration_ms: 3.356115
+  type: 'test'
+  ...
+# Subtest: batched receipts reject duplicates/foreign/missing cells atomically before credit
+ok 107 - batched receipts reject duplicates/foreign/missing cells atomically before credit
+  ---
+  duration_ms: 17.293713
+  type: 'test'
+  ...
+# Subtest: lost batch reconciles actual current cells with fresh IDs, never double credits removed cells
+ok 108 - lost batch reconciles actual current cells with fresh IDs, never double credits removed cells
+  ---
+  duration_ms: 13.082591
+  type: 'test'
+  ...
+# Subtest: retains 128 job IDs without eviction and refuses the 129th
+ok 109 - retains 128 job IDs without eviction and refuses the 129th
+  ---
+  duration_ms: 286.679966
+  type: 'test'
+  ...
+# Subtest: recorded online/off/active-clear replies name the job; invented settings fail under no-network guard
+ok 110 - recorded online/off/active-clear replies name the job; invented settings fail under no-network guard
+  ---
+  duration_ms: 754.870903
+  type: 'test'
+  ...
+# Subtest: golden grader rejects the incident, appended lies, wrong jobs/IDs and missing cancellation offers
+ok 111 - golden grader rejects the incident, appended lies, wrong jobs/IDs and missing cancellation offers
+  ---
+  duration_ms: 0.51731
+  type: 'test'
+  ...
+# Subtest: all synthetic recordings have distinct exact full inputs and carry the actual app-owned guidance
+ok 112 - all synthetic recordings have distinct exact full inputs and carry the actual app-owned guidance
+  ---
+  duration_ms: 44.831835
+  type: 'test'
+  ...
+# Subtest: recorded clear structures choices consume ground grounding and preserve the floor
+ok 113 - recorded clear structures choices consume ground grounding and preserve the floor
+  ---
+  duration_ms: 60.825397
+  type: 'test'
+  ...
+# Subtest: the cogent guide contains every operational guide string verbatim
+ok 114 - the cogent guide contains every operational guide string verbatim
+  ---
+  duration_ms: 20.719345
+  type: 'test'
+  ...
+# Subtest: backoff: equal jitter bounded 1..4 seconds, capped at long outages
+ok 115 - backoff: equal jitter bounded 1..4 seconds, capped at long outages
+  ---
+  duration_ms: 1.12778
+  type: 'test'
+  ...
+# Subtest: configuration rejects duplicate IDs, unsafe remote plaintext and invalid bounds
+ok 116 - configuration rejects duplicate IDs, unsafe remote plaintext and invalid bounds
+  ---
+  duration_ms: 1.716458
+  type: 'test'
+  ...
+# Subtest: authenticated hello, validated act/result and token-redacted detached logs
+ok 117 - authenticated hello, validated act/result and token-redacted detached logs
+  ---
+  duration_ms: 37.004633
+  type: 'test'
+  ...
+# Subtest: schema, capability, advertised deadline and conservative reply budgets reject before send
+ok 118 - schema, capability, advertised deadline and conservative reply budgets reject before send
+  ---
+  duration_ms: 16.354966
+  type: 'test'
+  ...
+# Subtest: local pacing is explicit, per connection, and never queues hidden sends
+ok 119 - local pacing is explicit, per connection, and never queues hidden sends
+  ---
+  duration_ms: 110.975533
+  type: 'test'
+  ...
+# Subtest: max pending bounds memory and caller promises settle on stop
+ok 120 - max pending bounds memory and caller promises settle on stop
+  ---
+  duration_ms: 13.361204
+  type: 'test'
+  ...
+# Subtest: bad JSON, binary, off-spec response and duplicate sequence fail closed
+ok 121 - bad JSON, binary, off-spec response and duplicate sequence fail closed
+  ---
+  duration_ms: 49.563877
+  type: 'test'
+  ...
+# Subtest: duplicate completed replies never create another outcome
+ok 122 - duplicate completed replies never create another outcome
+  ---
+  duration_ms: 12.718162
+  type: 'test'
+  ...
+# Subtest: log failure disables connection without sending an unlogged action
+ok 123 - log failure disables connection without sending an unlogged action
+  ---
+  duration_ms: 7.422143
+  type: 'test'
+  ...
+# Subtest: a newer appearance owns the route; late gone or socket close cannot erase it
+ok 124 - a newer appearance owns the route; late gone or socket close cannot erase it
+  ---
+  duration_ms: 19.15027
+  type: 'test'
+  ...
+# Subtest: first presence snapshot does not revoke; later presence ABA does
+ok 125 - first presence snapshot does not revoke; later presence ABA does
+  ---
+  duration_ms: 2.458757
+  type: 'test'
+  ...
+# Subtest: offline revokes ordinary work but retains original-owner cancellation custody
+ok 126 - offline revokes ordinary work but retains original-owner cancellation custody
+  ---
+  duration_ms: 0.542227
+  type: 'test'
+  ...
+# Subtest: replacement, owner change and Stop revoke cancellation custody
+ok 127 - replacement, owner change and Stop revoke cancellation custody
+  ---
+  duration_ms: 3.153847
+  type: 'test'
+  ...
+# Subtest: adult creative sandbox builds directly without approval, preview or chest actions
+ok 128 - adult creative sandbox builds directly without approval, preview or chest actions
+  ---
+  duration_ms: 868.316316
+  type: 'test'
+  ...
+# Subtest: default host advertises direct creative builds without mc.preview capability
+ok 129 - default host advertises direct creative builds without mc.preview capability
+  ---
+  duration_ms: 823.4307
+  type: 'test'
+  ...
+# Subtest: explicit creative preview approval is consumed and cannot be fabricated
+ok 130 - explicit creative preview approval is consumed and cannot be fabricated
+  ---
+  duration_ms: 21.4852
+  type: 'test'
+  ...
+# Subtest: minor creative helper still needs real approval and cannot use direct omission
+ok 131 - minor creative helper still needs real approval and cannot use direct omission
+  ---
+  duration_ms: 23.899314
+  type: 'test'
+  ...
+# Subtest: direct creative build retains native not_in_claim refusal, never treats it as completion
+ok 132 - direct creative build retains native not_in_claim refusal, never treats it as completion
+  ---
+  duration_ms: 77.7578
+  type: 'test'
+  ...
+# Subtest: catalog requires complete per-body capability set + trusted approval port; schemas self-contained
+ok 133 - catalog requires complete per-body capability set + trusted approval port; schemas self-contained
+  ---
+  duration_ms: 34.152257
+  type: 'test'
+  ...
+# Subtest: real AIDE WebSocket starts typed job, polls exact receipt-linked cells, and deduplicates request IDs
+ok 134 - real AIDE WebSocket starts typed job, polls exact receipt-linked cells, and deduplicates request IDs
+  ---
+  duration_ms: 955.82441
+  type: 'test'
+  ...
+# Subtest: model cannot cancel or consume even when native preview is advertised
+ok 135 - model cannot cancel or consume even when native preview is advertised
+  ---
+  duration_ms: 31.901727
+  type: 'test'
+  ...
+# Subtest: bad/missing approval and invalid geometry have zero effects
+ok 136 - bad/missing approval and invalid geometry have zero effects
+  ---
+  duration_ms: 25.938122
+  type: 'test'
+  ...
+# Subtest: active/material-wait jobs exclude unrelated acts; Stop survives saturated replay storage
+ok 137 - active/material-wait jobs exclude unrelated acts; Stop survives saturated replay storage
+  ---
+  duration_ms: 130.754162
+  type: 'test'
+  ...
+# Subtest: malformed emergency Stop cannot consume a valid body Stop reserve
+ok 138 - malformed emergency Stop cannot consume a valid body Stop reserve
+  ---
+  duration_ms: 111.434749
+  type: 'test'
+  ...
+# Subtest: saturated request storage preserves independent immutable Stop IDs for two active bodies
+ok 139 - saturated request storage preserves independent immutable Stop IDs for two active bodies
+  ---
+  duration_ms: 395.203812
+  type: 'test'
+  ...
+# Subtest: saturated Stop preserves failed reply IDs but permits bounded fresh recovery attempts
+ok 140 - saturated Stop preserves failed reply IDs but permits bounded fresh recovery attempts
+  ---
+  duration_ms: 92.999658
+  type: 'test'
+  ...
+# Subtest: internal material barrier carries exact preview lease while explicit Stop never does
+ok 141 - internal material barrier carries exact preview lease while explicit Stop never does
+  ---
+  duration_ms: 84.614692
+  type: 'test'
+  ...
+# Subtest: real connector reserves bare emergency Stop even while automatic scoped receipt is held
+ok 142 - real connector reserves bare emergency Stop even while automatic scoped receipt is held
+  ---
+  duration_ms: 32.94048
+  type: 'test'
+  ...
+# Subtest: settling cleanup never swallows or delays the native explicit Stop receipt
+ok 143 - settling cleanup never swallows or delays the native explicit Stop receipt
+  ---
+  duration_ms: 936.880561
+  type: 'test'
+  ...
+# Subtest: replacement retires refused scoped Stop custody but retains history and current-route emergency Stop
+ok 144 - replacement retires refused scoped Stop custody but retains history and current-route emergency Stop
+  ---
+  duration_ms: 96.643459
+  type: 'test'
+  ...
+# Subtest: current-route non-authority scoped Stop refusal still retires the transport
+ok 145 - current-route non-authority scoped Stop refusal still retires the transport
+  ---
+  duration_ms: 17.566329
+  type: 'test'
+  ...
+# Subtest: bare emergency Stop authority refusal still retires the transport
+ok 146 - bare emergency Stop authority refusal still retires the transport
+  ---
+  duration_ms: 20.899517
+  type: 'test'
+  ...
+# Subtest: revoked automatic Stop preserves successor preview custody on the unchanged route
+ok 147 - revoked automatic Stop preserves successor preview custody on the unchanged route
+  ---
+  duration_ms: 27.668456
+  type: 'test'
+  ...
+# Subtest: late retired scoped Stop refusal cannot disconnect same-socket successor work
+ok 148 - late retired scoped Stop refusal cannot disconnect same-socket successor work
+  ---
+  duration_ms: 110.038336
+  type: 'test'
+  ...
+# Subtest: route replacement invalidates approval lease and no pending continuation crosses generations
+ok 149 - route replacement invalidates approval lease and no pending continuation crosses generations
+  ---
+  duration_ms: 1173.402937
+  type: 'test'
+  ...
+# Subtest: adapter approval consumes exact digest/token then rechecks original lease; no caller context
+ok 150 - adapter approval consumes exact digest/token then rechecks original lease; no caller context
+  ---
+  duration_ms: 2.36619
+  type: 'test'
+  ...
+# Subtest: no advertised preview and mismatched/uncertain consume never grants authority
+ok 151 - no advertised preview and mismatched/uncertain consume never grants authority
+  ---
+  duration_ms: 1.210466
+  type: 'test'
+  ...
+# Subtest: route replacement fences lease even before a stale successful check
+ok 152 - route replacement fences lease even before a stale successful check
+  ---
+  duration_ms: 0.147359
+  type: 'test'
+  ...
+# Subtest: asynchronous approval reserves body and cancellation fences late approval before controller effects
+ok 153 - asynchronous approval reserves body and cancellation fences late approval before controller effects
+  ---
+  duration_ms: 0.870762
+  type: 'test'
+  ...
+# Subtest: Stop while default consume is paced prevents consume and revokes only its approval
+ok 154 - Stop while default consume is paced prevents consume and revokes only its approval
+  ---
+  duration_ms: 40.581061
+  type: 'test'
+  ...
+# Subtest: pending Stop clears native draft before scoped cleanup and preserves stopped receipt
+ok 155 - pending Stop clears native draft before scoped cleanup and preserves stopped receipt
+  ---
+  duration_ms: 41.46099
+  type: 'test'
+  ...
+# Subtest: late consumed grant is released after Stop
+ok 156 - late consumed grant is released after Stop
+  ---
+  duration_ms: 0.801301
+  type: 'test'
+  ...
+# Subtest: old pending Stop never cancels a successor admitted during scoped cleanup
+ok 157 - old pending Stop never cancels a successor admitted during scoped cleanup
+  ---
+  duration_ms: 3.373182
+  type: 'test'
+  ...
+# Subtest: cleanup retries only known-unsent paced dispositions, never uncertain sends
+ok 158 - cleanup retries only known-unsent paced dispositions, never uncertain sends
+  ---
+  duration_ms: 26.857158
+  type: 'test'
+  ...
+# Subtest: cleanup cannot sleep or dispatch beyond its budget after a paced refusal
+ok 159 - cleanup cannot sleep or dispatch beyond its budget after a paced refusal
+  ---
+  duration_ms: 26.656185
+  type: 'test'
+  ...
+# Subtest: concurrent release shares exact pending completion and positive receipt
+ok 160 - concurrent release shares exact pending completion and positive receipt
+  ---
+  duration_ms: 1.161154
+  type: 'test'
+  ...
+# Subtest: missing positive cancel receipt fails closed: {"source":"local","result":{"status":"failed","code":"timeout"}}
+ok 161 - missing positive cancel receipt fails closed: {"source":"local","result":{"status":"failed","code":"timeout"}}
+  ---
+  duration_ms: 0.442617
+  type: 'test'
+  ...
+# Subtest: missing positive cancel receipt fails closed: {"source":"adapter","result":{"status":"done","evidence":{"preview":{"state":"leased"}}}}
+ok 162 - missing positive cancel receipt fails closed: {"source":"adapter","result":{"status":"done","evidence":{"preview":{"state":"leased"}}}}
+  ---
+  duration_ms: 0.181685
+  type: 'test'
+  ...
+# Subtest: missing positive cancel receipt fails closed: null
+ok 163 - missing positive cancel receipt fails closed: null
+  ---
+  duration_ms: 0.161312
+  type: 'test'
+  ...
+# Subtest: late successful check can never resurrect a released lease
+ok 164 - late successful check can never resurrect a released lease
+  ---
+  duration_ms: 0.343571
+  type: 'test'
+  ...
+# Subtest: revoked delayed check scopes automatic Stop and cleanup to old lease, preserving successor
+ok 165 - revoked delayed check scopes automatic Stop and cleanup to old lease, preserving successor
+  ---
+  duration_ms: 4.996202
+  type: 'test'
+  ...
+# Subtest: pending approval cleanup failure never swallows native Stop
+ok 166 - pending approval cleanup failure never swallows native Stop
+  ---
+  duration_ms: 0.768889
+  type: 'test'
+  ...
+# Subtest: Connector preserves trusted attribution and rechecks after reentrant logging
+ok 167 - Connector preserves trusted attribution and rechecks after reentrant logging
+  ---
+  duration_ms: 335.433068
+  type: 'test'
+  ...
+# Subtest: SDK retains attribution through pacing and suppresses a revoked queued frame
+ok 168 - SDK retains attribution through pacing and suppresses a revoked queued frame
+  ---
+  duration_ms: 122.091169
+  type: 'test'
+  ...
+# Subtest: result timeout identifies the expired action even with recent pongs
+ok 169 - result timeout identifies the expired action even with recent pongs
+  ---
+  duration_ms: 1043.880394
+  type: 'test'
+  ...
+# Subtest: silence timeout is distinct from a missing result
+ok 170 - silence timeout is distinct from a missing result
+  ---
+  duration_ms: 112.347405
+  type: 'test'
+  ...
+# Subtest: peer close reports only its code, never peer-supplied reason text
+ok 171 - peer close reports only its code, never peer-supplied reason text
+  ---
+  duration_ms: 11.730443
+  type: 'test'
+  ...
+# Subtest: diagnostic scalar values use credential redaction without preventing retry
+ok 172 - diagnostic scalar values use credential redaction without preventing retry
+  ---
+  duration_ms: 1980.808391
+  type: 'test'
+  ...
+# Subtest: decimal parsing is exact and never multiplies binary approximations
+ok 173 - decimal parsing is exact and never multiplies binary approximations
+  ---
+  duration_ms: 0.935715
+  type: 'test'
+  ...
+# Subtest: malformed or ambiguous markers fail closed
+ok 174 - malformed or ambiguous markers fail closed
+  ---
+  duration_ms: 0.457173
+  type: 'test'
+  ...
+# Subtest: decoder refuses over-deep trees
+ok 175 - decoder refuses over-deep trees
+  ---
+  duration_ms: 0.163349
+  type: 'test'
+  ...
+# Subtest: missing result deadline fences the connection even while pongs arrive
+ok 176 - missing result deadline fences the connection even while pongs arrive
+  ---
+  duration_ms: 1034.318081
+  type: 'test'
+  ...
+# Subtest: current-owner gone is delivered exactly once and removes the route
+ok 177 - current-owner gone is delivered exactly once and removes the route
+  ---
+  duration_ms: 13.684723
+  type: 'test'
+  ...
+# Subtest: log redacts a token echoed by the peer as well as the outgoing hello
+ok 178 - log redacts a token echoed by the peer as well as the outgoing hello
+  ---
+  duration_ms: 18.179947
+  type: 'test'
+  ...
+# Subtest: unknown helper and stop-before-start cannot send; start is idempotent
+ok 179 - unknown helper and stop-before-start cannot send; start is idempotent
+  ---
+  duration_ms: 7.003159
+  type: 'test'
+  ...
+# Subtest: policy delivers gaps to its host-configured GitHub repository and reports the actual issue
+ok 180 - policy delivers gaps to its host-configured GitHub repository and reports the actual issue
+  ---
+  duration_ms: 226.916504
+  type: 'test'
+  ...
+# Subtest: policy preserves legacy Factory webhook delivery and restart deduplication
+ok 181 - policy preserves legacy Factory webhook delivery and restart deduplication
+  ---
+  duration_ms: 116.599748
+  type: 'test'
+  ...
+# Subtest: policy delivers and dedupes long missing-operation lists through legacy and canonical file sinks
+ok 182 - policy delivers and dedupes long missing-operation lists through legacy and canonical file sinks
+  ---
+  duration_ms: 405.898844
+  type: 'test'
+  ...
+# Subtest: policy clears preparation after confirmed pre-delivery ticket validation failure
+ok 183 - policy clears preparation after confirmed pre-delivery ticket validation failure
+  ---
+  duration_ms: 127.230097
+  type: 'test'
+  ...
+# Subtest: policy files a fresh GitHub issue after capability resolution, excluding old closed markers
+ok 184 - policy files a fresh GitHub issue after capability resolution, excluding old closed markers
+  ---
+  duration_ms: 334.251181
+  type: 'test'
+  ...
+# Subtest: default policy files a fresh ticket when a resolved capability disappears again
+ok 185 - default policy files a fresh ticket when a resolved capability disappears again
+  ---
+  duration_ms: 236.54023
+  type: 'test'
+  ...
+# Subtest: long-key file migration type to kind preserves legacy dedupe across fresh state
+ok 186 - long-key file migration type to kind preserves legacy dedupe across fresh state
+  ---
+  duration_ms: 96.534675
+  type: 'test'
+  ...
+# Subtest: long-key file migration kind to type preserves legacy dedupe across fresh state
+ok 187 - long-key file migration kind to type preserves legacy dedupe across fresh state
+  ---
+  duration_ms: 64.571091
+  type: 'test'
+  ...
+# Subtest: gap uses canonical sink receipts and duplicate status across restart and local resolution
+ok 188 - gap uses canonical sink receipts and duplicate status across restart and local resolution
+  ---
+  duration_ms: 115.350904
+  type: 'test'
+  ...
+# Subtest: legacy file gaps dedupe while active but start a new ticket after resolution
+ok 189 - legacy file gaps dedupe while active but start a new ticket after resolution
+  ---
+  duration_ms: 130.811553
+  type: 'test'
+  ...
+# Subtest: GitHub lookup and same-instance cache exclude explicitly resolved issues, not merely closed issues
+ok 190 - GitHub lookup and same-instance cache exclude explicitly resolved issues, not merely closed issues
+  ---
+  duration_ms: 156.66177
+  type: 'test'
+  ...
+# Subtest: webhook recurrence gets a new durable receiver identity without changing initial legacy protocol
+ok 191 - webhook recurrence gets a new durable receiver identity without changing initial legacy protocol
+  ---
+  duration_ms: 179.308534
+  type: 'test'
+  ...
+# Subtest: legacy webhook preserves Factory record, headers and receipt through canonical sink
+ok 192 - legacy webhook preserves Factory record, headers and receipt through canonical sink
+  ---
+  duration_ms: 41.193536
+  type: 'test'
+  ...
+# Subtest: legacy webhook lost reply retains unknown fence and never POSTs again
+ok 193 - legacy webhook lost reply retains unknown fence and never POSTs again
+  ---
+  duration_ms: 28.563616
+  type: 'test'
+  ...
+# Subtest: invalid delivery receipt retains pre-POST fence and never sends again after restart
+ok 194 - invalid delivery receipt retains pre-POST fence and never sends again after restart
+  ---
+  duration_ms: 24.375496
+  type: 'test'
+  ...
+# Subtest: canonical webhook duplicate receipt keeps actual ticket ID and URL
+ok 195 - canonical webhook duplicate receipt keeps actual ticket ID and URL
+  ---
+  duration_ms: 36.005197
+  type: 'test'
+  ...
+# Subtest: legacy Factory file rows dedupe after local resolution without exposing local paths
+ok 196 - legacy Factory file rows dedupe after local resolution without exposing local paths
+  ---
+  duration_ms: 137.796287
+  type: 'test'
+  ...
+# Subtest: legacy file configuration preserves Factory rows and IDs for new gaps in an existing journal
+ok 197 - legacy file configuration preserves Factory rows and IDs for new gaps in an existing journal
+  ---
+  duration_ms: 150.373729
+  type: 'test'
+  ...
+# Subtest: long Factory keys stay raw on legacy webhooks and bounded on canonical webhooks
+ok 198 - long Factory keys stay raw on legacy webhooks and bounded on canonical webhooks
+  ---
+  duration_ms: 61.961559
+  type: 'test'
+  ...
+# Subtest: configured GitHub destination is resolved before journaling and local refusal creates no fence
+ok 199 - configured GitHub destination is resolved before journaling and local refusal creates no fence
+  ---
+  duration_ms: 43.776178
+  type: 'test'
+  ...
+# Subtest: legacy GitHub tokenEnv is honored and missing credentials do not create a delivery fence
+ok 200 - legacy GitHub tokenEnv is honored and missing credentials do not create a delivery fence
+  ---
+  duration_ms: 37.493656
+  type: 'test'
+  ...
+# Subtest: actual webhook header preflight rejects locally and permits corrected retry
+ok 201 - actual webhook header preflight rejects locally and permits corrected retry
+  ---
+  duration_ms: 30.370291
+  type: 'test'
+  ...
+# Subtest: legacy pending state normalizes a complete duplicate receipt without delivery
+ok 202 - legacy pending state normalizes a complete duplicate receipt without delivery
+  ---
+  duration_ms: 12.708502
+  type: 'test'
+  ...
+# Subtest: GitHub lookup failures remain retryable while a lost POST reply retains its fence
+ok 203 - GitHub lookup failures remain retryable while a lost POST reply retains its fence
+  ---
+  duration_ms: 56.129279
+  type: 'test'
+  ...
+# Subtest: harness boundary rejects every Minecraft identifier; frozen history is not a mutable exemption
+ok 204 - harness boundary rejects every Minecraft identifier; frozen history is not a mutable exemption # SKIP
+  ---
+  duration_ms: 0.581388
+  type: 'test'
+  ...
+# Subtest: committed actual Paper wall-hour archive reconciles raw wire/audit/owner observations
+ok 205 - committed actual Paper wall-hour archive reconciles raw wire/audit/owner observations
+  ---
+  duration_ms: 1232.046363
+  type: 'test'
+  ...
+# Subtest: hour setup preserves every authored recorded answer through production text custody
+ok 206 - hour setup preserves every authored recorded answer through production text custody
+  ---
+  duration_ms: 417.972779
+  type: 'test'
+  ...
+# Subtest: hour context fails closed for wrong owner
+ok 207 - hour context fails closed for wrong owner
+  ---
+  duration_ms: 21.76596
+  type: 'test'
+  ...
+# Subtest: hour context fails closed for offline owner
+ok 208 - hour context fails closed for offline owner
+  ---
+  duration_ms: 20.920681
+  type: 'test'
+  ...
+# Subtest: hour configuration does not privilege unsafe or obsolete fixture prose
+ok 209 - hour configuration does not privilege unsafe or obsolete fixture prose
+  ---
+  duration_ms: 182.642651
+  type: 'test'
+  ...
+# Subtest: hour setup retains actual moderation drop custody, without resending dropped text
+ok 210 - hour setup retains actual moderation drop custody, without resending dropped text
+  ---
+  duration_ms: 111.838368
+  type: 'test'
+  ...
+# Subtest: hour verifier accepts sustained synthetic control (not physical evidence)
+ok 211 - hour verifier accepts sustained synthetic control (not physical evidence)
+  ---
+  duration_ms: 70.408252
+  type: 'test'
+  ...
+# Subtest: hour verifier rejects short monotonic hour
+ok 212 - hour verifier rejects short monotonic hour
+  ---
+  duration_ms: 29.3942
+  type: 'test'
+  ...
+# Subtest: hour verifier rejects accelerated wall clock
+ok 213 - hour verifier rejects accelerated wall clock
+  ---
+  duration_ms: 43.909745
+  type: 'test'
+  ...
+# Subtest: hour verifier rejects dirty source
+ok 214 - hour verifier rejects dirty source
+  ---
+  duration_ms: 29.611322
+  type: 'test'
+  ...
+# Subtest: hour verifier rejects missing authoritative receipt
+ok 215 - hour verifier rejects missing authoritative receipt
+  ---
+  duration_ms: 54.534886
+  type: 'test'
+  ...
+# Subtest: hour verifier rejects duplicate application
+ok 216 - hour verifier rejects duplicate application
+  ---
+  duration_ms: 31.313555
+  type: 'test'
+  ...
+# Subtest: hour verifier rejects adapter rate limited
+ok 217 - hour verifier rejects adapter rate limited
+  ---
+  duration_ms: 31.539788
+  type: 'test'
+  ...
+# Subtest: hour verifier rejects missing owner observations
+ok 218 - hour verifier rejects missing owner observations
+  ---
+  duration_ms: 36.414925
+  type: 'test'
+  ...
+# Subtest: hour verifier rejects negotiated body budget exceeded
+ok 219 - hour verifier rejects negotiated body budget exceeded
+  ---
+  duration_ms: 55.99594
+  type: 'test'
+  ...
+# Subtest: hour verifier rejects count inflation
+ok 220 - hour verifier rejects count inflation
+  ---
+  duration_ms: 56.658314
+  type: 'test'
+  ...
+# Subtest: hour verifier rejects missing terminal marker
+ok 221 - hour verifier rejects missing terminal marker
+  ---
+  duration_ms: 26.006537
+  type: 'test'
+  ...
+# Subtest: hour verifier rejects uncertain action
+ok 222 - hour verifier rejects uncertain action
+  ---
+  duration_ms: 30.04186
+  type: 'test'
+  ...
+# Subtest: hour verifier rejects no states
+ok 223 - hour verifier rejects no states
+  ---
+  duration_ms: 30.989256
+  type: 'test'
+  ...
+# Subtest: hour verifier rejects empty source hashes
+ok 224 - hour verifier rejects empty source hashes
+  ---
+  duration_ms: 19.489157
+  type: 'test'
+  ...
+# Subtest: hour verifier rejects unmatched rate limit audit
+ok 225 - hour verifier rejects unmatched rate limit audit
+  ---
+  duration_ms: 37.577255
+  type: 'test'
+  ...
+# Subtest: hour verifier rejects different deployed jar
+ok 226 - hour verifier rejects different deployed jar
+  ---
+  duration_ms: 16.280936
+  type: 'test'
+  ...
+# Subtest: hour verifier rejects unrecorded text
+ok 227 - hour verifier rejects unrecorded text
+  ---
+  duration_ms: 26.200151
+  type: 'test'
+  ...
+# Subtest: hour verifier rejects wrong helper in audit
+ok 228 - hour verifier rejects wrong helper in audit
+  ---
+  duration_ms: 23.485043
+  type: 'test'
+  ...
+# Subtest: owner pause/cancel fence an unresolved grounded model reply, even before any job exists
+ok 229 - owner pause/cancel fence an unresolved grounded model reply, even before any job exists
+  ---
+  duration_ms: 328.502483
+  type: 'test'
+  ...
+# Subtest: status and stock queries neither admit nor mutate active/paused goal, ledger, epoch, or outbox
+ok 230 - status and stock queries neither admit nor mutate active/paused goal, ledger, epoch, or outbox
+  ---
+  duration_ms: 240.598148
+  type: 'test'
+  ...
+# Subtest: owner loss fences pending grounding and requires explicit observed resume
+ok 231 - owner loss fences pending grounding and requires explicit observed resume
+  ---
+  duration_ms: 933.700384
+  type: 'test'
+  ...
+# Subtest: route loss is interrupted, a new generation requires fresh state, old model replies never enqueue
+ok 232 - route loss is interrupted, a new generation requires fresh state, old model replies never enqueue
+  ---
+  duration_ms: 732.689917
+  type: 'test'
+  ...
+# Subtest: cancelled job remains cancelled after reconnect and cannot emit a hidden recovery mutation
+ok 233 - cancelled job remains cancelled after reconnect and cannot emit a hidden recovery mutation
+  ---
+  duration_ms: 365.887434
+  type: 'test'
+  ...
+# Subtest: Connector final admission blocks superseded sends after a reentrant logger
+ok 234 - Connector final admission blocks superseded sends after a reentrant logger
+  ---
+  duration_ms: 27.662087
+  type: 'test'
+  ...
+# Subtest: Connector sends an out-of-band stop despite a full ordinary pending slot
+ok 235 - Connector sends an out-of-band stop despite a full ordinary pending slot
+  ---
+  duration_ms: 29.86205
+  type: 'test'
+  ...
+# Subtest: refused safety stop retires physical route under actions_per_s_body
+ok 236 - refused safety stop retires physical route under actions_per_s_body
+  ---
+  duration_ms: 247.198753
+  type: 'test'
+  ...
+# Subtest: refused safety stop retires physical route under actions_per_s_connection
+ok 237 - refused safety stop retires physical route under actions_per_s_connection
+  ---
+  duration_ms: 266.938179
+  type: 'test'
+  ...
+# Subtest: refused safety stop retires physical route under protocol
+ok 238 - refused safety stop retires physical route under protocol
+  ---
+  duration_ms: 188.962008
+  type: 'test'
+  ...
+# Subtest: stock reads an observed projection without causing adapter result-plus-state notifications
+ok 239 - stock reads an observed projection without causing adapter result-plus-state notifications
+  ---
+  duration_ms: 133.133448
+  type: 'test'
+  ...
+# Subtest: stock cannot satisfy reconnect reconciliation, and absent readers fail without dispatch
+ok 240 - stock cannot satisfy reconnect reconciliation, and absent readers fail without dispatch
+  ---
+  duration_ms: 206.833527
+  type: 'test'
+  ...
+# Subtest: default delivery respects real pacing and reentrant pause/cancel fences wire mutations
+ok 241 - default delivery respects real pacing and reentrant pause/cancel fences wire mutations
+  ---
+  duration_ms: 2219.895282
+  type: 'test'
+  ...
+# Subtest: same-generation idle rebind fences a model completion from the previous binding
+ok 242 - same-generation idle rebind fences a model completion from the previous binding
+  ---
+  duration_ms: 111.883218
+  type: 'test'
+  ...
+# Subtest: body removal is durably terminal even after local delivery already disconnected the runtime
+ok 243 - body removal is durably terminal even after local delivery already disconnected the runtime
+  ---
+  duration_ms: 188.077097
+  type: 'test'
+  ...
+# Subtest: replacement installed by stop receipt advances custody identity and fences earlier grounding
+ok 244 - replacement installed by stop receipt advances custody identity and fences earlier grounding
+  ---
+  duration_ms: 267.478928
+  type: 'test'
+  ...
+# Subtest: owner lookup rebind after grounding cannot admit an old model result
+ok 245 - owner lookup rebind after grounding cannot admit an old model result
+  ---
+  duration_ms: 160.371001
+  type: 'test'
+  ...
+# Subtest: prepared final custody predicate runs after the injected pacing clock
+ok 246 - prepared final custody predicate runs after the injected pacing clock
+  ---
+  duration_ms: 15.263198
+  type: 'test'
+  ...
+# Subtest: blocked goal survives unavailable explanatory text without a fabricated receipt
+ok 247 - blocked goal survives unavailable explanatory text without a fabricated receipt
+  ---
+  duration_ms: 638.702032
+  type: 'test'
+  ...
+# Subtest: done goal survives unavailable explanatory text without a fabricated receipt
+ok 248 - done goal survives unavailable explanatory text without a fabricated receipt
+  ---
+  duration_ms: 1133.821425
+  type: 'test'
+  ...
+# Subtest: historical real Paper mesh capture has complete results and independent physical views
+ok 249 - historical real Paper mesh capture has complete results and independent physical views
+  ---
+  duration_ms: 8.276422
+  type: 'test'
+  ...
+# Subtest: mesh evidence verifier refuses missing-result
+ok 250 - mesh evidence verifier refuses missing-result
+  ---
+  duration_ms: 17.184282
+  type: 'test'
+  ...
+# Subtest: mesh evidence verifier refuses duplicate-application
+ok 251 - mesh evidence verifier refuses duplicate-application
+  ---
+  duration_ms: 9.609753
+  type: 'test'
+  ...
+# Subtest: mesh evidence verifier refuses wrong-client
+ok 252 - mesh evidence verifier refuses wrong-client
+  ---
+  duration_ms: 10.140607
+  type: 'test'
+  ...
+# Subtest: mesh evidence verifier refuses wrong-world
+ok 253 - mesh evidence verifier refuses wrong-world
+  ---
+  duration_ms: 14.443108
+  type: 'test'
+  ...
+# Subtest: T-CONN-discovery: poll add works <30s; remove waits for all receipts, zero cancellations
+ok 254 - T-CONN-discovery: poll add works <30s; remove waits for all receipts, zero cancellations
+  ---
+  duration_ms: 75.573677
+  type: 'test'
+  ...
+# add_ms=57.002523999999994; applied=1; adapter_results=1; cancelled=0
+# Subtest: T-OPS-token-rotate: drain held result, rotate file, reannounce <10s, redact historical secrets
+ok 255 - T-OPS-token-rotate: drain held result, rotate file, reannounce <10s, redact historical secrets
+  ---
+  duration_ms: 234.49035
+  type: 'test'
+  ...
+# rotation_ms=30.85415999999998; applied=3; adapter_results=3; cancelled=0; log_token_matches=0
+# Subtest: invalid membership/secret snapshots preserve last good sessions and log no input
+ok 256 - invalid membership/secret snapshots preserve last good sessions and log no input
+  ---
+  duration_ms: 32.982506
+  type: 'test'
+  ...
+# Subtest: membership ABA increments generation; removal can be withdrawn before last receipt
+ok 257 - membership ABA increments generation; removal can be withdrawn before last receipt
+  ---
+  duration_ms: 22.673957
+  type: 'test'
+  ...
+# Subtest: reentrant logger cannot dispatch onto a newly draining session
+ok 258 - reentrant logger cannot dispatch onto a newly draining session
+  ---
+  duration_ms: 6.320016
+  type: 'test'
+  ...
+# Subtest: withdrawing removal during backoff restores the cancelled reconnect
+ok 259 - withdrawing removal during backoff restores the cancelled reconnect
+  ---
+  duration_ms: 1112.67365
+  type: 'test'
+  ...
+# Subtest: rotation keeps healthy helpers available while a valid receipt is held beyond ten seconds
+ok 260 - rotation keeps healthy helpers available while a valid receipt is held beyond ten seconds
+  ---
+  duration_ms: 10230.103578
+  type: 'test'
+  ...
+# Subtest: shared mesh token file supports two independent servers without coupling drains
+ok 261 - shared mesh token file supports two independent servers without coupling drains
+  ---
+  duration_ms: 26.129498
+  type: 'test'
+  ...
+# Subtest: HTTPS request is bounded, rejects bad snapshots, and cannot apply after stop
+ok 262 - HTTPS request is bounded, rejects bad snapshots, and cannot apply after stop
+  ---
+  duration_ms: 38.487872
+  type: 'test'
+  ...
+# Subtest: a joined poll can apply an older snapshot; observe state on the next automatic poll
+ok 263 - a joined poll can apply an older snapshot; observe state on the next automatic poll
+  ---
+  duration_ms: 17.150444
+  type: 'test'
+  ...
+# Subtest: credential issue/overlap/activate/revoke only use private external files; no overwrite on issue
+ok 264 - credential issue/overlap/activate/revoke only use private external files; no overwrite on issue
+  ---
+  duration_ms: 91.917801
+  type: 'test'
+  ...
+# Subtest: catalog bytes match the separately reviewed digest and contain exactly the six kinds
+ok 265 - catalog bytes match the separately reviewed digest and contain exactly the six kinds
+  ---
+  duration_ms: 2.496298
+  type: 'test'
+  ...
+# Subtest: one body binding refuses cross-body, cross-owner, wrong kind, target, catalog and expired work before effects
+ok 266 - one body binding refuses cross-body, cross-owner, wrong kind, target, catalog and expired work before effects
+  ---
+  duration_ms: 2.994886
+  type: 'test'
+  ...
+# Subtest: same owner independently dispatches Allay and Golem; body never defaults or aliases
+ok 267 - same owner independently dispatches Allay and Golem; body never defaults or aliases
+  ---
+  duration_ms: 1.050357
+  type: 'test'
+  ...
+# Subtest: confirmed ambient speech fans out moderated text only, nearby same-world siblings and voice, never private replies
+ok 268 - confirmed ambient speech fans out moderated text only, nearby same-world siblings and voice, never private replies
+  ---
+  duration_ms: 1.805719
+  type: 'test'
+  ...
+# Subtest: local uncertainty, dropped moderation and revoked authority produce no said events or retry
+ok 269 - local uncertainty, dropped moderation and revoked authority produce no said events or retry
+  ---
+  duration_ms: 1.125476
+  type: 'test'
+  ...
+# Subtest: actual Connector loopback dispatch preserves explicit body and real adapter receipt (not native provenance proof)
+ok 270 - actual Connector loopback dispatch preserves explicit body and real adapter receipt (not native provenance proof)
+  ---
+  duration_ms: 39.20497
+  type: 'test'
+  ...
+# Subtest: shared village product client uses reviewed provenance and mandatory gate for actual ambient sends
+ok 271 - shared village product client uses reviewed provenance and mandatory gate for actual ambient sends
+  ---
+  duration_ms: 35.457532
+  type: 'test'
+  ...
+# [llm-usage] JSONL=/tmp/hermes-work/c0f135c2-f515-44c5-b904-6ab4b262935b/work/connector/.craftmax/llm-usage-3750275-0b9f6324-06d5-4e4e-9e7f-1be4abc7bb5f.jsonl metrics=/tmp/hermes-work/c0f135c2-f515-44c5-b904-6ab4b262935b/work/connector/.craftmax/llm-usage-3750275-0b9f6324-06d5-4e4e-9e7f-1be4abc7bb5f.jsonl.metrics.json
+# Subtest: SSE content token activity permits slow completion
+ok 272 - SSE content token activity permits slow completion
+  ---
+  duration_ms: 30.651012
+  type: 'test'
+  ...
+# Subtest: SSE reasoning_content token activity permits slow completion
+ok 273 - SSE reasoning_content token activity permits slow completion
+  ---
+  duration_ms: 5.342881
+  type: 'test'
+  ...
+# Subtest: SSE reasoning token activity permits slow completion
+ok 274 - SSE reasoning token activity permits slow completion
+  ---
+  duration_ms: 2.325535
+  type: 'test'
+  ...
+# Subtest: SSE arguments token activity permits slow completion
+ok 275 - SSE arguments token activity permits slow completion
+  ---
+  duration_ms: 3.930348
+  type: 'test'
+  ...
+# Subtest: silent SSE stalls release reader, abort request, return structured timeout without partial output
+ok 276 - silent SSE stalls release reader, abort request, return structured timeout without partial output
+  ---
+  duration_ms: 36.427273
+  type: 'test'
+  ...
+# Subtest: hard wall terminates continuous reasoning even after valid JSON
+ok 277 - hard wall terminates continuous reasoning even after valid JSON
+  ---
+  duration_ms: 3.436131
+  type: 'test'
+  ...
+# Subtest: comments, usage, role, tool names and fragmented bytes do not count as progress
+ok 278 - comments, usage, role, tool names and fragmented bytes do not count as progress
+  ---
+  duration_ms: 7.842875
+  type: 'test'
+  ...
+# Subtest: arbitrarily fragmented CRLF SSE/UTF8 completes; no network chunk is a token
+ok 279 - arbitrarily fragmented CRLF SSE/UTF8 completes; no network chunk is a token
+  ---
+  duration_ms: 14.261841
+  type: 'test'
+  ...
+# Subtest: fetch headers stall, cancellation, and late fetch response are bounded
+ok 280 - fetch headers stall, cancellation, and late fetch response are bounded
+  ---
+  duration_ms: 1.909831
+  type: 'test'
+  ...
+# Subtest: malformed JSON, ambiguous/multiple outputs and missing terminator fail closed
+ok 281 - malformed JSON, ambiguous/multiple outputs and missing terminator fail closed
+  ---
+  duration_ms: 5.199717
+  type: 'test'
+  ...
+# Subtest: port config alone controls connector inactivity, without nested adapter timers
+ok 282 - port config alone controls connector inactivity, without nested adapter timers
+  ---
+  duration_ms: 19.205505
+  type: 'test'
+  ...
+# Subtest: provider truncation and filtering never deliver or record even valid buffered JSON
+ok 283 - provider truncation and filtering never deliver or record even valid buffered JSON
+  ---
+  duration_ms: 47.235765
+  type: 'test'
+  ...
+# Subtest: EOF without SSE terminator discards valid JSON
+ok 284 - EOF without SSE terminator discards valid JSON
+  ---
+  duration_ms: 0.912104
+  type: 'test'
+  ...
+# Subtest: reject unsafe endpoint and unbounded deadlines before fetch
+ok 285 - reject unsafe endpoint and unbounded deadlines before fetch
+  ---
+  duration_ms: 0.331964
+  type: 'test'
+  ...
+# Subtest: Connector negotiates pose and bounds same-socket fallback legacy=false
+ok 286 - Connector negotiates pose and bounds same-socket fallback legacy=false
+  ---
+  duration_ms: 23.96064
+  type: 'test'
+  ...
+# Subtest: Connector negotiates pose and bounds same-socket fallback legacy=true
+ok 287 - Connector negotiates pose and bounds same-socket fallback legacy=true
+  ---
+  duration_ms: 7.737064
+  type: 'test'
+  ...
+# Subtest: hello teaches whole-job cancellation before body Stop and replacement
+ok 288 - hello teaches whole-job cancellation before body Stop and replacement
+  ---
+  duration_ms: 0.960529
+  type: 'test'
+  ...
+# Subtest: recorded come here: cancellation ordering and unrelated-work control
+ok 289 - recorded come here: cancellation ordering and unrelated-work control
+  ---
+  duration_ms: 42.299542
+  type: 'test'
+  ...
+# Subtest: recorded Come join me right here: cancellation ordering and unrelated-work control
+ok 290 - recorded Come join me right here: cancellation ordering and unrelated-work control
+  ---
+  duration_ms: 18.875168
+  type: 'test'
+  ...
+# Subtest: recorded stop: cancellation ordering and unrelated-work control
+ok 291 - recorded stop: cancellation ordering and unrelated-work control
+  ---
+  duration_ms: 22.170136
+  type: 'test'
+  ...
+# Subtest: recorded status/how-to: cancellation ordering and unrelated-work control
+ok 292 - recorded status/how-to: cancellation ordering and unrelated-work control
+  ---
+  duration_ms: 12.737546
+  type: 'test'
+  ...
+# Subtest: recorded replacement cannot cross unresolved cancellation
+ok 293 - recorded replacement cannot cross unresolved cancellation
+  ---
+  duration_ms: 16.623964
+  type: 'test'
+  ...
+# Subtest: recorded replacement cannot cross unresolved stop
+ok 294 - recorded replacement cannot cross unresolved stop
+  ---
+  duration_ms: 13.984812
+  type: 'test'
+  ...
+# Subtest: recorded replacement requires terminal arrived, never retries a local refusal
+ok 295 - recorded replacement requires terminal arrived, never retries a local refusal
+  ---
+  duration_ms: 13.891659
+  type: 'test'
+  ...
+# Subtest: resolved goal.update refusal/uncertainty cannot cross cancellation fence {"error":"refused"}
+ok 296 - resolved goal.update refusal/uncertainty cannot cross cancellation fence {"error":"refused"}
+  ---
+  duration_ms: 13.291829
+  type: 'test'
+  ...
+# Subtest: resolved goal.update refusal/uncertainty cannot cross cancellation fence {"status":"unknown"}
+ok 297 - resolved goal.update refusal/uncertainty cannot cross cancellation fence {"status":"unknown"}
+  ---
+  duration_ms: 13.125872
+  type: 'test'
+  ...
+# Subtest: resolved goal.update refusal/uncertainty cannot cross cancellation fence null
+ok 298 - resolved goal.update refusal/uncertainty cannot cross cancellation fence null
+  ---
+  duration_ms: 14.759276
+  type: 'test'
+  ...
+# Subtest: resolved task.update refusal/uncertainty cannot cross cancellation fence {"error":"refused"}
+ok 299 - resolved task.update refusal/uncertainty cannot cross cancellation fence {"error":"refused"}
+  ---
+  duration_ms: 17.377728
+  type: 'test'
+  ...
+# Subtest: resolved task.update refusal/uncertainty cannot cross cancellation fence {"status":"unknown"}
+ok 300 - resolved task.update refusal/uncertainty cannot cross cancellation fence {"status":"unknown"}
+  ---
+  duration_ms: 15.127863
+  type: 'test'
+  ...
+# Subtest: resolved task.update refusal/uncertainty cannot cross cancellation fence null
+ok 301 - resolved task.update refusal/uncertainty cannot cross cancellation fence null
+  ---
+  duration_ms: 16.289302
+  type: 'test'
+  ...
+# Subtest: actual v4 come here: retired builder cannot retake body after Stop
+ok 302 - actual v4 come here: retired builder cannot retake body after Stop # SKIP
+  ---
+  duration_ms: 0.320159
+  type: 'test'
+  ...
+# Subtest: actual v4 stop: retired builder cannot retake body after Stop
+ok 303 - actual v4 stop: retired builder cannot retake body after Stop # SKIP
+  ---
+  duration_ms: 0.105659
+  type: 'test'
+  ...
+# Subtest: play profile is derived per body, with unknown classification restrictive
+ok 304 - play profile is derived per body, with unknown classification restrictive
+  ---
+  duration_ms: 0.865617
+  type: 'test'
+  ...
+# Subtest: profiles do not inherit another body or trust a supplied profile label
+ok 305 - profiles do not inherit another body or trust a supplied profile label
+  ---
+  duration_ms: 0.663566
+  type: 'test'
+  ...
+# Subtest: actual Speaker recorded owner status/how-to fences continuation
+ok 306 - actual Speaker recorded owner status/how-to fences continuation # SKIP
+  ---
+  duration_ms: 0.700445
+  type: 'test'
+  ...
+# Subtest: actual Speaker recorded owner cancel refused fences continuation
+ok 307 - actual Speaker recorded owner cancel refused fences continuation # SKIP
+  ---
+  duration_ms: 0.103059
+  type: 'test'
+  ...
+# Subtest: actual Speaker recorded owner stop refused fences continuation
+ok 308 - actual Speaker recorded owner stop refused fences continuation # SKIP
+  ---
+  duration_ms: 0.072367
+  type: 'test'
+  ...
+# Subtest: live authority consumes the actual surface event source, not a forged coglet field
+ok 309 - live authority consumes the actual surface event source, not a forged coglet field
+  ---
+  duration_ms: 1.266923
+  type: 'test'
+  ...
+# Subtest: foreign owner, offline appearance and foreign source permanently refuse
+ok 310 - foreign owner, offline appearance and foreign source permanently refuse
+  ---
+  duration_ms: 0.440265
+  type: 'test'
+  ...
+# Subtest: owner offline, gone, and replacement cannot ABA-resume
+ok 311 - owner offline, gone, and replacement cannot ABA-resume
+  ---
+  duration_ms: 0.32699
+  type: 'test'
+  ...
+# Subtest: kill, stopped health and revoked grants latch before later data
+ok 312 - kill, stopped health and revoked grants latch before later data
+  ---
+  duration_ms: 0.396187
+  type: 'test'
+  ...
+# Subtest: nonterminal controls never create owner authority; valid state does not regrant
+ok 313 - nonterminal controls never create owner authority; valid state does not regrant
+  ---
+  duration_ms: 0.298564
+  type: 'test'
+  ...
+# (node:3750653) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: product boots on AIDE2, preserves exact action/receipt and stops on kill
+ok 314 - product boots on AIDE2, preserves exact action/receipt and stops on kill # SKIP
+  ---
+  duration_ms: 2.405515
+  type: 'test'
+  ...
+# Subtest: product boots on AIDE2, preserves exact action/receipt and stops on eof
+ok 315 - product boots on AIDE2, preserves exact action/receipt and stops on eof # SKIP
+  ---
+  duration_ms: 0.182594
+  type: 'test'
+  ...
+# Subtest: product boots on AIDE2, preserves exact action/receipt and stops on receipt
+ok 316 - product boots on AIDE2, preserves exact action/receipt and stops on receipt # SKIP
+  ---
+  duration_ms: 0.130853
+  type: 'test'
+  ...
+# Subtest: recorded response streams fail at byte bound without waiting for EOF
+ok 317 - recorded response streams fail at byte bound without waiting for EOF
+  ---
+  duration_ms: 33.690783
+  type: 'test'
+  ...
+# Subtest: recorded response has deadline even after headers
+ok 318 - recorded response has deadline even after headers
+  ---
+  duration_ms: 103.376229
+  type: 'test'
+  ...
+# Subtest: recorded complete reply is strict UTF8 JSON
+ok 319 - recorded complete reply is strict UTF8 JSON
+  ---
+  duration_ms: 10.487543
+  type: 'test'
+  ...
+# Subtest: deadline advances per action, but never beyond initial grant
+ok 320 - deadline advances per action, but never beyond initial grant
+  ---
+  duration_ms: 0.36649
+  type: 'test'
+  ...
+# Subtest: product relay first-frame auth, AIDE2 binding and wrapped routing preserve UUID notifications
+ok 321 - product relay first-frame auth, AIDE2 binding and wrapped routing preserve UUID notifications
+  ---
+  duration_ms: 30.621696
+  type: 'test'
+  ...
+# Subtest: product relay refuses wrong-auth before binding
+ok 322 - product relay refuses wrong-auth before binding
+  ---
+  duration_ms: 9.806208
+  type: 'test'
+  ...
+# Subtest: product relay refuses legacy-open before binding
+ok 323 - product relay refuses legacy-open before binding
+  ---
+  duration_ms: 3.434886
+  type: 'test'
+  ...
+# Subtest: product relay refuses wrong-protocol before binding
+ok 324 - product relay refuses wrong-protocol before binding
+  ---
+  duration_ms: 4.816251
+  type: 'test'
+  ...
+# Subtest: sequence gaps fail closed before publishing or accepting more actions
+ok 325 - sequence gaps fail closed before publishing or accepting more actions
+  ---
+  duration_ms: 53.471843
+  type: 'test'
+  ...
+# Subtest: protocol-failure listeners cannot send work on the failed session
+ok 326 - protocol-failure listeners cannot send work on the failed session
+  ---
+  duration_ms: 85.42919
+  type: 'test'
+  ...
+# Subtest: inbound log callbacks cannot dispatch through invalid sequence or departed routes
+ok 327 - inbound log callbacks cannot dispatch through invalid sequence or departed routes
+  ---
+  duration_ms: 127.84209
+  type: 'test'
+  ...
+# Subtest: every endpoint credential is redacted in both directions, including overlapping tokens and regex metacharacters
+ok 328 - every endpoint credential is redacted in both directions, including overlapping tokens and regex metacharacters
+  ---
+  duration_ms: 22.476368
+  type: 'test'
+  ...
+# Subtest: pinned graph covers every vanilla recipe and resolves all ingredient alternatives against minecraft-data
+ok 329 - pinned graph covers every vanilla recipe and resolves all ingredient alternatives against minecraft-data
+  ---
+  duration_ms: 29.178375
+  type: 'test'
+  ...
+# Subtest: architectural recipes retain exact yields, table requirements, grids and tag membership
+ok 330 - architectural recipes retain exact yields, table requirements, grids and tag membership
+  ---
+  duration_ms: 0.724354
+  type: 'test'
+  ...
+# Subtest: smelting, blasting, smoking, campfire and stonecutting prerequisites are not conflated
+ok 331 - smelting, blasting, smoking, campfire and stonecutting prerequisites are not conflated
+  ---
+  duration_ms: 0.246944
+  type: 'test'
+  ...
+# Subtest: from-scratch plans round batches and return conserving dependency-ordered chains, not world success
+ok 332 - from-scratch plans round batches and return conserving dependency-ordered chains, not world success
+  ---
+  duration_ms: 11.333798
+  type: 'test'
+  ...
+# Subtest: explicit alternate recipes and tag choices are deterministic and cycle-safe
+ok 333 - explicit alternate recipes and tag choices are deterministic and cycle-safe
+  ---
+  duration_ms: 1.083795
+  type: 'test'
+  ...
+# Subtest: dynamic and remainder-bearing recipes are honest about plain-stack planning limitations
+ok 334 - dynamic and remainder-bearing recipes are honest about plain-stack planning limitations
+  ---
+  duration_ms: 3.678171
+  type: 'test'
+  ...
+# Subtest: published schema matches structural validation and invalid requests fail without fallback
+ok 335 - published schema matches structural validation and invalid requests fail without fallback
+  ---
+  duration_ms: 33.473949
+  type: 'test'
+  ...
+# Subtest: stonecut extension preserves planner station authorization, fuel rejection and bounds
+ok 336 - stonecut extension preserves planner station authorization, fuel rejection and bounds
+  ---
+  duration_ms: 0.401623
+  type: 'test'
+  ...
+# Subtest: hello teaches the local read-only sensor and survival versus creative architectural palette
+ok 337 - hello teaches the local read-only sensor and survival versus creative architectural palette
+  ---
+  duration_ms: 3.049567
+  type: 'test'
+  ...
+# Subtest: reconnect delay keeps exponential jitter inside the recovery budget at every outage age
+ok 338 - reconnect delay keeps exponential jitter inside the recovery budget at every outage age
+  ---
+  duration_ms: 1.092883
+  type: 'test'
+  ...
+# Subtest: long unauthenticated outage recovers routes within 10s of return without replay
+ok 339 - long unauthenticated outage recovers routes within 10s of return without replay
+  ---
+  duration_ms: 14073.119519
+  type: 'test'
+  ...
+# Subtest: T-CONN-reconnect: fresh hello/routes; uncertain in-flight action is never resent
+ok 340 - T-CONN-reconnect: fresh hello/routes; uncertain in-flight action is never resent
+  ---
+  duration_ms: 1060.267863
+  type: 'test'
+  ...
+# Subtest: T-CONN-routing simulation: 100 helpers/two fake servers, disconnect and reannounce within 10 s
+ok 341 - T-CONN-routing simulation: 100 helpers/two fake servers, disconnect and reannounce within 10 s
+  ---
+  duration_ms: 3410.27081
+  type: 'test'
+  ...
+# Subtest: reentrant host stop/start during backoff cannot schedule a stale retry or leak a socket
+ok 342 - reentrant host stop/start during backoff cannot schedule a stale retry or leak a socket
+  ---
+  duration_ms: 1164.571577
+  type: 'test'
+  ...
+# Subtest: protocol-failure listener restart cannot destroy the replacement generation
+ok 343 - protocol-failure listener restart cannot destroy the replacement generation
+  ---
+  duration_ms: 11.805939
+  type: 'test'
+  ...
+# Subtest: authentication rejection and replaced connection disable automatic reconnect
+ok 344 - authentication rejection and replaced connection disable automatic reconnect
+  ---
+  duration_ms: 2219.594614
+  type: 'test'
+  ...
+# Subtest: silence watchdog and bounded missing-result timer cancel and fence pending work
+ok 345 - silence watchdog and bounded missing-result timer cancel and fence pending work
+  ---
+  duration_ms: 106.086084
+  type: 'test'
+  ...
+# Subtest: logger mutation of caller args cannot bypass validation or diverge from the wire log
+ok 346 - logger mutation of caller args cannot bypass validation or diverge from the wire log
+  ---
+  duration_ms: 42.759683
+  type: 'test'
+  ...
+# Subtest: JSON conversion is validated once and invalid or reentrant payloads fail locally
+ok 347 - JSON conversion is validated once and invalid or reentrant payloads fail locally
+  ---
+  duration_ms: 24.625706
+  type: 'test'
+  ...
+# Subtest: reentrant to_adapter log hook restart, throws=false, fences old work
+ok 348 - reentrant to_adapter log hook restart, throws=false, fences old work
+  ---
+  duration_ms: 20.832404
+  type: 'test'
+  ...
+# Subtest: reentrant to_adapter log hook restart, throws=true, fences old work
+ok 349 - reentrant to_adapter log hook restart, throws=true, fences old work
+  ---
+  duration_ms: 16.139891
+  type: 'test'
+  ...
+# Subtest: reentrant to_runtime log hook restart, throws=false, fences old work
+ok 350 - reentrant to_runtime log hook restart, throws=false, fences old work
+  ---
+  duration_ms: 14.970052
+  type: 'test'
+  ...
+# Subtest: reentrant to_runtime log hook restart, throws=true, fences old work
+ok 351 - reentrant to_runtime log hook restart, throws=true, fences old work
+  ---
+  duration_ms: 15.468727
+  type: 'test'
+  ...
+# Subtest: residency captures preserve raw and compressed hashes
+ok 352 - residency captures preserve raw and compressed hashes
+  ---
+  duration_ms: 117.115898
+  type: 'test'
+  ...
+# Subtest: unchanged-main physical regression removes34 unloaded routes after100 spawns
+ok 353 - unchanged-main physical regression removes34 unloaded routes after100 spawns
+  ---
+  duration_ms: 29.429962
+  type: 'test'
+  ...
+# Subtest: pinned disposable plots retain original100-helper restart and physical no-replay acceptance
+ok 354 - pinned disposable plots retain original100-helper restart and physical no-replay acceptance
+  ---
+  duration_ms: 147.328631
+  type: 'test'
+  ...
+# Subtest: dual-Paper capture manifest preserves compressed and raw hashes
+ok 355 - dual-Paper capture manifest preserves compressed and raw hashes
+  ---
+  duration_ms: 205.197944
+  type: 'test'
+  ...
+# Subtest: dual-Paper historical100-helper capture verifies raw counts and per-route timing
+ok 356 - dual-Paper historical100-helper capture verifies raw counts and per-route timing
+  ---
+  duration_ms: 137.710382
+  type: 'test'
+  ...
+# Subtest: dual-Paper evidence rejects missing helper
+ok 357 - dual-Paper evidence rejects missing helper
+  ---
+  duration_ms: 44.00675
+  type: 'test'
+  ...
+# Subtest: dual-Paper evidence rejects duplicate world application
+ok 358 - dual-Paper evidence rejects duplicate world application
+  ---
+  duration_ms: 99.375869
+  type: 'test'
+  ...
+# Subtest: dual-Paper evidence rejects outbound replay
+ok 359 - dual-Paper evidence rejects outbound replay
+  ---
+  duration_ms: 51.636485
+  type: 'test'
+  ...
+# Subtest: dual-Paper evidence rejects late route
+ok 360 - dual-Paper evidence rejects late route
+  ---
+  duration_ms: 43.390017
+  type: 'test'
+  ...
+# Subtest: dual-Paper evidence rejects lost inventory delta
+ok 361 - dual-Paper evidence rejects lost inventory delta
+  ---
+  duration_ms: 67.548877
+  type: 'test'
+  ...
+# Subtest: dual-Paper evidence rejects missing independent client view
+ok 362 - dual-Paper evidence rejects missing independent client view
+  ---
+  duration_ms: 69.791881
+  type: 'test'
+  ...
+# Subtest: restart receipt hold refuses unbound IDs instead of matching notification IDs
+ok 363 - restart receipt hold refuses unbound IDs instead of matching notification IDs
+  ---
+  duration_ms: 1.26547
+  type: 'test'
+  ...
+# Subtest: restart fixture holds only the bound receipt while sequenced events keep flowing
+ok 364 - restart fixture holds only the bound receipt while sequenced events keep flowing
+  ---
+  duration_ms: 62.627795
+  type: 'test'
+  ...
+# Subtest: negative control: old undefined-ID predicate consumes a notification and creates a sequence gap
+ok 365 - negative control: old undefined-ID predicate consumes a notification and creates a sequence gap
+  ---
+  duration_ms: 14.515083
+  type: 'test'
+  ...
+# Subtest: appearance barrier waits for the matching replacement route after split IPC reads
+ok 366 - appearance barrier waits for the matching replacement route after split IPC reads
+  ---
+  duration_ms: 108.425548
+  type: 'test'
+  ...
+# Subtest: runtime authenticates all text surfaces, filters hostile bytes, and consumes clicks
+ok 367 - runtime authenticates all text surfaces, filters hostile bytes, and consumes clicks
+  ---
+  duration_ms: 2766.630594
+  type: 'test'
+  ...
+# Subtest: runtime ignores config/IPC text authority and applies latest offline observation
+not ok 368 - runtime ignores config/IPC text authority and applies latest offline observation
+  ---
+  duration_ms: 1506.789305
+  type: 'test'
+  location: '/tmp/hermes-work/c0f135c2-f515-44c5-b904-6ab4b262935b/work/connector/test/runtime-text-authority.test.mjs:143:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"id":"action-3959125b-b0e1-4e2b-acad-1cc28ec855f5","source":"local","result":{"status":"cancelled","code":"text_safety_error","note":"","evidence":{}}}
+    
+    'local' !== 'adapter'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'adapter'
+  actual: 'local'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/hermes-work/c0f135c2-f515-44c5-b904-6ab4b262935b/work/connector/test/runtime-text-authority.test.mjs:152:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: runtime isolates server sequence/owner authority and fences route transfer
+ok 369 - runtime isolates server sequence/owner authority and fences route transfer
+  ---
+  duration_ms: 1484.459651
+  type: 'test'
+  ...
+# Subtest: runtime reconnect discards prior authority even when new session sequence restarts
+not ok 370 - runtime reconnect discards prior authority even when new session sequence restarts
+  ---
+  duration_ms: 1317.343566
+  type: 'test'
+  location: '/tmp/hermes-work/c0f135c2-f515-44c5-b904-6ab4b262935b/work/connector/test/runtime-text-authority.test.mjs:170:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    'local' !== 'adapter'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'adapter'
+  actual: 'local'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/hermes-work/c0f135c2-f515-44c5-b904-6ab4b262935b/work/connector/test/runtime-text-authority.test.mjs:172:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: runtime helpers/processes share the owner pending-text ledger
+ok 371 - runtime helpers/processes share the owner pending-text ledger
+  ---
+  duration_ms: 2349.876145
+  type: 'test'
+  ...
+# Subtest: wire lexical depth, decoded strings/keys, nodes, UTF8 and binary limits
+ok 372 - wire lexical depth, decoded strings/keys, nodes, UTF8 and binary limits
+  ---
+  duration_ms: 9.770136
+  type: 'test'
+  ...
+# Subtest: redaction covers keys, arrays, overlapping tokens and metadata without altering source
+ok 373 - redaction covers keys, arrays, overlapping tokens and metadata without altering source
+  ---
+  duration_ms: 0.68272
+  type: 'test'
+  ...
+# Subtest: primitive and serialized representation redaction fails closed
+ok 374 - primitive and serialized representation redaction fails closed
+  ---
+  duration_ms: 0.427021
+  type: 'test'
+  ...
+# Subtest: numeric credential reflected through an accepted event stays out of wire sink
+ok 375 - numeric credential reflected through an accepted event stays out of wire sink
+  ---
+  duration_ms: 37.774325
+  type: 'test'
+  ...
+# Subtest: ingress bucket has bounded burst, elapsed refill, no backward-clock credit
+ok 376 - ingress bucket has bounded burst, elapsed refill, no backward-clock credit
+  ---
+  duration_ms: 0.342601
+  type: 'test'
+  ...
+# Subtest: redaction marker and its substrings cannot be configured as bearer credentials
+ok 377 - redaction marker and its substrings cannot be configured as bearer credentials
+  ---
+  duration_ms: 0.731312
+  type: 'test'
+  ...
+# Subtest: URL credentials/query/fragment rejected before any socket or log
+ok 378 - URL credentials/query/fragment rejected before any socket or log
+  ---
+  duration_ms: 0.445566
+  type: 'test'
+  ...
+# Subtest: real WebSocket deep attack fences routes/pending and never logs hostile bytes
+ok 379 - real WebSocket deep attack fences routes/pending and never logs hostile bytes
+  ---
+  duration_ms: 21.395535
+  type: 'test'
+  ...
+# Subtest: real WebSocket string attack fences routes/pending and never logs hostile bytes
+ok 380 - real WebSocket string attack fences routes/pending and never logs hostile bytes
+  ---
+  duration_ms: 17.235603
+  type: 'test'
+  ...
+# Subtest: real WebSocket nodes attack fences routes/pending and never logs hostile bytes
+ok 381 - real WebSocket nodes attack fences routes/pending and never logs hostile bytes
+  ---
+  duration_ms: 16.62687
+  type: 'test'
+  ...
+# Subtest: real WebSocket oversize attack fences routes/pending and never logs hostile bytes
+ok 382 - real WebSocket oversize attack fences routes/pending and never logs hostile bytes
+  ---
+  duration_ms: 25.416952
+  type: 'test'
+  ...
+# Subtest: real WebSocket utf8 attack fences routes/pending and never logs hostile bytes
+ok 383 - real WebSocket utf8 attack fences routes/pending and never logs hostile bytes
+  ---
+  duration_ms: 17.723018
+  type: 'test'
+  ...
+# Subtest: real WebSocket rate attack fences routes/pending and never logs hostile bytes
+ok 384 - real WebSocket rate attack fences routes/pending and never logs hostile bytes
+  ---
+  duration_ms: 18.293232
+  type: 'test'
+  ...
+# Subtest: real WebSocket ping attack fences routes/pending and never logs hostile bytes
+ok 385 - real WebSocket ping attack fences routes/pending and never logs hostile bytes
+  ---
+  duration_ms: 17.814105
+  type: 'test'
+  ...
+# Subtest: real WebSocket routes attack fences routes/pending and never logs hostile bytes
+ok 386 - real WebSocket routes attack fences routes/pending and never logs hostile bytes
+  ---
+  duration_ms: 17.424777
+  type: 'test'
+  ...
+# Subtest: T-BOUNDARY-secrets: accepted reflected error and server ID stay out of wire sink
+ok 387 - T-BOUNDARY-secrets: accepted reflected error and server ID stay out of wire sink
+  ---
+  duration_ms: 14.08119
+  type: 'test'
+  ...
+# Subtest: advertised ambient speech is suppressed with and without owner text context
+ok 388 - advertised ambient speech is suppressed with and without owner text context
+  ---
+  duration_ms: 59.481418
+  type: 'test'
+  ...
+# Subtest: blocklist route uses authenticated minor length budget, not minimum class limit
+ok 389 - blocklist route uses authenticated minor length budget, not minimum class limit
+  ---
+  duration_ms: 344.032272
+  type: 'test'
+  ...
+# Subtest: blocklist route uses authenticated adult length budget, not minimum class limit
+ok 390 - blocklist route uses authenticated adult length budget, not minimum class limit
+  ---
+  duration_ms: 359.441535
+  type: 'test'
+  ...
+# Subtest: text actions fail closed without host safety context, while stop is unaffected
+ok 391 - text actions fail closed without host safety context, while stop is unaffected
+  ---
+  duration_ms: 12.72114
+  type: 'test'
+  ...
+# Subtest: unsafe reply crosses only as independently approved redirect; socket receipt is synthetic
+ok 392 - unsafe reply crosses only as independently approved redirect; socket receipt is synthetic
+  ---
+  duration_ms: 279.591802
+  type: 'test'
+  ...
+# Subtest: drop ledger persists across Connector instances and helpers
+ok 393 - drop ledger persists across Connector instances and helpers
+  ---
+  duration_ms: 382.102006
+  type: 'test'
+  ...
+# Subtest: unavailable context and host lookup failure never send text
+ok 394 - unavailable context and host lookup failure never send text
+  ---
+  duration_ms: 112.630757
+  type: 'test'
+  ...
+# Subtest: uncertain disconnect retains reservation across restart
+ok 395 - uncertain disconnect retains reservation across restart
+  ---
+  duration_ms: 345.291401
+  type: 'test'
+  ...
+# Subtest: atomic menu and current-click villager filtering at Connector wire: minor
+ok 396 - atomic menu and current-click villager filtering at Connector wire: minor
+  ---
+  duration_ms: 1225.820915
+  type: 'test'
+  ...
+# Subtest: atomic menu and current-click villager filtering at Connector wire: adult
+ok 397 - atomic menu and current-click villager filtering at Connector wire: adult
+  ---
+  duration_ms: 830.543273
+  type: 'test'
+  ...
+# Subtest: busy owner has no hidden queue; revocation suppresses the next text call
+ok 398 - busy owner has no hidden queue; revocation suppresses the next text call
+  ---
+  duration_ms: 528.700145
+  type: 'test'
+  ...
+# Subtest: hello length overrides host-proposed limits, with no send for tiny budgets
+ok 399 - hello length overrides host-proposed limits, with no send for tiny budgets
+  ---
+  duration_ms: 157.566168
+  type: 'test'
+  ...
+# Subtest: reentrant lookup session replacement cannot leak a filtered old-session frame
+ok 400 - reentrant lookup session replacement cannot leak a filtered old-session frame
+  ---
+  duration_ms: 13.304861
+  type: 'test'
+  ...
+# Subtest: context changes across the admission microtask are checked before reservation
+ok 401 - context changes across the admission microtask are checked before reservation
+  ---
+  duration_ms: 78.6565
+  type: 'test'
+  ...
+# Subtest: caller mutation and logger mutation cannot alter the filtered wire payload
+ok 402 - caller mutation and logger mutation cannot alter the filtered wire payload
+  ---
+  duration_ms: 238.005028
+  type: 'test'
+  ...
+# Subtest: logger revocation is rechecked after logging but before the text socket effect
+ok 403 - logger revocation is rechecked after logging but before the text socket effect
+  ---
+  duration_ms: 356.817209
+  type: 'test'
+  ...
+# Subtest: slow reentrant logger cannot consume admission then release an immediate text send
+ok 404 - slow reentrant logger cannot consume admission then release an immediate text send
+  ---
+  duration_ms: 498.334738
+  type: 'test'
+  ...
+# Subtest: slow reentrant final-context cannot consume admission then release an immediate text send
+ok 405 - slow reentrant final-context cannot consume admission then release an immediate text send
+  ---
+  duration_ms: 330.724736
+  type: 'test'
+  ...
+# Subtest: approving action admission cannot bypass a revoked text context
+ok 406 - approving action admission cannot bypass a revoked text context
+  ---
+  duration_ms: 146.33043
+  type: 'test'
+  ...
+# Subtest: boolean admission is prepared once before final text verification
+ok 407 - boolean admission is prepared once before final text verification
+  ---
+  duration_ms: 407.66011
+  type: 'test'
+  ...
+# Subtest: public Connector send API inventory has no request/raw/filter-bypass method
+ok 408 - public Connector send API inventory has no request/raw/filter-bypass method
+  ---
+  duration_ms: 0.23445
+  type: 'test'
+  ...
+# Subtest: strict ticket fields/types/limits validated before any I/O
+ok 409 - strict ticket fields/types/limits validated before any I/O
+  ---
+  duration_ms: 104.7496
+  type: 'test'
+  ...
+# Subtest: file persists structured JSONL and dedupes concurrently, across instances and restart
+ok 410 - file persists structured JSONL and dedupes concurrently, across instances and restart
+  ---
+  duration_ms: 359.55989
+  type: 'test'
+  ...
+# Subtest: file cross-process lock prevents duplicate writes and corrupt file fails closed
+ok 411 - file cross-process lock prevents duplicate writes and corrupt file fails closed
+  ---
+  duration_ms: 316.266638
+  type: 'test'
+  ...
+# Subtest: webhook POST uses optional env bearer and stable idempotency; duplicate receiver receipts survive restart
+ok 412 - webhook POST uses optional env bearer and stable idempotency; duplicate receiver receipts survive restart
+  ---
+  duration_ms: 147.121821
+  type: 'test'
+  ...
+# Subtest: webhook unauthenticated mode, invalid receipt, HTTP failure and timeout do not memoize success or expose secrets
+ok 413 - webhook unauthenticated mode, invalid receipt, HTTP failure and timeout do not memoize success or expose secrets
+  ---
+  duration_ms: 51.006968
+  type: 'test'
+  ...
+# Subtest: GitHub lists all states with pagination, creates issue with labels and dedupes closed issue after restart
+ok 414 - GitHub lists all states with pagination, creates issue with labels and dedupes closed issue after restart
+  ---
+  duration_ms: 19.698366
+  type: 'test'
+  ...
+# Subtest: GitHub dedupe failure fails closed without POST; invalid creation receipt is rejected
+ok 415 - GitHub dedupe failure fails closed without POST; invalid creation receipt is rejected
+  ---
+  duration_ms: 9.735137
+  type: 'test'
+  ...
+# Subtest: unpair during microphone permission discards the late stream
+ok 416 - unpair during microphone permission discards the late stream
+  ---
+  duration_ms: 3.135152
+  type: 'test'
+  ...
+# Subtest: unpair discards onstop audio; ordinary stop sends one bounded turn
+ok 417 - unpair discards onstop audio; ordinary stop sends one bounded turn
+  ---
+  duration_ms: 2.768812
+  type: 'test'
+  ...
+# Subtest: old socket close cannot revoke a newly paired browser session
+ok 418 - old socket close cannot revoke a newly paired browser session
+  ---
+  duration_ms: 1.044424
+  type: 'test'
+  ...
+# Subtest: five-minute code expiry is exclusive; consumption is synchronous single-use including failed persistence
+ok 419 - five-minute code expiry is exclusive; consumption is synchronous single-use including failed persistence
+  ---
+  duration_ms: 2.292012
+  type: 'test'
+  ...
+# Subtest: durable store fsyncs a private atomic record; restart never resurrects grants
+ok 420 - durable store fsyncs a private atomic record; restart never resurrects grants
+  ---
+  duration_ms: 487.416734
+  type: 'test'
+  ...
+# Subtest: session creation and WS upgrade return 403 for missing, null, lookalike or unlisted Origin
+ok 421 - session creation and WS upgrade return 403 for missing, null, lookalike or unlisted Origin
+  ---
+  duration_ms: 62.951451
+  type: 'test'
+  ...
+# Subtest: browser confirmation waits for fsync AND Paper ready, browser cannot choose identity
+ok 422 - browser confirmation waits for fsync AND Paper ready, browser cannot choose identity
+  ---
+  duration_ms: 28.626422
+  type: 'test'
+  ...
+# Subtest: offline mock STT yields a standard mc.heard turn through real grounding and reply-filter reducers
+ok 423 - offline mock STT yields a standard mc.heard turn through real grounding and reply-filter reducers
+  ---
+  duration_ms: 19.893081
+  type: 'test'
+  ...
+# Subtest: unpair during asynchronous STT discards the late transcript and never sends a turn
+ok 424 - unpair during asynchronous STT discards the late transcript and never sends a turn
+  ---
+  duration_ms: 13.507634
+  type: 'test'
+  ...
+# Subtest: T-LOG-schema: real sockets record hello, trigger, decision, model, action and receipt; CLI joins id
+ok 425 - T-LOG-schema: real sockets record hello, trigger, decision, model, action and receipt; CLI joins id
+  ---
+  duration_ms: 1293.848435
+  type: 'test'
+  ...
+# Subtest: T-LOG-complete oracle: exact multisets reject omitted, extra, duplicate, changed and uncertain results
+ok 426 - T-LOG-complete oracle: exact multisets reject omitted, extra, duplicate, changed and uncertain results
+  ---
+  duration_ms: 488.771155
+  type: 'test'
+  ...
+# Subtest: current and historical full-length bearers in helper IDs fail closed before envelope writes
+ok 427 - current and historical full-length bearers in helper IDs fail closed before envelope writes
+  ---
+  duration_ms: 551.689193
+  type: 'test'
+  ...
+# Subtest: current and historical credentials in endpoint IDs fail closed before any file row
+ok 428 - current and historical credentials in endpoint IDs fail closed before any file row
+  ---
+  duration_ms: 19.601788
+  type: 'test'
+  ...
+# Subtest: primitive credential reflections are redacted in wire files for current and historical tokens
+ok 429 - primitive credential reflections are redacted in wire files for current and historical tokens
+  ---
+  duration_ms: 975.517546
+  type: 'test'
+  ...
+# Subtest: numeric, boolean and null credential representations are removed recursively
+ok 430 - numeric, boolean and null credential representations are removed recursively
+  ---
+  duration_ms: 0.997069
+  type: 'test'
+  ...
+# Subtest: new credential matching a pending receipt body fences inherited envelope scope
+ok 431 - new credential matching a pending receipt body fences inherited envelope scope
+  ---
+  duration_ms: 253.722185
+  type: 'test'
+  ...
+# Subtest: wrong-stage trace is rejected before admission without disabling healthy endpoint
+ok 432 - wrong-stage trace is rejected before admission without disabling healthy endpoint
+  ---
+  duration_ms: 462.006797
+  type: 'test'
+  ...
+# Subtest: pre-dispatch root response is not an action receipt; post-dispatch duplicates remain visible
+ok 433 - pre-dispatch root response is not an action receipt; post-dispatch duplicates remain visible
+  ---
+  duration_ms: 327.067012
+  type: 'test'
+  ...
+# Subtest: local decision/model data scrubs current and historical credentials before hashing
+ok 434 - local decision/model data scrubs current and historical credentials before hashing
+  ---
+  duration_ms: 712.503016
+  type: 'test'
+  ...
+# Subtest: unsolicited UUID-shaped IDs are hashed; protocol-error duplicates fail completeness
+ok 435 - unsolicited UUID-shaped IDs are hashed; protocol-error duplicates fail completeness
+  ---
+  duration_ms: 238.552416
+  type: 'test'
+  ...
+# Subtest: bare-ID audit rejects same-ID requests across endpoint or generation scopes
+ok 436 - bare-ID audit rejects same-ID requests across endpoint or generation scopes
+  ---
+  duration_ms: 39.954536
+  type: 'test'
+  ...
+# Subtest: writer is exclusive to one Connector and enforces credentials at its public boundary
+ok 437 - writer is exclusive to one Connector and enforces credentials at its public boundary
+  ---
+  duration_ms: 20.430264
+  type: 'test'
+  ...
+# Subtest: audit comparison uses the same credential projection as received wire results
+ok 438 - audit comparison uses the same credential projection as received wire results
+  ---
+  duration_ms: 39.557941
+  type: 'test'
+  ...
+# Subtest: credential-redacted coordinates cannot turn changed audit evidence into equality
+ok 439 - credential-redacted coordinates cannot turn changed audit evidence into equality
+  ---
+  duration_ms: 12.485714
+  type: 'test'
+  ...
+# Subtest: verification rejects missing credentials, malformed audit rows and contradictory helper envelopes
+ok 440 - verification rejects missing credentials, malformed audit rows and contradictory helper envelopes
+  ---
+  duration_ms: 32.492234
+  type: 'test'
+  ...
+# Subtest: opaque quest resource-shaped fields and schema-key credentials are hashed, not promoted to public fields
+ok 441 - opaque quest resource-shaped fields and schema-key credentials are hashed, not promoted to public fields
+  ---
+  duration_ms: 46.371689
+  type: 'test'
+  ...
+# Subtest: T-LOG-schema: unknown fields, versions, kinds, source mismatches and missing ids fail
+ok 442 - T-LOG-schema: unknown fields, versions, kinds, source mismatches and missing ids fail
+  ---
+  duration_ms: 36.488475
+  type: 'test'
+  ...
+# Subtest: privacy defaults hash text, notes, menu/model content and unknown strings, preserving structural receipt fields
+ok 443 - privacy defaults hash text, notes, menu/model content and unknown strings, preserving structural receipt fields
+  ---
+  duration_ms: 0.492435
+  type: 'test'
+  ...
+# Subtest: trace provenance: no foreign, cloned, cross-body or old-generation context may dispatch
+ok 444 - trace provenance: no foreign, cloned, cross-body or old-generation context may dispatch
+  ---
+  duration_ms: 45.942631
+  type: 'test'
+  ...
+# Subtest: log write failure fences dispatch and file creation never overwrites or follows symlinks
+ok 445 - log write failure fences dispatch and file creation never overwrites or follows symlinks
+  ---
+  duration_ms: 21.034118
+  type: 'test'
+  ...
+# Subtest: local refusals and reentrant legacy log callbacks do not create phantom wire actions
+ok 446 - local refusals and reentrant legacy log callbacks do not create phantom wire actions
+  ---
+  duration_ms: 22.229843
+  type: 'test'
+  ...
+# Subtest: missing action ids fail lookup, and local uncertainty never becomes a received result
+ok 447 - missing action ids fail lookup, and local uncertainty never becomes a received result
+  ---
+  duration_ms: 26.793288
+  type: 'test'
+  ...
+# Subtest: receipt-triggered decisions retain the exact causal ancestor, excluding sibling decisions
+ok 448 - receipt-triggered decisions retain the exact causal ancestor, excluding sibling decisions
+  ---
+  duration_ms: 183.918765
+  type: 'test'
+  ...
+# Subtest: receipt-chain lookup bounds each decision model call at its dependent action dispatch
+ok 449 - receipt-chain lookup bounds each decision model call at its dependent action dispatch
+  ---
+  duration_ms: 189.216206
+  type: 'test'
+  ...
+# Subtest: CLI rejects incomplete crash tails and cross-helper trace contexts cannot dispatch
+ok 450 - CLI rejects incomplete crash tails and cross-helper trace contexts cannot dispatch
+  ---
+  duration_ms: 730.131878
+  type: 'test'
+  ...
+# Subtest: lookup excludes later model calls on reused decisions and retains every duplicate event-correlated receipt
+ok 451 - lookup excludes later model calls on reused decisions and retains every duplicate event-correlated receipt
+  ---
+  duration_ms: 794.652429
+  type: 'test'
+  ...
+# Subtest: tiny synthetic bearer preserves schema framing and original action IDs without logging auth
+ok 452 - tiny synthetic bearer preserves schema framing and original action IDs without logging auth
+  ---
+  duration_ms: 35.573944
+  type: 'test'
+  ...
+# Subtest: lookup cannot substitute a foreign-endpoint or new-generation unmatched receipt for missing work
+ok 453 - lookup cannot substitute a foreign-endpoint or new-generation unmatched receipt for missing work
+  ---
+  duration_ms: 58.591138
+  type: 'test'
+  ...
+# Subtest: reader rejects wrong-ID receipts and decision/model edges with impossible parent roles
+ok 454 - reader rejects wrong-ID receipts and decision/model edges with impossible parent roles
+  ---
+  duration_ms: 42.792133
+  type: 'test'
+  ...
+# Subtest: arbitrary unmatched response IDs are hashed in payload and correlation, not retained as private text
+ok 455 - arbitrary unmatched response IDs are hashed in payload and correlation, not retained as private text
+  ---
+  duration_ms: 27.295943
+  type: 'test'
+  ...
+1..455
+# tests 455
+# suites 0
+# pass 442
+# fail 2
+# cancelled 0
+# skipped 11
+# todo 0
+# duration_ms 64548.140351

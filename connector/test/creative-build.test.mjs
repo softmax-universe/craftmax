@@ -349,3 +349,20 @@ test('route replacement invalidates approval lease and no pending continuation c
   e.announce(e.latest,body);await until(()=>b.builds.status({body,job_id:r.job_id}).status==='disconnected');
   const before=e.applications.length;w.stock['minecraft:oak_planks']=12;await new Promise(r=>setTimeout(r,1100));assert.equal(e.applications.length,before);assert.equal(c.routes.size,1);
 });
+test('creative direct build works with only its actual child operations',async t=>{
+  const {start,b,c,e}=await setup(t,{creative:true,nativeApproval:true});
+  c.routes.get(body).capabilities.ops=c.routes.get(body).capabilities.ops.filter(op=>!['mc.view_container','mc.take','mc.store'].includes(op));
+  const response=await start({source:undefined,approval:undefined});
+  assert.ok(response.result,JSON.stringify(response));const job=response.result.result;
+  await until(()=>!b.builds.active(body));
+  assert.equal(b.builds.status({body,job_id:job.job_id}).done,true);
+  assert.equal(e.applications.some(a=>['mc.view_container','mc.take','mc.store'].includes(a.method)),false);
+});
+test('requested ghost preview cannot be bypassed by omitting approval',async t=>{
+  let approvals=0;
+  const {start,b,e}=await setup(t,{creative:true,approve:()=>{approvals++;return null;}});
+  b.builds.previewRequested(body);
+  assert.equal((await start({source:undefined,approval:undefined})).error.data.code,'invalid');
+  assert.equal((await start({source:undefined,approval:'fabricated'})).error.data.code,'approval_required');
+  assert.equal(approvals,1);assert.equal(e.applications.length,0);
+});
