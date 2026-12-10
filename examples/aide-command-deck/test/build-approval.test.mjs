@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import {localBuildApproval,localBuildConsentGuide} from '../build-approval.mjs';
 import {CreativeBuilds} from '../../../connector/creative-build.mjs';
-import {BUILD_OPS,buildRequest} from '../../../driver/src/creative-build-job.mjs';
+import {BUILD_OPS,buildRequest,CreativeBuildJob} from '../../../driver/src/creative-build-job.mjs';
+import {world} from '../../../driver/test-support/creative-build-fixture.mjs';
 import {registration} from '../../../connector/aide2.mjs';
 import {deckControls} from '../controls.mjs';
 
@@ -68,6 +69,36 @@ test('opt-in admits a real controller job without preview; disabled has no repla
   assert.ok(sent.includes('mc.query'));assert.ok(!sent.includes('mc.preview'));
   assert.equal(builds.status({body:f.body,job_id:result.job_id}).done,false);
   builds.close();assert.equal(f.connector.listenerCount('notification'),0);
+});
+
+test('walking local-auto lease completes a supported ground cell with the real controller',async()=>{
+  // Offline protocol fixture only: native support/path/protection remain server checks.
+  const f=fixture();
+  f.metadata.capabilities={moves:'walk',inventory_stacks:9};
+  f.bridge.states.get(f.body).data.pos={x:0,y:64,z:0};
+  const placements=[{x:4,y:64,z:0,block:'minecraft:stone'}];
+  const request=buildRequest({approval:'local-auto',source:{x:0,y:64,z:2},placements});
+  const lease=f.approve({body:f.body,request,route:f.route});
+  assert.ok(lease);
+  try {
+    const w=world(placements);
+    const job=new CreativeBuildJob({body:f.body,request,context:lease.context,valid:lease.valid,deliver:w.deliver});
+    const result=await job.run();
+    assert.equal(result.done,true,JSON.stringify(result));
+    assert.equal(result.status,'done');assert.equal(result.placed,1);
+    assert.equal(result.refused,0);assert.equal(result.pending,0);
+    assert.equal(result.cells[0].outcome,'placed');
+    assert.equal(result.cells[0].receipt.op,'mc.place');
+    assert.equal(w.cells.get('4,64,0'),'minecraft:stone');
+    assert.ok(w.calls.some(a=>a.kind==='mc.take'),'survival source must supply the block');
+    const goals=w.calls.filter(a=>a.kind==='mc.goto').map(a=>a.payload);
+    assert.ok(goals.length>0,'walking build must navigate, not fail before approach');
+    assert.ok(goals.every(p=>p.y===64),'walking approaches remain on the starting ground plane');
+    assert.ok(goals.every(p=>!(p.x>3&&p.x<7&&p.z>-1&&p.z<3)),
+      'approaches must stay outside the reserved wide-body column');
+    assert.ok(!w.calls.some(a=>a.kind==='mc.preview'));
+  } finally {lease.release();}
+  assert.equal(f.connector.listenerCount('notification'),0);
 });
 
 test('creative source-free local build obtains a lease without weakening survival source validation',()=>{

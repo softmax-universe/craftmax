@@ -31,7 +31,10 @@ export function localBuildApproval({env,body,owner,connector,getBridge}) {
       claim.min[k]=Math.max(low,Math.min(...points.map(p=>p?.[k]))-3);
       claim.max[k]=Math.min(high,Math.max(...points.map(p=>p?.[k]))+3);
     }
-    const context={moves:capabilities?.moves,inventory_stacks:capabilities?.inventory_stacks,reach:2,claim,pos,reserved};
+    // Match the authoritative preview context in Paper HelperBodies (reach 4).
+    // Walking access already reserves an arrival/height margin; reach 2 leaves
+    // no approach outside a single reserved wide-body column.
+    const context={moves:capabilities?.moves,inventory_stacks:capabilities?.inventory_stacks,reach:4,claim,pos,reserved};
     if(!validBuildContext(context))return null;
     // Revoke immediately, not one mc.state later. Never resurrect a revoked
     // lease on reconnect, owner return, or a later apparently-valid snapshot.

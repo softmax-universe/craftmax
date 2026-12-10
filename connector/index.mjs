@@ -1,5 +1,7 @@
 // adapter endpoint transport only. Runtime surface protocol and host policy are separate.
 import { EventEmitter } from 'node:events';
+import {consumeGroundingEffect} from './owner-grounding.mjs';
+import {grantHostText} from '../minds/reply-filter/provenance.js';
 import { randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
 import { decodeFrame, redactor, IngressBudget } from './security.mjs';
@@ -24,6 +26,18 @@ const local = (code) => ({ status: 'cancelled', code, note: '', evidence: {} });
  */
 export class Connector extends EventEmitter {
   #textSafety;
+  // Read-only host prerequisite; native text admission still performs all fences.
+  get groundingEnabled() { return !!this.#textSafety; }
+  canGround(body,owner) {
+    const route=this.routes.get(body),s=this.servers.get(route?.server);
+    if(!this.#textSafety || !owner || !route?.capabilities?.ops?.includes('mc.reply') || !s?.ready || s.draining)return false;
+    try {
+      const c=this.#textSafety.context(body,{server:s.id,generation:s.generation});
+      return this.routes.get(body)===route && this.servers.get(s.id)===s && s.ready && !s.draining &&
+        c?.owner===owner && c.available===true && typeof c.custody==='string' && !!c.custody &&
+        ['minor','adult'].includes(c.policy?.data_class) && c.policy.owner_online===true && c.policy.reply_allowed===true;
+    } catch {return false;}
+  }
   #expectedDelta = new ExpectedDelta();
   #textBusy = new Set();
   #actionObservations = new WeakMap();
@@ -383,11 +397,13 @@ export class Connector extends EventEmitter {
     return outcome;
   }
 
-  async #act(op, body, args = {}, { deadline_s = 10, trace, onStarted, delegation, previewLease, landmark, admit = () => true, safetyStop = false } = {}) {
+  async #act(op, body, args = {}, { deadline_s = 10, trace, onStarted, delegation, previewLease, landmark, admit = () => true, safetyStop = false, hostGrounding } = {}) {
     const route = this.routes.get(body);
     const s = this.servers.get(route?.server);
     const id = `action-${randomUUID()}`;
     const refuse = (code) => ({ id, source: 'local', result: local(code) });
+    const grounding=hostGrounding===undefined?null:consumeGroundingEffect(hostGrounding,body,args?.text);
+    if(hostGrounding!==undefined && (op!=='mc.reply' || !grounding))return refuse('text_suppressed');
     if (typeof admit !== 'function' || typeof safetyStop !== 'boolean' || safetyStop && op !== 'mc.stop') return refuse('bad_args');
     if (!this.running || !s?.ready || route.generation !== s.generation) return refuse('disconnected');
     if (s.draining) return refuse('draining');
@@ -430,6 +446,7 @@ export class Connector extends EventEmitter {
         at - s.lastSend < s.connectionGap || at < (s.bodyNext.get(body) ?? -Infinity);
     };
     if (paced()) return refuse('paced');
+    let sendAttempted = false;
     const dispatch = (verify) => {
       if (!this.running || !s.ready || s.draining || s.ws !== transport || this.routes.get(body) !== route) return Promise.resolve(refuse('disconnected'));
       if (paced()) return Promise.resolve(refuse('paced'));
@@ -472,6 +489,7 @@ export class Connector extends EventEmitter {
         try {
           // No host callback follows final admission. This is a send attempt, not
           // proof of delivery; only a received adapter result confirms it.
+          sendAttempted = true;
           const actionTrace = this.#record(s, 'to_adapter', msg, trace);
           s.pending.get(id).trace = actionTrace;
           ws.send(JSON.stringify(msg));
@@ -485,7 +503,7 @@ export class Connector extends EventEmitter {
     if (op === 'villager.say_local') return refuse('text_suppressed');
     if (!textOps.has(op)) return dispatch();
     if (!this.#textSafety) return refuse('text_suppressed');
-    let reservedOwner;
+    let reservedOwner, grant;
     try {
       const readContext = (checkPacing = true) => {
         if (!this.running || !s.ready || s.draining || s.ws !== transport || this.routes.get(body) !== route) return null;
@@ -501,26 +519,38 @@ export class Connector extends EventEmitter {
       let admittedContext;
       const context = () => (admittedContext = readContext());
       const owner = context()?.owner;
-      if (typeof owner !== 'string' || !owner.length) return refuse('text_suppressed');
+      if (typeof owner !== 'string' || !owner.length || grounding && grounding.owner!==owner) return refuse('text_suppressed');
       if (this.#textBusy.has(owner)) return refuse('text_busy');
       this.#textBusy.add(owner);
       reservedOwner = owner;
       const gate = new OwnerTextGate(this.#textSafety.root, owner);
       let outcome;
-      const checked = await gate.send({ kind: op, body, correlation_id: id, payload: args }, context, async action => {
-        msg.params.args = action.payload;
+      let action={kind:op,body,correlation_id:id,payload:args};
+      if(grounding) {
+        if(!grounding.live())return refuse('authority_revoked');
+        grant=grantHostText(this.#textSafety.root,action,context());action=grant.action;
+      }
+      const checked = await gate.send(action, context, async action => {
+        const ownerEpoch=grounding?.presenceEpoch??args.owner_presence_epoch;
+        const stopEpoch=grounding?.stopEpoch??args.owner_stop_epoch;
+        msg.params.args = {...action.payload,...(ownerEpoch===undefined?{}:{owner_presence_epoch:ownerEpoch}),...(stopEpoch===undefined?{}:{owner_stop_epoch:stopEpoch})};
         if (!validateMessage('to_adapter', msg).ok) throw new Error('invalid filtered frame');
         const admitted = JSON.stringify(admittedContext);
         outcome = await dispatch(() => JSON.stringify(readContext(false)) === admitted);
-        // Local/protocol dispositions cannot certify whether a send was shown or
-        // dropped. Keep every reservation on uncertainty, including disconnect.
+        // Only this writer can certify that final admission refused before any
+        // send attempt. Do not retain a durable text reservation for that case.
+        if (outcome.source === 'local' && !sendAttempted) return {
+          kind: 'text.not_sent', body, correlation_id: action.correlation_id,
+        };
+        // After send custody begins, retain reservations on every uncertainty.
         if (outcome.source !== 'adapter') throw new Error('uncertain text delivery');
-        return { kind: 'mc.result', body, correlation_id: id, payload: outcome.result };
+        return { kind: 'mc.result', body, correlation_id: action.correlation_id, payload: outcome.result };
       });
-      return checked.sent ? outcome : refuse('text_suppressed');
+      return checked.sent || checked.rule === 'not-sent' ? outcome : refuse('text_suppressed');
     } catch {
       return refuse('text_safety_error');
     } finally {
+      grant?.release();
       if (reservedOwner !== undefined) this.#textBusy.delete(reservedOwner);
     }
 

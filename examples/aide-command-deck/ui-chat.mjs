@@ -2,7 +2,7 @@
 // Pure source fragments: ui.mjs composes scripts in one browser IIFE.
 // Browser names resolve in that shared scope, not in this server module.
 
-export const chatHTML = String.raw`  <section id="panel-chat" class="panel" role="tabpanel" aria-labelledby="tab-chat">
+export const chatHTML = String.raw`  <section id="panel-chat" class="panel" aria-label="Live Chat">
     <section id="introspection" aria-label="Live introspection" hidden><h2>Introspection</h2><p class="muted">Visible summaries and recorded tool activity, not private reasoning. Tool completion is not proof of Minecraft success.</p><div id="introspection-feed"></div></section>
     <div id="chat-list" role="log" aria-live="polite"></div>
     <form id="chat-form" class="composer">
@@ -52,7 +52,7 @@ export const chatScript = String.raw`  function renderChat() { const target = $(
   for (const item of [...turns, ...orphans.values()]) {
     let reply;
     for (const message of item.messages) { appendHud(stamp(message)); const user = message.role === 'user'; const row = make('article', undefined, 'entry bubble ' + (user ? 'user' : 'cogent'));
-      const header = make('header'); header.append(make('strong', message.role), make('small', time(message.time ?? message.at))); row.append(header, markdown(message.text)); target.append(row);
+      const header = make('header'); header.append(make('strong', message.receipt === true ? 'Minecraft shown receipt' : user ? 'user' : 'cogent'), make('small', time(message.time ?? message.at))); row.append(header, markdown(message.text)); target.append(row);
       if (!user) reply = row;
     }
     if (!item.actions.length) continue;
@@ -69,6 +69,7 @@ export const chatScript = String.raw`  function renderChat() { const target = $(
     const group = make('details', undefined, 'action-group'); group.dataset.key = 'action-group:' + key; group.open = expanded.get(group.dataset.key) === true;
     group.append(make('summary', summary), ...items.map(actionChip)); return group;
   }
+
   function actionChip(action) { const state = action.status ?? 'unknown'; const chip = details(text(action.direction) + ' · ' + text(action.op) + ' · ' + text(state) + (action.code !== undefined ? ' · ' + text(action.code) : '') + (action.latency_ms !== undefined ? ' · ' + text(action.latency_ms) + 'ms' : ''), action, 'action:' + action.id);
   chip.className = 'action' + (['rejected','failed','stuck','cancelled'].includes(state) ? ' bad' : ''); chip.title = action.note ?? ''; return chip; }
 `;
