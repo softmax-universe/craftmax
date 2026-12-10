@@ -2,7 +2,7 @@
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
 - Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
 - FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; opaque wire JSON preserves floats; leases: `fsf-body.md`.
-- HUD tests: `examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, `examples/macos-ptt/test/*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
+- HUD: Deck `{hud-mirror,hud,voice-hud,ui}.test.mjs`, PTT `*hud*.test.mjs`; cap48, write/reconnect/turn fences. Node≠Paper.
 
 
 - CB-4 caps/timeouts: `minds/design/critique.README.md`. Abort on custody loss; four ordered PNGs bind recording identity. Recorded-only; never refresh drift.
@@ -84,7 +84,7 @@
 
 ## Deck voice
 
-- Companion prose: `context.reply_guidance` on every Deck and adapter owner chat turn; `connector/aide2.mjs` exports `companionReplyGuide`. Keep legacy hello strings byte-stable (blocker prompt hashes); conditional clear guidance is separate. Guard: `node --test examples/aide-command-deck/test/companion-reply.test.mjs`, `node evals/blockers/run.mjs`. Prompt tests != live style proof.
+- Companion: per-turn `reply_guidance`; legacy hello frozen for replays. `test/companion-reply.test.mjs` (Deck) != live style.
 
 - Required: PCM TTS forwards pre-EOF, ≤2MB, cancels reads on disconnect/deadline, hides provider errors; MP3 buffered. Suggested: Web stream/bounded Node pipeline. `node --test examples/aide-command-deck/test/voice-pcm.test.mjs`: offline≠acoustic latency.
 

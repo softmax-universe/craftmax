@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cogentGuides, typedBuildGuide, typedClearGuide, registration } from '../aide2.mjs';
+import { cogentGuides, typedBuildGuide, typedClearGuide, creativeClearGuide, registration } from '../aide2.mjs';
 
 test('the cogent guide contains every operational guide string verbatim', () => {
   const guide = readFileSync(new URL('../../docs/cogent-guide.md', import.meta.url), 'utf8');
@@ -22,6 +22,12 @@ test('the cogent guide contains every operational guide string verbatim', () => 
       assert.ok(guide.includes(paragraph), `Missing conditional guide: ${paragraph}`);
     }
   }
+  connector.routes.get('h_guide').capabilities.creative = true;
+  assert.ok(registration(connector).guide.includes(creativeClearGuide));
+  assert.ok(!registration(connector).guide.includes(typedClearGuide),'creative sandbox replaces legacy questionnaire');
+  connector.routes.get('h_guide').capabilities.creative = 'true';
+  assert.ok(!registration(connector).guide.includes(creativeClearGuide),'creative must be authoritative boolean true');
+  assert.ok(guide.includes(creativeClearGuide));
   assert.ok(!registration({ routes: new Map() }).guide.includes(typedClearGuide));
   // A partial capability set must not advertise the local clear controller guide.
   connector.routes.get('h_guide').capabilities.ops = ops.slice(1);

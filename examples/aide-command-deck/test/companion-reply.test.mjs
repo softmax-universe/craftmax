@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {companionReplyGuide as guide,typedClearGuide} from '../../../connector/aide2.mjs';
+import {companionReplyGuide as guide,creativeClearGuide as typedClearGuide} from '../../../connector/aide2.mjs';
 import {deckControls} from '../controls.mjs';
 
 // Prompt-contract guards, not live-model style/accuracy measurements.
