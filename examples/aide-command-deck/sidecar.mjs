@@ -6,6 +6,7 @@ import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import {slowActivity} from './activity.mjs';
 import {createTrace,traceMarkdown} from './trace.mjs';
+const shownAuthority=Symbol('host shown receipt');
 // Read-only progress: planned blocks versus receipt-confirmed mutations.
 import {planOptional,validateCompositeReceipt} from '../../driver/src/optional-acts.mjs';
 import {validateParams,validateResult} from '../../driver/src/schema.mjs';
@@ -177,8 +178,13 @@ export class Sidecar {
       this.traceTasks=next;
     }
   }
-  emit(type, data) {
+  shown(data) {return this.emit('chat.message',{...data,receipt:true},shownAuthority);}
+  emit(type, data, authority) {
     if (type === 'chat.message' && !this.acceptThread(data.thread)) return null;
+    if(type==='chat.message' && authority!==shownAuthority) {
+      const {receipt,source,command_id,...ordinary}=data;
+      data={...ordinary,...(String(ordinary.id).startsWith('shown:')?{id:`conversation:${ordinary.id}`}:{})};
+    }
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
     const event = {id:++this.sequence,type,time:new Date().toISOString(),data:sanitize(data)};
     this.recordTrace(type,event.data,event.time);
@@ -327,7 +333,7 @@ export function observeController(sidecar) {
       const id=p.request_id ?? event.id, op=p.op ?? (p.actuator ?? p.sensor).replace('_','.');
       const message_id = [...sidecar.view.chat].reverse().find(m=>m.role==='user')?.id;
       const envelope = p.args ?? {};
-      const {body,deadline_s,wait_for,...flatArgs} = envelope;
+      const {body,deadline_s,wait_for,landmark,...flatArgs} = envelope;
       const args = ['act','pull'].includes(event.type) ? envelope.args ?? flatArgs : p.args;
       const task_id=/^factory\/builder\/(.+)$/.exec(name ?? '')?.[1];
       actions.set(id,{id,op,args,body:p.body ?? envelope.body,task_id,message_id,started:Date.now()});

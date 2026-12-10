@@ -11,6 +11,7 @@ import { chatHTML, markdownScript, chatScript, chatEventsScript } from './ui-cha
 import { runningHTML, runningScript } from './ui-running.mjs';
 import { messagesHTML, errorsScript, messagesScript, messageEventsScript } from './ui-messages.mjs';
 import { domScript, detailsScript } from './ui-dom.mjs';
+import {mountInspector} from './inspector.mjs';
 export const sidecarHTML = String.raw`<!doctype html>
 <html lang="en">
 <head>
@@ -24,13 +25,19 @@ ${styles}  </style>
 <body>
 <main class="sidecar">
 ${telemetryHTML}${settingsHTML}  <div id="workspace" class="workspace">
-${loopsHTML}  <nav role="tablist" aria-label="Sidecar views">
-    <button id="tab-chat" role="tab" aria-selected="true" aria-controls="panel-chat" data-tab="chat">Chat</button>
+${loopsHTML}${missionHTML}  <div id="dock-toolbar" class="dock-toolbar"><button id="dock-toggle" type="button" aria-controls="inspector-dock" aria-expanded="false">Expand inspector</button><span class="muted">Inspector</span></div>
+  <section id="inspector-dock" aria-label="Inspector" hidden>
+  <nav role="tablist" aria-label="Inspector views">
     <button id="tab-running" role="tab" aria-selected="false" aria-controls="panel-running" data-tab="running" tabindex="-1">Running</button>
     <button id="tab-messages" role="tab" aria-selected="false" aria-controls="panel-messages" data-tab="messages" tabindex="-1">Messages</button>
     <button id="tab-errors" role="tab" aria-selected="false" aria-controls="panel-errors" data-tab="errors" tabindex="-1">Errors <span id="error-badge" class="badge"></span></button>
+    <button id="tab-vitals" role="tab" aria-selected="false" aria-controls="panel-vitals" data-tab="vitals" tabindex="-1">Helper Vitals</button>
   </nav>
-${missionHTML}${chatHTML}${runningHTML}${messagesHTML}  </div>
+${runningHTML}${messagesHTML}
+  <section id="panel-vitals" class="panel" role="tabpanel" aria-labelledby="tab-vitals" hidden><section class="vitals" aria-label="Helper Vitals"><h2>Helper Vitals</h2><dl id="vital-fields"></dl><small id="inventory-status">Inventory not synced</small><pre id="inventory">unknown</pre></section></section>
+  </section>
+  <div id="dock-resizer" role="separator" tabindex="0" aria-label="Resize inspector; Enter to toggle" aria-controls="inspector-dock" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="480" aria-valuenow="0"></div>
+${chatHTML}  </div>
 </main>
 <script>
   (function () { 'use strict'; const $ = id => document.getElementById(id);
@@ -44,6 +51,7 @@ ${missionHTML}${chatHTML}${runningHTML}${messagesHTML}  </div>
   let errors = []; let seen = new Set(); let readErrors = new Set();
   const actionOutcome = ${actionOutcome.toString()};
   let actions = new Map(); let inFlight = false; let messageFilter = 'all';
+  const inspector = (${mountInspector.toString()})({document,window,onChange:markVisibleErrors});
 ${[
   domScript, markdownScript, detailsScript,
   telemetryScript, identityScript, errorsScript,
@@ -55,7 +63,7 @@ ${[
   errors = []; for (const item of list(overview.errors)) { const normalized = typeof item === 'string' ? {type:'error',data:{message:item}} : item;
   if (!errors.some(previous => errorKey(previous) === errorKey(normalized))) errors.push(normalized); } errors = errors.slice(-LIMIT);
   actions = new Map(); for (const item of messages) { if (item.type === 'action.start' || item.type === 'action.result') recordAction(item);
-  } snapshots++; lastEventAt = Date.now(); if (activeTab === 'errors') for (const item of errors) readErrors.add(errorKey(item));
+  } snapshots++; lastEventAt = Date.now(); markVisibleErrors();
   renderAll(); } catch (error) { localError('Could not read stream snapshot', error.message); } }
   function recordAction(entry) { const data = object(entry.data); const key = data.id ?? entry.id;
   if (key === undefined) return; const outcome = entry.type === 'action.result' ? actionOutcome(data.receipt) : {}; actions.set(key, {...actions.get(key), time:entry.time, ...data, ...outcome, _event:entry.type}); if (actions.size > LIMIT) actions.delete(actions.keys().next().value);
@@ -70,15 +78,16 @@ ${[
   const chat = list(overview.chat); const index = chat.findIndex(item => data.id !== undefined && item.id === data.id); if (index < 0) chat.push(data); else chat[index] = data;
   overview.chat = chat.slice(-LIMIT); renderChat(); voice.reply(data); break; } case 'action.start': case 'action.result':
   if(entry.type==='action.start' && overview.status?.watchdog?.paused && (overview.status.watchdog.task_id===data.task_id || overview.status.watchdog.goal_id && list(overview.tasks).some(t=>t.id===data.task_id && t.goal_id===overview.status.watchdog.goal_id))) {delete overview.status.watchdog;renderTelemetry();}
-  recordAction(entry); renderChat(); break;
+  recordAction(entry); if (data.progress) overview.progress = data.progress; renderChat(); renderTelemetry(); break;
   case 'watchdog.clear': delete overview.status.watchdog; renderTelemetry(); break;
   case 'watchdog.stall': overview.status = {...object(overview.status),watchdog:data}; renderTelemetry(); break;
   case 'hud.update': overview.status = {...object(overview.status),hud:data.text}; renderTelemetry(); renderChat(); break;
   case 'error': addError(entry); break; } if (!paused) renderMessages();
   } catch (error) { localError('Could not read ' + type + ' event', error.message); } } function openTab(name) {
+  if (name === 'chat') { inspector.setCollapsed(true); $('chat-input').focus(); return; }
   activeTab = name; for (const tab of document.querySelectorAll('[data-tab]')) { const selected = tab.dataset.tab === name;
   tab.setAttribute('aria-selected', String(selected)); tab.tabIndex = selected ? 0 : -1; $('panel-' + tab.dataset.tab).hidden = !selected; }
-  if (name === 'errors') { for (const entry of errors) readErrors.add(errorKey(entry)); updateBadge(); } } for (const tab of document.querySelectorAll('[data-tab]')) {
+  inspector.setCollapsed(false); } for (const tab of document.querySelectorAll('[data-tab]')) {
   tab.addEventListener('click', () => openTab(tab.dataset.tab)); tab.addEventListener('keydown', event => { const tabs = [...document.querySelectorAll('[data-tab]')];
   let next = tabs.indexOf(tab); if (event.key === 'ArrowRight') next = (next + 1) % tabs.length; else if (event.key === 'ArrowLeft') next = (next + tabs.length - 1) % tabs.length;
   else if (event.key === 'Home') next = 0; else if (event.key === 'End') next = tabs.length - 1; else return;
@@ -88,6 +97,7 @@ ${[
   return result; } ${actionEventsScript}${drawerScript}${chatEventsScript}${helperEventsScript}  $('message-search').addEventListener('input', renderMessages); $('unread-errors').addEventListener('click', () => { openTab('errors'); $('tab-errors').focus(); });
   $('live-activity').addEventListener('click', () => { const open = $('introspection').hidden; openTab('chat'); $('introspection').hidden = !open; $('live-activity').setAttribute('aria-expanded',String(open)); });
   $('loop-fast')?.addEventListener('click', () => openTab('messages')); $('loop-slow')?.addEventListener('click', () => openTab('chat')); $('loop-factory')?.addEventListener('click', () => openTab('running')); ${messageEventsScript}  // Hydrate server-embedded JSON before opening the live connection.
+  openTab('running'); inspector.setCollapsed(true);
   const boot = $('cm-boot-snapshot'); if (boot && boot.type === 'application/json' && boot.textContent.trim()) snapshot({data:boot.textContent}); const stream = new EventSource('/api/stream');
   stream.addEventListener('open', () => { if (opened) reconnects++; opened = true; transport = 'open'; $('transport').textContent = 'Stream open'; $('transport').className = 'tag good';
   }); stream.addEventListener('snapshot', snapshot); for (const type of ['state.update','coglet.status','task.update','chat.message','action.start','action.result','hud.update','watchdog.stall','watchdog.clear','bus']) {

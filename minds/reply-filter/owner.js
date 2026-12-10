@@ -111,6 +111,11 @@ class DurableTextGate {
     // No await between trusted context/projection/reservation and deliver. The
     // host deliver callback must not enqueue behind another unchecked admission.
     const receipt=await deliver(projected.action);
+    // Trusted delivery writers may prove local refusal before send custody.
+    // This is not an adapter receipt and must never settle an uncertain send.
+    if(receipt?.kind==='text.not_sent'&&receipt.body===a.body&&receipt.correlation_id===a.correlation_id) {
+      release();return suppressed('not-sent');
+    }
     const doneCode=a.kind==='menu.open'?'menu_opened':'shown';
     if(receipt?.kind!=='mc.result'||receipt.body!==a.body||receipt.correlation_id!==a.correlation_id
       ||!Object.hasOwn(codes.status,receipt.payload?.status??'')
