@@ -24,3 +24,23 @@ All six exited zero with empty stderr and passed `checkStoryExecution`.
 the manifest unchanged before and after every invocation; no hash-only refresh.
 The fixture was stopped after capture; all three owned ports were verified closed.
 This is reference Paper product-story proof, not production or live-model proof.
+
+## Current-main integration requalification
+
+Main `a0fe86983c86c87ac0c3d6096f97179c8a1f1f1c` changed
+`minds/reply-filter/owner.js` and `minds/reply-filter/rules.json` while PR260
+checks ran. Its active six rows did not include the block-state changes, and the
+PR's preceding rows did not include those new owner-grounding bytes. Both
+original captures remain unchanged in their immutable Git commits (`a0fe8698`
+and `68e5bf9face336b1199902408948218d0afe2944`); neither was relabeled.
+
+The merged source was frozen at `25be80ca` and the adapter rebuilt with Java21.
+The same six actual CLI commands above ran serially on an owned fresh loopback
+Paper1.21.8-60 fixture with fill_area enabled and ports28665/28675/28680.
+Every CLI exited zero with empty stderr and a passed selected story; the full
+704-path source manifest was unchanged before and after each subprocess.
+Only those six new actual rows replace the active canonical capture.
+Subsequent integration of main `014ac326` changed no selected source path;
+the focused D1b acceptance validates all source hashes against the final tree.
+The fixture was stopped and all three owned ports verified closed. No historical
+or backfill executions were recaptured; no stdout or source hashes were forged.
