@@ -111,16 +111,15 @@ public final class AreaWork {
     private void selectCell() {
         if(action.op().equals("mc.collect") || selectedCursor==cursor) return;
         selectedCursor=cursor;
-        int best=cursor; double nearest=Double.POSITIVE_INFINITY;
-        Vec3 at=body.position(); int y=cells.get(cursor).y();
+        int best=cursor;
+        int y=cells.get(cursor).y();
         boolean dig=action.op().equals("mc.clear_area");
         for(int i=cursor;i<cells.size() && cells.get(i).y()==y;i++) {
             Cell c=cells.get(i);
             if(!body.claimedBlock(c)) continue;
             Action probe=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),c.wire());
             if(body.blocks().observeCheck(probe)==null) {best=i;break;}
-            double d=at.distance(new Vec3(c.x()+.5,c.y()+.5,c.z()+.5));
-            if(d<nearest) {nearest=d;best=i;}
+
         }
         if(best!=cursor) {
             cells.add(cursor,cells.remove(best));

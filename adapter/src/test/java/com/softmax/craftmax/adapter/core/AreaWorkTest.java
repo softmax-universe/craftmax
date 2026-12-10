@@ -51,6 +51,23 @@ class AreaWorkTest {
             assertEquals(width-1,near.getFirst().x());assertEquals(5,near.getFirst().z());
         }
     }
+    @Test void unreachableMiddleFacingWallApproachesSnakeCornerRatherThanInterior() {
+        for(String op:List.of("mc.fill_area","mc.clear_area")) {
+            List<Vec3> moves=new ArrayList<>();
+            World w=new World() {
+                Vec3 at=new Vec3(2.5,2,-8);
+                public Vec3 position(){return at;}
+                public void move(Vec3 p){moves.add(p);at=p;}
+                public String observeCheck(Action a){return "out_of_reach";}
+            };
+            w.boundary=5;
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,4,1,0));args.put("block","minecraft:dirt");
+            w.submit(new Action("corner",op,"h_one",60,args));w.tick(2);
+            assertFalse(moves.isEmpty());
+            assertTrue(moves.getFirst().x()<2.5,"approach nearest snake corner, not wall interior");
+            assertEquals(0,w.count);
+        }
+    }
     @Test void drainsReachableCellsBeforeMovingWithoutCrossingLayer() {
         for(String op:List.of("mc.clear_area","mc.fill_area")) {
             World w=new World() {
