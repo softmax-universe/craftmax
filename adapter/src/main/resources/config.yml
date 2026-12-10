@@ -8,6 +8,11 @@ server-name: demo-a
 names: [Pip, Dot, Zip]
 # Shared cap across Allays and Golems, including persistent unloaded helpers. Restart to apply.
 max-helpers-per-owner: 1
+# Item stacks an Allay carries, 1 to 9 (a golem always carries 9). The default is the
+# original single stack. From 2 up an Allay can hold ore and fuel, a hoe and seed, or a
+# recipe's ingredients and leftovers, and may be offered till_sow. Restart to apply;
+# lowering it strands whatever the removed slots held until it is raised again.
+allay-inventory-stacks: 1
 # Vanilla clients, no resource pack. display: 10 cosmetic parts; scaled-iron: mob only.
 golem:
   visual: display

@@ -25,7 +25,6 @@ import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 /** Persistent demo bodies. Paper owns entities; core owns the ticked task lifecycle. */
 final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
-    private static final List<String> OPS = List.of("mc.goto", "mc.follow", "mc.stop", "mc.dig", "mc.place", "mc.query", "mc.reply", "mc.take", "mc.store", "mc.give", "mc.view_container", "mc.pickup", "menu.open");
     private final AdapterPlugin plugin;
     private final int maxHelpersPerOwner;
     private final NamespacedKey idKey, ownerKey, nameKey, partKey;
@@ -172,7 +171,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         previews = new GhostPreviews(plugin, id -> {
             Body b=bodies.get(id); if(b==null||!b.entity.isValid()||b.player()==null||connection==null||!endpoint.connected(connection)||kills.killed(id)||!opening.allows(b.owner)||!auditHealthy()||b.claimBox()==null||!b.player().getWorld().equals(b.entity.getWorld()))return null;
             var box=b.claimBox();var binding=new BuildPreview.Binding(id,b.owner.toString(),sessionId,box.toString()+b.entity.getUniqueId());
-            var at=b.entity.getLocation();Map<String,Object> context=new LinkedHashMap<>();context.put("moves",b.walker()?"walk":"fly");context.put("inventory_stacks",b.walker()?9:1);context.put("reach",4);context.put("claim",Map.of("min",box.min().wire(),"max",box.max().wire()));context.put("pos",point(at).wire());context.put("creative",plugin.getConfig().getBoolean("creative-helper",false));
+            var at=b.entity.getLocation();Map<String,Object> context=new LinkedHashMap<>();context.put("moves",b.walker()?"walk":"fly");context.put("inventory_stacks",b.inventory.size());context.put("reach",4);context.put("claim",Map.of("min",box.min().wire(),"max",box.max().wire()));context.put("pos",point(at).wire());context.put("creative",plugin.getConfig().getBoolean("creative-helper",false));
             return new GhostPreviews.Host(binding,b.player(),b.entity.getWorld(),context,p -> b.claimedBlock(new AreaWork.Cell(p.x(),p.y(),p.z())));
         });
         villagers.start(endpoint);
@@ -294,18 +293,12 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private void emit(String op, Body b, Map<String, Object> data) {
         if (connection != null && endpoint != null) endpoint.event(op, b.id, data);
     }
-    private List<String> advertisedOps(Body body) {
-        List<String> ops = new ArrayList<>(OPS);
-        ops.add("mc.preview");
-        for (String op : List.of("mc.clear_area", "mc.fill_area", "mc.blueprint", "mc.collect", "mc.torch", "mc.harvest", "mc.till_sow", "mc.explore", "mc.craft", "mc.smelt"))
-            if ((!op.equals("mc.till_sow") || body.walker()) && plugin.getConfig().getBoolean("optional-acts." + op.substring(3), false)) ops.add(op);
-        return List.copyOf(ops);
-    }
+    private List<String> advertisedOps(Body body) { return HelperOps.advertised(plugin.getConfig(), body.inventory.size()); }
     private void appeared(Body b) {
         if (!terrainReady()) return;
         if (kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy()) return;
         Map<String, Object> caps = new LinkedHashMap<>();
-        caps.put("moves", b.walker() ? "walk" : "fly"); caps.put("inventory_stacks", b.walker() ? 9 : 1);
+        caps.put("moves", b.walker() ? "walk" : "fly"); caps.put("inventory_stacks", b.inventory.size());
         caps.put("ops", advertisedOps(b)); caps.put("handoff", mesh != null); caps.put("data_class", true);
         if (plugin.getConfig().getBoolean("creative-helper", false)) caps.put("creative", true);
         emit("body.appeared", b, Map.of("kind", b.kind(), "name", "[AI] " + b.name,

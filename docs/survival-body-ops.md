@@ -15,7 +15,7 @@ Required invariants
 - An operation absent from `body.appeared.capabilities.ops` is `rejected / unsupported`, not `unknown_op`, and must not acquire an executor or read target state.
 - Inventory, claims, loaded chunks, line of sight and standard server protection apply to every affected cell. Recheck cancellation, deadline, snapshots and inventory after each synchronous protection callback.
 - Harvest only ripe wheat, carrots, potatoes or beetroots. Preserve actual vanilla drops and report harvest/replant counts separately, including partial failure or cancellation.
-- Tilling requires a carried hoe and seed. A one-slot allay cannot carry both and does not advertise `mc.till_sow`; the nine-slot golem can opt in.
+- Tilling requires a carried hoe and seed. A one-slot allay cannot carry both and does not advertise `mc.till_sow`; the nine-slot golem can opt in, and so can an allay the host gives two or more stacks (`allay-inventory-stacks`).
 - Exploration never digs or places scaffolding. A missing requested target is `failed / none_found`, not success; ordinary perception is the only target source.
 - Player combat must never attack players, pets, named mobs, passive animals, villagers or golems. A disappearing entity is not death evidence. Player sleep must prove sleep and wake, not merely bed entry.
 - Never infer crafting/smelting/consumption counts from requested counts or an upstream settled receipt. Evidence names actual output or actual consumption.
