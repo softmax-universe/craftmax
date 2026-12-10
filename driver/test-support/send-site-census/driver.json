@@ -4267,9 +4267,9 @@
   },
   "driver/src/creative-build-job.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ed7d8458558480a5bd572c873b9d7e49ab216a0eaaa8592e3722e7b4a3d47541",
-    "callsSignature": "54eb8228bdee2b141df986d84c23b2025eabbc9bc3594e96adc67fbb4661d0e5",
-    "callCount": 122,
+    "executableSignature": "010cdf76880f563d7375204406b0da4dfcd26bb9a13563f049bf667c23c9e428",
+    "callsSignature": "b5c11350c1030dc2be6d3652f4893e7fb9425ef970194df31df3e170117392c4",
+    "callCount": 130,
     "sendSites": [
       {
         "context": "<module>/CreativeBuildJob/#barrier/task",
@@ -4308,6 +4308,12 @@
         "specifier": "../../minds/core/build-access.js",
         "target": "minds/core/build-access.js",
         "signature": "5cf5229f55891e85fca8e141cf62b0954582a99a8cfec8f62ff4bf68f21c011c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/design/index.js",
+        "target": "minds/design/index.js",
+        "signature": "8c45194ca4748d380de642235ac92611b3b2b0f8888fe5c0964e384778173373"
       }
     ]
   },
