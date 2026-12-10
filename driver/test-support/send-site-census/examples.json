@@ -125,6 +125,27 @@
       }
     ]
   },
+  "examples/aide-command-deck/hud.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "0a97421196484403c32226993fa6107a714e21e219e54993c6cb1ffb4725fd20",
+    "callsSignature": "6f05b25d2f4b14eb74ea193d38b19f0505062e997e06275ecee9a93d4cf1662f",
+    "callCount": 37,
+    "sendSites": [
+      {
+        "context": "<module>/createHudSync/flush",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "42e45d5f359139796b8a059910afa94fd4a6d91df01dba8fea7d03002fe88a0b"
+      },
+      {
+        "context": "<module>/createHudSync",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "1781d831411040928fd4dfe956ed8afc448c78e441b0ce92e4f3376e1d51ad10"
+      }
+    ],
+    "imports": []
+  },
   "examples/aide-command-deck/outcome.mjs": {
     "classification": "fixture-only",
     "executableSignature": "84f68c942c8973e1de0871599cfd8391a2408f718ed87fc492dd6012868e83ef",
@@ -205,9 +226,9 @@
   },
   "examples/aide-command-deck/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c26b19012d4729b61a9499920eadbc3d250dadb80c4b8178f8b8162f7c843930",
-    "callsSignature": "300d29e62d256176ce1ae31d9a92284822e28cdd7c8dab5a145549255b9fd8bb",
-    "callCount": 92,
+    "executableSignature": "89783bbd879654b1a018783eeaf00dce61293fe9f1fe9f46418d249b0e6659da",
+    "callsSignature": "8946da11774eb62dcb33ed628f05156273f57a2ce5f56babf62a147fdd10b12f",
+    "callCount": 116,
     "sendSites": [],
     "imports": [
       {
@@ -299,6 +320,18 @@
         "specifier": "./voice.mjs",
         "target": "examples/aide-command-deck/voice.mjs",
         "signature": "b981c32330a8ef77d68eda9107d7a35cd8ab05afffcd402d8b346d4ab049840c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./hud.mjs",
+        "target": "examples/aide-command-deck/hud.mjs",
+        "signature": "0b8d97bb2d22b4df1eb465799feb9f108256d32a9dc1730452c1ee71e702b9ad"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/rcon.mjs",
+        "target": "driver/src/rcon.mjs",
+        "signature": "9212adcfc6cb8199617846ed0eb6d02ab36acd6b3017509714c7801d4a71c062"
       },
       {
         "kind": "ImportExpression",
