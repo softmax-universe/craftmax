@@ -23,11 +23,11 @@ test('partials update Listening only: never submit; final posts once to real /ap
     calls.push({url:req.url,method:req.method,origin:req.headers.origin,type:req.headers['content-type'],body:JSON.parse(Buffer.concat(chunks))});
     res.setHeader('content-type','application/json');res.end(JSON.stringify({accepted:true}));
   });
-  const {s,logs}=harness(new DeckClient({origin}));focus(s);start(s);
+  const {s,logs}=harness(new DeckClient({origin}));t.after(()=>s.close());focus(s);start(s);
   partial(s,'build');partial(s,'build a tower');assert.equal(calls.length,0);
   assert.deepEqual(logs.slice(-2),[['Listening: "build"',{partial:true}],['Listening: "build a tower"',{partial:true}]]);
   final(s,'build a tower');final(s,'duplicate');partial(s,'late');await s.pending;
-  assert.deepEqual(calls,[{url:'/api/chat',method:'POST',origin,type:'application/json',body:{text:'build a tower'}}]);
+  assert.deepEqual(calls.filter(c=>c.url!=='/api/voice/hud'),[{url:'/api/chat',method:'POST',origin,type:'application/json',body:{text:'build a tower'}}]);
   assert.equal(logs.at(-1)[0],'You: "build a tower" (sent to Pip)');
 });
 test('stale/foreign/focus-lost/cancelled/closed partials and finals never admit',async()=>{
@@ -48,11 +48,12 @@ test('focus loss or new hold aborts pending chat and suppresses late admission l
 });
 test('cloud WAV fallback still uses /api/voice/stt once, not /api/chat',async t=>{
   const paths=[];const origin=await server(t,async(req,res)=>{
+    if(req.url==='/api/voice/hud'){req.resume();res.end('{}');return;}
     paths.push(req.url);const chunks=[];for await(const chunk of req)chunks.push(chunk);
     assert.equal(req.headers['content-type'],'audio/wav');assert.equal(Buffer.concat(chunks).toString('ascii',0,4),'RIFF');
     res.end(JSON.stringify({accepted:true,text:'cloud result'}));
   });
-  const {s}=harness(new DeckClient({origin}));const wav=Buffer.alloc(76);wav.write('RIFF');wav.write('WAVE',8);
+  const {s}=harness(new DeckClient({origin}));t.after(()=>s.close());const wav=Buffer.alloc(76);wav.write('RIFF');wav.write('WAVE',8);
   focus(s);start(s);s.device({type:'audio',id:1,audio:wav.toString('base64')});await s.pending;
   assert.deepEqual(paths,['/api/voice/stt']);
 });
@@ -63,7 +64,7 @@ test('chat validates text and bounded admission acknowledgement; no retry or clo
   for(const text of ['',null,'   ','x'.repeat(4097),'\u0001'.repeat(3000)])await assert.rejects(client.chat(text));
   assert.equal(calls,1);
   for(const response of [{accepted:false},{error:'no'},{},'oversized']) {
-    let count=0;const {s,logs}=harness(new DeckClient({transport:async()=>{count++;return response==='oversized'?new Response('x'.repeat(16385)):Response.json(response);}}));
+    let count=0;const {s,logs}=harness(new DeckClient({transport:async url=>{if(url.endsWith('/api/voice/hud'))return Response.json({});count++;return response==='oversized'?new Response('x'.repeat(16385)):Response.json(response);}}));
     focus(s);start(s);final(s,'hi');await s.pending;final(s,'hi');
     assert.equal(count,1);assert.ok(logs.at(-1)[0].includes('do not replay'));
   }
