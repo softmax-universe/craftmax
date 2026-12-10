@@ -1,13 +1,21 @@
 # Worker notes
-- Pose: fresh owner-only/OUTLINE, loaded entity index; pin chat socket+Player and menu view through callbacks, release by identity. Presence epoch retains quit/return across coalescing; restrictive replies carry presence+Stop epochs post-moderation.
-- FSF: bind before start; opaque wire JSON preserves floats (`examples/aide-command-deck/test/fsf-events.test.mjs`). Trace tests: local≠adapter outcomes. Head bubbles: private before spawn; mocks≠rendering.
-- Creative mc_build: only live capabilities.creative===true omits source/chest acts. Keep preview/digest, bottom-up order, support/reach/receipts; survival source mandatory. Test creative-build-source/build-creative.
-- SDK hello: retry bad_args once, plain, same socket; pose opt-in. Census: inspect identities before review-send-site-census --write-reviewed-snapshot; never refresh in tests.
+- FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; opaque wire JSON preserves floats; leases: `fsf-body.md`.
+- HUD tests: `examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, `examples/macos-ptt/test/*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
+
+
+- Census: `driver/test-support/send-site-census/<directory>.json`. Review identities before `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`; tests never refresh.
+- Creative mc_build: only live `capabilities.creative === true` omits source/skips chest acts. Preserve preview mode/digest, bottom-up order, support/reach/receipts; survival source mandatory. Test `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
+- SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
+
+- Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
+
+- Pose: fresh owner-only/OUTLINE, loaded entity index. Pin queued chat socket+Player identity and menu view through callbacks; release view tokens by identity. Presence epoch retains quit/return across coalescing, separate from Stop. Restrictive reply presence+Stop epochs reach native post-moderation display.
+
 ## Required invariants
 
 - Boundaries `project.md`; acceptance `judge.md`; setup/resume/unknown-write reconciliation and failure triage: `session-gotchas.md`. Never repair recordings/reconstruct tapes/count `notRun` as pass.
 - Synthesis: `skills/cogent/README.md`; sink `connector/ticket-sink.mjs`. Default proof needs an act; host checks objectives. Preserve requiredOps; compound prose refuses pre-effect.
-- `docs/adr/001-connector-security.md`: redact credentials/no env logs. `spec/v0.1/` schemas/examples/codes together (Node22+/networknt draft2020-12 subset). Product `act/request/sendRaw`: trusted `textSafety`; raw probes fixture-client. Client/import proof: extracted-kit + `driver/test/text-safety.test.mjs`; AST before census refresh, never refresh in tests.
+- Security/schema: `docs/adr/001-connector-security.md`; redact credentials, no env logs. Update `spec/v0.1/` schemas/examples/codes together (Node22+/networknt draft2020-12). Product sends require trusted `textSafety`; raw probes use fixture-client. Guard: extracted-kit + `driver/test/text-safety.test.mjs`; review AST before census refresh.
 - Text #71 (policy in `project.md`): shared `~/.craftmax-text-safety`, no tool templates; validate before next()/last-hop, session/body ABA fences. Logical≠wire IDs; click≠revocation lease; `too_late` terminal/no retry. Facts only, live recovery producer, non-demo packs/vocabulary fail closed. `product-owner-wall` pre-effect clarification/receipts/nested core; receive faults latch flush.
 - Uncertain POST/transfers/text never retry (`connector/README.md`). Trusted delegation envelope + final admission, durable grants/immediate revocation; preserve parked work, never replay uncertainty (`docs/ideas/wayfolk-owner-delegation.md`).
 - `scripts/file_size_ratchet.py`: source<=1000/minds500 LOC, shrink-only; see `CONTRIBUTING.md#source-size-ratchet`. Trace→prompt/schema/grounding+eval, not regex routing; retain safety/auth. Fast gate: driver/minds/evals deps, `CRAFTMAX_GATE_BASE`=base SHA; preserve ratchets. Full: owned Paper/jobs consent. Only known prose skips physical; unknown diff fails closed. actionlint; no runner context in job-env.
@@ -15,21 +23,21 @@
 ## Paper and adapter
 
 - Setup/cleanup/ports: `demo/run.sh [--hold]`, AGENTS.md; retain deadlines/watchdogs. Tailnet+WHITELIST≠auth. Fabric: demo/fabric-server.md; heap2GiB≠server heaps, isolated pass≠full clearance.
-- Conformance: drain initial state/RCON before marker; compare structure and individual slots (SNBT truncates). Paper1.21.8 lowercase lock/summon +0.5; separate protection fixture jar. Live inventories after final snapshot/access/deadline gates.
+- Conformance: drain initial state/RCON before marker; compare individual slots (SNBT truncates). Paper1.21.8 lowercase lock/summon +0.5; separate protection jar. Inventory proof follows snapshot/access/deadline gates.
 - Creative digging: BlockWorld.breakMillis=1ms (next tick) with creative-helper=true, shared by AreaWork. Preserve survival timing/guards. CreativeDigTimingTest is core/config cadence, not Paper latency.
-- BlockWork: recheck ticks/post-protection generation/cancel fences; count-only hand changes need sendEquipmentChange. TaskRunner stuck uses monotonic3s, not ticks. Give uses StackSlots.transfer and rechecks both inventories post-callback; TransferInteraction skips helper-click UI only, not protection. Full storage never writes/drops. Collection needs delivery capabilities; close controller before grading Stop.
+- BlockWork: `runtime-details.md` (guards and focused commands).
 - Menu: fence window/choices; cancel bottom/shift/number/drop/drag; Stop online/offline. Opening persists identity/policy, rotates stop/delegation epochs, clears both latches/resets audit; retain CRAFTMAX_CLOSE_EVIDENCE. Other fences: docs/demo/wire.md.
 - Floors: filter before allocation/approach/read; box cap/fallback parity. Optional suite compares structures/full-depth floor. Palette: minds/core/build.README.md; canonical JSON in Gradle/images/kit, frozen RGB/membership/survival. Tests creative-palette/BuildPaletteTest/Paper build/test-palette-packaging.py (allowlisted jar init).
-- Craft/furnace: minds/crafting/{README,furnace.README}.md; conserve slots/intents/fence writers; empty fuel may burn. mc_recipe: connector/data/README.md, pinned offline hypothetical stock/stations≠authority. Refresh changed AST census modules only. Low-eye visibility≠LOS: nearest-first basement cuts/bounded ground inspection, no blind digs. adapter/recipes.md: opt-in2x2/table/stonecutter/detached cooking/coal+charcoal capacity; atomic output≠native furnace. recipes-paper.test on/off; no_workstation schema+declarations.
+- Craft/furnace: `runtime-details.md` (guards and focused commands).
 
 ## Transport and runtime
 
 - Driver ws1s handshake destroys TCP/wakes requests, no retry. TLS OutboxTest/SecureEndpointTest: ordered drain<2s/replacement blocked despite pongs/force-close250ms/independent close/one pending ping. NDJSON one line/write+TCP_NODELAY; preserve drain/close tests. WSS: demo/close-diagnostic.md; image socket-only EPIPE: ops/image/PRODUCT.md.
-- Supervision/leases/poll fences: connector/runtime/README.md; never alter pinned SDK/watchdogs. test_host_turn.py checkpoints: SIGUSR1 stops/reaps/durable kill/cancellation. poll_child masks polls only, restores finally/checks detachment; never mask DB/fsync/queues/waits or swallow TimeoutExpired. Test locked _poll/send + EOF stderr. String hold IDs; revoke after fresh-generation health, no drain cancellation. Ready lease<=grant + post-fsync fence; expiry test admits early, fsync entered<expiry<=released.
+- Supervision/leases/poll fences: `runtime-details.md` (guards and focused commands).
 - Faults arm at mc.state.task; separate dedup/replay tests, live proxy controls/close tracking. Restart force-loads plots; jitter1–2s→2–4s (hello reset), recovery10s/no replay; rotate delegation epoch/story traces before SDK cap.
 - native-tasks.mjs binds wire/logical IDs pre-dispatch. WS/WSS commit=write callback, not send return; snapshot stuck eligibility before trace/retire on terminal. Synchronous one-use method/body/detached-args callbacks; post-send failure=uncertain, not receipt. AgentSession authority/pacing/owner ledger≠migration readiness. Raw TLS uncorrelated; departed revokes source, late state cannot recreate it.
 - Client native/lifecycle/quarantine/ownership/evidence: client-adapter/README.md; scalar RCON inventory[0]≠selected hand. Survival: client-adapter/survival-skills.md.
-- Image: ops/image/PRODUCT.md; AIDE2/v4 Node24.12, controller lock/dereferenced pinned links, Paper≠synthetic. CI build30m/others15m. Gateway README; scripts/test-pack-connector.mjs (Node24+), host links/text ledgers/cogentGuides parity with docs/cogent-guide.md. Village CI: coglets/driver/connector/minds/spec/own workflow else dispatch; Rust caches match check.py, qualifiers share host/target.
+- Image: ops/image/PRODUCT.md; AIDE2/v4 Node24.12, controller lock/dereferenced pins, Paper≠synthetic. CI build30m/others15m. Gateway packaging: scripts/test-pack-connector.mjs (Node24+), host links/text ledgers/cogentGuides parity. Village CI scope: coglets/driver/connector/minds/spec/own workflow; Rust cache check.py and shared host/target.
 
 ## Minds and custody
 
@@ -54,18 +62,21 @@
 ## Exams, operations and commands
 
 - Basement/cargo/mesh: project.md, minds/core/basement.README.md; separate basement|owner-team|basement-owner|golem exams. Mesh reply.unsent needs retained OUTER ID + exact text/endpoint/session; retire both ledgers without receipt/work credit/ban, never arbitrary inner IDs. Collective empty audit=0/dismiss extra body. adapter/fixture-terrain.md: shadows≠digs/items; no runtime RCON excavation/crash recovery. minds/core/walk-haul.README.md: full inventory per transfer; nine-slot level cargo≠basement/mesh. Golem: docs/demo/adapter.md.
-- Whole-clear: connector/area-clear.README.md; authorize reads/generic+op receipts/bounded access-pose retries (collision-free≠LOS). Eight-cell strips retain receipts/break time; Paper20x10x20 radius16, reinstall SDK after schema edits.
 - Wire-log: connector/README.md; final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples. paper:hour3600s/verify-hour.mjs; smoke≠hour. Detached durable host/every-exit raw evidence commit/push, not worker lease; no text bypass/retry.
-- Ops READMEs/project.md: trusted journals/digests/refusals≠failures/withhold prose/roof≠world. Fleet roster/route/generation fences/watchdog<=10s/1s; 1000 simulated≠Paper/model/stops≠jobs/halt/short≠24h. Oncall staging owner-descoped/proposal unagreed/no auto-release/certification. Release dry-run; Java needs driver+connector deps. Load capture fresh dir/no overwrite/source+JSON hashes; ops/load/ and ops/oncall/ tests; kill-all requires owned Paper/CRAFTMAX_ONCALL_PAPER=1.
+- Ops/project.md: trusted journals/digests, refusals≠failures, roof≠world. Fleet roster/route/generation fences/watchdog<=10s/1s; simulated≠Paper/model, stops≠jobs, short≠24h. Oncall: owner-descoped staging, no auto-release/certification. Load captures: fresh directory/source+JSON hashes; ops/load/ and ops/oncall/ tests. kill-all: owned Paper/CRAFTMAX_ONCALL_PAPER=1.
 - Checks: scripts/check.sh fast|full|secrets; security fuzz `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (#212).
 - Minds: NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test. Villager: validate demo-town + node --test minds/villager/ + evals/villager/run.mjs (deps/offline guard), coordinate-backed directions/citations. CRAFTMAX_ISOLATION_PAPER=1 proves foreign isolation.
-- npm --prefix evals ci; npm --prefix connector run paper:restart. MCP tests/--suite mcp/examples: actual SDK stdio/oneOf/not/ref/text gate, close fixture connector pre-mutation, independent Mineflayer/RCON. Hello hints/flat+nested schemas/digest, unchanged wire. AIDE/FL-3: project.md, ops/aide-scale/README.md; ACK≠completion/counts≠telemetry/offline≠Paper, cgroup includes bwrap children, retain failures/stops.
+- MCP (--suite mcp/examples): actual SDK stdio/schema/text gate; close fixture connector pre-mutation; independent Mineflayer/RCON. Hello hints/flat+nested schemas/digest retain wire. AIDE/FL-3: project.md, ops/aide-scale/README.md; ACK≠completion, counts≠telemetry, offline≠Paper; cgroup includes bwrap children, retain failures/stops.
 - Pip: ID-bearing outgoing mc.*, not notifications; canonical scenario IDs/causality, ignore envelope seq. Outcome≠receipt; transport-closed once/auth generation excluding stop/drain; suppress only open owned teardown sockets. evals/pip-e2e/README.md: fixture≠live. Live needs owned host/usage/EULA; bridge-stop disconnected/idle status + RCON barrier. Main publishes digests only/no raw traces or credentials.
 
 ## Deck and voice
 
 - connector/paper/command-deck.md; close setup driver, recorded Pi≠world. Tests examples/aide-command-deck/test/; AIDE2_HARNESS_V4/Node24.12+. Pin thread/body/owner; pre-bridge RPC intercept/no shadow hello/turn lock. UI: README ownership/self-contained HTML/IDs/ARIA/shared state/ui-*.mjs.
-- HUD: node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs; turn IDs fence late updates, transport edits need census review. activity.mjs public text/tool names only/eight events/window-scoped builder counts/explicit byte truncation/unknown slow-loop counts; pair Controller+relay, retain repeated starts. activity/ui tests. outcome.mjs inner status drives stream/boot/note chips, not RPC/follow observations.
+- HUD tests: examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs; turn fences/census. activity.mjs: public text/tool names only/eight events/window counts/byte truncation/unknown slow-loop counts; pair Controller+relay, retain repeated starts. outcome.mjs inner status drives chips; RPC/follow≠completion.
 - Voice: server keys/pinned chat/opt-in replies/no replay; response-ID cancel/no out-of-band truncation, late audio/permission fences/close tracks+context. Mic mute track.enabled independent of TTS/session/jobs, including late permission. Pip pre-POST completed-turn filter consumes ignored IDs≠acoustic privacy.
 - PCM TTS forwards before EOF, <=2MB, cancels pending reads on disconnect/deadline, hides provider errors; default MP3 buffered. Bounded Web stream/Node pipeline; voice-pcm.test.mjs is offline lifecycle, not acoustic latency.
 - macos-ptt README/tests: launch.sh --check≠acoustic. On-device partials display-only; final /api/chat release-bound/wait<=400ms/late-callback identity fence. Foreground hold/focus discard/no retry; Speech denied/unavailable or CRAFTMAX_PTT_STT=cloud: WAV<=1MB/server-only credentials.
+- CB-3: `connector/creative-build.README.md`. Trusted preview/digest/lease approval, paginated receipts; saturated-cache Stop reserve. Failed IDs retained, bounded fresh recovery. Serialize deliveries; Stop bypasses held work. Test connector/driver and owned Paper build; fixture queries paced.
+- Clear: `connector/area-clear.README.md`; authorize reads/check generic+op receipts. Allay preflight: hypothetical feet/eye reach+first-hit LOS, not collision alone; rank remaining coverage/elevation/distance, recheck arrival. Creative clear_area only: ≤8 protected cells/tick, steady hover; keep survival timing/per-cell guards/cap96. Paper20x10x20: radius16; reinstall SDK after schema edits.
+- Deck progress: `sidecar.mjs` counts confirmed mutations, not ACKs; regression `test/progress.test.mjs`. UI/drawer separate.
+- CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.
