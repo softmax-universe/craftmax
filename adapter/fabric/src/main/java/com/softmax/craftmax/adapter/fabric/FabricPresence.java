@@ -94,7 +94,8 @@ final class FabricPresence {
                 owner.connection.send(new ClientboundSetActionBarTextPacket(Component.literal("[AI] " + body.helper.name() + ": " + text)));
                 statusRecipient = owner;
             }
-            bubble.show(owner, text, displayed);
+            if (displayed != HelperMood.IDLE) bubble.show(owner, text, displayed);
+            else bubble.close();
         } else bubble.close();
     }
 

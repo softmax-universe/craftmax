@@ -106,7 +106,11 @@ class FabricPresenceTest {
         ticks(8);assertEquals(64,position.get().y(),1e-9);
         ticks(7);assertEquals(first,position.get().y(),1e-9);
         ticks(8);assertEquals(HelperMood.IDLE,presence.displayed);assertEquals(64,position.get().y(),1e-9);
+        verify(presence.bubble).close();
+        clearInvocations(presence.bubble);
         presence.status("Done!",HelperMood.DONE);ticks(40);
+        verify(presence.bubble,never()).show(any(),anyString(),any());
+        verify(presence.bubble,times(40)).close();
         verify(owner.connection,times(2)).send(isA(ClientboundLevelParticlesPacket.class));
         verify(owner.connection,never()).send(isA(ClientboundSoundPacket.class));
     }
