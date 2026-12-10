@@ -34,11 +34,12 @@ export function resolveLandmarks(snapshot,landmarks) {
     const targeted=inside(snapshot.looking_at,l.bbox);
     const ray=look?rayBox(origin,look,l.bbox):null;
     return {...l,distance:Math.round(distance*10)/10,gaze:targeted?'native-target':ray!==null?'ray-estimate':'nearby',
-      score:(targeted?0:ray!==null?10:50)+(ray??distance)};
+      score:(targeted?0:ray!==null?100:200)+(ray??distance)};
   }).filter(l=>l.distance<=32).sort((a,b)=>a.score-b.score||a.id.localeCompare(b.id)).slice(0,3);
   const [a,b]=candidates;
   const ambiguous=a&&b&&a.gaze===b.gaze&&b.score-a.score<=2;
-  const label=l=>l.name===a?.name&&b?.name===a?.name?`${l.name} ${l.center.x<a.center.x?'on the left':'near '+keys.map(k=>l.center[k]).join(',')}`:l.name;
+  const sameName=a&&b&&a.name===b.name;
+  const label=l=>!sameName?l.name:`${l.name} ${l.id===a.id?'nearer to you':'farther from you'}`;
   return {candidates,selected:a&&!ambiguous?a.id:null,
     question:ambiguous?`Do you mean the ${label(a)} or the ${label(b)}?`:null};
 }
