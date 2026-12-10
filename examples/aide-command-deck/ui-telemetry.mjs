@@ -24,7 +24,7 @@ export const telemetryScript = String.raw`function selectedBody() { const status
   function selectedState() { const state = object(overview.state); const body = object(overview.status).body;
   const id = typeof body === 'object' ? body?.body : body; if (!Array.isArray(state.bodies)) return state.body && state.body !== id ? {} : object(state.data ?? state); const reading = object(state.bodies.find(item => item.body === id) ?? (id == null && state.bodies.length === 1 ? state.bodies[0] : undefined));
   return object(reading.data ?? reading); } const actionPending = new Set();
-  let inventoryReading = null; const selectedId = () => object(overview.status).body?.body ?? object(overview.status).body ?? null; function position(value) {
+  let inventoryReading = null; let inventoryEpoch = 0; const selectedId = () => object(overview.status).body?.body ?? object(overview.status).body ?? null; function position(value) {
   const p = Array.isArray(value) ? {x:value[0], y:value[1], z:value[2]} : object(value); return [p.x,p.y,p.z].every(n => typeof n === 'number' && Number.isFinite(n)) ? {x:p.x,y:p.y,z:p.z} : null; }
   const xyz = value => { const p = position(value); return p ? [p.x,p.y,p.z].map(n => n.toFixed(1)).join(' / ') : 'unknown'; }; function liveOwner() { return {...object(object(selectedBody()).owner), ...object(selectedState().owner)}; } function actionRequest(name) {
   const owner = liveOwner(); if (name === 'follow') { if (!owner.player || owner.online === false) throw new Error('Owner player must be known and online to follow.');
@@ -84,9 +84,9 @@ export const actionEventsScript = String.raw`$('copy-trace').addEventListener('c
   finally { button.disabled=false; }
 });
 for (const name of ['follow','goto','stop','inventory']) $('action-' + name).addEventListener('click', async () => {
-  if (actionPending.has(name)) return; const body = selectedId(); actionPending.add(name); renderVitals();
+  if (actionPending.has(name)) return; const body = selectedId(), epoch = inventoryEpoch; actionPending.add(name); renderVitals();
   $('action-notice').textContent = 'Submitting ' + name + '…'; try { if (body === null) throw new Error('Select a live helper first.');
   const result = await post('/api/action', actionRequest(name)); if (selectedId() !== body) return; const outcome = actionOutcome(result); if (['failed','rejected','stuck','cancelled'].includes(outcome.status) || result.ok === false) throw new Error([outcome.status,outcome.code,outcome.note ?? result.message ?? result.reason].filter(Boolean).map(text).join(' · '));
-  if (name === 'inventory' && !result.accepted) { const value = result.result ?? result.data ?? result.value ?? result; inventoryReading = {body, at:Date.now(), value:value.inventory ?? value};
+  if (name === 'inventory' && epoch !== inventoryEpoch) return; if (name === 'inventory' && !result.accepted) { const value = result.result ?? result.data ?? result.value ?? result; inventoryReading = {body, at:Date.now(), value:value.inventory ?? value};
   } $('action-notice').textContent = (result.accepted ? 'Action admitted · accepted' : 'Action receipt · ' + text(outcome.status)) + ' · ' + name; } catch (error) { $('action-notice').textContent = error.message; localError('Direct action failed', error.message); }
   finally { actionPending.delete(name); renderVitals(); } }); `;

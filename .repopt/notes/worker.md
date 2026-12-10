@@ -26,6 +26,8 @@
 - Text #71 (policy in `project.md`): shared `~/.craftmax-text-safety`, no tool templates; validate before next()/last-hop, session/body ABA fences. Logical≠wire IDs; click≠revocation lease; `too_late` terminal/no retry. Facts only, live recovery producer, non-demo packs/vocabulary fail closed. `product-owner-wall` pre-effect clarification/receipts/nested core; receive faults latch flush.
 - Uncertain POST/transfers/text never retry (`connector/README.md`). Trusted delegation envelope + final admission, durable grants/immediate revocation; preserve parked work, never replay uncertainty (`docs/ideas/wayfolk-owner-delegation.md`).
 - Source size<=1000/minds500 LOC, shrink-only: `CONTRIBUTING.md#source-size-ratchet`. Fix behavior via prompt/schema/grounding+eval, not regex; retain auth. Fast gate needs driver/minds/evals deps and exact `CRAFTMAX_GATE_BASE`. Full: owned Paper/jobs consent. Unknown diff runs physical. actionlint; no runner context in job-env.
+- `scripts/file_size_ratchet.py`: source<=1000/minds500 LOC; shrink-only allowances; `CONTRIBUTING.md#source-size-ratchet`. Fast gate runs checker/tests before npm. Model faults: trace→prompt/schema/grounding+eval, not regex routing; retain safety/auth. Install driver/minds/evals; preserve ratchets; `CRAFTMAX_GATE_BASE`=base SHA. Full needs owned Paper/jobs consent. Prose-only physical skip; bad refs/unknown paths fail closed. actionlint; no runner context in job-env.
+- `scripts/file_size_ratchet.py`: `CONTRIBUTING.md#source-size-ratchet` owns commands/exclusions. Install driver/minds/evals; preserve ratchets and `CRAFTMAX_GATE_BASE`=base SHA. Full needs fresh owned Paper/jobs consent; prose-only physical skip, bad refs/unknown paths fail closed. Model faults: trace→prompt/schema/grounding+eval, never regex routing or weakened safety/auth. actionlint; no runner context in job-env.
 
 ## Paper, transport and clients
 
@@ -46,6 +48,7 @@
 - Mandatory: `docs/runbooks/build-quality-recovery-notes.md`.
 
 - Craft/furnace: `minds/crafting/{README,furnace.README}.md`; fence slots/intents/conservation/writers; empty fuel may burn. `mc_recipe`: `connector/data/README.md`, offline pinned graph, hypothetical stock/stations≠authority. Refresh changed AST census modules only. Low-eye visibility≠action LOS: nearest-first basement cuts, bounded ground inspection, no blind digs.
+- Craft/furnace slots/intents/conservation/writer fencing: `minds/crafting/{README,furnace.README}.md`; empty fuel may burn. AIDE `mc_recipe`: `connector/data/README.md`, offline version-pinned graph; plans use hypothetical stock/stations, never world authority. Low-eye visibility≠action LOS: basement nearest-first cuts, bounded ground inspection for walking occlusion, never blind digs.
 - `adapter/recipes.md`: opt-in plain recipes, 2x2/table/stonecutter, detached cooking, coal/charcoal capacity, atomic output≠native furnace parity. `driver/smoke/recipes-paper.test.mjs` on/off; `no_workstation` needs schema+generated declarations.
 
 ## Physical and replay acceptance
@@ -88,6 +91,9 @@
 
 - Required: PCM TTS forwards pre-EOF, ≤2MB, cancels reads on disconnect/deadline, hides provider errors; MP3 buffered. Suggested: Web stream/bounded Node pipeline. `node --test examples/aide-command-deck/test/voice-pcm.test.mjs`: offline≠acoustic latency.
 
+- Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests. Inventory queries retain their starting epoch; live inventory, snapshots and helper ABA invalidate them, position-only updates do not. POST waits stop at 65s (including body reads); timeout is uncertain, never auto-retry.
+- macOS PTT: `examples/macos-ptt/README.md`; tests `examples/macos-ptt/test/*.test.mjs`; `launch.sh --check` is not acoustic proof. Speech partials are display-only; release-bound finalization waits ≤1.5s then falls back to the same turn's WAV. Fence late callbacks, focus loss and denied permission; no retry, server-only credentials.
+- Introspection: `activity.mjs` projects public text/tool names only (eight events); builder counts are window-scoped, byte truncation explicit, slow-loop counts unknown. Pair Controller/relay deliveries without collapsing consecutive identical tool starts. Fast regressions: `node --test examples/aide-command-deck/test/activity.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
 
 - Deck: `test/{progress,inspector,ui}.test.mjs`; counts≠ACKs. Select tab before expanding; only visible Errors read. Self-contained UI/ARIA: README#ui-module-ownership.
 - PTT: `examples/macos-ptt/README.md`, `test/*.test.mjs`; `launch.sh --check`≠acoustics. Speech partials display-only; release-bound `/api/chat`, ≤400ms final wait, identity-fenced callbacks. Foreground hold/focus discard/no retry. Denied Speech or `CRAFTMAX_PTT_STT=cloud`: WAV≤1MB; server-only credentials.
