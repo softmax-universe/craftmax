@@ -19,6 +19,7 @@ final class PaperItemGraph implements NativeGraph.Reader {
     private final Map<Class<?>, List<Field>> fields = new IdentityHashMap<>();
     private final Set<Object> items = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Map<Object, Class<?>> componentValues = new IdentityHashMap<>();
+    private final Map<Object, String> componentNames = new IdentityHashMap<>();
     private final Set<Class<?>> componentMaps = Collections.newSetFromMap(new IdentityHashMap<>());
     private final PinnedFastutilGraph fastutil;
     private final PaperPdcGraph nbt;
@@ -95,6 +96,12 @@ final class PaperItemGraph implements NativeGraph.Reader {
         }
         Class<?> types = pin(loader, "net.minecraft.core.component.DataComponents", "dafb9e21f66529fec0afae8fc243f0a9f30e74ce917e6b5f72685cccc95900b3");
         Class<?> type = Class.forName("net.minecraft.core.component.DataComponentType", false, loader);
+        // Names aid diagnosis only; this census NEVER admits a component.
+        for(Field f:types.getDeclaredFields())
+            if(f.getType()==type && Modifier.isStatic(f.getModifiers()) && Modifier.isFinal(f.getModifiers()) && f.trySetAccessible()) {
+                Object key=f.get(null);
+                if(key!=null) componentNames.put(key,f.getName());
+            }
         for (String key : List.of("MAX_STACK_SIZE", "MAX_DAMAGE", "DAMAGE", "REPAIR_COST", "CUSTOM_DATA", "ATTRIBUTE_MODIFIERS", "TOOLTIP_DISPLAY", "ITEM_MODEL", "RARITY", "ENCHANTMENTS", "ITEM_NAME")) {
             Field f = types.getDeclaredField(key);
             if (f.getType() != type || !Modifier.isStatic(f.getModifiers()) || !Modifier.isFinal(f.getModifiers()) || !f.trySetAccessible())
@@ -150,7 +157,8 @@ final class PaperItemGraph implements NativeGraph.Reader {
             Object key = keys[i], value = values[i];
             if (key == null && value == null) continue;
             Class<?> expected = componentValues.get(key);
-            if (expected == null || value == null) throw new IllegalArgumentException("unknown component key or null value");
+            if (expected == null || value == null) throw new IllegalArgumentException(
+                "unknown component key or null value: "+componentNames.getOrDefault(key,"UNRECOGNIZED_IDENTITY"));
             if (patch) {
                 if (value.getClass() != Optional.class) throw new IllegalArgumentException("non-Optional component patch");
                 value = get(optionalValue, value);

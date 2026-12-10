@@ -61,5 +61,53 @@ class ItemNameCensusTest(unittest.TestCase):
         self.assertEqual(1, len(calls), "success reporter must enforce the item-name census")
 
 
+class OrdinaryDiagnosticTest(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        import hashlib
+        import os
+        self.temp = tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"])
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        server = self.root / "paper/versions/1.21.8/paper-1.21.8.jar"
+        server.parent.mkdir(parents=True)
+        server.write_bytes(b"offline-test-input-not-Paper")
+        from unittest.mock import patch
+        self.patch = patch.object(PROBE, "SERVER_SHA", hashlib.sha256(server.read_bytes()).hexdigest())
+        self.patch.start()
+        self.addCleanup(self.patch.stop)
+
+    def run_line(self, line):
+        (self.root / "paper.log").write_text(line)
+        return PROBE.ordinary_result(self.root, 1)
+
+    def test_refusal_is_never_qualification(self):
+        result = self.run_line("CUSTODY_ORDINARY_ITEM_PROBE ordinary-item=REFUSED:unknown component key or null value: LORE entityBacklink=false bukkitBacklink=false retainedOriginal=true productionQualified=false components=LORE:ItemLore\n")
+        self.assertFalse(result["productionGrants"])
+        self.assertEqual("ordinary-item-diagnostic-not-qualification", result["result"])
+
+    def test_projection_is_not_a_grant(self):
+        result = self.run_line("CUSTODY_ORDINARY_ITEM_PROBE ordinary-item=PROJECTED_NOT_QUALIFIED entityBacklink=false bukkitBacklink=false retainedOriginal=true productionQualified=false components=LORE:ItemLore\n")
+        self.assertFalse(result["productionGrants"])
+
+    def test_malformed_duplicate_or_not_retained_refuses(self):
+        good = "CUSTODY_ORDINARY_ITEM_PROBE ordinary-item=REFUSED:unsupported retainedOriginal=true productionQualified=false components=LORE:ItemLore\n"
+        for text in (good + good, good.replace("retainedOriginal=true", "retainedOriginal=false"),
+                     good.replace("productionQualified=false", "productionQualified=true"),
+                     good.replace("ordinary-item=REFUSED:", "ordinary-item=QUALIFIED:")):
+            with self.subTest(text=text), self.assertRaises(AssertionError):
+                self.run_line(text)
+
+    def test_fixture_failure_is_not_a_refusal(self):
+        with self.assertRaises(RuntimeError):
+            self.run_line("CUSTODY_EVENT_PROBE FAIL\n")
+
+    def test_wrong_server_hash_refuses(self):
+        server = self.root / "paper/versions/1.21.8/paper-1.21.8.jar"
+        server.write_bytes(b"changed")
+        with self.assertRaises(AssertionError):
+            self.run_line("CUSTODY_ORDINARY_ITEM_PROBE ordinary-item=REFUSED:unsupported retainedOriginal=true productionQualified=false components=LORE:ItemLore\n")
+
+
 if __name__ == "__main__":
     unittest.main()

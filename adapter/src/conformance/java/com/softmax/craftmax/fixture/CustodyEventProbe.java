@@ -68,6 +68,13 @@ final class CustodyEventProbe {
             Path root = Path.of(System.getProperty("craftmax.custody.eventProbeRoot", "")).toRealPath();
             require(world.getWorldFolder().toPath().toRealPath().getParent().equals(root), "wrong probe world root");
             require(Files.readString(root.resolve(".custody-event-probe")).equals("disposable-event-probe\n"), "missing disposable marker");
+            if (Boolean.getBoolean("craftmax.custody.ordinaryItemProbe")) {
+                require(nativeProbe, "ordinary diagnostic requires native monitor");
+                Class<?> diagnostic=Class.forName("com.softmax.craftmax.custody.NativeOrdinaryItemProbe",true,null);
+                Object observation=diagnostic.getMethod("inspect",ClassLoader.class).invoke(null,plugin.getClass().getClassLoader());
+                plugin.getLogger().info("CUSTODY_ORDINARY_ITEM_PROBE "+observation);
+                return;
+            }
             require(left.getType().isAir() && right.getType().isAir(), "probe cells must be empty");
             install();
             touched = true;
