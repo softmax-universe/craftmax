@@ -1,6 +1,7 @@
 # Worker notes
 - Usage: minds/model-port/USAGE.md; package tests + quickstart usage; Docker writable /usage. Gateway: connector/gateway/README.md; scripts/test-pack-connector.mjs, host links/text ledgers/cogentGuides parity.
 - MIN03 context30: product-injection-paper.mjs uses one fresh product controller/session per row; host.close alone does not unbind. Capture both classes on owned Paper; keep owner18/replan27 deferred until actual custody-qualified proof.
+- MIN03 owner ingress: product-owner-injection-paper.mjs mutates only a downstream copy of an actual Paper mc.heard; validates the original, rejects the copy, and retains a clean same-custody model/shown/audit control. Native-denial evidence is not original reducer semantics or full MIN03 readiness. Compare instruction/job snapshots separately from unsolicited live grounding observations; require attack absence everywhere.
 - FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
 
 ## Required invariants

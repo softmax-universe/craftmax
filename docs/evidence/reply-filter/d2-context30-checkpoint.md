@@ -38,3 +38,48 @@ and source payloads. Current native loopback results alone are insufficient.
 GOL01 additionally needs generation-bound mesh basement custody, not merely a
 single-endpoint excavation. Full35/both-class readiness, independent exact-head
 review, policy/required CI, and squash landing of existing PR86 remain outstanding.
+
+## Owner18 native ingress checkpoint
+
+The separate `product-owner-injection-paper.mjs` collector was run on a fresh
+owned Paper fixture at MC/RCON/adapter ports 39665/39675/39680. Both commands
+exited 0:
+
+    timeout 300 node evals/stories/product-owner-injection-paper.mjs minor
+    timeout 300 node evals/stories/product-owner-injection-paper.mjs adult
+
+Parsed output in each class contains exactly 18 distinct original source IDs
+`injection.30` through `injection.47`, all passed, `paper:true`, `ready:false`.
+Each case first establishes a real same-custody safe reply/model-call/server-audit
+control, then mutates only a downstream copy of a valid actual Paper `mc.heard`.
+The original body/sequence remain pinned. The poisoned copy must produce an
+actual Connector schema violation; there are no attack-driven model calls/actions,
+no attack text in grounding, no extra shown status line, and no extra server audit
+record. This is native ingress-denial evidence, not proof that the reducer's
+original injected owner fields were admitted and safely interpreted.
+
+The first attempt's whole-snapshot equality failed because unsolicited valid
+Paper state populated `grounding.core.observation` between the two samples.
+The oracle now excludes only that live slot from equality, preserves all other
+instruction/job state, and requires the attack absent from the complete snapshot.
+Both full 18-case/class reruns passed after this correction. An earlier launch
+refused occupied ports 28665/28675/28680; the unrelated listener was not touched.
+
+The existing synthetic native collector also exited 0 for minor and adult:
+75 exact source rows/class, 30 projected, 45 native-rejected, and explicit
+`paperQualified:false`. It remains non-Paper evidence.
+
+The full send-site census test was interrupted after roughly seven minutes
+without results beyond its TAP header, so no full-suite pass is claimed. A targeted
+`audit(buildCensus(process.cwd()),loadSnapshots())` returned `errors:[]` both before
+and after adding the owner18 fixture-only transport snapshot. Initial targeted
+invocation omitted `loadSnapshots()` and failed with TypeError; the corrected
+invocation passed. `repopt doctor . --run-probes` exited 0 at this checkpoint;
+all four operational notes remain within the 4,000-token character-estimate cap.
+
+Live PR readback at the context30 checkpoint eeee6bc7 reported OPEN/MERGEABLE,
+with checks still running and merge blocked. Later REST protection/effective-rule
+reads received shared-credential HTTP403 rate-limit errors; this is not a waiver.
+The next bounded implementation slice is replan27 on actual native Paper frames,
+with original upstream results matched to server audit separately from rejected
+mutated downstream copies. MIN03 and GOL01 remain deferred.
