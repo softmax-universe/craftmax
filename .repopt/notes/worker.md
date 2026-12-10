@@ -87,8 +87,8 @@
 - Required: PCM TTS forwards pre-EOF, ≤2MB, cancels reads on disconnect/deadline, hides provider errors; MP3 buffered. Suggested: Web stream/bounded Node pipeline. `node --test examples/aide-command-deck/test/voice-pcm.test.mjs`: offline≠acoustic latency.
 
 
-- Deck: `examples/aide-command-deck/README.md#ui-module-ownership`; `ui-*.mjs` own HTML/IDs/ARIA/state. Progress counts mutations, not ACKs (`test/progress.test.mjs`).
-- `work.mjs`: helper-scoped controller/intent, Factory priority; original start clocks fence late Stop replies. SSE failure fences current work until snapshot, retains history. Pure-Node `test/{work,ui}.test.mjs` ≠ Paper proof.
+- Deck: `examples/aide-command-deck/README.md#ui-module-ownership`; `ui-*.mjs` own DOM/state. Progress counts mutations, not ACKs (`test/progress.test.mjs`).
+- `work.mjs`: helper-scoped controller/intent, Factory priority; start clocks fence late Stop. SSE failure fences work until snapshot, retains history. `test/{work,ui}.test.mjs`: Node ≠ Paper.
 - PTT: `examples/macos-ptt/README.md` + tests. Native check≠acoustics. Speech partials display-only; release-bound final `/api/chat` waits ≤400ms. Fence late callbacks; foreground hold/focus discard/no retry. Cloud fallback: WAV≤1MB, server-only keys.
 - `activity.mjs`: public text/tool names only (8 events); window-scoped builder counts, explicit byte truncation, unknown slow-loop counts. Pair Controller/relay; retain identical consecutive tool starts. Test: `node --test examples/aide-command-deck/test/{activity,ui}.test.mjs`.
 
