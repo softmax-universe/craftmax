@@ -12,31 +12,31 @@ test('large straight strips coalesce at most 32 exact cells in either direction'
   assert.equal(CLEAR_BATCH_CELLS,32);
   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
     const cells=Array.from({length:128},(_,i)=>cell(dx*i,5,dz*i));
-    const batch=nextBatch(cells,0);
+    const batch=nextBatch(cells,0,true);
     assert.equal(batch.length,32);assert.deepEqual(batch,cells.slice(0,32));
-    assert.equal(nextBatch(cells,120).length,8);
+    assert.equal(nextBatch(cells,120,true).length,8);
     assert.ok(batch.every(c=>c.outcome==='pending'&&c.receipt===null));
   }
 });
 
 test('small jobs stay single-cell, even at the 96-cell boundary',()=>{
   for(const n of [1,32,96])assert.deepEqual(nextBatch(strip(n),0),[cell(0)]);
-  assert.equal(nextBatch(strip(97),0).length,32);
+  assert.equal(nextBatch(strip(97),0,true).length,32);
 });
 
 test('coalescing stops at turns, coordinate holes, layer changes and confirmed coverage',()=>{
   for(const replacement of [cell(2,5,1),cell(3),cell(2,4),
     {...cell(2),outcome:'removed'},{...cell(2),outcome:'skipped'}]) {
     const cells=strip();cells[2]=replacement;
-    assert.deepEqual(nextBatch(cells,0),cells.slice(0,2));
+    assert.deepEqual(nextBatch(cells,0,true),cells.slice(0,2));
   }
   const cells=strip();cells[1]=cell(2);
-  assert.deepEqual(nextBatch(cells,0),[cells[0]]);
+  assert.deepEqual(nextBatch(cells,0,true),[cells[0]]);
 });
 
 test('unknown cells remain native work; only complete per-cell air receipts credit a strip',()=>{
   const cells=strip();cells[1].outcome='unknown';
-  const batch=nextBatch(cells,0);
+  const batch=nextBatch(cells,0,true);
   assert.equal(batch.length,32);
   assert.equal(creditBatch(batch,receipt(batch),['minecraft:dirt']),null);
   assert.ok(batch.every(c=>c.outcome==='skipped'&&c.code==='already_air'&&c.receipt.id==='native-air'));
@@ -52,3 +52,7 @@ test('empty, incomplete, duplicate and foreign air receipts cannot certify missi
     assert.ok(batch.every(c=>c.outcome==='unknown'&&c.receipt===null));
   }
 });
+ test('only explicit creative mode expands survival eight-cell batches',()=>{
+  for(const mode of [undefined,false,null,1,'true'])assert.equal(nextBatch(strip(),0,mode).length,8);
+  assert.equal(nextBatch(strip(),0,true).length,32);
+ });

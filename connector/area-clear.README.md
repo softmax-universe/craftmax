@@ -26,8 +26,9 @@ without it refuse `stop_epoch_required` instead of starting uncancellable work.
   position. Within the first layer the next remaining nearest column is chosen
   deterministically (x,z ties); each later layer recomputes nearest-first
   from the previous layer endpoint to avoid a return flight. Jobs above 96 cells
-  group up to 32 contiguous same-layer cells per native child (small jobs remain
-  single-cell). These are exact straight strips, never bounding boxes over holes
+  group up to 32 contiguous same-layer cells per native child only with live
+  `capabilities.creative === true`; survival/unknown modes retain eight-cell
+  batches to preserve the child break-time budget (small jobs remain single-cell). These are exact straight strips, never bounding boxes over holes
   or inferred air from sparse scans. Each cell is matched by position
   to exactly one entry in its receipt; duplicate/foreign/missing entries fail closed.
 - The controller owns its body. Other bridge actions refuse busy, except

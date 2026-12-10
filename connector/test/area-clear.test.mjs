@@ -26,7 +26,7 @@ class Fake extends EventEmitter {
     this.appear(body,false);
   }
   appear(b=body,emit=true,data={}) {
-    const route={server:'s',generation:++this.sequence,capabilities:{ops:[...ops]}};
+    const route={server:'s',generation:++this.sequence,capabilities:{ops:[...ops],creative:true}};
     this.routes.set(b,route);
     if(emit)this.emit('notification',{server:'s',message:{method:'body.appeared',params:{body:b,data:{pos:pos(0,4,0),...data,owner:{player:'p_00000001',online:true,stop_epoch:'default',...data.owner}}}}});
     return route;
@@ -414,4 +414,16 @@ test('retains 128 job IDs without eviction and refuses the 129th',async t=>{
   for(let n=0;n<128;n++){const j=start({max:pos(0,1,0)});ids.push(j.initial.job_id);await until(()=>j.status().done);}
   assert.throws(()=>start({max:pos(0,1,0)}),{code:'capacity'});
   for(const id of ids)assert.equal(m.status({body,job_id:id}).done,true);
+});
+test('survival and absent creative capability keep time-budget-safe native children',async t=>{
+  for(const creative of [false,undefined,'true']) {
+    const {c,start}=setup(t);
+    c.routes.get(body).capabilities.creative=creative;
+    const {status}=start({min:pos(0,1,0),max:pos(127,1,0),deadline_s:3600});
+    await until(()=>status().status==='done');
+    const children=c.calls.filter(a=>a.op==='mc.clear_area');
+    assert.equal(children.length,16);
+    assert.ok(children.every(a=>Math.abs(a.args.x2-a.args.x)+1===8));
+    assert.equal(status().removed,128);
+  }
 });
