@@ -1,5 +1,9 @@
 # CraftMax project notes
 - Shared build preflight/BOM: `minds/core/build-plan.js`; CB-1 materials + CB-3 reuse it. Snapshot-only, unknown stays draft; complete exact-bound reports never replace execution authority or fresh adapter guards.
+- FSF ingress: `examples/aide-command-deck/fsf-events.md`; opt-in Connector normalization only, no launcher cutover/native effects. Parent integration retains leases/IntentReport/Factory.
+- Deck ActionBar intent is optional staff RCON (`RCON_PORT` + `RCON_PASSWORD`), pinned to live body/owner; active Paper actions retain display priority. No game actions use this transport.
+- Deck ActionBar intent is optional staff RCON (`RCON_PORT` + `RCON_PASSWORD`), pinned to live body/owner; external Face status wins over micro-actions. PTT overlays expire in 3s and yield on admission/clear. No game actions use this transport.
+- CB-4: `minds/design/critique.README.md` owns host-only rendered critique. Every result remains a draft without stock, claim or build authority; recorded-only default, no live-model selection.
 - Owner pose event fields require `owner_snapshot_v1` on the first successful hello. Session projection precedes the state byte cap and preserves legacy interaction fields.
 - Clearing: `mc.query ground` reports local visible support, not natural terrain; structure clears fix `floor_y` at the confirmed surface and begin at surface+1. Minecraft guidance stays in CraftMax hello, never the generic harness.
 - Minecraft-specific v4/deck integration oracles live in `connector/{test/harness-boundary.test.mjs,paper/command-deck.md}`; the harness has only generic tools and its own CI boundary policy.

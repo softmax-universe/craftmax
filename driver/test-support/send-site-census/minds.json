@@ -1118,6 +1118,73 @@
     "sendSites": [],
     "imports": []
   },
+  "minds/design/critique-schema.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "b94ad6c970c6b4f5711f43ad5e7b9bb2f848f2672fbff932799b37d7203a2e3d",
+    "callsSignature": "2f8b80b001707a0c71e51a3d6eef6812e107829caaa84a13db5cb125289fa2d9",
+    "callCount": 3,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "ajv/dist/2020.js",
+        "target": null,
+        "signature": "a68332e63cdd0ed49d12fc4fc7478fbb73a675da074b4eb493348f4dc1a2365e"
+      }
+    ]
+  },
+  "minds/design/critique.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "e0ec998ab570a4f6d671ae20fba9193c148ee7ac0ef1a1e584dae90f2e07b820",
+    "callsSignature": "f6c7f4e54a564ebae8c8711923d45a42671b3d78512d3dc77dde402caf6cf078",
+    "callCount": 68,
+    "sendSites": [
+      {
+        "context": "<module>/dispatch",
+        "callee": "port.dispatch",
+        "type": "CallExpression",
+        "signature": "58c6d7687838c09d7a1df2daac79aac5338db36d5a0a011d5e048acafa790f8d"
+      },
+      {
+        "context": "<module>/critiqueDesign",
+        "callee": "dispatch",
+        "type": "CallExpression",
+        "signature": "3e427031270d737c1df2138347b4d8af93aa004ed39078e988616673246c526e"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "3ac65ef99313c067c142634bcb489e1b6f743072f6f9704903243e1a65a7b185"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./index.js",
+        "target": "minds/design/index.js",
+        "signature": "64c598fe7f9f3b11b8df5335b23d49454b321b33e4f5de5dfaadfd09084ab3bc"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./render.js",
+        "target": "minds/design/render.js",
+        "signature": "565f43ddd1138c37517eff4a19c5fd99bd262322e7ca6651c4460d0d685157ec"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./critique-schema.js",
+        "target": "minds/design/critique-schema.js",
+        "signature": "d8999dadae8e025ab5a3e79e8518b5c075a10e9c6f730e141c06c2463e3fee73"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../model-port/index.js",
+        "target": "minds/model-port/index.js",
+        "signature": "4fdf3814f4444bfe51227c1dbe9eec3418fba98b15391ed7fd8286086b704329"
+      }
+    ]
+  },
   "minds/design/font.js": {
     "classification": "reviewed-runtime",
     "executableSignature": "876d9623334821045a6663f8fbbd67e5ff9c8f73ad0ac6eeb6baea54b2903cad",
@@ -1620,11 +1687,19 @@
     "sendSites": [],
     "imports": []
   },
+  "minds/model-port/images.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "0a667878391d3be2d5ee1815a7112e7ee6a9071f12de5b4543519e70eadcbf59",
+    "callsSignature": "14d30b849ee987ade98b75e1b94fc226ff3db3a5ae6ce34581f16b59418a2654",
+    "callCount": 13,
+    "sendSites": [],
+    "imports": []
+  },
   "minds/model-port/index.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d686567fe6ce433fa4113499e63b4fa6fbf878cd51b8e16c200e05a9f3ebc43c",
-    "callsSignature": "de9b3420feecbaac04d534960aae6d045bbb94b28ad8b4c3e3da6e03753563c3",
-    "callCount": 86,
+    "executableSignature": "04c08fa351bf32fa5bb0a2f9fb7ec2316a7fe7ae3bbc98b41c5717db9a3a4238",
+    "callsSignature": "6666ef304f3fe04cc1f088dcebd5a6c6c3490580b21b6ba47e05ebe93b3bba13",
+    "callCount": 87,
     "sendSites": [],
     "imports": [
       {
@@ -1668,6 +1743,12 @@
         "specifier": "./usage.js",
         "target": "minds/model-port/usage.js",
         "signature": "e64f10362d6f732429bd10b734b1740ca34471630cb7e9cc32b1562e1aa97adc"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./images.js",
+        "target": "minds/model-port/images.js",
+        "signature": "73cddc1b3fa230ef58ddb0be919fdd55a131f08c12d91bd60adcd20088c6d0c9"
       },
       {
         "kind": "ImportExpression",
@@ -2202,6 +2283,39 @@
         "specifier": "./core-harness.js",
         "target": "minds/test-support/core-harness.js",
         "signature": "8899f847cba8493dcb515ca8e6f52dba252fefd980300b11324a3b590380f952"
+      }
+    ]
+  },
+  "minds/test-support/record-creative-critique.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "c80041d16350e73b0536c809ac93dd66e54d83eb3ba6b2cbf18dfb108b289ee1",
+    "callsSignature": "1393c64a3c1a8f606305fae165be3c6691556ccf37ab2d6cbddaf1302098df85",
+    "callCount": 34,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "50e760ba3db410416d6cd957a0fe7e8e6235fbabcc3e450bfbd1cbc60a391e13"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../design/index.js",
+        "target": "minds/design/index.js",
+        "signature": "d02ef7d16f6c057e3f5047d53e39e69b7374124b1267fa93892bade7a25f6c5a"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../design/critique.js",
+        "target": "minds/design/critique.js",
+        "signature": "4a10be2e0667561e90346b7ab72bc673fea8f72b123c89f3805c74a84c11e52a"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../model-port/index.js",
+        "target": "minds/model-port/index.js",
+        "signature": "5c554fba9cb3bff325230bd1b0aa47f88026c387ef90bc9f5d0112430f1796cf"
       }
     ]
   },

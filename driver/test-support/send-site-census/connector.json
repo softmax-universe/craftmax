@@ -2077,7 +2077,7 @@
   },
   "connector/voice/sidecar.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "2637d087ece852c161d4040161def9decb4dde3e51aeb907e0ca8efa1cf21dd0",
+    "executableSignature": "8ee0df6eceeaf3d1152d7468d93002d6a7782c59257a98eb341da4983dd017c3",
     "callsSignature": "a8559afc7467f0d1e961dd63d1823aae65a059490eb5f4513231c1b13c8940db",
     "callCount": 203,
     "sendSites": [
@@ -2195,9 +2195,9 @@
   },
   "connector/voice/tts.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e9e46e88818eb034ddfec9393f6c75bdade28f65ff4bf00b4cd885368ef1bfd1",
-    "callsSignature": "276890799cdc3eeca4d08a1213f4b70b27938ff85b8e763545eac7fd39d84c27",
-    "callCount": 14,
+    "executableSignature": "0ba8608958fd07bed471591ac351390e40d08d1f0ae1007de30fe4f25773d236",
+    "callsSignature": "0fd586b84e7c9189a22d35afcaa94a9502e4837271724cc299d3ac46cd6429a3",
+    "callCount": 30,
     "sendSites": [],
     "imports": []
   },

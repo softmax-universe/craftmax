@@ -875,7 +875,19 @@ class HelperBodiesCommandTest {
     @Test void gotoHudUsesOwnerDescriptionForOmittedTarget() {
         assertEquals("Coming to you",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of())));
         assertEquals("Coming to you",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("player","p_owner"))));
-        assertEquals("Moving to (1, 80, 2)",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("x",1,"y",80,"z",2))));
+        assertEquals("Moving",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("x",1,"y",80,"z",2))));
+    }
+
+    @Test void externalFaceHudStatusTakesPrecedenceOverMicroActions() {
+        Player owner = mock(Player.class);
+        assertEquals("Clearing the grey horse",
+            HelperHud.renderStatus(owner, "Pip", true, "Moving to (1, 80, 2)", "Clearing the grey horse", "", 1));
+        assertEquals("Listening: \"build a tower\"",
+            HelperHud.renderStatus(owner, "Pip", true, "Checking inventory", "Listening: \"build a tower\"", "", 2));
+        assertEquals("Moving to (1, 80, 2)",
+            HelperHud.renderStatus(owner, "Pip", true, "Moving to (1, 80, 2)", "", "", 3));
+        assertEquals("waiting for orders.",
+            HelperHud.renderStatus(owner, "Pip", false, "Moving to (1, 80, 2)", "", "", 4));
     }
 
     @Test void invalidNonPositiveCapsFailBeforeSpawning() {

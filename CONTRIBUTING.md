@@ -34,6 +34,33 @@ npm --prefix minds test
 (cd adapter && ./gradlew --no-daemon test)
 ```
 
+## Source-size ratchet
+
+Required invariant: hand-written source stays at or below 1,000 physical lines
+(500 under `minds/`), including comments, blanks and an unterminated final line.
+The checker covers source extensions listed in `scripts/file_size_ratchet.py`,
+including web source, Dockerfiles and extensionless `bin/` launchers. Generated,
+vendored, lock and snapshot files are excluded by explicit paths/formats, not
+self-declared comments. Tests are covered too.
+
+The sorted path-to-LOC baseline is `.repopt/file-size-allowlist.json`. It is empty
+because no covered files currently exceed their limits. Existing allowances may
+only decrease: lower the ceiling in the same PR when a file shrinks, and remove
+it when the file is deleted or reaches its default limit. Never add exemptions
+or raise ceilings; split modules by responsibility instead.
+
+Suggested mechanism (stdlib Python and Git only):
+
+```sh
+python3 -m unittest discover -s scripts -p 'test_file_size_ratchet.py' -v
+python3 scripts/file_size_ratchet.py --base-ref origin/main
+```
+
+The always-on fast `regression-gate` CI job runs both commands before dependency
+installation, comparing against the exact PR base SHA via `CRAFTMAX_GATE_BASE`.
+Missing base history or an invalid baseline fails closed. The repopt hygiene
+probe also runs this check.
+
 ## Wire Contract Discipline
 
 - `spec/v0.1/` is the single source of truth for all operations, events, result codes, and envelopes.

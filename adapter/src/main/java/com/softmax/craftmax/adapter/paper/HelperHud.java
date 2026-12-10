@@ -27,8 +27,7 @@ final class HelperHud {
         Map<String, Object> args = a.args();
         return switch (a.op()) {
             case "mc.follow" -> "Following you";
-            case "mc.goto" -> TaskRunner.targetsOwner(a) ? "Coming to you"
-                : "Moving to (" + args.get("x") + ", " + args.get("y") + ", " + args.get("z") + ")";
+            case "mc.goto" -> TaskRunner.targetsOwner(a) ? "Coming to you" : "Moving";
             case "mc.blueprint" -> "Building " + (args.get("shape") != null ? args.get("shape") : "structure");
             case "mc.fill_area" -> "Filling area with " + shortItem(args.get("block"));
             case "mc.clear_area" -> "Clearing area";
@@ -44,7 +43,9 @@ final class HelperHud {
             case "mc.till_sow" -> "Farming";
             case "mc.explore" -> "Exploring";
             case "mc.view_container" -> "Checking chest";
-            case "mc.query" -> "Checking inventory";
+            // Queries are synchronous observations, not owner-visible tasks. The
+            // caller only replaces actionText when the runner accepts an active task.
+            case "mc.query" -> "";
             default -> a.op().replace("mc.", "").replace('_', ' ');
         };
     }
@@ -52,7 +53,8 @@ final class HelperHud {
     static String renderStatus(Player owner, String name, boolean active, String actionText, String externalStatus,
                                String lastHud, long ticks) {
         if (owner == null) return lastHud;
-        String statusNow = active ? actionText : (!externalStatus.isEmpty() ? externalStatus : "waiting for orders.");
+        String statusNow = !externalStatus.isEmpty() ? externalStatus
+            : (active && !actionText.isEmpty() ? actionText : "waiting for orders.");
         if (!statusNow.equals(lastHud) || ticks % 20 == 0) {
             owner.sendActionBar(Component.text("[AI] " + name + ": " + statusNow));
             return statusNow;
