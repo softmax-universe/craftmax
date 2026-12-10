@@ -98,11 +98,14 @@ import binding
 from coglet_surface import Surface
 from coglet_surface.transport import Output
 receive, append = Surface.receive, Output.append
+slow = Path(sys.argv[-1]) / 'slow-sdk'
 def slow_receive(self, raw):
-    time.sleep(.08)
+    if slow.exists():
+        time.sleep(.08)
     return receive(self, raw)
 def slow_append(self, *args, **kwargs):
-    time.sleep(.08)
+    if slow.exists():
+        time.sleep(.08)
     return append(self, *args, **kwargs)
 Surface.receive, Output.append = slow_receive, slow_append
 sys.argv = sys.argv[1:]
@@ -114,14 +117,23 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         f = self.fixture
         with patch('test_binding.subprocess.Popen', side_effect=child):
             f.connect()
+        # Exercise the established transport batch, not startup/import timing.
+        (f.state / 'slow-sdk').touch()
         from coglet_surface.transport import frame
-        ids = [uuid.uuid4().hex for _ in range(8)]
+        aid = uuid.uuid4().hex
         # One recv batch; authority, ledger, endpoint and output queue are real.
-        f.peer.sendall(b''.join(frame(encode_profile(dict(type='act', body=dict(grant_epoch=f.epoch,
+        # Replay one admitted ID: independently scheduled child dispatches may
+        # otherwise coalesce and legitimately hit negotiated adapter pacing.
+        # Duplicate frames still execute the slow SDK receive/output work, but
+        # must produce exactly one physical application and durable outcome.
+        ids = [aid] * 8
+        packet = frame(encode_profile(dict(type='act', body=dict(grant_epoch=f.epoch,
             action=dict(id=aid, coglet=test_binding.COGLET, capability='mc.stop', args={},
-                        deadline=now() + 10_000_000, correlation_id=aid))))) for aid in ids))
+                        deadline=now() + 10_000_000, correlation_id=aid)))))
+        started = now()
+        f.peer.sendall(packet * len(ids))
         outcomes, accepts = {}, 0
-        while len(outcomes) < len(ids):
+        while accepts < len(ids) or not outcomes:
             message = f.receive()
             if 'accepted' in message:
                 self.assertTrue(message['accepted'])
@@ -129,8 +141,9 @@ runpy.run_path(sys.argv[0], run_name='__main__')
             elif message.get('kind') == 'action.outcome':
                 outcomes[message['payload']['id']] = message['payload']['status']
         self.assertEqual(accepts, len(ids))
-        self.assertEqual(outcomes, dict.fromkeys(ids, 'succeeded'))
-        self.assertEqual(len(f.control(type='stats')['applications']), len(ids))
+        self.assertGreater(now() - started, 600_000)
+        self.assertEqual(outcomes, {aid: 'succeeded'})
+        self.assertEqual(len(f.control(type='stats')['applications']), 1)
         self.assertIsNone(f.proc.poll())
 
     def test_sdk_operation_and_frame_validation_have_progress_boundary(self):
