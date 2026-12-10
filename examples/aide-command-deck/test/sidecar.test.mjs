@@ -103,7 +103,8 @@ test('local chat refusal reaches HTTP without claiming admission; noninventory q
   const old={body:'h',seq:1,data:{inventory:['dirt']}};
   const bridge={ready:true,bodies:new Map([['h',{owner:{player:'p'}}]]),states:new Map([['h',old]])};
   const connector={routes:new Map([['h',{}]]),act:()=>new Promise(r=>{finish=r;})};
-  const relay={ready:true,request:()=>{throw Error('Chat request capacity reached');}};
+  bridge.sendChat=()=>Promise.reject(Error('Chat request capacity reached'));
+  const relay={request:()=>{throw Error('History only');}};
   const controls=deckControls({sidecar:store,relay,connector,bridge,body:'h',owner:'p'});
   const origin=await serve(t,store,controls);
   const response=await fetch(origin+'/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:'keep draft'})});
@@ -117,10 +118,13 @@ test('chat admission <15ms and direct action admission <50ms with pending turns/
   const bridge={ready:true,bodies:new Map([['h_body',{owner:{player:'p_owner'}}]]),states:new Map([['h_body',{data:{owner:{pos:{x:1,y:2,z:3}}}}]])};
   let finish;
   const connector={routes:new Map([['h_body',{}]]),act:(...args)=>{calls.push(args);return new Promise(resolve=>{finish=resolve;});}};
-  const relay={ready:true,thread:'thread',request:(...args)=>{chat.push(args);return new Promise(()=>{});}};
+  bridge.thread='thread';
+  bridge.sendChat=text=>{chat.push(['chat.send',text]);return Promise.resolve({seq:chat.length});};
+  bridge.cancelChat=()=>{chat.push(['chat.cancel']);return Promise.resolve({cancelled:true});};
+  const relay={request:()=>{throw Error('History only');}};
   const controls=deckControls({sidecar:store,relay,connector,bridge,body:'h_body',owner:'p_owner'});
-  let start=performance.now();assert.equal(controls.chat('first').accepted,true);assert.ok(performance.now()-start<15);
-  controls.chat('steer now');controls.cancel();assert.deepEqual(chat.map(c=>c[0]),['chat.send','chat.send','chat.cancel']);
+  let start=performance.now();assert.equal((await controls.chat('first')).accepted,true);assert.ok(performance.now()-start<15);
+  await controls.chat('steer now');await controls.cancel();assert.deepEqual(chat.map(c=>c[0]),['chat.send','chat.send','chat.cancel']);
   const origin=await serve(t,store,controls);
   // Warm HTTP connection before timing the handler+loopback path.
   await fetch(origin+'/api/overview');
@@ -135,6 +139,26 @@ test('chat admission <15ms and direct action admission <50ms with pending turns/
   assert.throws(()=>controls.action('mc.goto',{x:0,y:0,z:0}),/observed owner/);
   assert.throws(()=>controls.action('mc.follow',{player:'p_foreign'}),/pinned/);
 });
+test('chat waits only for bridge ACK, permits concurrent steering, and refuses failed/replaced admissions',async()=>{
+  const store=new Sidecar();store.pinThread('thread');
+  const connector={routes:new Map([['h',{}]])};
+  const pending=[];
+  const bridge={ready:true,epoch:1,thread:'thread',bodies:new Map([['h',{owner:{player:'p'}}]]),
+    sendChat:()=>new Promise((resolve,reject)=>pending.push({resolve,reject})),
+    cancelChat:()=>Promise.reject(Error('closed'))};
+  const controls=deckControls({sidecar:store,relay:{request:()=>assert.fail('chat must not enter relay')},connector,bridge,body:'h',owner:'p'});
+  let settled=false;
+  const first=controls.chat('first').then(result=>{settled=true;return result;});
+  const second=controls.chat('steer mid-turn');
+  await new Promise(r=>setImmediate(r));
+  assert.equal(settled,false);assert.equal(pending.length,2);
+  pending[1].resolve({seq:2});assert.equal((await second).accepted,true);
+  pending[0].reject(Error('timeout; do not replay'));await assert.rejects(first,/timeout/);
+  await assert.rejects(controls.cancel(),/closed/);
+  const stale=controls.chat('replace');bridge.epoch++;pending[2].resolve({seq:3});
+  await assert.rejects(stale,/replaced/);
+});
+
 test('query inventory survives unchanged refreshes, yields only to newer state/custody',async()=>{
   const store=new Sidecar(), old={body:'h',seq:10,data:{inventory:[{item:'dirt',count:1}]}};
   let finish;

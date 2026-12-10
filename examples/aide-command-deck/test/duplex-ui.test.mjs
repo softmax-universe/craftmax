@@ -134,8 +134,10 @@ test('denial, negotiation failure, expiry, disconnect, provider errors and unsup
 test('real HTTP deck controls retain an admitted pending helper action across VAD; explicit Cancel remains separate',{timeout:3000},async t=>{
   const store=new Sidecar();store.pinThread('thread');const action=deferred(),admitted=deferred(),rpc=[],acts=[];
   const connector={routes:new Map([['body',{}]]),act:(...args)=>{acts.push(args);return action.promise;}};
-  const bridge={ready:true,epoch:1,bodies:new Map([['body',{owner:{player:'owner'}}]]),states:new Map()};
-  const relay={ready:true,thread:'thread',request:async(method,params)=>{rpc.push({method,params});admitted.resolve();return {};}};
+  const bridge={ready:true,thread:'thread',epoch:1,bodies:new Map([['body',{owner:{player:'owner'}}]]),states:new Map(),
+    sendChat:async text=>{rpc.push({method:'chat.send',params:{text}});admitted.resolve();return {};},
+    cancelChat:async()=>{rpc.push({method:'chat.cancel'});return {};}};
+  const relay={request:()=>{throw Error('Duplex must not inject relay chat');}};
   const controls=deckControls({sidecar:store,relay,connector,bridge,body:'body',owner:'owner'});
   let handler;const server=createServer((req,res)=>handler(req,res));await once(server.listen(0,'127.0.0.1'),'listening');
   const origin=`http://127.0.0.1:${server.address().port}`;

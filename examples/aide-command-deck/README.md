@@ -8,20 +8,24 @@ routing removed. The harness remains coworld-neutral.
 ## Required invariants
 
 - Exactly one app (`craftmax`), one live `Aide2Bridge`, and one conversation.
-  Deck `chat.send`, `chat.cancel` and `chat.history` are injected using that
-  frontend's identity. In-game addressed owner `mc.heard` uses the same identity.
+  Deck send/cancel use `Aide2Bridge.sendChat(text)` / `cancelChat()` with
+  bridge-pinned body/owner context and that frontend's bounded RPC custody.
+  In-game addressed owner `mc.heard` uses the same identity. Only read-only
+  `chat.history` queries are injected by the relay using this frontend's identity.
   There is no second `hello`, operator app or fake world capability catalog.
 - The local relay requires first-frame token authentication and `aide.2` on the
   exact AIDE endpoints. It is loopback-only, not a hosted platform replacement.
-  Internal RPC replies (including histories larger than 64 KiB) are consumed
-  before forwarding to the bridge. Pending calls fail on disconnect, never replay.
+  Internal history replies (including histories larger than 64 KiB) are consumed
+  before forwarding to the bridge; live send/cancel ACKs go to the bridge.
+  Pending calls fail on disconnect, never replay.
 - `Sidecar.pinThread(thread)` rejects foreign/unpinned message and busy-state
   events with diagnostics. A changed thread requires an explicit deck restart.
 - The host pins `CRAFTMAX_BODY` and `CRAFTMAX_OWNER` to observed `h_...` / `p_...`
   identifiers. The helper selector cannot change these identities mid-session.
   Connector schema, capability, pacing, text-safety and adapter moderation remain
   authoritative. Direct controls never use RCON or bypass the Connector.
-- HTTP success means local admission, not model completion or world success.
+- HTTP chat success means the bridge received the backend admission ACK, not
+  model completion or world success; local refusal/RPC failure is not admission.
   Chat does not wait for Speaker idle/completion and permits mid-turn steering.
   Direct follow uses `wait_for: "started"` semantics via Connector `onStarted`;
   the observation and terminal adapter receipt are shown separately. Other

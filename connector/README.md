@@ -193,7 +193,16 @@ Suggested embedding (the host supplies authenticated configuration and text cont
     // On SIGTERM/shutdown: bridge.stop();
 
 Chat is disabled unless BOTH `chatBody` and `chatOwner` are pinned by the host.
-Only that body's authenticated addressed-owner `mc.heard` is sent as `chat.send`.
+That body's authenticated addressed-owner `mc.heard` is sent as `chat.send`.
+Trusted host controls can also call `bridge.sendChat(text)` (nonempty, <=4096
+UTF-16 code units): body/owner context comes only from the host pins and must
+match live discovery. `bridge.cancelChat()` cancels conversation generation, not
+a helper task (`mc.stop`). Both return bounded RPC promises, reject while not
+ready, and never queue/replay on reconnect; an ACK is not a completed turn or
+world receipt. Read-only `chat-message` events expose new user/assistant text
+(`{seq, role, text}`); `chat-state` exposes `{busy}` for the live thread only.
+Their observation cursor is independent of Minecraft delivery. Neither grants
+action authority or renders history to players.
 Only new `chat.message` notifications in the acknowledged thread with role
 `cogent` become `mc.reply` to that pinned body, provided its advertised owner
 matches. User echoes, foreign threads, duplicate sequence numbers and chat history
