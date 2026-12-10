@@ -87,6 +87,7 @@ test('D1b preserves pre-HUD executions with their complete original source ident
 for(const [label,sha,file] of [
  ['pre-creative-dig','e4951a6017a9ed80d54a48170abf163e142087c6','d1b-main-e4951a6-product-stories.jsonl'],
  ['pre-MCP-resource','eb4ce3d3ed69bb97221f073992f4c3a59964ed3c','d1b-eb4ce3d-product-stories.jsonl'],
+ ['pre-bubbles-and-placement','a9b3eac4b0ae80f71f7375f8b01304821cb8e237','d1b-a9b3eac-product-stories.jsonl'],
 ])test(`D1b preserves ${label} executions with their complete original source identity`,()=>{
  const rows=fs.readFileSync(new URL(`docs/evidence/reply-filter/${file}`,root),'utf8').trim().split('\n').map(JSON.parse);
  assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
