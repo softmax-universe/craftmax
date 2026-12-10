@@ -130,7 +130,8 @@ export class CogletHost {
     } catch (error) {
       // The companion drops its owner on any event error; require a new explicit
       // host session. Never silently boot, retry, or infer uncommitted effects.
-      this.close(); throw error;
+      this.close();
+      throw new Error(`native ${guest} event ${input.kind} (seq ${input.seq}) refused: ${error.message}`, { cause: error });
     } finally {
       this.active = false;
     }

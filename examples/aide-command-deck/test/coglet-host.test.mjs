@@ -104,6 +104,22 @@ test('async delivery refusal fences later committed outputs', async t => {
   await assert.rejects(host.deliver({ kind: 'user.request', seq: 2, logical_time: 2 }), /not booted/);
 });
 
+test('native refusal identifies the failing guest event without exposing its payload', async t => {
+  const script = nativeStub.replace("ok:true,result", "ok:r.op==='boot',error:'deadline_exceeded',result");
+  const host = hostHarness(t, script);
+  await host.boot();
+  const input = { kind: 'slow.step', seq: 5, logical_time: 5, payload: { private: 'owner text' } };
+  await assert.rejects(host.event('fast', input), error => {
+    assert.match(error.message, /native fast event slow.step \(seq 5\) refused: deadline_exceeded/);
+    assert.equal(error.cause.message, 'deadline_exceeded');
+    assert.ok(!error.message.includes('owner text'));
+    return true;
+  });
+  assert.equal(host.process.closed, true);
+  assert.deepEqual(host.trace(), []);
+  await assert.rejects(host.event('fast', input), /not booted/);
+});
+
 test('reentrant close fences remaining committed outputs', async t => {
   const outputs = [];
   const script = nativeStub.replace("actions:[{", "actions:[{id:'2'.repeat(32),capability:'slow.route',args:{}},{");
