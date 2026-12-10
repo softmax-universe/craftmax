@@ -19842,6 +19842,27 @@
       }
     ]
   },
+  "minds/test-support/creative-castle.js": {
+    "classification": "fixture-only",
+    "executableSignature": "074c40dab18dd0dce4579aa0c3d751f34108fb79eca760adaea1ff4c10b808da",
+    "callsSignature": "36fc272ba865bfe305e00eb3628fefc8ac59a4637aeadc5b297a79b7343dcc56",
+    "callCount": 23,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../design/index.js",
+        "target": "minds/design/index.js",
+        "signature": "e25e76ea232ce5f3352ad7d08e40e274cc4df680819452466a34a3c301158526"
+      }
+    ]
+  },
   "minds/test-support/memory-commit-worker.js": {
     "classification": "fixture-only",
     "executableSignature": "154be252b3e5f1c8678a78b73f750c0ccd579d6a7475afef797b2e416600815f",
