@@ -222,9 +222,9 @@
   },
   "minds/core/build-survey.js": {
     "classification": "pure-reducer",
-    "executableSignature": "e2503d81a62004f2719c46a0b46577dd522dbb61b130cb89d155f83090dc9de3",
-    "callsSignature": "3ea3d3b758993cda69a468af114d810224a0d408f9148fd792b8695e6d537b76",
-    "callCount": 122,
+    "executableSignature": "9b5786ca7dcf92b568880e11ab055bd6636b3727450e9d680015ce20d24219d9",
+    "callsSignature": "b9baaaeaccc2c9e97ef9a265f8235cdbebae348abbc267b9c101b784f00935d1",
+    "callCount": 123,
     "sendSites": [],
     "imports": [
       {
@@ -361,9 +361,9 @@
   },
   "minds/core/discovery.js": {
     "classification": "pure-reducer",
-    "executableSignature": "e03d517ef246188f02c4026f91e34bce9337e05d9f26b820e1431c696b9ebed9",
-    "callsSignature": "c647f1aad8218a3342f25a9e6179c2dba3ae5080a0a501042c50b63be63068a6",
-    "callCount": 213,
+    "executableSignature": "8a50df6a113c6a87fef1372998c46de1697e2919922590263384ccddd1962327",
+    "callsSignature": "79ab9c01d05f48f8fc5abfd3b8529c779dce923d53977d1ae7d8a03ece9b58b8",
+    "callCount": 216,
     "sendSites": [
       {
         "context": "<module>/discoveryStep/query",
@@ -686,9 +686,9 @@
   },
   "minds/core/mine.js": {
     "classification": "pure-reducer",
-    "executableSignature": "b7f8ceec26bf21e43d9017f456f32d292de51ac365b3e456df4308a549bf09b9",
-    "callsSignature": "e18f0a7681de4ee29686662d35f89206c98cc0b6c7695735cbe960e09d11df03",
-    "callCount": 196,
+    "executableSignature": "97a4fffb5383ae37e4d28769d48d7b473d48ffed58a79e4d10f22bc42c112107",
+    "callsSignature": "be9990e19aa409960ff12f593fed302194c23200ac59e815d93bd1281fb4ae11",
+    "callCount": 197,
     "sendSites": [
       {
         "context": "<module>/mineStep/scan",
@@ -784,9 +784,9 @@
   },
   "minds/core/remaining-resume.js": {
     "classification": "pure-reducer",
-    "executableSignature": "c2fb4aa90db5d0a17afa2312e54ab399716d2d432c14590187cba2ce9692d74b",
-    "callsSignature": "d673ee65f1296b6f2fa6cf40e2dcc74781a9f3436722deb8ce3d045b53e95ca4",
-    "callCount": 303,
+    "executableSignature": "7381409fad53dd71dab3e321814ee62f15dce81b61c68a25dc9e37e9d8c4e4ab",
+    "callsSignature": "14f0f5a50b2715643a1eb8769236e2661f47316d42b60dfda5d09769ae8deb87",
+    "callCount": 304,
     "sendSites": [
       {
         "context": "<module>/remainingStep/go",
