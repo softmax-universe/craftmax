@@ -1,7 +1,7 @@
 # Worker notes
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
 - Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
-- FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; opaque wire JSON preserves floats; leases: `fsf-body.md`.
+- FSF: Deck `test/fsf-*.test.mjs`; bind before start, opaque floats, leases `fsf-body.md`.
 - HUD: Deck `{hud-mirror,hud,voice-hud,ui}.test.mjs`, PTT `*hud*.test.mjs`; cap48, write/reconnect/turn fences. Node≠Paper.
 
 
