@@ -248,9 +248,9 @@
   },
   "examples/aide-command-deck/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "8ad48ea901e289fb2b19bd13fe8288436e7009a94e3f052e5d936800750e040e",
-    "callsSignature": "869c2f042360aa0426c89275808fd79399cf3e9761d0003c498e80b786a08204",
-    "callCount": 125,
+    "executableSignature": "43592bdd28b503e88954d2a698fd413ce0c9e8860e34b29f6de2fccae6ddf609",
+    "callsSignature": "31f4f1acf8ee5ee40320589b9481738eadd1e1757019f979f9902c3bb518b060",
+    "callCount": 127,
     "sendSites": [
       {
         "context": "<module>/launch/receipt",
@@ -361,6 +361,12 @@
         "specifier": "../../driver/src/rcon.mjs",
         "target": "driver/src/rcon.mjs",
         "signature": "9212adcfc6cb8199617846ed0eb6d02ab36acd6b3017509714c7801d4a71c062"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./world-memory.mjs",
+        "target": "examples/aide-command-deck/world-memory.mjs",
+        "signature": "d1c8d050f478ce49577dbc0b562c45b842e948544e8aac8929364e784a6aa90f"
       },
       {
         "kind": "ImportDeclaration",
@@ -699,6 +705,33 @@
         "specifier": "node:stream/promises",
         "target": null,
         "signature": "ce546842276431d09f149856a8005f89db17bff21499d7383ecb936b18d32e4f"
+      }
+    ]
+  },
+  "examples/aide-command-deck/world-memory.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "153ba7d1ffd69a1854158991d1586d5e9afc0b7cde11acb88de674b0e12631b3",
+    "callsSignature": "679a00fa9a04814132eba7ff1ce3d77371f4a13ab0bf25bae8c6648207db3d3a",
+    "callCount": 9,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "3ac65ef99313c067c142634bcb489e1b6f743072f6f9704903243e1a65a7b185"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "143f6319539455d88195eb59edb10ddfb191f44b6a9e50174069a276de372374"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../connector/world-memory.mjs",
+        "target": "connector/world-memory.mjs",
+        "signature": "65f0e3c4064d159af1478f69c41d19c113b284697bef16c17996a41f1627dd31"
       }
     ]
   },

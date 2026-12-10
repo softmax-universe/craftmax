@@ -10,6 +10,7 @@ import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../
 import { parseFrame, IngressBudget } from './security.mjs';
 import { recipeArgs, queryRecipe } from './recipes.mjs';
 import { ownerPreemptionGuide } from './owner-preemption.mjs';
+import {bindWorldMemory,buildLandmarkOutcome,remember,rememberActuator,memoryGuide,blackboardSchema,namedActionSchema,takeLandmark} from './world-memory-bridge.mjs';
 
 export const AIDE_VERSION = '2';
 export const AIDE_SUBPROTOCOL = `aide.${AIDE_VERSION}`;
@@ -95,7 +96,7 @@ function normalizeAct(p) {
   return Object.hasOwn(p, 'args') ? { ...p, deadline_s }
     : { body, deadline_s, args: rest };
 }
-export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false} = {}) {
+export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false, worldMemory = false} = {}) {
   const supported = new Set([...connector.routes.values()].flatMap(r => r.capabilities.ops));
   const sensors = ['mc.state', ...events].map(op => {
     const schema = eventSchema(op);
@@ -109,6 +110,7 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
         operation:{type:'string',enum:opNames()},
       },
     };
+    if(op === 'mc.state' && worldMemory)value.properties.data.properties.blackboard=structuredClone(blackboardSchema);
     const context = op === 'mc.state' ? ` ${discoveryGuide} ${stateGuide} ${blockerGuide}`
       : op === 'body.appeared' ? ` ${discoveryGuide}`
       : op === 'body.gone' ? ' This body is no longer live; rediscover before new actions.' : '';
@@ -129,20 +131,20 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   if(builds)sensors.push(structuredClone(buildSensor));
   sensors.push(structuredClone(clearSensor));
   const localClear = [...connector.routes.values()].some(supportsClear) ? [structuredClone(clearActuator)] : [];
-  const localBuild = builds && [...connector.routes.values()].some(supportsBuild) ? [structuredClone(buildActuator)] : [];
+  const localBuild = builds && [...connector.routes.values()].some(supportsBuild) ? [{...structuredClone(buildActuator),args:worldMemory?namedActionSchema(buildActuator.args):structuredClone(buildActuator.args)}] : [];
   sensors.push({ name: 'mc_recipe', description: recipeGuide, pull: { args: structuredClone(recipeArgs) } });
   return { app: structuredClone(app),
     guide: [...cogentGuides.slice(0, -1),
       ...(localClear.length ? [typedClearGuide] : []),
-      ...(builds ? [typedBuildGuide] : []), cogentGuides.at(-1)].join('\n\n'),
-    sensors, actuators: [...localClear, ...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
+      ...(builds ? [typedBuildGuide] : []), ...(worldMemory ? [memoryGuide] : []), cogentGuides.at(-1)].join('\n\n'),
+    sensors, actuators: [...localClear, ...localBuild, ...(worldMemory ? [structuredClone(rememberActuator)] : []), ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = op === 'mc.preview' ? structuredClone(actionSchema(op)) : actionSchema(op);
       if(op === 'mc.preview')s.properties.args.properties.op.enum=['show','begin','append','commit','status'];
       const context = op === 'mc.follow' ? `${followGuide} ${blockerGuide}` : op === 'mc.reply' ? `${replyGuide} ${blockerGuide}`
         : op === 'mc.clear_area' ? `${buildGuide} ${clearGuide}`
         : ['mc.fill_area', 'mc.blueprint'].includes(op) ? buildGuide
         : op === 'mc.stop' ? `Stop the selected live body with args: {}; inspect the terminal receipt, not a follow-start observation. ${ownerPreemptionGuide}` : '';
-      return { name: aideName(op), description: `${op}: ${s.description} ${context} Use only a discovered live body that advertises this operation; never guess IDs.`, args: actArgs(s, op === 'mc.follow') };
+      return { name: aideName(op), description: `${op}: ${s.description} ${context} Use only a discovered live body that advertises this operation; never guess IDs.`, args: worldMemory&&['mc.blueprint','mc.fill_area','mc.clear_area'].includes(op) ? namedActionSchema(actArgs(s)) : actArgs(s, op === 'mc.follow') };
     })] };
 }
 // Sort object keys, preserving schema array order. Route/ops insertion order never
@@ -170,7 +172,7 @@ export class Aide2Bridge extends EventEmitter {
   #token;
   constructor({ connector, platformURL, workspaceId, token, app, chatBody, chatOwner,
     reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024,
-    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval }) {
+    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval, worldMemory }) {
     super();
     this.url = relayURL(platformURL, workspaceId);
     if (typeof token !== 'string' || !token || /\s/.test(token)) throw Error('invalid relay credential');
@@ -181,10 +183,12 @@ export class Aide2Bridge extends EventEmitter {
     if (!Number.isSafeInteger(emptyCatalogGraceMs) || emptyCatalogGraceMs < 0) throw Error('invalid bridge limit');
     Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, emptyCatalogGraceMs });
     if(buildApproval !== undefined && typeof buildApproval !== 'function')throw Error('invalid build approval port');
+    if(worldMemory && (!chatBody||chatOwner!==worldMemory.owner||typeof worldMemory.blackboard!=='function'||typeof worldMemory.observe!=='function'||typeof worldMemory.register!=='function'||typeof worldMemory.remember!=='function'))throw Error('World-Memory requires pinned owner/body');
+    this.worldMemory=worldMemory;
     this.clears=new AreaClears(connector);
     this.explicitBuildApproval=!!buildApproval;
     this.buildApproval=buildApproval??previewApproval(connector);
-    this.builds=new CreativeBuilds(connector,this.buildApproval);
+    this.builds=this.#newBuilds();
     this.#token = token;
     this.running = false; this.epoch = 0; this.bound = false; this.present = null;
     this.registered = null; this.registering = false; this.emptyCatalogTimer = null;
@@ -193,16 +197,30 @@ export class Aide2Bridge extends EventEmitter {
     this.onNotification = e => this.#event(e);
     this.onStatus = () => { this.#prune(); this.#register(); };
   }
+  #newBuilds() {
+    return new CreativeBuilds(this.connector,this.buildApproval,this.worldMemory?{onOutcome:e=>buildLandmarkOutcome(this,this.worldMemory,e)}:{});
+  }
+  refreshBlackboard() {
+    if(!this.worldMemory)return;
+    const state=this.states.get(this.chatBody);
+    if(!state||!this.connector.routes.has(this.chatBody))return;
+    if(state.data.owner.player===this.worldMemory.owner)state.data.blackboard=this.worldMemory.blackboard(state.data.owner.snapshot??{pos:state.data.owner.pos});
+    else delete state.data.blackboard;
+    const held=this.subscriptions.get('mc_state');
+    if(held){held.changed=true;this.#push('mc_state');}
+  }
   start() {
     if (this.running) return;
     this.running = true;
     this.clears??=new AreaClears(this.connector);
+    this.unbindMemory=bindWorldMemory(this,this.worldMemory);
     this.connector.on('notification', this.onNotification);
     this.connector.on('status', this.onStatus);
     this.connector.start(); this.#dial();
   }
   stop() {
     this.running = false; clearTimeout(this.retry); clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
+    this.unbindMemory?.();this.unbindMemory=null;
     this.connector.off('notification', this.onNotification);
     this.connector.off('status', this.onStatus);
     this.#disconnect();
@@ -220,7 +238,7 @@ export class Aide2Bridge extends EventEmitter {
     this.clears?.close();
     this.clears=this.running?new AreaClears(this.connector):null;
     this.builds?.close();
-    this.builds=this.buildApproval ? new CreativeBuilds(this.connector,this.buildApproval) : null;
+    this.builds=this.buildApproval ? this.#newBuilds() : null;
     this.connector.stop();
   }
   #disconnect(expected = this.ws) {
@@ -303,7 +321,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #register(forceEmpty = false) {
     if (!this.bound || this.present === false || this.registering) return;
-    const params = registration(this.connector, this.app, {builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.values()].some(r=>supportsBuild(r)&&r.capabilities.ops.includes("mc.preview")))}), encoded = registrationDigest(params);
+    const params = registration(this.connector, this.app, {worldMemory:!!this.worldMemory,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.values()].some(r=>supportsBuild(r)&&r.capabilities.ops.includes("mc.preview")))}), encoded = registrationDigest(params);
     if (params.actuators.length > 0 && this.emptyCatalogTimer) {
       clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     }
@@ -415,6 +433,7 @@ export class Aide2Bridge extends EventEmitter {
       }
       return { value: { bodies: [...this.states.values()] } };
     }
+    if(method === 'act' && params.actuator === 'mc_remember')return {result:remember(this,this.worldMemory,params.args)};
     if(method === 'pull' && params.sensor === 'mc_clear_status')return {value:this.clears.status(params.args)};
     if(method === 'act' && params.actuator === 'mc_clear') {
       if(this.builds?.active(params.args?.body))throw refusal('busy');
@@ -427,13 +446,15 @@ export class Aide2Bridge extends EventEmitter {
     if(method === 'act' && params.actuator === 'mc_build') {
       if(!this.builds)throw refusal('not_found');
       if(this.clears.active(params.args?.body))throw refusal('busy');
-      return {result:await this.builds.start(params.args)};
+      const {action,landmark}=this.worldMemory&&object(params.args)?takeLandmark(params.args):{action:params.args};
+      return {result:await this.builds.start(action,{landmark,owner:this.owners.get(action?.body)})};
     }
     const op = method === 'pull' ? (params.sensor === 'mc_query' ? 'mc.query' : null) : opNames().find(op => op !== 'mc.query' && aideName(op) === params.actuator);
     if (!op) throw refusal('not_found');
     const envelope = params.args;
     if (!object(envelope)) throw refusal('invalid');
-    const { wait_for = 'completed', ...action } = envelope;
+    const {action:named,landmark}=this.worldMemory&&['mc.blueprint','mc.fill_area','mc.clear_area'].includes(op)?takeLandmark(envelope):{action:envelope};
+    const { wait_for = 'completed', ...action } = named;
     if (!['started', 'completed'].includes(wait_for) || (op !== 'mc.follow' && envelope.wait_for !== undefined)) throw refusal('invalid');
     const p = method === 'act' ? normalizeAct(action) : action;
     if (!validateParams(op, p).ok) throw refusal('invalid');
@@ -450,7 +471,7 @@ export class Aide2Bridge extends EventEmitter {
     }
     let started;
     const confirmation = new Promise(resolve => { started = resolve; });
-    const terminal = this.connector.act(op, p.body, p.args, { deadline_s: p.deadline_s, safetyStop:op === 'mc.stop',
+    const terminal = this.connector.act(op, p.body, p.args, { deadline_s: p.deadline_s, safetyStop:op === 'mc.stop', ...(landmark?{landmark}:{}),
       ...(wait_for === 'started' ? { onStarted: started } : {}) });
     // Connector retains the terminal waiter/deadline and never replays the action.
     const result = await (wait_for === 'started' ? Promise.race([confirmation, terminal]) : terminal);
@@ -486,6 +507,8 @@ export class Aide2Bridge extends EventEmitter {
         ?? {task_id:params.data.task};
       this.states.set(params.body, state);
       if (params.data.owner.player) this.owners.set(params.body, params.data.owner.player);
+      if(this.worldMemory && params.body===this.chatBody && params.data.owner.player===this.worldMemory.owner)
+        state.data.blackboard=this.worldMemory.blackboard(state.data.owner.snapshot??{pos:state.data.owner.pos});
     }
     const sensor = aideName(method), held = this.subscriptions.get(sensor);
     if (held) {
