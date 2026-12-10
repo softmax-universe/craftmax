@@ -37,6 +37,31 @@ routing removed. The harness remains coworld-neutral.
   match the loopback URL. Never expose the port through a tunnel or proxy.
   Event/error/chat/notice buffers and terminal-builder transcript cache are bounded.
 
+## Session trace
+
+GET `/api/trace` returns `{thread,body,entries}` for the pinned session. GET
+`/api/trace?format=md` renders the same interleaved observations as a compact
+transcript. Both share the overview endpoint's exact loopback Host/Origin guards
+and `no-store` policy. The header's Copy trace button copies Markdown; denied or
+unavailable clipboard access displays selectable text locally, never HTML.
+
+The trace retains at most 500 entries and 512 KiB of serialized entry JSON;
+oversize payloads are explicitly omitted, and existing `sanitize` redacts secrets
+before retention. Sequence and timestamp reflect observation order, not peer
+clocks (history backfill retains its original message time separately). Repeated
+unchanged history/task polls do not append new entries. Restart clears the trace.
+
+Command `dispatch-attempt` is a pre-admission Connector observation, not proof of
+execution. The later result retains its actual `source`: only `adapter` is an
+authoritative receipt. Local disconnect/refusal never invents mutation counts.
+Changed/skipped counts come only from adapter evidence arrays; missing evidence
+is unknown, not zero. Duration measures observed dispatch-attempt to outcome.
+The launcher observes every pinned-body Connector path, not only Controller bus
+calls, and records `hud.update` after successful HUD RCON transport. This is
+operator diagnostics, not a persistent audit or a proof of player-visible HUD.
+
+Fast pure-Node coverage: `node --test examples/aide-command-deck/test/trace.test.mjs`.
+
 ## UI module ownership
 
 Required invariant: `ui.mjs` exports one self-contained `sidecarHTML` document;
