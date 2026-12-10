@@ -67,7 +67,8 @@ class PaperInventoryWriterTest {
         Path jar = Path.of(input), libraries = jar.getParent().getParent().getParent().resolve("libraries");
         String override = System.getenv("CUSTODY_PAPER_LIBRARIES");
         if (override != null) libraries = Path.of(override);
-        Assumptions.assumeTrue(Files.isDirectory(libraries), "requires pinned Paper libraries directory");
+        assertTrue(Files.isRegularFile(jar), "explicit pinned Paper input must exist: " + jar);
+        assertTrue(Files.isDirectory(libraries), "explicit pinned Paper libraries must exist: " + libraries);
         List<URL> urls = new ArrayList<>(List.of(jar.toUri().toURL()));
         try (var files = Files.walk(libraries)) {
             for (Path path : files.filter(p -> p.toString().endsWith(".jar")).sorted().toList())
@@ -182,6 +183,64 @@ class PaperInventoryWriterTest {
             altered.alterPdc = true;
             assertThrows(IllegalStateException.class, () -> Class.forName(PDC.replace('/', '.'), true, altered));
         }
+    }
+    @Test void staleOriginalReceiptCannotRunNativeSetter() throws Exception {
+        Receipt original = ledger.receipt(lease);
+        run(0);
+        Object originalTag = tags.values().iterator().next();
+        var writer = policy();
+        assertThrows(IllegalStateException.class, () -> ledger.helperWrite(lease, original,
+            List.of(resource), writer, () -> inventory.accept(1)));
+        assertSame(originalTag, tags.values().iterator().next());
+        assertEquals(State.HELD, ledger.receipt(lease).state());
+    }
+    @Test void missingOriginalReceiptCannotRunNativeSetter() throws Exception {
+        run(0);
+        var writer = policy();
+        assertThrows(NullPointerException.class, () -> ledger.helperWrite(lease, null,
+            List.of(resource), writer, () -> inventory.accept(1)));
+        assertEquals(1, tags.size());
+    }
+    @Test void exactPathCannotBorrowAnotherLeasesPdc() throws Exception {
+        run(0);
+        Resource foreign = new Resource("test", "foreign-pdc");
+        Class<?> registry = Class.forName("org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry", true, loader);
+        Object other = pdcType.getConstructor(registry).newInstance(registry.getConstructor().newInstance());
+        Field storage = pdcType.getDeclaredField("customDataTags"); storage.setAccessible(true);
+        Map<?,?> otherTags = (Map<?,?>)storage.get(other);
+        boundary.bind(other, List.of(foreign)); boundary.bind(otherTags, List.of(foreign));
+        Lease foreignLease = ledger.acquire("other-helper", List.of(foreign));
+        inventoryType.getField("pdc").set(inventory, other);
+        run(0);
+        assertEquals(State.LOST, ledger.receipt(foreignLease).state());
+        // A foreign attempt may execute after synchronous loss. It never consumes
+        // the other helper's sequence as an acknowledged helper write.
+        assertEquals(0, ledger.receipt(foreignLease).helperWrites());
+        assertEquals(1, tags.size());
+    }
+    @Test void exactPathCannotExpandDeclaredOperationFootprint() throws Exception {
+        Resource extra = new Resource("test", "additional-pdc-edge");
+        boundary.bind(tags, List.of(extra));
+        Lease combined = ledger.acquire("combined", List.of(extra));
+        var writer = policy();
+        ledger.helperWrite(lease, ledger.receipt(lease), List.of(resource), writer, () -> inventory.accept(0));
+        assertEquals(State.LOST, ledger.receipt(combined).state());
+        assertEquals(0, ledger.receipt(combined).helperWrites());
+    }
+    @Test void callbackCannotAcquireDuringNativeSetter() throws Exception {
+        Object callbackType = java.lang.reflect.Proxy.newProxyInstance(loader, new Class<?>[]{datatypeType}, (proxy, method, args) -> {
+            if (method.getName().equals("toPrimitive")) {
+                assertThrows(IllegalStateException.class, () -> ledger.acquire("late-helper",
+                    List.of(new Resource("test", "late-admission"))));
+                return args[0];
+            }
+            if (method.getName().equals("getPrimitiveType") || method.getName().equals("getComplexType")) return byte[].class;
+            throw new UnsupportedOperationException(method.getName());
+        });
+        inventoryType.getField("type").set(inventory, callbackType);
+        run(0);
+        assertEquals(1, tags.size());
+        assertEquals(State.HELD, ledger.receipt(lease).state());
     }
     @Test void noBoundaryNeverAuthorizes() throws Exception { assertFalse(policy().authorized()); }
 
