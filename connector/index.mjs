@@ -310,10 +310,10 @@ export class Connector extends EventEmitter {
     // longer owns native work, even when preview replacement kept the route.
     // Preserve its unconfirmed result without clearing a successor's ghost;
     // other refusals and bare emergency Stop retain fail-closed behavior.
-    const revokedScope = p.previewLease !== undefined && outcome.source === 'adapter' &&
+    const revokedScope = p.scopedStop && outcome.source === 'adapter' &&
       outcome.result?.status === 'rejected' && outcome.result.code === 'authority_revoked';
     if (p.safetyStop && outcome.source !== 'local' && !revokedScope &&
-        (p.previewLease === undefined || this.routes.get(p.body) === p.route) &&
+        (!p.scopedStop || this.routes.get(p.body) === p.route) &&
         !(outcome.result?.status === 'done' && outcome.result.code === 'stopped')) {
       this.#disconnect(s, true, s.ws, { cause: 'safety-stop-refused' });
     }

@@ -151,7 +151,7 @@ test('epoch-scoped automatic barrier leaves real connector bare Stop reserve ava
  const respond=e.respond;let release;const received=[];
  e.respond=async(ws,m)=>{
   received.push(m);
-  if(m.method==='mc.stop'&&m.params.args.owner_stop_epoch)await new Promise(r=>release=r);
+  if(m.method==='mc.stop'&&m.params.args.owner_stop_epoch){await new Promise(r=>release=r);ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'authority_revoked',note:'',evidence:{}}}));return;}
   return respond(ws,m);
  };
  await start();await until(()=>release);
@@ -160,7 +160,8 @@ test('epoch-scoped automatic barrier leaves real connector bare Stop reserve ava
  const stops=received.filter(m=>m.method==='mc.stop');assert.equal(stops.length,2);
  assert.equal(stops[0].params.args.owner_stop_epoch,epoch);assert.deepEqual(stops[1].params.args,{});
  const extra=await c.act('mc.stop',body,{owner_stop_epoch:epoch},{safetyStop:true});assert.equal(extra.result.code,'paced');
- release();
+ const route=c.routes.get(body);release();await until(()=>c.servers.get(route.server).pending.size===0);
+ assert.equal(c.routes.get(body),route,'revoked old epoch scope must not disconnect successor route');
 });
 
 test('real connector reserves bare emergency Stop even while automatic scoped receipt is held',async t=>{
