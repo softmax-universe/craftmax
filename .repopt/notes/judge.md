@@ -1,5 +1,5 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
-- BQ-1: `evals/build-quality/README.md` owns scan-only capture, raw receipt reconciliation and bounded halo claims. Run `node --test evals/build-quality/test/capture.test.mjs`; hand-authored scans are not Paper evidence. Shared CB-1 rasterizer preserves draft PNG goldens.
+- BQ-1: `evals/build-quality/README.md`; scan-only capture, raw receipts, bounded halo. Gate: `node --test evals/build-quality/test/capture.test.mjs`. Authored scans≠Paper proof; shared CB-1 rasterizer preserves goldens.
 - Deck HUD: verify active-task/housekeeping filtering, busy-only Speaker fallback, successful-send dedupe, retry/idle clear and teardown serialization. Pure Node proof is not live Paper HUD delivery.
 
 ## Rendered critique
