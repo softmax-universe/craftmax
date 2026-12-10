@@ -55,7 +55,7 @@ test('place accepts bounded state strings and query preserves canonical states b
     accepts('mc.place', { ...args, state });
   for (const state of [null, 1, {}, '', 'x'.repeat(513)]) refuses('mc.place', { ...args, state });
   const block = { pos: point, block: args.block, state: 'minecraft:oak_stairs[facing=east,half=top]' };
-  const result = { status: 'done', code: 'queried', evidence: { what: 'nearest_blocks', blocks: [block] } };
+  const result = { status: 'done', code: 'queried', note: '', evidence: { what: 'nearest_blocks', blocks: [block] } };
   assert.equal(validateResult('mc.query', result).ok, true);
   assert.equal(validateResult('mc.place', { status: 'rejected', code: 'bad_args', note: '', evidence: {} }).ok, true);
 });
