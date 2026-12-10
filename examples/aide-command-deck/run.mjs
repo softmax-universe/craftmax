@@ -17,6 +17,7 @@ import { deckControls } from './controls.mjs';
 import { configuredVoice } from './voice.mjs';
 import { createHudSync } from './hud.mjs';
 import { Rcon } from '../../driver/src/rcon.mjs';
+import {configuredWorldMemory} from './world-memory.mjs';
 import {observeTraceConnector} from './trace.mjs';
 import {redactor} from '../../connector/security.mjs';
 
@@ -24,6 +25,7 @@ export async function launch(env = process.env) {
   const harness = resolve(required(env,'AIDE2_HARNESS_V4'));
   const directory = resolve(required(env,'AIDE_WORKSPACE'));
   const body = required(env,'CRAFTMAX_BODY'), owner = required(env,'CRAFTMAX_OWNER');
+  const worldMemory=configuredWorldMemory(env,directory,owner);
   const adapterToken = readFileSync(required(env,'ADAPTER_TOKEN_FILE'),'utf8').trim();
   const registry = JSON.parse(readFileSync(join(directory,'registry.json'),'utf8'));
   if (registry.craftmax) throw Error('Remove the retired native craftmax registry entry first');
@@ -39,13 +41,12 @@ export async function launch(env = process.env) {
   if(env.RCON_PORT && env.RCON_PASSWORD) {
     const rconPort = Number(env.RCON_PORT);
     if(!Number.isSafeInteger(rconPort) || rconPort < 1 || rconPort > 65535) throw Error('Invalid RCON_PORT');
-    hud = createHudSync({body,onError:()=>sidecar.error({message:'HUD sync failed; check RCON and pinned helper ownership'}),send:async command=>{
+    hud = createHudSync({body,onUpdate:update=>sidecar.emit('hud.update',update),onError:()=>sidecar.error({message:'HUD sync failed; check RCON and pinned helper ownership'}),send:async command=>{
       const rcon = await Rcon.connect({host:env.MC_HOST ?? '127.0.0.1',port:rconPort,password:env.RCON_PASSWORD,timeoutMs:1000});
       try {
         if(!bridge?.ready || !bridge.connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player !== owner) throw Error('HUD helper not live');
         const response = await rcon.run(command);
         if(response.trim()) throw Error('HUD command rejected');
-        sidecar.emit('hud.update',{body,command,text:command.slice(`helper hud ${body} `.length),source:'rcon',status:'sent'});
       } finally {rcon.close();}
     }});
   }
@@ -75,11 +76,13 @@ export async function launch(env = process.env) {
           owner_online:current?.data?.owner?.online === true,reply_allowed:!!live,mode:replyModeForClass(metadata?.owner?.data_class)}};
       }}});
     connector.on('action-outcome',value=>traceConnector.outcome(redactor([...connector.credentials])(value)));
-    bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner});
+    bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner,worldMemory});
+    // Observation only: admission is not proof of a model reply or world success.
+    bridge.on('job-ended',event=>sidecar.emit('controller.job.ended',event));
     const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
     handler = createSidecarHandler(sidecar,{html:sidecarHTML,origin,...controls,
       voiceHud:value=>hud?.voiceHud(value),
-      chat:async (text,turn)=>{const receipt=await controls.chat(text);if(receipt.accepted===true)hud?.admitTurn(turn);return receipt;},
+      chat:async (text,options,turn)=>{const receipt=await controls.chat(text,options);if(receipt.accepted===true)hud?.admitTurn(turn);return receipt;},
       voice:configuredVoice(env),
       getState:()=>sidecar.snapshot().state,getTasks:()=>sidecar.snapshot().tasks,
       selectHelper:requested=>{if(requested!==body)throw Error('This deck is host-pinned; restart with another CRAFTMAX_BODY');return {body};}});
@@ -89,7 +92,11 @@ export async function launch(env = process.env) {
     try {process.env.AIDE_BOOTSTRAP = bootstrap;controller = new Controller(directory,event=>{observe(event);syncHud();});}
     finally {if(before===undefined)delete process.env.AIDE_BOOTSTRAP;else process.env.AIDE_BOOTSTRAP=before;}
     // Relay credentialSource reads the private bootstrap on reconnect; never overwrite the user's file.
-    bridge.on('status', status=>{syncHud();if(status.state==='ready')controls.history().then(syncHud).catch(e=>sidecar.error({message:e.message}));});
+    bridge.on('status', status=>{
+      syncHud();
+      if(status.state==='world-memory-write-failed')sidecar.error({message:'World-Memory could not be persisted; inspect the host memory path/permissions. No action was retried.'});
+      if(status.state==='ready')controls.history().then(syncHud).catch(e=>sidecar.error({message:e.message}));
+    });
     bridge.start();
     let refreshing = false;
     const refresh = async() => {
