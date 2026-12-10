@@ -154,8 +154,15 @@ export class CreativeBuilds {
     void this.#settle(job);
   }
   observeStop(method, {body,data}) {
+    const route=this.#connector.routes.get(body),preview=this.#previewRoutes.get(body);
+    // Native owner Stop cancels previews even without a build job. Wait for the
+    // post-cancellation state epoch; never retire a newer preview on that route.
+    if(preview&&preview.route===route) {
+      if(method==='body.stopped'&&data.reason==='owner_stop'&&data.stop_epoch)preview.ownerStop=data.stop_epoch;
+      else if(method==='mc.state'&&preview.ownerStop&&data.owner?.stop_epoch===preview.ownerStop)this.#previewRoutes.delete(body);
+    }
     const job=this.#bodies.get(body);
-    if(!job||this.#connector.routes.get(body)!==job.route)return;
+    if(!job||route!==job.route)return;
     if(method==='body.stopped'&&data.reason==='owner_stop'&&(job.active||job.ownerStop)) {
       // The adapter emits this before cancelling the runner, then publishes
       // state with the new epoch after cancellation.

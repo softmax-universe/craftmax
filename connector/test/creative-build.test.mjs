@@ -80,6 +80,25 @@ test('confirmed idle Stop clears explicit preview before a new direct creative b
   assert.equal(stopped.result.result.result.code,'stopped');
   assert.ok((await start({source:undefined,approval:undefined})).result);
 });
+test('native owner Stop clears idle preview only after its matching state epoch',async t=>{
+  const {b,c,start}=await setup(t,{creative:true});
+  b.builds.previewRequested(body);
+  b.builds.observeStop('body.stopped',{body,data:{reason:'owner_stop',stop_epoch:'epoch-two'}});
+  assert.equal(b.builds.previewActive(body),true,'pre-cancellation notification is not confirmation');
+  b.builds.observeStop('mc.state',{body,data:{owner:{stop_epoch:'epoch-one'}}});
+  assert.equal(b.builds.previewActive(body),true,'stale state cannot clear the fence');
+  b.builds.observeStop('mc.state',{body,data:{owner:{stop_epoch:'epoch-two'}}});
+  assert.equal(b.builds.previewActive(body),false);
+  assert.ok((await start({source:undefined,approval:undefined})).result);
+});
+test('native owner Stop confirmation cannot clear a successor preview',async t=>{
+  const {b}=await setup(t,{creative:true});
+  b.builds.previewRequested(body);
+  b.builds.observeStop('body.stopped',{body,data:{reason:'owner_stop',stop_epoch:'epoch-two'}});
+  b.builds.previewRequested(body);
+  b.builds.observeStop('mc.state',{body,data:{owner:{stop_epoch:'epoch-two'}}});
+  assert.equal(b.builds.previewActive(body),true);
+});
 test('refused preview rolls back only its own fence, uncertainty keeps it',async t=>{
   const {b,start}=await setup(t,{creative:true});
   const first=b.builds.previewRequested(body);
