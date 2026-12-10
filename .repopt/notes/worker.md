@@ -81,12 +81,8 @@
 
 ## Deck voice
 
-- Fast Deck tests: `node --test examples/aide-command-deck/test/*.test.mjs`; private v4 is separate `test/v4.integration.mjs`. Retain real HTTP SSE and select-focus/PTT blur guards; CSS invariants exclude palette/spacing goldens.
+- Deck: `node --test examples/aide-command-deck/test/*.test.mjs`; private v4: `test/v4.integration.mjs`. Retain real SSE/focus/PTT tests; no CSS palette/spacing goldens.
 
-- Deck PCM: `test/voice-pcm.test.mjs` proves pre-EOF forwarding, 2 MB cap, pending-read cancellation on disconnect/deadline, private errors and unchanged buffered MP3. Offline proof≠live/acoustic latency.
-
-- Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests.
-- macOS PTT: `examples/macos-ptt/README.md`; native `launch.sh --check`≠acoustic proof. Speech partials display-only; final admission release-bound ≤400ms, late callbacks identity-fenced. Foreground-only hold/focus discard/no retry; cloud fallback WAV≤1MB/server-only credentials.
 - PCM TTS: forward before EOF, cap 2MB, cancel on disconnect/deadline, hide provider errors; MP3 stays buffered. Web stream + bounded Node pipeline. `node --test examples/aide-command-deck/test/voice-pcm.test.mjs`: offline lifecycle≠live/acoustic latency.
 
 - Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests.
