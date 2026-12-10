@@ -59,6 +59,10 @@ test('selected mc_state task and pending RPC work project without unrelated help
   assert.equal(projectWork(v,[],now).task,'mc.place');
   v.state.bodies[0].data.task=null;assert.equal(projectWork(v,[],now).task,'No current task reported');
   const pending={body:'pip',op:'mc.dig',_event:'action.start',time:now};assert.equal(projectWork(v,[pending],now).fast,'running mc.dig');
+  const stop={body:'pip',op:'mc.stop',status:'done',_event:'action.result',time:now};
+  assert.equal(projectWork(v,[pending,stop],now).task,'No current task reported');
+  assert.equal(projectWork(v,[pending,{...stop,body:'other'}],now).fast,'running mc.dig');
+  assert.equal(projectWork(v,[stop,{...pending,time:now+1}],now+1).fast,'running mc.dig');
 });
 test('newer terminal jobs and confirmed Stop do not resurrect older running jobs', () => {
   const v=view();v.chat=[{role:'user',text:'Clear the plot'}];

@@ -18,7 +18,8 @@ export function projectWork(overview, actions, now = Date.now()) {
     || (action.op === 'mc.stop' && action.status === 'done'));
   const fresh = action => { const age = now - new Date(action.time ?? action.started).getTime(); return Number.isFinite(age) && age >= 0 && age < 30000; };
   const controller = latest?.source === 'controller' && latest.status === 'running' && fresh(latest) ? latest : null;
-  const pending = [...selected].reverse().find(action => action._event === 'action.start' && fresh(action));
+  const stopIndex = selected.findLastIndex(action => action.op === 'mc.stop' && action.status === 'done');
+  const pending = selected.slice(stopIndex + 1).reverse().find(action => action._event === 'action.start' && fresh(action));
   const connected = status.connected !== false;
   const native = connected && data.task != null ? String(reading.activity?.operation ?? 'Minecraft task ' + data.task) : null;
   const progress = action => Object.entries(action.progress ?? {}).map(([key,value]) => key + ' ' + value).join(' · ');

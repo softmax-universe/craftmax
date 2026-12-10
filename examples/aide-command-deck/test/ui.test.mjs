@@ -178,6 +178,16 @@ test('turn actions form one closed group below the cogent response, never inside
   assert.equal(chips(group)[1].className,'action bad');assert.match(chips(group)[1].textContent,/receipt_code/);
   assert.equal(chips(group)[1].title,'receipt note');assert.match(chips(group)[1].children[1].textContent,/"receipt"/);
 });
+test('stale and disconnected controller reports are historical chips, not Working summaries',()=>{
+  const now=Date.now();
+  for(const disconnected of [false,true]) {
+    const boot=fixture();boot.status.connected=!disconnected;
+    boot.recent_events=[{type:'action.result',time:new Date(disconnected?now:now-31000).toISOString(),data:{id:'old',body:'pip',op:'mc.clear',receipt:{source:'controller',job_id:'j',status:'running'}}}];
+    const h=harness({boot,now});
+    assert.doesNotMatch(groups(h)[0].children[0].textContent,/^Working:/);
+    assert.match(chips(groups(h)[0])[0].textContent,/running/);
+  }
+});
 test('controller terminal polls and confirmed Stop clear working summaries across turns without erasing history',()=>{
   for (const status of ['done','deadline','failed','cancelled','stop']) {
     const boot=fixture();boot.chat=[chatMessage('u','user','Clear',1),chatMessage('next','user','Status?',2)];
