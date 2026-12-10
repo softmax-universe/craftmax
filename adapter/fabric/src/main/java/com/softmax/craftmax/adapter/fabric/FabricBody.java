@@ -155,7 +155,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public boolean claimedBlock(AreaWork.Cell c) { return claimed(new BlockPos(c.x(), c.y(), c.z())); }
     @Override public boolean canRoam(Vec3 to) {
         if(to==null) return false;
-        if(runtime.host.claims()!=runtime.defaultClaims) return claimed(BlockPos.containing(to.x(),to.y(),to.z()));
+        if(runtime.host.claims()!=runtime.defaultClaims || !runtime.enforceClaims) return claimed(BlockPos.containing(to.x(),to.y(),to.z()));
         FabricState.Claim c=runtime.state.claims.get(helper.owner());
         if(to==null || c==null || !c.dimension().equals(dimension())) return false;
         int margin=owner()==null?0:16;
