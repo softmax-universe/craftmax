@@ -2,7 +2,8 @@
 // Tools are projections of the action schemas, not a second operation registry.
 import Ajv2020Module from 'ajv/dist/2020.js';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
-import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { CallToolRequestSchema, ListToolsRequestSchema, ListResourcesRequestSchema,
+  ReadResourceRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js';
 import { schemas, opNames, actionSchema } from './schema.mjs';
 
 const Ajv2020 = /** @type {typeof import('ajv/dist/2020.js').Ajv2020} */ (Ajv2020Module.default ?? Ajv2020Module);
@@ -66,8 +67,28 @@ export function createMcpServer(session) {
   if (mapping.size !== generated.length) throw new Error('MCP tool name collision');
   const tools = [...generated, ...observationTools];
   const validators = new Map(tools.map(tool => [tool.name, ajv.compile(tool.inputSchema)]));
-  const server = new Server({ name: 'craftmax', version: '0.1.0' }, { capabilities: { tools: {} } });
+  // The helpers tool and state resource share only the existing public projection,
+  // never the session/connector, retained events or private authority objects.
+  const helpers = () => ({ helpers: [...session.helpers.values()] });
+  const resources = [
+    { uri: 'craftmax://manual', name: 'manual', mimeType: 'application/json',
+      description: 'Current model-facing tool names, descriptions and input schemas.' },
+    { uri: 'craftmax://state', name: 'state', mimeType: 'application/json',
+      description: 'Available helpers, their capabilities, and last observed mc.state.' },
+  ];
+  const server = new Server({ name: 'craftmax', version: '0.1.0' }, { capabilities: { tools: {}, resources: {} } });
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools }));
+  server.setRequestHandler(ListResourcesRequestSchema, async () => ({ resources }));
+  server.setRequestHandler(ReadResourceRequestSchema, async request => {
+    const { uri } = request.params;
+    let result;
+    if (uri === 'craftmax://manual') result = { tools };
+    else if (uri === 'craftmax://state') {
+      session.check();
+      result = helpers();
+    } else throw new McpError(-32002, 'Resource not found');
+    return { contents: [{ uri, mimeType: 'application/json', text: JSON.stringify(result) }] };
+  });
   server.setRequestHandler(CallToolRequestSchema, async request => {
     const { name, arguments: input = {} } = request.params;
     const validate = validators.get(name);
@@ -80,7 +101,7 @@ export function createMcpServer(session) {
     try {
       session.check();
       let result;
-      if (name === 'helpers') result = { helpers: [...session.helpers.values()] };
+      if (name === 'helpers') result = helpers();
       else if (name === 'events') result = await session.events(input);
       else {
         const { body, deadline_s = 10, ...args } = input;
