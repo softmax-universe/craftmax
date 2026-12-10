@@ -17,7 +17,21 @@ export const supportsBuild=route=>BUILD_OPS.filter(op=>route?.capabilities.creat
 export class CreativeBuilds {
   #connector;#approve;#observations;#jobs=new Map();#bodies=new Map();#pending=new Map();#closed=false;#dispatch=Promise.resolve();#previewRoutes=new Map();
   constructor(connector,approve){if(typeof approve!=='function')throw invalid('invalid');this.#connector=connector;this.#approve=approve;this.#observations=new BuildObservations(connector);}
-  previewRequested(body){const route=this.#connector.routes.get(body);if(route)this.#previewRoutes.set(body,route);}
+  previewRequested(body){
+    const route=this.#connector.routes.get(body);
+    if(!route)return;
+    const pending={route,previous:this.#previewRoutes.get(body)};
+    this.#previewRoutes.set(body,pending);return pending;
+  }
+  previewResult(body,pending,out){
+    // Uncertain dispatch retains the fence. Only proven refusal rolls back this
+    // request, preserving any earlier preview on the same route.
+    if(pending&&this.#previewRoutes.get(body)===pending
+      &&((out?.source==='adapter'&&out.result?.status==='rejected')||(out?.source==='local'&&['paced','not_found','invalid','stale_binding'].includes(out.result?.code)))) {
+      if(pending.previous)this.#previewRoutes.set(body,pending.previous);else this.#previewRoutes.delete(body);
+    }
+  }
+  previewActive(body){return this.#previewRoutes.get(body)?.route===this.#connector.routes.get(body)&&this.#previewRoutes.has(body);}
   active(body){const j=this.#bodies.get(body);return this.#pending.has(body)||j?.active===true||j?.cleanup===true;}
   async start(envelope) {
     if(!object(envelope)||Object.keys(envelope).some(k=>!['body','deadline_s','source','placements','design','approval'].includes(k)))throw invalid('invalid');
@@ -26,7 +40,7 @@ export class CreativeBuilds {
     if(this.active(body))throw invalid('busy');
     if(this.#jobs.size+this.#pending.size>=128)throw invalid('capacity');
     if(!Number.isInteger(deadline_s)||deadline_s<1||deadline_s>3600)throw invalid('invalid');
-    const direct=this.#observations.direct(body,route)&&this.#previewRoutes.get(body)!==route&&!Object.hasOwn(args,'approval');
+    const direct=this.#observations.direct(body,route)&&this.#previewRoutes.get(body)?.route!==route&&!Object.hasOwn(args,'approval');
     const request=buildRequest(args,route.capabilities,{direct});
     // The trusted port atomically consumes approval bound to owner/session,
     // digest/revision/source/claim. It returns fresh context + a restrictive
@@ -82,6 +96,7 @@ export class CreativeBuilds {
     if(out?.source==='adapter'&&out.result?.status==='done'&&out.result.code==='stopped') {
       // A bare native Stop synchronously revokes all preview custody. Its
       // receipt is authoritative even when an earlier scoped release is held.
+      if(this.#connector.routes.get(body)===route)this.#previewRoutes.delete(body);
       if(job){job.nativeStopped=true;job.cleanup=false;job.cleanupError=false;}
       void Promise.resolve(job?.release?.()).catch(()=>{});return out;
     }

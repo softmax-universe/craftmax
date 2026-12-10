@@ -27,6 +27,19 @@ test('offline revokes ordinary work but retains original-owner cancellation cust
   state({online:false});assert.equal(lease.valid(),false);assert.equal(lease.canStop(),true);
   state({online:true,stop_epoch:'two'});assert.equal(lease.canStop(),false);
 });
+test('offline and returned snapshots cannot revive a lease before its next check',t=>{
+  for(const presence of [true,false]) {
+    const {lease,state}=fixture(t);
+    state({online:false,...(presence?{presence_epoch:'left'}:{})});
+    state({online:true,...(presence?{presence_epoch:'returned'}:{})});
+    assert.equal(lease.valid(),false);assert.equal(lease.canStop(),true);
+  }
+});
+test('coalesced first online epoch and subsequent epoch change revoke',t=>{
+  const {lease,state}=fixture(t);
+  state({presence_epoch:'first'});state({presence_epoch:'returned'});
+  assert.equal(lease.valid(),false);
+});
 test('replacement, owner change and Stop revoke cancellation custody',t=>{
   for(const mutation of ['route','owner','stop']) {
     const {lease,c,body,route,state}=fixture(t);

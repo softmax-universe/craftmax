@@ -71,6 +71,25 @@ test('explicit creative preview approval is consumed and cannot be fabricated',a
   assert.equal((await start({source:undefined,approval:'fabricated'})).error.data.code,'approval_required');
   assert.equal(approvals,1);assert.equal(e.applications.length,0);
 });
+test('confirmed idle Stop clears explicit preview before a new direct creative build',async t=>{
+  const {b,relay,start}=await setup(t,{creative:true});
+  b.builds.previewRequested(body);
+  assert.equal((await start({source:undefined,approval:undefined})).error.data.code,'invalid');
+  const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+  assert.equal(stopped.result.result.result.code,'stopped');
+  assert.ok((await start({source:undefined,approval:undefined})).result);
+});
+test('refused preview rolls back only its own fence, uncertainty keeps it',async t=>{
+  const {b,start}=await setup(t,{creative:true});
+  const first=b.builds.previewRequested(body);
+  const second=b.builds.previewRequested(body);
+  b.builds.previewResult(body,second,{source:'adapter',result:{status:'rejected'}});
+  assert.equal((await start({source:undefined,approval:undefined})).error.data.code,'invalid');
+  b.builds.previewResult(body,first,{source:'protocol'});
+  assert.equal((await start({source:undefined,approval:undefined})).error.data.code,'invalid');
+  b.builds.previewResult(body,first,{source:'adapter',result:{status:'rejected'}});
+  assert.ok((await start({source:undefined,approval:undefined})).result);
+});
 test('minor creative helper still needs real approval and cannot use direct omission',async t=>{
   let approvals=0;
   const {start,e}=await setup(t,{creative:true,dataClass:'minor',approve:()=>{approvals++;return null;}});

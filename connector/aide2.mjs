@@ -453,13 +453,16 @@ export class Aide2Bridge extends EventEmitter {
       if(op !== 'mc.stop')throw refusal('busy');
       return {result:await this.builds.stop(p.body)};
     }
-    if(op==='mc.preview'&&['show','begin'].includes(p.args.op))this.builds?.previewRequested(p.body);
+    if(op==='mc.stop'&&this.builds?.previewActive(p.body))return {result:await this.builds.stop(p.body)};
+    const preview=op==='mc.preview'&&['show','begin'].includes(p.args.op)
+      ?this.builds?.previewRequested(p.body):undefined;
     let started;
     const confirmation = new Promise(resolve => { started = resolve; });
     const terminal = this.connector.act(op, p.body, p.args, { deadline_s: p.deadline_s, safetyStop:op === 'mc.stop',
       ...(wait_for === 'started' ? { onStarted: started } : {}) });
     // Connector retains the terminal waiter/deadline and never replays the action.
     const result = await (wait_for === 'started' ? Promise.race([confirmation, terminal]) : terminal);
+    if(preview)this.builds?.previewResult(p.body,preview,result);
     return method === 'pull' ? { value: result } : { result };
   }
   #prune() {
