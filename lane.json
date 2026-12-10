@@ -1,0 +1,35 @@
+{
+ "disabled": false,
+ "disabled_reason": null,
+ "entries": {
+  "fix/s6-clear-guide-sync": {
+   "enqueued_at": "2026-12-10T09:45:10Z",
+   "files": [
+    "connector/aide2.mjs",
+    "connector/test/cogent-guide.test.mjs",
+    "docs/cogent-guide.md",
+    "driver/test-support/send-site-census/connector.json"
+   ],
+   "head": "96ad8f6862119b018c1b7cf0b613c0b17762eff3",
+   "host": "hermes-worker-a2",
+   "owner_board": null,
+   "pr": 208,
+   "renewed_at": "2026-12-10T09:45:10Z",
+   "task": null,
+   "ticket": 1,
+   "turn_at": "2026-12-10T09:45:10Z",
+   "turn_head": null,
+   "yielded_at": null,
+   "yielded_why": null
+  }
+ },
+ "last": {
+  "action": "turn",
+  "at": "2026-12-10T09:45:10Z",
+  "branch": "fix/s6-clear-guide-sync",
+  "host": "hermes-worker-a2"
+ },
+ "next_ticket": 2,
+ "version": 1,
+ "writer_version": 2
+}
