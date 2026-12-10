@@ -1,10 +1,11 @@
 """Bounded real guest execution/reopen smoke; no provider or body dispatch."""
 import json
+import os
 import pathlib
 import subprocess
 import tempfile
 
-BIN = pathlib.Path(__file__).parent / "target/debug/craftmax-coglet-companion"
+BIN = pathlib.Path(os.environ.get("COGLET_BIN", str(pathlib.Path(__file__).parent / "target/release/craftmax-coglet-companion")))
 with tempfile.TemporaryDirectory() as tmp:
     root = pathlib.Path(tmp) / "state"
     subprocess.run([str(BIN), "--init", "--approve-bootstrap", str(root)], check=True, capture_output=True, timeout=60)
@@ -12,7 +13,7 @@ with tempfile.TemporaryDirectory() as tmp:
     def session(requests):
         result = subprocess.run([str(BIN), str(root)], input="".join(json.dumps(r)+"\n" for r in requests), text=True, capture_output=True, check=True, timeout=60)
         return [json.loads(line) for line in result.stdout.splitlines()]
-    event = {"source":"hub:"+"e"*64,"kind":"user.request","seq":1,"logical_time":1,"payload":{"text":"new task"},"correlation_id":"1"*32}
+    event = {"source":"hub:"+"e"*64,"kind":"user.request","seq":1,"logical_time":1,"payload":{"intent":"new task"},"correlation_id":"1"*32}
     request = {"id":2,"op":"event","guest":"fast","event":event}
     first = session([{"id":1,"op":"boot"},request])
     assert all(r["ok"] for r in first), first
@@ -22,4 +23,14 @@ with tempfile.TemporaryDirectory() as tmp:
     second = session([{"id":3,"op":"boot"},request])
     assert second[1]["ok"], second[1].get("error")
     assert second[1]["result"]["committed"]["journal"]["actions"] == [], "reopen lost replay fence"
-    print("PASS: five actual guests initialized; Fast committed slow.route; process reopen retained replay fence; no dispatch")
+    def event_request(guest, kind, payload, seq):
+        return {"id":seq,"op":"event","guest":guest,"event":{"source":"hub:"+"e"*64,"kind":kind,"seq":seq,"logical_time":seq,"payload":payload,"correlation_id":f"{seq:032x}"}}
+    slow = event_request("slow", "slow.intent", {"request":"request-1","reconciliation":"replace","mission":"mission-1","intent":"advance","total":1,"unit":"steps","phase":"moving","evidence":"changed","tasks":[{"id":"task-1","skill":"advance"}]}, 2)
+    third = session([{"id":0,"op":"boot"},slow])
+    assert all(r["ok"] for r in third), third
+    actions = third[1]["result"]["committed"]["journal"]["actions"]
+    assert [a["capability"] for a in actions] == ["intent.report", "slow.start"], actions
+    fourth = session([{"id":0,"op":"boot"},slow])
+    assert all(r["ok"] for r in fourth), fourth
+    assert fourth[1]["result"]["committed"]["journal"]["actions"] == [], "Slow replay fence lost"
+    print("PASS: five actual guests initialized; Fast route and Slow intent/start; process reopen retained both replay fences; no body dispatch")

@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 export const COGLET_REVISION = 'ec14f14f32c92c58e2412e94c305baea4963e6d8';
 
@@ -67,4 +68,66 @@ export class CogletProcess {
   }
 
   close() { this.fail(new Error('coglet process closed; effects uncertain')); }
+}
+
+const digest = /^[0-9a-f]{64}$/;
+const eventKinds = new Set(['user.request', 'world.observation', 'world.surprise']);
+
+// Transport facade only. A committed guest action is not a body receipt. The
+// caller must admit effects through fsf-body; no replay or implicit dispatch.
+export class CogletHost {
+  constructor({ stateRoot, bin = process.env.COGLET_BIN ?? fileURLToPath(new URL('../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url)), args,
+    onOutput = () => {}, traceLimit = 128, ...processOptions } = {}) {
+    if (typeof stateRoot !== 'string' || !stateRoot || typeof onOutput !== 'function' ||
+        !Number.isInteger(traceLimit) || traceLimit < 1 || traceLimit > 1024) throw Error('invalid native host configuration');
+    this.process = new CogletProcess({ ...processOptions, bin, args: args ?? [stateRoot] });
+    this.onOutput = onOutput;
+    this.traceLimit = traceLimit;
+    this.entries = [];
+    this.ready = false;
+  }
+  async boot() {
+    const result = await this.process.request({ op: 'boot' });
+    if (result?.revision !== COGLET_REVISION || result.state !== 'ready') {
+      this.close(); throw Error('native Coglet revision/readiness mismatch');
+    }
+    this.ready = true;
+    return result;
+  }
+  async event(guest, event) {
+    if (!this.ready) throw Error('native host not booted');
+    // Serialize before awaiting: callers cannot mutate admitted request identity.
+    const input = structuredClone(event);
+    if (!['fast', 'slow'].includes(guest) || !input || !Number.isSafeInteger(input.seq) || input.seq < 0 ||
+        !Number.isSafeInteger(input.logical_time) || input.logical_time < 0 ||
+        (guest === 'fast' && !eventKinds.has(input.kind) && !input.kind?.startsWith('slow.'))) throw Error('invalid native guest event');
+    let result;
+    try {
+      result = await this.process.request({ op: 'event', guest, event: input });
+      if (!this.ready || this.process.closed) throw Error('native host closed during event');
+      const journal = result?.committed?.journal;
+      if (result?.revision !== COGLET_REVISION || result.guest !== guest || journal?.status !== 'committed' ||
+          !digest.test(journal.record_hash) || !Array.isArray(journal.actions) || journal.actions.length > 128 ||
+          journal.actions.some(a => typeof a?.capability !== 'string' || typeof a.id !== 'string' || !a.args || typeof a.args !== 'object')) {
+        throw Error('invalid native committed effects');
+      }
+      const entry = { guest, kind: input.kind, seq: input.seq, correlation_id: input.correlation_id,
+        record_hash: journal.record_hash, actions: journal.actions };
+      this.entries.push(structuredClone(entry));
+      if (this.entries.length > this.traceLimit) this.entries.shift();
+      for (const action of journal.actions) {
+        if (!this.ready || this.process.closed) throw Error('native host closed during output');
+        this.onOutput(structuredClone({ type: action.capability, guest, action, record_hash: journal.record_hash }));
+      }
+      if (!this.ready || this.process.closed) throw Error('native host closed during output');
+      return result;
+    } catch (error) {
+      // The companion drops its owner on any event error; require a new explicit
+      // host session. Never silently boot, retry, or infer uncommitted effects.
+      this.close(); throw error;
+    }
+  }
+  deliver(event) { return this.event('fast', event); }
+  trace() { return structuredClone(this.entries); }
+  close() { this.ready = false; this.process.close(); }
 }

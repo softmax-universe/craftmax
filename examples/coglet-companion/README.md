@@ -18,7 +18,10 @@ rustup target add --toolchain 1.100.0 wasm32-wasip1
 # Optional offline/local source mirror; cloned, never edited or used in place:
 COGLET_SOURCE=/absolute/path/to/coglet bash build.sh
 cargo +1.100.0 check --locked
-python3 smoke.py
+bash build.sh --release
+python3 smoke.py --binary target/release/craftmax-coglet-companion
+python3 guest_smoke.py
+node host_smoke.mjs
 # Deployable build: only copy this binary; guest bytes are embedded in it.
 bash build.sh --release
 # target/release/craftmax-coglet-companion
@@ -103,7 +106,7 @@ No external action, LLM request, timer, or provider is dispatched.
 After boot, normalized FSF input can be submitted to the **Fast** guest:
 
 ```json
-{"id":6,"op":"event","guest":"fast","event":{"source":"hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","kind":"user.request","seq":1,"logical_time":1,"payload":{"text":"new task"},"correlation_id":"11111111111111111111111111111111"}}
+{"id":6,"op":"event","guest":"fast","event":{"source":"hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","kind":"user.request","seq":1,"logical_time":1,"payload":{"intent":"new task"},"correlation_id":"11111111111111111111111111111111"}}
 ```
 
 World observations/surprises require source
@@ -115,9 +118,28 @@ missing WALs fail closed. Errors latch the enclosing session closed until reopen
 Old Factory-only installations are not implicitly upgraded: event requires a guest
 WAL created during fresh approved initialization.
 
-`python3 guest_smoke.py` verifies five real initial guest commits, actual
-`slow.route` emission for a novel request, and no repeated routing effect after
-process reopen. This is **not yet connected five-guest product routing**: Fast's
+`python3 guest_smoke.py` uses the release executable and verifies five real
+initial guest commits, actual `slow.route` emission, typed Slow `slow.intent`
+producing `intent.report` / `slow.start`, and both replay fences after process
+reopen. The pinned guest budgets are retained (Fast has a 50ms wall budget);
+debug-native execution can exceed that budget and is not a reason to raise it.
+
+`node host_smoke.mjs` exercises the real Node facade through Fast routing,
+an explicitly authored Slow intent, Fast lease acquisition, Slow step and the
+committed reference `body.advance` output. It does not dispatch it to Minecraft,
+claim the authored plan came from an LLM, or claim Face/Memory event integration.
+The bounded Node facade in `../aide-command-deck/coglet-host.mjs` selects the
+release companion (override with `COGLET_BIN`), checks the revision and committed
+journals before publishing structured outputs, retains a bounded trace, and
+never retries uncertain operations. Its fast offline test is separate from
+native evidence. It does not yet replace the Command Deck runtime.
+
+Only trusted-local source/kind pairs are accepted. Slow permits `slow.intent`
+and `slow.serving` from the pinned user hub and `slow.control` from Fast;
+Fast permits the pinned Slow's `slow.start/step/release/resume/cancel`.
+The operator authors plans; raw owner text is never treated as a typed plan.
+
+This is **not yet connected five-guest product routing**: Fast's
 `slow.route` carries the original event, whereas Slow accepts planner-authored
 `slow.intent` with a typed mission/task reconciliation contract. No reviewed
 Minecraft planner/skill binding supplies that translation. The host must not

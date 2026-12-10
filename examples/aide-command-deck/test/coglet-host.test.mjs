@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CogletProcess } from '../coglet-host.mjs';
+import { CogletProcess, CogletHost, COGLET_REVISION } from '../coglet-host.mjs';
+import { EventEmitter } from 'node:events';
+import { bindFsfEvents } from '../fsf-events.mjs';
 
 const echo = `let b='';process.stdin.on('data', c=>{b+=c;let n;while((n=b.indexOf('\\n'))>=0){const r=JSON.parse(b.slice(0,n));b=b.slice(n+1);process.stdout.write(JSON.stringify({id:r.id,ok:r.op!=='refuse',result:r.op,error:'refused'})+'\\n');}});`;
 function harness(t, script = echo, options = {}) {
@@ -31,4 +33,49 @@ test('deadline and process exit never replay uncertain commands', async t => {
   await assert.rejects(p.request({ op: 'command' }), /closed/);
   const q = harness(t, `process.exit(1)`);
   await assert.rejects(q.request({ op: 'boot' }), /exited/);
+});
+const nativeStub = `let b='';process.stdin.on('data',c=>{b+=c;let n;while((n=b.indexOf('\\n'))>=0){let r=JSON.parse(b.slice(0,n));b=b.slice(n+1);const result=r.op==='boot'?{revision:${JSON.stringify(COGLET_REVISION)},state:'ready'}:{revision:${JSON.stringify(COGLET_REVISION)},guest:r.guest,committed:{journal:{status:'committed',record_hash:'a'.repeat(64),actions:[{id:'1'.repeat(32),capability:'slow.route',args:{event:r.event}}]}}};process.stdout.write(JSON.stringify({id:r.id,ok:true,result})+'\\n');}});`;
+function hostHarness(t, script = nativeStub, options = {}) {
+  const host = new CogletHost({ stateRoot: '/not-used-by-stub', bin: process.execPath, args: ['-e', script], ...options });
+  t.after(() => host.close()); return host;
+}
+test('loopback Connector normalization reaches subprocess Fast and publishes only committed outputs', async t => {
+  const outputs = [], pending = [];
+  const host = hostHarness(t, nativeStub, { onOutput: x => outputs.push(x), traceLimit: 1 });
+  await host.boot();
+  const connector = new EventEmitter();
+  connector.routes = new Map([['h_test', { server: 'loopback', generation: 1 }]]);
+  const binding = bindFsfEvents({ connector, server: 'loopback', body: 'h_test', owner: 'p_owner',
+    userSource: 'hub:' + 'e'.repeat(64), worldSource: 'surface:' + 'a'.repeat(64),
+    deliver: e => pending.push(host.deliver(e)) });
+  t.after(() => binding.close());
+  connector.emit('notification', { server: 'loopback', message: { method: 'body.appeared', params: { body: 'h_test', seq: 1, data: { owner: { player: 'p_owner' } } } } });
+  connector.emit('notification', { server: 'loopback', message: { method: 'mc.heard', params: { body: 'h_test', seq: 2, data: { player: 'p_owner', text: 'a novel task' } } } });
+  await Promise.all(pending);
+  assert.equal(outputs.at(-1).type, 'slow.route');
+  assert.equal(outputs.at(-1).action.args.event.kind, 'user.request');
+  assert.equal(outputs.at(-1).action.args.event.payload.intent, 'a novel task');
+  assert.equal(host.trace().length, 1);
+  const trace = host.trace(); trace[0].actions.length = 0;
+  assert.equal(host.trace()[0].actions.length, 1);
+});
+test('revision mismatch and provisional guest output fail closed', async t => {
+  const wrong = nativeStub.replaceAll(COGLET_REVISION, 'wrong');
+  const host = hostHarness(t, wrong);
+  await assert.rejects(host.boot(), /revision/);
+  assert.equal(host.process.closed, true);
+  const outputs = [];
+  const provisional = hostHarness(t, nativeStub.replace("status:'committed'", "status:'aborted'"), { onOutput: x => outputs.push(x) });
+  await provisional.boot();
+  await assert.rejects(provisional.deliver({ kind: 'user.request', seq: 1, logical_time: 1 }), /committed/);
+  assert.deepEqual(outputs, []);
+  assert.equal(provisional.process.closed, true);
+});
+test('reentrant close fences remaining committed outputs', async t => {
+  const outputs = [];
+  const script = nativeStub.replace("actions:[{", "actions:[{id:'2'.repeat(32),capability:'slow.route',args:{}},{");
+  const host = hostHarness(t, script, { onOutput: x => { outputs.push(x); host.close(); } });
+  await host.boot();
+  await assert.rejects(host.deliver({ kind: 'user.request', seq: 1, logical_time: 1 }), /closed/);
+  assert.equal(outputs.length, 1);
 });
