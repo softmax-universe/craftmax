@@ -289,9 +289,9 @@
   },
   "examples/aide-command-deck/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "32039de24ca3473bd10f0ca83c68926bc36656139237441bcb2600ce1436cdee",
-    "callsSignature": "9f50f9a8294498eb273d5f54973e3cef7ba2a2c9c6ac43fc2d6c9c35559ee4bd",
-    "callCount": 131,
+    "executableSignature": "c06ef10f1ca51a11133fc0e836ca82307986beefeb77169963df0210e4e83c2b",
+    "callsSignature": "6eba2916c3725526511f0071ec5651a426bc1eb986f66b1731fb05f58f77a6b9",
+    "callCount": 133,
     "sendSites": [
       {
         "context": "<module>/launch/receipt",

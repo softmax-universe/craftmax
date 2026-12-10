@@ -78,6 +78,8 @@ export async function launch(env = process.env) {
       }}});
     connector.on('action-outcome',value=>traceConnector.outcome(redactor([...connector.credentials])(value)));
     bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner,worldMemory});
+    // Observation only: admission is not proof of a model reply or world success.
+    bridge.on('job-ended',event=>sidecar.emit('controller.job.ended',event));
     const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
     handler = createSidecarHandler(sidecar,{html:sidecarHTML,origin,...controls,
       voiceHud:value=>hud?.voiceHud(value),
