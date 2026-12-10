@@ -66,7 +66,7 @@ ${[
       // Keep replay protection bounded along with the visible event buffer.
   if (seen.size > LIMIT * 4) seen = new Set(messages.filter(item => item.id !== undefined).map(item => String(item.id))); messages.push(entry); messages = messages.slice(-LIMIT); lastEventAt = Date.now(); const data = object(entry.data);
   switch (entry.type) { case 'state.update': if (data.status !== undefined) overview.status = {...object(overview.status), ...object(data.status)};
-  for (const key of ['bodies','state']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; if (data.state !== undefined && selectedState().inventory !== undefined) inventoryReading = null; renderIdentity(); renderRunning(); break;
+  for (const key of ['bodies','state']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; if (data.state !== undefined && selectedState().inventory !== undefined) inventoryReading = null; renderIdentity(); renderRunning(); renderChat(); break;
   case 'coglet.status': { const items = list(overview.coglets).filter(item => item.name !== data.name); overview.coglets = [...items, data]; renderRunning(); break;
   } case 'task.update': for (const key of ['tasks','goals']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; renderRunning(); break; case 'chat.message': {
   const chat = list(overview.chat); const index = chat.findIndex(item => data.id !== undefined && item.id === data.id); if (index < 0) chat.push(data); else chat[index] = data;
@@ -92,7 +92,7 @@ ${[
     // A named SSE "error" message is application data, not a transport failure.
   if (typeof event.data === 'string' && event.data.length) { receive(event, 'error'); return; } transport = stream.readyState === EventSource.CLOSED ? 'closed' : 'reconnecting'; $('transport').textContent = transport === 'closed' ? 'Stream closed' : 'Reconnecting · state may be stale';
   $('transport').className = 'tag bad'; }); window.addEventListener('pagehide', () => stream.close());
-  renderAll(); diagnostics(); setInterval(() => { diagnostics(); renderTelemetry(); }, 1000); })();
+  renderAll(); diagnostics(); setInterval(() => { diagnostics(); renderTelemetry(); if ([...actions.values()].some(action => action.source === 'controller' && action.status === 'running')) renderChat(); }, 1000); })();
 </script>
 </body>
 </html>`;

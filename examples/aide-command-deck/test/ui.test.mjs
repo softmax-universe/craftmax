@@ -7,7 +7,7 @@ import {sidecarHTML as html} from '../ui.mjs';
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const fixture = () => ({status:{body:'helper-a',busy:true}, bodies:[{body:'helper-a',name:'Oak'}], state:{body:'helper-a',data:{hp:18,pos:{x:0,y:64,z:0},owner:{player:'David',online:true,pos:{x:3,y:64,z:4}}}},tasks:[{id:'t',title:'Build shelter',status:'running'}],goals:[{title:'Stay safe',status:'active'}]});
 function harness({boot=fixture(),mobile=false,fetcher,now=Date.now()}={}) {
-  const nodes = new Map(), calls = [], streamEvents = new Map(), docEvents = new Map();
+  const nodes = new Map(), calls = [], streamEvents = new Map(), docEvents = new Map(), timers = [];
   let document;
   class Node {
     constructor(tag='div') { this.tagName=tag.toUpperCase(); this.children=[]; this.dataset={}; this.attrs={}; this.events=new Map(); this.value=''; this.disabled=false; this.hidden=false; this._text=''; this.className=''; this.inert=false; }
@@ -52,10 +52,10 @@ function harness({boot=fixture(),mobile=false,fetcher,now=Date.now()}={}) {
     close(){this.readyState=2;}
   }
   const media={matches:mobile,addEventListener(name,fn){this.change=fn;}};
-  const context={document,EventSource,window:{matchMedia:()=>media,addEventListener(){}},setInterval(){},fetch:async(path,options)=>{calls.push({path,...options,body:JSON.parse(options.body)});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
+  const context={document,EventSource,window:{matchMedia:()=>media,addEventListener(){}},setInterval(fn){timers.push(fn);},fetch:async(path,options)=>{calls.push({path,...options,body:JSON.parse(options.body)});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
   context.Date=class extends Date { static now() { return now; } };
   vm.runInNewContext(script,context,{timeout:1000});
-  return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id,time:new Date(now).toISOString()})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
+  return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),tick(ms){now+=ms;for(const fn of timers)fn();},event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id,time:new Date(now).toISOString()})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
 }
 const walk = node => [node,...node.children.flatMap(walk)];
 
@@ -79,6 +79,20 @@ test('Speaker and controller mission updates render immediately and hydrate on r
     h.event('action.result',done,'done');assert.equal(h.$('current-task').textContent,'Speaker · Using aide_act');
     h.event('state.update',{status:{busy:false}},'idle');assert.equal(h.$('current-task').textContent,'No current task reported');
     assert.equal(h.$('loop-slow-val').textContent,'idle');
+  }
+});
+
+test('live disconnect and clock expiry retire controller Working summaries but preserve receipt history',()=>{
+  for(const transition of ['disconnect','expiry']) {
+    const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const h=harness({boot});
+    h.event('action.result',{id:'clear',op:'mc.clear',body:'helper-a',receipt:{source:'controller',job_id:'j',status:'running',removed:2}},'clear');
+    assert.match(h.$('chat-list').textContent,/Working: mc.clear/);
+    if(transition==='disconnect')h.event('state.update',{status:{connected:false}},'offline');
+    else h.tick(31000);
+    assert.doesNotMatch(h.$('chat-list').textContent,/Working: mc.clear/);
+    assert.match(h.$('chat-list').textContent,/mc.clear · running.*removed 2/);
+    assert.equal(h.$('current-task').textContent,'No current task reported');
   }
 });
 
