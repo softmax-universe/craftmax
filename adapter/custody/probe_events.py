@@ -19,6 +19,35 @@ OPERATIONS = {
 }
 
 
+def verify_item_name(lines):
+    """Exact cold-name TEST census; no rendering or production qualification."""
+    fields = {
+        0: ("contents", "siblings", "style", "visualOrderText", "decomposedWith"),
+        1: ("key", "fallback", "args", "decomposedWith", "decomposedParts"),
+        3: ("elementData", "size", "modCount"),
+        5: ("color", "shadowColor", "bold", "italic", "underlined", "strikethrough",
+            "obfuscated", "clickEvent", "hoverEvent", "insertion", "font"),
+        6: ("array",),
+    }
+    expected = {f"{node}-{field}-{mode}": "LOST oldValid=false"
+                for node, names in fields.items() for field in names
+                for mode in ("external", "helper")}
+    expected.update({case: "HELD oldValid=true" for case in
+                     ("cold-readers-held", "original-name-closure-retained")})
+    observations = [line for line in lines if line.startswith("native-item-name=")]
+    actual = {}
+    for line in observations:
+        case, separator, state = line.removeprefix("native-item-name=").partition(" state=")
+        if not separator or case in actual:
+            raise AssertionError("malformed/duplicate cold item-name proof: " + case)
+        actual[case] = state
+    if actual.keys() != expected.keys():
+        raise AssertionError("incomplete/unexpected cold item-name census")
+    for case, state in expected.items():
+        if not actual[case].startswith(state + " "):
+            raise AssertionError("wrong cold item-name custody: " + case)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
@@ -40,6 +69,7 @@ def main():
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyResourceLocationProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyRarityProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEnchantmentsProbe.java",
+                    ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyItemNameProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyEntityRegistrationProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyContainerListProbe.java",
                     ROOT / "adapter/src/conformance/java/com/softmax/craftmax/fixture/CustodyBarrelTerminalProbe.java",
