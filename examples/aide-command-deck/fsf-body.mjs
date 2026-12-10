@@ -23,7 +23,7 @@ export function bindFsfBody({ connector, body }) {
     if (!state || !owns(state)) throw Error('body lease revoked');
     // The final Connector fence runs after reentrant log/text hooks. Factory
     // receives no lease, and callers cannot override admission or safety flags.
-    return connector.act(op, body, args, { deadline_s, admit: () => owns(state) });
+    return connector.act(op, body, args, { deadline_s, admit: () => () => owns(state) });
   }
   function pause(token) {
     const state = leases.get(token);
@@ -35,7 +35,7 @@ export function bindFsfBody({ connector, body }) {
       try {
         const outcome = await connector.act('mc.stop', body, {}, {
           deadline_s: 1, safetyStop: true,
-          admit: () => live(state) && state.phase === 'pausing',
+          admit: () => () => live(state) && state.phase === 'pausing',
         });
         const confirmed = live(state) && state.phase === 'pausing' &&
           outcome.source === 'adapter' && outcome.result?.status === 'done' && outcome.result.code === 'stopped';

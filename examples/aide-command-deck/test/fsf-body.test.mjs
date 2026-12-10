@@ -44,7 +44,7 @@ test('reentrant Connector log preemption fences the previous action at final sen
   armed = true;
   const denied = await bridge.act(slow, 'mc.stop');
   assert.equal(denied.source, 'local');
-  assert.equal(denied.result.code, 'authority_revoked');
+  assert.equal(denied.result.code, 'host_action_superseded');
   await until(() => e.applications.length === 1, 700);
   e.respond(e.latest, e.applications[0]);
   assert.equal((await pause).paused, true);
@@ -64,6 +64,33 @@ test('same-connection route ABA while Stop is held cannot release successor', {t
   assert.throws(() => bridge.act(slow, 'mc.stop'), /revoked/);
   assert.equal(successor.loop, 'fast');
 });
+test('final clock hook cannot send a revoked action or Stop', {timeout:1900}, async t => {
+  for (const op of ['mc.goto', 'mc.stop']) {
+    let armed = false, trigger = false, invalidate = () => {}, pause;
+    const {e, bridge} = await fixture(t, {
+      log: entry => { if (trigger && entry.message.method === op) {trigger=false; armed=true;} },
+      now: () => { if (armed) {armed=false; invalidate();} return performance.now(); },
+    });
+    const slow = bridge.acquire('slow');
+    trigger = true;
+    if (op === 'mc.goto') {
+      invalidate = () => { pause = bridge.pause(slow); };
+      const denied = await bridge.act(slow, op, {x:12,y:80,z:8});
+      assert.equal(denied.result.code, 'host_action_superseded');
+      await until(() => e.applications.length === 1, 700);
+      assert.equal(e.applications[0].method, 'mc.stop');
+      e.respond(e.latest, e.applications[0]);
+      assert.equal((await pause).paused, true);
+    } else {
+      invalidate = () => bridge.close();
+      const denied = await bridge.pause(slow);
+      assert.equal(denied.paused, false);
+      assert.equal(denied.outcome.result.code, 'host_action_superseded');
+      assert.equal(e.applications.length, 0);
+    }
+  }
+});
+
 function localFixture(result) {
   const connector = new EventEmitter();
   connector.routes = new Map([[body, {server:'a',generation:1}]]);
