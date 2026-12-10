@@ -105,13 +105,15 @@ public final class AreaWork {
         skipped.add(Map.of("pos",c.wire(),"code",code));cursor++;
         return completion();
     }
-    private int selectedCursor = -1;
+    private int selectedCursor = -1, frontierCursor = -1;
+    private final Set<Cell> unsupported = new HashSet<>();
     /** Drain observable cells at the current hover before paying for another hop.
      * Never inspect foreign blocks, cross a layer, or retarget an in-flight dig. */
     private void selectCell() {
         if(action.op().equals("mc.collect") || selectedCursor==cursor) return;
         selectedCursor=cursor;
-        int best=cursor;
+        if(frontierCursor!=cursor) {unsupported.clear();frontierCursor=cursor;}
+        int best=-1, unresolved=-1;
         int y=cells.get(cursor).y();
         boolean dig=action.op().equals("mc.clear_area");
         for(int i=cursor;i<cells.size() && cells.get(i).y()==y;i++) {
@@ -120,13 +122,21 @@ public final class AreaWork {
             Map<String,Object> args=new LinkedHashMap<>(c.wire());
             if(!dig) args.put("block",action.args().get("block"));
             Action probe=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
-            if(body.blocks().observeCheck(probe)!=null) continue;
+            String observation=body.blocks().observeCheck(probe);
+            if(observation!=null) {
+                if("out_of_reach".equals(observation) && unresolved<0 && !unsupported.contains(c)) unresolved=i;
+                continue;
+            }
             // Observation alone cannot authorize a placement frontier. Defer
             // visible unsupported air to a supported neighbor in this layer;
             // never hide other refusals or bypass the commit-time recheck.
-            if(!dig && "no_support".equals(body.blocks().check(probe,null))) continue;
+            if(!dig && "no_support".equals(body.blocks().check(probe,null))) {unsupported.add(c);continue;}
             best=i;break;
         }
+        // Unknown support is not permission to read or place: approach through
+        // the ordinary bounded observation path. Do not bounce between already
+        // observed unsupported cells until a commit/skip advances the frontier.
+        if(best<0) best=unresolved<0?cursor:unresolved;
         if(best!=cursor) {
             cells.add(cursor,cells.remove(best));
             approachedCursor=-1; // Approach offsets belong to the selected cell.

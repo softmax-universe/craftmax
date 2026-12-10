@@ -91,6 +91,34 @@ class AreaWorkTest {
             assertEquals(List.of(new AreaWork.Cell(0,1,0),new AreaWork.Cell(1,1,0)),w.commits);
         }
     }
+    @Test void unsupportedNearCornerApproachesUnknownFrontierWithoutBlindSupportReads() {
+        for(String op:List.of("mc.fill_area","mc.blueprint")) for(boolean supported:List.of(true,false)) {
+            List<Vec3> moves=new ArrayList<>();
+            World w=new World() {
+                Vec3 at=new Vec3(4.5,2.1,.5);
+                public Vec3 position(){return at;}
+                public void move(Vec3 p){moves.add(p);at=p;}
+                public String observeCheck(Action a){return at.distance(new Vec3(cell(a).x()+.5,1.5,.5))>4?"out_of_reach":null;}
+                public String block(Action a){assertNull(observeCheck(a),"no unseen block reads");return super.block(a);}
+                public String check(Action a,String old){
+                    String visible=observeCheck(a);assertNull(visible,"no unseen support reads");
+                    String gate=super.check(a,old);if(gate!=null)return gate;
+                    var c=cell(a);
+                    for(int[] d:new int[][]{{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}})
+                        if(world.containsKey(new AreaWork.Cell(c.x()+d[0],c.y()+d[1],c.z()+d[2])))return null;
+                    return "no_support";
+                }
+            };
+            if(supported)w.world.put(new AreaWork.Cell(0,0,0),"minecraft:stone");
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,1,1,0));args.put("block","minecraft:dirt");
+            if(op.equals("mc.blueprint"))args=new LinkedHashMap<>(Map.of("x",0,"y",1,"z",0,"shape","floor","size",Map.of("x",2,"y",1,"z",1),"block","minecraft:dirt"));
+            w.submit(new Action("frontier-reach",op,"h_one",60,args));w.tick(400);
+            assertFalse(moves.isEmpty());assertEquals(1,w.results.size());
+            assertEquals(supported?"done":"failed",w.results.getFirst().status());
+            assertEquals(supported?List.of(new AreaWork.Cell(0,1,0),new AreaWork.Cell(1,1,0)):List.of(),w.commits);
+            if(!supported)assertEquals("no_support",w.results.getFirst().note());
+        }
+    }
     @Test void drainsReachableCellsBeforeMovingWithoutCrossingLayer() {
         for(String op:List.of("mc.clear_area","mc.fill_area")) {
             World w=new World() {
