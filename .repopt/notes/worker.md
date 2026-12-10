@@ -1,6 +1,7 @@
 # Worker notes
+- HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
 
-- Deck `work.mjs`: body-scoped fresh receipts; terminal polls/Stop supersede starts. Speaker fills idle Factory slots. Test `test/work.test.mjs`; stale≠live.
+- Deck: fresh/body-scoped; terminal wins; Speaker fallback (`work.test.mjs`).
 
 - HUD: `node --test examples/aide-command-deck/test/hud.test.mjs` (no Paper/model); review census after transport edits.
 - CB-4: `minds/design/critique.README.md` owns caps/timeouts. Abort `critiqueDesign` on Stop/disconnect/replacement/expiry/kill. Image bytes/order bind recording identity; text-only keys stay unchanged. Never refresh recordings to mask drift.
