@@ -370,10 +370,13 @@ separate from this offline skill-pack qualification.
 `classifyRequest({request, recallResult, advertisedOps, skills})` is pure. It
 returns `matched`, `missing_skill`, or `missing_capability` with exact missing
 `mc.*` names and the CraftMax target repository. Recall accepts its existing
-`{skill,params}` shape; `coversIntent:false` marks a rough hit. Explicit op names
-and conservative intent hints override a rough match. Unknown prose is a skill
-gap, not evidence for an invented body capability. A trusted intent resolver may
-also pass `{text,requiredOps}` as the request. Classification never grants acts.
+`{skill,params}` shape; `coversIntent:false` marks a rejected rough hit.
+Conservative intent hints refine rough matches, but never widen a trusted
+resolver's nonempty `{text,requiredOps}` or an exact `coversIntent:true` recall.
+Policy marks its whole-command `skillRequest` hits exact. Empty `requiredOps`
+still allows prose discovery; explicit `mc.*` names always remain requirements.
+Unknown prose is a skill gap, not evidence for an invented body capability.
+Classification never grants acts; all required operations still need live advertisement.
 
 `synthesizeSkill({request, advertisedOps, provider, simulator, synthesizedDir})`
 is an explicit host API, not a background LLM loop. `createLLMProvider({generate})`

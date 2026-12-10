@@ -117,7 +117,7 @@ export async function runPolicy({ io, config, taskFile, dataDir, once = false, s
           // Structured tasks already carry parameter-sensitive requirements. Do
           // not infer prose like "follow" for an explicit stop variant.
           const requiredOps = [...(command.requiredOps ?? []), ...(recalled?.skill === 'eat-when-hungry' && !advertisedOps.includes('mc.survival') ? ['mc.survival'] : [])];
-          const gap = classifyRequest({ request: { ...(command.text === undefined ? {} : { text: command.text }), requiredOps }, recallResult: recalled, advertisedOps, skills });
+          const gap = classifyRequest({ request: { ...(command.text === undefined ? {} : { text: command.text }), requiredOps }, recallResult: recalled ? { ...recalled, coversIntent: true } : null, advertisedOps, skills });
           entry = { command, status: 'preparing', gap }; requests.entries[command.id] = entry;
           await atomicJSON(requestsFile, requests);
           if (gap.kind === 'matched') task = checkTask({ id: command.id, skill: gap.skillId, params: recalled.params });

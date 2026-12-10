@@ -94,9 +94,17 @@ for(const signal of ['SIGTERM','SIGINT']) test(`shell-only ${signal} reaps block
   const [code]=await exited;
   assert.equal(code,signal==='SIGTERM'?143:130);
   assert.match(h.trace(),/server down/);
-  // Reparented children may briefly remain zombies, but may not keep executing.
-  try { assert.equal(readFileSync(`/proc/${pid}/stat`,'utf8').split(' ')[2],'Z'); }
-  catch(error){if(error.code!=='ENOENT')throw error;}
+  // The shell reaps its direct child, not every descendant. A killed descendant
+  // may still be exiting (even in D state) when the shell exits; bound that wait.
+  const deadline=performance.now()+2000;
+  for(;;){
+    let state;
+    try { state=readFileSync(`/proc/${pid}/stat`,'utf8').split(' ')[2]; }
+    catch(error){if(error.code==='ENOENT')break;throw error;}
+    if(state==='Z')break;
+    assert.ok(performance.now()<deadline,`story descendant ${pid} did not exit (state ${state})`);
+    await new Promise(r=>setTimeout(r,20));
+  }
 });
 for(const failure of ['download of pinned JDK failed','checksum mismatch for pinned JDK']) test(`run fails before installs or startup on ${failure}`,t=>{
   const h=harness(t,{JDK_FAILURE:failure});
