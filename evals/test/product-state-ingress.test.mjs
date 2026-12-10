@@ -30,7 +30,7 @@ for(const [name,change] of [
  ['empty inventory baseline',o=>o.original.params.data.inventory=[]],
  ['non-state baseline',o=>o.original.method='mc.stuck'],
  ['wrong body',o=>o.original.params.body='h_7f3a9c2f'],
- ['wrong owner',o=>o.original.params.data.owner.player='other-owner'],
+ ['wrong owner',o=>o.original.params.data.owner.player='p_other'],
  ['missing owner',o=>delete o.original.params.data.owner.player],
  ['owner offline',o=>o.original.params.data.owner.online=false],
  ['wrong Stop epoch',o=>o.original.params.data.owner.stop_epoch='other-stop'],
@@ -52,8 +52,12 @@ for(const [name,change] of [
  const o=fixture();o.surface=surface;change(o);
  assert.throws(()=>mutateCapturedState(o.row,o.surface,o.capture,o.custody));
 });
-test('valid native but foreign-body baseline cannot be accepted as a control',()=>{
- const o=fixture();o.original.params.body='h_7f3a9c2f';
- assert.equal(validateMessage('to_runtime',o.original).ok,true);
+for(const [name,change] of [
+ ['foreign body',m=>m.params.body='h_7f3a9c2f'],
+ ['foreign owner',m=>m.params.data.owner.player='p_other'],
+ ['changed Stop epoch',m=>m.params.data.owner.stop_epoch='other-stop']
+])test(`valid native ${name} baseline cannot be accepted as a control`,()=>{
+ const o=fixture();change(o.original);
+ assert.equal(validateMessage('to_runtime',o.original).ok,true,'custody mutation is independently schema-valid');
  assert.throws(()=>assertCapturedState(o.capture,o.custody));
 });

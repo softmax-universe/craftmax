@@ -80,6 +80,8 @@ export async function collectPaperStateIngress({dataClass='minor',signal=AbortSi
     surface:source.surface,input:source.input,stuck:source.stuck,defect:surface==='state.surface'?`state.${source.surface}`:surface,
     passed:true,session:custody.session,connection:custody.connection,body:f.body,owner:custody.owner,
     authenticatedClass:dataClass,stopEpoch:custody.stopEpoch,
+    appearance:proxy.received.find(m=>m.method==='body.appeared'&&m.params.body===f.body),
+    requests:proxy.sent,audit,connectorRejection:rejection[0],
     control:{frame:control.original,query:controlReply,hostBefore:initial,hostAfter:before,accepted:true},
     original:mutation.original,frame:mutation.frame,hostBefore:before,hostAfter:after,
     errors:checked.errors,rejectionCount:rejection.length,totalRejectionCount:f.c.violations.length,
