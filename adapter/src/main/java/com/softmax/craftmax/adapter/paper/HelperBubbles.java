@@ -59,7 +59,9 @@ final class HelperBubbles implements Listener {
             remove(body);
             bubble = null;
         }
-        Location at = body.getEyeLocation().add(0, 0.65, 0);
+        // Place cleanly above the entity's custom nameplate (~height + 0.5, i.e. eye + 0.74 for Allay)
+        // so 2-line bubbles never occlude "[AI] Pip" even when viewed from above.
+        Location at = body.getEyeLocation().add(0, 1.25, 0);
         if (bubble == null) {
             // Privacy and non-persistence must be configured before the spawn packet.
             TextDisplay display = body.getWorld().spawn(at, TextDisplay.class, d -> {
