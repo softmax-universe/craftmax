@@ -35,7 +35,7 @@ class RatchetTest(unittest.TestCase):
         self.put(name, "// fixture\n" * count)
 
     def allow(self, entries):
-        self.put(ratchet.ALLOWLIST, json.dumps(entries) + "\n")
+        self.put(ratchet.ALLOWLIST, json.dumps(entries, sort_keys=True) + "\n")
 
     def commit(self):
         self.git("add", ".")
@@ -148,6 +148,32 @@ class RatchetTest(unittest.TestCase):
         # A self-declared marker is not a free exemption.
         self.put("handwritten.py", "# @generated\n" + "\n" * 1000)
         self.assertTrue(any("handwritten.py" in e for e in self.errors()))
+
+    def test_production_web_container_and_bin_sources_are_covered(self):
+        self.allow({})
+        for name in ["web/view.html", "web/theme.css", "web/theme.scss",
+                     "Dockerfile", "ops/image/Dockerfile", "demo/kit.Dockerfile",
+                     "driver/bin/new-command"]:
+            with self.subTest(name=name):
+                self.source(name, 1000)
+                self.assertEqual(self.errors(), [])
+                self.source(name, 1001)
+                self.assertTrue(any(f"{name}: 1001 LOC > 1000" in e for e in self.errors()))
+                (self.root / name).unlink()
+
+    def test_allowlist_requires_sorted_paths(self):
+        self.assertEqual(ratchet.parse_allowlist('{"a.js":1001,"z.js":1002}'),
+                         {"a.js": 1001, "z.js": 1002})
+        with self.assertRaisesRegex(ValueError, "sorted"):
+            ratchet.parse_allowlist('{"z.js":1002,"a.js":1001}')
+
+    def test_snapshot_and_vendored_sources_are_excluded(self):
+        self.allow({})
+        for name in ["vendored/code.py", "__snapshots__/view.js", "view.snap.js"]:
+            self.source(name, 1001)
+        self.assertEqual(self.errors(), [])
+        self.source("snapshot/OwnerSnapshot.java", 1001)
+        self.assertTrue(any("OwnerSnapshot.java" in e for e in self.errors()))
 
     def test_missing_base_and_missing_allowlist_fail_closed(self):
         self.allow({})

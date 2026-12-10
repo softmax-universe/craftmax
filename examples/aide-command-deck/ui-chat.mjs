@@ -29,11 +29,40 @@ export const markdownScript = String.raw`  // Tiny deliberately non-HTML Markdow
   return root; } `;
 
 export const chatScript = String.raw`  function renderChat() { const target = $('chat-list'); const nearBottom = (target.scrollHeight - target.scrollTop - target.clientHeight) < 80; rememberDetails(target); target.replaceChildren(); const stamp = item => { const value = item.time ?? item.at; const n = new Date(value).getTime(); return Number.isFinite(n) ? n : 0; };
-  const chat = [...list(overview.chat)].sort((a, b) => Number.isFinite(a.seq) && Number.isFinite(b.seq) ? a.seq - b.seq : stamp(a) - stamp(b)); const unlinked = [...actions.values()].filter(action => !chat.some(message => action.message_id !== undefined && message.id === action.message_id)).sort((a,b) => stamp(a) - stamp(b)); if (!chat.length && !actions.size) empty(target, 'Ready for a conversation. No messages reported yet.');
-  for (const message of chat) { while (unlinked.length && stamp(unlinked[0]) <= stamp(message)) target.append(actionChip(unlinked.shift())); const row = make('article', undefined, 'entry bubble ' + (message.role === 'user' ? 'user' : 'cogent'));
-  const header = make('header'); header.append(make('strong', message.receipt === true ? 'Minecraft shown receipt' : message.role === 'user' ? 'user' : 'cogent'), make('small', time(message.time ?? message.at))); row.append(header, markdown(message.text)); target.append(row);
-  for (const action of actions.values()) { if (action.message_id !== undefined && action.message_id === message.id) row.append(actionChip(action)); }
-  } for (const action of unlinked) target.append(actionChip(action)); if (nearBottom) target.scrollTop = target.scrollHeight; }
+  const chat = [...list(overview.chat)].sort((a, b) => Number.isFinite(a.seq) && Number.isFinite(b.seq) ? a.seq - b.seq : stamp(a) - stamp(b));
+  const turns = [], byMessage = new Map(), orphans = new Map(); let turn;
+  // message_id names the triggering user, not the bubble that owns the receipts.
+  for (const message of chat) {
+    if (!turn || message.role === 'user') { turn = {key:'turn:' + (message.id ?? message.seq ?? turns.length), messages:[], actions:[]}; turns.push(turn); }
+    turn.messages.push(message); if (message.id !== undefined) byMessage.set(message.id, turn);
+  }
+  for (const action of actions.values()) {
+    let owner = action.message_id == null ? undefined : byMessage.get(action.message_id);
+    if (!owner) { const key = action.message_id == null ? 'unlinked' : 'missing:' + action.message_id;
+      if (!orphans.has(key)) orphans.set(key, {key, messages:[], actions:[]}); owner = orphans.get(key); }
+    owner.actions.push(action);
+  }
+  if (!chat.length && !actions.size) empty(target, 'Ready for a conversation. No messages reported yet.');
+  for (const item of [...turns, ...orphans.values()]) {
+    let reply;
+    for (const message of item.messages) { const user = message.role === 'user'; const row = make('article', undefined, 'entry bubble ' + (user ? 'user' : 'cogent'));
+      const header = make('header'); header.append(make('strong', message.receipt === true ? 'Minecraft shown receipt' : user ? 'user' : 'cogent'), make('small', time(message.time ?? message.at))); row.append(header, markdown(message.text)); target.append(row);
+      if (!user) reply = row;
+    }
+    if (!item.actions.length) continue;
+    if (!reply) { reply = make('article', undefined, 'entry bubble cogent'); reply.append(make('strong', 'Cogent activity', 'muted')); target.append(reply); }
+    reply.append(actionGroup(item.actions, item.key));
+  }
+  if (nearBottom) target.scrollTop = target.scrollHeight; }
+  function actionGroup(items, key) {
+    const done = items.filter(action => action.status === 'done').length;
+    const failed = items.filter(action => ['rejected','failed','stuck','cancelled'].includes(action.status)).length;
+    const current = [...items].reverse().find(action => action._event === 'action.start' || ['running','started','accepted','admitted'].includes(action.status));
+    const summary = current ? 'Working: ' + text(current.op) + ' · ' + items.length + ' ops (' + done + ' ok, ' + failed + ' failed)' : items.length + ' ops · ' + done + ' done · ' + failed + ' failed';
+    const group = make('details', undefined, 'action-group'); group.dataset.key = 'action-group:' + key; group.open = expanded.get(group.dataset.key) === true;
+    group.append(make('summary', summary), ...items.map(actionChip)); return group;
+  }
+
   function actionChip(action) { const state = action.status ?? 'unknown'; const chip = details(text(action.direction) + ' · ' + text(action.op) + ' · ' + text(state) + (action.code !== undefined ? ' · ' + text(action.code) : '') + (action.latency_ms !== undefined ? ' · ' + text(action.latency_ms) + 'ms' : ''), action, 'action:' + action.id);
   chip.className = 'action' + (['rejected','failed','stuck','cancelled'].includes(state) ? ' bad' : ''); chip.title = action.note ?? ''; return chip; }
 `;

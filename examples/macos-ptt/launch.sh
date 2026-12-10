@@ -14,7 +14,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
-swiftc native.swift -o "$build/craftmax-ptt" -framework AppKit -framework AVFoundation -framework CoreGraphics \
+swiftc native.swift -o "$build/craftmax-ptt" -framework AppKit -framework AVFoundation -framework CoreGraphics -framework Speech \
   -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker Info.plist
 if [[ "${1:-}" == --check ]]; then "$build/craftmax-ptt" --check; exit; fi
 export CRAFTMAX_PTT_NATIVE="$build/craftmax-ptt"

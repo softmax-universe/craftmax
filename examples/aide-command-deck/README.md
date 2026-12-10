@@ -101,6 +101,21 @@ and projects public shared-thread history; it never sends history to the bridge.
 Factory observation is read-only and optional when its SQLite store is absent.
 Terminal transcript projections are cached; active transcripts remain live.
 
+Optional Paper ActionBar intent: configure both `RCON_PORT` and `RCON_PASSWORD`
+in the launcher's environment (`MC_HOST` defaults to `127.0.0.1`). Without both,
+the Deck works normally and opens no RCON connection. Keep RCON private; these
+are staff credentials, never browser settings. Only `helper hud <pinned-body>`
+is sent; direct controls still use Connector. The 150 ms debounce coalesces
+updates and sends only changed labels (Factory is polled each second). An active
+non-housekeeping Factory task wins over a busy Speaker's intent/latest user
+request or activity. Explicit numeric `progress_pct`, `progress_percent`, or
+`progress` in 0..100 adds a percentage; no progress is inferred from loop phase.
+Registration-memory tasks under `shared/{general,coworlds/<id>}/apps/*.md` and
+explicit housekeeping markers are excluded. Idle and graceful shutdown clear
+the external label; failed sends retry on the next update, without blocking work.
+Paper's active operation label always takes precedence over this intent label.
+
+Fast, dependency-free HUD regression: `node --test examples/aide-command-deck/test/hud.test.mjs`.
 Click the phase/elapsed/activity line in the mission strip to open Introspection
 inside Chat. It updates from builder sessions and the shared-thread slow loop,
 retaining only eight tool events/public summaries per source. Private thinking,
@@ -135,10 +150,11 @@ Optional server-only settings:
 | Variable | Default |
 | --- | --- |
 | `VOICE_STT_ENDPOINT` | `https://api.openai.com/v1/audio/transcriptions` |
-| `VOICE_STT_MODEL` | `whisper-1` |
+| `VOICE_STT_MODEL` | `gpt-4o-mini-transcribe` |
 | `VOICE_TTS_ENDPOINT` | `https://api.openai.com/v1/audio/speech` |
 | `VOICE_TTS_MODEL` | `gpt-4o-mini-tts` |
 | `VOICE_TTS_VOICE` | `alloy` |
+| `VOICE_TTS_SPEED` | `1.25` (finite number, clamped to `0.5..2.0`) |
 
 Endpoints must be HTTPS and redirects are refused. `POST /api/voice/stt` takes
 raw `audio/webm;codecs=opus` or native `audio/wav` (maximum 1 MB), transcribes server-side, and admits a
@@ -148,7 +164,13 @@ takes JSON `{ "id": "retained-helper-message-id" }` and returns `audio/mpeg`;
 it only speaks retained `cogent`/`assistant` replies in the pinned conversation,
 never arbitrary browser-supplied text. Each route allows one in-flight request;
 uploads have a five-second deadline and provider calls a 15-second deadline.
-MP3 output is bounded to 2 MB. All voice responses are `no-store`.
+MP3 remains the default (also selectable with `"format":"mp3"`) for browser
+`<audio>` clients. Add `"format":"pcm"` to stream raw 24 kHz signed 16-bit
+little-endian mono PCM as `audio/pcm;rate=24000;channels=1;format=s16le` (no WAV
+header). PCM chunks are forwarded as they arrive, with backpressure and no full
+audio buffering. Both formats are bounded to 2 MB. Disconnects and the deadline
+cancel upstream PCM; partial failures terminate the connection, not a successful
+audio EOF. All voice responses are `no-store`.
 
 For a global macOS hotkey inside unmodified vanilla Minecraft, see the
 [macOS PTT companion](../macos-ptt/README.md). It uses the same pinned chat
