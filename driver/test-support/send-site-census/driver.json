@@ -4529,9 +4529,9 @@
   },
   "driver/src/mcp.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1f6e7d40385a89c83aaaf0eb1af9643bcba2235a35a35bde8aae8376c0960fee",
-    "callsSignature": "eb76a0b7012e2d20725215ef1dd44009f97815b5900d23ee8999696851133c4d",
-    "callCount": 61,
+    "executableSignature": "bd30e92b571b395d201aece7deaf9d320881bc0591f9641d47b9516660a620d6",
+    "callsSignature": "c6085c7cf31a44bcf395854b765df2085c709873d61759fffe594c1fbd063c99",
+    "callCount": 69,
     "sendSites": [
       {
         "context": "<module>/createMcpServer",
@@ -4557,7 +4557,7 @@
         "kind": "ImportDeclaration",
         "specifier": "@modelcontextprotocol/sdk/types.js",
         "target": null,
-        "signature": "9bb385e41e1a8334492580e838bcbc99341b2e12c362f30cf8d946dd9e4e65f8"
+        "signature": "2eaa3f8f864a60bdcb5338166e704ef5608e03db82a0244121224d368858d3d4"
       },
       {
         "kind": "ImportDeclaration",

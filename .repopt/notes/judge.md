@@ -1,4 +1,5 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
+- Trace: `examples/aide-command-deck/test/trace.test.mjs`; attempts≠receipts, missing counts≠zero.
 - FSF ingress != native: check pinned identity, reconnect appearance, no replay/actions or false task/builder claims.
 - Deck HUD: active-task/housekeeping filters, busy-only Speaker fallback, send-success dedupe, retry/idle clear, serialized teardown. Voice: exact Host/Origin, 64-char single-line labels, 3s TTL, blur/cancel clear, cross-request admission/gesture fences (also late listening). Node tests != live Paper HUD proof.
 
@@ -55,6 +56,7 @@
 - Roof gate: reject duplicate/missing changed cells, partial stock, native refusal fallback, stale-custody completion, or receipt-only world proof. Benchmark/core130 regression and approved product120/optional150 at150ms are different gates.
 
 - Blind-first/exact-head: read idea/active-spec acceptance, run subsystem fast_checks via repopt review-bundle BEFORE author summary; score AXIS_1_FAITHFUL/AXIS_2_IMPACT/AXIS_3_REPO on final HEAD. Every fix/base merge needs fresh exact-head approval.
+- Blind-first: read idea/spec acceptance, run subsystem fast_checks via `repopt review-bundle` before author prose. Score AXIS_1_FAITHFUL, AXIS_2_IMPACT, AXIS_3_REPO on exact final HEAD; fixes/base merges require fresh approval.
 - Gate/portal: require native consecutive gate state changes, empty-hand/packet fences, ten native obsidian placements and all six inbound portal cells plus flint damage. Foreign-build admission ends at the one final input; generated portal cells never acquire synthetic ownership. Late dimension change or pending internal look must deny effects and retire uncertainty.
 - Merchant: test ≤.05 physics/packet movement after revocation/Stop/deadline and permanent retirement, prediction rollback, and synchronous target/LOS/packet mutation. Native input-autofill faults must preserve inventory independently via RCON and refuse actor reuse; no Paper claim weakening.
 - Optional combat: require native LOS even when upstream close-entity `visible` skips occlusion, final post-policy target/packet validation, and installed native attachment semantics; mocks alone can miss leash projections. `docs/survival-body-ops.md` distinguishes the narrow profiles from full survival support.
