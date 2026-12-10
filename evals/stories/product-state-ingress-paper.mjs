@@ -58,7 +58,7 @@ export async function collectPaperStateIngress({dataClass='minor',signal=AbortSi
    // original, valid query result remains untouched and separately retained.
    const query=f.c.act('mc.query',f.body,{what:'inventory'}).then(value=>({value}),error=>({error}));
    await until(()=>{signal.throwIfAborted();proxy.check();return proxy.mutations.length===1&&f.c.violations.length>0;});
-   const queried=await query;assert.ok(queried.value,'the unmodified inventory result remains valid');
+   const queried=await query;assert.ok(queried.value,`the unmodified inventory result remains valid: ${queried.error?.stack??'missing result'}`);
    assert.deepEqual(queried.value.result,controlReply.result);
    const mutation=proxy.mutations[0];
    assert.equal(mutation.custody,custody);
