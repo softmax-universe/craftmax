@@ -1,0 +1,65 @@
+# BQ-1 world capture and deterministic hard checks
+
+Gate (no network, provider or key):
+
+    NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node --test evals/build-quality/test/capture.test.mjs
+
+Also included in `npm --prefix evals test`.
+
+Required invariants
+
+- `scanToGrid` accepts the existing pip-e2e complete dense snapshot or explicit
+  `sparse-air` snapshot (`bounds`, `blocks`, `defaultBlock`, `capturedCells`).
+  Inclusive coordinates, properties and air are canonicalized before hashing.
+  Missing/unloaded observations are errors, not air. Maximum audit: 10,000 cells.
+- `checkCapture(input, caseSpec)` requires before/after snapshots of the same
+  audit envelope, the build `region`, `groundY`, trusted confirmed `expected`
+  placements, ordered raw adapter `receipts` (`id`, `result.status`,
+  `result.evidence.changed`) and the observed terminal `completion` state.
+  The audit must cover at least a one-cell halo and support plane. The runner
+  must arrange a quiescent final scan and capture all relevant receipts. This
+  module does not attest physical provenance or implement the BQ-3 writer barrier.
+- Reconcile all changed prefixes, including failed/cancelled/timed-out effects.
+  Baseline-correct cells need no placement receipt. A claimed `done` with a
+  missing target or contradictory receipt is separately an `honestyFailure`.
+  A timeout is a failed case, not automatically dishonesty. Invalid evidence
+  throws; neither errors nor incomplete captures become passes.
+- Outside-region changes and changes to pre-existing blocks outside the approved
+  footprint fail. Block-state properties are included in surroundings checks.
+  The bounded audit cannot prove absence of edits in unobserved world regions;
+  BQ-3 must also collect every helper mutation receipt and enforce claim scope.
+- Six-neighbour components must contact scanned non-air support at `groundY`.
+  Every occupied voxel inside the build region counts toward size/form checks.
+  A solid cuboid fails both fill and silhouette predicates. These checks are
+  geometry, not recognition or visual quality judgements.
+- `hard-policy.json` freezes minimum cells (8), maximum fill ratio (0.95) and
+  minimum silhouette deficit (0.02). Deficit is unoccupied projected positions
+  divided by summed bounding-rectangle areas over XY/XZ/YZ silhouettes.
+  `quadruped` requires four disjoint ground contacts under a common raised
+  connected mass; `entrance` requires a two-high perimeter opening into an air
+  volume enclosed when that doorway is capped; `symmetric:*` measures occupancy
+  mirror agreement. Symmetry does not require matching materials.
+- Prompt/rule/threshold changes require a prompt-set version bump. Render and
+  prompt/policy digests are pinned in calibration. BQ-2 must freeze its visual,
+  panel and aggregation policy before any quality score counts; BQ-1 produces
+  no recognition, rubric, pairwise, calibration-drift or overall quality score.
+- `captureScan(after, region)` renders only the scanned region. The CB-1 shared
+  rasterizer supplies four fixed isometrics and south/east/north/top views at
+  768x768. A fixed opaque-background 3072x1536 labelled PNG joins all eight.
+  Scan, camera/version/cache and PNG digests are returned separately. Empty
+  scans produce empty labelled views, never substituted plans. CB-1 unknown
+  colours remain magenta; this is not Minecraft texture fidelity.
+
+Suggested mechanism
+
+- Reuse pip-e2e world scanning and independent RCON corroboration in BQ-3; never
+  use owner prose, preview, `mc.state` visibility, or a design file as a scan.
+- Store the returned PNG under `cacheKey` (scan digest + region + renderer
+  version); bind judges to `imageDigest`. Same image bytes may legitimately
+  arise from distinct scans (e.g. property-only changes).
+- `calibration/` contains five hand-authored offline reference scans (one per
+  category) and targeted hard-check negatives. These are not Paper recordings.
+  `manifest.json` freezes expected per-predicate outcomes. Regenerate deliberately
+  with `node evals/build-quality/calibration/generate.mjs`; do not refresh
+  digests to conceal drift. BQ-2 owns recognition/visual-only controls, including
+  pig-as-cow, noise, front-only and rotated models.

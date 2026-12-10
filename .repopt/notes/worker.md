@@ -1,7 +1,7 @@
 # Worker notes
-- CB-4: `critiqueDesign` accepts a pluggable port plus host AbortSignal; wire Stop/disconnect/replacement/expiry/kill to abort. `minds/design/critique.README.md` documents caps/timeouts. Model-port image bytes/order join recording identity; text-only keys stay unchanged. Never refresh recordings to mask drift.
-- Send-site census reviewed storage is `driver/test-support/send-site-census/<top-level-directory>.json`; the flat AST/call/import audit is unchanged. Run `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot` only after reviewing identity changes; unchanged packages are not rewritten and tests never refresh snapshots.
-- Creative mc_build: only live `capabilities.creative === true` permits omitted source and skips chest acts. Keep preview mode/digest, canonical bottom-up order, support/reach and receipt barriers; survival source remains mandatory. Fast guard: `node --test driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
+- CB-4: `minds/design/critique.README.md`; pluggable port + host AbortSignal for Stop/disconnect/replacement/expiry/kill. Image bytes/order bind recordings; text-only keys unchanged. Never refresh to hide drift.
+- Send-site census: `driver/test-support/send-site-census/`. After identity review: `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`. Preserve AST/call/import audit; tests never refresh, unchanged packages never rewrite.
+- Creative mc_build: only live `capabilities.creative === true` skips source/chest. Preserve preview mode/digest, bottom-up/support/reach/receipt fences; survival needs source. Tests: `driver/test/creative-build-source.test.mjs`, `minds/test/build-creative.test.js`.
 - SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
 

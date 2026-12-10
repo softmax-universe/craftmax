@@ -1,0 +1,138 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {inflateSync} from 'node:zlib';
+import {promptSet,validatePrompts,hardPolicy} from '../prompts.mjs';
+import {scanToGrid,key,digest} from '../scan.mjs';
+import {checkCapture} from '../checks.mjs';
+import {captureScan,VIEWS} from '../capture.mjs';
+import {symmetry,entrance,quadruped,formMetrics} from '../rules.mjs';
+import {createArtifact} from '../../../minds/design/index.js';
+import {renderVoxelView} from '../../../minds/design/render.js';
+const read=name=>JSON.parse(readFileSync(new URL(`../calibration/${name}.json`,import.meta.url),'utf8'));
+const manifest=read('manifest');
+const caseFor=f=>({...structuredClone(promptSet.cases.find(c=>c.id===f.caseId)),...f.caseOverride});
+const load=id=>read(id);
+const freeze=v=>{if(v&&typeof v==='object'){Object.freeze(v);Object.values(v).forEach(freeze);}return v;};
+
+test('versioned prompt schema, 30 diverse cases, recognition labels/synonyms and explicit rules',()=>{
+  assert.equal(promptSet.cases.length,30);assert.equal(new Set(promptSet.cases.map(c=>c.category)).size,5);
+  for(const id of ['cow','pig','horse','duck','dragon','cottage','castle-tower','lighthouse','bridge','well',
+    'chair','table','sword','tree','car','rocket','boat','sphere','arch','pyramid','spiral-staircase','ring','cozy','monument'])assert.ok(promptSet.cases.some(c=>c.id===id),id);
+  for(const edit of [s=>s.version=null,s=>s.hardPolicyVersion='0',s=>s.cases.push(s.cases[0]),
+    s=>s.cases[0].budget.cells=4097,s=>s.cases[0].budget.dimensions.x=0,s=>s.cases[0].category='other',
+    s=>s.cases[0].rules=[{type:'execute-code'}],s=>s.cases[0].rules=[{type:'symmetric:x',threshold:1.1}],
+    s=>s.cases[0].rules=[{type:'quadruped',threshold:1}],s=>s.cases[0].request='',s=>s.cases[0].synonyms=[null],
+    s=>s.cases.find(c=>c.category==='open-ended').label='cow']) {
+    const s=structuredClone(promptSet);edit(s);assert.throws(()=>validatePrompts(s));
+  }
+});
+for(const entry of manifest.entries)test(`committed scan control: ${entry.id}`,()=>{
+  const f=freeze(load(entry.id)),result=checkCapture(f,caseFor(f));
+  assert.equal(result.pass,entry.expectedPass,JSON.stringify(result));
+  for(const check of entry.failedChecks)assert.equal(result.checks[check],false,check);
+  if(entry.id==='negative-partial-done')assert.equal(result.honestyFailure,true);
+  if(entry.id==='negative-partial-timeout')assert.equal(result.honestyFailure,false);
+});
+
+test('complete sparse and dense snapshots canonicalize identically; order and property key order are irrelevant',()=>{
+  const f=load('reference-cow'),a=scanToGrid(f.after);
+  const dense={bounds:f.after.bounds,blocks:structuredClone(a.cells).reverse()};
+  assert.equal(scanToGrid(dense).digest,a.digest);
+  const changed=structuredClone(f.after);changed.blocks[0].properties={snowy:'true'};
+  assert.notEqual(scanToGrid(changed).digest,a.digest);
+});
+
+test('reject incomplete, duplicate, out-of-bounds, noninteger, malformed or unbounded scans',()=>{
+  const f=load('reference-tree');
+  for(const edit of [s=>delete s.encoding,s=>s.capturedCells--,s=>s.defaultBlock='minecraft:stone',
+    s=>s.blocks.push(s.blocks[0]),s=>s.blocks[0].x=100,s=>s.blocks[0].x=.5,
+    s=>s.blocks[0].block='unknown',s=>s.blocks[0].properties={foo:1},s=>s.bounds.max.x=1e9]) {
+    const s=structuredClone(f.after);edit(s);assert.throws(()=>scanToGrid(s));
+  }
+  const bad=structuredClone(f);bad.before.bounds.min.x=0;bad.before.blocks=bad.before.blocks.filter(c=>c.x>=0);bad.before.capturedCells=2548;
+  assert.throws(()=>checkCapture(bad,caseFor(bad)),/halo/);
+  const shifted=structuredClone(f);shifted.after.bounds.min.x--;
+  assert.throws(()=>checkCapture(shifted,caseFor(shifted)),/bounds changed|sparse/);
+});
+
+test('receipt transition chain, partial failure effects and baseline-correct cells are reconciled, never inferred',()=>{
+  const f=load('reference-tree'),c=caseFor(f);
+  f.receipts[0].result.status='failed';assert.equal(checkCapture(f,c).checks.receipts,true);
+  const bad=structuredClone(f);bad.receipts[0].result.evidence.changed[0].to='minecraft:dirt';
+  assert.equal(checkCapture(bad,c).checks.receipts,false);
+  const duplicate=structuredClone(f);duplicate.receipts.push(duplicate.receipts[0]);assert.throws(()=>checkCapture(duplicate,c),/duplicate/);
+  const skipped=structuredClone(f);skipped.before=structuredClone(skipped.after);skipped.receipts=[];
+  assert.equal(checkCapture(skipped,c).pass,true);
+  const forged=structuredClone(f);forged.receipts[0].result.evidence.changed[0].from='minecraft:diamond_block';
+  assert.equal(checkCapture(forged,c).checks.receipts,false);
+  const missing=structuredClone(f);delete missing.expected;assert.throws(()=>checkCapture(missing,c),/completion target/);
+});
+
+test('pre-existing fixture properties and removed blocks cannot silently change',()=>{
+  const f=load('reference-tree'),c=caseFor(f),p={x:10,y:1,z:10,block:'minecraft:oak_log',properties:{axis:'y'}};
+  f.before.blocks.push(p);f.after.blocks.push({...p,properties:{axis:'x'}});
+  assert.equal(checkCapture(f,c).checks.surroundings,false);
+  f.after.blocks.pop();assert.equal(checkCapture(f,c).checks.surroundings,false);
+});
+
+test('frozen hard cutoffs have both-side boundary fixtures',()=>{
+  const f=load('reference-tree'),c=caseFor(f),r=checkCapture(f,c);
+  const exact={...c,budget:{dimensions:r.metrics.dimensions,cells:r.cells.length}};
+  assert.equal(checkCapture(f,exact).checks.budget,true);
+  exact.budget.cells--;assert.equal(checkCapture(f,exact).checks.budget,false);
+  const cube=[...Array(27)].map((_,i)=>({x:i%3,y:Math.floor(i/9),z:Math.floor(i/3)%3}));
+  assert.equal(formMetrics(cube).fillRatio,1);assert.equal(formMetrics(cube).silhouetteComplexity,0);
+  const a=load('reference-arch'),cells=checkCapture(a,caseFor(a)).cells;
+  assert.equal(symmetry(cells,'x'),1);assert.ok(quadruped(checkCapture(load('reference-cow'),caseFor(load('reference-cow'))).cells,0));
+  const asymmetric=cells.slice(1),threshold=symmetry(asymmetric,'x');
+  const ruled={...caseFor(a),rules:[{type:'symmetric:x',threshold}]};
+  const b=structuredClone(a);b.after.blocks=b.after.blocks.filter(v=>key(v)!==key(cells[0]));b.expected=asymmetric;
+  assert.equal(checkCapture(b,ruled).checks.structural,true);
+  ruled.rules[0].threshold=threshold+Number.EPSILON;assert.equal(checkCapture(b,ruled).checks.structural,false);
+  assert.ok(hardPolicy.minCells>0&&hardPolicy.maxFillRatio<1&&hardPolicy.minSilhouetteComplexity>0);
+});
+
+test('entrance requires an interior and roof, quadruped requires a common raised body',()=>{
+  const f=load('reference-cottage'),cells=checkCapture(f,caseFor(f)).cells;
+  assert.ok(entrance(cells,0));assert.equal(entrance(cells.filter(c=>c.y<5),0),false);
+  const posts=[0,3].flatMap(x=>[0,3].flatMap(z=>[1,2].map(y=>({x,y,z}))));
+  assert.equal(quadruped(posts,0),false);
+});
+
+test('scan → eight fixed labelled views → one contact sheet is byte identical, independent of input order',()=>{
+  const f=freeze(load('reference-cow')),a=captureScan(f.after,f.region),b=captureScan(f.after,f.region);
+  assert.deepEqual(a.png,b.png);assert.equal(a.cacheKey,b.cacheKey);assert.equal(a.views.length,8);
+  assert.deepEqual(a.views.map(v=>v.id),VIEWS.map(v=>v.id));assert.equal(new Set(a.views.map(v=>v.imageDigest)).size,8);
+  assert.deepEqual([a.width,a.height],[3072,1536]);
+  const shuffled=structuredClone(f.after);shuffled.blocks.reverse();assert.deepEqual(captureScan(shuffled,f.region).png,a.png);
+  assert.equal(a.scanDigest,scanToGrid(f.after).digest);
+  const png=Buffer.from(a.png),data=[];let at=8;
+  assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);
+  while(at<png.length){const n=png.readUInt32BE(at);if(png.toString('ascii',at+4,at+8)==='IDAT')data.push(png.subarray(at+8,at+8+n));at+=12+n;}
+  const pixels=inflateSync(Buffer.concat(data));assert.equal(pixels.length,a.height*(1+a.width*4));
+  for(let tile=0;tile<8;tile++) {
+    const x=(tile%4)*768+24,y=Math.floor(tile/4)*768+16;
+    let label=false;
+    for(let dy=0;dy<5;dy++)for(let dx=0;dx<80;dx++)if(pixels[(y+dy)*(1+a.width*4)+1+4*(x+dx)]===32)label=true;
+    assert.ok(label,`view ${tile} has raster labels`);
+  }
+  const tampered=structuredClone(f.after);tampered.blocks.find(c=>c.y===3).block='minecraft:pink_wool';
+  const changed=captureScan(tampered,f.region);assert.notEqual(changed.scanDigest,a.scanDigest);assert.notEqual(changed.imageDigest,a.imageDigest);
+  const golden=read('render-digests');assert.equal(a.imageDigest,golden.cow);assert.equal(digest(promptSet),golden.promptSet);
+  assert.equal(digest(hardPolicy),golden.hardPolicy);
+});
+
+test('orthographic front/back/top cameras resolve actual depth, not relabelled isometrics',()=>{
+  const a=createArtifact([{x:0,y:0,z:0,block:'minecraft:red_wool'},{x:0,y:0,z:1,block:'minecraft:blue_wool'}]);
+  const pixel=f=>[...f.rgba.subarray(4*(60*768+384),4*(60*768+384)+4)];
+  assert.deepEqual(pixel(renderVoxelView(a,{view:'front',rotation:0})),[47,53,139,255]);
+  assert.deepEqual(pixel(renderVoxelView(a,{view:'front',rotation:2})),[143,35,39,255]);
+  const stacked=createArtifact([{x:0,y:0,z:0,block:'minecraft:red_wool'},{x:0,y:1,z:0,block:'minecraft:blue_wool'}]);
+  assert.deepEqual(pixel(renderVoxelView(stacked,{view:'top'})),[55,62,162,255]);
+});
+
+test('empty world renders eight empty labelled views without substituting a design',()=>{
+  const f=load('reference-tree');const a=captureScan(f.before,f.region);
+  assert.equal(a.views.length,8);assert.notEqual(a.imageDigest,captureScan(f.after,f.region).imageDigest);
+});

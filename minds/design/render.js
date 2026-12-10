@@ -28,27 +28,44 @@ function polygon(pixels,width,points,rgb) {
     if(!(positive&&negative))pixels.set([...rgb,255],4*(y*width+x));
   }
 }
+function rasterize(cells,width,height,mode='iso') {
+  const minX=Math.min(...cells.map(c=>c.x)),minY=Math.min(...cells.map(c=>c.y)),minZ=Math.min(...cells.map(c=>c.z));
+  cells=cells.map(c=>({...c,x:c.x-minX,y:c.y-minY,z:c.z-minZ}));
+  const dx=Math.max(...cells.map(c=>c.x))+1,dy=Math.max(...cells.map(c=>c.y))+1,dz=Math.max(...cells.map(c=>c.z))+1;
+  const sx=2*Math.max(1,Math.min(12,Math.floor(Math.min((width-48)/(dx+dz),(height-180)/((dx+dz)/2+dy))/2)));
+  const sy=sx/2,rise=sx,originX=(width-(dx-dz)*sx)/2,originY=48+dy*rise;
+  const scale=Math.min(24,Math.floor(Math.min((width-48)/dx,(height-180)/(mode==='top'?dz:dy))));
+  const project=mode==='iso'?(x,y,z)=>[originX+(x-z)*sx,originY+(x+z)*sy-y*rise]
+    :mode==='top'?(x,y,z)=>[(width-dx*scale)/2+x*scale,48+z*scale]
+    :(x,y,z)=>[(width-dx*scale)/2+x*scale,48+(dy-y)*scale];
+  const rgba=new Uint8Array(width*height*4),occupied=new Set(cells.map(key));
+  cells.sort((c,d)=>(c.x+c.y+c.z)-(d.x+d.y+d.z)||c.y-d.y||c.x-d.x||c.z-d.z);
+  for(const c of cells) {
+    const {x,y,z}=c,rgb=colour(c.block),shade=f=>rgb.map(n=>Math.round(n*f));
+    const face=(corners,f)=>polygon(rgba,width,corners.map(([dx,dy,dz])=>project(x+dx,y+dy,z+dz)),shade(f));
+    if(mode==='iso'&&!occupied.has(key({x:x+1,y,z})))face([[1,0,0],[1,0,1],[1,1,1],[1,1,0]],.72);
+    if(mode!=='top'&&!occupied.has(key({x,y,z:z+1})))face([[0,0,1],[1,0,1],[1,1,1],[0,1,1]],.86);
+    if(mode!=='front'&&!occupied.has(key({x,y:y+1,z})))face([[0,1,0],[1,1,0],[1,1,1],[0,1,1]],1);
+  }
+  return rgba;
+}
+
+// World capture uses this same rasterizer, never design/preview pixels. These
+// labels deliberately do not imply draft approval, stock or receipt evidence.
+export function renderVoxelView(artifact,{view='iso',rotation=0,label='WORLD SCAN'}={}) {
+  const a=artifact===null?null:validateArtifact(artifact),width=768,height=768;
+  if(!['iso','front','top'].includes(view)||![0,1,2,3].includes(rotation))throw new TypeError('invalid fixed camera');
+  const rgba=a?rasterize(a.cells.map(c=>rotate(c,rotation)),width,height,view):new Uint8Array(width*height*4);
+  drawText(rgba,width,height,label,24,16);
+  return {width,height,rgba,png:encodePNG(width,height,rgba)};
+}
+
 export function renderDesign(artifact) {
   const a=validateArtifact(artifact),width=768,height=768,frames=[];
   const unknown=Object.keys(a.materials).filter(b=>!hasColour(b));
   for(let view=0;view<4;view++) {
     const cells=a.cells.map(c=>rotate(c,view));
-    const minX=Math.min(...cells.map(c=>c.x)),minY=Math.min(...cells.map(c=>c.y)),minZ=Math.min(...cells.map(c=>c.z));
-    for(const c of cells){c.x-=minX;c.y-=minY;c.z-=minZ;}
-    const dx=Math.max(...cells.map(c=>c.x))+1,dy=Math.max(...cells.map(c=>c.y))+1,dz=Math.max(...cells.map(c=>c.z))+1;
-    // All cube corners fit above the labels, even at maximum allowed extents.
-    const sx=2*Math.max(1,Math.min(12,Math.floor(Math.min((width-48)/(dx+dz),(height-180)/((dx+dz)/2+dy))/2)));
-    const sy=sx/2,rise=sx,originX=(width-(dx-dz)*sx)/2,originY=48+dy*rise;
-    const project=(x,y,z)=>[originX+(x-z)*sx,originY+(x+z)*sy-y*rise];
-    const rgba=new Uint8Array(width*height*4),occupied=new Set(cells.map(key));
-    cells.sort((c,d)=>(c.x+c.y+c.z)-(d.x+d.y+d.z)||c.y-d.y||c.x-d.x||c.z-d.z);
-    for(const c of cells) {
-      const {x,y,z}=c,rgb=colour(c.block),shade=f=>rgb.map(n=>Math.round(n*f));
-      const face=(corners,f)=>polygon(rgba,width,corners.map(([dx,dy,dz])=>project(x+dx,y+dy,z+dz)),shade(f));
-      if(!occupied.has(key({x:x+1,y,z})))face([[1,0,0],[1,0,1],[1,1,1],[1,1,0]],.72);
-      if(!occupied.has(key({x,y,z:z+1})))face([[0,0,1],[1,0,1],[1,1,1],[0,1,1]],.86);
-      if(!occupied.has(key({x,y:y+1,z})))face([[0,1,0],[1,1,0],[1,1,1],[0,1,1]],1);
-    }
+    const rgba=rasterize(cells,width,height);
     const text=(s,y)=>drawText(rgba,width,height,s,24,y);
     text(`DRAFT / VIEW ${view*90} / NOT BUILD APPROVAL`,16);
     text(a.revision,28);
