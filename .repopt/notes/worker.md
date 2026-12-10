@@ -90,4 +90,4 @@
 - Voice: deck README; server-only keys/pinned chat/opt-in replies/no replay. Rearm cancel per response ID; no out-of-band truncation. Fence late audio/permission; close tracks/context. Duplex mic mute toggles audio-track `enabled`, independent of TTS/session/jobs; apply state after late permission. Optional Pip filter gates completed turns before POST (ignored IDs stay consumed); it is not acoustic privacy. `outcome.mjs` inner status controls stream/boot code/note chips, not RPC/follow observations.
 
 - CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.
-- Command Deck standing build consent is local opt-in `CRAFTMAX_AUTO_APPROVE_BUILD=1`; `approval:"local-auto"` is a policy marker, never a native preview lease. Production defaults stay strict. Revoke on owner Stop/route/session loss; native claims remain authoritative, not the local planning envelope.
+- Deck: `CRAFTMAX_AUTO_APPROVE_BUILD=1` opts in; `local-auto` is not a preview lease. Revoke on owner Stop/route/session loss; fence automatic Stop by lease, not route alone. Native rules stay authoritative.
