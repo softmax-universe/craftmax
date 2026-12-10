@@ -24,10 +24,11 @@ async function setup(t,{approve, maxRequests=1024,connectionRate=1000}={}) {
   const root=mkdtempSync(join(tmpdir(),'creative-build-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
   const c=new Connector({servers:[e.config],minIntervalMs:1,textSafety:{root,context:()=>({owner:'p_owner1',available:true,policy:{data_class:'minor',reply_chars:{minor:512,adult:512},owner_online:true,reply_allowed:true}})}});
   const wss=new WebSocketServer({host:'127.0.0.1',port:0});await once(wss,'listening');
-  const relay={hello:null,n:0,answers:new Map()};
+  const relay={hello:null,n:0,answers:new Map(),ended:[]};
   wss.on('connection',ws=>{relay.ws=ws;ws.once('message',()=>{ws.send(JSON.stringify({binding:{version:'2',max_message_bytes:1048576}}));ws.on('message',data=>{
     const m=JSON.parse(data);
     if(m.method==='hello'){relay.hello=m.params;ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{chat:{thread:'build'}}}));}
+    else if(m.method==='controller.job.ended'){relay.ended.push(m.params);ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{thread:'build',message_id:m.params.job_id}}));}
     else if(!m.method)relay.answers.set(m.id,m);
   });});});
   relay.request=async(method,params,id=randomUUID())=>{relay.answers.delete(id);relay.ws.send(JSON.stringify({jsonrpc:'2.0',id,method,params}));await until(()=>relay.answers.has(id));return relay.answers.get(id);};
@@ -118,6 +119,75 @@ test('real AIDE WebSocket starts typed job, polls exact receipt-linked cells, an
   assert.equal((await start()).error.data.code,'approval_required');
   const wrong=await relay.request('pull',{sensor:'mc_build_status',args:{body:'h_00000002',job_id:r.job_id}});assert.equal(wrong.error.data.code,'not_found');
 });
+for (const expected of ['done','failed','cancelled','stopped']) {
+  test(`build ${expected} waits for physical settlement and cleanup, then emits once`, async t => {
+    const cleanup=Promise.withResolvers(), barrier=Promise.withResolvers();
+    let cleanupStarted=0, heldStop=false;
+    const {start,w,e,relay,b}=await setup(t,{approve:()=>({
+      context:contextFor(placements),valid:()=>true,refresh:()=>expected!=='failed',
+      release:()=>{cleanupStarted++;return cleanup.promise;}
+    })});
+    t.after(()=>{cleanup.resolve();barrier.resolve();});
+    const respond=e.respond;
+    e.respond=async(ws,m)=>{
+      if(m.method==='mc.stop'){heldStop=true;await barrier.promise;}
+      if(expected==='stopped'&&m.method==='mc.query')return; // Hold the child past owner Stop.
+      return respond(ws,m);
+    };
+    if(expected==='cancelled')w.stock['minecraft:oak_planks']=0;
+    const job=(await start()).result.result;
+    const stop=()=>relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+    let stopping;
+    if(expected==='cancelled') {
+      await until(()=>b.builds.status({body,job_id:job.job_id}).status==='waiting-material');
+      stopping=stop();
+    }
+    if(expected==='cancelled'||expected==='failed') {
+      await until(()=>heldStop);
+      assert.equal(relay.ended.length,0);
+      barrier.resolve();
+      if(stopping)assert.equal((await stopping).result.result.result.code,'stopped');
+    }
+    if(expected==='stopped') {
+      await until(()=>e.applications.some(m=>m.method==='mc.query'));
+      const send=message=>{
+        Object.assign(message.params,{body,seq:++e.latest.seq,at:Date.now()});
+        e.latest.send(JSON.stringify(message));
+      };
+      send({jsonrpc:'2.0',method:'body.stopped',params:{data:{reason:'owner_stop',stop_epoch:'owner-stop'}}});
+      await until(()=>b.builds.status({body,job_id:job.job_id}).status==='owner_stopped');
+      assert.equal(cleanupStarted,0);
+      assert.equal(relay.ended.length,0);
+      const message=JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/event.mc.state.json',import.meta.url))).message;
+      message.params.data.owner.stop_epoch='owner-stop';
+      send(message);
+    }
+    await until(()=>cleanupStarted===1);
+    assert.equal(relay.ended.length,0,'cleanup is still pending');
+    cleanup.resolve();
+    await until(()=>relay.ended.length===1);
+    assert.deepEqual(relay.ended[0],{job_id:job.job_id,kind:'build',status:expected,
+      code:({failed:'uncertain',stopped:'owner_stopped'})[expected]??expected});
+    barrier.resolve();
+    await stop();
+    assert.equal(cleanupStarted,1);
+    assert.equal(relay.ended.length,1);
+  });
+}
+
+test('terminal build reports cleanup failure, never successful completion',async t=>{
+  const cleanup=Promise.withResolvers();
+  const {start,b,relay}=await setup(t,{approve:()=>({context:contextFor(placements),valid:()=>true,release:()=>cleanup.promise})});
+  const job=(await start()).result.result;
+  await until(()=>b.builds.status({body,job_id:job.job_id}).status==='settling');
+  const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+  assert.equal(stopped.result.result.result.code,'stopped');
+  assert.equal(relay.ended.length,0);
+  cleanup.reject(Error('cleanup refused'));
+  await until(()=>relay.ended.length===1);
+  assert.deepEqual(relay.ended[0],{job_id:job.job_id,kind:'build',status:'failed',code:'cleanup_failed'});
+});
+
 test('model cannot cancel or consume even when native preview is advertised',async t=>{
   const {c,e,relay}=await setup(t);c.routes.get(body).capabilities.ops.push('mc.preview');
   for(const args of [{op:'cancel'},{op:'consume',approval:'owner-token',digest:'a'.repeat(64)},{op:'check',lease:'12345678-1234-1234-1234-123456789012',digest:'a'.repeat(64)}]) {
