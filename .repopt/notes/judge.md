@@ -6,12 +6,13 @@
 ## Rendered critique
 
 - CB-4: guarded `node --test minds/test/creative-critique.test.js minds/test/model-images.test.js`; four exact PNGs/hostile replies/capped revisions/late-reply cancellation. Reviewed/exhausted outputs stay drafts; recorded geometry≠live vision/owner approval/Paper.
+- Terminal wakes: lost-ACK/reconnect must preserve payload and app/thread/capability fences. Require settlement+cleanup, one Router/Speaker system input, intact chat provenance.
+- Required reading for trace, FSF, Deck HUD/voice, CB-4 and usage: [active judge fixture notes](../../docs/judge-fixture-notes.md). Verbatim relocation with provenance; all safety instructions still apply.
 
 ## Review gotchas
 
 - Ground-clear proof must distinguish roofs/null from confirmed surface, test reversed overlapping boxes, and compare full-depth stone terrain plus owner-visible floor. Authored tool recordings are not live-model generalization.
 - Neutral-harness acceptance: run CraftMax-owned forbidden-identifier mutants and recorded-Pi Paper follow/goto/stop/build; admission or scripted decisions alone are not physical success or model-grounding proof.
-- Usage: `minds/model-port/USAGE.md`; verify snapshot-model costs, no nested double count or reasoning double charge, unknown != zero, timer-only summary, zero/stale/in-flight presence fences, and packaged sidecar logging with read-only cwd.
 - Product AIDE2 proof: distinguish admission ACK from frontend.answered terminal receipt; compare original journal SDK envelope and exercise kill/EOF. Public relay/session tests are not private-backend/Paper acceptance.
 
 - Forestry: require real in-flight pause/disconnect, server/client scaffold air, dirt conservation, matching sapling and non-cancelled marker callback. Test capacity reservation, unsent cleanup and idle/active/settled custody revocation; material equality alone cannot prove block identity.

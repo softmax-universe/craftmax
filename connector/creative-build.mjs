@@ -14,10 +14,11 @@ export const buildSensor={name:'mc_build_status',description:'Pull bounded typed
   pull:{args:{type:'object',additionalProperties:false,required:['body','job_id'],properties:{body,job_id:{type:'string',maxLength:36},cursor:{type:'integer',minimum:0,maximum:4096,default:0}}}}};
 export const supportsBuild=route=>BUILD_OPS.every(op=>route?.capabilities.ops.includes(op));
 export class CreativeBuilds {
-  #connector;#approve;#onOutcome;#jobs=new Map();#bodies=new Map();#pending=new Map();#closed=false;#dispatch=Promise.resolve();
-  constructor(connector,approve,{onOutcome}={}){
-    if(typeof approve!=='function'||onOutcome!==undefined&&typeof onOutcome!=='function')throw invalid('invalid');
-    this.#connector=connector;this.#approve=approve;this.#onOutcome=onOutcome;
+  #connector;#approve;#onOutcome;#onEnded;#jobs=new Map();#bodies=new Map();#pending=new Map();#closed=false;#dispatch=Promise.resolve();
+  constructor(connector,approve,options={}) {
+    const {onOutcome,onEnded=()=>{}}=typeof options==='function'?{onEnded:options}:options;
+    if(typeof approve!=='function'||typeof onEnded!=='function'||onOutcome!==undefined&&typeof onOutcome!=='function')throw invalid('invalid');
+    this.#connector=connector;this.#approve=approve;this.#onOutcome=onOutcome;this.#onEnded=onEnded;
   }
   #publish(job,route,landmark,owner) {
     if(!this.#onOutcome)return;
@@ -31,8 +32,9 @@ export class CreativeBuilds {
     }
     this.#onOutcome({id:job.id,body:job.body,route,landmark,owner,cells,complete:first.done});
   }
-  active(body){const j=this.#bodies.get(body);return this.#pending.has(body)||j?.active===true||j?.cleanup===true;}
-  async start(envelope,{landmark,owner}={}) {
+  active(body){const j=this.#bodies.get(body);return this.#pending.has(body)||!!j&&(j.active||!!j.ownerStop||j.cleanup&&!j.nativeStopped);}
+  async start(envelope,options={}) {
+    const {landmark,owner,onEnded=this.#onEnded}=typeof options==='function'?{onEnded:options}:options;
     if(!object(envelope)||Object.keys(envelope).some(k=>!['body','deadline_s','source','placements','design','approval'].includes(k)))throw invalid('invalid');
     const {body,deadline_s=300,...args}=envelope,route=this.#connector.routes.get(body);
     if(this.#closed||!supportsBuild(route))throw invalid('not_found');
@@ -73,37 +75,76 @@ export class CreativeBuilds {
     job=new CreativeBuildJob({body,request,context:{...lease.context,creative:route.capabilities.creative===true},valid,deliver,deadline_s});
     if(!valid())throw invalid('approval_required');
     this.#jobs.set(job.id,job);this.#bodies.set(body,job);
-    accepted=true;job.release=()=>lease.release?.();job.cleanup=!!lease.release;
-    void job.run().finally(()=>{
-      // Memory is advisory: observer failure cannot alter consent cleanup or effects.
+    accepted=true;
+    job.route=route;job.onEnded=onEnded;job.cleanup=!!lease.release;
+    job.release=lease.release&&(()=>lease.release());
+    void job.run().catch(()=>{job.runError=true;}).then(()=>{
+      // Advisory memory failure cannot alter cleanup or terminal notification.
       try {this.#publish(job,route,landmark,owner);} catch { /* Host owns diagnostics. */ }
-      return job.release();
-    }).then(()=>{job.cleanup=false;},()=>{job.cleanup=false;if(!job.nativeStopped)job.cleanupError=true;});return job.snapshot();
+      return this.#settle(job);
+    });
+    return job.snapshot();
     } finally {if(this.#pending.get(body)===pending)this.#pending.delete(body);if(!accepted)await lease?.release?.();}
+  }
+  #settle(job) {
+    job.settlement??=Promise.resolve().then(()=>job.release?.()).then(
+      ()=>{job.cleanup=false;this.#ended(job);},
+      ()=>{job.cleanup=false;job.cleanupError=true;this.#ended(job);});
+    return job.settlement;
+  }
+  #ended(job) {
+    if(job.ended||job.active||job.ownerStop||job.cleanup||job.stopping||job.retired)return;
+    const out=job.runError?{done:false,status:'uncertain'}:job.snapshot();
+    job.ended=true;
+    const status=job.cleanupError?'failed':out.done?'done':out.status==='cancelled'?'cancelled':out.status==='owner_stopped'?'stopped':'failed';
+    job.onEnded({job_id:job.id,kind:'build',status,code:job.cleanupError?'cleanup_failed':out.status});
   }
   status(p) {
     if(!object(p)||Object.keys(p).some(k=>!['body','job_id','cursor'].includes(k)))throw invalid('invalid');
     const job=this.#jobs.get(p.job_id);
     if(!job||job.body!==p.body)throw invalid('not_found');
-    const out=job.snapshot(p.cursor??0);if((job.cleanup&&!job.active)||job.cleanupError){out.done=false;out.status=job.cleanupError?'cleanup_failed':'settling';}return out;
+    const out=job.snapshot(p.cursor??0);
+    if(job.ownerStop)out.stop_unconfirmed=true;
+    if((job.cleanup&&!job.active)||job.cleanupError){out.done=false;out.status=job.cleanupError?'cleanup_failed':'settling';}
+    return out;
   }
   async stop(body) {
     const p=this.#pending.get(body),job=this.#bodies.get(body),route=this.#connector.routes.get(body);this.#pending.delete(body);
     // Stop must reach the native runner even if consent cleanup is uncertain or
     // pending approval never created a build job (ordinary work can still run).
     const cleanup=Promise.resolve().then(()=>p?.cancel?.()).then(()=>null,e=>e);
-    const out=job?.active?await job.stop():route?await this.#connector.act('mc.stop',body,{},
-      {deadline_s:10,safetyStop:true,admit:()=>this.#connector.routes.get(body)===route}):null;
-    if(out?.source==='adapter'&&out.result?.status==='done'&&out.result.code==='stopped') {
-      // A bare native Stop synchronously revokes all preview custody. Its
-      // receipt is authoritative even when an earlier scoped release is held.
-      if(job){job.nativeStopped=true;job.cleanup=false;job.cleanupError=false;}
-      void Promise.resolve(job?.release?.()).catch(()=>{});return out;
+    if(job)job.stopping=(job.stopping??0)+1;
+    try {
+      const out=job?.active?await job.stop():route?await this.#connector.act('mc.stop',body,{},
+        {deadline_s:10,safetyStop:true,admit:()=>this.#connector.routes.get(body)===route}):null;
+      if(out?.source==='adapter'&&out.result?.status==='done'&&out.result.code==='stopped') {
+        // Native Stop retires physical custody even if host cleanup is held.
+        if(job)this.#confirmedStop(job);
+        return out;
+      }
+      const error=await cleanup;
+      if(job?.release)await this.#settle(job);
+      if(error)throw error;
+      return out;
+    } finally {
+      if(job){job.stopping--;this.#ended(job);}
     }
-    const error=await cleanup;
-    if(job?.release)await job.release();
-    if(error)throw error;
-    return out;
+  }
+  #confirmedStop(job) {
+    job.confirmStop();job.nativeStopped=true;job.ownerStop=null;
+    void this.#settle(job);
+  }
+  observeStop(method, {body,data}) {
+    const job=this.#bodies.get(body);
+    if(!job||this.#connector.routes.get(body)!==job.route)return;
+    if(method==='body.stopped'&&data.reason==='owner_stop'&&(job.active||job.ownerStop)) {
+      // The adapter emits this before cancelling the runner, then publishes
+      // state with the new epoch after cancellation.
+      job.ownerStop=data.stop_epoch;
+      job.halt('owner_stopped');
+    } else if(method==='mc.state'&&job.ownerStop&&data.owner?.stop_epoch===job.ownerStop) {
+      this.#confirmedStop(job);
+    }
   }
   gone(body){
     const p=this.#pending.get(body),job=this.#bodies.get(body);
@@ -111,7 +152,15 @@ export class CreativeBuilds {
     // Retain the old job's honest history, not its reservation on a new route.
     // In particular, an unconfirmed scoped Stop must not trap emergency Stop
     // behind the retired route's admission guard after this body reappears.
-    job?.halt('disconnected');void Promise.resolve(p?.cancel?.()).catch(()=>{});
+    if(job?.active||job?.ownerStop){job.retired=true;job.halt('disconnected');}
+    void Promise.resolve().then(()=>p?.cancel?.()).catch(()=>{});
   }
-  close(){this.#closed=true;for(const b of this.#pending.keys())this.gone(b);for(const j of this.#jobs.values()){j.halt('disconnected');void Promise.resolve(j.release?.()).catch(()=>{});}}
+  close(){
+    this.#closed=true;
+    for(const b of this.#pending.keys())this.gone(b);
+    for(const job of this.#jobs.values()){
+      if(job.active||job.ownerStop){job.retired=true;job.halt('disconnected');}
+      void this.#settle(job);
+    }
+  }
 }
