@@ -424,7 +424,7 @@ test('stalled POST fetch and response body unlock chat and actions without retry
     const button=h.$(action?'action-inventory':'send');
     const pending=action?button.fire('click'):h.$('chat-form').fire('submit');
     await waiting;assert.equal(button.disabled,true);
-    controller.abort(new DOMException('Request timed out; outcome unknown','TimeoutError'));
+    controller.abort(new DOMException('The operation timed out.','TimeoutError'));
     await pending;
     assert.equal(button.disabled,false);assert.equal(h.calls.length,1);
     assert.match(h.$('errors').textContent,/Request timed out; outcome unknown/);

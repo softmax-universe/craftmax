@@ -560,8 +560,8 @@
   },
   "examples/aide-command-deck/ui.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "3865ecac7b8c1ba8fb0d12f5e6ff3e3c10ca4a0c5ab6713c6e2d5c5c0206288d",
-    "callsSignature": "9663afc3ec88b2b8b338e75a7dcc628ad112dab00680a1d16a3f70cbd234f824",
+    "executableSignature": "647083a0e1f9fe203df1f778d9dc291808d67a8ba5e273a2c67d9d7b74e98e5e",
+    "callsSignature": "320be3031121c72df2580a993b992607fd0ba85eb61fc415b371b85f611d812d",
     "callCount": 11,
     "sendSites": [],
     "imports": [
