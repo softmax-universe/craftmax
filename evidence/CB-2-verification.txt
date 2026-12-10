@@ -1,0 +1,35 @@
+CB-2 verification: already implemented and merged; no source changes needed.
+
+Implementation: https://github.com/softmax-universe/craftmax/pull/148
+Final PR head: dec43b69d3234c03eb3ef085da79846ee9845c16
+Merge commit: f2a9c37f9ecd4338b63f45f83a8c5191df6534c5
+Merged: 2026-12-09T12:36:48Z
+Verified checkout: 00f993bc7298777538dd518b9b147696e116cd4a
+The merge commit is an ancestor of the verified checkout.
+
+Required invariant: supported construction membership agrees between pure validator and survival adapter; broader colour choices do not create stock or broaden dig policy.
+Implementation mechanism: canonical minds/core/build-palette.json (111 entries) with frozen JS membership/RGB data and the same JSON packaged by Gradle. All 16 wool, concrete and terracotta colours are included. Oriented/gravity/tile additions remain excluded. Existing forestry operations remain separate.
+
+Code evidence:
+- minds/core/build-palette.js:3-7 and build-shapes.js:20,32 use canonical membership.
+- adapter/build.gradle:60-64 packages canonical data; adapter/.../paper/BuildPalette.java loads it.
+- adapter/.../paper/BlockWorld.java:161-162 requires matching plain survival stock; :227-235 rechecks policy after protection callbacks and consumes one item.
+- adapter/.../paper/BlockWorld.java:108-113,145-151 retains existing dig policy.
+- adapter/.../paper/BuildPaletteTest.java:21-37 proves canonical-byte parity and colour families/exclusions; :40-86 tests every entry with absent, matching and custom-metadata stock.
+
+Fresh local acceptance (all command exits 0):
+- node --test minds/test/creative-palette.test.js: 3 passed, 0 failed/skipped.
+- NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test: 1483 passed, 0 failed/skipped.
+- npm --prefix driver test: 1883 passed, 0 failed, 1 default opt-in Paper village test skipped (1884 total).
+- node --test minds/villager/: 35 passed, 0 failed/skipped.
+- JAVA_HOME from demo/jdk.sh; adapter ./gradlew --no-daemon test: 920 tests, 0 failures/errors/skips across 54 suites.
+- repopt doctor . --run-probes --quiz: 149 checks passed.
+
+Initial adapter run had two setup failures because connector dependencies were absent. After npm --prefix connector ci, the unchanged full adapter suite passed. Both raw logs are retained. No thresholds or production code changed.
+
+Landing verification:
+Read main branch protection and effective rulesets (none additional). All six required checks are successful on exact final PR head dec43b69: regression-gate, regression-gate-physical, demo, repopt-hygiene, villager-pack, require-job-timeouts. Exact check URLs are in pr148-required-checks.json. PR state is MERGED in pr148-merge.json.
+
+repopt pr-verdict for the historical merged PR returned unknown due missing PR association/baseline metadata; it was not treated as pass. Direct GitHub final-head check records and merged-state readback establish the landing evidence instead.
+
+Scope: no new Paper server or physical build qualification run in this verification. Historical merged PR physical CI remains successful. This closes only CB-2 palette, not all creative-build pipeline slices. No repopt review-bundle was invoked in this run, so no inline cold-review verdict telemetry is due.

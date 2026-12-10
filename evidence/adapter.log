@@ -1,0 +1,1952 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Task :compileJava
+/tmp/hermes-work/be4d8576-981e-404d-93f2-aee24a1aa38f/work/adapter/src/main/java/com/softmax/craftmax/adapter/paper/AiVillagers.java:248: warning: [removal] valueOf(String) in Profession has been deprecated and marked for removal
+                    Villager.Profession profession=args.length==6?Villager.Profession.valueOf(args[5].toUpperCase(Locale.ROOT)):Villager.Profession.NONE;
+                                                                                     ^
+/tmp/hermes-work/be4d8576-981e-404d-93f2-aee24a1aa38f/work/adapter/src/main/java/com/softmax/craftmax/adapter/paper/ContainerView.java:37: warning: [removal] Property in InventoryView has been deprecated and marked for removal
+    public boolean setProperty(Property property, int value) { return false; }
+                               ^
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+2 warnings
+
+> Task :specManifest
+> Task :processResources
+> Task :classes
+
+> Task :compileTestJava
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+
+> Task :coreHasNoBukkit
+> Task :processTestResources NO-SOURCE
+> Task :testClasses
+
+> Task :test
+
+ActionLimitsTest > pacedTenThousandAcrossOneHundredBodies() PASSED
+
+ActionLimitsTest > rollingBoundaryConnectionAndBodyAreIndependent() PASSED
+
+ActionLimitsTest > duplicateAcceptedAndRefusedIdsDoNotChargeOrExecuteAgain() PASSED
+
+AreaWorkTest > inaccessibleObservationExhaustsBoundedPosesWithoutProgress() PASSED
+
+AreaWorkTest > clearStripStartsAtFirstCornerAndRetainsTopDownOrder() PASSED
+
+AreaWorkTest > finalSkipObservationCrossingDeadlineIsNotSuccess() PASSED
+
+AreaWorkTest > filteredClearPreservesUnselectedStructuresAndReportsEveryCell() PASSED
+
+AreaWorkTest > filteredColumnRequiresAnExactSideApproachNotAnOccludedArrivalRadius() PASSED
+
+AreaWorkTest > protectedFloorNeverReadsOrDigsGroundEvenWithReversedCorners() PASSED
+
+AreaWorkTest > skipsForeignWithoutReadAndPreservesActualReceipts() PASSED
+
+AreaWorkTest > allShapesAndHollowHaveExactCellCounts() PASSED
+
+AreaWorkTest > nextDigStartsOnPreviousCommitTickWithoutReducingBreakTime() PASSED
+
+AreaWorkTest > timeoutsCancelAndResumeWithoutCountingOrReplayingUncommittedCells() PASSED
+
+AreaWorkTest > collectSnapshotCannotExpandFrozenWireReceipt() PASSED
+
+AreaWorkTest > plannerBoundsBeforeAllocationAndOrdersTopDown() PASSED
+
+AreaWorkTest > operatorLimitCannotExpandFrozenWireEnvelope() PASSED
+
+AreaWorkTest > claimLossDuringBreakAndBusyQueryShareRunnerFences() PASSED
+
+AreaWorkTest > finalCellPublishesDoneWithoutAnExtraTickNearDeadline() PASSED
+
+AreaWorkTest > finalSkippedCellPublishesWithoutExtraTick() PASSED
+
+AreaWorkTest > occludedAirRetriesOtherBoundedPosesBeforeCreditingObservation() PASSED
+
+AwayWorkTest > togglingAndConnectorReplacementCannotRefillEpisode() PASSED
+
+AwayWorkTest > ownerAwayInsideContainerCallbackFencesCommit() PASSED
+
+AwayWorkTest > invalidCapsFailClosed() PASSED
+
+AwayWorkTest > offStopsAtDisconnectAndReturnRestoresAdmission() PASSED
+
+AwayWorkTest > ownerReturnMidTaskDoesNotCancelOrRestartWork() PASSED
+
+AwayWorkTest > lastAdmittedActionFinishesButNoThirdActionOrIdleTicket() PASSED
+
+AwayWorkTest > awayPolicyIsRecheckedInsideWalkerNavigation() PASSED
+
+AwayWorkTest > timeBoundaryFencesLastActionDespiteRemainingActionBudget() PASSED
+
+AwayWorkTest > timeIsNotResetByToggleOrRepeatedLeave() PASSED
+
+AwayWorkTest > inFlightActionIsChargedAtDisconnectExactlyOnce() PASSED
+
+AwayWorkTest > offAndTimeCapFenceRealRunnerBeforeBlockMutation() PASSED
+
+AwayWorkTest > offlineRecoveryFailsClosedUntilReturn() PASSED
+
+AwayWorkTest > capExpiryInsideProtectionCallbackCannotCommitOrFinishTwice() PASSED
+
+AwayWorkTest > observationsPreserveBudgetAndAllAdmissionRefusals() PASSED
+
+BlockWorkTest > instantQueryDoesNotReplaceOrAccelerateTheTask() PASSED
+
+BlockWorkTest > reentrantProtectionCancellationFencesMutationAndCannotCompleteTwice() PASSED
+
+BlockWorkTest > digUsesMonotonicHardnessTimeAndCommitsExactlyOnce() PASSED
+
+BlockWorkTest > sessionIdempotencyAlsoFencesBlockCommits() PASSED
+
+BlockWorkTest > placeTakesOneTickAndSharesMovementBusySlot() PASSED
+
+BlockWorkTest > changingTargetOrLosingClaimReachOrCapacityInterruptsWithoutMutation() PASSED
+
+BlockWorkTest > slowProtectionCallbackCannotCommitPastDeadline() PASSED
+
+BlockWorkTest > rulesGateBeforeSnapshotOrTimingAndPreserveTheWorld() PASSED
+
+BlockWorkTest > stopDisconnectAndDeadlineClearCracksAndCannotCommitLater() PASSED
+
+BuildPreviewTest > immutableOrderedCellsAndNoSourceOverlap() PASSED
+
+BuildPreviewTest > onlyActualOwnerAndCurrentIdCanConfirm() PASSED
+
+BuildPreviewTest > cancellationDisconnectAndClaimChangesRevokeLeases() PASSED
+
+BuildPreviewTest > replacementRevokesRunningLease() PASSED
+
+BuildPreviewTest > resourceAndLifetimeBoundsAreFailClosed() PASSED
+
+BuildPreviewTest > replacementInvalidatesApprovalEvenWithIdenticalRevisionAndDigest() PASSED
+
+BuildPreviewTest > portFailuresRevokeAuthorityAndCleanPartialSpawn() PASSED
+
+BuildPreviewTest > confirmedApprovalExpiresWithoutConsumption() PASSED
+
+BuildPreviewTest > transformsPreserveOrderAndCheckCapOverlapOverflow() PASSED
+
+BuildPreviewTest > exactExpiryAndIndependentBuildLifetime() PASSED
+
+BuildPreviewUploadTest > custodyAndSuccessorIdsCannotBeReused() PASSED
+
+BuildPreviewUploadTest > uploadsReserveFullSharedCellAndEntryBudgetsIncludingLeases() PASSED
+
+BuildPreviewUploadTest > gapsReplayOverrunAndOversizedChunksAreAtomicRefusals() PASSED
+
+BuildPreviewUploadTest > commitPreservesExactDeadlineEvenWhenClockAdvancesBetweenReads() PASSED
+
+BuildPreviewUploadTest > duplicatesSourceOverlapIncompleteAndChangedCommitNeverRender() PASSED
+
+BuildPreviewUploadTest > full4096UploadsInSixteenChunksAndRendersOnlyOnCompleteCommit() PASSED
+
+BuildPreviewUploadTest > exactExpiryDoesNotRefreshOnAppendAndAllCustodyControlsDiscardUploads() PASSED
+
+BuildPreviewUploadTest > beginRevokesOldApprovalAndLeaseAndSmallShowReplacesUpload() PASSED
+
+CloseDiagnosticTest > optInOnlyAndSingleLineConnectionIdentity() PASSED
+
+CollectWorkTest > noMatchingCandidatesIsExplicitZeroProgressNotInventedGain() PASSED
+
+CollectWorkTest > foreignMatchingCandidatesSkipBeforeTargetReadsAndReportShortfall() PASSED
+
+CollectWorkTest > snapshotTargetChangeCannotBreakReplacementKind() PASSED
+
+CollectWorkTest > cancellationAndSlowProtectionRetainOnlyConfirmedProgress() PASSED
+
+CollectWorkTest > selectsOnlyMatchingVisibleSnapshotAndStopsAtCount() PASSED
+
+ContainerWorkTest > sessionDuplicateIdsCannotTransferTwice() PASSED
+
+ContainerWorkTest > reentrantProtectionCancellationAndSlowCallbackFenceCommitAndResult() PASSED
+
+ContainerWorkTest > fourOpsGateBeforeCommitAndShareTheTaskSlot() PASSED
+
+ContainerWorkTest > stopDeadlineDisconnectAndKillCannotCommitLater() PASSED
+
+CraftmaxHostSpiTest > customPoliciesReceivePlatformFreeContext() PASSED
+
+CraftmaxHostSpiTest > policyFailuresDenyWithoutRetryAndKillNotificationFailureIsVisible() PASSED
+
+CraftmaxHostSpiTest > unknownAgeAndMalformedModerationResponsesFailClosed() PASSED
+
+CraftmaxHostSpiTest > invalidContextNeverReachesPermissiveHost() PASSED
+
+CraftmaxHostSpiTest > defaultsNeverGrantAuthority() PASSED
+
+FixtureTerrainTest > publicationFailureAfterActualMutationIsUncertainNotRetryable() PASSED
+
+FixtureTerrainTest > caughtReentrantCallbackStillPoisonsOuterMutationAndPeer() PASSED
+
+FixtureTerrainTest > duplicateExtractionChecksBeforeMutationEvenIfSomeoneRestoresDirt() PASSED
+
+FixtureTerrainTest > ordinaryRefusalPreservesWorldAndPublishesNothing() PASSED
+
+FixtureTerrainTest > restartMissingCorruptOrOutOfRangeAcknowledgmentFailsClosed() PASSED
+
+FixtureTerrainTest > wrongCellIdOrBodyCannotCreateSecondItem() PASSED
+
+FixtureTerrainTest > mismatchedOrAlreadyAirUnacknowledgedPeerFailsPermanently() PASSED
+
+FixtureTerrainTest > failedShadowAndMutationExceptionsNeverBecomeSuccess() PASSED
+
+FixtureTerrainTest > mutationAfterEffectExceptionPoisonsAndDoesNotCreditRow() PASSED
+
+FixtureTerrainTest > missingFileDuringActiveRunLatchesEvenIfReplaced() PASSED
+
+FixtureTerrainTest > realCommitsAndShadowsAreDistinctAndExactlyOnce() PASSED
+
+FixtureTerrainTest > historyRollbackAndAcknowledgedWorldChangesInvalidateRun() PASSED
+
+FixtureTerrainTest > watermarkClosesSyncThenArrivalRace() PASSED
+
+FixtureTerrainTest > inRangeAckForgeryCannotAuthorizeAnUnappliedPrefix() PASSED
+
+FlightStepperTest > staysPutOnceArrived() PASSED
+
+FlightStepperTest > climbsOverAFiveHighWallWithinTwentySeconds() PASSED
+
+FlightStepperTest > descendsAroundPillarBlockingDirectPath() PASSED
+
+FlightStepperTest > reportsNoPathWhenBoxedIn() PASSED
+
+FlightStepperTest > fliesStraightInOpenAir() PASSED
+
+GroundQueryTest > unavailableCellStopsBeforeReadingOrSearchingDeeper() PASSED
+
+GroundQueryTest > firstSolidOccludedMeansNullNotADeeperSample() PASSED
+
+GroundQueryTest > sixteenCellsInclusiveAndNeverSeventeen() PASSED
+
+GroundQueryTest > roofIsLocalSupportNotHiddenNaturalTerrain() PASSED
+
+GroundRouteTest > boundedSearchAndSweepRefusalFailClosed() PASSED
+
+GroundRouteTest > cannotFlyOutOfSealedPitOrIgnoreProtectedBoundary() PASSED
+
+GroundRouteTest > walksThreeDeepQuarryRampWithoutFlyingEdges() PASSED
+
+MeshRegistryTest > residentRecordIsNotARespawnOrReplayInstruction() PASSED
+
+MeshRegistryTest > custodyAndInventorySurviveFourCrossings() PASSED
+
+MeshRegistryTest > corruptCustodyFailsClosedAndIsNotRecreated() PASSED
+
+OwnerDelegationCapacityTest > duplicateChangesCoalesceAndQueueSaturationNeverDefersRevocation() PASSED
+
+OwnerDelegationCapacityTest > absentRevocationsDoNotScheduleDisabledDiskWork() PASSED
+
+OwnerDelegationTest > injectedParallelExecutorStillSerializesEveryDiskWrite() PASSED
+
+OwnerDelegationTest > closeIsNonblockingFencesAuthorityAndDrainsAcceptedRemovals() PASSED
+
+OwnerDelegationTest > poisonMarkerDeniesEvenWhenRosterCannotBeParsed() PASSED
+
+OwnerDelegationTest > conservativeMinorClassificationRequiresExplicitHostOptIn() PASSED
+
+OwnerDelegationTest > failedRemovePoisonsRestartAndLaterQueuedWritesCannotRestoreOldGrant() PASSED
+
+OwnerDelegationTest > globalRosterCapAlsoAppliesToLoadedStateAndNewGrants() PASSED
+
+OwnerDelegationTest > nullsAndSelfDelegationFailClosed() PASSED
+
+OwnerDelegationTest > inFlightGrantAndRevokeRaceIsFencedAndDiskWritesAreOffCallerThread() PASSED
+
+OwnerDelegationTest > revocationPersistsWhileDisabledAndMinorPolicyDenies() PASSED
+
+OwnerDelegationTest > defaultDisabledAndNoImplicitOwnerAuthority() PASSED
+
+OwnerDelegationTest > corruptAndOverCapacityRostersFailStartupWithoutPartialAuthority() PASSED
+
+OwnerDelegationTest > enabledIsStillRequiredWhenMinorsAllowedAndStateExists() PASSED
+
+OwnerDelegationTest > executorRejectionFailsClosedWithoutCallerThreadDiskFallback() PASSED
+
+OwnerDelegationTest > cancelledFutureDoesNotCancelDurableRevocation() PASSED
+
+OwnerDelegationTest > totalDiskFailureDeniesRuntimeAndNeverRestoresOldGrantInLaterWrites() PASSED
+
+OwnerDelegationTest > pendingGrantCannotResurrectAfterImmediateRemoval() PASSED
+
+OwnerDelegationTest > removeThenRegrantRequiresNewestDurableCompletion() PASSED
+
+OwnerDelegationTest > eachStageOfGrantRemoveRegrantRaceWaitsForItsOwnDurability() PASSED
+
+OwnerDelegationTest > grantWaitsForDurableWriteAndSnapshotsAreImmutable() PASSED
+
+OwnerDelegationTest > failedRemoveWithNoLaterWriteStillDeniesOldGrantAcrossRestart() PASSED
+
+OwnerDelegationTest > pendingGrantsCountAgainstRosterCapAndRemovalFreesCapacity() PASSED
+
+OwnerDelegationTest > successfulAtomicWritesLeaveNoTemporaryFiles() PASSED
+
+OwnerDelegationTest > failureAfterAtomicReplacementNeverPublishesGrant() PASSED
+
+OwnerDelegationTest > grantSurvivesRestartButIsNotEnabledByPersistence() PASSED
+
+RecipeWorkTest > cookingOwnsSingleSlotAndStopLeavesNoEffectsOrLateCompletion() PASSED
+
+RecipeWorkTest > callbackStopAndDeadlineFenceFinalWrite() PASSED
+
+RecipeWorkTest > completionReleasesTheSlotAndCountsOnlyOneCommit() PASSED
+
+RecipeWorkTest > absentPortPreservesUnsupportedDefaults() PASSED
+
+RegionSelectionTest > emptyIntersectionAndOversizeAreRefused() PASSED
+
+RegionSelectionTest > inclusiveVolume96Boundary() PASSED
+
+RegionSelectionTest > normalizesAndClipsAllAxes() PASSED
+
+RegionSelectionTest > extremeBoxDoesNotOverflow() PASSED
+
+SafetyTest > auditFailureDoesNotAbortMultiHelperCancellation() PASSED
+
+SafetyTest > rewritesAtSentenceBoundaryAndNeverSplitsSurrogates() PASSED
+
+SafetyTest > passesAndUsesConservativeClass() PASSED
+
+SafetyTest > auditIsJsonlAndIncludesCancelledActionsAfterClose(Path) PASSED
+
+SafetyTest > globalAndIndividualLatchesComposeAndRestore() PASSED
+
+SafetyTest > blocksBeforeTruncating() PASSED
+
+SessionTest > inFlightIdCannotBeReattributedAndOriginalCompletionSurvives() PASSED
+
+SessionTest > seqIncreasesByOneFromOne() PASSED
+
+SessionTest > anIdRunsOnceAndAResendGetsTheStoredResult() PASSED
+
+SessionTest > cachedOwnerSuccessDoesNotCrossAuthorityOrPoisonLegitimateRetry() PASSED
+
+SessionTest > nothingIsSentAfterClose() PASSED
+
+SessionTest > aResendWhileRunningGetsNothingNew() PASSED
+
+StackSlotsTest > giveAcrossNineSlotsHonorsCountAndNonstackables() PASSED
+
+StackSlotsTest > allayRemainsOneSlotAndProposalsDoNotChangeOriginalSnapshot() PASSED
+
+StackSlotsTest > fillsPartialReserveBeforeEmptyHandAndCrossesSlotBoundary() PASSED
+
+StackSlotsTest > givePreservesEachComponentAndInputsAndAllowsPartialProgress() PASSED
+
+StackSlotsTest > nineSlotsFillThenRefuseWithoutCreatingItems() PASSED
+
+StackSlotsTest > giveFullWrongItemAndInvalidCountNeverMutateInputs() PASSED
+
+StackSlotsTest > componentsNeverMergeOrChangeAndStackLimitsAreRespected() PASSED
+
+StagedOpeningTest > listAllNoneAndImmutableSnapshot() PASSED
+
+StagedOpeningTest > sharesAreStableNestedAndCoverEndpoints() PASSED
+
+StagedOpeningTest > invalidSnapshotsFailClosed() PASSED
+
+StagedOpeningTest > failedSaveKeepsCommittedSnapshot() PASSED
+
+StagedOpeningTest > eachModeSurvivesRestart() PASSED
+
+StateCadenceTest > slowSnapshotCannotConsumeTheOnePerSecondPublicationInterval() PASSED
+
+StateCadenceTest > variableCostsKeepDefaultCadenceAndResetAllowsANewSession() PASSED
+
+SurvivalWorkTest > deadlineCallbackCannotTurnIntoSuccess() PASSED
+
+SurvivalWorkTest > targetSearchUsesVisibleHostPortAndAbsenceIsNotSuccess() PASSED
+
+SurvivalWorkTest > enabledMutationUsesSharedSlotAndStopRevokesCallbackBeforeEffect() PASSED
+
+SurvivalWorkTest > partialHarvestCancellationRetainsOnlyConfirmedProgress() PASSED
+
+SurvivalWorkTest > actualExplorationMovementCompletesButDoesNotMutateTerrain() PASSED
+
+SurvivalWorkTest > roamRejectionNeverMovesAndStopDuringPerceptionWins() PASSED
+
+SurvivalWorkTest > missingHostPortIsUnsupportedAndNeverExecutes() PASSED
+
+TaskRunnerTest > negativeBlockCoordinatesUseFloor() PASSED
+
+TaskRunnerTest > arrivesOnceAndHolds() PASSED
+
+TaskRunnerTest > movingTargetsCannotResetPhysicalStuckDetection() PASSED
+
+TaskRunnerTest > synchronousBorderCancellationDuringMoveCannotFinishAgain() PASSED
+
+TaskRunnerTest > followShorterDeadlineTimesOut() PASSED
+
+TaskRunnerTest > catchUpTicksCannotReportStuckBeforeThreeMonotonicSeconds() PASSED
+
+TaskRunnerTest > explicitWrongPlayerIsATargetMismatchForBothMovementActions() PASSED
+
+TaskRunnerTest > farOwnerGotoRelocatesToOpenSpotNearOwner() PASSED
+
+TaskRunnerTest > refusedMovesCannotReportProposedArrival() PASSED
+
+TaskRunnerTest > missingOrWrongOwnerAndRoamAreGatedWithoutMovement() PASSED
+
+TaskRunnerTest > secondTaskIsBusyButStopIsInstantAndEachFinishesOnce() PASSED
+
+TaskRunnerTest > duplicateInFlightAndStoredResultCannotRunWorldTwice() PASSED
+
+TaskRunnerTest > omittedGotoArrivesAtTheBodyOwnerIncludingFarOwnerCatchUp() PASSED
+
+TaskRunnerTest > walkingNavigationUsesGenerationAndDeadlineFencesAndStopsHost() PASSED
+
+TaskRunnerTest > implicitOwnerMovementStillRequiresOnlineOwnerAndRoamPermission() PASSED
+
+TaskRunnerTest > stuckOwnerFollowRelocatesWhenOwnerHasOpenAir() PASSED
+
+TaskRunnerTest > ownerLossDuringFollowInterrupts() PASSED
+
+TaskRunnerTest > stuckIsANotificationNotAFinalResultAndCanRecover() PASSED
+
+TaskRunnerTest > deadlineUsesClockNotTicksAndCannotMoveAfterExpiry() PASSED
+
+TaskRunnerTest > omittedFollowTracksTheBodyOwnerAndCompletesAtDuration() PASSED
+
+TaskRunnerTest > idleStopHasNullCancelledId() PASSED
+
+TaskRunnerTest > followTracksAMovingOwnerAndCompletesAtEqualDeadline() PASSED
+
+TaskRunnerTest > omittedOwnerMovementRetainsWorkPolicyAndRunningRoamFences() PASSED
+
+TaskRunnerTest > cancellationIsIdempotentAndFreesSlot() PASSED
+
+TaskRunnerTest > onlyFullyOmittedCoordinatesDefaultGotoToOwner() PASSED
+
+VillageBoundsTest > inclusiveCellsButExclusiveFootprintEdgesAndNonFiniteAreRefused() PASSED
+
+VillageBoundsTest > groundTaskHonorsBoundsBusyDeadlineCancellationAndActualArrival() PASSED
+
+VillageBoundsTest > ambientAdmissionIsGlobalAndPerVillagerAndCannotResetWithASession() PASSED
+
+VillageBoundsTest > malformedOrUnboundedStaffConfigurationFailsClosed() PASSED
+
+VillagerWindowsTest > singleReplyConsumesWindow() PASSED
+
+VillagerWindowsTest > rejectedModerationDoesNotConsumeAndClearDoesNotSpeak() PASSED
+
+VillagerWindowsTest > logoutRemovesOnlyThatPlayersPendingData() PASSED
+
+VillagerWindowsTest > mismatchesCannotStealClick() PASSED
+
+VillagerWindowsTest > monotonicWrapIsSafeForShortWindow() PASSED
+
+VillagerWindowsTest > disconnectedAndReplacedWindowsStillFallBack() PASSED
+
+VillagerWindowsTest > exactDeadlineIsLateEvenBeforeTick() PASSED
+
+VillagerWindowsTest > twoPlayersAndOverlappingClicksStayIndependent() PASSED
+
+VoiceAuthorityTest > authenticatedUuidOwnershipAndAllPoliciesAreMandatory() PASSED
+
+VoiceAuthorityTest > durableAckActivationAndPerTurnAuthorityCannotBeReplayed() PASSED
+
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+
+> Task :test
+
+BlockWorldTest > onlyNearestBlocksReportsVisibleAirBesideLogsAndRecentMutations() PASSED
+
+BlockWorldTest > logGuardRechecksEveryFaceIncludingPreviouslyOccludedMarkers() PASSED
+
+BuildPaletteTest > packagedPaletteExactlyMatchesMindsSourceAndHasOnlyKnownSolidBlocks() PASSED
+
+BuildPaletteTest > survivalCheckAdmitsEveryPaletteBlockOnlyWithMatchingPlainStock() PASSED
+
+GhostPreviewsSupportTest > floatingCyclesAndDisconnectedComponentsCannotSeedThemselves() PASSED
+
+GhostPreviewsSupportTest > invalidOrRemovedSourceCannotGrantOrConsumeApproval() PASSED
+
+GhostPreviewsSupportTest > onlySolidFaceNeighborsAndCorrectExistingCellsCount() PASSED
+
+GhostPreviewsSupportTest > invalidConsentDoesNotReadTerrainAndHiddenOrUnloadedCellsAreUnknown() PASSED
+
+GhostPreviewsSupportTest > unloadedCornerCrossingRefusesBeforeRayTraceOrTerrainRead() PASSED
+
+GhostPreviewsSupportTest > plainStopRevokesLeaseButExactInternalBarrierPreservesIt() PASSED
+
+GhostPreviewsSupportTest > leasedWithdrawalsStayWithinMaterialBillAndOnlyActualReturnsRestoreBudget() PASSED
+
+GhostPreviewsSupportTest > internallyConnectedCellsCanConsumeFromOneActualWorldFrontier() PASSED
+
+GhostPreviewsSupportTest > movedSupportedDraftStaysVisibleWithoutApprovalOrLease() PASSED
+
+GhostPreviewsSupportTest > confirmedDraftRejectsUnscopedCancelAndReplacementButKeepsOwnerControl() PASSED
+
+GhostPreviewsSupportTest > freshSupportIsRequiredAgainAtConsumption() PASSED
+
+GhostPreviewsSupportTest > scopedCancellationAfterNativeStopProvesAbsenceAndPreservesSuccessor() PASSED
+
+GiveWorldTest > fullInventoryRefusesBeforeCallbacksAndWrites() PASSED
+
+GiveWorldTest > offlineCrossWorldReachAndBothClaimsRefuseWithoutWrites() PASSED
+
+GiveWorldTest > commitOffersBothProtectionSurfacesAndReturnsGiven() PASSED
+
+GiveWorldTest > postCallbackCancellationOwnerMovementClaimAndSnapshotChangesFenceCommit() PASSED
+
+GiveWorldTest > everyProtectionVetoFencesCommit() PASSED
+
+GolemVisualTest > walkDigPlaceTeleportAndYawUseInterpolatedTransforms() PASSED
+
+GolemVisualTest > doorwaySizingAndConfigurationAreExplicit() PASSED
+
+GroundQueryPaperTest > deniedAndUnloadedCellsAreNotRead() PASSED
+
+GroundQueryPaperTest > reportsRoofUsingFeetColumnAndDoesNotReadBelowIt() PASSED
+
+GroundQueryPaperTest > solidButOccludedIsNullWithoutLookingThroughIt() PASSED
+
+GroundQueryPaperTest > skipsFluidsAndNonSolidPlantsAndStopsAtWorldMinimum() PASSED
+
+HelperBodiesCommandTest > ownerMenuStopPublishesEpochBarrierBeforeSynchronousCancellationReceipt() PASSED
+
+HelperBodiesCommandTest > gotoHudUsesOwnerDescriptionForOmittedTarget() PASSED
+
+HelperBodiesCommandTest > deathRemovesTheRigAndDurableIndex() PASSED
+
+HelperBodiesCommandTest > defaultDisplayLifecycleNeverLeavesPartsBehind() PASSED
+
+node:internal/modules/package_json_reader:314
+  throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+        ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'ws' imported from /tmp/hermes-work/be4d8576-981e-404d-93f2-aee24a1aa38f/work/connector/test-support/voice-java.mjs
+    at Object.getPackageJSONURL (node:internal/modules/package_json_reader:314:9)
+    at packageResolve (node:internal/modules/esm/resolve:772:81)
+    at moduleResolve (node:internal/modules/esm/resolve:859:18)
+    at defaultResolve (node:internal/modules/esm/resolve:989:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+    at ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+    at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+    at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+  code: 'ERR_MODULE_NOT_FOUND'
+}
+
+Node.js v22.23.5
+
+> Task :test
+
+HelperBodiesCommandTest > browserMockSttThroughRealBridgeHeardGroundingFilterAndPaperModeration() FAILED
+    java.lang.IllegalArgumentException: argument "content" is null
+        at com.fasterxml.jackson.databind.ObjectMapper._assertNotNull(ObjectMapper.java:5086)
+        at com.fasterxml.jackson.databind.ObjectMapper.readTree(ObjectMapper.java:3279)
+        at com.softmax.craftmax.adapter.paper.HelperBodiesCommandTest.browserMockSttThroughRealBridgeHeardGroundingFilterAndPaperModeration(HelperBodiesCommandTest.java:616)
+
+HelperBodiesCommandTest > refusedDelegatedQueryAndCachedRetryCannotTriggerOwnerState() PASSED
+
+HelperBodiesCommandTest > queuedChatCannotCrossRuntimeReplacementOrOfflineToOnline() PASSED
+
+HelperBodiesCommandTest > nestedOpenCloseCannotRestoreAnOuterEmptyMenuView() PASSED
+
+HelperBodiesCommandTest > unloadedPersistedHelperRefusesScopedStopButKeepsBareEmergencyReceipt() PASSED
+
+HelperBodiesCommandTest > scaledIronIsVisibleAndCreatesNoDisplays() PASSED
+
+HelperBodiesCommandTest > menuChoiceRetainsOriginCustodyThroughReentrantInventoryClose() PASSED
+
+HelperBodiesCommandTest > stateRetainsAuthoritativeOwnerIdWhenOfflineAndUnobserved() PASSED
+
+HelperBodiesCommandTest > coalescedOwnerQuitJoinRetainsPresenceEpochWithoutStoppingAwayWork() PASSED
+
+HelperBodiesCommandTest > acceptedTaskSchedulesPromptCadenceBoundedStateButBusyRefusalDoesNot() PASSED
+
+HelperBodiesCommandTest > delegationCommandDurabilityRevocationEpochAndOwnerPriority() PASSED
+
+HelperBodiesCommandTest > dismissFreesExactlyOneSlot() PASSED
+
+HelperBodiesCommandTest > acceptedDelegatedTaskPublishesWithoutOwnerSamplingAndPeriodicOwnerRefreshSurvives() PASSED
+
+HelperBodiesCommandTest > ownerObservationDoesNotSpendTheLastPhysicalAwayAction() PASSED
+
+HelperBodiesCommandTest > threeMixedBodiesCoexistAndFourthIsRefusedWithoutDoubleCounting() PASSED
+
+HelperBodiesCommandTest > defaultCapIsOneAndTeamAliasCannotBypassIt() PASSED
+
+HelperBodiesCommandTest > unloadedHelpersStillConsumeCapacityAcrossRestartAndOwnersAreIndependent() PASSED
+
+HelperBodiesCommandTest > commandAndQueryCaptureFreshOwnerOnlyPose() PASSED
+
+HelperBodiesCommandTest > invalidNonPositiveCapsFailBeforeSpawning() PASSED
+
+HelperBodiesCommandTest > scopedPreviewStopCannotCancelAnUnrelatedOrdinaryFollow() PASSED
+
+HelperBodiesCommandTest > killAndOpeningRevokePreviewSynchronouslyBeforeAccessCanReturn() PASSED
+
+HelperBodiesCommandTest > idleAndDisconnectedStopEpochSurvivesReconnectButNotBodyReincarnation() PASSED
+
+HelperCommandTest > staffHelpIncludesExistingRestrictedCommandsWithoutDelegating() PASSED
+
+HelperCommandTest > awayAndStaffClassArguments() PASSED
+
+HelperCommandTest > otherCommandsKeepTheirExistingExecutorAndReturnValue() PASSED
+
+HelperCommandTest > spawnUsesCurrentConfiguredNamesAndFiltersWithoutChangingSpelling() PASSED
+
+HelperCommandTest > helpAndBareCommandPrintTheSameCompactPlayerCheatSheet() PASSED
+
+HelperCommandTest > playerAndStaffSubcommands() PASSED
+
+HelperCommandTest > unsupportedPositionsNeverFallBackToPlayerNames() PASSED
+
+HelperCommandTest > namesAreCanonicalizedCaseInsensitivelyAndUnapprovedNamesStayRejected() PASSED
+
+HelperCommandTest > delegationArguments() PASSED
+
+OwnerSnapshotLoadedOnlyTest > sixBlockEndpointHaloIsCheckedBeforeNativeTraversal() PASSED
+
+OwnerSnapshotLoadedOnlyTest > diagonalBroadphaseRectangleRequiresOffRayCornerChunk() PASSED
+
+OwnerSnapshotLoadedOnlyTest > endpointNudgeCannotEnterUncheckedShapeHaloJustBeyondSixBlocks() PASSED
+
+OwnerSnapshotLoadedOnlyTest > unknownOriginAndUnknownUnderFeetNeverCallLoadingApis() PASSED
+
+OwnerSnapshotLoadedOnlyTest > unqualifiedApiFallbackRequiresLoadedShapeNeighbour() PASSED
+
+OwnerSnapshotLoadedOnlyTest > nativeViewPrefixKeepsLoadedTargetBesideUnknownNeighbour() PASSED
+
+OwnerSnapshotLoadedOnlyTest > negativeBorderUsesFloorAndStopsAtFirstUnknownRatherThanSkippingIt() PASSED
+
+OwnerSnapshotLoadedOnlyTest > selectableNonCollidingBlockKeepsNativeOutlineFaceAndOcclusion() PASSED
+
+OwnerSnapshotLoadedOnlyTest > borderRaysStopBeforeUnknownShapeNeighboursAndLeaveNeighbourUnloaded() PASSED
+
+OwnerSnapshotLoadedOnlyTest > integralStartIncludesNativeBackwardsNudgeAndItsShapeNeighbours() PASSED
+
+OwnerSnapshotTest > idleStateIgnoresOnlyCaptureTimeWithoutMutatingEmittedEvidence() PASSED
+
+OwnerSnapshotTest > freshNativePoseBlockFaceDistanceAndFeetPassStrictSchema() PASSED
+
+OwnerSnapshotTest > entityRayIsCappedByOccludingBlockAndContainsOnlyIdentityTypeDistance() PASSED
+
+RecipePlanTest > countIsRequestedOutputRoundedUpToWholeRecipeExecutions() PASSED
+
+RecipePlanTest > overlappingChoicesUseCompleteMatchingRatherThanGreedy() PASSED
+
+RecipePlanTest > smeltConsumesOnlyTheNamedInputEvenWhenRecipeAcceptsOtherMaterials() PASSED
+
+RecipePlanTest > namedOrComponentBearingIngredientsAreNotSilentlyDestroyed() PASSED
+
+RecipePlanTest > smeltRequiresEnoughCarriedFuelAsWellAsInput() PASSED
+
+RecipePlanTest > fullRefusalIsAtomicAndConsumedSlotCanBeReused() PASSED
+
+RecipePlanTest > shapeDimensionsAndShapelessSlotsDecideWorkstation() PASSED
+
+RecipePlanTest > missingMaterialsNeverMutatesTheSource() PASSED
+
+RecipeWorldTest > smeltCompletionProtectionVetoDoesNotConsumeAnything() PASSED
+
+RecipeWorldTest > inactiveJobDoesNotEvenReadInventory() PASSED
+
+RecipeWorldTest > protectionVetoNeverCommits(String) > [1] interact PASSED
+
+RecipeWorldTest > protectionVetoNeverCommits(String) > [2] craft PASSED
+
+RecipeWorldTest > smeltInventoryChangeDuringWaitDoesNotConsumeAnything() PASSED
+
+RecipeWorldTest > everyCallbackRechecksCommitFences(String, String) > [1] interact, cancel PASSED
+
+RecipeWorldTest > everyCallbackRechecksCommitFences(String, String) > [2] interact, deadline PASSED
+
+RecipeWorldTest > everyCallbackRechecksCommitFences(String, String) > [3] interact, claim PASSED
+
+RecipeWorldTest > everyCallbackRechecksCommitFences(String, String) > [4] interact, station_claim PASSED
+
+RecipeWorldTest > everyCallbackRechecksCommitFences(String, String) > [5] interact, inventory PASSED
+
+RecipeWorldTest > everyCallbackRechecksCommitFences(String, String) > [6] interact, owner PASSED
+
+RecipeWorldTest > everyCallbackRechecksCommitFences(String, String) > [7] interact, station PASSED
+
+RecipeWorldTest > everyCallbackRechecksCommitFences(String, String) > [8] interact, invalid PASSED
+
+RecipeWorldTest > everyCallbackRechecksCommitFences(String, String) > [9] craft, cancel PASSED
+
+RecipeWorldTest > everyCallbackRechecksCommitFences(String, String) > [10] craft, deadline PASSED
+
+RecipeWorldTest > everyCallbackRechecksCommitFences(String, String) > [11] craft, claim PASSED
+
+RecipeWorldTest > everyCallbackRechecksCommitFences(String, String) > [12] craft, station_claim PASSED
+
+RecipeWorldTest > everyCallbackRechecksCommitFences(String, String) > [13] craft, inventory PASSED
+
+RecipeWorldTest > everyCallbackRechecksCommitFences(String, String) > [14] craft, owner PASSED
+
+RecipeWorldTest > everyCallbackRechecksCommitFences(String, String) > [15] craft, station PASSED
+
+RecipeWorldTest > everyCallbackRechecksCommitFences(String, String) > [16] craft, invalid PASSED
+
+RecipeWorldTest > inaccessibleWorkstationRefusesBeforeEventsOrMutation(String) > [1] absent PASSED
+
+RecipeWorldTest > inaccessibleWorkstationRefusesBeforeEventsOrMutation(String) > [2] occluded PASSED
+
+RecipeWorldTest > inaccessibleWorkstationRefusesBeforeEventsOrMutation(String) > [3] outside_claim PASSED
+
+RecipeWorldTest > inaccessibleWorkstationRefusesBeforeEventsOrMutation(String) > [4] unloaded PASSED
+
+RecipeWorldTest > craftOffersBothProtectionEventsThenWritesExactlyThePlannedSlots() PASSED
+
+RecipeWorldTest > smeltWaitsForBothTicksAndElapsedTimeAndReprotectsAtCommit() PASSED
+
+RecipeWorldTest > smeltCannotFinishEarlyJustBecauseTicksHavePassed() PASSED
+
+RecipeWorldTest > protectionCannotRewriteDetachedCraftContents(String) > [1] result PASSED
+
+RecipeWorldTest > protectionCannotRewriteDetachedCraftContents(String) > [2] bottom PASSED
+
+RecipeWorldTest > protectionCannotRewriteDetachedCraftContents(String) > [3] cursor PASSED
+
+RecipeWorldTest > fullPlanRefusesBeforeEventsOrMutation() PASSED
+
+VillageAddressTest > addressesRequireAnExactNameAndSeparator() PASSED
+
+BundledSchemasTest > endpointsShareClassloaderBoundCompiledSchemasWithoutMutableCodeAliases() PASSED
+
+CodecTest > menuNumericTypesAreFiniteAndPreserved() PASSED
+
+CodecTest > ownerPresenceEpochIsNegotiatedAndDoesNotMutateSource() PASSED
+
+CodecTest > errorCodesMatchCodesJson() PASSED
+
+CodecTest > notJsonIsAParseErrorWithNullId() PASSED
+
+CodecTest > badFramingKeepsAReadableId() PASSED
+
+CodecTest > legacyProjectionNeverLiesAboutOutOfRangeOwnerFlight() PASSED
+
+CodecTest > callBecomesAnAction() PASSED
+
+CodecTest > encodedMessagesPassTheSpec() PASSED
+
+CodecTest > unknownMethodAndBadArgs() PASSED
+
+EndpointLifecycleTest > shutdownDuringOnStartReleasesTheListeningSocket() PASSED
+
+EndpointTest > aBadTokenIsRefusedAndClosed4001() PASSED
+
+EndpointTest > aSilentConnectionIsDropped() PASSED
+
+EndpointTest > aSecondHelloReplacesTheFirstWith4003() PASSED
+
+EndpointTest > helloSessionNonceIsStableOnOneConnectionAndFreshOnReplacement() PASSED
+
+EndpointTest > closingPeerCannotDispatchQueuedOwnerQueryBeforeCloseCallback() PASSED
+
+EndpointTest > legacyAndOptedInConnectionsReceiveTheirOwnEventShapes() PASSED
+
+EndpointTest > replacementFencesOldEventsUntilServerThreadActivationAndLateClose() PASSED
+
+EndpointTest > aResentIdGetsTheStoredResult() PASSED
+
+EndpointTest > protocolErrorsKeepTheConnectionOpen() PASSED
+
+EndpointTest > helloIsAnsweredWithVersionServerAndLimits() PASSED
+
+EndpointTest > aWrongVersionIsRefusedAndClosed4002() PASSED
+
+EndpointTest > configuredLimitsAreEnforcedAcrossBodiesAndRepeatedHelloCannotResetThem() PASSED
+
+EndpointTest > aRequestBeforeHelloIsBadMessageAndTheConnectionStaysOpen() PASSED
+
+OutboxTest > healthyDrainPreservesFinalMessagesAndClosesOnlyOnce() PASSED
+
+OutboxTest > queuedCloseUnwindsBlockedSendWithoutBlockingCaller() PASSED
+
+PacedEndpointTest > actualConnectorSendsTenThousandActionsAcrossOneHundredBodies() PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > uploading native shape PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > uploading missing state PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > uploading missing upload PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > uploading missing revision PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > uploading missing count PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > uploading missing received PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > uploading missing source PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > uploading with id PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > uploading with digest PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > uploading with cells PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > uploading with cursor PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > uploading with next_cursor PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > uploading with approval PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > uploading with lease PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > uploading with context PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > uploading with unexpected PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > uploading state alone PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > draft native shape PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > draft missing id PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > draft missing digest PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > draft missing revision PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > draft missing source PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > draft missing count PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > draft missing cells PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > draft missing cursor PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > draft missing next_cursor PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > draft missing state PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > draft with upload PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > draft with received PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > draft with approval PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > draft with lease PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > draft with context PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > draft with unexpected PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > draft state alone PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > confirmed native shape PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > confirmed missing id PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > confirmed missing digest PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > confirmed missing revision PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > confirmed missing source PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > confirmed missing count PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > confirmed missing cells PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > confirmed missing cursor PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > confirmed missing next_cursor PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > confirmed missing state PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > confirmed missing approval PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > confirmed with upload PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > confirmed with received PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > confirmed with lease PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > confirmed with context PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > confirmed with unexpected PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > confirmed state alone PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > leased native shape PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > leased missing id PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > leased missing digest PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > leased missing revision PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > leased missing source PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > leased missing count PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > leased missing cells PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > leased missing cursor PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > leased missing next_cursor PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > leased missing state PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > leased missing lease PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > leased missing context PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > leased with upload PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > leased with received PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > leased with approval PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > leased with unexpected PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > leased state alone PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > cancelled native shape PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > cancelled missing state PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > cancelled with upload PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > cancelled with revision PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > cancelled with count PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > cancelled with received PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > cancelled with source PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > cancelled with id PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > cancelled with digest PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > cancelled with cells PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > cancelled with cursor PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > cancelled with next_cursor PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > cancelled with approval PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > cancelled with lease PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > cancelled with context PASSED
+
+PreviewEvidenceTest > exactNativeStateFields() > cancelled with unexpected PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > draft first page PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > draft terminal empty page PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > draft invalid digest PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > draft invalid revision PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > draft invalid source PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > draft invalid count PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > draft invalid cursor PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > draft invalid next_cursor PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > draft invalid cells PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > confirmed first page PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > confirmed terminal empty page PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > confirmed invalid digest PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > confirmed invalid revision PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > confirmed invalid source PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > confirmed invalid count PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > confirmed invalid cursor PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > confirmed invalid next_cursor PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > confirmed invalid cells PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > leased first page PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > leased terminal empty page PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > leased invalid digest PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > leased invalid revision PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > leased invalid source PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > leased invalid count PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > leased invalid cursor PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > leased invalid next_cursor PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > leased invalid cells PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > negative received PASSED
+
+PreviewEvidenceTest > pagedFieldConstraints() > null context PASSED
+
+PreviewUploadWireTest > worstBoundedChunkAndSmallShowStayBelowUnchangedFrameCap() PASSED
+
+PreviewUploadWireTest > realCodecAcceptsAll4096CellsAsBoundedFramesBeforeSingleNativeRender() PASSED
+
+PreviewUploadWireTest > operationSpecificFieldsAndRequiredBoundsFailClosed() PASSED
+
+SecureEndpointTest > tlsControlExamplesUseThePackagedSchema() PASSED
+
+SecureEndpointTest > slowTlsReaderCannotBlockCloseOrLivenessCaller() PASSED
+
+secure endpoint wss: token: authenticated exchange, chain/identity rejection, auth and framing PASS
+secure endpoint wss: mtls: authenticated exchange, chain/identity rejection, auth and framing PASS
+secure endpoint tls: token: authenticated exchange, chain/identity rejection, auth and framing PASS
+secure endpoint tls: mtls: authenticated exchange, chain/identity rejection, auth and framing PASS
+
+> Task :test
+
+SecureEndpointTest > tokenAndMutualTlsOverBothEncryptedTransports() PASSED
+
+SecureEndpointTest > tlsLinesUseNoDelayAndPreserveUtf8Delimiters() PASSED
+
+SecureEndpointTest > queuedTlsReplacementClosesBlockedWriterDespiteContinuedPongs() PASSED
+
+SpecExamplesTest > thereAreExamples() PASSED
+
+SpecExamplesTest > logExamples() > log/valid/action.json PASSED
+
+SpecExamplesTest > logExamples() > log/valid/decision.json PASSED
+
+SpecExamplesTest > logExamples() > log/valid/model_call.json PASSED
+
+SpecExamplesTest > logExamples() > log/invalid/credential-redaction-marker.json PASSED
+
+SpecExamplesTest > logExamples() > log/invalid/direction.json PASSED
+
+SpecExamplesTest > logExamples() > log/invalid/inbound-request.json PASSED
+
+SpecExamplesTest > logExamples() > log/invalid/payload.json PASSED
+
+SpecExamplesTest > logExamples() > log/invalid/seq.json PASSED
+
+SpecExamplesTest > logExamples() > log/invalid/source.json PASSED
+
+SpecExamplesTest > logExamples() > log/invalid/unknown.json PASSED
+
+SpecExamplesTest > logExamples() > log/invalid/version.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.bad-body-id.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.deadline-0.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.deadline-61.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.deadline-float.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.id-129-chars.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.id-empty.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.id-number.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.blueprint.bounds.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.blueprint.missing.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.blueprint.replace.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.clear_area.bounds.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.clear_area.floor.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.clear_area.missing.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.clear_area.replace.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.collect.missing-block.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.collect.too-many.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.collect.unknown-field.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.collect.zero.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.fill_area.bounds.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.fill_area.missing.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.fill_area.replace.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.follow.dist-1.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.give.count-float.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.give.count-over.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.give.count-zero.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.give.item-unqualified.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.give.recipient.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.goto.r-0.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.goto.r-9.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.pickup.with-count.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.pickup.with-item.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.pickup.with-radius.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.pickup.with-x.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.place.no-block.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.query.missing-what.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.query.unknown-what.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.reply.empty.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.stop.with-args.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.store.count-float.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.store.count-negative.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.store.count-zero.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.store.item-unqualified.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.store.missing-count.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.store.missing-item.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.store.missing-x.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.store.missing-y.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.store.missing-z.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.store.pos-float.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.store.unknown-field.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.take.count-float.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.take.count-negative.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.take.count-zero.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.take.item-unqualified.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.take.missing-count.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.take.missing-item.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.take.missing-x.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.take.missing-y.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.take.missing-z.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.take.pos-float.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.take.unknown-field.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.view_container.missing-z.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.view_container.pos-float.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.mc.view_container.unknown-field.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.menu.open.array-params.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.menu.open.bad-icon.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.menu.open.bad-job.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.menu.open.bad-param-key.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.menu.open.duplicate-item.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.menu.open.empty-label.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.menu.open.extra-item-field.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.menu.open.fractional-slot.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.menu.open.long-param.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.menu.open.long-title.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.menu.open.negative-overflow.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.menu.open.nested-params.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.menu.open.overflow.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.menu.open.reserved-slot.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.menu.open.too-large.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.menu.open.too-many-items.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.menu.open.too-many-params.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.missing-args.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.missing-body.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.missing-id.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.missing-pos.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.pos-float.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.unknown-field-args.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.unknown-field-params.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.unknown-field-pos.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.unknown-field-top.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.unknown-op.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.villager.look.extra.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.villager.move.extra.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.villager.say.empty_click.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.villager.say.empty_text.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.villager.say.long_click.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.villager.say.long_text.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.villager.say.missing_click.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.villager.say.player_id.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.villager.say.unknown_arg.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.villager.say.villager_id.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.villager.say_local.extra.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > action.wrong-jsonrpc.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > batch.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > body.arrived.empty-server.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > body.arrived.missing-server.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > body.arrived.unknown-field.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > body.departed.empty-server.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > body.departed.missing-server.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > body.departed.unknown-field.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > error.code-mismatch.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > error.missing-data.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > error.unknown-data-code.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > error.unknown-field.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.body.appeared.bad-away.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.body.appeared.no-ai-tag.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.body.appeared.stop-epoch-boolean.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.body.appeared.stop-epoch-empty.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.body.appeared.stop-epoch-long.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.body.appeared.unknown-drops.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.body.appeared.unknown-kind.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.body.gone.bad-reason.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.body.gone.unknown-opening.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.body.stopped.bad-reason.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.body.stopped.empty-epoch.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.body.stopped.extra.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.body.stopped.long-epoch.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.body.stopped.missing-epoch.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.clicked.bad-player.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.heard.bad-class.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.heard.bad-ray.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.heard.extra-region-field.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.heard.fractional-region.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.heard.missing-owner.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.heard.owner-snapshot-face.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.heard.owner-snapshot-unknown-field.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.heard.owner-snapshot-version.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.heard.owner-snapshot-yaw.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.state.bad-away.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.state.inventory-count-0.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.state.multi-stack-bad-count.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.state.negative-hp.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.state.stop-epoch-boolean.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.state.stop-epoch-empty.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.state.stop-epoch-long.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.mc.stuck.bad-reason.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.menu.chosen.menu-id.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.menu.chosen.missing-looking_at.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.menu.chosen.missing-owner_pos.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.menu.chosen.missing-params.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.missing-seq.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.seq-0.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.unknown-field-data.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.unknown-field-params.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.unknown.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.villager.clicked.looking_at.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.villager.clicked.missing_click.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.villager.clicked.owner_pos.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.villager.clicked.quest_array.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.villager.clicked.quest_many.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > event.with-id.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > hello.result.unknown-limit.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > hello.result.wrong-version.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > hello.unknown-field.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > hello.zero-action-rate.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > not-an-object.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.bad-status.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done-missing-evidence.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done-wrong-code-for-op.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.give.given-0.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.give.given-1.5.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.give.given-65.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.pickup.count-zero.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.pickup.missing-evidence.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.pickup.wrong-code.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.query.clear_path-with-ground.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.query.entities-with-ground.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.query.ground-extra-sample-field.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.query.ground-invalid-block.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.query.ground-missing.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.query.ground-with-clear_path.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.query.ground-with-entities.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.query.ground-with-inventory.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.query.ground-with-nearest_blocks.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.query.inventory-with-ground.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.query.multi-stack-bad-count.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.query.nearest_blocks-with-ground.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.reply.bad-moderation.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.store.count-float.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.store.count-zero.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.store.held-zero.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.store.missing-evidence.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.store.unknown-field.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.store.wrong-code.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.take.count-float.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.take.count-zero.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.take.held-zero.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.take.missing-evidence.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.take.unknown-field.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.take.wrong-code.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.view_container.count-zero.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.view_container.missing-evidence.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.view_container.slot-54.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.view_container.slot-float.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.view_container.slot-negative.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.view_container.too-many-items.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.view_container.unknown-field.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.mc.view_container.wrong-code.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.switched-off.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.done.villager.say.missing_moderation.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.mc.blueprint.completed.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.mc.blueprint.skip-code.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.mc.clear_area.completed.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.mc.clear_area.skip-code.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.mc.fill_area.completed.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.mc.fill_area.skip-code.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.mc.preview.cancelled-with-upload.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.mc.preview.confirmed-missing-approval.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.mc.preview.confirmed-with-lease.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.mc.preview.draft-missing-cells.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.mc.preview.draft-with-approval.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.mc.preview.leased-missing-context.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.mc.preview.leased-with-approval.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.mc.preview.uploading-missing-received.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.mc.preview.uploading-with-cells.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.menu.open.private-content.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.menu.open.too-many-slots.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.missing-note.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.rate-limited-no-retry.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.status-code-mismatch.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.timed_out-wrong-code.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.unknown-code.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.unknown-evidence-field.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.unknown-field.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.with-error.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > result.wrong-jsonrpc.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > to_runtime.batch.json PASSED
+
+SpecExamplesTest > invalidExamplesFail() > to_runtime.request.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.id-128-chars.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.blueprint.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.breed.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.clear_area.floor.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.clear_area.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.collect.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.dig.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.dig.no-expect.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.feed.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.fill_area.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.follow.duration.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.follow.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.give.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.goto.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.goto.player.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.goto.with-r.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.ignite.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.interact.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.pickup.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.place.face.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.place.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.preview.append.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.preview.begin.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.preview.commit.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.preview.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.query.ground.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.query.inventory.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.query.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.reply.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.stop.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.store.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.take.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.mc.view_container.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.menu.open.empty.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.menu.open.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.villager.look.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.villager.move.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.villager.say.json PASSED
+
+SpecExamplesTest > validExamplesPass() > action.villager.say_local.json PASSED
+
+SpecExamplesTest > validExamplesPass() > body.arrived.json PASSED
+
+SpecExamplesTest > validExamplesPass() > body.departed.json PASSED
+
+SpecExamplesTest > validExamplesPass() > craft-no-workstation.json PASSED
+
+SpecExamplesTest > validExamplesPass() > error.bad_args.json PASSED
+
+SpecExamplesTest > validExamplesPass() > error.bad_message.json PASSED
+
+SpecExamplesTest > validExamplesPass() > error.parse_error.json PASSED
+
+SpecExamplesTest > validExamplesPass() > error.unauthorized.json PASSED
+
+SpecExamplesTest > validExamplesPass() > error.unknown_op.json PASSED
+
+SpecExamplesTest > validExamplesPass() > error.unsupported_version.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.body.appeared.away.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.body.appeared.golem.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.body.appeared.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.body.appeared.player.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.body.appeared.stop-epoch.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.body.gone.died.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.body.gone.killed.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.body.gone.removed.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.body.gone.switched-off.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.body.stopped.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.mc.clicked.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.mc.heard.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.mc.heard.owner-flight.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.mc.heard.owner-snapshot.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.mc.heard.region.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.mc.state.away.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.mc.state.idle.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.mc.state.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.mc.state.multi-stack.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.mc.state.observation.empty.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.mc.state.observation.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.mc.state.owner-flight.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.mc.state.player-full.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.mc.state.stop-epoch.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.mc.state.truncated.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.mc.stuck.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.menu.chosen.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.menu.chosen.region.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.villager.clicked.chat.json PASSED
+
+SpecExamplesTest > validExamplesPass() > event.villager.clicked.json PASSED
+
+SpecExamplesTest > validExamplesPass() > hello.mtls.json PASSED
+
+SpecExamplesTest > validExamplesPass() > hello.request.json PASSED
+
+SpecExamplesTest > validExamplesPass() > hello.request.other-version.json PASSED
+
+SpecExamplesTest > validExamplesPass() > hello.result.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.cancelled.authority_revoked.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.cancelled.away_cap.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.cancelled.body_gone.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.cancelled.crossing.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.cancelled.disconnected.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.cancelled.killed.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.cancelled.owner_away.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.cancelled.stopped.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.cancelled.switched-off.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.dig.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.follow.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.give.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.goto.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.pickup.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.place.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.query.clear_path.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.query.entities.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.query.ground-null.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.query.ground.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.query.inventory.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.query.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.query.multi-stack.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.reply.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.stop.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.stop.nothing-running.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.store.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.take.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.view_container.empty.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.mc.view_container.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.menu.open.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.villager.look.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.villager.move.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.villager.say.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.villager.say.rewritten.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.done.villager.say_local.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.failed.interrupted.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.failed.no_path.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.mc.blueprint.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.mc.breed.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.mc.clear_area.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.mc.collect.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.mc.feed.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.mc.fill_area.cancelled.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.mc.fill_area.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.mc.fill_area.timed_out.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.mc.ignite.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.mc.interact.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.mc.preview.done.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.mc.preview.uploading.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rate-limited.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.authority_revoked.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.away_cap.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.busy.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.invalid_region.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.inventory_full.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.killed.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.mc.pickup.no_item.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.mc.store.container_full.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.mc.take.not_a_container.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.mc.view_container.not_in_claim.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.moderation_dropped.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.no_item.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.no_owner_online.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.no_support.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.not_here.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.not_in_claim.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.occupied.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.out_of_reach.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.owner_away.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.target_changed.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.too_late.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.unbreakable.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.unknown_body.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.rejected.unsupported.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.switched-off.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.timed_out.deadline.json PASSED
+
+SpecExamplesTest > validExamplesPass() > result.untyped-op.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-already_satisfied.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-attack-action.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-attack-done.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-blocked.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-craft-action.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-craft-done.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-eat-action.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-eat-done.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-explore-action.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-explore-done.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-explore-not-found.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-harvest-action.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-harvest-done.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-hostile_near.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-missing_materials.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-none_found.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-not_night.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-protected.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-sleep-action.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-sleep-done.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-smelt-action.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-smelt-done.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-stuck.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-till_sow-action.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-till_sow-done.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-torch-action.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-torch-done.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-trade-buy-action.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-trade-done.json PASSED
+
+SpecExamplesTest > validExamplesPass() > survival-trade-list-action.json PASSED
+
+StateCapTest > smallStateIsUnchangedAndEntitiesThenNearAreOnlyFallbacks() PASSED
+
+StateCapTest > fiveThousandVisibleObservationsFitWholeUtf8EnvelopeAndKeepMandatoryFields() PASSED
+
+StateCapTest > droppingSnapshotRestoresObservationsThatFitWithoutIt() PASSED
+
+StateCapTest > optionalPoseNeverDisplacesAnExactlyMinimumCapState() PASSED
+
+StateCapTest > optionalOwnerSnapshotCannotDisplaceDelegationRosterAtMinimumCap() PASSED
+
+TokenFileTest > overlapRevokeAndMalformedFilesFailClosed() PASSED
+
+TokenFileTest > actualConnectorDiscoversDrainsAndRotatesAgainstLiveJavaEndpoint() FAILED
+    org.opentest4j.AssertionFailedError: node:internal/modules/package_json_reader:314
+      throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);
+            ^
+
+    Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'ws' imported from /tmp/hermes-work/be4d8576-981e-404d-93f2-aee24a1aa38f/work/connector/test-support/mesh-java.mjs
+        at Object.getPackageJSONURL (node:internal/modules/package_json_reader:314:9)
+        at packageResolve (node:internal/modules/esm/resolve:772:81)
+        at moduleResolve (node:internal/modules/esm/resolve:859:18)
+        at defaultResolve (node:internal/modules/esm/resolve:989:11)
+        at #cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+        at ModuleLoader.resolve (node:internal/modules/esm/loader:724:38)
+        at ModuleLoader.getModuleJobForImport (node:internal/modules/esm/loader:320:38)
+        at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {
+      code: 'ERR_MODULE_NOT_FOUND'
+    }
+
+    Node.js v22.23.5
+     ==> expected: <0> but was: <1>
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+        at app//org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+        at app//org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:150)
+        at app//org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:563)
+        at app//com.softmax.craftmax.adapter.wire.TokenFileTest.actualConnectorDiscoversDrainsAndRotatesAgainstLiveJavaEndpoint(TokenFileTest.java:89)
+
+920 tests completed, 2 failed
+
+> Task :test FAILED
+
+[Incubating] Problems report is available at: file:///tmp/hermes-work/be4d8576-981e-404d-93f2-aee24a1aa38f/work/adapter/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':test'.
+> There were failing tests. See the report at: file:///tmp/hermes-work/be4d8576-981e-404d-93f2-aee24a1aa38f/work/adapter/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 2m 52s
+6 actionable tasks: 6 executed

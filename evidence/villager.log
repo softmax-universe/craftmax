@@ -1,0 +1,220 @@
+TAP version 13
+# Subtest: sample pack validates with stable facts
+ok 1 - sample pack validates with stable facts
+  ---
+  duration_ms: 4.994087
+  type: 'test'
+  ...
+# Subtest: CLI succeeds and works outside repository cwd
+ok 2 - CLI succeeds and works outside repository cwd
+  ---
+  duration_ms: 57.587952
+  type: 'test'
+  ...
+# Subtest: rejects dangling place
+ok 3 - rejects dangling place
+  ---
+  duration_ms: 37.499711
+  type: 'test'
+  ...
+# Subtest: rejects uncited direction
+ok 4 - rejects uncited direction
+  ---
+  duration_ms: 28.993153
+  type: 'test'
+  ...
+# Subtest: rejects duplicate id
+ok 5 - rejects duplicate id
+  ---
+  duration_ms: 5.926406
+  type: 'test'
+  ...
+# Subtest: rejects duplicate line id
+ok 6 - rejects duplicate line id
+  ---
+  duration_ms: 7.131177
+  type: 'test'
+  ...
+# Subtest: rejects wrong direction citation
+ok 7 - rejects wrong direction citation
+  ---
+  duration_ms: 8.874504
+  type: 'test'
+  ...
+# Subtest: rejects place citation is not direction evidence
+ok 8 - rejects place citation is not direction evidence
+  ---
+  duration_ms: 6.964516
+  type: 'test'
+  ...
+# Subtest: rejects false direction with real citation
+ok 9 - rejects false direction with real citation
+  ---
+  duration_ms: 6.662263
+  type: 'test'
+  ...
+# Subtest: rejects reversed endpoints
+ok 10 - rejects reversed endpoints
+  ---
+  duration_ms: 12.93775
+  type: 'test'
+  ...
+# Subtest: rejects extra unsupported clause
+ok 11 - rejects extra unsupported clause
+  ---
+  duration_ms: 9.300693
+  type: 'test'
+  ...
+# Subtest: rejects noncanonical directional paraphrase
+ok 12 - rejects noncanonical directional paraphrase
+  ---
+  duration_ms: 21.415733
+  type: 'test'
+  ...
+# Subtest: rejects dangling citation
+ok 13 - rejects dangling citation
+  ---
+  duration_ms: 6.179195
+  type: 'test'
+  ...
+# Subtest: rejects duplicate citation
+ok 14 - rejects duplicate citation
+  ---
+  duration_ms: 8.978752
+  type: 'test'
+  ...
+# Subtest: rejects direction contradicts coordinates
+ok 15 - rejects direction contradicts coordinates
+  ---
+  duration_ms: 5.389254
+  type: 'test'
+  ...
+# Subtest: rejects dangling direction endpoint
+ok 16 - rejects dangling direction endpoint
+  ---
+  duration_ms: 12.748325
+  type: 'test'
+  ...
+# Subtest: rejects ambiguous place names
+ok 17 - rejects ambiguous place names
+  ---
+  duration_ms: 17.883593
+  type: 'test'
+  ...
+# Subtest: rejects bad position type
+ok 18 - rejects bad position type
+  ---
+  duration_ms: 8.916932
+  type: 'test'
+  ...
+# Subtest: rejects unknown field
+ok 19 - rejects unknown field
+  ---
+  duration_ms: 8.693109
+  type: 'test'
+  ...
+# Subtest: rejects missing required field
+ok 20 - rejects missing required field
+  ---
+  duration_ms: 12.121796
+  type: 'test'
+  ...
+# Subtest: rejects empty villagers
+ok 21 - rejects empty villagers
+  ---
+  duration_ms: 12.131208
+  type: 'test'
+  ...
+# Subtest: rejects invalid fact id
+ok 22 - rejects invalid fact id
+  ---
+  duration_ms: 4.788641
+  type: 'test'
+  ...
+# Subtest: rejects unknown quest giver
+ok 23 - rejects unknown quest giver
+  ---
+  duration_ms: 12.060095
+  type: 'test'
+  ...
+# Subtest: rejects unknown initial state
+ok 24 - rejects unknown initial state
+  ---
+  duration_ms: 8.768873
+  type: 'test'
+  ...
+# Subtest: rejects unknown next state
+ok 25 - rejects unknown next state
+  ---
+  duration_ms: 23.189071
+  type: 'test'
+  ...
+# Subtest: rejects uncited directional hint
+ok 26 - rejects uncited directional hint
+  ---
+  duration_ms: 8.887301
+  type: 'test'
+  ...
+# Subtest: rejects hint cites wrong state
+ok 27 - rejects hint cites wrong state
+  ---
+  duration_ms: 1.846242
+  type: 'test'
+  ...
+# Subtest: rejects uncited small talk outside role
+ok 28 - rejects uncited small talk outside role
+  ---
+  duration_ms: 5.275303
+  type: 'test'
+  ...
+# Subtest: CLI failure names bad fact and exits nonzero
+ok 29 - CLI failure names bad fact and exits nonzero
+  ---
+  duration_ms: 76.204729
+  type: 'test'
+  ...
+# Subtest: CLI usage exits 2
+ok 30 - CLI usage exits 2
+  ---
+  duration_ms: 49.793986
+  type: 'test'
+  ...
+# Subtest: lore IDs share the global namespace
+ok 31 - lore IDs share the global namespace
+  ---
+  duration_ms: 28.268015
+  type: 'test'
+  ...
+# Subtest: lore requires stable headings and cannot smuggle directions
+ok 32 - lore requires stable headings and cannot smuggle directions
+  ---
+  duration_ms: 15.529938
+  type: 'test'
+  ...
+# Subtest: malformed JSON and missing files report the source
+ok 33 - malformed JSON and missing files report the source
+  ---
+  duration_ms: 10.387359
+  type: 'test'
+  ...
+# Subtest: reply schema distinguishes grounded lines and role-limited small talk
+ok 34 - reply schema distinguishes grounded lines and role-limited small talk
+  ---
+  duration_ms: 1.187671
+  type: 'test'
+  ...
+# Subtest: all declared orientations use Minecraft coordinates
+ok 35 - all declared orientations use Minecraft coordinates
+  ---
+  duration_ms: 50.273711
+  type: 'test'
+  ...
+1..35
+# tests 35
+# suites 0
+# pass 35
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 760.862909
