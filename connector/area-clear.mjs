@@ -257,7 +257,7 @@ export class AreaClears {
         const cell=j.cells[index];
         if(!this.#current(j,version,route))return;
         if(resolved(cell))continue;
-        const batch=nextBatch(j.cells,index);
+        const batch=nextBatch(j.cells,index,route.capabilities.creative===true);
         let outcome;
         // Local paced means certified no-send; fresh attempts are allowed. A
         // transport uncertainty, on the other hand, never enters this retry loop.

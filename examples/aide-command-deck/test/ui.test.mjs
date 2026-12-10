@@ -6,7 +6,7 @@ import {sidecarHTML as html} from '../ui.mjs';
 
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const fixture = () => ({status:{body:'helper-a',busy:true}, bodies:[{body:'helper-a',name:'Oak'}], state:{body:'helper-a',data:{hp:18,pos:{x:0,y:64,z:0},owner:{player:'David',online:true,pos:{x:3,y:64,z:4}}}},tasks:[{id:'t',title:'Build shelter',status:'running'}],goals:[{title:'Stay safe',status:'active'}]});
-function harness({boot=fixture(),mobile=false,fetcher,now=Date.now()}={}) {
+function harness({boot=fixture(),mobile=false,fetcher,clipboard,now=Date.now()}={}) {
   const nodes = new Map(), calls = [], streamEvents = new Map(), docEvents = new Map();
   let document;
   class Node {
@@ -52,12 +52,53 @@ function harness({boot=fixture(),mobile=false,fetcher,now=Date.now()}={}) {
     close(){this.readyState=2;}
   }
   const media={matches:mobile,addEventListener(name,fn){this.change=fn;}};
-  const context={document,EventSource,window:{matchMedia:()=>media,addEventListener(){}},setInterval(){},fetch:async(path,options)=>{calls.push({path,...options,body:JSON.parse(options.body)});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
+  const context={document,EventSource,navigator:{clipboard},window:{matchMedia:()=>media,addEventListener(){}},setInterval(){},fetch:async(path,options)=>{calls.push({path,...options,body:options.body?JSON.parse(options.body):undefined});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
   context.Date=class extends Date { static now() { return now; } };
   vm.runInNewContext(script,context,{timeout:1000});
   return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
 }
 const walk = node => [node,...node.children.flatMap(walk)];
+
+test('HUD telemetry and subtle feed chips hydrate, stream, dedupe, clear and render hostile text literally',()=>{
+  const boot=fixture();boot.status.hud='Build tower';
+  boot.chat=[chatMessage('u','user','Build',1),chatMessage('r','assistant','Working',3)];
+  const update=(text,at)=>({text,source:text?'task':'clear',at});
+  boot.recent_events=[{id:'h0',type:'hud.update',time:2000,data:update('Build tower',2000)}];
+  const h=harness({boot}), chips=()=>walk(h.$('chat-list')).filter(n=>n.className==='hud-chip');
+  assert.equal(h.$('hud-status').textContent,'HUD · Build tower');assert.equal(chips().length,1);
+  assert.equal(h.$('chat-list').children[1],chips()[0]); // Between the two chat messages.
+  h.event('hud.update',update('Build tower',4000),'h1');assert.equal(chips().length,1);
+  h.event('hud.update',update('Listening…',5000),'h2');assert.equal(chips().length,2);
+  assert.equal(h.$('hud-status').textContent,'HUD · Listening…');
+  h.event('hud.update',update('',6000),'h3');assert.equal(chips().at(-1).textContent,'HUD · clear');
+  h.event('hud.update',update('',6000),'h3');assert.equal(chips().length,3);
+  const hostile='<img src=x onerror=alert(1)>';
+  h.event('hud.update',update(hostile,7000),'h4');
+  assert.equal(h.$('hud-status').textContent,'HUD · '+hostile);assert.equal(chips().at(-1).textContent,'HUD · '+hostile);
+  assert.equal(walk(h.$('chat-list')).filter(n=>n.tagName==='IMG').length,0);
+  h.event('state.update',{status:{busy:false}},'s');assert.equal(h.$('hud-status').textContent,'HUD · '+hostile);
+  const replay={...boot,status:{...boot.status,hud:''},recent_events:[...boot.recent_events,
+    {id:'h2',type:'hud.update',data:update('Listening…',5000)}, {id:'h3',type:'hud.update',data:update('',6000)}]};
+  h.event('snapshot',replay,'reconnect');h.event('snapshot',replay,'reconnect-again');
+  assert.equal(chips().length,3);assert.equal(h.$('hud-status').textContent,'HUD · clear');
+  assert.match(html,/\.hud-chip \{[^}]*font-size:11px/);
+});
+
+test('Copy trace fetches Markdown once and writes clipboard; denied clipboard safely displays text',async()=>{
+  const trace='# Trace\n<img src=x onerror=bad()>', copied=[];
+  const h=harness({clipboard:{writeText:async value=>copied.push(value)},fetcher:async()=>({ok:true,text:async()=>trace})});
+  await h.$('copy-trace').fire('click');
+  assert.deepEqual(copied,[trace]);assert.equal(h.calls[0].path,'/api/trace?format=md');assert.equal(h.calls[0].method,'GET');
+  assert.equal(h.$('trace-status').textContent,'Trace copied');assert.equal(h.$('copy-trace').disabled,false);
+  for(const clipboard of [undefined,{writeText:async()=>{throw Error('denied');}}]) {
+    const fallback=harness({clipboard,fetcher:async()=>({ok:true,text:async()=>trace})});
+    await fallback.$('copy-trace').fire('click');
+    assert.equal(fallback.$('trace-fallback').hidden,false);assert.equal(fallback.$('trace-text').textContent,trace);
+    assert.equal(walk(fallback.$('trace-text')).some(n=>n.tagName==='IMG'),false);
+  }
+  const failed=harness({fetcher:async()=>({ok:false,status:400})});await failed.$('copy-trace').fire('click');
+  assert.match(failed.$('trace-status').textContent,/failed \(400\)/);assert.equal(failed.$('copy-trace').disabled,false);
+});
 
 test('boot snapshot hydrates mission and vitals before SSE construction, even while Speaker busy',()=>{
   const h=harness();

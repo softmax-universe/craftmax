@@ -46,6 +46,7 @@ export function mountDuplex({window,fetch,DuplexSpeech,VoiceTurns,meter,display,
     s.timeout=setTimeout(()=>failed(s,'Voice connection timed out; select Duplex to try again.'),30000);
     display('Duplex: waiting for microphone permission…');
     try {
+      void post('prewarm',{},s.abort.signal).catch(()=>{});
       const stream=await window.navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
       if(s!==current){stream.getTracks().forEach(t=>t.stop());return;}s.stream=stream;
       for(const track of stream.getAudioTracks())track.enabled=!micMuted;
@@ -86,6 +87,7 @@ export function mountDuplex({window,fetch,DuplexSpeech,VoiceTurns,meter,display,
         if(e.type==='input_audio_buffer.committed' && s.turns.inputs.size>=256 && !s.turns.inputs.has(e.item_id)) {
           failed(s,'Voice turn limit reached; select Duplex for a new session.');return;
         }
+        if(e.type==='input_audio_buffer.speech_started' && !micMuted)void post('prewarm',{},s.abort.signal).catch(()=>{});
         s.speech.event(e);
         // A barge-in may beat response.created. Cancel that out-of-band
         // response by ID once known, not the default input conversation.
