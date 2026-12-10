@@ -70,6 +70,28 @@ class AreaWorkTest {
             assertEquals(List.of(new AreaWork.Cell(0,1,0),new AreaWork.Cell(0,1,2),new AreaWork.Cell(0,1,1)),w.commits);
         }
     }
+    @Test void arrivalDrainsNewlyObservableCellsBeforeAnotherApproach() {
+        for(String op:List.of("mc.fill_area","mc.clear_area")) {
+            World w=new World() {
+                Vec3 at=new Vec3(-1,2.1,.5); boolean arrived, probedAfterArrival;
+                public Vec3 position(){return at;}
+                public void move(Vec3 p){
+                    if(probedAfterArrival) assertTrue(commits.contains(new AreaWork.Cell(0,1,1)),
+                        "newly visible neighbor must be drained before a second hop");
+                    at=p;arrived=true;
+                }
+                public String observeCheck(Action a){
+                    if(arrived)probedAfterArrival=true;
+                    return arrived && cell(a).z()==1 ? null : "out_of_reach";
+                }
+            };
+            if(op.equals("mc.clear_area"))w.world.put(new AreaWork.Cell(0,1,1),"minecraft:dirt");
+            var args=new LinkedHashMap<String,Object>(box(0,1,0,0,1,1));args.put("block","minecraft:dirt");
+            w.submit(new Action("arrival",op,"h_one",60,args));w.tick(400);
+            assertEquals(List.of(new AreaWork.Cell(0,1,1)),w.commits);
+            assertEquals("interrupted",w.results.getFirst().code());
+        }
+    }
     @Test void filteredClearPreservesUnselectedStructuresAndReportsEveryCell(){
         World w=new World();
         w.world.put(new AreaWork.Cell(0,1,0),"minecraft:dirt");

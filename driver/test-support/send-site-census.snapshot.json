@@ -18026,7 +18026,7 @@
   },
   "minds/core/build-shapes.js": {
     "classification": "pure-reducer",
-    "executableSignature": "645dcfd493aecc555c5bd486b7f6e89fca29ac31084666f7a906d126deccf8ed",
+    "executableSignature": "90bc3d8515102a82dc46a191363aa1a17b4cb1ba2beb72d783a8e4efb0605c51",
     "callsSignature": "2f18016f35b3b92ec608ade1d34d197742726fd632c406b89ecd685d189034d3",
     "callCount": 69,
     "sendSites": [],

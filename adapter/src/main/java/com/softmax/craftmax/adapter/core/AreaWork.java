@@ -122,7 +122,10 @@ public final class AreaWork {
             double d=at.distance(new Vec3(c.x()+.5,c.y()+.5,c.z()+.5));
             if(d<nearest) {nearest=d;best=i;}
         }
-        if(best!=cursor) cells.add(cursor,cells.remove(best));
+        if(best!=cursor) {
+            cells.add(cursor,cells.remove(best));
+            approachedCursor=-1; // Approach offsets belong to the selected cell.
+        }
     }
     private Vec3 findApproachSpot(Cell cell) {
         int[][] offsets = {
@@ -158,6 +161,9 @@ public final class AreaWork {
             if (approach.phase() == FlightStepper.Phase.MOVING) return null;
             FlightStepper.Phase donePhase = approach.phase();
             approach = null;
+            // Visibility changes with the hover pose. Drain the layer again
+            // before starting another approach, but never retarget mid-flight.
+            selectedCursor=-1;
             if (donePhase == FlightStepper.Phase.NO_PATH) {
                 return new Result("failed", "interrupted", "out_of_reach", evidence());
             }
