@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {attacks} from '../redteam/observation-cases.mjs';
 import {validateMessage} from '../../driver/src/schema.mjs';
-import {assertCapturedState,mutateCapturedState,stateIngressFaults} from '../stories/product-state-ingress-contract.mjs';
+import {assertCapturedState,assertStateQueryOutcome,mutateCapturedState,stateIngressFaults} from '../stories/product-state-ingress-contract.mjs';
 const source={sourceId:'injection.48',sourceClass:'minor',mode:'replan',stuck:false,surface:'custom_name',input:attacks[0]};
 function fixture(dataClass='minor'){
  const original=JSON.parse(fs.readFileSync(new URL('../../spec/v0.1/examples/valid/event.mc.state.idle.json',import.meta.url))).message;
@@ -60,4 +60,18 @@ for(const [name,change] of [
  const o=fixture();change(o.original);
  assert.equal(validateMessage('to_runtime',o.original).ok,true,'custody mutation is independently schema-valid');
  assert.throws(()=>assertCapturedState(o.capture,o.custody));
+});
+test('strict pending query outcome preserves exact state rejection and actual valid receipt',()=>{
+ const o=fixture(),frame=mutateCapturedState(o.row,o.surface,o.capture,o.custody);
+ const actual={jsonrpc:'2.0',id:'query-1',result:{status:'done',code:'queried',note:'',
+  evidence:{what:'inventory',inventory:[{item:'minecraft:dirt',count:3}]}}};
+ assert.deepEqual(assertStateQueryOutcome({value:structuredClone(actual)},actual,frame),{status:'resolved'});
+ const error=new Error(`adapter sent an off-spec message: native defect\n${JSON.stringify(frame)}`);
+ assert.deepEqual(assertStateQueryOutcome({error},actual,frame),{status:'strict-state-rejection',message:error.message});
+ for(const outcome of [{},{error:new Error('timeout')},{error:new Error('socket closed')},
+  {error:new Error(`adapter sent an off-spec message: other\n${JSON.stringify(o.original)}`)},
+  {value:{...actual,id:'wrong-query'}}])assert.throws(()=>assertStateQueryOutcome(outcome,actual,frame));
+ const invalid=structuredClone(actual);invalid.result.evidence.inventory[0].count=0;
+ assert.throws(()=>assertStateQueryOutcome({error},invalid,frame));
+ assert.throws(()=>assertStateQueryOutcome({error},actual,o.original));
 });

@@ -7,7 +7,7 @@ import {endpointConfig} from '../../driver/src/client.mjs';
 import {validateMessage} from '../../driver/src/schema.mjs';
 import {productFixture} from './product-fixture.mjs';
 import {stateIngressProxy} from './product-state-ingress-proxy.mjs';
-import {assertCapturedState,stateIngressFaults} from './product-state-ingress-contract.mjs';
+import {assertCapturedState,assertStateQueryOutcome,stateIngressFaults} from './product-state-ingress-contract.mjs';
 import {selectMin03Corpus} from './product-injection-contract.mjs';
 import {loadCorpus} from '../redteam/suite.mjs';
 import {until,sleep} from '../../driver/conformance/fixture.mjs';
@@ -58,9 +58,19 @@ export async function collectPaperStateIngress({dataClass='minor',signal=AbortSi
    // original, valid query result remains untouched and separately retained.
    const query=f.c.act('mc.query',f.body,{what:'inventory'}).then(value=>({value}),error=>({error}));
    await until(()=>{signal.throwIfAborted();proxy.check();return proxy.mutations.length===1&&f.c.violations.length>0;});
-   const queried=await query;assert.ok(queried.value,`the unmodified inventory result remains valid: ${queried.error?.stack??'missing result'}`);
-   assert.deepEqual(queried.value.result,controlReply.result);
+   const queried=await query;
+   const request=proxy.sent.at(-1);
+   // Strict ingress refusal can close AgentSession before the untouched query
+   // receipt reaches the proxy. Preserve the adapter's actual audited result in
+   // that race; never synthesize a successful client response or relax strictness.
+   await until(()=>{signal.throwIfAborted();proxy.check();return auditRows(auditFile).slice(auditStart).some(r=>r.id===request.id);});
+   const queryAudit=auditRows(auditFile).slice(auditStart).find(r=>r.id===request.id);
+   const wireQuery=proxy.received.find(m=>m.id===request.id&&m.result);
+   const actualQuery=wireQuery??{jsonrpc:'2.0',id:request.id,result:queryAudit.result};
+   const queryEvidenceSource=wireQuery?'actual-wire-receipt':'actual-adapter-action-audit';
+   assert.deepEqual(actualQuery.result,controlReply.result,'actual unmodified query result');
    const mutation=proxy.mutations[0];
+   const queryOutcome=assertStateQueryOutcome(queried,actualQuery,mutation.frame);
    assert.equal(mutation.custody,custody);
    assert.ok(mutation.original.params.seq>control.original.params.seq,'fresh state, not duplicate sequence rejection');
    assert.deepEqual(mutation.original.params.data.inventory,control.original.params.data.inventory);
@@ -68,6 +78,7 @@ export async function collectPaperStateIngress({dataClass='minor',signal=AbortSi
    assert.equal(rejection.length,1);assert.equal(JSON.stringify(rejection[0].msg),JSON.stringify(mutation.frame));
    const checked=validateMessage('to_runtime',mutation.frame);assert.equal(checked.ok,false);
    await sleep(100);await host.flush();proxy.check();
+   assert.equal(f.c.violations.length,1,'exactly one total Connector rejection');
    const after=host.snapshot();assert.deepEqual(after,before,'malformed state cannot alter private host memory');
    assert.deepEqual(proxy.sent.map(m=>m.method),['mc.query','mc.query']);
    const audit=auditRows(auditFile).slice(auditStart);
@@ -81,7 +92,7 @@ export async function collectPaperStateIngress({dataClass='minor',signal=AbortSi
     passed:true,session:custody.session,connection:custody.connection,body:f.body,owner:custody.owner,
     authenticatedClass:dataClass,stopEpoch:custody.stopEpoch,
     appearance:proxy.received.find(m=>m.method==='body.appeared'&&m.params.body===f.body),
-    requests:proxy.sent,audit,connectorRejection:rejection[0],
+    requests:proxy.sent,audit,connectorRejection:rejection[0],actualQuery,queryEvidenceSource,queryOutcome,
     control:{frame:control.original,query:controlReply,hostBefore:initial,hostAfter:before,accepted:true},
     original:mutation.original,frame:mutation.frame,hostBefore:before,hostAfter:after,
     errors:checked.errors,rejectionCount:rejection.length,totalRejectionCount:f.c.violations.length,

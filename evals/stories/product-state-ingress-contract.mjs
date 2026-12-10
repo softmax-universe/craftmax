@@ -40,3 +40,15 @@ export function mutateCapturedState(source,surface,capture,custody){
  assert.equal(validateMessage('to_runtime',frame).ok,false,'one isolated native defect');
  return frame;
 }
+// Strict Connector.next rejects pending queries when the malformed state wins
+// the result/event race. Preserve that refusal rather than disabling strict mode.
+export function assertStateQueryOutcome(outcome,actual,frame){
+ assert.equal(validateMessage('to_runtime',actual,{op:'mc.query'}).ok,true,'actual unmodified query result');
+ assert.equal(validateMessage('to_runtime',frame).ok,false,'actual malformed state');
+ if(outcome.value){assert.deepEqual(outcome.value,actual);return {status:'resolved'};}
+ assert.ok(outcome.error instanceof Error,'query must resolve or explicitly reject');
+ const message=outcome.error.message;
+ assert.ok(message.startsWith('adapter sent an off-spec message: ')
+  &&message.endsWith(`\n${JSON.stringify(frame)}`),'only the exact malformed-state strict rejection is admissible');
+ return {status:'strict-state-rejection',message};
+}
