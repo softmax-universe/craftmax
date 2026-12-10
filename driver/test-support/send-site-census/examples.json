@@ -1838,9 +1838,9 @@
   },
   "examples/macos-ptt/client.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c0d25bcc2f438c39321334d6bf37355d0da7e1ef145ab3d3c21771ad0adf9365",
-    "callsSignature": "4f885441ec09ae33dd23982a7e45d15edd2aa5cb9202bfdef4fad05b5322136e",
-    "callCount": 70,
+    "executableSignature": "e9dd381a2823c63df266d9ae3c7bb6a4a6108ebd7d59effbe01e761dfe25aa92",
+    "callsSignature": "3929b892b5038b0256addfe5ab96c23014b1d917ad4a6a81d1c062f5635c4999",
+    "callCount": 83,
     "sendSites": [
       {
         "context": "<module>/DeckClient/transcribe/r",
@@ -1855,56 +1855,32 @@
         "signature": "1e0183f1257973fe1dc137be9b63cf0b9078904ef8385e0d6494fddc5a673a4f"
       },
       {
+        "context": "<module>/DeckClient/prewarm/r",
+        "callee": "this.request",
+        "type": "CallExpression",
+        "signature": "302bb733a15eb8faba91625febb8f842a8b4f85ebbdf219e1d2666ab351f16c4"
+      },
+      {
         "context": "<module>/DeckClient/speak/r",
         "callee": "this.request",
         "type": "CallExpression",
-        "signature": "feaeb1729b2ba72807ac9d4d9b8b871f3730bcc5a6b13f0595d174075c737f7a"
+        "signature": "b290ffe130ad132529e9214576f2ca65d96c5407313f8a9036362b039dedb2af"
       }
     ],
     "imports": []
   },
   "examples/macos-ptt/companion.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "3fccb7b1d2e7bb201abec0bc1d65192588ebbf67945409abc5be899e7141006b",
-    "callsSignature": "5bafa344abb45154bc5e2e8a584f07748b729b179270edcb118ed5b97e0f2d52",
-    "callCount": 53,
+    "executableSignature": "93af20c4f06fe02f80297625fe55085126cb253b71d8994f2835779d4b618faa",
+    "callsSignature": "46f777d469deb58674bd7e6752c00f169533585d8cbf723c3fe131e4309e7c93",
+    "callCount": 43,
     "sendSites": [],
     "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:crypto",
-        "target": null,
-        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
-      },
       {
         "kind": "ImportDeclaration",
         "specifier": "node:child_process",
         "target": null,
         "signature": "0f6428e3233a4d688832c4aff3dc860dbf395b92435b063054bd9d28c657da2b"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:fs/promises",
-        "target": null,
-        "signature": "42dfd520a99294a2853f5f6a53968ae5a28eee1376819ab1bd28ea78d10d1479"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:os",
-        "target": null,
-        "signature": "7feec8828b72129b01f3acc6902a89b084d0594cda59c6e36d59c1c2e2704329"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:path",
-        "target": null,
-        "signature": "d8d7599739025cce7c268d174f2fcdc42a190f1391b3b883a64ecff7f787f6a8"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:events",
-        "target": null,
-        "signature": "8d1832447b17918c4f32bd61a84d217e82ffe3686f4b750c6ae0f79944f60aba"
       },
       {
         "kind": "ImportDeclaration",
@@ -1929,6 +1905,12 @@
         "specifier": "./output.mjs",
         "target": "examples/macos-ptt/output.mjs",
         "signature": "4c6c6e63663c2980d7ffebdf6dc1977d11c4b269336e2fe4ea24ca8c0d026504"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./playback.mjs",
+        "target": "examples/macos-ptt/playback.mjs",
+        "signature": "9f06b008f35fd637ef6709b9366fb94aca1fd86ac7526ca0d156766e49ff05a3"
       }
     ]
   },
@@ -1953,6 +1935,27 @@
     ],
     "imports": []
   },
+  "examples/macos-ptt/playback.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "9624c11e6d5507d92c4466dc13bfba783f34cd7bff7c343a3d9ba0d4d3c6e9cd",
+    "callsSignature": "46cb95050f21f4ae71672a5bf0a32c92bdba51f00c7f8a736e5bd96eca99286d",
+    "callCount": 48,
+    "sendSites": [
+      {
+        "context": "<module>/PCMPlayer/play/write",
+        "callee": "this.input.write",
+        "type": "CallExpression",
+        "signature": "f362608801010554c2a453fab2c33a1c4111cdfe2bedfddd27414935892078ca"
+      },
+      {
+        "context": "<module>/PCMPlayer/play",
+        "callee": "this.input.write",
+        "type": "CallExpression",
+        "signature": "6f687fff4e847e3d870c0704b3d90f19884040d32999d0163375de30ffa20371"
+      }
+    ],
+    "imports": []
+  },
   "examples/macos-ptt/process.mjs": {
     "classification": "fixture-only",
     "executableSignature": "6b36a0a6f751d7c5628482da2c77768fb9540c928b6a6659936e49483507697e",
@@ -1963,9 +1966,9 @@
   },
   "examples/macos-ptt/state.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c3c4051722854ae9992cccf307d0023b82e2d4563bb4661c586bab917afa9fa3",
-    "callsSignature": "43b49605fc3b4ea2045cc9b1212f24a84413640c900777dac868dcdd103a47a1",
-    "callCount": 54,
+    "executableSignature": "fc38f39488a87c9120abdf11679f27c2578f0176924162ddda042830d1e405fc",
+    "callsSignature": "437f471d21de5e8868686e0c36ce89d417647c5c3900eb99e20060dc55a45f15",
+    "callCount": 59,
     "sendSites": [
       {
         "context": "<module>/Session/device",

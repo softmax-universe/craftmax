@@ -19,11 +19,83 @@ func allowedFrontmost() -> Bool {
         allowedNames.contains((app.executableURL?.lastPathComponent ?? "").lowercased())
 }
 
+// All playback state lives on the main run loop alongside key/focus fencing.
+// PCM is raw signed 16-bit little-endian mono, converted to engine float buffers.
+final class PCMOutput {
+    var engine: AVAudioEngine?
+    let player = AVAudioPlayerNode()
+    let format = AVAudioFormat(standardFormatWithSampleRate: 24000, channels: 1)!
+    var id: Int?
+    var pending = 0
+    var next = 1
+    func stop() {
+        id = nil; pending = 0; next = 1
+        player.stop() // flush scheduled buffers; late completions are ID-fenced
+        engine?.stop()
+    }
+    func begin(_ value: Int) {
+        stop(); id = value
+        emit(["type": "pcm.ready", "id": value])
+    }
+    func chunk(_ value: [String: Any]) throws {
+        guard let run = value["id"] as? Int, id == run else { return }
+        guard let seq = value["seq"] as? Int, seq == next, pending < 3,
+              let encoded = value["audio"] as? String, encoded.count <= 6400,
+              let data = Data(base64Encoded: encoded), !data.isEmpty,
+              data.count <= 4800, data.count % 2 == 0,
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(data.count / 2)),
+              let samples = buffer.floatChannelData?[0] else {
+            throw NSError(domain: "Invalid PCM frame", code: 1)
+        }
+        for i in 0..<(data.count / 2) {
+            let bits = UInt16(data[2*i]) | (UInt16(data[2*i+1]) << 8)
+            samples[i] = Float(Int16(bitPattern: bits)) / 32768
+        }
+        buffer.frameLength = buffer.frameCapacity
+        if engine == nil {
+            let audioEngine = AVAudioEngine()
+            audioEngine.attach(player)
+            audioEngine.connect(player, to: audioEngine.mainMixerNode, format: format)
+            engine = audioEngine
+        }
+        guard let engine = engine else { return }
+        if !engine.isRunning { engine.prepare(); try engine.start() }
+        pending += 1; next += 1
+        player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            DispatchQueue.main.async {
+                guard let self = self, self.id == run else { return }
+                self.pending -= 1
+                emit(["type": "pcm.ack", "id": run, "seq": seq])
+            }
+        }
+        if !player.isPlaying { player.play() }
+    }
+}
+
 final class Driver: NSObject, AVAudioRecorderDelegate {
     let key: CGKeyCode
     var held = false
     var active = false
     var sequence = 0
+    var playbackGate = 0
+    let output = PCMOutput()
+    func fencePlayback() { playbackGate += 1; output.stop() }
+    func playback(_ value: [String: Any]) {
+        guard let type = value["type"] as? String, let id = value["id"] as? Int else { return }
+        if type == "pcm.stop" { if output.id == id { output.stop() }; return }
+        guard active, !held, allowedFrontmost() else {
+            output.stop(); emit(["type": "pcm.error", "id": id]); return
+        }
+        if type == "pcm.start" {
+            guard value["gate"] as? Int == playbackGate else {
+                emit(["type": "pcm.error", "id": id]); return
+            }
+            output.begin(id)
+        } else if type == "pcm.chunk" {
+            do { try output.chunk(value) }
+            catch { output.stop(); emit(["type": "pcm.error", "id": id]) }
+        }
+    }
     var recorder: AVAudioRecorder?
     var directory: URL?
     var timer: Timer?
@@ -49,13 +121,15 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         let now = allowedFrontmost()
         if now != active {
             active = now
-            emit(["type": "focus", "active": now])
+            fencePlayback()
+            emit(["type": "focus", "active": now, "gate": playbackGate])
             diagnostic(now ? "Minecraft focused — hold \(key == 61 ? "Right Option" : "V") to talk." : "Minecraft unfocused.")
             if !now { finish(send: false) }
         }
     }
     func event(_ type: CGEventType, _ event: CGEvent) {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            fencePlayback()
             finish(send: false)
             emit(["type": "focus", "active": false])
             diagnostic("Event tap disabled; exiting. Relaunch after checking Input Monitoring permission.")
@@ -84,8 +158,10 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
     func start() {
         guard allowedFrontmost() else { return }
         // A fresh press retires any previous turn still waiting for its final callback.
+        fencePlayback()
         finish(send: false)
         sequence += 1
+        emit(["type": "start", "id": sequence, "gate": playbackGate])
         do {
             if let recognizer = recognizer, recognizer.isAvailable,
                recognizer.supportsOnDeviceRecognition,
@@ -94,7 +170,6 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
             } else {
                 try startCloud()
             }
-            emit(["type": "start", "id": sequence])
             cue("Tink")
             timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: false) { [weak self] _ in
                 self?.finish(send: allowedFrontmost())
@@ -102,6 +177,7 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         } catch {
             diagnostic("Microphone recording failed; turn discarded.")
             finish(send: false)
+            emit(["type": "cancel", "id": sequence])
         }
     }
     func startSpeech(_ recognizer: SFSpeechRecognizer) throws {
@@ -226,6 +302,7 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         if self.recorder === recorder { finish(send: false) }
     }
     func shutdown(_ code: Int32 = 0) -> Never {
+        fencePlayback()
         finish(send: false)
         if let tap = tap { CGEvent.tapEnable(tap: tap, enable: false) }
         exit(code)
@@ -244,13 +321,26 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         }
         CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0), .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
-        emit(["type": "focus", "active": allowedFrontmost()]); active = allowedFrontmost()
+        active = allowedFrontmost()
+        emit(["type": "focus", "active": active, "gate": playbackGate])
         observer = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification,
             object: nil, queue: .main) { [weak self] _ in self?.focus() }
         poll = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.focus() }
-        // Parent holds stdin open. EOF releases the microphone even if Node crashes.
+        // Bounded playback commands only. EOF releases devices if Node crashes.
         DispatchQueue.global().async {
-            while !FileHandle.standardInput.availableData.isEmpty {}
+            var pending = Data()
+            while let chunk = try? FileHandle.standardInput.read(upToCount: 8192), !chunk.isEmpty {
+                pending.append(chunk)
+                while let end = pending.firstIndex(of: 10) {
+                    let line = Data(pending[..<end]); pending.removeSubrange(...end)
+                    guard line.count <= 8192,
+                          let value = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any] else {
+                        DispatchQueue.main.async { self.shutdown(1) }; return
+                    }
+                    DispatchQueue.main.async { self.playback(value) }
+                }
+                if pending.count > 8192 { DispatchQueue.main.async { self.shutdown(1) }; return }
+            }
             DispatchQueue.main.async { self.shutdown() }
         }
         for sig in [SIGINT, SIGTERM, SIGHUP] {

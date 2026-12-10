@@ -76,6 +76,8 @@
 
 ## Deck voice
 
+- Required invariant: native PTT playback flushes on key-down/focus loss before any Node round trip, and late starts/chunks cannot cross that generation fence. Stream 24 kHz s16le mono PCM with three <=100ms played-back-receipted buffers; do not restore disk/afplay buffering. Key-down prewarm is best effort, never awaited/retried or coupled to chat admission. Suggested checks: portable `pcm.test.mjs` plus native `launch.sh --check`; neither proves acoustic latency.
+
 - Required invariant: PCM TTS must forward before upstream EOF, bound output to 2 MB, and cancel pending reads on disconnect/deadline without exposing provider errors; default MP3 stays buffered. Suggested mechanism: Web stream + bounded Node pipeline; `node --test examples/aide-command-deck/test/voice-pcm.test.mjs` proves lifecycle offline (not live/acoustic latency).
 
 - Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests.
