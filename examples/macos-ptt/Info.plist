@@ -4,4 +4,5 @@
 <key>CFBundleIdentifier</key><string>com.softmax.craftmax.ptt</string>
 <key>CFBundleName</key><string>CraftMax PTT</string>
 <key>NSMicrophoneUsageDescription</key><string>Record only while you hold the Push-to-Talk key in Minecraft, to send your voice to Pip through your local Command Deck.</string>
+<key>NSSpeechRecognitionUsageDescription</key><string>Transcribe your Push-to-Talk microphone audio on this Mac while you hold the key in Minecraft, to send the text to Pip through your local Command Deck.</string>
 </dict></plist>

@@ -1,5 +1,9 @@
 # Minecraft helper Coglet (Duplex Village Slice 2)
 
+**Canonical class:** **Interface** coglet (`App coglet` / `Controller`
+specialization) running against the trusted non-coglet CraftMax Paper
+**Adapter** (see [`../README.md`](../README.md)).
+
 ABI 1.0 WASI guest; all product code stays in CraftMax. Dependencies are exact
 public Coglet revisions, with a committed Cargo.lock. `FastLoop<Dispatch>` stages
 one bounded immediate child request without an inference call or waiting for an

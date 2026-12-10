@@ -30,6 +30,15 @@ export class DeckClient {
     if(value.error || value.accepted!==true || typeof value.text!=='string')throw Error('Deck did not confirm chat admission; do not replay');
     return value;
   }
+  async chat(text,signal) {
+    if(typeof text!=='string' || !text.trim() || text.length>4096)throw Error('Invalid transcript');
+    const body=JSON.stringify({text});
+    if(Buffer.byteLength(body)>16384)throw Error('Transcript too large');
+    const r=await this.request('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body,signal});
+    const value=JSON.parse((await bounded(r,16384)).toString());
+    if(value.error || value.accepted!==true)throw Error('Deck did not confirm chat admission; do not replay');
+    return {...value,text};
+  }
   async speak(id,signal) {
     if(typeof id!=='string' || !id || id.length>1024)throw Error('Invalid reply ID');
     const r=await this.request('/api/voice/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id}),signal});

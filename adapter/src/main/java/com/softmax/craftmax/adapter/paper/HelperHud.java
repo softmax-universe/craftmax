@@ -52,7 +52,7 @@ final class HelperHud {
     static String renderStatus(Player owner, String name, boolean active, String actionText, String externalStatus,
                                String lastHud, long ticks) {
         if (owner == null) return lastHud;
-        String statusNow = active ? actionText : (!externalStatus.isEmpty() ? externalStatus : "waiting for orders.");
+        String statusNow = !externalStatus.isEmpty() ? externalStatus : (active ? actionText : "waiting for orders.");
         if (!statusNow.equals(lastHud) || ticks % 20 == 0) {
             owner.sendActionBar(Component.text("[AI] " + name + ": " + statusNow));
             return statusNow;
