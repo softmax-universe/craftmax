@@ -63,7 +63,7 @@ export const chatScript = String.raw`  function renderChat() { const target = $(
       const body = action.body ?? action.args?.body;
       const selected = overview.status?.body?.body ?? overview.status?.body;
       const age = Date.now() - new Date(action.time ?? action.started).getTime();
-      if (overview.status?.connected === false || !Number.isFinite(age) || age < 0 || age >= 30000) return false;
+      if (streamStale || overview.status?.connected === false || !Number.isFinite(age) || age < 0 || age >= 30000) return false;
       if (body != null && body !== selected) return false;
       if (action.source === 'controller' && (body == null || selected == null)) return false;
       const ordered = [...actions.values()];

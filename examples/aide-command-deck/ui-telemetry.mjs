@@ -37,7 +37,7 @@ export const telemetryScript = String.raw`function selectedBody() { const status
   $('inventory').textContent = inventory === undefined ? 'unknown · use Sync inventory' : json(inventory); $('inventory-status').textContent = inventoryReading ? 'Inventory synced · ' + time(inventoryReading.at) : inventory === undefined ? 'Inventory not synced' : 'Inventory · live state'; for (const name of ['follow','goto','stop','inventory']) {
   let unavailable = selectedId() === null; try { actionRequest(name); } catch (_) { unavailable = true; } $('action-' + name).disabled = unavailable || actionPending.has(name);
   } } function renderMission() {
-  const work = projectWork(overview, [...actions.values()]);
+  const work = projectWork(overview, [...actions.values()], Date.now(), !streamStale);
   for (const [id,label] of [['current-task',work.task],['active-goal',work.goal]]) { $(id).textContent = label; $(id).title = label; }
   } function liveActivities() {
   const sources = list(overview.tasks).filter(task => !['done','completed','failed','cancelled','canceled','rejected','blocked','ended'].includes(String(task.status ?? task.state ?? '').toLowerCase()) && task.loop?.phase !== 'ended' && task.live_activity).map(task => ({label:'Builder · ' + text(task.title ?? task.description ?? task.id), activity:task.live_activity}));
@@ -54,10 +54,9 @@ export const telemetryScript = String.raw`function selectedBody() { const status
   } function renderTelemetry() { const status = object(overview.status);
   const mode = text(status.mode ?? status.adapter); $('mode').textContent = /aide/i.test(mode) ? 'AIDE 2' : /native/i.test(mode) ? 'Native' : 'Mode ' + mode; $('paper-status').textContent = 'Paper ' + text(status.paper_version) + ' · ' + (status.connected === true ? 'connected' : status.connected === false ? 'disconnected' : 'unknown');
   $('paper-status').className = 'tag ' + (status.connected === true ? 'good' : 'bad'); $('flaps').textContent = 'Flaps ' + text(status.flaps); const since = status.started_at == null ? NaN : new Date(status.started_at).getTime();
-  $('speaker-status').textContent = 'Speaker · ' + text(status.speaker_model) + ' · ' + (status.busy ? 'active · ' + age(Date.now() - since) : status.busy === false ? 'idle' : 'activity unknown') + (status.activity ? ' · ' + text(status.activity) : ''); const active = list(overview.tasks).filter(task => { const state = String(task.status ?? task.state ?? '').toLowerCase();
-  if (['done','completed','failed','cancelled','canceled','blocked','rejected'].includes(state)) return false; return ['running','active','in_progress','working','building','verifying','assigned'].includes(state) || (task.loop?.phase && task.loop.phase !== 'ended'); }).length;
+  $('speaker-status').textContent = 'Speaker · ' + text(status.speaker_model) + ' · ' + (status.busy ? 'active · ' + age(Date.now() - since) : status.busy === false ? 'idle' : 'activity unknown') + (status.activity ? ' · ' + text(status.activity) : ''); const active = projectWork(overview, [...actions.values()], Date.now(), !streamStale).activeCount;
   $('factory-status').textContent = 'Factory · ' + text(status.factory_model) + ' · ' + active + ' active';
-  const work = projectWork(overview, [...actions.values()]);
+  const work = projectWork(overview, [...actions.values()], Date.now(), !streamStale);
   if ($('loop-fast-val')) $('loop-fast-val').textContent = work.fast;
   if ($('loop-slow-val')) $('loop-slow-val').textContent = work.slow;
   if ($('loop-factory-val')) $('loop-factory-val').textContent = active ? (active + ' active') : 'idle (' + list(overview.tasks).length + ' total)';

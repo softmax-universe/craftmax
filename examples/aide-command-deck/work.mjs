@@ -1,5 +1,5 @@
 // Read-only mission/loop projection. Embedded verbatim in the standalone UI.
-export function projectWork(overview, actions, now = Date.now()) {
+export function projectWork(overview, actions, now = Date.now(), streamLive = true) {
   const list = value => Array.isArray(value) ? value : [];
   const status = overview.status ?? {}, body = status.body?.body ?? status.body;
   const state = overview.state ?? {};
@@ -7,7 +7,9 @@ export function projectWork(overview, actions, now = Date.now()) {
     ?? (body == null && state.bodies.length === 1 ? state.bodies[0] : {}) : state.body && state.body !== body ? {} : state;
   const data = reading?.data ?? reading ?? {};
   const terminal = item => ['done','completed','failed','cancelled','canceled','rejected','blocked','ended'].includes(String(item.status ?? item.state).toLowerCase()) || item.loop?.phase === 'ended';
-  const active = items => list(items).find(item => !terminal(item) && ['running','active','in_progress','working','building','verifying','assigned'].includes(String(item.status ?? item.state).toLowerCase()));
+  const isActive = item => !terminal(item) && (['running','active','in_progress','working','building','verifying','assigned'].includes(String(item.status ?? item.state).toLowerCase()) || Boolean(item.loop?.phase));
+  const active = items => list(items).find(isActive);
+  if (!streamLive) return {task:'Current task unavailable · stream stale',goal:'Active goal unavailable · stream stale',fast:'unavailable · stream stale',slow:'unavailable · stream stale',activeCount:0};
   const label = item => String(item.title ?? item.name ?? item.goal ?? item.description ?? item.id ?? '');
   const factory = active(overview.tasks), goal = active(overview.goals);
   const matches = action => body != null && (action.body ?? action.args?.body) === body;
@@ -27,7 +29,7 @@ export function projectWork(overview, actions, now = Date.now()) {
   // A cached mc.state cannot resurrect work settled by a newer job/Stop receipt.
   const nativeCurrent = !latest || (Number.isFinite(reading?.at) && reading.at > stamp(latest));
   const nativeFresh = Number.isFinite(reading?.at) && now >= reading.at && now - reading.at < 30000;
-  const native = connected && nativeCurrent && nativeFresh && data.task != null ? String(reading.activity?.operation ?? 'Minecraft task ' + data.task) : null;
+  const native = body != null && connected && nativeCurrent && nativeFresh && data.task != null ? String(reading.activity?.operation ?? 'Minecraft task ' + data.task) : null;
   const progress = action => Object.entries(action.progress ?? {}).map(([key,value]) => key + ' ' + value).join(' · ');
   const describe = action => String(action.op).replace(/_status$/, '') + ' · ' + (action.controller_status ?? action.status ?? 'running')
     + (action.job_id ? ' · ' + action.job_id : '') + (progress(action) ? ' · ' + progress(action) : '')
@@ -40,6 +42,7 @@ export function projectWork(overview, actions, now = Date.now()) {
   const intent = busy || fast ? [...list(overview.chat)].reverse().find(message => message.role === 'user')?.text : null;
   const last = selected.at(-1);
   return {
+    activeCount: list(overview.tasks).filter(isActive).length,
     task: factory ? label(factory) : fast ?? speaker ?? 'No current task reported',
     goal: goal ? label(goal) : intent ? 'User intent · ' + intent : 'No active goal reported',
     fast: fast ?? (busy && /\baide_act\b/.test(String(activity)) ? 'awaiting aide_act · no current Minecraft receipt' : null) ?? (last ? 'Last reported · ' + describe(last) + (!fresh(last) || !connected ? ' · stale' : '') : 'idle'),

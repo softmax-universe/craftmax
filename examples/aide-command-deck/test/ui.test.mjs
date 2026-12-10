@@ -147,6 +147,23 @@ test('late controller result started before Stop stays historical in mission and
   assert.match(h.$('chat-list').textContent,/Working: mc.build/);
 });
 
+test('stream failure retires current work until a fresh snapshot, without rewriting Paper connection',()=>{
+  const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+  const h=harness({boot});
+  h.event('action.result',{id:'clear',op:'mc.clear',body:'helper-a',receipt:{source:'controller',job_id:'j',status:'running'}},'clear');
+  assert.match(h.$('current-task').textContent,/Controller/);
+  h.streamEvents.get('error')({});
+  assert.match(h.$('current-task').textContent,/unavailable.*stale/);
+  assert.doesNotMatch(h.$('chat-list').textContent,/Working:/);
+  assert.match(h.$('paper-status').textContent,/connected/);
+  h.streamEvents.get('open')({});h.tick(1);
+  assert.match(h.$('current-task').textContent,/unavailable.*stale/);
+  h.event('snapshot',{...boot,recent_events:[]},'snapshot');
+  assert.equal(h.$('current-task').textContent,'No current task reported');
+  h.event('action.result',{id:'fresh',op:'mc.build',body:'helper-a',receipt:{source:'controller',job_id:'new',status:'running'}},'fresh');
+  assert.match(h.$('current-task').textContent,/Controller/);
+});
+
 test('Copy trace fetches Markdown once and writes clipboard; denied clipboard safely displays text',async()=>{
   const trace='# Trace\n<img src=x onerror=bad()>', copied=[];
   const h=harness({clipboard:{writeText:async value=>copied.push(value)},fetcher:async()=>({ok:true,text:async()=>trace})});

@@ -105,6 +105,16 @@ test('late controller results begun before confirmed Stop cannot resurrect work'
   assert.match(projectWork(view(),[stop,fresh],now).task,/Controller/);
 });
 
+test('Factory loop-only tasks retain priority and unselected native readings confer no work', () => {
+  const v=view();v.tasks=[{title:'Loop task',loop:{phase:'running'}}];
+  assert.equal(projectWork(v,[action()],now).task,'Loop task');
+  assert.equal(projectWork(v,[],now).activeCount,1);
+  v.tasks[0].status='done';assert.equal(projectWork(v,[],now).activeCount,0);
+  delete v.status.body;v.tasks=[];v.state={bodies:[{body:'foreign',at:now,data:{task:'unselected'}}]};
+  assert.equal(projectWork(v,[],now).task,'No current task reported');
+  v.status.busy=true;assert.match(projectWork(v,[action()],now,false).task,/unavailable.*stale/);
+});
+
 test('native task claims expire and require a valid observation clock', () => {
   for (const at of [undefined,null,NaN,'bad',now+1,now-30000,now-600000]) {
     const v=view();v.state={body:'pip',at,data:{task:'old'},activity:{operation:'mc.clear_area'}};

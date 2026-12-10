@@ -39,7 +39,7 @@ ${missionHTML}${chatHTML}${runningHTML}${messagesHTML}  </div>
   const voice = (${mountVoice.toString()})({window,document,fetch,meter:voiceMeter,onError:(message,detail)=>localError(message,detail),
     createDuplex:callbacks=>(${mountDuplex.toString()})({window,fetch,meter:voiceMeter,DuplexSpeech:(${DuplexSpeech.toString()}),VoiceTurns:(${VoiceTurns.toString()}),...callbacks})});
   const started = Date.now(); const LIMIT = 600; let overview = {};
-  let activeTab = 'chat'; let transport = 'connecting'; let lastEventAt = null;
+  let activeTab = 'chat'; let transport = 'connecting'; let streamStale = false; let lastEventAt = null;
   let snapshots = 0; let reconnects = 0; let opened = false;
   let paused = false; let frozenMessages = []; let messages = [];
   let errors = []; let seen = new Set(); let readErrors = new Set();
@@ -57,7 +57,7 @@ ${[
   errors = []; for (const item of list(overview.errors)) { const normalized = typeof item === 'string' ? {type:'error',data:{message:item}} : item;
   if (!errors.some(previous => errorKey(previous) === errorKey(normalized))) errors.push(normalized); } errors = errors.slice(-LIMIT);
   actions = new Map(); for (const item of messages) { if (item.type === 'action.start' || item.type === 'action.result') recordAction(item);
-  } snapshots++; lastEventAt = Date.now(); if (activeTab === 'errors') for (const item of errors) readErrors.add(errorKey(item));
+  } streamStale = false; snapshots++; lastEventAt = Date.now(); if (activeTab === 'errors') for (const item of errors) readErrors.add(errorKey(item));
   renderAll(); } catch (error) { localError('Could not read stream snapshot', error.message); } }
   function recordAction(entry) { const data = object(entry.data); const key = data.id ?? entry.id;
   if (key === undefined) return; const outcome = entry.type === 'action.result' ? actionOutcome(data.receipt) : {}; const previous = actions.get(key); actions.delete(key); actions.set(key, {...previous, time:entry.time, ...data, started:previous?.started ?? data.started ?? previous?.time ?? entry.time, ...outcome, _event:entry.type}); if (actions.size > LIMIT) actions.delete(actions.keys().next().value);
@@ -91,7 +91,7 @@ ${[
   stream.addEventListener(type, event => receive(event, type)); } stream.addEventListener('error', event => {
     // A named SSE "error" message is application data, not a transport failure.
   if (typeof event.data === 'string' && event.data.length) { receive(event, 'error'); return; } transport = stream.readyState === EventSource.CLOSED ? 'closed' : 'reconnecting'; $('transport').textContent = transport === 'closed' ? 'Stream closed' : 'Reconnecting · state may be stale';
-  $('transport').className = 'tag bad'; }); window.addEventListener('pagehide', () => stream.close());
+  $('transport').className = 'tag bad'; streamStale = true; renderAll(); }); window.addEventListener('pagehide', () => stream.close());
   renderAll(); diagnostics(); setInterval(() => { diagnostics(); renderTelemetry(); if ([...actions.values()].some(action => action._event === 'action.start' || ['running','started','accepted','admitted'].includes(action.status))) renderChat(); }, 1000); })();
 </script>
 </body>
