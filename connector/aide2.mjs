@@ -454,8 +454,7 @@ export class Aide2Bridge extends EventEmitter {
     const result = await (wait_for === 'started' ? Promise.race([confirmation, terminal]) : terminal);
     return method === 'pull' ? { value: result } : { result };
   }
-  #prune() {
-    let changed = false;
+  #prune(changed = false) {
     for (const body of this.states.keys()) if (!this.connector.routes.has(body)) { this.states.delete(body); changed = true; }
     for (const body of this.owners.keys()) if (!this.connector.routes.has(body)) this.owners.delete(body);
     for (const body of this.bodies.keys()) if (!this.connector.routes.has(body)) this.bodies.delete(body);
@@ -463,9 +462,10 @@ export class Aide2Bridge extends EventEmitter {
   }
   #event({ server, message }) {
     const { method, params } = message;
+    let stateInvalidated = false;
     if (method === 'body.appeared' || method === 'body.gone')this.builds?.gone(params.body);
     if (method === 'body.appeared') {
-      this.states.delete(params.body);
+      stateInvalidated = this.states.delete(params.body);
       this.owners.set(params.body, params.data.owner.player);
       this.bodies.set(params.body, {
         server,
@@ -476,7 +476,7 @@ export class Aide2Bridge extends EventEmitter {
         capabilities: structuredClone(params.data.capabilities),
       });
     }
-    if (method === 'body.appeared' || method === 'body.gone') this.#prune();
+    if (method === 'body.appeared' || method === 'body.gone') this.#prune(stateInvalidated);
     if (method === 'mc.state') {
       if (this.states.size >= 256 && !this.states.has(params.body)) { this.#disconnect(); return; }
       const state = {server, ...structuredClone(params)};

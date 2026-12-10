@@ -1,0 +1,19 @@
+FL-1 verification at 95dbb77b29408d411a6d6371e8f4ebffbe5e8642
+
+Node24 connector unit suite: 434 passed, 11 opt-in skips, zero failures.
+repopt doctor . --run-probes --quiz: 149 checks passed.
+Reviewed AST census targeted regression: 1 passed after connector-only signature refresh; send-site list and callCount unchanged.
+Exact-head GitHub connector-unit and driver-unit: success in run48472644152.
+
+Owned Paper qualification:
+EULA=TRUE node examples/aide-fast-loop/launch.mjs /tmp/hermes-work/13677f73-0325-4ccd-9f5a-cb98f81bb869/work/fl1-live-paper.json
+Exit0, acceptance.passed=true. 20 commands each: mc_follow p95=122.17508699999598ms; mc_stop p95=137.54474599999958ms; mc_dig p95=606.5994480000008ms.
+Idle duration301001.09643ms; 30 actual pongs; zero disconnects, registrations, catalog changes, actions, relay reconnects. Builder wakes0/model calls0 by fixture construction.
+All three owned ports (36331/42665/38757) independently returned ECONNREFUSED after cleanup.
+Proof scope: real Paper1.21.8 + Connector + Aide2Bridge + in-repo fast-loop daemon and local AIDE transport adapter. Not the full harness, current-v4 Speaker, live inference, or arbitrary-material latency proof. Dig is fixed in-reach glass450ms ordinary break.
+Raw report: fl1-live-paper.json; Paper log: fl1-live-paper.json.logs/paper.log. First capture attempt failed saving to an unwritable root path and is not counted; retained second successful capture has exact commit/source hashes.
+
+Landing remains gated:
+Independent earlier cold review at be59b049 requested acceptance evidence (telemetry2396); not approval for final95dbb77b.
+Standalone Codex ChatGPT-authenticated fresh review could not run due usage limit; provider refusal is not a verdict.
+Main4e96cd3c demo run48467645208 failed Python test_host_turn.HostTurnTests.test_transport_batches_service_lease_between_sdk_frames at connector/runtime/test_host_turn.py:132 (action status failed vs succeeded). Underlying action error was not present in job logs; a timing root cause is unproven. This predates FL1 and is not fixed by this PR. Do not waive main-health merge hold.

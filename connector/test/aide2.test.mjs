@@ -287,6 +287,37 @@ test('discovery pulls expose live metadata and latest filtered state, pruning go
   assert.deepEqual(await pull('mc_state'), []);
 });
 
+test('body re-announcement invalidates subscribed cached state without a redundant hello', async t => {
+  const { r, e, b, c } = await setup(t);
+  const other = await endpoint(t, { id: 'b', bodies: [bodyId(2)] });
+  c.reconcileServers([e.config, other.config]);
+  await until(() => b.bodies.size === 2 && b.ready && !b.registering);
+  event(e, 'mc.state');
+  event(other, 'mc.state', p => { p.body = bodyId(2); });
+  await until(() => b.states.size === 2);
+  await r.request('subscribe', { sensor: 'mc_state', interval_ms: 100 });
+  const snapshots = () => r.messages.filter(m => m.method === 'sense' && m.params.sensor === 'mc_state');
+  await until(() => snapshots().length === 1);
+  assert.equal(snapshots()[0].params.value.bodies.length, 2);
+  const hellos = requests(r).length;
+
+  // Same capability union, new body observation: old state is no longer valid.
+  // No subsequent state event may be needed to notify subscription-only users.
+  event(e, 'body.appeared');
+  await until(() => !b.states.has(bodyId(1)));
+  await until(() => snapshots().length === 2);
+  assert.deepEqual(snapshots()[1].params.value.bodies.map(s => s.body), [bodyId(2)]);
+  const pulled = await r.request('pull', { sensor: 'mc_state' });
+  assert.deepEqual(snapshots()[1].params.value, pulled.result.value);
+  assert.equal(requests(r).length, hellos, 'unchanged capabilities do not refresh hello');
+
+  event(e, 'mc.state', p => { p.data.pos.x = 9; });
+  await until(() => snapshots().length === 3);
+  assert.equal(snapshots()[2].params.value.bodies.find(s => s.body === bodyId(1)).data.pos.x, 9);
+  assert.deepEqual(snapshots().map(m => m.params.seq), [1, 2, 3]);
+  assert.equal(e.applications.length + other.applications.length, 0, 'cache reads/invalidation never query the world');
+});
+
 test('pull arguments match published schemas and reject null, arrays, unknown fields and invalid IDs', async t => {
   const { r } = await setup(t);
   for (const sensor of ['mc_bodies', 'mc_state']) {

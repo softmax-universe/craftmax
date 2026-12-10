@@ -79,12 +79,18 @@ unions; descriptions and guides have no timestamps or route insertion order.
 
 - Never guess `h_...` bodies or `p_...` players. Discover bodies through live
   `mc_state` / `body_appeared`, or `mc_bodies` if advertised. Owner player IDs
-  come from `body_appeared.data.owner.player` / `mc_bodies` metadata, not state
-  owner presence/position. Ask when body/owner selection is ambiguous.
+  come from `body_appeared.data.owner.player` / `mc_bodies` metadata, never from
+  owner presence/position. Newer adapters also explicitly supply optional
+  `mc_state.data.owner.player`; use it only when present, never infer it when
+  omitted by a legacy adapter. Ask when body/owner selection is ambiguous.
 - Subscribe to `mc_state`. Treat it as subscribe-only unless the current hello
   advertises pull. This bridge preserves its advertised cached-state pull;
   it is not a fresh world query. Pull `mc_query` with
   `{body, deadline_s, args: {what: "inventory"}}` for inventory queries.
+  Re-announcing a body invalidates its old cached state and publishes the
+  resulting state snapshot to subscribers, even if capabilities are unchanged
+  and no replacement hello is needed. Other bodies' cached state is retained;
+  only a subsequent observed state repopulates that body's entry.
 - Blocker explanations use the selected body's latest `data.task` and actual
   action `source/status/code`, not a guessed mode. The app-only `activity` beside
   `data` adds `task_id` and, only for an exact current-route pending action match,
