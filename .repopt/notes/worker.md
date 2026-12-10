@@ -1,5 +1,6 @@
 # Worker notes
 - Send-site census reviewed storage is `driver/test-support/send-site-census/<top-level-directory>.json`; the flat AST/call/import audit is unchanged. Run `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot` only after reviewing identity changes; unchanged packages are not rewritten and tests never refresh snapshots.
+- Creative mc_build: only live `capabilities.creative === true` permits omitted source and skips chest acts. Keep preview mode/digest, canonical bottom-up order, support/reach and receipt barriers; survival source remains mandatory. Fast guard: `node --test driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
 - SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
 

@@ -14,6 +14,7 @@ import java.util.function.LongSupplier;
  * The host must obtain the actual player identity independently of wire arguments, revoke on
  * custody changes, and check valid() immediately before every build effect. Port methods must
  * not reenter this controller. A port may only create/remove displays, never edit world blocks.
+ * Source may be null for creative previews; the host must enforce live creative authority.
  * Digests are opaque, trusted canonical-request digests verified by the connector.
  */
 public final class BuildPreview {
@@ -65,7 +66,7 @@ public final class BuildPreview {
     private final Map<String, Upload> uploads = new HashMap<>();
 
     public synchronized Upload begin(Binding binding, Pos source, String revision, int count, long lifetimeMs) {
-        Objects.requireNonNull(binding); Objects.requireNonNull(source); text(revision);
+        Objects.requireNonNull(binding); text(revision);
         duration(lifetimeMs, MAX_PREVIEW_MS);
         if (count < 1 || count > MAX_CELLS) throw new IllegalArgumentException("upload cell count");
         tick(); capacity(binding.body(), count);
@@ -133,7 +134,6 @@ public final class BuildPreview {
     public synchronized Preview show(Binding binding, Pos source, List<Cell> cells,
                                      String revision, String digest, long lifetimeMs) {
         Objects.requireNonNull(binding);
-        Objects.requireNonNull(source);
         text(revision); text(digest);
         duration(lifetimeMs, MAX_PREVIEW_MS);
         List<Cell> copy = checked(cells, source);
@@ -286,9 +286,9 @@ public final class BuildPreview {
         return List.copyOf(cells);
     }
 
-    /** Translation preserving request order. Source is an absolute protected inventory position. */
+    /** Translation preserving request order. Non-null source is an absolute protected inventory position. */
     public static List<Cell> move(List<Cell> cells, int dx, int dy, int dz, Pos source) {
-        checked(cells, Objects.requireNonNull(source));
+        checked(cells, source);
         var result = new ArrayList<Cell>(cells.size());
         for (Cell c : cells) result.add(new Cell(Math.addExact(c.x(), dx), Math.addExact(c.y(), dy),
                 Math.addExact(c.z(), dz), c.block()));
@@ -297,7 +297,7 @@ public final class BuildPreview {
 
     /** Right-hand quarter turns around the Y axis at pivot; signed turns are normalized. */
     public static List<Cell> rotate(List<Cell> cells, Pos pivot, int quarterTurns, Pos source) {
-        checked(cells, Objects.requireNonNull(source));
+        checked(cells, source);
         Objects.requireNonNull(pivot);
         int turns = Math.floorMod(quarterTurns, 4);
         var result = new ArrayList<Cell>(cells.size());
@@ -312,7 +312,7 @@ public final class BuildPreview {
 
     /** Nearest-neighbor voxel scale: each input becomes factor^3 blocks relative to pivot. */
     public static List<Cell> scale(List<Cell> cells, Pos pivot, int factor, Pos source) {
-        checked(cells, Objects.requireNonNull(source));
+        checked(cells, source);
         Objects.requireNonNull(pivot);
         if (factor < 1 || factor > 4) throw new IllegalArgumentException("scale must be 1..4");
         long count = (long) cells.size() * factor * factor * factor;

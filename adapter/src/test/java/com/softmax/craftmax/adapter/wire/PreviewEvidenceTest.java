@@ -51,6 +51,8 @@ class PreviewEvidenceTest {
         List<DynamicTest> tests = new ArrayList<>();
         previews.forEach((state, preview) -> {
             tests.add(DynamicTest.dynamicTest(state + " native shape", () -> check(preview, true)));
+            if (!state.equals("cancelled")) tests.add(DynamicTest.dynamicTest(state + " creative null source",
+                () -> check(preview.deepCopy().putNull("source"), true)));
             preview.fieldNames().forEachRemaining(field -> {
                 ObjectNode missing = preview.deepCopy();
                 missing.remove(field);
