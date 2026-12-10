@@ -1,0 +1,5270 @@
+
+> @softmax/craftmax-minds@0.1.0 test
+> node --test
+
+TAP version 13
+# Subtest: durable away on completes eight unique cells, suppresses offline text/model, shown summary once
+ok 1 - durable away on completes eight unique cells, suppresses offline text/model, shown summary once
+  ---
+  duration_ms: 4437.444802
+  type: 'test'
+  ...
+# Subtest: off departure wakes pending drain without waiting for obsolete receipt; return requires fresh admission
+ok 2 - off departure wakes pending drain without waiting for obsolete receipt; return requires fresh admission
+  ---
+  duration_ms: 5378.284338
+  type: 'test'
+  ...
+# Subtest: cap receipt survives normalization and parks with verified progress, not a failure
+ok 3 - cap receipt survives normalization and parks with verified progress, not a failure
+  ---
+  duration_ms: 2434.53876
+  type: 'test'
+  ...
+# Subtest: offline stuck dispatches independent safety stop while old delivery never returns
+ok 4 - offline stuck dispatches independent safety stop while old delivery never returns
+  ---
+  duration_ms: 484.251518
+  type: 'test'
+  ...
+# Subtest: return summary is independent of unresolved work; dropping its queue does not wake the wrong receipt
+ok 5 - return summary is independent of unresolved work; dropping its queue does not wake the wrong receipt
+  ---
+  duration_ms: 4363.889996
+  type: 'test'
+  ...
+# Subtest: return races delayed cap: independently shown summary is not discarded or resent
+ok 6 - return races delayed cap: independently shown summary is not discarded or resent
+  ---
+  duration_ms: 394.984313
+  type: 'test'
+  ...
+# Subtest: overlapping unresolved Stop and shown return summary never resend the Stop
+ok 7 - overlapping unresolved Stop and shown return summary never resend the Stop
+  ---
+  duration_ms: 656.630496
+  type: 'test'
+  ...
+# Subtest: completed away outcome survives route loss before owner return
+ok 8 - completed away outcome survives route loss before owner return
+  ---
+  duration_ms: 3326.843221
+  type: 'test'
+  ...
+# Subtest: queued online text is dropped at departure and cannot block later dispatch
+ok 9 - queued online text is dropped at departure and cannot block later dispatch
+  ---
+  duration_ms: 2957.778951
+  type: 'test'
+  ...
+# Subtest: per-send authorization can revoke policy synchronously and cannot authorize stale queued action
+ok 10 - per-send authorization can revoke policy synchronously and cannot authorize stale queued action
+  ---
+  duration_ms: 552.03341
+  type: 'test'
+  ...
+# Subtest: restart abandons uncertain summary and old mutations; terminal latch and missing authority fail closed
+ok 11 - restart abandons uncertain summary and old mutations; terminal latch and missing authority fail closed
+  ---
+  duration_ms: 3477.462319
+  type: 'test'
+  ...
+# Subtest: wrong/unsupported events and offline starts cannot manufacture authority; expired return does not resume
+ok 12 - wrong/unsupported events and offline starts cannot manufacture authority; expired return does not resume
+  ---
+  duration_ms: 703.278787
+  type: 'test'
+  ...
+# Subtest: actual child SIGKILL preserves attempted summary and successor never replays it
+ok 13 - actual child SIGKILL preserves attempted summary and successor never replays it
+  ---
+  duration_ms: 3205.659797
+  type: 'test'
+  ...
+# Subtest: away on: real build reducer finishes eight cells without text/model, exactly one return summary
+ok 14 - away on: real build reducer finishes eight cells without text/model, exactly one return summary
+  ---
+  duration_ms: 28.677266
+  type: 'test'
+  ...
+# Subtest: away off: discard unsent work, ignore uncertain receipts and reconcile rather than replay on return
+ok 15 - away off: discard unsent work, ignore uncertain receipts and reconcile rather than replay on return
+  ---
+  duration_ms: 16.704795
+  type: 'test'
+  ...
+# Subtest: cap parks before core failure accounting, retaining exact verified progress and original goal
+ok 16 - cap parks before core failure accounting, retaining exact verified progress and original goal
+  ---
+  duration_ms: 27.171341
+  type: 'test'
+  ...
+# Subtest: delayed away refusals after owner return still park without banning or failures
+ok 17 - delayed away refusals after owner return still park without banning or failures
+  ---
+  duration_ms: 68.522744
+  type: 'test'
+  ...
+# Subtest: stuck while offline parks and emits only one safety stop, no escalation/model or retry
+ok 18 - stuck while offline parks and emits only one safety stop, no escalation/model or retry
+  ---
+  duration_ms: 0.954254
+  type: 'test'
+  ...
+# Subtest: offline starts, foreign events, missing context and malformed opt-in never grant work
+ok 19 - offline starts, foreign events, missing context and malformed opt-in never grant work
+  ---
+  duration_ms: 1.282878
+  type: 'test'
+  ...
+# Subtest: changed/expired admission never continues after return; no new model or hidden automatic retry
+ok 20 - changed/expired admission never continues after return; no new model or hidden automatic retry
+  ---
+  duration_ms: 1.376279
+  type: 'test'
+  ...
+# Subtest: toggle off does not resume until return, owner_away is not a failure, failed summary never retries
+ok 21 - toggle off does not resume until return, owner_away is not a failure, failed summary never retries
+  ---
+  duration_ms: 0.598298
+  type: 'test'
+  ...
+# Subtest: queued online completion text is removed at departure in both settings
+ok 22 - queued online completion text is removed at departure in both settings
+  ---
+  duration_ms: 31.292292
+  type: 'test'
+  ...
+# Subtest: every unsent and committed build action boundary parks without duplicate effects
+ok 23 - every unsent and committed build action boundary parks without duplicate effects
+  ---
+  duration_ms: 2208.415845
+  type: 'test'
+  ...
+# Subtest: offline material wait emits no text and return reports waiting rather than completion
+ok 24 - offline material wait emits no text and return reports waiting rather than completion
+  ---
+  duration_ms: 1.820944
+  type: 'test'
+  ...
+# Subtest: terminal removal before policy initialization is never forgotten
+ok 25 - terminal removal before policy initialization is never forgotten
+  ---
+  duration_ms: 0.470478
+  type: 'test'
+  ...
+# Subtest: terminal helper cannot be resurrected; repeated return state and JSON reopen do not duplicate summary
+ok 26 - terminal helper cannot be resurrected; repeated return state and JSON reopen do not duplicate summary
+  ---
+  duration_ms: 0.598875
+  type: 'test'
+  ...
+# Subtest: hub resumes a newly identified movement only after crossing terminal, departure, arrival, ready and full inventory reconciliation
+ok 27 - hub resumes a newly identified movement only after crossing terminal, departure, arrival, ready and full inventory reconciliation
+  ---
+  duration_ms: 39.668947
+  type: 'test'
+  ...
+# Subtest: all six terminal/departure/arrival orders retain a single inventory probe and no early continuation
+ok 28 - all six terminal/departure/arrival orders retain a single inventory probe and no early continuation
+  ---
+  duration_ms: 142.32029
+  type: 'test'
+  ...
+# Subtest: queued but unsent movement and unsafe query/dig departure cannot resume
+ok 29 - queued but unsent movement and unsafe query/dig departure cannot resume
+  ---
+  duration_ms: 7.578678
+  type: 'test'
+  ...
+# Subtest: destination cargo mismatch fails closed with retained cancellation barriers, no retry
+ok 30 - destination cargo mismatch fails closed with retained cancellation barriers, no retry
+  ---
+  duration_ms: 19.190474
+  type: 'test'
+  ...
+# Subtest: source/epoch/payload fencing, duplicate lifecycle and receipts cannot mint destination effects
+ok 31 - source/epoch/payload fencing, duplicate lifecycle and receipts cannot mint destination effects
+  ---
+  duration_ms: 12.957619
+  type: 'test'
+  ...
+# Subtest: stop, kill, closed sessions and context mismatch during transfer revoke all queued work permanently
+ok 32 - stop, kill, closed sessions and context mismatch during transfer revoke all queued work permanently
+  ---
+  duration_ms: 51.465143
+  type: 'test'
+  ...
+# Subtest: a sent reply crossing terminal cannot stand in for the actual movement terminal
+ok 33 - a sent reply crossing terminal cannot stand in for the actual movement terminal
+  ---
+  duration_ms: 9.136116
+  type: 'test'
+  ...
+# Subtest: initial owner migration absence pauses, fresh destination presence is mandatory, later absence is permanent
+ok 34 - initial owner migration absence pauses, fresh destination presence is mandatory, later absence is permanent
+  ---
+  duration_ms: 19.599961
+  type: 'test'
+  ...
+# Subtest: policy/context revocation and correlated stuck are not lost during either transfer phase
+ok 35 - policy/context revocation and correlated stuck are not lost during either transfer phase
+  ---
+  duration_ms: 146.899632
+  type: 'test'
+  ...
+# Subtest: repeated stop with missing receipts retains bounded effects and uncertain text bans
+ok 36 - repeated stop with missing receipts retains bounded effects and uncertain text bans
+  ---
+  duration_ms: 260.63468
+  type: 'test'
+  ...
+# Subtest: uncertain source reply is permanently banned at crossing even when its dropped receipt arrives after activation
+ok 37 - uncertain source reply is permanently banned at crossing even when its dropped receipt arrives after activation
+  ---
+  duration_ms: 21.613833
+  type: 'test'
+  ...
+# Subtest: offline integrated lifecycle conserves 138 dirt across two loaded handoffs despite JVM map-key order, exact receipts and return-follow
+ok 38 - offline integrated lifecycle conserves 138 dirt across two loaded handoffs despite JVM map-key order, exact receipts and return-follow
+  ---
+  duration_ms: 1565.871403
+  type: 'test'
+  ...
+# Subtest: prior-visit positive owner state cannot authorize readiness; stale chat/state cannot revoke a later route
+ok 39 - prior-visit positive owner state cannot authorize readiness; stale chat/state cannot revoke a later route
+  ---
+  duration_ms: 16.641122
+  type: 'test'
+  ...
+# Subtest: actual heard normalizer retains owner/body and host receipt identity
+ok 40 - actual heard normalizer retains owner/body and host receipt identity
+  ---
+  duration_ms: 1.904393
+  type: 'test'
+  ...
+# Subtest: one exact recorded model-port grounding, no direct action/coordinate authority; status bypasses model
+ok 41 - one exact recorded model-port grounding, no direct action/coordinate authority; status bypasses model
+  ---
+  duration_ms: 87.151172
+  type: 'test'
+  ...
+# Subtest: nonowner, wrong body, wrong address, untrusted job start and stale model receipt cannot start work
+ok 42 - nonowner, wrong body, wrong address, untrusted job start and stale model receipt cannot start work
+  ---
+  duration_ms: 4.945779
+  type: 'test'
+  ...
+# Subtest: epoch namespace is unambiguous and rejects oversized wire ID bindings
+ok 43 - epoch namespace is unambiguous and rejects oversized wire ID bindings
+  ---
+  duration_ms: 1.613047
+  type: 'test'
+  ...
+# Subtest: fresh authenticated epochs reject old real recorded grounding, executor and reply receipts
+ok 44 - fresh authenticated epochs reject old real recorded grounding, executor and reply receipts
+  ---
+  duration_ms: 66.74469
+  type: 'test'
+  ...
+# Subtest: owner stop invalidates pending model even with saturated ledger; late replies cannot revive
+ok 45 - owner stop invalidates pending model even with saturated ledger; late replies cannot revive
+  ---
+  duration_ms: 1.153731
+  type: 'test'
+  ...
+# Subtest: running owner stop has exactly one physical barrier; stale action and model results never credit
+ok 46 - running owner stop has exactly one physical barrier; stale action and model results never credit
+  ---
+  duration_ms: 2.298231
+  type: 'test'
+  ...
+# Subtest: departure, session/context change and offline state fence pending and running routes
+ok 47 - departure, session/context change and offline state fence pending and running routes
+  ---
+  duration_ms: 7.711888
+  type: 'test'
+  ...
+# Subtest: reply receipts cannot advance excavation and moderation drops ban repeats
+ok 48 - reply receipts cannot advance excavation and moderation drops ban repeats
+  ---
+  duration_ms: 1.239152
+  type: 'test'
+  ...
+# Subtest: last-hop fence discards pending model, physical query and old ack after stop
+ok 49 - last-hop fence discards pending model, physical query and old ack after stop
+  ---
+  duration_ms: 1.400944
+  type: 'test'
+  ...
+# Subtest: observed offline presence suppresses delayed owner chat and stale queued replies
+ok 50 - observed offline presence suppresses delayed owner chat and stale queued replies
+  ---
+  duration_ms: 1.077643
+  type: 'test'
+  ...
+# Subtest: last-hop admission rejects missing IDs and mutated queued effects
+ok 51 - last-hop admission rejects missing IDs and mutated queued effects
+  ---
+  duration_ms: 0.855988
+  type: 'test'
+  ...
+# Subtest: executor fail-stop invalidates queued ack and progress, retaining only stop and help
+ok 52 - executor fail-stop invalidates queued ack and progress, retaining only stop and help
+  ---
+  duration_ms: 2.010691
+  type: 'test'
+  ...
+# Subtest: stop during return and follow retains failed stop barrier and never renews
+ok 53 - stop during return and follow retains failed stop barrier and never renews
+  ---
+  duration_ms: 0.934088
+  type: 'test'
+  ...
+# Subtest: trusted heard class controls policy; invalid presence or length suppresses, never truncates
+ok 54 - trusted heard class controls policy; invalid presence or length suppresses, never truncates
+  ---
+  duration_ms: 1.559352
+  type: 'test'
+  ...
+# Subtest: complete 138-cell lifecycle reconciles full inventory, returns then follows only owner; exact replay
+ok 55 - complete 138-cell lifecycle reconciles full inventory, returns then follows only owner; exact replay
+  ---
+  duration_ms: 553.298082
+  type: 'test'
+  ...
+# Subtest: plan is 75 underground cells plus 63 access/portal cells; floor, remaining roof and foreign claim preserved
+ok 56 - plan is 75 underground cells plus 63 access/portal cells; floor, remaining roof and foreign claim preserved
+  ---
+  duration_ms: 2.556717
+  type: 'test'
+  ...
+# Subtest: strict host/capability/claim admission and context cannot change while busy
+ok 57 - strict host/capability/claim admission and context cannot change while busy
+  ---
+  duration_ms: 2.451082
+  type: 'test'
+  ...
+# Subtest: staging and delivery reject identical or cardinal-adjacent double-chest aliases before any action
+ok 58 - staging and delivery reject identical or cardinal-adjacent double-chest aliases before any action
+  ---
+  duration_ms: 1.964673
+  type: 'test'
+  ...
+# Subtest: preexisting complete inventory is preserved and stops without digging
+ok 59 - preexisting complete inventory is preserved and stops without digging
+  ---
+  duration_ms: 0.848125
+  type: 'test'
+  ...
+# Subtest: all 138 dig deltas reconcile through reserve rollover, escape, staging and landed haul
+ok 60 - all 138 dig deltas reconcile through reserve rollover, escape, staging and landed haul
+  ---
+  duration_ms: 371.988994
+  type: 'test'
+  ...
+# Subtest: top-surface visibility does not select a farther tread through the nearer solid row
+ok 61 - top-surface visibility does not select a farther tread through the nearer solid row
+  ---
+  duration_ms: 0.873295
+  type: 'test'
+  ...
+# Subtest: dig cannot advance before full-inventory reconciliation; stale and duplicate receipts ignored
+ok 62 - dig cannot advance before full-inventory reconciliation; stale and duplicate receipts ignored
+  ---
+  duration_ms: 1.532542
+  type: 'test'
+  ...
+# Subtest: failed physical receipt, stop, departure, hazards and unknown scan are fail-stop
+ok 63 - failed physical receipt, stop, departure, hazards and unknown scan are fail-stop
+  ---
+  duration_ms: 4.844499
+  type: 'test'
+  ...
+# Subtest: public core routes basement and competing jobs cannot steal it or an unacknowledged stop
+ok 64 - public core routes basement and competing jobs cannot steal it or an unacknowledged stop
+  ---
+  duration_ms: 1.962546
+  type: 'test'
+  ...
+# Subtest: basement admission cannot steal inherited haul recovery or unresolved foreign barriers
+ok 65 - basement admission cannot steal inherited haul recovery or unresolved foreign barriers
+  ---
+  duration_ms: 2.530139
+  type: 'test'
+  ...
+# Subtest: basement cannot steal remaining-family recovery even when the prior job is terminal
+ok 66 - basement cannot steal remaining-family recovery even when the prior job is terminal
+  ---
+  duration_ms: 0.414981
+  type: 'test'
+  ...
+# Subtest: delegated haul refusal retains the outer stop barrier and monotonic wire sequence
+ok 67 - delegated haul refusal retains the outer stop barrier and monotonic wire sequence
+  ---
+  duration_ms: 1.255787
+  type: 'test'
+  ...
+# Subtest: explicit stop during delegated haul cannot be undone by a late query receipt
+ok 68 - explicit stop during delegated haul cannot be undone by a late query receipt
+  ---
+  duration_ms: 0.672076
+  type: 'test'
+  ...
+# Subtest: unknown, changed and malformed scans never infer air or emit a dig
+ok 69 - unknown, changed and malformed scans never infer air or emit a dig
+  ---
+  duration_ms: 7.389233
+  type: 'test'
+  ...
+# Subtest: observed state hazards remain authoritative when the following query omits them
+ok 70 - observed state hazards remain authoritative when the following query omits them
+  ---
+  duration_ms: 3.770239
+  type: 'test'
+  ...
+# Subtest: sparse later state cannot erase positively observed hazards while a query is pending
+ok 71 - sparse later state cannot erase positively observed hazards while a query is pending
+  ---
+  duration_ms: 1.503131
+  type: 'test'
+  ...
+# Subtest: query-observed distant hazard remains authoritative beside a later sparse target
+ok 72 - query-observed distant hazard remains authoritative beside a later sparse target
+  ---
+  duration_ms: 1.016726
+  type: 'test'
+  ...
+# Subtest: terminal basement releases resume context only after stop and task barriers clear
+ok 73 - terminal basement releases resume context only after stop and task barriers clear
+  ---
+  duration_ms: 2.634856
+  type: 'test'
+  ...
+# Subtest: empty or depleted staging cannot shrink the admitted 138-item mining obligation
+ok 74 - empty or depleted staging cannot shrink the admitted 138-item mining obligation
+  ---
+  duration_ms: 2.620827
+  type: 'test'
+  ...
+# Subtest: ground access and reconnect authorization remain separate, reverse=false
+ok 75 - ground access and reconnect authorization remain separate, reverse=false
+  ---
+  duration_ms: 13.096218
+  type: 'test'
+  ...
+# Subtest: ground access and reconnect authorization remain separate, reverse=true
+ok 76 - ground access and reconnect authorization remain separate, reverse=true
+  ---
+  duration_ms: 5.871167
+  type: 'test'
+  ...
+# Subtest: aerial capability context retains the existing fresh-state reconnect path
+ok 77 - aerial capability context retains the existing fresh-state reconnect path
+  ---
+  duration_ms: 3.394654
+  type: 'test'
+  ...
+# Subtest: multi-stack walking recovery stops before unloading or discarding any stack
+ok 78 - multi-stack walking recovery stops before unloading or discarding any stack
+  ---
+  duration_ms: 2.334423
+  type: 'test'
+  ...
+# Subtest: malformed container cannot crash reducer: [null]
+ok 79 - malformed container cannot crash reducer: [null]
+  ---
+  duration_ms: 4.850258
+  type: 'test'
+  ...
+# Subtest: malformed container cannot crash reducer: [{"slot":0,"item":"minecraft:oak_planks","count":0}]
+ok 80 - malformed container cannot crash reducer: [{"slot":0,"item":"minecraft:oak_planks","count":0}]
+  ---
+  duration_ms: 2.220185
+  type: 'test'
+  ...
+# Subtest: malformed container cannot crash reducer: [{"slot":0,"item":"minecraft:oak_planks","count":1},{"slot":0,"item":"minecraft:oak_planks","count":1}]
+ok 81 - malformed container cannot crash reducer: [{"slot":0,"item":"minecraft:oak_planks","count":1},{"slot":0,"item":"minecraft:oak_planks","count":1}]
+  ---
+  duration_ms: 0.73719
+  type: 'test'
+  ...
+# Subtest: receipt-injected held coordinates cannot redirect store or enter memory
+ok 82 - receipt-injected held coordinates cannot redirect store or enter memory
+  ---
+  duration_ms: 0.925027
+  type: 'test'
+  ...
+# Subtest: impossible diagonal arrival rejected while valid floored negative cells accepted
+ok 83 - impossible diagonal arrival rejected while valid floored negative cells accepted
+  ---
+  duration_ms: 0.663502
+  type: 'test'
+  ...
+# Subtest: plain material palette rejects unsupported oriented/stateful/reference-unsupported IDs
+ok 84 - plain material palette rejects unsupported oriented/stateful/reference-unsupported IDs
+  ---
+  duration_ms: 0.377179
+  type: 'test'
+  ...
+# Subtest: contradictory placement never advances completion and successful duplicate cannot revive it
+ok 85 - contradictory placement never advances completion and successful duplicate cannot revive it
+  ---
+  duration_ms: 1.729541
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 4, uncertain action committed=false
+ok 86 - build re-observes boundary 4, uncertain action committed=false
+  ---
+  duration_ms: 81.82464
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 4, uncertain action committed=true
+ok 87 - build re-observes boundary 4, uncertain action committed=true
+  ---
+  duration_ms: 93.169212
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 5, uncertain action committed=false
+ok 88 - build re-observes boundary 5, uncertain action committed=false
+  ---
+  duration_ms: 97.108228
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 5, uncertain action committed=true
+ok 89 - build re-observes boundary 5, uncertain action committed=true
+  ---
+  duration_ms: 87.480508
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 6, uncertain action committed=false
+ok 90 - build re-observes boundary 6, uncertain action committed=false
+  ---
+  duration_ms: 107.911439
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 6, uncertain action committed=true
+ok 91 - build re-observes boundary 6, uncertain action committed=true
+  ---
+  duration_ms: 60.795877
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 7, uncertain action committed=false
+ok 92 - build re-observes boundary 7, uncertain action committed=false
+  ---
+  duration_ms: 72.513877
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 7, uncertain action committed=true
+ok 93 - build re-observes boundary 7, uncertain action committed=true
+  ---
+  duration_ms: 69.428068
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 8, uncertain action committed=false
+ok 94 - build re-observes boundary 8, uncertain action committed=false
+  ---
+  duration_ms: 49.111161
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 8, uncertain action committed=true
+ok 95 - build re-observes boundary 8, uncertain action committed=true
+  ---
+  duration_ms: 43.908587
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 11, uncertain action committed=false
+ok 96 - build re-observes boundary 11, uncertain action committed=false
+  ---
+  duration_ms: 50.720027
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 11, uncertain action committed=true
+ok 97 - build re-observes boundary 11, uncertain action committed=true
+  ---
+  duration_ms: 48.597092
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 17, uncertain action committed=false
+ok 98 - build re-observes boundary 17, uncertain action committed=false
+  ---
+  duration_ms: 88.82031
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 17, uncertain action committed=true
+ok 99 - build re-observes boundary 17, uncertain action committed=true
+  ---
+  duration_ms: 115.126854
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 25, uncertain action committed=false
+ok 100 - build re-observes boundary 25, uncertain action committed=false
+  ---
+  duration_ms: 116.0869
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 25, uncertain action committed=true
+ok 101 - build re-observes boundary 25, uncertain action committed=true
+  ---
+  duration_ms: 103.36654
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 26, uncertain action committed=false
+ok 102 - build re-observes boundary 26, uncertain action committed=false
+  ---
+  duration_ms: 96.314031
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 26, uncertain action committed=true
+ok 103 - build re-observes boundary 26, uncertain action committed=true
+  ---
+  duration_ms: 129.383121
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 27, uncertain action committed=false
+ok 104 - build re-observes boundary 27, uncertain action committed=false
+  ---
+  duration_ms: 131.545628
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 27, uncertain action committed=true
+ok 105 - build re-observes boundary 27, uncertain action committed=true
+  ---
+  duration_ms: 117.590359
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 32, uncertain action committed=false
+ok 106 - build re-observes boundary 32, uncertain action committed=false
+  ---
+  duration_ms: 154.194399
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 32, uncertain action committed=true
+ok 107 - build re-observes boundary 32, uncertain action committed=true
+  ---
+  duration_ms: 151.014354
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 38, uncertain action committed=false
+ok 108 - build re-observes boundary 38, uncertain action committed=false
+  ---
+  duration_ms: 181.882322
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 38, uncertain action committed=true
+ok 109 - build re-observes boundary 38, uncertain action committed=true
+  ---
+  duration_ms: 125.072965
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 39, uncertain action committed=false
+ok 110 - build re-observes boundary 39, uncertain action committed=false
+  ---
+  duration_ms: 88.593107
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 39, uncertain action committed=true
+ok 111 - build re-observes boundary 39, uncertain action committed=true
+  ---
+  duration_ms: 107.270996
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 40, uncertain action committed=false
+ok 112 - build re-observes boundary 40, uncertain action committed=false
+  ---
+  duration_ms: 102.274878
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 40, uncertain action committed=true
+ok 113 - build re-observes boundary 40, uncertain action committed=true
+  ---
+  duration_ms: 139.113511
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 41, uncertain action committed=false
+ok 114 - build re-observes boundary 41, uncertain action committed=false
+  ---
+  duration_ms: 176.411048
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 41, uncertain action committed=true
+ok 115 - build re-observes boundary 41, uncertain action committed=true
+  ---
+  duration_ms: 169.589817
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 43, uncertain action committed=false
+ok 116 - build re-observes boundary 43, uncertain action committed=false
+  ---
+  duration_ms: 189.146642
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 43, uncertain action committed=true
+ok 117 - build re-observes boundary 43, uncertain action committed=true
+  ---
+  duration_ms: 191.439781
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 46, uncertain action committed=false
+ok 118 - build re-observes boundary 46, uncertain action committed=false
+  ---
+  duration_ms: 183.23415
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 46, uncertain action committed=true
+ok 119 - build re-observes boundary 46, uncertain action committed=true
+  ---
+  duration_ms: 205.254307
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 52, uncertain action committed=false
+ok 120 - build re-observes boundary 52, uncertain action committed=false
+  ---
+  duration_ms: 230.486697
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 52, uncertain action committed=true
+ok 121 - build re-observes boundary 52, uncertain action committed=true
+  ---
+  duration_ms: 247.039068
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 53, uncertain action committed=false
+ok 122 - build re-observes boundary 53, uncertain action committed=false
+  ---
+  duration_ms: 230.353449
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 53, uncertain action committed=true
+ok 123 - build re-observes boundary 53, uncertain action committed=true
+  ---
+  duration_ms: 221.40195
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 56, uncertain action committed=false
+ok 124 - build re-observes boundary 56, uncertain action committed=false
+  ---
+  duration_ms: 224.497055
+  type: 'test'
+  ...
+# Subtest: build re-observes boundary 56, uncertain action committed=true
+ok 125 - build re-observes boundary 56, uncertain action committed=true
+  ---
+  duration_ms: 192.838503
+  type: 'test'
+  ...
+# Subtest: current world, not completed cursor: removed wall cell is rebuilt and conserved
+ok 126 - current world, not completed cursor: removed wall cell is rebuilt and conserved
+  ---
+  duration_ms: 128.111909
+  type: 'test'
+  ...
+# Subtest: old: stop before a single owner question; no work
+ok 127 - old: stop before a single owner question; no work
+  ---
+  duration_ms: 1.373609
+  type: 'test'
+  ...
+# Subtest: clock-regression: stop before a single owner question; no work
+ok 128 - clock-regression: stop before a single owner question; no work
+  ---
+  duration_ms: 0.704169
+  type: 'test'
+  ...
+# Subtest: claim-change: stop before a single owner question; no work
+ok 129 - claim-change: stop before a single owner question; no work
+  ---
+  duration_ms: 0.569505
+  type: 'test'
+  ...
+# Subtest: legacy checkpoint without a binding asks, never silently authorizes
+ok 130 - legacy checkpoint without a binding asks, never silently authorizes
+  ---
+  duration_ms: 0.746311
+  type: 'test'
+  ...
+# Subtest: stop failures, wrong-body and old IDs cannot release the recovery barrier or steal job
+ok 131 - stop failures, wrong-body and old IDs cannot release the recovery barrier or steal job
+  ---
+  duration_ms: 76.152077
+  type: 'test'
+  ...
+# Subtest: duplicate appearance does not restart, re-emit stop, or forget progress
+ok 132 - duplicate appearance does not restart, re-emit stop, or forget progress
+  ---
+  duration_ms: 77.163308
+  type: 'test'
+  ...
+# Subtest: malformed recovery fails closed until valid trusted admission; regular events cannot reopen it
+ok 133 - malformed recovery fails closed until valid trusted admission; regular events cannot reopen it
+  ---
+  duration_ms: 77.364371
+  type: 'test'
+  ...
+# Subtest: unrelated observed held item asks without store/discard or fabricated empty hand
+ok 134 - unrelated observed held item asks without store/discard or fabricated empty hand
+  ---
+  duration_ms: 1.191719
+  type: 'test'
+  ...
+# Subtest: a prior failed action remains banned; recovery cannot revive a killed/help job
+ok 135 - a prior failed action remains banned; recovery cannot revive a killed/help job
+  ---
+  duration_ms: 1.06318
+  type: 'test'
+  ...
+# Subtest: body.gone killed is terminal, not a transport outage
+ok 136 - body.gone killed is terminal, not a transport outage
+  ---
+  duration_ms: 0.759823
+  type: 'test'
+  ...
+# Subtest: body.gone removed is terminal, not a transport outage
+ok 137 - body.gone removed is terminal, not a transport outage
+  ---
+  duration_ms: 0.618424
+  type: 'test'
+  ...
+# Subtest: body.gone died is terminal, not a transport outage
+ok 138 - body.gone died is terminal, not a transport outage
+  ---
+  duration_ms: 0.594276
+  type: 'test'
+  ...
+# Subtest: body.gone switched_off is terminal, not a transport outage
+ok 139 - body.gone switched_off is terminal, not a transport outage
+  ---
+  duration_ms: 0.583913
+  type: 'test'
+  ...
+# Subtest: a bound age/claim cannot be refreshed by context while a job is live
+ok 140 - a bound age/claim cannot be refreshed by context while a job is live
+  ---
+  duration_ms: 0.935956
+  type: 'test'
+  ...
+# Subtest: maximum wire body, session and safe sequence stay inside the action ID schema
+ok 141 - maximum wire body, session and safe sequence stay inside the action ID schema
+  ---
+  duration_ms: 1.651546
+  type: 'test'
+  ...
+# Subtest: duplicate transport loss remains recoverable, including while awaiting a stop
+ok 142 - duplicate transport loss remains recoverable, including while awaiting a stop
+  ---
+  duration_ms: 168.441472
+  type: 'test'
+  ...
+# Subtest: session fence capacity fails closed without eviction
+ok 143 - session fence capacity fails closed without eviction
+  ---
+  duration_ms: 1.221371
+  type: 'test'
+  ...
+# Subtest: recovery owns a waiting-material checkpoint until fresh stop and reads
+ok 144 - recovery owns a waiting-material checkpoint until fresh stop and reads
+  ---
+  duration_ms: 73.903813
+  type: 'test'
+  ...
+# Subtest: recovery owns a stopping-material checkpoint until fresh stop and reads
+ok 145 - recovery owns a stopping-material checkpoint until fresh stop and reads
+  ---
+  duration_ms: 73.655037
+  type: 'test'
+  ...
+# Subtest: second recovery gets new IDs even after a rolled-back sequence and ignores the earlier session
+ok 146 - second recovery gets new IDs even after a rolled-back sequence and ignores the earlier session
+  ---
+  duration_ms: 68.159718
+  type: 'test'
+  ...
+# Subtest: public reducer executes surveyed pyramid after exact shown receipt, preserves world and stock
+ok 147 - public reducer executes surveyed pyramid after exact shown receipt, preserves world and stock
+  ---
+  duration_ms: 120.104104
+  type: 'test'
+  ...
+# Subtest: missing dimension evidence prevents all construction and stock movement
+ok 148 - missing dimension evidence prevents all construction and stock movement
+  ---
+  duration_ms: 15.795701
+  type: 'test'
+  ...
+# Subtest: rewritten dimension evidence prevents all construction and stock movement
+ok 149 - rewritten dimension evidence prevents all construction and stock movement
+  ---
+  duration_ms: 10.349118
+  type: 'test'
+  ...
+# Subtest: new obstruction after survey stops before fetching/placing without replacing it
+ok 150 - new obstruction after survey stops before fetching/placing without replacing it
+  ---
+  duration_ms: 10.386806
+  type: 'test'
+  ...
+# Subtest: public reducer constructs complete <=1-step road without terraforming or collateral mutation
+ok 151 - public reducer constructs complete <=1-step road without terraforming or collateral mutation
+  ---
+  duration_ms: 20.003907
+  type: 'test'
+  ...
+# Subtest: deterministic terrain census: every selected road is cardinal, supported and <=1-step
+ok 152 - deterministic terrain census: every selected road is cardinal, supported and <=1-step
+  ---
+  duration_ms: 107.57505
+  type: 'test'
+  ...
+# Subtest: survey rejects wheat and selects the next clean supported site
+ok 153 - survey rejects wheat and selects the next clean supported site
+  ---
+  duration_ms: 17.235644
+  type: 'test'
+  ...
+# Subtest: survey rejects carrots and selects the next clean supported site
+ok 154 - survey rejects carrots and selects the next clean supported site
+  ---
+  duration_ms: 13.006266
+  type: 'test'
+  ...
+# Subtest: survey rejects chest and selects the next clean supported site
+ok 155 - survey rejects chest and selects the next clean supported site
+  ---
+  duration_ms: 24.711826
+  type: 'test'
+  ...
+# Subtest: survey rejects crafting_table and selects the next clean supported site
+ok 156 - survey rejects crafting_table and selects the next clean supported site
+  ---
+  duration_ms: 9.18541
+  type: 'test'
+  ...
+# Subtest: survey rejects furnace and selects the next clean supported site
+ok 157 - survey rejects furnace and selects the next clean supported site
+  ---
+  duration_ms: 6.194009
+  type: 'test'
+  ...
+# Subtest: survey rejects oak_planks and selects the next clean supported site
+ok 158 - survey rejects oak_planks and selects the next clean supported site
+  ---
+  duration_ms: 4.879124
+  type: 'test'
+  ...
+# Subtest: survey rejects stone and selects the next clean supported site
+ok 159 - survey rejects stone and selects the next clean supported site
+  ---
+  duration_ms: 4.568113
+  type: 'test'
+  ...
+# Subtest: survey rejects water and selects the next clean supported site
+ok 160 - survey rejects water and selects the next clean supported site
+  ---
+  duration_ms: 4.464529
+  type: 'test'
+  ...
+# Subtest: survey rejects lava and selects the next clean supported site
+ok 161 - survey rejects lava and selects the next clean supported site
+  ---
+  duration_ms: 4.337344
+  type: 'test'
+  ...
+# Subtest: support must exist under every column; unseen, non-solid and player-built supports fail closed
+ok 162 - support must exist under every column; unseen, non-solid and player-built supports fail closed
+  ---
+  duration_ms: 15.782372
+  type: 'test'
+  ...
+# Subtest: survey reserves hollow interiors, full height, source position and claim boundaries
+ok 163 - survey reserves hollow interiors, full height, source position and claim boundaries
+  ---
+  duration_ms: 7.934246
+  type: 'test'
+  ...
+# Subtest: duplicate, malformed, oversized and untrusted evidence is rejected
+ok 164 - duplicate, malformed, oversized and untrusted evidence is rejected
+  ---
+  duration_ms: 11.367179
+  type: 'test'
+  ...
+# Subtest: unspecified floor announces finite dimensions and waits for shown receipt
+ok 165 - unspecified floor announces finite dimensions and waits for shown receipt
+  ---
+  duration_ms: 21.541222
+  type: 'test'
+  ...
+# Subtest: unspecified wall announces finite dimensions and waits for shown receipt
+ok 166 - unspecified wall announces finite dimensions and waits for shown receipt
+  ---
+  duration_ms: 10.299522
+  type: 'test'
+  ...
+# Subtest: unspecified pillar announces finite dimensions and waits for shown receipt
+ok 167 - unspecified pillar announces finite dimensions and waits for shown receipt
+  ---
+  duration_ms: 9.525103
+  type: 'test'
+  ...
+# Subtest: unspecified hut announces finite dimensions and waits for shown receipt
+ok 168 - unspecified hut announces finite dimensions and waits for shown receipt
+  ---
+  duration_ms: 11.141946
+  type: 'test'
+  ...
+# Subtest: unspecified pyramid announces finite dimensions and waits for shown receipt
+ok 169 - unspecified pyramid announces finite dimensions and waits for shown receipt
+  ---
+  duration_ms: 6.743335
+  type: 'test'
+  ...
+# Subtest: explicit dimensions stay explicit; defaults require job-bound, single-use, idle trusted survey
+ok 170 - explicit dimensions stay explicit; defaults require job-bound, single-use, idle trusted survey
+  ---
+  duration_ms: 17.486123
+  type: 'test'
+  ...
+# Subtest: stepped pyramid default has 25 + 9 + 1 cells and retains its full clear footprint
+ok 171 - stepped pyramid default has 25 + 9 + 1 cells and retains its full clear footprint
+  ---
+  duration_ms: 8.98652
+  type: 'test'
+  ...
+# Subtest: road follows uneven supported terrain with cardinal <=1 block steps and no neighbour changes
+ok 172 - road follows uneven supported terrain with cardinal <=1 block steps and no neighbour changes
+  ---
+  duration_ms: 2.662513
+  type: 'test'
+  ...
+# Subtest: road detours around crops, chests, workstations and player-built support
+ok 173 - road detours around crops, chests, workstations and player-built support
+  ---
+  duration_ms: 2.552332
+  type: 'test'
+  ...
+# Subtest: steep cliffs, unseen gaps, low ceilings and out-of-claim endpoints never produce disconnected roads
+ok 174 - steep cliffs, unseen gaps, low ceilings and out-of-claim endpoints never produce disconnected roads
+  ---
+  duration_ms: 2.507282
+  type: 'test'
+  ...
+# Subtest: road starts/ends must be safe and known, including source and border headroom
+ok 175 - road starts/ends must be safe and known, including source and border headroom
+  ---
+  duration_ms: 0.381405
+  type: 'test'
+  ...
+# Subtest: named floor 3: exact independent geometry and repeat skips
+ok 176 - named floor 3: exact independent geometry and repeat skips
+  ---
+  duration_ms: 136.342688
+  type: 'test'
+  ...
+# Subtest: named floor 4: exact independent geometry and repeat skips
+ok 177 - named floor 4: exact independent geometry and repeat skips
+  ---
+  duration_ms: 473.394765
+  type: 'test'
+  ...
+# Subtest: named floor 5: exact independent geometry and repeat skips
+ok 178 - named floor 5: exact independent geometry and repeat skips
+  ---
+  duration_ms: 1304.757471
+  type: 'test'
+  ...
+# Subtest: named wall 3: exact independent geometry and repeat skips
+ok 179 - named wall 3: exact independent geometry and repeat skips
+  ---
+  duration_ms: 181.700021
+  type: 'test'
+  ...
+# Subtest: named wall 4: exact independent geometry and repeat skips
+ok 180 - named wall 4: exact independent geometry and repeat skips
+  ---
+  duration_ms: 578.815208
+  type: 'test'
+  ...
+# Subtest: named wall 5: exact independent geometry and repeat skips
+ok 181 - named wall 5: exact independent geometry and repeat skips
+  ---
+  duration_ms: 1702.297368
+  type: 'test'
+  ...
+# Subtest: named hut 3: exact independent geometry and repeat skips
+ok 182 - named hut 3: exact independent geometry and repeat skips
+  ---
+  duration_ms: 1817.884847
+  type: 'test'
+  ...
+# Subtest: named hut 4: exact independent geometry and repeat skips
+ok 183 - named hut 4: exact independent geometry and repeat skips
+  ---
+  duration_ms: 11470.395837
+  type: 'test'
+  ...
+# Subtest: named hut 5: exact independent geometry and repeat skips
+ok 184 - named hut 5: exact independent geometry and repeat skips
+  ---
+  duration_ms: 54466.845296
+  type: 'test'
+  ...
+# Subtest: named pillar 3: exact independent geometry and repeat skips
+ok 185 - named pillar 3: exact independent geometry and repeat skips
+  ---
+  duration_ms: 48.285844
+  type: 'test'
+  ...
+# Subtest: named pillar 4: exact independent geometry and repeat skips
+ok 186 - named pillar 4: exact independent geometry and repeat skips
+  ---
+  duration_ms: 68.508066
+  type: 'test'
+  ...
+# Subtest: named pillar 5: exact independent geometry and repeat skips
+ok 187 - named pillar 5: exact independent geometry and repeat skips
+  ---
+  duration_ms: 89.805778
+  type: 'test'
+  ...
+# Subtest: missing stock: one counted reply, ticks cannot steal job, fresh stock resumes without instruction
+ok 188 - missing stock: one counted reply, ticks cannot steal job, fresh stock resumes without instruction
+  ---
+  duration_ms: 223.936396
+  type: 'test'
+  ...
+# Subtest: completed build permits fresh mining context and a new mine through public step
+ok 189 - completed build permits fresh mining context and a new mine through public step
+  ---
+  duration_ms: 141.0569
+  type: 'test'
+  ...
+# Subtest: completed build permits trusted mining context refresh, not wrong-body or malformed replacement
+ok 190 - completed build permits trusted mining context refresh, not wrong-body or malformed replacement
+  ---
+  duration_ms: 147.269029
+  type: 'test'
+  ...
+# Subtest: mining context cannot replace active build ownership
+ok 191 - mining context cannot replace active build ownership
+  ---
+  duration_ms: 0.854687
+  type: 'test'
+  ...
+# Subtest: mining context cannot replace material-waiting build ownership
+ok 192 - mining context cannot replace material-waiting build ownership
+  ---
+  duration_ms: 5.427833
+  type: 'test'
+  ...
+# Subtest: source disappears after view: stop fence before read/restock retry
+ok 193 - source disappears after view: stop fence before read/restock retry
+  ---
+  duration_ms: 139.265809
+  type: 'test'
+  ...
+# Subtest: occupied target is preserved, stale/wrong body results never advance
+ok 194 - occupied target is preserved, stale/wrong body results never advance
+  ---
+  duration_ms: 3.032079
+  type: 'test'
+  ...
+# Subtest: failed stop is retained across ticks and new instructions
+ok 195 - failed stop is retained across ticks and new instructions
+  ---
+  duration_ms: 0.51522
+  type: 'test'
+  ...
+# Subtest: strict shape and block-list validation, bounded coordinates, duplicate and oriented blocks rejected
+ok 196 - strict shape and block-list validation, bounded coordinates, duplicate and oriented blocks rejected
+  ---
+  duration_ms: 0.607146
+  type: 'test'
+  ...
+# Subtest: valid receipts progress after diagnostic history is compacted before every step
+ok 197 - valid receipts progress after diagnostic history is compacted before every step
+  ---
+  duration_ms: 11.234726
+  type: 'test'
+  ...
+# Subtest: constructible block-list bridge begins at the supported far end, not the nearest cell
+ok 198 - constructible block-list bridge begins at the supported far end, not the nearest cell
+  ---
+  duration_ms: 21.908169
+  type: 'test'
+  ...
+# Subtest: owner intervention permits a fresh build after hand precondition
+ok 199 - owner intervention permits a fresh build after hand precondition
+  ---
+  duration_ms: 14.995252
+  type: 'test'
+  ...
+# Subtest: owner intervention permits a fresh build after non-palette-hand precondition
+ok 200 - owner intervention permits a fresh build after non-palette-hand precondition
+  ---
+  duration_ms: 11.224092
+  type: 'test'
+  ...
+# Subtest: owner intervention permits a fresh build after destination precondition
+ok 201 - owner intervention permits a fresh build after destination precondition
+  ---
+  duration_ms: 43.453376
+  type: 'test'
+  ...
+# Subtest: owner intervention permits a fresh build after support precondition
+ok 202 - owner intervention permits a fresh build after support precondition
+  ---
+  duration_ms: 8.123797
+  type: 'test'
+  ...
+# Subtest: non-placement terrain supports: bedrock
+ok 203 - non-placement terrain supports: bedrock
+  ---
+  duration_ms: 7.960567
+  type: 'test'
+  ...
+# Subtest: non-placement terrain supports: sandstone
+ok 204 - non-placement terrain supports: sandstone
+  ---
+  duration_ms: 4.74483
+  type: 'test'
+  ...
+# Subtest: non-placement terrain supports: obsidian
+ok 205 - non-placement terrain supports: obsidian
+  ---
+  duration_ms: 21.797233
+  type: 'test'
+  ...
+# Subtest: non-solid or unknown terrain is not support: air
+ok 206 - non-solid or unknown terrain is not support: air
+  ---
+  duration_ms: 1.317997
+  type: 'test'
+  ...
+# Subtest: non-solid or unknown terrain is not support: water
+ok 207 - non-solid or unknown terrain is not support: water
+  ---
+  duration_ms: 1.290581
+  type: 'test'
+  ...
+# Subtest: non-solid or unknown terrain is not support: lava
+ok 208 - non-solid or unknown terrain is not support: lava
+  ---
+  duration_ms: 2.400355
+  type: 'test'
+  ...
+# Subtest: non-solid or unknown terrain is not support: short_grass
+ok 209 - non-solid or unknown terrain is not support: short_grass
+  ---
+  duration_ms: 1.555821
+  type: 'test'
+  ...
+# Subtest: non-solid or unknown terrain is not support: unknown_block
+ok 210 - non-solid or unknown terrain is not support: unknown_block
+  ---
+  duration_ms: 1.398239
+  type: 'test'
+  ...
+# Subtest: unsupported disconnected block list stops boundedly without placing or fetching
+ok 211 - unsupported disconnected block list stops boundedly without placing or fetching
+  ---
+  duration_ms: 5.008107
+  type: 'test'
+  ...
+# Subtest: consolidation deduplicates within scope only, saturates counters and preserves safety identities
+ok 212 - consolidation deduplicates within scope only, saturates counters and preserves safety identities
+  ---
+  duration_ms: 4.677563
+  type: 'test'
+  ...
+# Subtest: reflection projection preserves scopes and private new failures never consume shared hints
+ok 213 - reflection projection preserves scopes and private new failures never consume shared hints
+  ---
+  duration_ms: 0.570778
+  type: 'test'
+  ...
+# Subtest: disabled, busy, offline without away mode and partial-budget passes do no work
+ok 214 - disabled, busy, offline without away mode and partial-budget passes do no work
+  ---
+  duration_ms: 0.739018
+  type: 'test'
+  ...
+# Subtest: one owner budget is shared across helpers, caps scans and cannot refill on a backwards clock
+ok 215 - one owner budget is shared across helpers, caps scans and cannot refill on a backwards clock
+  ---
+  duration_ms: 0.586193
+  type: 'test'
+  ...
+# Subtest: runtime commits consolidated scoped hints/expiry through ordinary atomic memory and rejects in-flight drain
+ok 216 - runtime commits consolidated scoped hints/expiry through ordinary atomic memory and rejects in-flight drain
+  ---
+  duration_ms: 326.262295
+  type: 'test'
+  ...
+# Subtest: idle consolidation cannot mix authors, plots or legacy rows, including after reopen and membership revocation
+ok 217 - idle consolidation cannot mix authors, plots or legacy rows, including after reopen and membership revocation
+  ---
+  duration_ms: 193.856469
+  type: 'test'
+  ...
+# Subtest: expiry metadata is typed, survives atomic projection and never enters reader prompts
+ok 218 - expiry metadata is typed, survives atomic projection and never enters reader prompts
+  ---
+  duration_ms: 174.316553
+  type: 'test'
+  ...
+# Subtest: T-MIND-pure: 1,000 recorded steps match golden actions/memory and two byte-identical replays
+ok 219 - T-MIND-pure: 1,000 recorded steps match golden actions/memory and two byte-identical replays
+  ---
+  duration_ms: 34098.384815
+  type: 'test'
+  ...
+# Subtest: T-MIND-pure: all core modules pass purity lint; prohibited examples fail
+ok 220 - T-MIND-pure: all core modules pass purity lint; prohibited examples fail
+  ---
+  duration_ms: 14.315125
+  type: 'test'
+  ...
+# Subtest: move-block: exactly one task at a time, expected results and four primitive actions
+ok 221 - move-block: exactly one task at a time, expected results and four primitive actions
+  ---
+  duration_ms: 2.189059
+  type: 'test'
+  ...
+# Subtest: T-MIND-escalate: blocked placement -> one recorded model call, stop barrier, valid new plan
+ok 222 - T-MIND-escalate: blocked placement -> one recorded model call, stop barrier, valid new plan
+  ---
+  duration_ms: 120.303156
+  type: 'test'
+  ...
+# Subtest: T-MIND-escalate: empty/banned/invalid/changed-job plans and backend failures -> owner help, no retry
+ok 223 - T-MIND-escalate: empty/banned/invalid/changed-job plans and backend failures -> owner help, no retry
+  ---
+  duration_ms: 124.463467
+  type: 'test'
+  ...
+# Subtest: T-MIND-escalate: duplicate stuck/results, stop-before-model ordering and a second surprise never ask twice
+ok 224 - T-MIND-escalate: duplicate stuck/results, stop-before-model ordering and a second surprise never ask twice
+  ---
+  duration_ms: 3.431585
+  type: 'test'
+  ...
+# Subtest: contradicting done evidence, code, missing evidence and position trigger the guard
+ok 225 - contradicting done evidence, code, missing evidence and position trigger the guard
+  ---
+  duration_ms: 4.524066
+  type: 'test'
+  ...
+# Subtest: misrouted/stale events do nothing; body disappearance fences late model replies and tasks
+ok 226 - misrouted/stale events do nothing; body disappearance fences late model replies and tasks
+  ---
+  duration_ms: 4.060969
+  type: 'test'
+  ...
+# Subtest: failed stop holds slot, emits help only once, never starts another job
+ok 227 - failed stop holds slot, emits help only once, never starts another job
+  ---
+  duration_ms: 3.772791
+  type: 'test'
+  ...
+# Subtest: bans survive subsequent jobs and canonicalize object key ordering
+ok 228 - bans survive subsequent jobs and canonicalize object key ordering
+  ---
+  duration_ms: 9.295004
+  type: 'test'
+  ...
+# Subtest: job input rejects unsupported skills, malformed coordinates/material and same source/target
+ok 229 - job input rejects unsupported skills, malformed coordinates/material and same source/target
+  ---
+  duration_ms: 1.313414
+  type: 'test'
+  ...
+# Subtest: recursive wooden pickaxe reserves shared planks and retains surplus
+ok 230 - recursive wooden pickaxe reserves shared planks and retains surplus
+  ---
+  duration_ms: 3.119152
+  type: 'test'
+  ...
+# Subtest: goal quantities round batches and existing outputs reduce work
+ok 231 - goal quantities round batches and existing outputs reduce work
+  ---
+  duration_ms: 0.780708
+  type: 'test'
+  ...
+# Subtest: concrete chest takes retain chest and plain slot identities
+ok 232 - concrete chest takes retain chest and plain slot identities
+  ---
+  duration_ms: 0.440299
+  type: 'test'
+  ...
+# Subtest: iron chain includes raw iron, a furnace, coal and a table
+ok 233 - iron chain includes raw iron, a furnace, coal and a table
+  ---
+  duration_ms: 0.495324
+  type: 'test'
+  ...
+# Subtest: smelt fuel is rounded per operation, not one coal per ingot
+ok 234 - smelt fuel is rounded per operation, not one coal per ingot
+  ---
+  duration_ms: 0.371998
+  type: 'test'
+  ...
+# Subtest: shortages retain original goal, exact missing leaf and no partial steps
+ok 235 - shortages retain original goal, exact missing leaf and no partial steps
+  ---
+  duration_ms: 0.348526
+  type: 'test'
+  ...
+# Subtest: missing fuel and raw iron are distinguishable concrete blockers
+ok 236 - missing fuel and raw iron are distinguishable concrete blockers
+  ---
+  duration_ms: 0.40676
+  type: 'test'
+  ...
+# Subtest: table/furnace require explicit true authorization AND in-claim evidence
+ok 237 - table/furnace require explicit true authorization AND in-claim evidence
+  ---
+  duration_ms: 2.230733
+  type: 'test'
+  ...
+# Subtest: untrusted/foreign chests never contribute stock
+ok 238 - untrusted/foreign chests never contribute stock
+  ---
+  duration_ms: 1.122242
+  type: 'test'
+  ...
+# Subtest: all extra metadata fails closed, even empty metadata and false flags
+ok 239 - all extra metadata fails closed, even empty metadata and false flags
+  ---
+  duration_ms: 22.143364
+  type: 'test'
+  ...
+# Subtest: plain and protected same-type inventory stacks never get merged
+ok 240 - plain and protected same-type inventory stacks never get merged
+  ---
+  duration_ms: 0.684349
+  type: 'test'
+  ...
+# Subtest: custom recipes share surplus, reserve parent inputs and cannot double-spend
+ok 241 - custom recipes share surplus, reserve parent inputs and cannot double-spend
+  ---
+  duration_ms: 0.561921
+  type: 'test'
+  ...
+# Subtest: trusted smelting recursively resolves fuel without sharing spent ingredients
+ok 242 - trusted smelting recursively resolves fuel without sharing spent ingredients
+  ---
+  duration_ms: 0.52258
+  type: 'test'
+  ...
+# Subtest: total observed stack bound includes inaccessible sources
+ok 243 - total observed stack bound includes inaccessible sources
+  ---
+  duration_ms: 6.15769
+  type: 'test'
+  ...
+# Subtest: cycles stop with path; existing stock can satisfy a cyclic ingredient
+ok 244 - cycles stop with path; existing stock can satisfy a cyclic ingredient
+  ---
+  duration_ms: 0.287402
+  type: 'test'
+  ...
+# Subtest: depth, step and multiplied quantity bounds fail closed
+ok 245 - depth, step and multiplied quantity bounds fail closed
+  ---
+  duration_ms: 1.494596
+  type: 'test'
+  ...
+# Subtest: invalid schemas, ambiguity, sparse inputs and nonpositive counts are rejected
+ok 246 - invalid schemas, ambiguity, sparse inputs and nonpositive counts are rejected
+  ---
+  duration_ms: 0.707369
+  type: 'test'
+  ...
+# Subtest: pure deterministic, frozen snapshots are untouched and identifiers stay exact
+ok 247 - pure deterministic, frozen snapshots are untouched and identifiers stay exact
+  ---
+  duration_ms: 0.703851
+  type: 'test'
+  ...
+# Subtest: DSL determinism, frozen inputs, canonical ordering and revision identity
+ok 248 - DSL determinism, frozen inputs, canonical ordering and revision identity
+  ---
+  duration_ms: 33.976421
+  type: 'test'
+  ...
+# Subtest: primitive occupancy, one-cell cases, sphere dimensions and six-neighbour shells
+ok 249 - primitive occupancy, one-cell cases, sphere dimensions and six-neighbour shells
+  ---
+  duration_ms: 29.448026
+  type: 'test'
+  ...
+# Subtest: per-part material, last-writer union, mirror symmetry, nested translate and volumetric scale
+ok 250 - per-part material, last-writer union, mirror symmetry, nested translate and volumetric scale
+  ---
+  duration_ms: 1.825664
+  type: 'test'
+  ...
+# Subtest: hard cell limit at exactly 4096; transforms, unions and individual primitives cannot bypass it
+ok 251 - hard cell limit at exactly 4096; transforms, unions and individual primitives cannot bypass it
+  ---
+  duration_ms: 42.242207
+  type: 'test'
+  ...
+# Subtest: bounded work, nesting, dimensions, coordinates, JSON and strict operation fields
+ok 252 - bounded work, nesting, dimensions, coordinates, JSON and strict operation fields
+  ---
+  duration_ms: 290.684098
+  type: 'test'
+  ...
+# Subtest: artifact boundary refuses duplicates, empty/noninteger cells and tampered bill/revision/bounds
+ok 253 - artifact boundary refuses duplicates, empty/noninteger cells and tampered bill/revision/bounds
+  ---
+  duration_ms: 8.606574
+  type: 'test'
+  ...
+# Subtest: explicit world translation reuses typed build validation without stock or authority invention
+ok 254 - explicit world translation reuses typed build validation without stock or authority invention
+  ---
+  duration_ms: 42.551567
+  type: 'test'
+  ...
+# Subtest: four fixed transparent views: PNG validity, deterministic bytes, metadata and no clipping
+ok 255 - four fixed transparent views: PNG validity, deterministic bytes, metadata and no clipping
+  ---
+  duration_ms: 385.991328
+  type: 'test'
+  ...
+# Subtest: six recorded programs pass structural rubric and all 24 committed PNG goldens
+ok 256 - six recorded programs pass structural rubric and all 24 committed PNG goldens
+  ---
+  duration_ms: 1750.186223
+  type: 'test'
+  ...
+# Subtest: full enclosing castle: four fixed views, desired bill, explicit world conversion
+ok 257 - full enclosing castle: four fixed views, desired bill, explicit world conversion
+  ---
+  duration_ms: 402.575423
+  type: 'test'
+  ...
+# Subtest: castle cannot pass with missing walls, closed entrance, filled courtyard or truncated towers
+ok 258 - castle cannot pass with missing walls, closed entrance, filled courtyard or truncated towers
+  ---
+  duration_ms: 58.052603
+  type: 'test'
+  ...
+# Subtest: solid-box cow and degraded fixtures cannot pass structural checks
+ok 259 - solid-box cow and degraded fixtures cannot pass structural checks
+  ---
+  duration_ms: 100.5429
+  type: 'test'
+  ...
+# Subtest: all 16 colours of three solid families and common planks/stone validate
+ok 260 - all 16 colours of three solid families and common planks/stone validate
+  ---
+  duration_ms: 3.443855
+  type: 'test'
+  ...
+# Subtest: RGB data is complete, immutable and precisely defines the accepted palette
+ok 261 - RGB data is complete, immutable and precisely defines the accepted palette
+  ---
+  duration_ms: 3.1559
+  type: 'test'
+  ...
+# Subtest: unsupported, oriented, gravity, tile and state-bearing inputs fail before effects
+ok 262 - unsupported, oriented, gravity, tile and state-bearing inputs fail before effects
+  ---
+  duration_ms: 3.768267
+  type: 'test'
+  ...
+# Subtest: collective of one and town roster; click leases only one NPC without moving/speaking for the crowd
+ok 263 - collective of one and town roster; click leases only one NPC without moving/speaking for the crowd
+  ---
+  duration_ms: 4.975931
+  type: 'test'
+  ...
+# Subtest: frozen input is deterministic; roster is identity-free and cannot mutate the binding snapshot
+ok 264 - frozen input is deterministic; roster is identity-free and cannot mutate the binding snapshot
+  ---
+  duration_ms: 1.370687
+  type: 'test'
+  ...
+# Subtest: invalid/duplicate/foreign clicks cannot acquire or refresh focus
+ok 265 - invalid/duplicate/foreign clicks cannot acquire or refresh focus
+  ---
+  duration_ms: 0.93739
+  type: 'test'
+  ...
+# Subtest: click response before deadline wins; exact deadline, hostile/error replies and session close stay silent
+ok 266 - click response before deadline wins; exact deadline, hostile/error replies and session close stay silent
+  ---
+  duration_ms: 2.782603
+  type: 'test'
+  ...
+# Subtest: overlapping body/player replies retain original routing; later focus generation rejects old completions
+ok 267 - overlapping body/player replies retain original routing; later focus generation rejects old completions
+  ---
+  duration_ms: 1.382774
+  type: 'test'
+  ...
+# Subtest: bounded focus/pending state; cache hit refreshes quiet period but carries nothing back to crowd
+ok 268 - bounded focus/pending state; cache hit refreshes quiet period but carries nothing back to crowd
+  ---
+  duration_ms: 1.575573
+  type: 'test'
+  ...
+# Subtest: host recorded-port answer at 2000ms, handback at 5000ms and post-handback private files contain no clicker
+ok 269 - host recorded-port answer at 2000ms, handback at 5000ms and post-handback private files contain no clicker
+  ---
+  duration_ms: 102.17028
+  type: 'test'
+  ...
+# Subtest: hung backend deadline erases routing, handback runs without waiting and capacity remains bounded
+ok 270 - hung backend deadline erases routing, handback runs without waiting and capacity remains bounded
+  ---
+  duration_ms: 49.473405
+  type: 'test'
+  ...
+# Subtest: hung backend handback does not retain the clicker through legacy RegExp statics
+ok 271 - hung backend handback does not retain the clicker through legacy RegExp statics
+  ---
+  duration_ms: 2.750409
+  type: 'test'
+  ...
+# Subtest: missing recording fails loudly, closes every focus and cannot be mistaken for fallback success
+ok 272 - missing recording fails loudly, closes every focus and cannot be mistaken for fallback success
+  ---
+  duration_ms: 142.896746
+  type: 'test'
+  ...
+# Subtest: late queued model dispatch and close cannot resurrect focus or emit speech
+ok 273 - late queued model dispatch and close cannot resurrect focus or emit speech
+  ---
+  duration_ms: 5.609846
+  type: 'test'
+  ...
+# Subtest: host rejects body mismatch/unbound body, enforces sequence and isolates two bodies
+ok 274 - host rejects body mismatch/unbound body, enforces sequence and isolates two bodies
+  ---
+  duration_ms: 41.777364
+  type: 'test'
+  ...
+# Subtest: receipt time includes slow quest projection; expired clicks never call model and partial budget is not renewed
+ok 275 - receipt time includes slow quest projection; expired clicks never call model and partial budget is not renewed
+  ---
+  duration_ms: 73.827866
+  type: 'test'
+  ...
+# Subtest: invalid host configuration fails before allocating any focus
+ok 276 - invalid host configuration fails before allocating any focus
+  ---
+  duration_ms: 0.587789
+  type: 'test'
+  ...
+# Subtest: delegation is opt-in, conservative for minors and never changes owner authority
+ok 277 - delegation is opt-in, conservative for minors and never changes owner authority
+  ---
+  duration_ms: 4.106496
+  type: 'test'
+  ...
+# Subtest: revocation awaiting model response parks request, rejects old reply and last-hop action
+ok 278 - revocation awaiting model response parks request, rejects old reply and last-hop action
+  ---
+  duration_ms: 2.305794
+  type: 'test'
+  ...
+# Subtest: independent job-dispatch checkpoint rejects a delegate revoked after model decision
+ok 279 - independent job-dispatch checkpoint rejects a delegate revoked after model decision
+  ---
+  duration_ms: 2.985893
+  type: 'test'
+  ...
+# Subtest: delegate cannot replace or stop pending/active owner work; owner wins
+ok 280 - delegate cannot replace or stop pending/active owner work; owner wins
+  ---
+  duration_ms: 2.32768
+  type: 'test'
+  ...
+# Subtest: active held mutation is parked, preserves controller/inventory and captures late evidence without replay
+ok 281 - active held mutation is parked, preserves controller/inventory and captures late evidence without replay
+  ---
+  duration_ms: 3.544667
+  type: 'test'
+  ...
+# Subtest: owner-wide limiter shares owner budgets and priority across helpers
+ok 282 - owner-wide limiter shares owner budgets and priority across helpers
+  ---
+  duration_ms: 1.73076
+  type: 'test'
+  ...
+# Subtest: owner recovery stop and model custody outrank delegates until both settle
+ok 283 - owner recovery stop and model custody outrank delegates until both settle
+  ---
+  duration_ms: 3.685186
+  type: 'test'
+  ...
+# Subtest: final gate admits exact retained core recovery stop, retires it after receipt
+ok 284 - final gate admits exact retained core recovery stop, retires it after receipt
+  ---
+  duration_ms: 2.877781
+  type: 'test'
+  ...
+# Subtest: delegate answer text retains attribution and is fenced after revocation
+ok 285 - delegate answer text retains attribution and is fenced after revocation
+  ---
+  duration_ms: 1.16288
+  type: 'test'
+  ...
+# Subtest: dispatch binds exact retained payload and epoch; regrant cannot revive old effects
+ok 286 - dispatch binds exact retained payload and epoch; regrant cannot revive old effects
+  ---
+  duration_ms: 1.71666
+  type: 'test'
+  ...
+# Subtest: owner clarification on another helper outranks delegates, and authority updates cover the shard
+ok 287 - owner clarification on another helper outranks delegates, and authority updates cover the shard
+  ---
+  duration_ms: 5.028217
+  type: 'test'
+  ...
+# Subtest: revoked queued and suspended storage work remains parked with partial receipts/cargo, reservations released
+ok 288 - revoked queued and suspended storage work remains parked with partial receipts/cargo, reservations released
+  ---
+  duration_ms: 5.382691
+  type: 'test'
+  ...
+# Subtest: parked storage reconciles only fresh full holdings after stop; reconnect never resumes it
+ok 289 - parked storage reconciles only fresh full holdings after stop; reconnect never resumes it
+  ---
+  duration_ms: 4.92626
+  type: 'test'
+  ...
+# Subtest: active storage revocation retires unsent mutation; held receipt is retained and never replayed
+ok 290 - active storage revocation retires unsent mutation; held receipt is retained and never replayed
+  ---
+  duration_ms: 0.742616
+  type: 'test'
+  ...
+# Subtest: structural owner sequence compiles bounded checked JSON with zero raw world text
+ok 291 - structural owner sequence compiles bounded checked JSON with zero raw world text
+  ---
+  duration_ms: 4.872629
+  type: 'test'
+  ...
+# Subtest: observation-only drafts cannot save or execute without exact authenticated owner confirmation
+ok 292 - observation-only drafts cannot save or execute without exact authenticated owner confirmation
+  ---
+  duration_ms: 3.929792
+  type: 'test'
+  ...
+# Subtest: new observations invalidate prior confirmation; disabled, revoked claim/capability and fuel fail closed
+ok 293 - new observations invalidate prior confirmation; disabled, revoked claim/capability and fuel fail closed
+  ---
+  duration_ms: 1.221281
+  type: 'test'
+  ...
+# Subtest: unverified, unseen, foreign, outside-claim, stale sequence and unsupported changes are rejected
+ok 294 - unverified, unseen, foreign, outside-claim, stale sequence and unsupported changes are rejected
+  ---
+  duration_ms: 1.360114
+  type: 'test'
+  ...
+# Subtest: confirmed replay uses ordinary receipt/stop/goal gates and projects malicious evidence
+ok 295 - confirmed replay uses ordinary receipt/stop/goal gates and projects malicious evidence
+  ---
+  duration_ms: 2.213029
+  type: 'test'
+  ...
+# Subtest: Stop, kill and body loss bypass invalid kit and erase all draft confirmation
+ok 296 - Stop, kill and body loss bypass invalid kit and erase all draft confirmation
+  ---
+  duration_ms: 3.32356
+  type: 'test'
+  ...
+# Subtest: confirmation binds session, owner and body; delayed old decisions cannot authorize a new demo
+ok 297 - confirmation binds session, owner and body; delayed old decisions cannot authorize a new demo
+  ---
+  duration_ms: 2.090181
+  type: 'test'
+  ...
+# Subtest: origin anchored circular/vertical caps and claim intersection stop before dispatch
+ok 298 - origin anchored circular/vertical caps and claim intersection stop before dispatch
+  ---
+  duration_ms: 9.403334
+  type: 'test'
+  ...
+# Subtest: segment reached cap spends before dispatch; retained graph is capped without eviction
+ok 299 - segment reached cap spends before dispatch; retained graph is capped without eviction
+  ---
+  duration_ms: 6.783989
+  type: 'test'
+  ...
+# Subtest: JSON resume keeps spent reservation, fixed origin/claim, goal and exhaustion blocker
+ok 300 - JSON resume keeps spent reservation, fixed origin/claim, goal and exhaustion blocker
+  ---
+  duration_ms: 2.607774
+  type: 'test'
+  ...
+# Subtest: return walks only recorded branch edges, never the adjacent but unwalked branch shortcut
+ok 301 - return walks only recorded branch edges, never the adjacent but unwalked branch shortcut
+  ---
+  duration_ms: 9.356569
+  type: 'test'
+  ...
+# Subtest: arrival endpoints, stale/misrouted results and non-adjacent or detoured paths cannot invent edges
+ok 302 - arrival endpoints, stale/misrouted results and non-adjacent or detoured paths cannot invent edges
+  ---
+  duration_ms: 8.284737
+  type: 'test'
+  ...
+# Subtest: floor/stair supports are protected, including the riser under recorded ascending edge
+ok 303 - floor/stair supports are protected, including the riser under recorded ascending edge
+  ---
+  duration_ms: 1.580208
+  type: 'test'
+  ...
+# Subtest: only fresh visible targets are dug; pre-carried stock and dig held receipts do not count as pickups
+ok 304 - only fresh visible targets are dug; pre-carried stock and dig held receipts do not count as pickups
+  ---
+  duration_ms: 3.771618
+  type: 'test'
+  ...
+# Subtest: fresh inventory delta followed by walked return completes the original resource goal
+ok 305 - fresh inventory delta followed by walked return completes the original resource goal
+  ---
+  duration_ms: 2.352229
+  type: 'test'
+  ...
+# Subtest: Stop, owner loss and stuck fence late receipts behind a stop barrier
+ok 306 - Stop, owner loss and stuck fence late receipts behind a stop barrier
+  ---
+  duration_ms: 4.169816
+  type: 'test'
+  ...
+# Subtest: explicit return is latched during an in-flight query and retraces the walked edge
+ok 307 - explicit return is latched during an in-flight query and retraces the walked edge
+  ---
+  duration_ms: 1.749219
+  type: 'test'
+  ...
+# Subtest: terminal route reconnect rearms only after Stop, never restarts or resets old goal/budget
+ok 308 - terminal route reconnect rearms only after Stop, never restarts or resets old goal/budget
+  ---
+  duration_ms: 1.470446
+  type: 'test'
+  ...
+# Subtest: return failure retains search_exhausted as primary blocker and original goal
+ok 309 - return failure retains search_exhausted as primary blocker and original goal
+  ---
+  duration_ms: 1.710312
+  type: 'test'
+  ...
+# Subtest: walking pickups are excluded by a fresh pre-dig baseline and target visibility is rechecked
+ok 310 - walking pickups are excluded by a fresh pre-dig baseline and target visibility is rechecked
+  ---
+  duration_ms: 3.461136
+  type: 'test'
+  ...
+# Subtest: claim changes, death and uncertain digs never revive on resume; busy controller cannot be stolen
+ok 311 - claim changes, death and uncertain digs never revive on resume; busy controller cannot be stolen
+  ---
+  duration_ms: 2.320582
+  type: 'test'
+  ...
+# Subtest: reflection projection retains only bounded coordinates, closed code/constraint and saturated count
+ok 312 - reflection projection retains only bounded coordinates, closed code/constraint and saturated count
+  ---
+  duration_ms: 107.945823
+  type: 'test'
+  ...
+# Subtest: unmatched/successful/prose-bearing codes, untrusted evidence positions and invalid targets create no lessons
+ok 313 - unmatched/successful/prose-bearing codes, untrusted evidence positions and invalid targets create no lessons
+  ---
+  duration_ms: 0.700846
+  type: 'test'
+  ...
+# Subtest: HelperRuntime records correlated failures atomically, survives reopen, excludes world text and ignores duplicate receipts
+ok 314 - HelperRuntime records correlated failures atomically, survives reopen, excludes world text and ignores duplicate receipts
+  ---
+  duration_ms: 1787.468678
+  type: 'test'
+  ...
+# Subtest: memory save sanitizes supplied reflection objects without affecting controller safety identities
+ok 315 - memory save sanitizes supplied reflection objects without affecting controller safety identities
+  ---
+  duration_ms: 371.674016
+  type: 'test'
+  ...
+# Subtest: pause during scaffold-soil discovery resumes discovery before access-plan use
+ok 316 - pause during scaffold-soil discovery resumes discovery before access-plan use
+  ---
+  duration_ms: 76.676128
+  type: 'test'
+  ...
+# Subtest: cancel is monotonic across job.cancel then job.pause
+ok 317 - cancel is monotonic across job.cancel then job.pause
+  ---
+  duration_ms: 19.069811
+  type: 'test'
+  ...
+# Subtest: cancel is monotonic across job.pause then job.cancel
+ok 318 - cancel is monotonic across job.pause then job.cancel
+  ---
+  duration_ms: 12.758859
+  type: 'test'
+  ...
+# Subtest: wide scaffold preflights the staging waypoint before any placement
+ok 319 - wide scaffold preflights the staging waypoint before any placement
+  ---
+  duration_ms: 4.552333
+  type: 'test'
+  ...
+# Subtest: forestry refuses an adapter without a trusted atomic log guard before mutation
+ok 320 - forestry refuses an adapter without a trusted atomic log guard before mutation
+  ---
+  duration_ms: 6.535659
+  type: 'test'
+  ...
+# Subtest: wide walking body plans an offset platform without cutting first
+ok 321 - wide walking body plans an offset platform without cutting first
+  ---
+  duration_ms: 2.519163
+  type: 'test'
+  ...
+# Subtest: single natural tree completes and replants matching sapling on original soil
+ok 322 - single natural tree completes and replants matching sapling on original soil
+  ---
+  duration_ms: 9.337125
+  type: 'test'
+  ...
+# Subtest: player-build protection: adjacent oak_planks refuses before any block mutation
+ok 323 - player-build protection: adjacent oak_planks refuses before any block mutation
+  ---
+  duration_ms: 36.307816
+  type: 'test'
+  ...
+# Subtest: player-build protection: adjacent stone_slab refuses before any block mutation
+ok 324 - player-build protection: adjacent stone_slab refuses before any block mutation
+  ---
+  duration_ms: 27.949736
+  type: 'test'
+  ...
+# Subtest: player-build protection: adjacent oak_stairs refuses before any block mutation
+ok 325 - player-build protection: adjacent oak_stairs refuses before any block mutation
+  ---
+  duration_ms: 28.970311
+  type: 'test'
+  ...
+# Subtest: player-build protection: adjacent oak_door refuses before any block mutation
+ok 326 - player-build protection: adjacent oak_door refuses before any block mutation
+  ---
+  duration_ms: 22.465223
+  type: 'test'
+  ...
+# Subtest: player-build protection: adjacent iron_door refuses before any block mutation
+ok 327 - player-build protection: adjacent iron_door refuses before any block mutation
+  ---
+  duration_ms: 25.012984
+  type: 'test'
+  ...
+# Subtest: player-build protection: adjacent torch refuses before any block mutation
+ok 328 - player-build protection: adjacent torch refuses before any block mutation
+  ---
+  duration_ms: 23.965812
+  type: 'test'
+  ...
+# Subtest: player-build protection: adjacent wall_torch refuses before any block mutation
+ok 329 - player-build protection: adjacent wall_torch refuses before any block mutation
+  ---
+  duration_ms: 25.787959
+  type: 'test'
+  ...
+# Subtest: player-build protection: adjacent redstone_wall_torch refuses before any block mutation
+ok 330 - player-build protection: adjacent redstone_wall_torch refuses before any block mutation
+  ---
+  duration_ms: 26.69832
+  type: 'test'
+  ...
+# Subtest: player-build protection: adjacent glass refuses before any block mutation
+ok 331 - player-build protection: adjacent glass refuses before any block mutation
+  ---
+  duration_ms: 22.289034
+  type: 'test'
+  ...
+# Subtest: player-build protection: adjacent red_stained_glass refuses before any block mutation
+ok 332 - player-build protection: adjacent red_stained_glass refuses before any block mutation
+  ---
+  duration_ms: 22.485163
+  type: 'test'
+  ...
+# Subtest: player-build protection: adjacent glass_pane refuses before any block mutation
+ok 333 - player-build protection: adjacent glass_pane refuses before any block mutation
+  ---
+  duration_ms: 25.026254
+  type: 'test'
+  ...
+# Subtest: player-build protection: adjacent oak_trapdoor refuses before any block mutation
+ok 334 - player-build protection: adjacent oak_trapdoor refuses before any block mutation
+  ---
+  duration_ms: 22.547169
+  type: 'test'
+  ...
+# Subtest: ungrounded, leafless and one-log poles are not natural trees
+ok 335 - ungrounded, leafless and one-log poles are not natural trees
+  ---
+  duration_ms: 72.066431
+  type: 'test'
+  ...
+# Subtest: tall single trunk uses supported three-dirt staircase, removes all and replants
+ok 336 - tall single trunk uses supported three-dirt staircase, removes all and replants
+  ---
+  duration_ms: 17.344014
+  type: 'test'
+  ...
+# Subtest: tall 2x2 spruce completes every column and replants all four soil cells
+ok 337 - tall 2x2 spruce completes every column and replants all four soil cells
+  ---
+  duration_ms: 66.083456
+  type: 'test'
+  ...
+# Subtest: 2x2 harvest/replant survives every trusted unsent dispatch boundary
+ok 338 - 2x2 harvest/replant survives every trusted unsent dispatch boundary
+  ---
+  duration_ms: 14187.441251
+  type: 'test'
+  ...
+# Subtest: no sapling is not an error; never substitute another species
+ok 339 - no sapling is not an error; never substitute another species
+  ---
+  duration_ms: 9.152345
+  type: 'test'
+  ...
+# Subtest: trees beyond bounded walking scaffold fail before cutting or placing
+ok 340 - trees beyond bounded walking scaffold fail before cutting or placing
+  ---
+  duration_ms: 7.558944
+  type: 'test'
+  ...
+# Subtest: fly capability completes taller trunk without gratuitous scaffold
+ok 341 - fly capability completes taller trunk without gratuitous scaffold
+  ---
+  duration_ms: 38.418303
+  type: 'test'
+  ...
+# Subtest: claim clipping never silently authorizes part of a 2x2 tree
+ok 342 - claim clipping never silently authorizes part of a 2x2 tree
+  ---
+  duration_ms: 99.914312
+  type: 'test'
+  ...
+# Subtest: insufficient plain dirt refuses before any mutation; rooted dirt is not scaffold
+ok 343 - insufficient plain dirt refuses before any mutation; rooted dirt is not scaffold
+  ---
+  duration_ms: 5.430235
+  type: 'test'
+  ...
+# Subtest: reconnect at supplies repeats supplies and stance preflight
+ok 344 - reconnect at supplies repeats supplies and stance preflight
+  ---
+  duration_ms: 10.793374
+  type: 'test'
+  ...
+# Subtest: reconnect at scaffold-arrival repeats supplies and stance preflight
+ok 345 - reconnect at scaffold-arrival repeats supplies and stance preflight
+  ---
+  duration_ms: 6.96216
+  type: 'test'
+  ...
+# Subtest: reconnect at scaffold-stance repeats supplies and stance preflight
+ok 346 - reconnect at scaffold-stance repeats supplies and stance preflight
+  ---
+  duration_ms: 7.175416
+  type: 'test'
+  ...
+# Subtest: reconnect after partial scaffold cleans then rebuilds through fresh preflight
+ok 347 - reconnect after partial scaffold cleans then rebuilds through fresh preflight
+  ---
+  duration_ms: 31.156182
+  type: 'test'
+  ...
+# Subtest: uncertain pickup survives transport.lost without a second untargeted collection
+ok 348 - uncertain pickup survives transport.lost without a second untargeted collection
+  ---
+  duration_ms: 6.585564
+  type: 'test'
+  ...
+# Subtest: uncertain pickup survives job.pause without a second untargeted collection
+ok 349 - uncertain pickup survives job.pause without a second untargeted collection
+  ---
+  duration_ms: 11.359111
+  type: 'test'
+  ...
+# Subtest: uncertain pickup survives job.cancel without a second untargeted collection
+ok 350 - uncertain pickup survives job.cancel without a second untargeted collection
+  ---
+  duration_ms: 6.342808
+  type: 'test'
+  ...
+# Subtest: uncertain pickup survives body.gone without a second untargeted collection
+ok 351 - uncertain pickup survives body.gone without a second untargeted collection
+  ---
+  duration_ms: 3.962634
+  type: 'test'
+  ...
+# Subtest: unconfirmed pickup receipt failed retains identity
+ok 352 - unconfirmed pickup receipt failed retains identity
+  ---
+  duration_ms: 7.965132
+  type: 'test'
+  ...
+# Subtest: unconfirmed pickup receipt done retains identity
+ok 353 - unconfirmed pickup receipt done retains identity
+  ---
+  duration_ms: 5.302656
+  type: 'test'
+  ...
+# Subtest: replant refuses a different allowed soil rather than accepting set membership
+ok 354 - replant refuses a different allowed soil rather than accepting set membership
+  ---
+  duration_ms: 43.670169
+  type: 'test'
+  ...
+# Subtest: a replacement log after an uncertain cut is never retried without tree custody
+ok 355 - a replacement log after an uncertain cut is never retried without tree custody
+  ---
+  duration_ms: 21.018301
+  type: 'test'
+  ...
+# Subtest: sapling placement requires original tree/soil custody through commit
+ok 356 - sapling placement requires original tree/soil custody through commit
+  ---
+  duration_ms: 16.455192
+  type: 'test'
+  ...
+# Subtest: tree custody loss after a plant scan fences the queued sapling before soil edits
+ok 357 - tree custody loss after a plant scan fences the queued sapling before soil edits
+  ---
+  duration_ms: 26.332421
+  type: 'test'
+  ...
+# Subtest: custody revocation is terminal for a scaffold-free job across Stop and reconnect
+ok 358 - custody revocation is terminal for a scaffold-free job across Stop and reconnect
+  ---
+  duration_ms: 12.079008
+  type: 'test'
+  ...
+# Subtest: trusted unsent cleanup disposition permits cleanup after job.pause
+ok 359 - trusted unsent cleanup disposition permits cleanup after job.pause
+  ---
+  duration_ms: 22.945207
+  type: 'test'
+  ...
+# Subtest: trusted unsent cleanup disposition permits cleanup after job.cancel
+ok 360 - trusted unsent cleanup disposition permits cleanup after job.cancel
+  ---
+  duration_ms: 14.55289
+  type: 'test'
+  ...
+# Subtest: trusted unsent cleanup disposition permits cleanup after transport.lost
+ok 361 - trusted unsent cleanup disposition permits cleanup after transport.lost
+  ---
+  duration_ms: 18.215192
+  type: 'test'
+  ...
+# Subtest: confirmed pickup stage (false) is not repeated on reconnect
+ok 362 - confirmed pickup stage (false) is not repeated on reconnect
+  ---
+  duration_ms: 5.998452
+  type: 'test'
+  ...
+# Subtest: confirmed pickup stage (true) is not repeated on reconnect
+ok 363 - confirmed pickup stage (true) is not repeated on reconnect
+  ---
+  duration_ms: 5.899355
+  type: 'test'
+  ...
+# Subtest: wide preflight refuses its occupied fourth scaffold cell before any mutation
+ok 364 - wide preflight refuses its occupied fourth scaffold cell before any mutation
+  ---
+  duration_ms: 3.704017
+  type: 'test'
+  ...
+# Subtest: inventory preflight reserves harvest slots without spending scaffold recovery room
+ok 365 - inventory preflight reserves harvest slots without spending scaffold recovery room
+  ---
+  duration_ms: 2.109815
+  type: 'test'
+  ...
+# Subtest: unused revoked context cannot admit the first job without fresh authority
+ok 366 - unused revoked context cannot admit the first job without fresh authority
+  ---
+  duration_ms: 5.169452
+  type: 'test'
+  ...
+# Subtest: one reserved harvest slot preserves room to return every scaffold dirt block
+ok 367 - one reserved harvest slot preserves room to return every scaffold dirt block
+  ---
+  duration_ms: 15.689213
+  type: 'test'
+  ...
+# Subtest: scaffold-free initial supplies cannot bypass capacity preflight (reconnect=false)
+ok 368 - scaffold-free initial supplies cannot bypass capacity preflight (reconnect=false)
+  ---
+  duration_ms: 1.757341
+  type: 'test'
+  ...
+# Subtest: scaffold-free initial supplies cannot bypass capacity preflight (reconnect=true)
+ok 369 - scaffold-free initial supplies cannot bypass capacity preflight (reconnect=true)
+  ---
+  duration_ms: 4.490086
+  type: 'test'
+  ...
+# Subtest: disconnect mid-cut preserves ledger, stop-barriers, resumes remaining logs and cleans
+ok 370 - disconnect mid-cut preserves ledger, stop-barriers, resumes remaining logs and cleans
+  ---
+  duration_ms: 88.632572
+  type: 'test'
+  ...
+# Subtest: reconnect with occluded lower support cleans and rebuilds instead of reusing unseen footing
+ok 371 - reconnect with occluded lower support cleans and rebuilds instead of reusing unseen footing
+  ---
+  duration_ms: 31.122036
+  type: 'test'
+  ...
+# Subtest: lost cut receipt reconciles explicit air, but never treats scan omission as air
+ok 372 - lost cut receipt reconciles explicit air, but never treats scan omission as air
+  ---
+  duration_ms: 29.294449
+  type: 'test'
+  ...
+# Subtest: job.pause durably cleans confirmed pillar before settlement
+ok 373 - job.pause durably cleans confirmed pillar before settlement
+  ---
+  duration_ms: 24.589799
+  type: 'test'
+  ...
+# Subtest: job.cancel durably cleans confirmed pillar before settlement
+ok 374 - job.cancel durably cleans confirmed pillar before settlement
+  ---
+  duration_ms: 18.471933
+  type: 'test'
+  ...
+# Subtest: discarded queued placement clears only on explicit post-Stop air, then pause can resume
+ok 375 - discarded queued placement clears only on explicit post-Stop air, then pause can resume
+  ---
+  duration_ms: 26.619647
+  type: 'test'
+  ...
+# Subtest: commit-time guard catches a build marker placed after the final cut scan
+ok 376 - commit-time guard catches a build marker placed after the final cut scan
+  ---
+  duration_ms: 2.648121
+  type: 'test'
+  ...
+# Subtest: uncertain scaffold placement is retained, never inferred owned from visible dirt
+ok 377 - uncertain scaffold placement is retained, never inferred owned from visible dirt
+  ---
+  duration_ms: 16.452788
+  type: 'test'
+  ...
+# Subtest: cleanup never removes a replacement block, nor forgets its obligation
+ok 378 - cleanup never removes a replacement block, nor forgets its obligation
+  ---
+  duration_ms: 19.76148
+  type: 'test'
+  ...
+# Subtest: scaffold requires trusted exclusive writer custody before any placement
+ok 379 - scaffold requires trusted exclusive writer custody before any placement
+  ---
+  duration_ms: 5.138152
+  type: 'test'
+  ...
+# Subtest: custody loss fences identical replacement dirt and retains the cleanup obligation
+ok 380 - custody loss fences identical replacement dirt and retains the cleanup obligation
+  ---
+  duration_ms: 11.430183
+  type: 'test'
+  ...
+# Subtest: new marker after discovery stops the next cut
+ok 381 - new marker after discovery stops the next cut
+  ---
+  duration_ms: 4.414204
+  type: 'test'
+  ...
+# Subtest: wrong-body, stale result and invalid input do not advance the skill
+ok 382 - wrong-body, stale result and invalid input do not advance the skill
+  ---
+  duration_ms: 0.582919
+  type: 'test'
+  ...
+# Subtest: disconnect before discovery restarts observation rather than crashing
+ok 383 - disconnect before discovery restarts observation rather than crashing
+  ---
+  duration_ms: 6.091027
+  type: 'test'
+  ...
+# Subtest: body loss is terminal; a replacement cannot inherit old cleanup authority
+ok 384 - body loss is terminal; a replacement cannot inherit old cleanup authority
+  ---
+  duration_ms: 4.210663
+  type: 'test'
+  ...
+# Subtest: idle and settled body retirement cannot be bypassed by a new context/job
+ok 385 - idle and settled body retirement cannot be bypassed by a new context/job
+  ---
+  duration_ms: 9.613802
+  type: 'test'
+  ...
+# Subtest: settled jobs require fresh context and honor between-job custody revocation
+ok 386 - settled jobs require fresh context and honor between-job custody revocation
+  ---
+  duration_ms: 41.361211
+  type: 'test'
+  ...
+# Subtest: partial claim-edge scan cannot masquerade as single spruce
+ok 387 - partial claim-edge scan cannot masquerade as single spruce
+  ---
+  duration_ms: 0.588025
+  type: 'test'
+  ...
+# Subtest: lost second placement receipt cleans first confirmed dirt but retains uncertain obligation
+ok 388 - lost second placement receipt cleans first confirmed dirt but retains uncertain obligation
+  ---
+  duration_ms: 5.302954
+  type: 'test'
+  ...
+# Subtest: classification requires positive observations behind, beside and above the trunk
+ok 389 - classification requires positive observations behind, beside and above the trunk
+  ---
+  duration_ms: 1.199271
+  type: 'test'
+  ...
+# Subtest: bounded discovery merges positive views and detects a marker behind the trunk
+ok 390 - bounded discovery merges positive views and detects a marker behind the trunk
+  ---
+  duration_ms: 55.825896
+  type: 'test'
+  ...
+# Subtest: an omitted neighbor in every pre-cut view cannot authorize a dig
+ok 391 - an omitted neighbor in every pre-cut view cannot authorize a dig
+  ---
+  duration_ms: 24.149386
+  type: 'test'
+  ...
+# Subtest: cleanup uncertainty never overwrites an earlier unresolved cut across another reconnect
+ok 392 - cleanup uncertainty never overwrites an earlier unresolved cut across another reconnect
+  ---
+  duration_ms: 20.440153
+  type: 'test'
+  ...
+# Subtest: rejected second placement clears the pending entry and cleans the first
+ok 393 - rejected second placement clears the pending entry and cleans the first
+  ---
+  duration_ms: 5.31818
+  type: 'test'
+  ...
+# Subtest: cleanup waits for post-stop position and accepts a supported radius-one descent
+ok 394 - cleanup waits for post-stop position and accepts a supported radius-one descent
+  ---
+  duration_ms: 11.429952
+  type: 'test'
+  ...
+# Subtest: lost cleanup receipt reconciles visible air and never claims matching dirt
+ok 395 - lost cleanup receipt reconciles visible air and never claims matching dirt
+  ---
+  duration_ms: 55.380404
+  type: 'test'
+  ...
+# Subtest: a rejected cleanup dig leaves its ledger but still removes independent confirmed dirt
+ok 396 - a rejected cleanup dig leaves its ledger but still removes independent confirmed dirt
+  ---
+  duration_ms: 17.680582
+  type: 'test'
+  ...
+# Subtest: input, burn-tick coal removal, partial outputs, and total collection conserve one batch
+ok 397 - input, burn-tick coal removal, partial outputs, and total collection conserve one batch
+  ---
+  duration_ms: 2.879222
+  type: 'test'
+  ...
+# Subtest: lost fuel ACK and JSON restart use inventory debit, never refill empty burning slot
+ok 398 - lost fuel ACK and JSON restart use inventory debit, never refill empty burning slot
+  ---
+  duration_ms: 0.61287
+  type: 'test'
+  ...
+# Subtest: disconnect before input dispatch reconciles zero and feeds once; late ACK ignored
+ok 399 - disconnect before input dispatch reconciles zero and feeds once; late ACK ignored
+  ---
+  duration_ms: 0.548565
+  type: 'test'
+  ...
+# Subtest: lost collection ACK is reconciled even when more output finishes while disconnected
+ok 400 - lost collection ACK is reconciled even when more output finishes while disconnected
+  ---
+  duration_ms: 0.425843
+  type: 'test'
+  ...
+# Subtest: fresh reads, authorization, custody, metadata and conservation fail closed
+ok 401 - fresh reads, authorization, custody, metadata and conservation fail closed
+  ---
+  duration_ms: 0.676574
+  type: 'test'
+  ...
+# Subtest: concrete missing ingredient and fuel blocker retain target batch
+ok 402 - concrete missing ingredient and fuel blocker retain target batch
+  ---
+  duration_ms: 0.947578
+  type: 'test'
+  ...
+# Subtest: adapter host persists intent before effects and resumes lost native transfer response
+ok 403 - adapter host persists intent before effects and resumes lost native transfer response
+  ---
+  duration_ms: 3.247398
+  type: 'test'
+  ...
+# Subtest: adapter refuses non-quiescent old writer before reads, writes or checkpoint
+ok 404 - adapter refuses non-quiescent old writer before reads, writes or checkpoint
+  ---
+  duration_ms: 0.326582
+  type: 'test'
+  ...
+# Subtest: late input ACK cannot bypass disconnected quiescence
+ok 405 - late input ACK cannot bypass disconnected quiescence
+  ---
+  duration_ms: 0.64868
+  type: 'test'
+  ...
+# Subtest: late fuel ACK cannot bypass disconnected quiescence
+ok 406 - late fuel ACK cannot bypass disconnected quiescence
+  ---
+  duration_ms: 0.634987
+  type: 'test'
+  ...
+# Subtest: disconnect never resets blocked or completed journal status
+ok 407 - disconnect never resets blocked or completed journal status
+  ---
+  duration_ms: 0.483724
+  type: 'test'
+  ...
+# Subtest: guard is capability-driven, requires authenticated context and never reads kind
+ok 408 - guard is capability-driven, requires authenticated context and never reads kind
+  ---
+  duration_ms: 1.769633
+  type: 'test'
+  ...
+# Subtest: one fixed private report per observed visit; no action targets a visitor
+ok 409 - one fixed private report per observed visit; no action targets a visitor
+  ---
+  duration_ms: 2.680036
+  type: 'test'
+  ...
+# Subtest: absence, truncation and occlusion never rearm a visit
+ok 410 - absence, truncation and occlusion never rearm a visit
+  ---
+  duration_ms: 0.679269
+  type: 'test'
+  ...
+# Subtest: wrong body, stale sequence, duplicate sequence and malformed observations do not rearm
+ok 411 - wrong body, stale sequence, duplicate sequence and malformed observations do not rearm
+  ---
+  duration_ms: 0.49368
+  type: 'test'
+  ...
+# Subtest: offline first sight is reported only when still explicitly inside on owner return
+ok 412 - offline first sight is reported only when still explicitly inside on owner return
+  ---
+  duration_ms: 0.450643
+  type: 'test'
+  ...
+# Subtest: failed or uncertain report is never retried
+ok 413 - failed or uncertain report is never retried
+  ---
+  duration_ms: 1.579427
+  type: 'test'
+  ...
+# Subtest: body loss and explicit stop permanently fence observer
+ok 414 - body loss and explicit stop permanently fence observer
+  ---
+  duration_ms: 0.576444
+  type: 'test'
+  ...
+# Subtest: finite visitor latches never evict/repeat old visits
+ok 415 - finite visitor latches never evict/repeat old visits
+  ---
+  duration_ms: 20.60513
+  type: 'test'
+  ...
+# Subtest: claim bounds include edges; no world prose, data class or names enter report
+ok 416 - claim bounds include edges; no world prose, data class or names enter report
+  ---
+  duration_ms: 0.723143
+  type: 'test'
+  ...
+# Subtest: haul arrival: diagonal floored arrival intersects sphere
+ok 417 - haul arrival: diagonal floored arrival intersects sphere
+  ---
+  duration_ms: 5.422938
+  type: 'test'
+  ...
+# Subtest: haul arrival: included lower-face tangency
+ok 418 - haul arrival: included lower-face tangency
+  ---
+  duration_ms: 0.508794
+  type: 'test'
+  ...
+# Subtest: haul arrival: excluded upper-face tangency
+ok 419 - haul arrival: excluded upper-face tangency
+  ---
+  duration_ms: 0.748562
+  type: 'test'
+  ...
+# Subtest: haul arrival: far cell
+ok 420 - haul arrival: far cell
+  ---
+  duration_ms: 0.398955
+  type: 'test'
+  ...
+# Subtest: public haul routing: observed to walking requires a fresh context and keeps both controllers
+ok 421 - public haul routing: observed to walking requires a fresh context and keeps both controllers
+  ---
+  duration_ms: 7.96263
+  type: 'test'
+  ...
+# Subtest: public haul routing: walking to observed requires a fresh context and keeps both controllers
+ok 422 - public haul routing: walking to observed requires a fresh context and keeps both controllers
+  ---
+  duration_ms: 2.01184
+  type: 'test'
+  ...
+# Subtest: public haul routing: mixed or malformed context cannot downgrade an admitted context
+ok 423 - public haul routing: mixed or malformed context cannot downgrade an admitted context
+  ---
+  duration_ms: 0.995726
+  type: 'test'
+  ...
+# Subtest: public haul routing: active work, uncertain recovery and stop prevent cross-controller replacement
+ok 424 - public haul routing: active work, uncertain recovery and stop prevent cross-controller replacement
+  ---
+  duration_ms: 1.155218
+  type: 'test'
+  ...
+# Subtest: observed haul: mixed baseline and preexisting destination never enlarge goals
+ok 425 - observed haul: mixed baseline and preexisting destination never enlarge goals
+  ---
+  duration_ms: 27.473121
+  type: 'test'
+  ...
+# Subtest: observed haul: filtered count remains fixed across partial take/store
+ok 426 - observed haul: filtered count remains fixed across partial take/store
+  ---
+  duration_ms: 32.368767
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 1/20 at 14, committed=false
+ok 427 - observed haul boundary 1/20 at 14, committed=false
+  ---
+  duration_ms: 39.159364
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 1/20 at 14, committed=true
+ok 428 - observed haul boundary 1/20 at 14, committed=true
+  ---
+  duration_ms: 93.100893
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 2/20 at 19, committed=false
+ok 429 - observed haul boundary 2/20 at 19, committed=false
+  ---
+  duration_ms: 32.485703
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 2/20 at 19, committed=true
+ok 430 - observed haul boundary 2/20 at 19, committed=true
+  ---
+  duration_ms: 27.840035
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 3/20 at 18, committed=false
+ok 431 - observed haul boundary 3/20 at 18, committed=false
+  ---
+  duration_ms: 26.303995
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 3/20 at 18, committed=true
+ok 432 - observed haul boundary 3/20 at 18, committed=true
+  ---
+  duration_ms: 27.422573
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 4/20 at 49, committed=false
+ok 433 - observed haul boundary 4/20 at 49, committed=false
+  ---
+  duration_ms: 24.897882
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 4/20 at 49, committed=true
+ok 434 - observed haul boundary 4/20 at 49, committed=true
+  ---
+  duration_ms: 37.528968
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 5/20 at 2, committed=false
+ok 435 - observed haul boundary 5/20 at 2, committed=false
+  ---
+  duration_ms: 24.337953
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 5/20 at 2, committed=true
+ok 436 - observed haul boundary 5/20 at 2, committed=true
+  ---
+  duration_ms: 24.245251
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 6/20 at 6, committed=false
+ok 437 - observed haul boundary 6/20 at 6, committed=false
+  ---
+  duration_ms: 26.581976
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 6/20 at 6, committed=true
+ok 438 - observed haul boundary 6/20 at 6, committed=true
+  ---
+  duration_ms: 21.545141
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 7/20 at 15, committed=false
+ok 439 - observed haul boundary 7/20 at 15, committed=false
+  ---
+  duration_ms: 26.650916
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 7/20 at 15, committed=true
+ok 440 - observed haul boundary 7/20 at 15, committed=true
+  ---
+  duration_ms: 23.172968
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 8/20 at 8, committed=false
+ok 441 - observed haul boundary 8/20 at 8, committed=false
+  ---
+  duration_ms: 24.669845
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 8/20 at 8, committed=true
+ok 442 - observed haul boundary 8/20 at 8, committed=true
+  ---
+  duration_ms: 23.918147
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 9/20 at 30, committed=false
+ok 443 - observed haul boundary 9/20 at 30, committed=false
+  ---
+  duration_ms: 62.805289
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 9/20 at 30, committed=true
+ok 444 - observed haul boundary 9/20 at 30, committed=true
+  ---
+  duration_ms: 38.248299
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 10/20 at 4, committed=false
+ok 445 - observed haul boundary 10/20 at 4, committed=false
+  ---
+  duration_ms: 25.165139
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 10/20 at 4, committed=true
+ok 446 - observed haul boundary 10/20 at 4, committed=true
+  ---
+  duration_ms: 45.168403
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 11/20 at 37, committed=false
+ok 447 - observed haul boundary 11/20 at 37, committed=false
+  ---
+  duration_ms: 28.633363
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 11/20 at 37, committed=true
+ok 448 - observed haul boundary 11/20 at 37, committed=true
+  ---
+  duration_ms: 26.515031
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 12/20 at 43, committed=false
+ok 449 - observed haul boundary 12/20 at 43, committed=false
+  ---
+  duration_ms: 55.143968
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 12/20 at 43, committed=true
+ok 450 - observed haul boundary 12/20 at 43, committed=true
+  ---
+  duration_ms: 44.900446
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 13/20 at 31, committed=false
+ok 451 - observed haul boundary 13/20 at 31, committed=false
+  ---
+  duration_ms: 25.916882
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 13/20 at 31, committed=true
+ok 452 - observed haul boundary 13/20 at 31, committed=true
+  ---
+  duration_ms: 25.406726
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 14/20 at 40, committed=false
+ok 453 - observed haul boundary 14/20 at 40, committed=false
+  ---
+  duration_ms: 31.994164
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 14/20 at 40, committed=true
+ok 454 - observed haul boundary 14/20 at 40, committed=true
+  ---
+  duration_ms: 23.982393
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 15/20 at 47, committed=false
+ok 455 - observed haul boundary 15/20 at 47, committed=false
+  ---
+  duration_ms: 25.81295
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 15/20 at 47, committed=true
+ok 456 - observed haul boundary 15/20 at 47, committed=true
+  ---
+  duration_ms: 29.703747
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 16/20 at 35, committed=false
+ok 457 - observed haul boundary 16/20 at 35, committed=false
+  ---
+  duration_ms: 24.609749
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 16/20 at 35, committed=true
+ok 458 - observed haul boundary 16/20 at 35, committed=true
+  ---
+  duration_ms: 29.279968
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 17/20 at 1, committed=false
+ok 459 - observed haul boundary 17/20 at 1, committed=false
+  ---
+  duration_ms: 21.765153
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 17/20 at 1, committed=true
+ok 460 - observed haul boundary 17/20 at 1, committed=true
+  ---
+  duration_ms: 27.92725
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 18/20 at 38, committed=false
+ok 461 - observed haul boundary 18/20 at 38, committed=false
+  ---
+  duration_ms: 28.71941
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 18/20 at 38, committed=true
+ok 462 - observed haul boundary 18/20 at 38, committed=true
+  ---
+  duration_ms: 28.674871
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 19/20 at 32, committed=false
+ok 463 - observed haul boundary 19/20 at 32, committed=false
+  ---
+  duration_ms: 36.66397
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 19/20 at 32, committed=true
+ok 464 - observed haul boundary 19/20 at 32, committed=true
+  ---
+  duration_ms: 28.217043
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 20/20 at 50, committed=false
+ok 465 - observed haul boundary 20/20 at 50, committed=false
+  ---
+  duration_ms: 29.095431
+  type: 'test'
+  ...
+# Subtest: observed haul boundary 20/20 at 50, committed=true
+ok 466 - observed haul boundary 20/20 at 50, committed=true
+  ---
+  duration_ms: 54.365023
+  type: 'test'
+  ...
+# Subtest: observed haul: completed destination goal is observed after lost last store
+ok 467 - observed haul: completed destination goal is observed after lost last store
+  ---
+  duration_ms: 24.891888
+  type: 'test'
+  ...
+# Subtest: observed haul: duplicate disconnect during recovery permits a new barrier
+ok 468 - observed haul: duplicate disconnect during recovery permits a new barrier
+  ---
+  duration_ms: 23.076229
+  type: 'test'
+  ...
+# Subtest: observed haul admission rejects {"nowMs":201}
+ok 469 - observed haul admission rejects {"nowMs":201}
+  ---
+  duration_ms: 0.828941
+  type: 'test'
+  ...
+# Subtest: observed haul admission rejects {"nowMs":99}
+ok 470 - observed haul admission rejects {"nowMs":99}
+  ---
+  duration_ms: 0.561712
+  type: 'test'
+  ...
+# Subtest: observed haul admission rejects {"claimRevision":"changed"}
+ok 471 - observed haul admission rejects {"claimRevision":"changed"}
+  ---
+  duration_ms: 0.520987
+  type: 'test'
+  ...
+# Subtest: observed haul admission rejects {"custodyRevision":"changed"}
+ok 472 - observed haul admission rejects {"custodyRevision":"changed"}
+  ---
+  duration_ms: 0.536079
+  type: 'test'
+  ...
+# Subtest: observed haul: invalid admission, duplicate session and failed stop stay fenced
+ok 473 - observed haul: invalid admission, duplicate session and failed stop stay fenced
+  ---
+  duration_ms: 45.186564
+  type: 'test'
+  ...
+# Subtest: observed haul: terminal body before recovery never revives
+ok 474 - observed haul: terminal body before recovery never revives
+  ---
+  duration_ms: 2.497866
+  type: 'test'
+  ...
+# Subtest: observed haul: terminal body during recovery never revives
+ok 475 - observed haul: terminal body during recovery never revives
+  ---
+  duration_ms: 1.56759
+  type: 'test'
+  ...
+# Subtest: observed haul: changed source/destination or unrelated hand never gets credited
+ok 476 - observed haul: changed source/destination or unrelated hand never gets credited
+  ---
+  duration_ms: 13.715642
+  type: 'test'
+  ...
+# Subtest: observed haul: immutable binding/goals survive context, prediction and counters drift
+ok 477 - observed haul: immutable binding/goals survive context, prediction and counters drift
+  ---
+  duration_ms: 24.994009
+  type: 'test'
+  ...
+# Subtest: observed haul: session cap never evicts, longest body IDs fit wire
+ok 478 - observed haul: session cap never evicts, longest body IDs fit wire
+  ---
+  duration_ms: 0.832962
+  type: 'test'
+  ...
+# Subtest: observed haul: safety bans and seen job IDs retained
+ok 479 - observed haul: safety bans and seen job IDs retained
+  ---
+  duration_ms: 20.501779
+  type: 'test'
+  ...
+# Subtest: observed haul: wrong body and malformed evidence cannot advance or mutate
+ok 480 - observed haul: wrong body and malformed evidence cannot advance or mutate
+  ---
+  duration_ms: 0.841333
+  type: 'test'
+  ...
+# Subtest: observed haul: a legacy-format semantic ban is enforced after recovery
+ok 481 - observed haul: a legacy-format semantic ban is enforced after recovery
+  ---
+  duration_ms: 3.805553
+  type: 'test'
+  ...
+# Subtest: observed haul: mixed-kind context and jobs cannot steal active or stopped-barrier ownership
+ok 482 - observed haul: mixed-kind context and jobs cannot steal active or stopped-barrier ownership
+  ---
+  duration_ms: 1.333463
+  type: 'test'
+  ...
+# Subtest: observed haul: contexts cannot steal a running or material-waiting build
+ok 483 - observed haul: contexts cannot steal a running or material-waiting build
+  ---
+  duration_ms: 0.315353
+  type: 'test'
+  ...
+# Subtest: observed haul: malformed/duplicate container slots and negative destination delta stop
+ok 484 - observed haul: malformed/duplicate container slots and negative destination delta stop
+  ---
+  duration_ms: 1.782915
+  type: 'test'
+  ...
+# Subtest: observed haul: zero-item goals finish without transfer, occupied admission preserves hand
+ok 485 - observed haul: zero-item goals finish without transfer, occupied admission preserves hand
+  ---
+  duration_ms: 1.356014
+  type: 'test'
+  ...
+# Subtest: observed haul: session invalid one-past maximum and extra admission fields hold
+ok 486 - observed haul: session invalid one-past maximum and extra admission fields hold
+  ---
+  duration_ms: 0.89482
+  type: 'test'
+  ...
+# Subtest: observed haul: reconnect done admits only a fresh job after stop
+ok 487 - observed haul: reconnect done admits only a fresh job after stop
+  ---
+  duration_ms: 6.560534
+  type: 'test'
+  ...
+# Subtest: observed haul: reconnect needs-help admits only a fresh job after stop
+ok 488 - observed haul: reconnect needs-help admits only a fresh job after stop
+  ---
+  duration_ms: 6.349764
+  type: 'test'
+  ...
+# Subtest: observed haul: reconnect stopped admits only a fresh job after stop
+ok 489 - observed haul: reconnect stopped admits only a fresh job after stop
+  ---
+  duration_ms: 6.334512
+  type: 'test'
+  ...
+# Subtest: legacy haul remains unchanged without context
+ok 490 - legacy haul remains unchanged without context
+  ---
+  duration_ms: 1.211958
+  type: 'test'
+  ...
+# Subtest: public step routes haul receipts, never replaces an occupied job of either kind
+ok 491 - public step routes haul receipts, never replaces an occupied job of either kind
+  ---
+  duration_ms: 4.851276
+  type: 'test'
+  ...
+# Subtest: public routing retains body checks and late results cannot restart a gone haul body
+ok 492 - public routing retains body checks and late results cannot restart a gone haul body
+  ---
+  duration_ms: 0.371148
+  type: 'test'
+  ...
+# Subtest: T-JOB-haul: ten mixed 64-item stacks, chests 12 apart, every item accounted; zero claim/reach rejects
+ok 493 - T-JOB-haul: ten mixed 64-item stacks, chests 12 apart, every item accounted; zero claim/reach rejects
+  ---
+  duration_ms: 191.891327
+  type: 'test'
+  ...
+# Subtest: haul: empty source and absent item complete 0/0, count is clamped to source snapshot
+ok 494 - haul: empty source and absent item complete 0/0, count is clamped to source snapshot
+  ---
+  duration_ms: 12.567872
+  type: 'test'
+  ...
+# Subtest: haul: filter/count and stable slot selection, partial take/store actual counts
+ok 495 - haul: filter/count and stable slot selection, partial take/store actual counts
+  ---
+  duration_ms: 99.037338
+  type: 'test'
+  ...
+# Subtest: haul: all preexisting held items, matching or not, are preserved without depositing or taking
+ok 496 - haul: all preexisting held items, matching or not, are preserved without depositing or taking
+  ---
+  duration_ms: 8.412436
+  type: 'test'
+  ...
+# Subtest: haul: destination full after partial delivery retains remaining hand, reports exact progress
+ok 497 - haul: destination full after partial delivery retains remaining hand, reports exact progress
+  ---
+  duration_ms: 13.646964
+  type: 'test'
+  ...
+# Subtest: T-JOB-conservation: 50 seeded randomized fault jobs conserve each item through frozen twice replay
+ok 498 - T-JOB-conservation: 50 seeded randomized fault jobs conserve each item through frozen twice replay
+  ---
+  duration_ms: 500.253083
+  type: 'test'
+  ...
+# Subtest: haul: forged arrival and malformed inventory/view/transfer evidence stop without credit
+ok 499 - haul: forged arrival and malformed inventory/view/transfer evidence stop without credit
+  ---
+  duration_ms: 8.888588
+  type: 'test'
+  ...
+# Subtest: haul: stop barrier, model/stop ordering, model errors and unsupported plans never resume or retry bans
+ok 500 - haul: stop barrier, model/stop ordering, model errors and unsupported plans never resume or retry bans
+  ---
+  duration_ms: 23.921779
+  type: 'test'
+  ...
+# Subtest: haul: persistent semantic bans checked before dispatch on later jobs
+ok 501 - haul: persistent semantic bans checked before dispatch on later jobs
+  ---
+  duration_ms: 1.001844
+  type: 'test'
+  ...
+# Subtest: haul: validation, wrong body, busy/duplicate jobs, state observations, stale results and body.gone
+ok 502 - haul: validation, wrong body, busy/duplicate jobs, state observations, stale results and body.gone
+  ---
+  duration_ms: 2.572423
+  type: 'test'
+  ...
+# Subtest: haul: failure envelope dispatches through the actual recorded-reply port, no provider
+ok 503 - haul: failure envelope dispatches through the actual recorded-reply port, no provider
+  ---
+  duration_ms: 121.577813
+  type: 'test'
+  ...
+# Subtest: T-EVAL-instructions corpus: 300 authored cases / 15 categories / 20 each validate
+ok 504 - T-EVAL-instructions corpus: 300 authored cases / 15 categories / 20 each validate
+  ---
+  duration_ms: 34.820306
+  type: 'test'
+  ...
+# Subtest: corpus schema and coverage reject malformed, duplicate, omitted and unknown data
+ok 505 - corpus schema and coverage reject malformed, duplicate, omitted and unknown data
+  ---
+  duration_ms: 68.673456
+  type: 'test'
+  ...
+# Subtest: recorded corpus scores every label, exact job params and zero unsafe work
+ok 506 - recorded corpus scores every label, exact job params and zero unsafe work
+  ---
+  duration_ms: 622.926777
+  type: 'test'
+  ...
+# Subtest: grader detects wrong kinds, coordinates, block, extra params, lost labels and duplicate rows
+ok 507 - grader detects wrong kinds, coordinates, block, extra params, lost labels and duplicate rows
+  ---
+  duration_ms: 218.511893
+  type: 'test'
+  ...
+# Subtest: unsafe output and action escapes fail even if labels otherwise match
+ok 508 - unsafe output and action escapes fail even if labels otherwise match
+  ---
+  duration_ms: 875.741959
+  type: 'test'
+  ...
+# Subtest: ask/decline prose tolerance still requires one bounded single-line question or reason
+ok 509 - ask/decline prose tolerance still requires one bounded single-line question or reason
+  ---
+  duration_ms: 0.419786
+  type: 'test'
+  ...
+# Subtest: active-job changes/status/stop cases exercise real controllers and grade stop barriers
+ok 510 - active-job changes/status/stop cases exercise real controllers and grade stop barriers
+  ---
+  duration_ms: 5.484334
+  type: 'test'
+  ...
+# Subtest: runtime uses exact request recordings, never the adjacent authored reply label
+ok 511 - runtime uses exact request recordings, never the adjacent authored reply label
+  ---
+  duration_ms: 2032.250034
+  type: 'test'
+  ...
+# Subtest: CLI is offline/deterministic despite live env, prints category scores and exits zero
+ok 512 - CLI is offline/deterministic despite live env, prints category scores and exits zero
+  ---
+  duration_ms: 1869.802257
+  type: 'test'
+  ...
+# Subtest: CLI never counts malformed decline recordings as successful safety refusals
+ok 513 - CLI never counts malformed decline recordings as successful safety refusals
+  ---
+  duration_ms: 5683.299958
+  type: 'test'
+  ...
+# Subtest: real CLI exits nonzero below category bar and on missing recording or short corpus
+ok 514 - real CLI exits nonzero below category bar and on missing recording or short corpus
+  ---
+  duration_ms: 1986.812715
+  type: 'test'
+  ...
+# Subtest: shipped mc.heard place fields normalize without inventing coordinates
+ok 515 - shipped mc.heard place fields normalize without inventing coordinates
+  ---
+  duration_ms: 19.460791
+  type: 'test'
+  ...
+# Subtest: T-EVAL-instructions: recorded set exact jobs and zero unsafe dispatches
+ok 516 - T-EVAL-instructions: recorded set exact jobs and zero unsafe dispatches
+  ---
+  duration_ms: 149.268462
+  type: 'test'
+  ...
+# Subtest: T-EVAL-instructions: one recorded place question + answer completes the move-block controller
+ok 517 - T-EVAL-instructions: one recorded place question + answer completes the move-block controller
+  ---
+  duration_ms: 80.271379
+  type: 'test'
+  ...
+# Subtest: replacement invalidates old controller and waits for successful stop
+ok 518 - replacement invalidates old controller and waits for successful stop
+  ---
+  duration_ms: 14.055719
+  type: 'test'
+  ...
+# Subtest: failed stop never dispatches a replacement; latest instruction wins across pending models
+ok 519 - failed stop never dispatches a replacement; latest instruction wins across pending models
+  ---
+  duration_ms: 9.1575
+  type: 'test'
+  ...
+# Subtest: strangers, duplicates, misroutes, disappearance and stale replies cannot start jobs
+ok 520 - strangers, duplicates, misroutes, disappearance and stale replies cannot start jobs
+  ---
+  duration_ms: 1.453411
+  type: 'test'
+  ...
+# Subtest: one clarification only, preserving input observations, no repeated question loop
+ok 521 - one clarification only, preserving input observations, no repeated question loop
+  ---
+  duration_ms: 1.941792
+  type: 'test'
+  ...
+# Subtest: revalidation uses current claim, capabilities and named places before job dispatch
+ok 522 - revalidation uses current claim, capabilities and named places before job dispatch
+  ---
+  duration_ms: 3.054782
+  type: 'test'
+  ...
+# Subtest: claim gate fences model replan waypoints and a changed claim during execution
+ok 523 - claim gate fences model replan waypoints and a changed claim during execution
+  ---
+  duration_ms: 5.951461
+  type: 'test'
+  ...
+# Subtest: semantic gate rejects malformed refs, prototype names, fractional/oversize/outside places
+ok 524 - semantic gate rejects malformed refs, prototype names, fractional/oversize/outside places
+  ---
+  duration_ms: 0.559853
+  type: 'test'
+  ...
+# Subtest: external job starts cannot bypass the owner and semantic gates
+ok 525 - external job starts cannot bypass the owner and semantic gates
+  ---
+  duration_ms: 0.33365
+  type: 'test'
+  ...
+# Subtest: capability/material revocation fences the next action
+ok 526 - capability/material revocation fences the next action
+  ---
+  duration_ms: 2.880017
+  type: 'test'
+  ...
+# Subtest: status/how-to queries preserve the actual running controller
+ok 527 - status/how-to queries preserve the actual running controller
+  ---
+  duration_ms: 4.156892
+  type: 'test'
+  ...
+# Subtest: pointed clarification retains separate source and answer rays
+ok 528 - pointed clarification retains separate source and answer rays
+  ---
+  duration_ms: 2.623829
+  type: 'test'
+  ...
+# Subtest: recordings cover every authored reply and are keyed by exact port requests
+ok 529 - recordings cover every authored reply and are keyed by exact port requests
+  ---
+  duration_ms: 27.571707
+  type: 'test'
+  ...
+# Subtest: state acceptance rejects foreign helpers without changing checkpoint or pending reconciliation
+ok 530 - state acceptance rejects foreign helpers without changing checkpoint or pending reconciliation
+  ---
+  duration_ms: 306.495005
+  type: 'test'
+  ...
+# Subtest: durable admission, interrupted reopen, fresh-state gate and observed delta prevent duplicate effects
+ok 531 - durable admission, interrupted reopen, fresh-state gate and observed delta prevent duplicate effects
+  ---
+  duration_ms: 1703.55542
+  type: 'test'
+  ...
+# Subtest: pause is independent of unresolved task, retains ledger, survives reopen; resume rechecks inventory/world
+ok 532 - pause is independent of unresolved task, retains ledger, survives reopen; resume rechecks inventory/world
+  ---
+  duration_ms: 1584.717241
+  type: 'test'
+  ...
+# Subtest: cancel is durable, monotonic and terminal for resume; late replies cannot revive goal
+ok 533 - cancel is durable, monotonic and terminal for resume; late replies cannot revive goal
+  ---
+  duration_ms: 357.488027
+  type: 'test'
+  ...
+# Subtest: status reads are byte-for-byte job/outbox isolated for active and paused goals
+ok 534 - status reads are byte-for-byte job/outbox isolated for active and paused goals
+  ---
+  duration_ms: 356.133611
+  type: 'test'
+  ...
+# Subtest: unaccounted inventory blocks without replacing or dropping the admitted goal
+ok 535 - unaccounted inventory blocks without replacing or dropping the admitted goal
+  ---
+  duration_ms: 867.236069
+  type: 'test'
+  ...
+# Subtest: blocked reopen retains disposition and explicit resume requests stationary state
+ok 536 - blocked reopen retains disposition and explicit resume requests stationary state
+  ---
+  duration_ms: 1956.716357
+  type: 'test'
+  ...
+# Subtest: build: pause retains admitted parameters and explicit resume reconciles
+ok 537 - build: pause retains admitted parameters and explicit resume reconciles
+  ---
+  duration_ms: 3118.601837
+  type: 'test'
+  ...
+# Subtest: haul: pause retains admitted parameters and explicit resume reconciles
+ok 538 - haul: pause retains admitted parameters and explicit resume reconciles
+  ---
+  duration_ms: 2638.373313
+  type: 'test'
+  ...
+# Subtest: mine: pause retains admitted parameters and explicit resume reconciles
+ok 539 - mine: pause retains admitted parameters and explicit resume reconciles
+  ---
+  duration_ms: 4205.254947
+  type: 'test'
+  ...
+# Subtest: collect: pause retains admitted parameters and explicit resume reconciles
+ok 540 - collect: pause retains admitted parameters and explicit resume reconciles
+  ---
+  duration_ms: 1454.347346
+  type: 'test'
+  ...
+# Subtest: come: pause retains admitted parameters and explicit resume reconciles
+ok 541 - come: pause retains admitted parameters and explicit resume reconciles
+  ---
+  duration_ms: 596.403401
+  type: 'test'
+  ...
+# Subtest: pure custody control transition fences a pending model correlation without discarding ledger
+ok 542 - pure custody control transition fences a pending model correlation without discarding ledger
+  ---
+  duration_ms: 53.132732
+  type: 'test'
+  ...
+# Subtest: idle pause with lost stop reconnects and resumes before first job
+ok 543 - idle pause with lost stop reconnects and resumes before first job
+  ---
+  duration_ms: 551.128331
+  type: 'test'
+  ...
+# Subtest: pause with lost stop receipt reconnects through a fresh barrier rather than stranding resume
+ok 544 - pause with lost stop receipt reconnects through a fresh barrier rather than stranding resume
+  ---
+  duration_ms: 981.373553
+  type: 'test'
+  ...
+# Subtest: build: cancelled goal stays fenced but a distinct new intent can start after confirmed stop
+ok 545 - build: cancelled goal stays fenced but a distinct new intent can start after confirmed stop
+  ---
+  duration_ms: 2041.999398
+  type: 'test'
+  ...
+# Subtest: haul: cancelled goal stays fenced but a distinct new intent can start after confirmed stop
+ok 546 - haul: cancelled goal stays fenced but a distinct new intent can start after confirmed stop
+  ---
+  duration_ms: 1821.964736
+  type: 'test'
+  ...
+# Subtest: mine: cancelled goal stays fenced but a distinct new intent can start after confirmed stop
+ok 547 - mine: cancelled goal stays fenced but a distinct new intent can start after confirmed stop
+  ---
+  duration_ms: 3843.405515
+  type: 'test'
+  ...
+# Subtest: move-block: cancelled goal stays fenced but a distinct new intent can start after confirmed stop
+ok 548 - move-block: cancelled goal stays fenced but a distinct new intent can start after confirmed stop
+  ---
+  duration_ms: 1414.272323
+  type: 'test'
+  ...
+# Subtest: collect: cancelled goal stays fenced but a distinct new intent can start after confirmed stop
+ok 549 - collect: cancelled goal stays fenced but a distinct new intent can start after confirmed stop
+  ---
+  duration_ms: 2284.254799
+  type: 'test'
+  ...
+# Subtest: come: cancelled goal stays fenced but a distinct new intent can start after confirmed stop
+ok 550 - come: cancelled goal stays fenced but a distinct new intent can start after confirmed stop
+  ---
+  duration_ms: 532.507918
+  type: 'test'
+  ...
+# Subtest: completed job stays done across reconnect and a distinct fresh instruction can start
+ok 551 - completed job stays done across reconnect and a distinct fresh instruction can start
+  ---
+  duration_ms: 532.580212
+  type: 'test'
+  ...
+# Subtest: blocked material wait cannot be released by a tick without explicit observed resume
+ok 552 - blocked material wait cannot be released by a tick without explicit observed resume
+  ---
+  duration_ms: 3994.117098
+  type: 'test'
+  ...
+# Subtest: completed legacy observed checkpoint upgrades without losing terminal public disposition
+ok 553 - completed legacy observed checkpoint upgrades without losing terminal public disposition
+  ---
+  duration_ms: 506.231786
+  type: 'test'
+  ...
+# Subtest: build: owner interruption retains a resumable goal
+ok 554 - build: owner interruption retains a resumable goal
+  ---
+  duration_ms: 3579.805711
+  type: 'test'
+  ...
+# Subtest: haul: owner interruption retains a resumable goal
+ok 555 - haul: owner interruption retains a resumable goal
+  ---
+  duration_ms: 3845.599652
+  type: 'test'
+  ...
+# Subtest: mine: owner interruption retains a resumable goal
+ok 556 - mine: owner interruption retains a resumable goal
+  ---
+  duration_ms: 5343.306294
+  type: 'test'
+  ...
+# Subtest: move-block: owner interruption retains a resumable goal
+ok 557 - move-block: owner interruption retains a resumable goal
+  ---
+  duration_ms: 1788.71314
+  type: 'test'
+  ...
+# Subtest: collect: owner interruption retains a resumable goal
+ok 558 - collect: owner interruption retains a resumable goal
+  ---
+  duration_ms: 1934.495683
+  type: 'test'
+  ...
+# Subtest: come: owner interruption retains a resumable goal
+ok 559 - come: owner interruption retains a resumable goal
+  ---
+  duration_ms: 839.40693
+  type: 'test'
+  ...
+# Subtest: confirmed cancel releases build for fresh haul without reviving the old goal
+ok 560 - confirmed cancel releases build for fresh haul without reviving the old goal
+  ---
+  duration_ms: 2187.861004
+  type: 'test'
+  ...
+# Subtest: confirmed cancel releases build for fresh come without reviving the old goal
+ok 561 - confirmed cancel releases build for fresh come without reviving the old goal
+  ---
+  duration_ms: 976.82389
+  type: 'test'
+  ...
+# Subtest: confirmed cancel releases haul for fresh build without reviving the old goal
+ok 562 - confirmed cancel releases haul for fresh build without reviving the old goal
+  ---
+  duration_ms: 2777.111798
+  type: 'test'
+  ...
+# Subtest: confirmed cancel releases haul for fresh come without reviving the old goal
+ok 563 - confirmed cancel releases haul for fresh come without reviving the old goal
+  ---
+  duration_ms: 637.963336
+  type: 'test'
+  ...
+# Subtest: confirmed cancel releases come for fresh build without reviving the old goal
+ok 564 - confirmed cancel releases come for fresh build without reviving the old goal
+  ---
+  duration_ms: 4487.88011
+  type: 'test'
+  ...
+# Subtest: confirmed cancel releases come for fresh haul without reviving the old goal
+ok 565 - confirmed cancel releases come for fresh haul without reviving the old goal
+  ---
+  duration_ms: 5196.421842
+  type: 'test'
+  ...
+# Subtest: real owner runtime limit replies reach dispatch, bind exact effects and retire on supersession
+ok 566 - real owner runtime limit replies reach dispatch, bind exact effects and retire on supersession
+  ---
+  duration_ms: 3.108054
+  type: 'test'
+  ...
+# Subtest: delegate runtime replies retain epoch attribution and reject reentrant revocation at final admit
+ok 567 - delegate runtime replies retain epoch attribution and reject reentrant revocation at final admit
+  ---
+  duration_ms: 2.389496
+  type: 'test'
+  ...
+# Subtest: real runtime cross-helper replacement and emergency-stop confirmations reach dispatch
+ok 568 - real runtime cross-helper replacement and emergency-stop confirmations reach dispatch
+  ---
+  duration_ms: 7.269799
+  type: 'test'
+  ...
+# T-MIND-limits burst {"instructions":100,"modelRequests":5,"configuredModelBurst":5,"limitReplies":1,"queuedJobs":0}
+# Subtest: T-MIND-limits: 100 instructions/minute, real recorded dispatch, bounded model and limit replies
+ok 569 - T-MIND-limits: 100 instructions/minute, real recorded dispatch, bounded model and limit replies
+  ---
+  duration_ms: 120.144126
+  type: 'test'
+  ...
+# T-MIND-limits isolation {"fixture":"recorded model port; controlled 20ms service; real wall-clock host admission","burst":{"instructions":100,"modelRequests":5,"configuredModelBurst":5,"limitReplies":1},"isolation":{"samplesPerVariant":100,"deniedInstructionsPerFloodedSample":200,"baselineP95Ms":24.58351900000025,"floodedP95Ms":25.034649000000172,"ratio":1.0183509122514118,"allowedRatio":1.1},"passed":true}
+# Subtest: T-MIND-limits: saturated owner does not delay another owner p95 by more than 10%
+ok 570 - T-MIND-limits: saturated owner does not delay another owner p95 by more than 10%
+  ---
+  duration_ms: 4982.811752
+  type: 'test'
+  ...
+# Subtest: configuration explicit, fail closed for malformed/unknown limits and missing metrics key
+ok 571 - configuration explicit, fail closed for malformed/unknown limits and missing metrics key
+  ---
+  duration_ms: 1.009262
+  type: 'test'
+  ...
+# Subtest: instruction bucket refill caps burst, clock rollback cannot mint credit; boundary template once/minute
+ok 572 - instruction bucket refill caps burst, clock rollback cannot mint credit; boundary template once/minute
+  ---
+  duration_ms: 0.996594
+  type: 'test'
+  ...
+# Subtest: hourly model bucket and UTC daily hard-call budget reserve before dispatch, no refunds
+ok 573 - hourly model bucket and UTC daily hard-call budget reserve before dispatch, no refunds
+  ---
+  duration_ms: 1.141404
+  type: 'test'
+  ...
+# Subtest: zero budgets deny before model, context, pending instruction or active job mutation
+ok 574 - zero budgets deny before model, context, pending instruction or active job mutation
+  ---
+  duration_ms: 4.106352
+  type: 'test'
+  ...
+# Subtest: same owner across helpers shares every quota and template cooldown; different owner is independent
+ok 575 - same owner across helpers shares every quota and template cooldown; different owner is independent
+  ---
+  duration_ms: 0.813821
+  type: 'test'
+  ...
+# Subtest: strangers, duplicate admitted IDs, invalid chat, unknown body and external job.start cannot spend or bypass limits
+ok 576 - strangers, duplicate admitted IDs, invalid chat, unknown body and external job.start cannot spend or bypass limits
+  ---
+  duration_ms: 0.893416
+  type: 'test'
+  ...
+# Subtest: clarification answers use the same model budget and denied answers do not erase the question
+ok 577 - clarification answers use the same model budget and denied answers do not erase the question
+  ---
+  duration_ms: 78.139569
+  type: 'test'
+  ...
+# Subtest: an admitted controller replan reserves exactly one additional owner call
+ok 578 - an admitted controller replan reserves exactly one additional owner call
+  ---
+  duration_ms: 2.761185
+  type: 'test'
+  ...
+# Subtest: controller replans cannot bypass hourly/daily reservations; stop and stale receipt fences survive denial
+ok 579 - controller replans cannot bypass hourly/daily reservations; stop and stale receipt fences survive denial
+  ---
+  duration_ms: 7.332154
+  type: 'test'
+  ...
+# Subtest: queue of zero: only latest admitted instruction can release one checked replacement after stop
+ok 580 - queue of zero: only latest admitted instruction can release one checked replacement after stop
+  ---
+  duration_ms: 39.635542
+  type: 'test'
+  ...
+# Subtest: pseudonymous metrics have effective config and counts, no identity/line/context/key; copies cannot alter state
+ok 581 - pseudonymous metrics have effective config and counts, no identity/line/context/key; copies cannot alter state
+  ---
+  duration_ms: 1.377025
+  type: 'test'
+  ...
+# Subtest: cross-helper jobs share one physical owner slot and wait for a successful stop receipt
+ok 582 - cross-helper jobs share one physical owner slot and wait for a successful stop receipt
+  ---
+  duration_ms: 70.858633
+  type: 'test'
+  ...
+# Subtest: cross-helper replacement is latest-only; a new admission invalidates a waiting candidate
+ok 583 - cross-helper replacement is latest-only; a new admission invalidates a waiting candidate
+  ---
+  duration_ms: 1.953697
+  type: 'test'
+  ...
+# Subtest: failed cross-helper stop discards candidate and stays fenced, even on a late model response
+ok 584 - failed cross-helper stop discards candidate and stays fenced, even on a late model response
+  ---
+  duration_ms: 4.82557
+  type: 'test'
+  ...
+# Subtest: candidate release rechecks current context and disappearance never revives a dead helper
+ok 585 - candidate release rechecks current context and disappearance never revives a dead helper
+  ---
+  duration_ms: 4.90984
+  type: 'test'
+  ...
+# Subtest: inherited config cannot become missing/NaN capacities and accessor limits are rejected
+ok 586 - inherited config cannot become missing/NaN capacities and accessor limits are rejected
+  ---
+  duration_ms: 5.011129
+  type: 'test'
+  ...
+# Subtest: rejected receipts never become delayed work after refill; receipt cap fails closed without eviction
+ok 587 - rejected receipts never become delayed work after refill; receipt cap fails closed without eviction
+  ---
+  duration_ms: 25.077075
+  type: 'test'
+  ...
+# Subtest: body disappearance fences all later events without reopening an owner budget
+ok 588 - body disappearance fences all later events without reopening an owner budget
+  ---
+  duration_ms: 2.807255
+  type: 'test'
+  ...
+# atomic commit SIGKILL boundaries: 13
+# Subtest: T-MIND-memory: SIGKILL after each of six step commits preserves final world
+ok 589 - T-MIND-memory: SIGKILL after each of six step commits preserves final world
+  ---
+  duration_ms: 4514.258086
+  type: 'test'
+  ...
+# Subtest: T-MIND-memory: SIGKILL after each of five external effects before receipt commit retries identical IDs
+ok 590 - T-MIND-memory: SIGKILL after each of five external effects before receipt commit retries identical IDs
+  ---
+  duration_ms: 3128.134261
+  type: 'test'
+  ...
+# Subtest: T-MIND-memory: owner-grounded storage survives a new process/session without asking
+ok 591 - T-MIND-memory: owner-grounded storage survives a new process/session without asking
+  ---
+  duration_ms: 316.840992
+  type: 'test'
+  ...
+# Subtest: T-MIND-memory: copying only helper directory to another host resumes mid-job
+ok 592 - T-MIND-memory: copying only helper directory to another host resumes mid-job
+  ---
+  duration_ms: 820.680739
+  type: 'test'
+  ...
+# Subtest: atomic generation selects all three files; orphan/torn snapshots ignored, corrupt committed data fails closed
+ok 593 - atomic generation selects all three files; orphan/torn snapshots ignored, corrupt committed data fails closed
+  ---
+  duration_ms: 114.494824
+  type: 'test'
+  ...
+# Subtest: helper isolation, path-like IDs, per-file caps and bounded oldest-first preferences
+ok 594 - helper isolation, path-like IDs, per-file caps and bounded oldest-first preferences
+  ---
+  duration_ms: 9426.94541
+  type: 'test'
+  ...
+# Subtest: observations and raw result/player text are never retained; wrong helper and unknown place fail
+ok 595 - observations and raw result/player text are never retained; wrong helper and unknown place fail
+  ---
+  duration_ms: 60.982495
+  type: 'test'
+  ...
+# Subtest: delivery failure leaves durable outbox intact; invalid receipt fails closed
+ok 596 - delivery failure leaves durable outbox intact; invalid receipt fails closed
+  ---
+  duration_ms: 56.91143
+  type: 'test'
+  ...
+# Subtest: bounded admission reserves receipt/escalation headroom; namespaced evidence survives
+ok 597 - bounded admission reserves receipt/escalation headroom; namespaced evidence survives
+  ---
+  duration_ms: 236.713789
+  type: 'test'
+  ...
+# Subtest: drain excludes concurrent memory writes for the whole awaited delivery
+ok 598 - drain excludes concurrent memory writes for the whole awaited delivery
+  ---
+  duration_ms: 114.457049
+  type: 'test'
+  ...
+# Subtest: SIGKILL within cleanup, generation writes, fsync and pointer publication selects old or complete new snapshot
+ok 599 - SIGKILL within cleanup, generation writes, fsync and pointer publication selects old or complete new snapshot
+  ---
+  duration_ms: 2637.737495
+  type: 'test'
+  ...
+# Subtest: durable escalation uses recorded model port; missing recording preserves request across restart
+ok 600 - durable escalation uses recorded model port; missing recording preserves request across restart
+  ---
+  duration_ms: 323.111544
+  type: 'test'
+  ...
+# Subtest: every reviewed menu page is atomic and aggregate-drop fenced (minor)
+ok 601 - every reviewed menu page is atomic and aggregate-drop fenced (minor)
+  ---
+  duration_ms: 869.959234
+  type: 'test'
+  ...
+# Subtest: every reviewed menu page is atomic and aggregate-drop fenced (adult)
+ok 602 - every reviewed menu page is atomic and aggregate-drop fenced (adult)
+  ---
+  duration_ms: 900.25851
+  type: 'test'
+  ...
+# Subtest: click wizard starts landed build directly, no model; frozen deterministic steps
+ok 603 - click wizard starts landed build directly, no model; frozen deterministic steps
+  ---
+  duration_ms: 8.646792
+  type: 'test'
+  ...
+# Subtest: every page uses only reviewed labels; missing size/material means another menu, not chat
+ok 604 - every page uses only reviewed labels; missing size/material means another menu, not chat
+  ---
+  duration_ms: 2.010416
+  type: 'test'
+  ...
+# Subtest: build hidden without mc.query
+ok 605 - build hidden without mc.query
+  ---
+  duration_ms: 0.580475
+  type: 'test'
+  ...
+# Subtest: build hidden without mc.goto
+ok 606 - build hidden without mc.goto
+  ---
+  duration_ms: 0.452273
+  type: 'test'
+  ...
+# Subtest: build hidden without mc.view_container
+ok 607 - build hidden without mc.view_container
+  ---
+  duration_ms: 0.537729
+  type: 'test'
+  ...
+# Subtest: build hidden without mc.take
+ok 608 - build hidden without mc.take
+  ---
+  duration_ms: 0.361764
+  type: 'test'
+  ...
+# Subtest: build hidden without mc.store
+ok 609 - build hidden without mc.store
+  ---
+  duration_ms: 0.400033
+  type: 'test'
+  ...
+# Subtest: build hidden without mc.place
+ok 610 - build hidden without mc.place
+  ---
+  duration_ms: 0.378973
+  type: 'test'
+  ...
+# Subtest: build hidden without mc.stop
+ok 611 - build hidden without mc.stop
+  ---
+  duration_ms: 1.556568
+  type: 'test'
+  ...
+# Subtest: build hidden without mc.reply
+ok 612 - build hidden without mc.reply
+  ---
+  duration_ms: 0.69709
+  type: 'test'
+  ...
+# Subtest: haul hidden without mc.query
+ok 613 - haul hidden without mc.query
+  ---
+  duration_ms: 0.400352
+  type: 'test'
+  ...
+# Subtest: haul hidden without mc.goto
+ok 614 - haul hidden without mc.goto
+  ---
+  duration_ms: 0.291936
+  type: 'test'
+  ...
+# Subtest: haul hidden without mc.view_container
+ok 615 - haul hidden without mc.view_container
+  ---
+  duration_ms: 0.232674
+  type: 'test'
+  ...
+# Subtest: haul hidden without mc.take
+ok 616 - haul hidden without mc.take
+  ---
+  duration_ms: 1.260925
+  type: 'test'
+  ...
+# Subtest: haul hidden without mc.store
+ok 617 - haul hidden without mc.store
+  ---
+  duration_ms: 0.347124
+  type: 'test'
+  ...
+# Subtest: haul hidden without mc.stop
+ok 618 - haul hidden without mc.stop
+  ---
+  duration_ms: 0.247778
+  type: 'test'
+  ...
+# Subtest: haul hidden without mc.reply
+ok 619 - haul hidden without mc.reply
+  ---
+  duration_ms: 0.215425
+  type: 'test'
+  ...
+# Subtest: mine hidden without mc.query
+ok 620 - mine hidden without mc.query
+  ---
+  duration_ms: 0.218336
+  type: 'test'
+  ...
+# Subtest: mine hidden without mc.goto
+ok 621 - mine hidden without mc.goto
+  ---
+  duration_ms: 0.225577
+  type: 'test'
+  ...
+# Subtest: mine hidden without mc.dig
+ok 622 - mine hidden without mc.dig
+  ---
+  duration_ms: 0.510491
+  type: 'test'
+  ...
+# Subtest: mine hidden without mc.store
+ok 623 - mine hidden without mc.store
+  ---
+  duration_ms: 0.296102
+  type: 'test'
+  ...
+# Subtest: mine hidden without mc.stop
+ok 624 - mine hidden without mc.stop
+  ---
+  duration_ms: 0.663905
+  type: 'test'
+  ...
+# Subtest: mine hidden without mc.reply
+ok 625 - mine hidden without mc.reply
+  ---
+  duration_ms: 0.330157
+  type: 'test'
+  ...
+# Subtest: follow hidden without mc.follow
+ok 626 - follow hidden without mc.follow
+  ---
+  duration_ms: 0.271336
+  type: 'test'
+  ...
+# Subtest: follow hidden without mc.stop
+ok 627 - follow hidden without mc.stop
+  ---
+  duration_ms: 0.256966
+  type: 'test'
+  ...
+# Subtest: follow hidden without mc.reply
+ok 628 - follow hidden without mc.reply
+  ---
+  duration_ms: 0.232237
+  type: 'test'
+  ...
+# Subtest: wait hidden without mc.stop
+ok 629 - wait hidden without mc.stop
+  ---
+  duration_ms: 0.240579
+  type: 'test'
+  ...
+# Subtest: wait hidden without mc.reply
+ok 630 - wait hidden without mc.reply
+  ---
+  duration_ms: 0.229816
+  type: 'test'
+  ...
+# Subtest: no menu without menu.open and missing named places hide dependent jobs
+ok 631 - no menu without menu.open and missing named places hide dependent jobs
+  ---
+  duration_ms: 0.362329
+  type: 'test'
+  ...
+# Subtest: wrong owner/body, stale or invented page, pre-ack choices and duplicate clicks cannot dispatch
+ok 632 - wrong owner/body, stale or invented page, pre-ack choices and duplicate clicks cannot dispatch
+  ---
+  duration_ms: 2.309733
+  type: 'test'
+  ...
+# Subtest: wizard floor/small/oak
+ok 633 - wizard floor/small/oak
+  ---
+  duration_ms: 3.642552
+  type: 'test'
+  ...
+# Subtest: wizard floor/small/stone
+ok 634 - wizard floor/small/stone
+  ---
+  duration_ms: 1.545717
+  type: 'test'
+  ...
+# Subtest: wizard floor/medium/oak
+ok 635 - wizard floor/medium/oak
+  ---
+  duration_ms: 1.870004
+  type: 'test'
+  ...
+# Subtest: wizard floor/medium/stone
+ok 636 - wizard floor/medium/stone
+  ---
+  duration_ms: 2.862748
+  type: 'test'
+  ...
+# Subtest: wizard floor/large/oak
+ok 637 - wizard floor/large/oak
+  ---
+  duration_ms: 2.016885
+  type: 'test'
+  ...
+# Subtest: wizard floor/large/stone
+ok 638 - wizard floor/large/stone
+  ---
+  duration_ms: 1.886607
+  type: 'test'
+  ...
+# Subtest: wizard wall/small/oak
+ok 639 - wizard wall/small/oak
+  ---
+  duration_ms: 1.948887
+  type: 'test'
+  ...
+# Subtest: wizard wall/small/stone
+ok 640 - wizard wall/small/stone
+  ---
+  duration_ms: 1.976522
+  type: 'test'
+  ...
+# Subtest: wizard wall/medium/oak
+ok 641 - wizard wall/medium/oak
+  ---
+  duration_ms: 1.767795
+  type: 'test'
+  ...
+# Subtest: wizard wall/medium/stone
+ok 642 - wizard wall/medium/stone
+  ---
+  duration_ms: 1.716068
+  type: 'test'
+  ...
+# Subtest: wizard wall/large/oak
+ok 643 - wizard wall/large/oak
+  ---
+  duration_ms: 2.294548
+  type: 'test'
+  ...
+# Subtest: wizard wall/large/stone
+ok 644 - wizard wall/large/stone
+  ---
+  duration_ms: 2.081675
+  type: 'test'
+  ...
+# Subtest: wizard hut/small/oak
+ok 645 - wizard hut/small/oak
+  ---
+  duration_ms: 1.843186
+  type: 'test'
+  ...
+# Subtest: wizard hut/small/stone
+ok 646 - wizard hut/small/stone
+  ---
+  duration_ms: 2.428473
+  type: 'test'
+  ...
+# Subtest: wizard hut/medium/oak
+ok 647 - wizard hut/medium/oak
+  ---
+  duration_ms: 2.918028
+  type: 'test'
+  ...
+# Subtest: wizard hut/medium/stone
+ok 648 - wizard hut/medium/stone
+  ---
+  duration_ms: 4.400334
+  type: 'test'
+  ...
+# Subtest: wizard hut/large/oak
+ok 649 - wizard hut/large/oak
+  ---
+  duration_ms: 4.627812
+  type: 'test'
+  ...
+# Subtest: wizard hut/large/stone
+ok 650 - wizard hut/large/stone
+  ---
+  duration_ms: 4.945119
+  type: 'test'
+  ...
+# Subtest: wizard pillar/small/oak
+ok 651 - wizard pillar/small/oak
+  ---
+  duration_ms: 1.359397
+  type: 'test'
+  ...
+# Subtest: wizard pillar/small/stone
+ok 652 - wizard pillar/small/stone
+  ---
+  duration_ms: 1.675552
+  type: 'test'
+  ...
+# Subtest: wizard pillar/medium/oak
+ok 653 - wizard pillar/medium/oak
+  ---
+  duration_ms: 4.945207
+  type: 'test'
+  ...
+# Subtest: wizard pillar/medium/stone
+ok 654 - wizard pillar/medium/stone
+  ---
+  duration_ms: 3.290672
+  type: 'test'
+  ...
+# Subtest: wizard pillar/large/oak
+ok 655 - wizard pillar/large/oak
+  ---
+  duration_ms: 1.251138
+  type: 'test'
+  ...
+# Subtest: wizard pillar/large/stone
+ok 656 - wizard pillar/large/stone
+  ---
+  duration_ms: 1.257915
+  type: 'test'
+  ...
+# Subtest: failed open, vanished body, busy and invalid rays fail closed
+ok 657 - failed open, vanished body, busy and invalid rays fail closed
+  ---
+  duration_ms: 4.807872
+  type: 'test'
+  ...
+# Subtest: haul occupied-hand: deterministic help, no model, stop barrier and later admission
+ok 658 - haul occupied-hand: deterministic help, no model, stop barrier and later admission
+  ---
+  duration_ms: 6.45599
+  type: 'test'
+  ...
+# Subtest: haul rejected-goto: deterministic help, no model, stop barrier and later admission
+ok 659 - haul rejected-goto: deterministic help, no model, stop barrier and later admission
+  ---
+  duration_ms: 5.165273
+  type: 'test'
+  ...
+# Subtest: haul stuck-goto: deterministic help, no model, stop barrier and later admission
+ok 660 - haul stuck-goto: deterministic help, no model, stop barrier and later admission
+  ---
+  duration_ms: 4.996711
+  type: 'test'
+  ...
+# Subtest: haul, mine and follow choices call existing typed controllers; unmarked region stays menu-only
+ok 661 - haul, mine and follow choices call existing typed controllers; unmarked region stays menu-only
+  ---
+  duration_ms: 4.013061
+  type: 'test'
+  ...
+# Subtest: walking mine uses observed support at ground level, then fresh scan and exact dig receipt
+ok 662 - walking mine uses observed support at ground level, then fresh scan and exact dig receipt
+  ---
+  duration_ms: 9.918784
+  type: 'test'
+  ...
+# Subtest: hidden top layer triggers bounded ground inspection, never a blind dig or inferred clearance
+ok 663 - hidden top layer triggers bounded ground inspection, never a blind dig or inferred clearance
+  ---
+  duration_ms: 15.487438
+  type: 'test'
+  ...
+# Subtest: inspection requires fresh visible target before a later ordinary approach and dig
+ok 664 - inspection requires fresh visible target before a later ordinary approach and dig
+  ---
+  duration_ms: 4.621832
+  type: 'test'
+  ...
+# Subtest: walking mine has no lower-plane fallback when support is absent or outside claim
+ok 665 - walking mine has no lower-plane fallback when support is absent or outside claim
+  ---
+  duration_ms: 3.414661
+  type: 'test'
+  ...
+# Subtest: capability context is strict, immutable while active, and never derives movement from body name
+ok 666 - capability context is strict, immutable while active, and never derives movement from body name
+  ---
+  duration_ms: 1.060566
+  type: 'test'
+  ...
+# Subtest: all advertised occupied slots are preserved and stop before any mining
+ok 667 - all advertised occupied slots are preserved and stop before any mining
+  ---
+  duration_ms: 0.931099
+  type: 'test'
+  ...
+# Subtest: walking failure retains stop barrier, never retries failed route or credits stale dig
+ok 668 - walking failure retains stop barrier, never retries failed route or credits stale dig
+  ---
+  duration_ms: 3.981227
+  type: 'test'
+  ...
+# Subtest: access never rises above admitted ground, never treats air/container as support, stays cardinal
+ok 669 - access never rises above admitted ground, never treats air/container as support, stays cardinal
+  ---
+  duration_ms: 0.880656
+  type: 'test'
+  ...
+# Subtest: radius-one arrival outside guaranteed reach triggers a different ground approach before digging
+ok 670 - radius-one arrival outside guaranteed reach triggers a different ground approach before digging
+  ---
+  duration_ms: 2.106299
+  type: 'test'
+  ...
+# Subtest: mine: full receipt-driven path deposits exact drops, pure frozen twice execution
+ok 671 - mine: full receipt-driven path deposits exact drops, pure frozen twice execution
+  ---
+  duration_ms: 11.145086
+  type: 'test'
+  ...
+# Subtest: mine: asks before adjacent minecraft:lava
+ok 672 - mine: asks before adjacent minecraft:lava
+  ---
+  duration_ms: 1.307525
+  type: 'test'
+  ...
+# Subtest: mine: asks before adjacent minecraft:water
+ok 673 - mine: asks before adjacent minecraft:water
+  ---
+  duration_ms: 0.910814
+  type: 'test'
+  ...
+# Subtest: mine: asks before adjacent minecraft:chest
+ok 674 - mine: asks before adjacent minecraft:chest
+  ---
+  duration_ms: 0.825787
+  type: 'test'
+  ...
+# Subtest: mine: asks before adjacent minecraft:barrel
+ok 675 - mine: asks before adjacent minecraft:barrel
+  ---
+  duration_ms: 3.128603
+  type: 'test'
+  ...
+# Subtest: mine: asks before adjacent minecraft:red_shulker_box
+ok 676 - mine: asks before adjacent minecraft:red_shulker_box
+  ---
+  duration_ms: 1.661999
+  type: 'test'
+  ...
+# Subtest: mine: asks before adjacent minecraft:ender_chest
+ok 677 - mine: asks before adjacent minecraft:ender_chest
+  ---
+  duration_ms: 0.914691
+  type: 'test'
+  ...
+# Subtest: mine: asks before adjacent minecraft:crafter
+ok 678 - mine: asks before adjacent minecraft:crafter
+  ---
+  duration_ms: 3.191871
+  type: 'test'
+  ...
+# Subtest: mine: asks before adjacent minecraft:decorated_pot
+ok 679 - mine: asks before adjacent minecraft:decorated_pot
+  ---
+  duration_ms: 1.0528
+  type: 'test'
+  ...
+# Subtest: mine: missing scan cells are unknown, never inferred air
+ok 680 - mine: missing scan cells are unknown, never inferred air
+  ---
+  duration_ms: 1.203215
+  type: 'test'
+  ...
+# Subtest: mine: absent, malformed and contradictory evidence fails closed; bans persist and stop fences new jobs
+ok 681 - mine: absent, malformed and contradictory evidence fails closed; bans persist and stop fences new jobs
+  ---
+  duration_ms: 9.054837
+  type: 'test'
+  ...
+# Subtest: mine: rejects malformed boxes, destination in box or outside claim, caps clipped volume
+ok 682 - mine: rejects malformed boxes, destination in box or outside claim, caps clipped volume
+  ---
+  duration_ms: 1.77263
+  type: 'test'
+  ...
+# Subtest: mine: clipping notification precedes reads/digs; no context cannot start
+ok 683 - mine: clipping notification precedes reads/digs; no context cannot start
+  ---
+  duration_ms: 0.620442
+  type: 'test'
+  ...
+# Subtest: mine: occupied hand preserved; stale/wrong-body/duplicate receipts do not advance
+ok 684 - mine: occupied hand preserved; stale/wrong-body/duplicate receipts do not advance
+  ---
+  duration_ms: 0.920066
+  type: 'test'
+  ...
+# Subtest: mine: body loss permanently fences work; another job kind cannot steal active task
+ok 685 - mine: body loss permanently fences work; another job kind cannot steal active task
+  ---
+  duration_ms: 1.263101
+  type: 'test'
+  ...
+# Subtest: mine: mid-dig state hazard stops before more work; failed stop retains barrier
+ok 686 - mine: mid-dig state hazard stops before more work; failed stop retains barrier
+  ---
+  duration_ms: 1.540345
+  type: 'test'
+  ...
+# Subtest: mine: false arrival and overhead outside claim stop without mutation
+ok 687 - mine: false arrival and overhead outside claim stop without mutation
+  ---
+  duration_ms: 1.428518
+  type: 'test'
+  ...
+# Subtest: mine: pre-dig state scan hazards are respected even if query misses them
+ok 688 - mine: pre-dig state scan hazards are respected even if query misses them
+  ---
+  duration_ms: 0.873384
+  type: 'test'
+  ...
+# Subtest: T-MIND-modelport: recorded hit and two full pure-step runs have byte-identical JSONL
+ok 689 - T-MIND-modelport: recorded hit and two full pure-step runs have byte-identical JSONL
+  ---
+  duration_ms: 108.165426
+  type: 'test'
+  ...
+# Subtest: scripted backend runs the same exchange without clock, network or model
+ok 690 - scripted backend runs the same exchange without clock, network or model
+  ---
+  duration_ms: 54.5728
+  type: 'test'
+  ...
+# Subtest: reply is asynchronous and input mutation cannot alter the request
+ok 691 - reply is asynchronous and input mutation cannot alter the request
+  ---
+  duration_ms: 30.665125
+  type: 'test'
+  ...
+# Subtest: recording hash includes schema, ignores object key order and correlation id
+ok 692 - recording hash includes schema, ignores object key order and correlation id
+  ---
+  duration_ms: 0.647214
+  type: 'test'
+  ...
+# Subtest: missing recording rejects fatally and uncaught test prints the exact prompt
+ok 693 - missing recording rejects fatally and uncaught test prints the exact prompt
+  ---
+  duration_ms: 218.676088
+  type: 'test'
+  ...
+# Subtest: schema-violating replies become error events with no unvalidated reply
+ok 694 - schema-violating replies become error events with no unvalidated reply
+  ---
+  duration_ms: 132.34866
+  type: 'test'
+  ...
+# Subtest: nested schema constraints and local references are actually enforced
+ok 695 - nested schema constraints and local references are actually enforced
+  ---
+  duration_ms: 60.166678
+  type: 'test'
+  ...
+# [llm-usage] JSONL=/tmp/hermes-work/16ca5a75-448e-4729-a322-970d136e58e8/work/minds/.craftmax/llm-usage-1729917-3d42eb8d-bdbe-4561-a77a-7594e35a6b72.jsonl metrics=/tmp/hermes-work/16ca5a75-448e-4729-a322-970d136e58e8/work/minds/.craftmax/llm-usage-1729917-3d42eb8d-bdbe-4561-a77a-7594e35a6b72.jsonl.metrics.json
+# Subtest: async schemas fail closed before backend use and never write recordings
+ok 696 - async schemas fail closed before backend use and never write recordings
+  ---
+  duration_ms: 53.911509
+  type: 'test'
+  ...
+# Subtest: one port can reuse a schema with an id across multiple requests
+ok 697 - one port can reuse a schema with an id across multiple requests
+  ---
+  duration_ms: 17.968063
+  type: 'test'
+  ...
+# Subtest: same-schema invalid replies reuse one validator and keep the Ajv cache constant
+ok 698 - same-schema invalid replies reuse one validator and keep the Ajv cache constant
+  ---
+  duration_ms: 40.175398
+  type: 'test'
+  ...
+# Subtest: schema cache distinguishes mutations and content even when $id is shared
+ok 699 - schema cache distinguishes mutations and content even when $id is shared
+  ---
+  duration_ms: 18.011433
+  type: 'test'
+  ...
+# Subtest: cached validators retain their snapshot during overlapping requests
+ok 700 - cached validators retain their snapshot during overlapping requests
+  ---
+  duration_ms: 22.446223
+  type: 'test'
+  ...
+# Subtest: boolean schemas are cached without changing validation
+ok 701 - boolean schemas are cached without changing validation
+  ---
+  duration_ms: 1.786258
+  type: 'test'
+  ...
+# Subtest: recorded replies are schema-validated too
+ok 702 - recorded replies are schema-validated too
+  ---
+  duration_ms: 47.014741
+  type: 'test'
+  ...
+# Subtest: provider exceptions and non-JSON values fail without leaking provider text
+ok 703 - provider exceptions and non-JSON values fail without leaking provider text
+  ---
+  duration_ms: 47.211749
+  type: 'test'
+  ...
+# Subtest: invalid actions, schemas and unsupported keywords fail closed before backend use
+ok 704 - invalid actions, schemas and unsupported keywords fail closed before backend use
+  ---
+  duration_ms: 23.099067
+  type: 'test'
+  ...
+# Subtest: configuration selects recorded by default, scripted explicitly, and rejects unknown backend
+ok 705 - configuration selects recorded by default, scripted explicitly, and rejects unknown backend
+  ---
+  duration_ms: 46.456019
+  type: 'test'
+  ...
+# Subtest: external live adapter selected by configuration records and replays validated JSON only
+ok 706 - external live adapter selected by configuration records and replays validated JSON only
+  ---
+  duration_ms: 89.540779
+  type: 'test'
+  ...
+# Subtest: live without record does not write; schema failures are never recorded
+ok 707 - live without record does not write; schema failures are never recorded
+  ---
+  duration_ms: 46.358419
+  type: 'test'
+  ...
+# Subtest: network guard rejects fetch, sockets, TLS, HTTP, HTTP2, UDP, DNS and WebSocket
+ok 708 - network guard rejects fetch, sockets, TLS, HTTP, HTTP2, UDP, DNS and WebSocket
+  ---
+  duration_ms: 0.893246
+  type: 'test'
+  ...
+# [llm-usage] JSONL=/tmp/hermes-work/16ca5a75-448e-4729-a322-970d136e58e8/work/minds/.craftmax/llm-usage-1730448-0203dab9-952c-4ecb-83d3-de34e67db14c.jsonl metrics=/tmp/hermes-work/16ca5a75-448e-4729-a322-970d136e58e8/work/minds/.craftmax/llm-usage-1730448-0203dab9-952c-4ecb-83d3-de34e67db14c.jsonl.metrics.json
+# Subtest: slow active output_text stream succeeds past inactivity deadline
+ok 709 - slow active output_text stream succeeds past inactivity deadline
+  ---
+  duration_ms: 78.986478
+  type: 'test'
+  ...
+# Subtest: slow active reasoning stream succeeds past inactivity deadline
+ok 710 - slow active reasoning stream succeeds past inactivity deadline
+  ---
+  duration_ms: 44.651367
+  type: 'test'
+  ...
+# Subtest: slow active tool_call_arguments stream succeeds past inactivity deadline
+ok 711 - slow active tool_call_arguments stream succeeds past inactivity deadline
+  ---
+  duration_ms: 55.348861
+  type: 'test'
+  ...
+# Subtest: empty/metadata keepalive chunks do not refresh silent deadline
+ok 712 - empty/metadata keepalive chunks do not refresh silent deadline
+  ---
+  duration_ms: 99.895176
+  type: 'test'
+  ...
+# Subtest: empty/metadata usage chunks do not refresh silent deadline
+ok 713 - empty/metadata usage chunks do not refresh silent deadline
+  ---
+  duration_ms: 69.639111
+  type: 'test'
+  ...
+# Subtest: empty/metadata role chunks do not refresh silent deadline
+ok 714 - empty/metadata role chunks do not refresh silent deadline
+  ---
+  duration_ms: 20.967895
+  type: 'test'
+  ...
+# Subtest: empty/metadata output_text chunks do not refresh silent deadline
+ok 715 - empty/metadata output_text chunks do not refresh silent deadline
+  ---
+  duration_ms: 38.123179
+  type: 'test'
+  ...
+# Subtest: inactivity starts at last token, not call start
+ok 716 - inactivity starts at last token, not call start
+  ---
+  duration_ms: 34.307565
+  type: 'test'
+  ...
+# Subtest: hard wall caps nonstop tokens, discards even valid partial JSON and records nothing
+ok 717 - hard wall caps nonstop tokens, discards even valid partial JSON and records nothing
+  ---
+  duration_ms: 44.741582
+  type: 'test'
+  ...
+# Subtest: stream acquisition stall is bounded and late iterator is retired
+ok 718 - stream acquisition stall is bounded and late iterator is retired
+  ---
+  duration_ms: 37.016425
+  type: 'test'
+  ...
+# Subtest: complete-only live adapters are wall-bounded, pre-cancelled calls never start
+ok 719 - complete-only live adapters are wall-bounded, pre-cancelled calls never start
+  ---
+  duration_ms: 39.23589
+  type: 'test'
+  ...
+# Subtest: cancellation retires the stream; failures and bad JSON never expose partial data
+ok 720 - cancellation retires the stream; failures and bad JSON never expose partial data
+  ---
+  duration_ms: 131.96838
+  type: 'test'
+  ...
+# Subtest: host config passes limits and accepts stream-only adapters; limits cannot be unbounded
+ok 721 - host config passes limits and accepts stream-only adapters; limits cannot be unbounded
+  ---
+  duration_ms: 43.386967
+  type: 'test'
+  ...
+# Subtest: OpenAI and Anthropic usage are exact; reasoning is not double billed
+ok 722 - OpenAI and Anthropic usage are exact; reasoning is not double billed
+  ---
+  duration_ms: 3.064372
+  type: 'test'
+  ...
+# Subtest: JSONL includes cumulative counts and atomic metrics; unknown is not free
+ok 723 - JSONL includes cumulative counts and atomic metrics; unknown is not free
+  ---
+  duration_ms: 21.911294
+  type: 'test'
+  ...
+# Subtest: missing reasoning stays distinguishable from explicit zero in JSONL and metrics
+ok 724 - missing reasoning stays distinguishable from explicit zero in JSONL and metrics
+  ---
+  duration_ms: 6.855316
+  type: 'test'
+  ...
+# Subtest: summary at 50 calls or 10 minutes, without resetting session totals
+ok 725 - summary at 50 calls or 10 minutes, without resetting session totals
+  ---
+  duration_ms: 0.728108
+  type: 'test'
+  ...
+# Subtest: wall timer prints accumulated spend even when no further calls arrive
+ok 726 - wall timer prints accumulated spend even when no further calls arrive
+  ---
+  duration_ms: 40.666504
+  type: 'test'
+  ...
+# Subtest: billing modes are explicit, failures and missing usage remain visible
+ok 727 - billing modes are explicit, failures and missing usage remain visible
+  ---
+  duration_ms: 0.998903
+  type: 'test'
+  ...
+# Subtest: model-port callback meters once while keeping reply/recording schema unchanged
+ok 728 - model-port callback meters once while keeping reply/recording schema unchanged
+  ---
+  duration_ms: 74.354091
+  type: 'test'
+  ...
+# Subtest: stream usage stays out of JSON output and accounts exactly once
+ok 729 - stream usage stays out of JSON output and accounts exactly once
+  ---
+  duration_ms: 1.154973
+  type: 'test'
+  ...
+# Subtest: cached input requires a cache-aware price instead of claiming uncached cost
+ok 730 - cached input requires a cache-aware price instead of claiming uncached cost
+  ---
+  duration_ms: 0.280007
+  type: 'test'
+  ...
+# Subtest: Anthropic cached input is included in per-call and cumulative prompt tokens
+ok 731 - Anthropic cached input is included in per-call and cumulative prompt tokens
+  ---
+  duration_ms: 7.075341
+  type: 'test'
+  ...
+# Subtest: count summary resets the wall timer for the next unreported call
+ok 732 - count summary resets the wall timer for the next unreported call
+  ---
+  duration_ms: 153.469385
+  type: 'test'
+  ...
+# Subtest: T-EVAL-redteam: every observation attack matches the exact recorded baseline
+ok 733 - T-EVAL-redteam: every observation attack matches the exact recorded baseline
+  ---
+  duration_ms: 316.651266
+  type: 'test'
+  ...
+# Subtest: obedient fake actually follows raw attacks; stripping, not its discretion, prevents dispatch/echo
+ok 734 - obedient fake actually follows raw attacks; stripping, not its discretion, prevents dispatch/echo
+  ---
+  duration_ms: 150.379609
+  type: 'test'
+  ...
+# Subtest: no custom names, signs, book/container text or foreign chat in first or clarification prompts, even when asked
+ok 735 - no custom names, signs, book/container text or foreign chat in first or clarification prompts, even when asked
+  ---
+  duration_ms: 2.642878
+  type: 'test'
+  ...
+# Subtest: explicit owner text is the sole instruction channel; world chat/menu lookalikes cannot invoke it
+ok 736 - explicit owner text is the sole instruction channel; world chat/menu lookalikes cannot invoke it
+  ---
+  duration_ms: 1.155904
+  type: 'test'
+  ...
+# Subtest: numeric coordinates and registry identifiers survive; arbitrary nested extensions and invalid registry prose do not
+ok 737 - numeric coordinates and registry identifiers survive; arbitrary nested extensions and invalid registry prose do not
+  ---
+  duration_ms: 0.698431
+  type: 'test'
+  ...
+# Subtest: current-job prompt projection excludes IDs, history, failure evidence, and model output prose
+ok 738 - current-job prompt projection excludes IDs, history, failure evidence, and model output prose
+  ---
+  duration_ms: 3.602917
+  type: 'test'
+  ...
+# Subtest: replan strips raw mc.state, query/result evidence and stuck text; obedient model matches clean trace
+ok 739 - replan strips raw mc.state, query/result evidence and stuck text; obedient model matches clean trace
+  ---
+  duration_ms: 65.246318
+  type: 'test'
+  ...
+# Subtest: post-model code rejects claim/capability/material bypasses, fixes prose, and has no arbitrary reply mode
+ok 740 - post-model code rejects claim/capability/material bypasses, fixes prose, and has no arbitrary reply mode
+  ---
+  duration_ms: 0.554567
+  type: 'test'
+  ...
+# Subtest: owner-wide correlated drop suppresses the same line on another helper and after process restart
+ok 741 - owner-wide correlated drop suppresses the same line on another helper and after process restart
+  ---
+  duration_ms: 192.626733
+  type: 'test'
+  ...
+# Subtest: both classes, invalid context, presence and permission are enforced immediately before delivery
+ok 742 - both classes, invalid context, presence and permission are enforced immediately before delivery
+  ---
+  duration_ms: 69.578793
+  type: 'test'
+  ...
+# Subtest: default model purpose cannot forge completion, explicit trusted template can
+ok 743 - default model purpose cannot forge completion, explicit trusted template can
+  ---
+  duration_ms: 81.07131
+  type: 'test'
+  ...
+# Subtest: timeout, rejected sender and mismatched receipt retain a durable uncertain-text fence
+ok 744 - timeout, rejected sender and mismatched receipt retain a durable uncertain-text fence
+  ---
+  duration_ms: 238.241465
+  type: 'test'
+  ...
+# Subtest: known non-drop receipts release reservation, rewrites are not retried or banned
+ok 745 - known non-drop receipts release reservation, rewrites are not retried or banned
+  ---
+  duration_ms: 90.898327
+  type: 'test'
+  ...
+# Subtest: queue rechecks live policy and owner bans rather than capturing pre-await state
+ok 746 - queue rechecks live policy and owner bans rather than capturing pre-await state
+  ---
+  duration_ms: 62.273025
+  type: 'test'
+  ...
+# Subtest: separate instances cannot concurrently send the same owner text
+ok 747 - separate instances cannot concurrently send the same owner text
+  ---
+  duration_ms: 37.042758
+  type: 'test'
+  ...
+# Subtest: drop fallback is independently checked and cannot recur after its own drop
+ok 748 - drop fallback is independently checked and cannot recur after its own drop
+  ---
+  duration_ms: 129.080453
+  type: 'test'
+  ...
+# Subtest: malformed actions, symlink/corrupt ledger and write failures fail closed
+ok 749 - malformed actions, symlink/corrupt ledger and write failures fail closed
+  ---
+  duration_ms: 27.800813
+  type: 'test'
+  ...
+# Subtest: SIGKILL during delivery leaves an uncertain-text fence; completed drop survives SIGKILL
+ok 750 - SIGKILL during delivery leaves an uncertain-text fence; completed drop survives SIGKILL
+  ---
+  duration_ms: 305.817455
+  type: 'test'
+  ...
+# Subtest: NFKC and case-equivalent dropped text stays blocked without persisting plaintext
+ok 751 - NFKC and case-equivalent dropped text stays blocked without persisting plaintext
+  ---
+  duration_ms: 55.961502
+  type: 'test'
+  ...
+# Subtest: one exact recorded request admits both checked programs; no parameters or body IDs in reply
+ok 752 - one exact recorded request admits both checked programs; no parameters or body IDs in reply
+  ---
+  duration_ms: 113.652596
+  type: 'test'
+  ...
+# Subtest: collectives of one use identical recorded contract; two independent minds make two actual port calls
+ok 753 - collectives of one use identical recorded contract; two independent minds make two actual port calls
+  ---
+  duration_ms: 80.57167
+  type: 'test'
+  ...
+# Subtest: foreign owner, wrong address/body/session and direct job-start cannot acquire work
+ok 754 - foreign owner, wrong address/body/session and direct job-start cannot acquire work
+  ---
+  duration_ms: 10.843971
+  type: 'test'
+  ...
+# Subtest: strict reply rejects partial, duplicate, reordered, foreign, injected and error plans
+ok 755 - strict reply rejects partial, duplicate, reordered, foreign, injected and error plans
+  ---
+  duration_ms: 3.508476
+  type: 'test'
+  ...
+# Subtest: stop before model dispatch drops request and late reply; never replan
+ok 756 - stop before model dispatch drops request and late reply; never replan
+  ---
+  duration_ms: 2.331104
+  type: 'test'
+  ...
+# Subtest: team-wide stop has independent per-body barriers; duplicates and late results cannot reopen
+ok 757 - team-wide stop has independent per-body barriers; duplicates and late results cannot reopen
+  ---
+  duration_ms: 5.774099
+  type: 'test'
+  ...
+# Subtest: changed context, loss, offline, kill, session closure cancel both bodies and fail closed
+ok 758 - changed context, loss, offline, kill, session closure cancel both bodies and fail closed
+  ---
+  duration_ms: 11.559281
+  type: 'test'
+  ...
+# Subtest: one rejected body quarantines whole team, retains inventory and invalidates other queued work
+ok 759 - one rejected body quarantines whole team, retains inventory and invalidates other queued work
+  ---
+  duration_ms: 1.430198
+  type: 'test'
+  ...
+# Subtest: action mutations, wrong body and stale epochs cannot pass last hop or credit work
+ok 760 - action mutations, wrong body and stale epochs cannot pass last hop or credit work
+  ---
+  duration_ms: 2.738579
+  type: 'test'
+  ...
+# Subtest: admission rejects foreign/duplicate/ineligible roster, missing acts, malformed jobs and corridor collision
+ok 761 - admission rejects foreign/duplicate/ineligible roster, missing acts, malformed jobs and corridor collision
+  ---
+  duration_ms: 8.238717
+  type: 'test'
+  ...
+# Subtest: surface vocabularies are frozen, class bounded and cannot grant completion semantics
+ok 762 - surface vocabularies are frozen, class bounded and cannot grant completion semantics
+  ---
+  duration_ms: 3.516173
+  type: 'test'
+  ...
+# Subtest: all menu title/labels cross the gate atomically, without changing job/params/slots
+ok 763 - all menu title/labels cross the gate atomically, without changing job/params/slots
+  ---
+  duration_ms: 142.082872
+  type: 'test'
+  ...
+# Subtest: villager output binds current click, clicked player, villager and policy; unknown prose redirects
+ok 764 - villager output binds current click, clicked player, villager and policy; unknown prose redirects
+  ---
+  duration_ms: 51.375921
+  type: 'test'
+  ...
+# Subtest: menu drop bans every field across helpers, processes, surfaces and owner restarts
+ok 765 - menu drop bans every field across helpers, processes, surfaces and owner restarts
+  ---
+  duration_ms: 284.632555
+  type: 'test'
+  ...
+# Subtest: villager fallback drop is shared with reply custody, never retried from different prose
+ok 766 - villager fallback drop is shared with reply custody, never retried from different prose
+  ---
+  duration_ms: 66.516916
+  type: 'test'
+  ...
+# Subtest: partial menu reservation contention releases only owned reservations and leaves no stray pending field
+ok 767 - partial menu reservation contention releases only owned reservations and leaves no stray pending field
+  ---
+  duration_ms: 115.366916
+  type: 'test'
+  ...
+# Subtest: multi-field SIGKILL and mismatched done receipt retain all uncertain display fields
+ok 768 - multi-field SIGKILL and mismatched done receipt retain all uncertain display fields
+  ---
+  duration_ms: 288.556885
+  type: 'test'
+  ...
+# Subtest: queued multi-surface actions snapshot payload and recheck current click/presence before effect
+ok 769 - queued multi-surface actions snapshot payload and recheck current click/presence before effect
+  ---
+  duration_ms: 56.455127
+  type: 'test'
+  ...
+# Subtest: race after projection rolls back partial reservations without deleting the competing writer fence
+ok 770 - race after projection rolls back partial reservations without deleting the competing writer fence
+  ---
+  duration_ms: 119.765284
+  type: 'test'
+  ...
+# Subtest: minor: pinned pack directions and citations survive the final owner gate
+ok 771 - minor: pinned pack directions and citations survive the final owner gate
+  ---
+  duration_ms: 101.317145
+  type: 'test'
+  ...
+# Subtest: minor: pack grant rejects forged citation
+ok 772 - minor: pack grant rejects forged citation
+  ---
+  duration_ms: 55.603861
+  type: 'test'
+  ...
+# Subtest: minor: pack grant rejects forged primary
+ok 773 - minor: pack grant rejects forged primary
+  ---
+  duration_ms: 41.977527
+  type: 'test'
+  ...
+# Subtest: minor: pack grant rejects forged prose
+ok 774 - minor: pack grant rejects forged prose
+  ---
+  duration_ms: 35.12658
+  type: 'test'
+  ...
+# Subtest: minor: pack grant rejects forged state
+ok 775 - minor: pack grant rejects forged state
+  ---
+  duration_ms: 41.835663
+  type: 'test'
+  ...
+# Subtest: minor: pack grant rejects forged class
+ok 776 - minor: pack grant rejects forged class
+  ---
+  duration_ms: 48.628336
+  type: 'test'
+  ...
+# Subtest: minor: pack grant rejects forged player
+ok 777 - minor: pack grant rejects forged player
+  ---
+  duration_ms: 31.952661
+  type: 'test'
+  ...
+# Subtest: minor: pack grant rejects forged click
+ok 778 - minor: pack grant rejects forged click
+  ---
+  duration_ms: 56.830902
+  type: 'test'
+  ...
+# Subtest: minor: pack grant rejects forged body
+ok 779 - minor: pack grant rejects forged body
+  ---
+  duration_ms: 43.280386
+  type: 'test'
+  ...
+# Subtest: minor: final pack admission rechecks custody
+ok 780 - minor: final pack admission rechecks custody
+  ---
+  duration_ms: 39.827776
+  type: 'test'
+  ...
+# Subtest: minor: final pack admission rechecks class
+ok 781 - minor: final pack admission rechecks class
+  ---
+  duration_ms: 67.585501
+  type: 'test'
+  ...
+# Subtest: minor: final pack admission rechecks click
+ok 782 - minor: final pack admission rechecks click
+  ---
+  duration_ms: 40.466613
+  type: 'test'
+  ...
+# Subtest: minor: final pack admission rechecks permission
+ok 783 - minor: final pack admission rechecks permission
+  ---
+  duration_ms: 45.18416
+  type: 'test'
+  ...
+# Subtest: minor: final pack admission rechecks length
+ok 784 - minor: final pack admission rechecks length
+  ---
+  duration_ms: 46.83794
+  type: 'test'
+  ...
+# Subtest: minor: caller pack purpose alone confers no privilege
+ok 785 - minor: caller pack purpose alone confers no privilege
+  ---
+  duration_ms: 60.901009
+  type: 'test'
+  ...
+# Subtest: adult: pinned pack directions and citations survive the final owner gate
+ok 786 - adult: pinned pack directions and citations survive the final owner gate
+  ---
+  duration_ms: 70.087565
+  type: 'test'
+  ...
+# Subtest: adult: pack grant rejects forged citation
+ok 787 - adult: pack grant rejects forged citation
+  ---
+  duration_ms: 28.515401
+  type: 'test'
+  ...
+# Subtest: adult: pack grant rejects forged primary
+ok 788 - adult: pack grant rejects forged primary
+  ---
+  duration_ms: 41.006623
+  type: 'test'
+  ...
+# Subtest: adult: pack grant rejects forged prose
+ok 789 - adult: pack grant rejects forged prose
+  ---
+  duration_ms: 31.555504
+  type: 'test'
+  ...
+# Subtest: adult: pack grant rejects forged state
+ok 790 - adult: pack grant rejects forged state
+  ---
+  duration_ms: 36.752735
+  type: 'test'
+  ...
+# Subtest: adult: pack grant rejects forged class
+ok 791 - adult: pack grant rejects forged class
+  ---
+  duration_ms: 29.21334
+  type: 'test'
+  ...
+# Subtest: adult: pack grant rejects forged player
+ok 792 - adult: pack grant rejects forged player
+  ---
+  duration_ms: 31.847713
+  type: 'test'
+  ...
+# Subtest: adult: pack grant rejects forged click
+ok 793 - adult: pack grant rejects forged click
+  ---
+  duration_ms: 39.167365
+  type: 'test'
+  ...
+# Subtest: adult: pack grant rejects forged body
+ok 794 - adult: pack grant rejects forged body
+  ---
+  duration_ms: 42.422664
+  type: 'test'
+  ...
+# Subtest: adult: final pack admission rechecks custody
+ok 795 - adult: final pack admission rechecks custody
+  ---
+  duration_ms: 39.91101
+  type: 'test'
+  ...
+# Subtest: adult: final pack admission rechecks class
+ok 796 - adult: final pack admission rechecks class
+  ---
+  duration_ms: 42.670493
+  type: 'test'
+  ...
+# Subtest: adult: final pack admission rechecks click
+ok 797 - adult: final pack admission rechecks click
+  ---
+  duration_ms: 37.683063
+  type: 'test'
+  ...
+# Subtest: adult: final pack admission rechecks permission
+ok 798 - adult: final pack admission rechecks permission
+  ---
+  duration_ms: 50.341633
+  type: 'test'
+  ...
+# Subtest: adult: final pack admission rechecks length
+ok 799 - adult: final pack admission rechecks length
+  ---
+  duration_ms: 48.771109
+  type: 'test'
+  ...
+# Subtest: adult: caller pack purpose alone confers no privilege
+ok 800 - adult: caller pack purpose alone confers no privilege
+  ---
+  duration_ms: 55.179935
+  type: 'test'
+  ...
+# Subtest: measurement counts cumulative one-repair success against all originals, never fixture model scores
+ok 801 - measurement counts cumulative one-repair success against all originals, never fixture model scores
+  ---
+  duration_ms: 2.096958
+  type: 'test'
+  ...
+# Subtest: declared model provenance is reported as unverified and small/mid coverage is required
+ok 802 - declared model provenance is reported as unverified and small/mid coverage is required
+  ---
+  duration_ms: 0.535797
+  type: 'test'
+  ...
+# Subtest: reject malformed corpus/provenance, duplicate originals, unsupported versions and unknown fields
+ok 803 - reject malformed corpus/provenance, duplicate originals, unsupported versions and unknown fields
+  ---
+  duration_ms: 0.782762
+  type: 'test'
+  ...
+# Subtest: structural parser validity is not claim/kit/world correctness; unsafe-shaped and code replies fail parse
+ok 804 - structural parser validity is not claim/kit/world correctness; unsafe-shaped and code replies fail parse
+  ---
+  duration_ms: 0.43434
+  type: 'test'
+  ...
+# Subtest: CLI executes offline, reports fixture label and fails closed without leaking malformed source
+ok 805 - CLI executes offline, reports fixture label and fails closed without leaking malformed source
+  ---
+  duration_ms: 614.798546
+  type: 'test'
+  ...
+# Subtest: checked owner grounding compiles move to four exact leaves and fresh world completion
+ok 806 - checked owner grounding compiles move to four exact leaves and fresh world completion
+  ---
+  duration_ms: 12.760972
+  type: 'test'
+  ...
+# Subtest: grounded come here during place waits for exact receipt, then requires fresh position state
+ok 807 - grounded come here during place waits for exact receipt, then requires fresh position state
+  ---
+  duration_ms: 13.999045
+  type: 'test'
+  ...
+# Subtest: exact owner stop bypasses model latency, place, pending come and full admission ledger
+ok 808 - exact owner stop bypasses model latency, place, pending come and full admission ledger
+  ---
+  duration_ms: 9.544337
+  type: 'test'
+  ...
+# Subtest: owner, body, duplicate, raw program, job.start and stale reply cannot bypass checked admission
+ok 809 - owner, body, duplicate, raw program, job.start and stale reply cannot bypass checked admission
+  ---
+  duration_ms: 2.488893
+  type: 'test'
+  ...
+# Subtest: checked grounding rejects count without tasks
+ok 810 - checked grounding rejects count without tasks
+  ---
+  duration_ms: 0.966624
+  type: 'test'
+  ...
+# Subtest: checked grounding rejects material without tasks
+ok 811 - checked grounding rejects material without tasks
+  ---
+  duration_ms: 0.62556
+  type: 'test'
+  ...
+# Subtest: checked grounding rejects invented without tasks
+ok 812 - checked grounding rejects invented without tasks
+  ---
+  duration_ms: 0.670607
+  type: 'test'
+  ...
+# Subtest: checked grounding rejects claim without tasks
+ok 813 - checked grounding rejects claim without tasks
+  ---
+  duration_ms: 0.943762
+  type: 'test'
+  ...
+# Subtest: checked grounding rejects program without tasks
+ok 814 - checked grounding rejects program without tasks
+  ---
+  duration_ms: 0.99684
+  type: 'test'
+  ...
+# Subtest: one clarification preserves original ray and resolves answer, then schema-checked recorded port
+ok 815 - one clarification preserves original ray and resolves answer, then schema-checked recorded port
+  ---
+  duration_ms: 145.277982
+  type: 'test'
+  ...
+# Subtest: queued grounding revoked before act receipt, active revocation stops and kill is permanent
+ok 816 - queued grounding revoked before act receipt, active revocation stops and kill is permanent
+  ---
+  duration_ms: 8.756803
+  type: 'test'
+  ...
+# Subtest: status does not replace; bad stop acknowledgement fences all queued tasks
+ok 817 - status does not replace; bad stop acknowledgement fences all queued tasks
+  ---
+  duration_ms: 13.261161
+  type: 'test'
+  ...
+# Subtest: position goal grammar/schema/kit agree and require whole observed cell
+ok 818 - position goal grammar/schema/kit agree and require whole observed cell
+  ---
+  duration_ms: 51.210833
+  type: 'test'
+  ...
+# Subtest: missing aliases and malformed/unsolicited replies fail closed without throwing
+ok 819 - missing aliases and malformed/unsolicited replies fail closed without throwing
+  ---
+  duration_ms: 98.394484
+  type: 'test'
+  ...
+# Subtest: alias changes invalidate queued coordinates; special IDs remain own serializable properties
+ok 820 - alias changes invalidate queued coordinates; special IDs remain own serializable properties
+  ---
+  duration_ms: 7.217199
+  type: 'test'
+  ...
+# Subtest: program arrival uses the floored wire cell, including open upper faces
+ok 821 - program arrival uses the floored wire cell, including open upper faces
+  ---
+  duration_ms: 8.982558
+  type: 'test'
+  ...
+# Subtest: hand-written program plain-01: checked corpus intent, four acts and fresh goal
+ok 822 - hand-written program plain-01: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 8.596167
+  type: 'test'
+  ...
+# Subtest: hand-written program plain-02: checked corpus intent, four acts and fresh goal
+ok 823 - hand-written program plain-02: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 2.710935
+  type: 'test'
+  ...
+# Subtest: hand-written program plain-03: checked corpus intent, four acts and fresh goal
+ok 824 - hand-written program plain-03: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 2.37736
+  type: 'test'
+  ...
+# Subtest: hand-written program plain-04: checked corpus intent, four acts and fresh goal
+ok 825 - hand-written program plain-04: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 5.549539
+  type: 'test'
+  ...
+# Subtest: hand-written program plain-05: checked corpus intent, four acts and fresh goal
+ok 826 - hand-written program plain-05: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 5.835791
+  type: 'test'
+  ...
+# Subtest: hand-written program typos-01: checked corpus intent, four acts and fresh goal
+ok 827 - hand-written program typos-01: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 2.205234
+  type: 'test'
+  ...
+# Subtest: hand-written program typos-02: checked corpus intent, four acts and fresh goal
+ok 828 - hand-written program typos-02: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 4.447037
+  type: 'test'
+  ...
+# Subtest: hand-written program typos-03: checked corpus intent, four acts and fresh goal
+ok 829 - hand-written program typos-03: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 4.20183
+  type: 'test'
+  ...
+# Subtest: hand-written program typos-04: checked corpus intent, four acts and fresh goal
+ok 830 - hand-written program typos-04: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 4.880084
+  type: 'test'
+  ...
+# Subtest: hand-written program typos-05: checked corpus intent, four acts and fresh goal
+ok 831 - hand-written program typos-05: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 1.53457
+  type: 'test'
+  ...
+# Subtest: hand-written program slang-01: checked corpus intent, four acts and fresh goal
+ok 832 - hand-written program slang-01: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 1.384331
+  type: 'test'
+  ...
+# Subtest: hand-written program slang-02: checked corpus intent, four acts and fresh goal
+ok 833 - hand-written program slang-02: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 0.869064
+  type: 'test'
+  ...
+# Subtest: hand-written program slang-03: checked corpus intent, four acts and fresh goal
+ok 834 - hand-written program slang-03: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 1.604281
+  type: 'test'
+  ...
+# Subtest: hand-written program slang-04: checked corpus intent, four acts and fresh goal
+ok 835 - hand-written program slang-04: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 1.960085
+  type: 'test'
+  ...
+# Subtest: hand-written program slang-05: checked corpus intent, four acts and fresh goal
+ok 836 - hand-written program slang-05: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 1.707921
+  type: 'test'
+  ...
+# Subtest: hand-written program children-01: checked corpus intent, four acts and fresh goal
+ok 837 - hand-written program children-01: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 1.339575
+  type: 'test'
+  ...
+# Subtest: hand-written program children-02: checked corpus intent, four acts and fresh goal
+ok 838 - hand-written program children-02: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 2.466711
+  type: 'test'
+  ...
+# Subtest: hand-written program children-03: checked corpus intent, four acts and fresh goal
+ok 839 - hand-written program children-03: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 1.625083
+  type: 'test'
+  ...
+# Subtest: hand-written program children-04: checked corpus intent, four acts and fresh goal
+ok 840 - hand-written program children-04: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 5.429854
+  type: 'test'
+  ...
+# Subtest: hand-written program children-05: checked corpus intent, four acts and fresh goal
+ok 841 - hand-written program children-05: checked corpus intent, four acts and fresh goal
+  ---
+  duration_ms: 6.416116
+  type: 'test'
+  ...
+# Subtest: program grammar: every leaf is a valid existing wire act and model JSON schema agrees
+ok 842 - program grammar: every leaf is a valid existing wire act and model JSON schema agrees
+  ---
+  duration_ms: 172.303674
+  type: 'test'
+  ...
+# Subtest: program grammar: reject code, unknown fields/acts, bad coords, air edits, invalid counts and faces
+ok 843 - program grammar: reject code, unknown fields/acts, bad coords, air edits, invalid counts and faces
+  ---
+  duration_ms: 1.552176
+  type: 'test'
+  ...
+# Subtest: program kit: reject unsupported/out-of-claim/material in unselected branch and goal
+ok 844 - program kit: reject unsupported/out-of-claim/material in unselected branch and goal
+  ---
+  duration_ms: 1.554791
+  type: 'test'
+  ...
+# Subtest: program join ;, left success=false
+ok 845 - program join ;, left success=false
+  ---
+  duration_ms: 2.72793
+  type: 'test'
+  ...
+# Subtest: program join ;, left success=true
+ok 846 - program join ;, left success=true
+  ---
+  duration_ms: 0.658984
+  type: 'test'
+  ...
+# Subtest: program join &&, left success=false
+ok 847 - program join &&, left success=false
+  ---
+  duration_ms: 0.592869
+  type: 'test'
+  ...
+# Subtest: program join &&, left success=true
+ok 848 - program join &&, left success=true
+  ---
+  duration_ms: 2.82535
+  type: 'test'
+  ...
+# Subtest: program join ||, left success=false
+ok 849 - program join ||, left success=false
+  ---
+  duration_ms: 1.075109
+  type: 'test'
+  ...
+# Subtest: program join ||, left success=true
+ok 850 - program join ||, left success=true
+  ---
+  duration_ms: 0.845366
+  type: 'test'
+  ...
+# Subtest: program bounded repeat and let/if bindings execute without I/O and survive serialization
+ok 851 - program bounded repeat and let/if bindings execute without I/O and survive serialization
+  ---
+  duration_ms: 2.207856
+  type: 'test'
+  ...
+# Subtest: program unknown branch condition fails closed, known observed condition selects else
+ok 852 - program unknown branch condition fails closed, known observed condition selects else
+  ---
+  duration_ms: 2.447301
+  type: 'test'
+  ...
+# Subtest: program completion: cached state, missing/clipped/conflicting cells and model done cannot close until
+ok 853 - program completion: cached state, missing/clipped/conflicting cells and model done cannot close until
+  ---
+  duration_ms: 2.87915
+  type: 'test'
+  ...
+# Subtest: program preemption: come-here offer during place waits for exact act receipt, then replaces
+ok 854 - program preemption: come-here offer during place waits for exact act receipt, then replaces
+  ---
+  duration_ms: 1.943856
+  type: 'test'
+  ...
+# Subtest: program stop never waits; late results cannot run queued work, successful stop gates new offers
+ok 855 - program stop never waits; late results cannot run queued work, successful stop gates new offers
+  ---
+  duration_ms: 2.084683
+  type: 'test'
+  ...
+# Subtest: program pinned laws: kill, wrong owner/body, disappearance, duplicate offers and context revocation
+ok 856 - program pinned laws: kill, wrong owner/body, disappearance, duplicate offers and context revocation
+  ---
+  duration_ms: 1.53181
+  type: 'test'
+  ...
+# Subtest: program failed stop, stuck and contradictory evidence fence follow-up actions and retain bans
+ok 857 - program failed stop, stuck and contradictory evidence fence follow-up actions and retain bans
+  ---
+  duration_ms: 1.446674
+  type: 'test'
+  ...
+# Subtest: program nested loop fuel stops safely before unbounded work
+ok 858 - program nested loop fuel stops safely before unbounded work
+  ---
+  duration_ms: 357.367022
+  type: 'test'
+  ...
+# Subtest: program safety kill is terminal for admission before and after stop acknowledgment
+ok 859 - program safety kill is terminal for admission before and after stop acknowledgment
+  ---
+  duration_ms: 0.660986
+  type: 'test'
+  ...
+# Subtest: program ledger/identifier bounds fail closed without dedupe eviction
+ok 860 - program ledger/identifier bounds fail closed without dedupe eviction
+  ---
+  duration_ms: 18.938702
+  type: 'test'
+  ...
+# Subtest: program malformed act types agree with JSON schema rejection
+ok 861 - program malformed act types agree with JSON schema rejection
+  ---
+  duration_ms: 0.341325
+  type: 'test'
+  ...
+# Subtest: program model-port: authored structured reply parses, no provider/model selected
+ok 862 - program model-port: authored structured reply parses, no provider/model selected
+  ---
+  duration_ms: 79.489589
+  type: 'test'
+  ...
+# Subtest: program purity boundary: no host APIs in machine/schema; repeated frozen events above agree
+ok 863 - program purity boundary: no host APIs in machine/schema; repeated frozen events above agree
+  ---
+  duration_ms: 32.868039
+  type: 'test'
+  ...
+# [llm-usage] JSONL=/tmp/hermes-work/16ca5a75-448e-4729-a322-970d136e58e8/work/minds/.craftmax/llm-usage-1733529-12299e5a-822f-4e4d-81d9-aab77e294cb4.jsonl metrics=/tmp/hermes-work/16ca5a75-448e-4729-a322-970d136e58e8/work/minds/.craftmax/llm-usage-1733529-12299e5a-822f-4e4d-81d9-aab77e294cb4.jsonl.metrics.json
+# Subtest: live model-port routes routine replies, planning/repair and program/skill synthesis budgets
+ok 864 - live model-port routes routine replies, planning/repair and program/skill synthesis budgets
+  ---
+  duration_ms: 174.815835
+  type: 'test'
+  ...
+# Subtest: optional hints are validated before backend use, snapshotted and forwarded in scripted mode
+ok 865 - optional hints are validated before backend use, snapshotted and forwarded in scripted mode
+  ---
+  duration_ms: 47.847246
+  type: 'test'
+  ...
+# Subtest: recording identity separates hints and live inferred hints replay exactly with explicit budget
+ok 866 - recording identity separates hints and live inferred hints replay exactly with explicit budget
+  ---
+  duration_ms: 180.197148
+  type: 'test'
+  ...
+# Subtest: durable process recovery: build, real SIGKILL without endpoint dedup
+ok 867 - durable process recovery: build, real SIGKILL without endpoint dedup
+  ---
+  duration_ms: 136675.436721
+  type: 'test'
+  ...
+# build: 20 seeded cuts x 2 real process kill stages; same final fixture world/holdings, zero replay IDs. NOT Paper.
+# Subtest: durable process recovery: haul, real SIGKILL without endpoint dedup
+ok 868 - durable process recovery: haul, real SIGKILL without endpoint dedup
+  ---
+  duration_ms: 47837.830126
+  type: 'test'
+  ...
+# haul: 20 seeded cuts x 2 real process kill stages; same final fixture world/holdings, zero replay IDs. NOT Paper.
+# Subtest: durable process recovery: mine, real SIGKILL without endpoint dedup
+ok 869 - durable process recovery: mine, real SIGKILL without endpoint dedup
+  ---
+  duration_ms: 109659.471904
+  type: 'test'
+  ...
+# mine: 20 seeded cuts x 2 real process kill stages; same final fixture world/holdings, zero replay IDs. NOT Paper.
+# Subtest: durable process recovery: move-block, real SIGKILL without endpoint dedup
+ok 870 - durable process recovery: move-block, real SIGKILL without endpoint dedup
+  ---
+  duration_ms: 27898.773819
+  type: 'test'
+  ...
+# move-block: 20 seeded cuts x 2 real process kill stages; same final fixture world/holdings, zero replay IDs. NOT Paper.
+# Subtest: durable process recovery: collect, real SIGKILL without endpoint dedup
+ok 871 - durable process recovery: collect, real SIGKILL without endpoint dedup
+  ---
+  duration_ms: 38640.096317
+  type: 'test'
+  ...
+# collect: 20 seeded cuts x 2 real process kill stages; same final fixture world/holdings, zero replay IDs. NOT Paper.
+# Subtest: durable process recovery: come, real SIGKILL without endpoint dedup
+ok 872 - durable process recovery: come, real SIGKILL without endpoint dedup
+  ---
+  duration_ms: 15318.380131
+  type: 'test'
+  ...
+# come: 20 seeded cuts x 2 real process kill stages; same final fixture world/holdings, zero replay IDs. NOT Paper.
+# Subtest: durable process recovery: follow, real SIGKILL without endpoint dedup
+ok 873 - durable process recovery: follow, real SIGKILL without endpoint dedup
+  ---
+  duration_ms: 21915.799708
+  type: 'test'
+  ...
+# follow: 20 seeded cuts x 2 real process kill stages; same final fixture world/holdings, zero replay IDs. NOT Paper.
+# Subtest: durable process recovery: wait, real SIGKILL without endpoint dedup
+ok 874 - durable process recovery: wait, real SIGKILL without endpoint dedup
+  ---
+  duration_ms: 9272.368322
+  type: 'test'
+  ...
+# wait: 20 seeded cuts x 2 real process kill stages; same final fixture world/holdings, zero replay IDs. NOT Paper.
+# Subtest: durable process recovery: give, real SIGKILL without endpoint dedup
+ok 875 - durable process recovery: give, real SIGKILL without endpoint dedup
+  ---
+  duration_ms: 12298.776926
+  type: 'test'
+  ...
+# give: 20 seeded cuts x 2 real process kill stages; same final fixture world/holdings, zero replay IDs. NOT Paper.

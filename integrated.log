@@ -1,0 +1,400 @@
+TAP version 13
+# Subtest: 4096-cell CB-1 artifact crosses the actual AIDE socket within bounded ingress
+ok 1 - 4096-cell CB-1 artifact crosses the actual AIDE socket within bounded ingress
+  ---
+  duration_ms: 1460.799152
+  type: 'test'
+  ...
+# Subtest: confirmed Stop retires a held child lane before successor dispatch
+ok 2 - confirmed Stop retires a held child lane before successor dispatch
+  ---
+  duration_ms: 147.802236
+  type: 'test'
+  ...
+# Subtest: catalog requires complete per-body capability set + trusted approval port; schemas self-contained
+ok 3 - catalog requires complete per-body capability set + trusted approval port; schemas self-contained
+  ---
+  duration_ms: 31.736542
+  type: 'test'
+  ...
+# Subtest: real AIDE WebSocket starts typed job, polls exact receipt-linked cells, and deduplicates request IDs
+ok 4 - real AIDE WebSocket starts typed job, polls exact receipt-linked cells, and deduplicates request IDs
+  ---
+  duration_ms: 998.58877
+  type: 'test'
+  ...
+# Subtest: CB-1 validated artifact keeps exact revision through AIDE and ordinary receipt-linked acts
+ok 5 - CB-1 validated artifact keeps exact revision through AIDE and ordinary receipt-linked acts
+  ---
+  duration_ms: 949.507761
+  type: 'test'
+  ...
+# Subtest: cleanup rejection reserves execution slot until native emergency Stop
+ok 6 - cleanup rejection reserves execution slot until native emergency Stop
+  ---
+  duration_ms: 929.664078
+  type: 'test'
+  ...
+# Subtest: throwing approval refresh dispatches scoped Stop through real connector
+ok 7 - throwing approval refresh dispatches scoped Stop through real connector
+  ---
+  duration_ms: 22.302228
+  type: 'test'
+  ...
+# Subtest: model cannot cancel or consume even when native preview is advertised
+ok 8 - model cannot cancel or consume even when native preview is advertised
+  ---
+  duration_ms: 29.238127
+  type: 'test'
+  ...
+# Subtest: bad/missing approval and invalid geometry have zero effects
+ok 9 - bad/missing approval and invalid geometry have zero effects
+  ---
+  duration_ms: 23.870371
+  type: 'test'
+  ...
+# Subtest: active/material-wait jobs exclude unrelated acts; Stop survives saturated replay storage
+ok 10 - active/material-wait jobs exclude unrelated acts; Stop survives saturated replay storage
+  ---
+  duration_ms: 143.570613
+  type: 'test'
+  ...
+# Subtest: malformed emergency Stop cannot consume a valid body Stop reserve
+ok 11 - malformed emergency Stop cannot consume a valid body Stop reserve
+  ---
+  duration_ms: 97.429853
+  type: 'test'
+  ...
+# Subtest: saturated request storage preserves independent immutable Stop IDs for two active bodies
+ok 12 - saturated request storage preserves independent immutable Stop IDs for two active bodies
+  ---
+  duration_ms: 401.00824
+  type: 'test'
+  ...
+# Subtest: saturated Stop preserves failed reply IDs but permits bounded fresh recovery attempts
+ok 13 - saturated Stop preserves failed reply IDs but permits bounded fresh recovery attempts
+  ---
+  duration_ms: 83.656244
+  type: 'test'
+  ...
+# Subtest: internal material barrier carries exact preview lease while explicit Stop never does
+ok 14 - internal material barrier carries exact preview lease while explicit Stop never does
+  ---
+  duration_ms: 74.870023
+  type: 'test'
+  ...
+# Subtest: real connector reserves bare emergency Stop even while automatic scoped receipt is held
+ok 15 - real connector reserves bare emergency Stop even while automatic scoped receipt is held
+  ---
+  duration_ms: 31.415779
+  type: 'test'
+  ...
+# Subtest: settling cleanup never swallows or delays the native explicit Stop receipt
+ok 16 - settling cleanup never swallows or delays the native explicit Stop receipt
+  ---
+  duration_ms: 917.882913
+  type: 'test'
+  ...
+# Subtest: replacement retires refused scoped Stop custody but retains history and current-route emergency Stop
+ok 17 - replacement retires refused scoped Stop custody but retains history and current-route emergency Stop
+  ---
+  duration_ms: 94.18687
+  type: 'test'
+  ...
+# Subtest: current-route non-authority scoped Stop refusal still retires the transport
+ok 18 - current-route non-authority scoped Stop refusal still retires the transport
+  ---
+  duration_ms: 17.021936
+  type: 'test'
+  ...
+# Subtest: bare emergency Stop authority refusal still retires the transport
+ok 19 - bare emergency Stop authority refusal still retires the transport
+  ---
+  duration_ms: 16.051623
+  type: 'test'
+  ...
+# Subtest: revoked automatic Stop preserves successor preview custody on the unchanged route
+ok 20 - revoked automatic Stop preserves successor preview custody on the unchanged route
+  ---
+  duration_ms: 30.085812
+  type: 'test'
+  ...
+# Subtest: late retired scoped Stop refusal cannot disconnect same-socket successor work
+ok 21 - late retired scoped Stop refusal cannot disconnect same-socket successor work
+  ---
+  duration_ms: 98.503914
+  type: 'test'
+  ...
+# Subtest: route replacement invalidates approval lease and no pending continuation crosses generations
+ok 22 - route replacement invalidates approval lease and no pending continuation crosses generations
+  ---
+  duration_ms: 1167.243802
+  type: 'test'
+  ...
+# Subtest: adapter approval consumes exact digest/token then rechecks original lease; no caller context
+ok 23 - adapter approval consumes exact digest/token then rechecks original lease; no caller context
+  ---
+  duration_ms: 2.472046
+  type: 'test'
+  ...
+# Subtest: no advertised preview and mismatched/uncertain consume never grants authority
+ok 24 - no advertised preview and mismatched/uncertain consume never grants authority
+  ---
+  duration_ms: 1.378825
+  type: 'test'
+  ...
+# Subtest: route replacement fences lease even before a stale successful check
+ok 25 - route replacement fences lease even before a stale successful check
+  ---
+  duration_ms: 0.153011
+  type: 'test'
+  ...
+# Subtest: asynchronous approval reserves body and cancellation fences late approval before controller effects
+ok 26 - asynchronous approval reserves body and cancellation fences late approval before controller effects
+  ---
+  duration_ms: 1.01015
+  type: 'test'
+  ...
+# Subtest: Stop while default consume is paced prevents consume and revokes only its approval
+ok 27 - Stop while default consume is paced prevents consume and revokes only its approval
+  ---
+  duration_ms: 41.887102
+  type: 'test'
+  ...
+# Subtest: pending Stop clears native draft before scoped cleanup and preserves stopped receipt
+ok 28 - pending Stop clears native draft before scoped cleanup and preserves stopped receipt
+  ---
+  duration_ms: 42.934213
+  type: 'test'
+  ...
+# Subtest: late consumed grant is released after Stop
+ok 29 - late consumed grant is released after Stop
+  ---
+  duration_ms: 1.05081
+  type: 'test'
+  ...
+# Subtest: old pending Stop never cancels a successor admitted during scoped cleanup
+ok 30 - old pending Stop never cancels a successor admitted during scoped cleanup
+  ---
+  duration_ms: 8.970737
+  type: 'test'
+  ...
+# Subtest: cleanup retries only known-unsent paced dispositions, never uncertain sends
+ok 31 - cleanup retries only known-unsent paced dispositions, never uncertain sends
+  ---
+  duration_ms: 26.830262
+  type: 'test'
+  ...
+# Subtest: cleanup cannot sleep or dispatch beyond its budget after a paced refusal
+ok 32 - cleanup cannot sleep or dispatch beyond its budget after a paced refusal
+  ---
+  duration_ms: 26.032149
+  type: 'test'
+  ...
+# Subtest: concurrent release shares exact pending completion and positive receipt
+ok 33 - concurrent release shares exact pending completion and positive receipt
+  ---
+  duration_ms: 1.028548
+  type: 'test'
+  ...
+# Subtest: missing positive cancel receipt fails closed: {"source":"local","result":{"status":"failed","code":"timeout"}}
+ok 34 - missing positive cancel receipt fails closed: {"source":"local","result":{"status":"failed","code":"timeout"}}
+  ---
+  duration_ms: 0.377957
+  type: 'test'
+  ...
+# Subtest: missing positive cancel receipt fails closed: {"source":"adapter","result":{"status":"done","evidence":{"preview":{"state":"leased"}}}}
+ok 35 - missing positive cancel receipt fails closed: {"source":"adapter","result":{"status":"done","evidence":{"preview":{"state":"leased"}}}}
+  ---
+  duration_ms: 0.184728
+  type: 'test'
+  ...
+# Subtest: missing positive cancel receipt fails closed: null
+ok 36 - missing positive cancel receipt fails closed: null
+  ---
+  duration_ms: 0.773359
+  type: 'test'
+  ...
+# Subtest: late successful check can never resurrect a released lease
+ok 37 - late successful check can never resurrect a released lease
+  ---
+  duration_ms: 0.331972
+  type: 'test'
+  ...
+# Subtest: revoked delayed check scopes automatic Stop and cleanup to old lease, preserving successor
+ok 38 - revoked delayed check scopes automatic Stop and cleanup to old lease, preserving successor
+  ---
+  duration_ms: 3.513763
+  type: 'test'
+  ...
+# Subtest: pending approval cleanup failure never swallows native Stop
+ok 39 - pending approval cleanup failure never swallows native Stop
+  ---
+  duration_ms: 0.487741
+  type: 'test'
+  ...
+# Subtest: CB-1 digest is verified before projecting cells and binds semantic edits
+ok 40 - CB-1 digest is verified before projecting cells and binds semantic edits
+  ---
+  duration_ms: 3.396683
+  type: 'test'
+  ...
+# Subtest: thrown child delivery reserves scoped Stop and never replays motion
+ok 41 - thrown child delivery reserves scoped Stop and never replays motion
+  ---
+  duration_ms: 8.004594
+  type: 'test'
+  ...
+# Subtest: thrown child plus unconfirmed Stop retains custody until explicit Stop
+ok 42 - thrown child plus unconfirmed Stop retains custody until explicit Stop
+  ---
+  duration_ms: 2.476198
+  type: 'test'
+  ...
+# Subtest: late rejected child cannot resurrect cancelled custody or Stop successor work
+ok 43 - late rejected child cannot resurrect cancelled custody or Stop successor work
+  ---
+  duration_ms: 7.274493
+  type: 'test'
+  ...
+# Subtest: unload refusal retains job-level receipt even when every cell is verified
+ok 44 - unload refusal retains job-level receipt even when every cell is verified
+  ---
+  duration_ms: 25.851099
+  type: 'test'
+  ...
+# Subtest: typed job uses ordinary controller acts and only accepted receipts verify cells
+ok 45 - typed job uses ordinary controller acts and only accepted receipts verify cells
+  ---
+  duration_ms: 80.497501
+  type: 'test'
+  ...
+# Subtest: ordinary out_of_reach refusal terminates parent without retry or false done
+ok 46 - ordinary out_of_reach refusal terminates parent without retry or false done
+  ---
+  duration_ms: 5.74155
+  type: 'test'
+  ...
+# Subtest: ordinary not_in_claim refusal terminates parent without retry or false done
+ok 47 - ordinary not_in_claim refusal terminates parent without retry or false done
+  ---
+  duration_ms: 4.431451
+  type: 'test'
+  ...
+# Subtest: ordinary occupied refusal terminates parent without retry or false done
+ok 48 - ordinary occupied refusal terminates parent without retry or false done
+  ---
+  duration_ms: 4.002465
+  type: 'test'
+  ...
+# Subtest: ordinary no_support refusal terminates parent without retry or false done
+ok 49 - ordinary no_support refusal terminates parent without retry or false done
+  ---
+  duration_ms: 3.353864
+  type: 'test'
+  ...
+# Subtest: conflicting observed cell stops without overwrite and records query-linked reason
+ok 50 - conflicting observed cell stops without overwrite and records query-linked reason
+  ---
+  duration_ms: 3.431616
+  type: 'test'
+  ...
+# Subtest: malformed changed receipt cannot advance a cell
+ok 51 - malformed changed receipt cannot advance a cell
+  ---
+  duration_ms: 3.268242
+  type: 'test'
+  ...
+# Subtest: local/uncertain disposition is not an adapter success and never retries
+ok 52 - local/uncertain disposition is not an adapter success and never retries
+  ---
+  duration_ms: 2.099752
+  type: 'test'
+  ...
+# Subtest: Stop while a receipt is held fences late continuation and preserves progress
+ok 53 - Stop while a receipt is held fences late continuation and preserves progress
+  ---
+  duration_ms: 6.892904
+  type: 'test'
+  ...
+# Subtest: revoked lease stops before another action; bounded budget reserves Stop
+ok 54 - revoked lease stops before another action; bounded budget reserves Stop
+  ---
+  duration_ms: 42.674969
+  type: 'test'
+  ...
+# Subtest: missing materials are actual observed shortage; same job resumes on restock
+ok 55 - missing materials are actual observed shortage; same job resumes on restock
+  ---
+  duration_ms: 1020.843451
+  type: 'test'
+  ...
+# Subtest: deadline during wait stops without replacement instruction
+ok 56 - deadline during wait stops without replacement instruction
+  ---
+  duration_ms: 1002.198462
+  type: 'test'
+  ...
+# Subtest: bounded pages retain every cell and serialized output bound
+ok 57 - bounded pages retain every cell and serialized output bound
+  ---
+  duration_ms: 3838.789785
+  type: 'test'
+  ...
+# Subtest: design translation/normalization matches placements; invalid and mixed forms fail
+ok 58 - design translation/normalization matches placements; invalid and mixed forms fail
+  ---
+  duration_ms: 0.830515
+  type: 'test'
+  ...
+# Subtest: consent uses one canonical world origin/extents, independent of local coordinate encoding
+ok 59 - consent uses one canonical world origin/extents, independent of local coordinate encoding
+  ---
+  duration_ms: 0.486114
+  type: 'test'
+  ...
+# Subtest: expiry dispatches reserved Stop before a held native movement receipt is released
+ok 60 - expiry dispatches reserved Stop before a held native movement receipt is released
+  ---
+  duration_ms: 1000.973609
+  type: 'test'
+  ...
+# Subtest: failed explicit Stop retains slot until a later confirmed Stop
+ok 61 - failed explicit Stop retains slot until a later confirmed Stop
+  ---
+  duration_ms: 3.384765
+  type: 'test'
+  ...
+# Subtest: confirmed Stop retires deadline while old movement receipt is held
+ok 62 - confirmed Stop retires deadline while old movement receipt is held
+  ---
+  duration_ms: 1103.103368
+  type: 'test'
+  ...
+# Subtest: explicit emergency Stop bypasses a held automatic scoped barrier
+ok 63 - explicit emergency Stop bypasses a held automatic scoped barrier
+  ---
+  duration_ms: 3.655528
+  type: 'test'
+  ...
+# Subtest: creative source-less request completes with verified receipts and no chest actions
+ok 64 - creative source-less request completes with verified receipts and no chest actions
+  ---
+  duration_ms: 7.413225
+  type: 'test'
+  ...
+# Subtest: survival missing source rejects; only strict true capability permits omission
+ok 65 - survival missing source rejects; only strict true capability permits omission
+  ---
+  duration_ms: 0.69779
+  type: 'test'
+  ...
+1..65
+# tests 65
+# suites 0
+# pass 65
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8549.08119

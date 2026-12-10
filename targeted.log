@@ -1,0 +1,238 @@
+TAP version 13
+# Subtest: 4096-cell CB-1 artifact crosses the actual AIDE socket within bounded ingress
+ok 1 - 4096-cell CB-1 artifact crosses the actual AIDE socket within bounded ingress
+  ---
+  duration_ms: 2039.610924
+  type: 'test'
+  ...
+# Subtest: confirmed Stop retires a held child lane before successor dispatch
+ok 2 - confirmed Stop retires a held child lane before successor dispatch
+  ---
+  duration_ms: 207.345146
+  type: 'test'
+  ...
+# Subtest: catalog requires complete per-body capability set + trusted approval port; schemas self-contained
+ok 3 - catalog requires complete per-body capability set + trusted approval port; schemas self-contained
+  ---
+  duration_ms: 23.17856
+  type: 'test'
+  ...
+# Subtest: real AIDE WebSocket starts typed job, polls exact receipt-linked cells, and deduplicates request IDs
+ok 4 - real AIDE WebSocket starts typed job, polls exact receipt-linked cells, and deduplicates request IDs
+  ---
+  duration_ms: 1121.98165
+  type: 'test'
+  ...
+# Subtest: CB-1 validated artifact keeps exact revision through AIDE and ordinary receipt-linked acts
+ok 5 - CB-1 validated artifact keeps exact revision through AIDE and ordinary receipt-linked acts
+  ---
+  duration_ms: 1124.854552
+  type: 'test'
+  ...
+# Subtest: cleanup rejection reserves execution slot until native emergency Stop
+ok 6 - cleanup rejection reserves execution slot until native emergency Stop
+  ---
+  duration_ms: 1019.339587
+  type: 'test'
+  ...
+# Subtest: throwing approval refresh dispatches scoped Stop through real connector
+ok 7 - throwing approval refresh dispatches scoped Stop through real connector
+  ---
+  duration_ms: 18.619508
+  type: 'test'
+  ...
+# Subtest: model cannot cancel or consume even when native preview is advertised
+ok 8 - model cannot cancel or consume even when native preview is advertised
+  ---
+  duration_ms: 24.487754
+  type: 'test'
+  ...
+# Subtest: bad/missing approval and invalid geometry have zero effects
+ok 9 - bad/missing approval and invalid geometry have zero effects
+  ---
+  duration_ms: 29.109488
+  type: 'test'
+  ...
+# Subtest: active/material-wait jobs exclude unrelated acts; Stop survives saturated replay storage
+ok 10 - active/material-wait jobs exclude unrelated acts; Stop survives saturated replay storage
+  ---
+  duration_ms: 152.175747
+  type: 'test'
+  ...
+# Subtest: malformed emergency Stop cannot consume a valid body Stop reserve
+ok 11 - malformed emergency Stop cannot consume a valid body Stop reserve
+  ---
+  duration_ms: 141.962893
+  type: 'test'
+  ...
+# Subtest: saturated request storage preserves independent immutable Stop IDs for two active bodies
+ok 12 - saturated request storage preserves independent immutable Stop IDs for two active bodies
+  ---
+  duration_ms: 398.001994
+  type: 'test'
+  ...
+# Subtest: saturated Stop preserves failed reply IDs but permits bounded fresh recovery attempts
+ok 13 - saturated Stop preserves failed reply IDs but permits bounded fresh recovery attempts
+  ---
+  duration_ms: 84.788745
+  type: 'test'
+  ...
+# Subtest: internal material barrier carries exact preview lease while explicit Stop never does
+ok 14 - internal material barrier carries exact preview lease while explicit Stop never does
+  ---
+  duration_ms: 72.823253
+  type: 'test'
+  ...
+# Subtest: real connector reserves bare emergency Stop even while automatic scoped receipt is held
+ok 15 - real connector reserves bare emergency Stop even while automatic scoped receipt is held
+  ---
+  duration_ms: 26.147472
+  type: 'test'
+  ...
+# Subtest: settling cleanup never swallows or delays the native explicit Stop receipt
+ok 16 - settling cleanup never swallows or delays the native explicit Stop receipt
+  ---
+  duration_ms: 976.739061
+  type: 'test'
+  ...
+# Subtest: replacement retires refused scoped Stop custody but retains history and current-route emergency Stop
+ok 17 - replacement retires refused scoped Stop custody but retains history and current-route emergency Stop
+  ---
+  duration_ms: 111.916129
+  type: 'test'
+  ...
+# Subtest: current-route non-authority scoped Stop refusal still retires the transport
+ok 18 - current-route non-authority scoped Stop refusal still retires the transport
+  ---
+  duration_ms: 29.206464
+  type: 'test'
+  ...
+# Subtest: bare emergency Stop authority refusal still retires the transport
+ok 19 - bare emergency Stop authority refusal still retires the transport
+  ---
+  duration_ms: 10.936493
+  type: 'test'
+  ...
+# Subtest: revoked automatic Stop preserves successor preview custody on the unchanged route
+ok 20 - revoked automatic Stop preserves successor preview custody on the unchanged route
+  ---
+  duration_ms: 25.084924
+  type: 'test'
+  ...
+# Subtest: late retired scoped Stop refusal cannot disconnect same-socket successor work
+ok 21 - late retired scoped Stop refusal cannot disconnect same-socket successor work
+  ---
+  duration_ms: 122.07058
+  type: 'test'
+  ...
+# Subtest: route replacement invalidates approval lease and no pending continuation crosses generations
+ok 22 - route replacement invalidates approval lease and no pending continuation crosses generations
+  ---
+  duration_ms: 1163.381055
+  type: 'test'
+  ...
+# Subtest: wire lexical depth, decoded strings/keys, nodes, UTF8 and binary limits
+ok 23 - wire lexical depth, decoded strings/keys, nodes, UTF8 and binary limits
+  ---
+  duration_ms: 64.134405
+  type: 'test'
+  ...
+# Subtest: redaction covers keys, arrays, overlapping tokens and metadata without altering source
+ok 24 - redaction covers keys, arrays, overlapping tokens and metadata without altering source
+  ---
+  duration_ms: 0.634919
+  type: 'test'
+  ...
+# Subtest: primitive and serialized representation redaction fails closed
+ok 25 - primitive and serialized representation redaction fails closed
+  ---
+  duration_ms: 0.448809
+  type: 'test'
+  ...
+# Subtest: numeric credential reflected through an accepted event stays out of wire sink
+ok 26 - numeric credential reflected through an accepted event stays out of wire sink
+  ---
+  duration_ms: 37.6147
+  type: 'test'
+  ...
+# Subtest: ingress bucket has bounded burst, elapsed refill, no backward-clock credit
+ok 27 - ingress bucket has bounded burst, elapsed refill, no backward-clock credit
+  ---
+  duration_ms: 0.382367
+  type: 'test'
+  ...
+# Subtest: redaction marker and its substrings cannot be configured as bearer credentials
+ok 28 - redaction marker and its substrings cannot be configured as bearer credentials
+  ---
+  duration_ms: 0.7851
+  type: 'test'
+  ...
+# Subtest: URL credentials/query/fragment rejected before any socket or log
+ok 29 - URL credentials/query/fragment rejected before any socket or log
+  ---
+  duration_ms: 0.516335
+  type: 'test'
+  ...
+# Subtest: real WebSocket deep attack fences routes/pending and never logs hostile bytes
+ok 30 - real WebSocket deep attack fences routes/pending and never logs hostile bytes
+  ---
+  duration_ms: 65.949556
+  type: 'test'
+  ...
+# Subtest: real WebSocket string attack fences routes/pending and never logs hostile bytes
+ok 31 - real WebSocket string attack fences routes/pending and never logs hostile bytes
+  ---
+  duration_ms: 17.258394
+  type: 'test'
+  ...
+# Subtest: real WebSocket nodes attack fences routes/pending and never logs hostile bytes
+ok 32 - real WebSocket nodes attack fences routes/pending and never logs hostile bytes
+  ---
+  duration_ms: 18.497698
+  type: 'test'
+  ...
+# Subtest: real WebSocket oversize attack fences routes/pending and never logs hostile bytes
+ok 33 - real WebSocket oversize attack fences routes/pending and never logs hostile bytes
+  ---
+  duration_ms: 52.345191
+  type: 'test'
+  ...
+# Subtest: real WebSocket utf8 attack fences routes/pending and never logs hostile bytes
+ok 34 - real WebSocket utf8 attack fences routes/pending and never logs hostile bytes
+  ---
+  duration_ms: 21.07667
+  type: 'test'
+  ...
+# Subtest: real WebSocket rate attack fences routes/pending and never logs hostile bytes
+ok 35 - real WebSocket rate attack fences routes/pending and never logs hostile bytes
+  ---
+  duration_ms: 19.501618
+  type: 'test'
+  ...
+# Subtest: real WebSocket ping attack fences routes/pending and never logs hostile bytes
+ok 36 - real WebSocket ping attack fences routes/pending and never logs hostile bytes
+  ---
+  duration_ms: 71.425182
+  type: 'test'
+  ...
+# Subtest: real WebSocket routes attack fences routes/pending and never logs hostile bytes
+ok 37 - real WebSocket routes attack fences routes/pending and never logs hostile bytes
+  ---
+  duration_ms: 18.706259
+  type: 'test'
+  ...
+# Subtest: T-BOUNDARY-secrets: accepted reflected error and server ID stay out of wire sink
+ok 38 - T-BOUNDARY-secrets: accepted reflected error and server ID stay out of wire sink
+  ---
+  duration_ms: 70.566346
+  type: 'test'
+  ...
+1..38
+# tests 38
+# suites 0
+# pass 38
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10307.452665
