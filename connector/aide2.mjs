@@ -10,6 +10,24 @@ import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../
 import { parseFrame, IngressBudget } from './security.mjs';
 import { recipeArgs, queryRecipe } from './recipes.mjs';
 import { ownerPreemptionGuide } from './owner-preemption.mjs';
+import {classifyRequest} from '../skills/cogent/gap-classifier.mjs';
+
+export const factoryTicketActuator = {name:'factory_ticket',
+  description:'When a requested task needs a missing Adapter primitive, call this instead of refusing or listing limitations. Supply the required mc.* operations (not guesses about tools). The host checks live capabilities and persists missing primitives in Factory. Reply concisely with the returned face_text only; never claim filing if this call fails. This does not implement or admit a builder.',
+  args:{type:'object',additionalProperties:false,required:['body','required_ops'],properties:{
+    body:{type:'string'},required_ops:{type:'array',minItems:1,maxItems:16,uniqueItems:true,items:{type:'string',pattern:'^mc\\.[a-z][a-z0-9_]{0,79}$'}}}}};
+export function fileCapabilityGap({connector,bodies,body,owner,store}, input) {
+  if(!object(input)||Object.keys(input).some(k=>!['body','required_ops'].includes(k))||input.body!==body||
+    !Array.isArray(input.required_ops)||input.required_ops.length<1||input.required_ops.length>16||
+    input.required_ops.some(op=>typeof op!=='string'||!/^mc\.[a-z][a-z0-9_]{0,79}$/.test(op))) throw refusal('invalid');
+  const route=connector.routes.get(body);
+  if(!route||bodies.get(body)?.owner?.player!==owner)throw refusal('closed');
+  const gap=classifyRequest({request:{requiredOps:input.required_ops},advertisedOps:route.capabilities.ops});
+  if(gap.kind!=='missing_capability')return {kind:gap.kind,filed:false,face_text:'Those operations are available; I need a verified strategy, not a new Adapter capability.'};
+  const receipts=gap.missingOps.map(op=>store.record({owner,body,op,code:'not_advertised'}));
+  return {kind:gap.kind,filed:true,tickets:receipts.map(r=>r.ticket),
+    face_text:`I don't have ${gap.missingOps.join(', ')} yet — I filed a Factory ticket to add it.`};
+}
 
 export const AIDE_VERSION = '2';
 export const AIDE_SUBPROTOCOL = `aide.${AIDE_VERSION}`;
@@ -95,7 +113,7 @@ function normalizeAct(p) {
   return Object.hasOwn(p, 'args') ? { ...p, deadline_s }
     : { body, deadline_s, args: rest };
 }
-export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false} = {}) {
+export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false, factoryTickets = false} = {}) {
   const supported = new Set([...connector.routes.values()].flatMap(r => r.capabilities.ops));
   const sensors = ['mc.state', ...events].map(op => {
     const schema = eventSchema(op);
@@ -135,7 +153,7 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
     guide: [...cogentGuides.slice(0, -1),
       ...(localClear.length ? [typedClearGuide] : []),
       ...(builds ? [typedBuildGuide] : []), cogentGuides.at(-1)].join('\n\n'),
-    sensors, actuators: [...localClear, ...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
+    sensors, actuators: [...(factoryTickets ? [structuredClone(factoryTicketActuator)] : []), ...localClear, ...localBuild, ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = op === 'mc.preview' ? structuredClone(actionSchema(op)) : actionSchema(op);
       if(op === 'mc.preview')s.properties.args.properties.op.enum=['show','begin','append','commit','status'];
       const context = op === 'mc.follow' ? `${followGuide} ${blockerGuide}` : op === 'mc.reply' ? `${replyGuide} ${blockerGuide}`
@@ -170,7 +188,7 @@ export class Aide2Bridge extends EventEmitter {
   #token;
   constructor({ connector, platformURL, workspaceId, token, app, chatBody, chatOwner,
     reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024,
-    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval }) {
+    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval, factoryTicketStore }) {
     super();
     this.url = relayURL(platformURL, workspaceId);
     if (typeof token !== 'string' || !token || /\s/.test(token)) throw Error('invalid relay credential');
@@ -181,6 +199,7 @@ export class Aide2Bridge extends EventEmitter {
     if (!Number.isSafeInteger(emptyCatalogGraceMs) || emptyCatalogGraceMs < 0) throw Error('invalid bridge limit');
     Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, emptyCatalogGraceMs });
     if(buildApproval !== undefined && typeof buildApproval !== 'function')throw Error('invalid build approval port');
+    this.factoryTicketStore=factoryTicketStore;
     this.clears=new AreaClears(connector);
     this.explicitBuildApproval=!!buildApproval;
     this.buildApproval=buildApproval??previewApproval(connector);
@@ -303,7 +322,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #register(forceEmpty = false) {
     if (!this.bound || this.present === false || this.registering) return;
-    const params = registration(this.connector, this.app, {builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.values()].some(r=>supportsBuild(r)&&r.capabilities.ops.includes("mc.preview")))}), encoded = registrationDigest(params);
+    const params = registration(this.connector, this.app, {factoryTickets:!!this.factoryTicketStore,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.values()].some(r=>supportsBuild(r)&&r.capabilities.ops.includes("mc.preview")))}), encoded = registrationDigest(params);
     if (params.actuators.length > 0 && this.emptyCatalogTimer) {
       clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     }
@@ -414,6 +433,10 @@ export class Aide2Bridge extends EventEmitter {
         return { value: { bodies: st ? [st] : [] } };
       }
       return { value: { bodies: [...this.states.values()] } };
+    }
+    if(method === 'act' && params.actuator === 'factory_ticket') {
+      if(!this.factoryTicketStore)throw refusal('not_found');
+      return {result:fileCapabilityGap({connector:this.connector,bodies:this.bodies,body:this.chatBody,owner:this.chatOwner,store:this.factoryTicketStore},params.args)};
     }
     if(method === 'pull' && params.sensor === 'mc_clear_status')return {value:this.clears.status(params.args)};
     if(method === 'act' && params.actuator === 'mc_clear') {

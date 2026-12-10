@@ -13,6 +13,7 @@ import { localRelay } from './relay.mjs';
 import { Sidecar, createSidecarHandler, observeController } from './sidecar.mjs';
 import { sidecarHTML } from './ui.mjs';
 import { factorySnapshot } from './factory.mjs';
+import {createCapabilityTicketStore} from './factory-tickets.mjs';
 import { deckControls } from './controls.mjs';
 import { configuredVoice } from './voice.mjs';
 import { createHudSync } from './hud.mjs';
@@ -74,7 +75,7 @@ export async function launch(env = process.env) {
           owner_online:current?.data?.owner?.online === true,reply_allowed:!!live,mode:replyModeForClass(metadata?.owner?.data_class)}};
       }}});
     connector.on('action-outcome',value=>traceConnector.outcome(redactor([...connector.credentials])(value)));
-    bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner});
+    bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner,factoryTicketStore:createCapabilityTicketStore(directory)});
     const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
     handler = createSidecarHandler(sidecar,{html:sidecarHTML,origin,...controls,
       voiceHud:value=>hud?.voiceHud(value),
@@ -98,7 +99,7 @@ export async function launch(env = process.env) {
         sidecar.emit('state.update',{status:{...sidecar.view.status,body,connected:!!live,mode:'aide2',
           adapter:env.ADAPTER_URL ?? 'local Paper',speaker_model:env.AIDE_SPEAKER_MODEL ?? 'workspace configured',factory_model:env.AIDE_PI_MODEL ?? 'workspace configured'},
           bodies:live?[...bridge.bodies.values()]:[],state:controls.projectState()});
-        sidecar.emit('task.update',existsSync(join(directory,'data/factory/orchestrator/orchestrator.sqlite')) ? await factorySnapshot(directory) : {tasks:[],goals:[]});
+        sidecar.emit('task.update',await factorySnapshot(directory));
         syncHud();
       }catch(e){sidecar.error({message:e.message});}finally{refreshing=false;}
     };
