@@ -1,4 +1,5 @@
 # Worker notes
+- HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
 
 - HUD: `node --test examples/aide-command-deck/test/hud.test.mjs` (no Paper/model); review census after transport edits.
 - CB-4: `minds/design/critique.README.md` owns caps/timeouts. Abort `critiqueDesign` on Stop/disconnect/replacement/expiry/kill. Image bytes/order bind recording identity; text-only keys stay unchanged. Never refresh recordings to mask drift.
@@ -81,7 +82,6 @@
 ## Deck voice
 
 - PCM TTS: forward before EOF, cap 2 MB, cancel reads on disconnect/deadline; hide provider errors. MP3 buffered. `examples/aide-command-deck/test/voice-pcm.test.mjs` proves offline lifecycle, not acoustics.
-- PCM TTS: forward before EOF, cap 2MB, cancel on disconnect/deadline, hide provider errors; MP3 stays buffered. Web stream + bounded Node pipeline. `node --test examples/aide-command-deck/test/voice-pcm.test.mjs`: offline lifecycle≠live/acoustic latency.
 
 - Deck progress: `sidecar.mjs` projects receipt-confirmed block changes, never dispatch ACKs. Pure Node regression: `node --test examples/aide-command-deck/test/progress.test.mjs`. UI/drawer remains a separate slice.
 - Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests.
