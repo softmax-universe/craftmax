@@ -130,6 +130,25 @@ test('missing recorded/provider replies invalidate calibration without claiming 
   const r=await calibrate({...config(),port:recordedJudgePort([])});
   assert.equal(r.valid,false);assert.equal(r.ungraded,true);assert.equal(r.judgeDrift,false);
 });
+test('caller mutation cannot replace image, panel, request or hard verdict during scoring',async()=>{
+  const input=structuredClone(sample),panel=structuredClone(defaultPanel),helperModelIds=['helper'];
+  const base=recordedJudgePort(records);let first=true;
+  const port={async complete(request){if(first){first=false;input.caseSpec.request='private changed text';input.hard.pass=false;
+    input.capture.png.fill(0);panel[1].modelId='helper';helperModelIds[0]='changed';}return base.complete(request);}};
+  const r=await judgeCase({...input,panel,helperModelIds,criticModelIds:[],port});
+  assert.equal(r.status,'graded');assert.equal(r.passed,true);assert.equal(r.panel[1].modelId,defaultPanel[1].modelId);
+  assert.equal(r.helperModelIds[0],'helper');
+});
+test('changed request cannot reuse the frozen comparison cohort',async()=>{
+  const r=await judgeCase({...config(),...sample,caseSpec:{...sample.caseSpec,request:'different request'}});
+  assert.equal(r.status,'ungraded');assert.equal(r.reason,'invalid-prompt-cohort');
+});
+test('one wrong pairwise order invalidates calibration despite a correct median',async()=>{
+  const base=recordedJudgePort(records);let mutated=false;
+  const port={async complete(request){const r=await base.complete(request);if(!mutated&&request.layer==='pairwise'){
+    mutated=true;r.winner=r.winner==='A'?'B':'A';}return r;}};
+  const r=await calibrate({...config(),port});assert.equal(r.judgeDrift,true);assert.equal(r.valid,false);
+});
 const inventory=[{id:'cow-0',caseId:'cow'},{id:'tree-0',caseId:'tree'},{id:'tree-1',caseId:'tree'}];
 const cohortId=cohort(defaultPanel);
 const report=(patch={})=>summarize({runId:'run',cohort:cohortId,scheduled:inventory,
