@@ -19,7 +19,7 @@ function fixture(t) {
   const runtime={reload(){registrations.push(JSON.parse(readFileSync(path,'utf8')));reloads++;if(mode==='throw')throw Error('reload failed');if(['accept','starting'].includes(mode))settings.observe({kind:'coglet.status',name:'speaker',health:'running'});if(mode==='accept')settings.observe({kind:'event',name:'controller',event:{type:'coglet.started',params:{coglet:'speaker'}}});}};
   settings=modelSettings({directory,env:{AIDE_SPEAKER_MODEL:initial.speaker_model,AIDE_PI_MODEL:initial.factory_model,AIDE_SPEAKER_THINKING:initial.speaker_thinking},sidecar,controller:()=>runtime});
   t.after(()=>{settings.close();sidecar.close();rmSync(directory,{recursive:true,force:true});});
-  return {settings,sidecar,path,registry,registrations,reloads:()=>reloads,mode:value=>{mode=value;}};
+  return {settings,sidecar,path,registry,registrations,runtime,reloads:()=>reloads,mode:value=>{mode=value;}};
 }
 test('settings validate both models and thinking, trim model whitespace and reject malformed input',()=>{
   assert.deepEqual(validateSettings({...initial,speaker_model:' vendor/speaker '}),initial);
@@ -77,14 +77,44 @@ test('spawn attempt cannot publish success; qualified startup and failure settle
   assert.deepEqual(await applying,next);
   const failed=f.settings.apply(initial);
   const rejection=assert.rejects(failed,/failed to start/);
+  f.mode('accept');
   f.settings.observe({kind:'event',name:'controller',event:{type:'coglet.failing',params:{coglet:'speaker'}}});
   await rejection;assert.deepEqual(f.settings.get(),next);
   assert.deepEqual(JSON.parse(readFileSync(f.path,'utf8')).speaker.command_deck_models,next);
+});
+test('admission custody closes the send-to-observation gap and fences reload',async t=>{
+  const f=fixture(t);
+  const refuse=f.settings.admit('queued-turn');
+  await assert.rejects(f.settings.apply(next),/Wait for/);
+  assert.equal(f.reloads(),0);
+  f.settings.observe({kind:'call.start',name:'speaker',call_id:'call',event:{id:'queued-turn'}});
+  refuse(); // An error/reply cannot release the active Controller call.
+  await assert.rejects(f.settings.apply(next),/Wait for/);
+  f.settings.observe({kind:'call.result',name:'speaker',call_id:'call'});
+  f.mode('starting');const applying=f.settings.apply(next);
+  assert.throws(()=>f.settings.admit('late-turn'),/being applied/);
+  f.settings.observe({kind:'event',name:'controller',event:{type:'coglet.started',params:{coglet:'speaker'}}});
+  await applying;
+});
+test('Speaker calls arriving during reload wait through success or rollback',async t=>{
+  for(const fails of [false,true]) {
+    const f=fixture(t),calls=[];
+    f.runtime.call=(name,event)=>{calls.push({name,event,reloads:f.reloads()});return Promise.resolve('done');};
+    f.mode('starting');const applying=f.settings.apply(next);
+    const result=f.runtime.call('speaker',{id:'late'});
+    assert.equal(calls.length,0);
+    const completion=fails?assert.rejects(applying,/failed to start/):applying;
+    if(fails)f.mode('accept');
+    f.settings.observe({kind:'event',name:'controller',event:{type:fails?'coglet.failing':'coglet.started',params:{coglet:'speaker'}}});
+    await completion;assert.equal(await result,'done');
+    assert.equal(calls.length,1);assert.equal(calls[0].reloads,fails?2:1);
+  }
 });
 test('rollback preserves registrations of builders admitted during Speaker startup',async t=>{
   const f=fixture(t);f.mode('starting');
   const applying=f.settings.apply(next),rejection=assert.rejects(applying,/failed to start/);
   f.settings.observe({kind:'coglet.status',name:'factory/builder/new-task',health:'running'});
+  f.mode('accept');
   f.settings.observe({kind:'event',name:'controller',event:{type:'coglet.failing',params:{coglet:'speaker'}}});
   await rejection;
   assert.equal(f.registrations.length,2);

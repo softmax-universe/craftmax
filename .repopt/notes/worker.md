@@ -2,9 +2,9 @@
 - FSF ingress: `node --test examples/aide-command-deck/test/fsf-events.test.mjs`; bind before start; opaque wire JSON preserves floats.
 - HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`. Turn IDs fence late updates.
 
-- Deck models: require Speaker restart observation on reload; track busy before thread filtering. Test `test/settings.test.mjs` in Deck.
+- Deck models: reserve shared-relay sends until Speaker call.start; hold Controller Speaker calls through reload/rollback readiness. Track busy before thread filtering. Tests: Deck `test/{settings,relay}.test.mjs`.
 
-- CB-4: `minds/design/critique.README.md` owns caps/timeouts. Abort `critiqueDesign` on Stop/disconnect/replacement/expiry/kill. Image bytes/order bind recording identity; text-only keys stay unchanged. Never refresh recordings to mask drift.
+- CB-4 caps/timeouts/custody: `minds/design/critique.README.md`. Abort on custody loss; ordered images bind identity. Never refresh drift.
 - Census: `driver/test-support/send-site-census/<directory>.json`. Review identities before `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`; tests never refresh.
 - Creative mc_build: only live `capabilities.creative === true` omits source/skips chest acts. Preserve preview mode/digest, bottom-up order, support/reach/receipts; survival source mandatory. Test `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
 - SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.

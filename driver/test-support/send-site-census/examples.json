@@ -170,9 +170,9 @@
   },
   "examples/aide-command-deck/model-settings.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "69c6a04d3230a166e98fd7144afcbb53e61f3c03157ff707273fc9b3c9a6b410",
-    "callsSignature": "5894abd79c459b83b9beba922ced054f4be530b71e5e6b40cd33d65868a06118",
-    "callCount": 68,
+    "executableSignature": "648c84612d295b9d5a0217ad971249047b1558fb99f8fb7356185fc83cb0b1f7",
+    "callsSignature": "82c9080beb38795d7fb896d88cef875277ce429ee29b8fd97dd2e94742690578",
+    "callCount": 84,
     "sendSites": [],
     "imports": [
       {
@@ -199,9 +199,9 @@
   },
   "examples/aide-command-deck/relay.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "ccfa301cd81d4c104109bce6bd728381f939a83a8c09aa534449b2e1843f811a",
-    "callsSignature": "7d083ee372dfb9ec0170201f09622acae0db9ac526fb95211374db3ef80fea6b",
-    "callCount": 79,
+    "executableSignature": "4020e7b36778fb8434d05d5902b36d1232bffb27e9beff7d57ae8ae99a55cd9e",
+    "callsSignature": "b2c36f05bea379a87465d01ab443a7630efc5b5b6d465d94d9ed8bc78b4cbb10",
+    "callCount": 91,
     "sendSites": [
       {
         "context": "<module>/localRelay/send",
@@ -226,6 +226,12 @@
         "callee": "send",
         "type": "CallExpression",
         "signature": "8d18add11b156cd711af946bcacf78733e729770442c6664be59bf0d855f0de7"
+      },
+      {
+        "context": "<module>/localRelay",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "103ab05d52439dadf5bb34deb59d1a18145060571d598794371d10e185cced46"
       },
       {
         "context": "<module>/localRelay",
@@ -269,9 +275,9 @@
   },
   "examples/aide-command-deck/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "4fbe9bb1824b6197608c6610ede93af85ca02eb4ddf3c27061f0e4c8dbb35847",
-    "callsSignature": "b0998839d1f95e662f51a7d8835317c919fd35741b6e2ffeb08eeb3837252424",
-    "callCount": 123,
+    "executableSignature": "8ea1281dc17955e35e16ec87be4321718411bd458931f6b8672e4e8ca095041f",
+    "callsSignature": "e16029a01c02e09238461105c565f01f6d0d8c96c12ed9ed49b6c71311d1ca60",
+    "callCount": 124,
     "sendSites": [
       {
         "context": "<module>/launch/receipt",

@@ -41,7 +41,10 @@ test('authenticated local relay shares real bridge thread for UI and mc.heard, i
   const server=createServer();await once(server.listen(0,'127.0.0.1'),'listening');
   t.after(()=>server.close());
   const origin=`http://127.0.0.1:${server.address().port}`,workspace=randomUUID(),token=randomUUID();
-  const store=new Sidecar(3),relay=localRelay(server,workspace,token,{limit:3,onThread:t=>store.pinThread(t),onNotice:m=>store.notice(m)});
+  const admitted=[];let applying=false;
+  const store=new Sidecar(3),relay=localRelay(server,workspace,token,{limit:3,
+    admitChat:id=>{if(applying)throw Error('Models are being applied');admitted.push(id);return ()=>admitted.push('refused:'+id);},
+    onThread:t=>store.pinThread(t),onNotice:m=>store.notice(m)});
   t.after(()=>relay.close());
   const backend=new WebSocket(`${origin.replace('http','ws')}/v2/workspaces/${workspace}/aide/2/backend`,'aide.2');
   await once(backend,'open');
@@ -71,6 +74,14 @@ test('authenticated local relay shares real bridge thread for UI and mc.heard, i
   connector.emit('notification',{server:e.config.id,message:{method:'mc.heard',params:{body:bodyId(1),at:Date.now(),data:{player:owner,text:'in-game steering'}}}});
   await wait(()=>frames.filter(f=>f.message.method==='chat.send').length===2);
   const chats=frames.filter(f=>f.message.method==='chat.send');
+  assert.deepEqual(admitted,chats.map(f=>f.message.id),'both Deck and mc.heard reserve before dispatch');
+  applying=true;
+  assert.throws(()=>relay.request('chat.send',{text:'blocked Deck'}),/being applied/);
+  bridge.ws.send(JSON.stringify({jsonrpc:'2.0',id:'blocked-game',method:'chat.send',params:{text:'blocked game'}}));
+  await wait(()=>received.some(m=>m.id==='blocked-game'));
+  assert.match(received.find(m=>m.id==='blocked-game').error.message,/being applied/);
+  assert.equal(frames.filter(f=>f.message.method==='chat.send').length,2);
+  applying=false;
   assert.equal(chats[0].frontend_id,chats[1].frontend_id);
   const history=await relay.request('chat.history');assert.equal(history.messages[0].text.length,100000);
   assert.deepEqual(await relay.request('chat.cancel'),{cancelled:true});

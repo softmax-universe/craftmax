@@ -63,7 +63,7 @@ export async function launch(env = process.env) {
   try {
     await once(server.listen(port,'127.0.0.1'),'listening');
     const origin = `http://127.0.0.1:${server.address().port}`;
-    relay = localRelay(server,workspace,token,{onThread:t=>sidecar.pinThread(t),onNotice:m=>{sidecar.notice(m);syncHud();}});
+    relay = localRelay(server,workspace,token,{admitChat:id=>settings.admit(id),onThread:t=>sidecar.pinThread(t),onNotice:m=>{sidecar.notice(m);syncHud();}});
     const bootstrap = join(privateDir,'bootstrap.json');
     writeFileSync(bootstrap,JSON.stringify({workspace_id:workspace,credential:token,platform_url:origin}),{mode:0o600});
     const connector = new Connector({servers:[{id:'paper',url:env.ADAPTER_URL ?? `ws://127.0.0.1:${env.ADAPTER_PORT ?? 25680}`,token:adapterToken}],

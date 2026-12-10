@@ -16,7 +16,7 @@ export function validateSettings(value) {
   return result;
 }
 export function modelSettings({directory,env=process.env,sidecar,controller}) {
-  const path=join(directory,'registry.json'), pending=new Set(), builders=new Set(), busyThreads=new Set();
+  const path=join(directory,'registry.json'), pending=new Set(), builders=new Set(), busyThreads=new Set(), admissions=new Set();
   let reloading=false, speakerStarted=false, startup;
   const startupEvent=event=>event?.params?.coglet==='speaker' && event?.params?.instance===undefined;
   const read=()=>JSON.parse(readFileSync(path,'utf8'));
@@ -31,6 +31,11 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
   setEnv(current);publish();
   return {
     get:()=>({...current}),
+    admit(id) {
+      if(reloading)throw Error('Model settings are being applied; send chat after completion');
+      admissions.add(id);
+      return ()=>admissions.delete(id);
+    },
     observe({kind,name,call_id,health,event}) {
       if(name==='speaker' && kind==='event' && event?.type==='chat.state') {
         const {thread,busy}=event.params ?? {};
@@ -44,7 +49,10 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         if(event.type==='coglet.failing')startup?.reject(Error('Replacement Speaker failed to start'));
       }
       if(name==='speaker' || name?.startsWith('factory/')) {
-        if(kind==='call.start')pending.add(call_id);
+        if(kind==='call.start') {
+          pending.add(call_id);
+          if(name==='speaker')admissions.delete(event?.id);
+        }
         if(kind==='call.result')pending.delete(call_id);
       }
       if(name?.startsWith('factory/builder/')) {
@@ -58,7 +66,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
       if(reloading)throw Error('Model settings are already being applied');
       if(JSON.stringify(next)===JSON.stringify(current))return {...current};
       // Reload fences/replaces Speaker's warm Pi. Never deliberately interrupt admitted work.
-      if(sidecar.view.status.busy || busyThreads.size || pending.size || builders.size || sidecar.view.tasks.some(t=>['pending','running','working','in_progress'].includes(t.status)))throw Error('Wait for Speaker and Factory work to finish before applying models');
+      if(admissions.size || sidecar.view.status.busy || busyThreads.size || pending.size || builders.size || sidecar.view.tasks.some(t=>['pending','running','working','in_progress'].includes(t.status)))throw Error('Wait for Speaker and Factory work to finish before applying models');
       const runtime=controller();
       if(typeof runtime?.reload!=='function')throw Error('Live model settings require an AIDE Controller with Registry reload support');
       const source=read(), updated=structuredClone(source);
@@ -78,6 +86,19 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
       setEnv(next);
       // A spawn attempt is synchronous; readiness is a separate Controller event.
       reloading=true;speakerStarted=false;
+      // Other producers (e.g. housekeeping) may call Speaker during startup.
+      // Keep these calls admitted but undispatched until commit or rollback.
+      const originalCall=runtime.call;
+      let release;
+      const settled=new Promise(resolve=>{release=resolve;});
+      let rollbackFailure;
+      if(originalCall)runtime.call=function(name,...args) {
+        if(name==='speaker')return settled.then(()=>{
+          if(rollbackFailure)throw rollbackFailure;
+          return originalCall.call(this,name,...args);
+        });
+        return originalCall.call(this,name,...args);
+      };
       let timer;
       try {
         const ready=new Promise((resolve,reject)=>{startup={resolve,reject};});
@@ -92,8 +113,21 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         // The marker is only a reload identity; restored env owns future models.
         source.factory.members.builder=updated.factory.members.builder;
         writeFileSync(path,JSON.stringify(source,null,2)+'\n');setEnv(current);
-        runtime.reload();throw error;
-      } finally {clearTimeout(timer);startup=undefined;reloading=false;}
+        clearTimeout(timer);speakerStarted=false;
+        try {
+          const restored=new Promise((resolve,reject)=>{startup={resolve,reject};});
+          runtime.reload();
+          if(speakerStarted) {
+            timer=setTimeout(()=>startup?.reject(Error('Timed out waiting for restored Speaker')),8000);
+            await restored;
+          } else rollbackFailure=Error('Restored Speaker is unavailable');
+        } catch(failure) {rollbackFailure=failure;}
+        throw error;
+      } finally {
+        clearTimeout(timer);startup=undefined;reloading=false;
+        if(originalCall)runtime.call=originalCall;
+        release();
+      }
       current=next;publish();return {...current};
     },
     close() {for(const [key,value] of Object.entries(before)) {if(value===undefined)delete process.env[key];else process.env[key]=value;}}

@@ -1,10 +1,10 @@
 // Local authenticated AIDE 2 transport. One frontend, one app, one conversation.
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { WebSocketServer } from '../../connector/node_modules/ws/wrapper.mjs';
-export function localRelay(server, workspace, token, { onThread = () => {}, onNotice = () => {}, limit = 500, timeoutMs = 15000 } = {}) {
+export function localRelay(server, workspace, token, { onThread = () => {}, onNotice = () => {}, admitChat = () => () => {}, limit = 500, timeoutMs = 15000 } = {}) {
   const sockets = new WebSocketServer({server, maxPayload: 1048576,
     handleProtocols: protocols => protocols.has('aide.2') ? 'aide.2' : false});
-  const pending = new Map(), notices = [];
+  const pending = new Map(), notices = [], admissions = new Map();
   const frontendId = randomUUID();
   let backend, frontend, thread, helloId, closed = false, frontendBound = false;
   const same = value => typeof value === 'string' && Buffer.byteLength(value) === Buffer.byteLength(token) && timingSafeEqual(Buffer.from(value), Buffer.from(token));
@@ -55,10 +55,18 @@ export function localRelay(server, workspace, token, { onThread = () => {}, onNo
             if (frame.params?.app?.id !== 'craftmax') throw Error('Only craftmax is admitted');
             helloId = frame.id;
           }
+          if(frame.method==='chat.send') {
+            try {admissions.set(frame.id,admitChat(frame.id));}
+            catch(error) {return send(frontend,{jsonrpc:'2.0',id:frame.id,error:{code:-32000,message:error.message}});}
+          }
           return send(backend,{frontend_id:frontendId,message:frame});
         }
         if (ws !== backend || frame.frontend_id !== frontendId) return;
         const m = frame.message;
+        if(!m.method && admissions.has(m.id)) {
+          if(m.error)admissions.get(m.id)();
+          admissions.delete(m.id);
+        }
         // Intercept BEFORE forwarding/serializing: history can exceed the bridge's 64 KiB cap.
         if (!m.method && pending.has(m.id)) {
           const p = pending.get(m.id);pending.delete(m.id);clearTimeout(p.timer);
@@ -92,14 +100,16 @@ export function localRelay(server, workspace, token, { onThread = () => {}, onNo
       if (!backend || !frontend || !thread || closed) throw Error('CraftMax conversation not ready');
       if (pending.size >= 64) throw Error('Chat request capacity reached');
       const id = 'deck:'+randomUUID();
+      const refused=method==='chat.send'?admitChat(id):()=>{};
       let resolve,reject;
       const completion=new Promise((yes,no)=>{resolve=yes;reject=no;});
       const timer = setTimeout(() => {pending.delete(id);reject(Error('Chat RPC timed out; do not replay'));},timeoutMs);
       pending.set(id,{resolve,reject,timer});
+      if(method==='chat.send')admissions.set(id,refused);
       // Local refusal must be synchronous so HTTP never claims admission for
       // an unsent frame. Only outcomes of admitted RPCs use the promise.
       try {send(backend,{frontend_id:frontendId,message:{jsonrpc:'2.0',id,method,params}});}
-      catch(e) {clearTimeout(timer);pending.delete(id);throw e;}
+      catch(e) {clearTimeout(timer);pending.delete(id);admissions.delete(id);refused();throw e;}
       return completion;
     },
     close() {closed = true;rejectPending();for(const ws of sockets.clients)ws.terminate();sockets.close();},
