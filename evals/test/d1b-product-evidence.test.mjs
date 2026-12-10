@@ -130,6 +130,7 @@ test('D1b preserves pre-bubble executions with their complete original source id
  }
 });
 for(const [label,sha,file] of [
+ ['pre-terminal-wake','2ea0174313a199c2e19a88e75b0dc113f944d2bd','d1b-pr261-product-stories.jsonl'],
  ['pre-clear-air-repair','eb93706114481139504066a04cd9c49123a145e7','d1b-eb937061-product-stories.jsonl'],
  ['pre-MCP-resource-repair','eb4ce3d3ed69bb97221f073992f4c3a59964ed3c','d1b-eb4ce3d-product-stories.jsonl'],
  ['pre-bubbles-and-placement-repair','a9b3eac4b0ae80f71f7375f8b01304821cb8e237','d1b-a9b3eac-product-stories.jsonl'],

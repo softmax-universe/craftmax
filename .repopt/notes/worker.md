@@ -73,7 +73,6 @@
 
 ## Deck voice
 
-- Mandatory reading for Deck/PTT/voice work: `docs/runbooks/worker-deck-voice.md`. All relocated instructions remain active; no safety or acceptance restriction is retired.
 - Required: PCM TTS forwards pre-EOF, ≤2MB, cancels reads on disconnect/deadline, hides provider errors; MP3 buffered. Suggested: Web stream/bounded Node pipeline. `node --test examples/aide-command-deck/test/voice-pcm.test.mjs`: offline≠acoustic latency.
 
 
