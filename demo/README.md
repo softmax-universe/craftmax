@@ -104,6 +104,28 @@ Staff kill/release runs through the operator console or RCON, not a new wire act
 
 With a disposable server held on the tailnet and `DemoViewer` explicitly whitelisted, load `demo/server.sh env` and run `node driver/demo/tailnet-smoke.mjs`. It checks a denied login, an allowed separate owner, a terminal-driven move and independent client/RCON positions. This is a bot probe, not the vanilla-human acceptance below; CI's loopback acceptance does not pretend to test tailnet routing.
 
-## Manual acceptance record (still required)
+## Manual acceptance record
 
 Automated Mineflayer observation is not a vanilla human check. Record the tested commit, host, whitelist name (privately), vanilla version, join result, own helper/body ID, terminal action/result and visible movement/block/reply outcomes, plus whether tick-by-tick movement is smooth. Confirm a non-whitelisted name is refused. Do not mark slice 6 fully accepted until a person has actually joined and driven their own helper. The partner-facing fold-back of wire.md's open points is a separate PR/decision; this implementation does not edit interface.md or integration.md.
+
+### Human session, 2026-12-09
+
+The operator-provided session report confirms that David joined his MBP's
+disposable Paper 1.21.8 flat world (the `demo/server.sh` layout under
+`~/.cache/craftmax/server/paper`, loopback/tailnet host) using a vanilla Java
+1.21.8 client. The observed window title was
+`Minecraft 1.21.8 - Multiplayer (3rd-party Server)`, without a modded `*`.
+The player claimed a plot, spawned their own `[AI] Pip`, and drove follow/goto,
+clear_area and chat replies. The session recorded independent RCON read-backs
+of the owner and Pip positions. The private session retains the player name;
+it is not necessary to publish the whitelist or credentials here.
+
+This is the supplied human-play acceptance record, not a new automated
+observation. The report does not identify the exact tested commit, opaque body
+ID, every terminal receipt, or a passing smoothness measurement; those details
+remain unknown rather than reconstructed. Bugs found during the session remain
+separate follow-ups, not passing checks. The reconnect/oversized-area-receipt
+fix subsequently merged in [PR #166](https://github.com/softmax-universe/craftmax/pull/166).
+Fresh full-wrapper and held-tailnet whitelist evidence must be recorded
+separately; this human report alone does not establish those checks or
+production readiness.
