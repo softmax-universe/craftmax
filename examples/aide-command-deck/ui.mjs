@@ -73,6 +73,9 @@ export const sidecarHTML = String.raw`<!doctype html>
     .badge { display:inline-block; margin-left:3px; font-size:10px; color:var(--danger); font-weight:700; }
     #mission-strip { flex-shrink:0; background:#0d1720; border-bottom:2px solid var(--line-hi); padding:7px 12px; display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; }
     #mission-strip small { display:block; color:var(--accent); font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; }
+    #live-activity { grid-column:1/-1; text-align:left; width:100%; white-space:normal; overflow-wrap:anywhere; font-size:12px; }
+    #introspection { flex-shrink:0; max-height:230px; overflow:auto; border-bottom:1px solid var(--line-hi); padding:8px 12px; }
+    #introspection .entry { padding:6px; } #introspection ol { padding-left:20px; overflow-wrap:anywhere; }
     #mission-strip p { max-height:2.8em; overflow:auto; font-size:12.5px; color:var(--ink); }
     .panel { min-height:0; overflow:auto; flex:1; padding:10px 12px; overscroll-behavior:contain; }
     #panel-chat { display:flex; flex-direction:column; padding:0; }
@@ -160,8 +163,9 @@ export const sidecarHTML = String.raw`<!doctype html>
     <button id="tab-messages" role="tab" aria-selected="false" aria-controls="panel-messages" data-tab="messages" tabindex="-1">Messages</button>
     <button id="tab-errors" role="tab" aria-selected="false" aria-controls="panel-errors" data-tab="errors" tabindex="-1">Errors <span id="error-badge" class="badge"></span></button>
   </nav>
-  <section id="mission-strip" aria-label="Current mission" aria-live="polite"><div><small>Current Task</small><p id="current-task">No current task reported</p></div><div><small>Active Goal</small><p id="active-goal">No active goal reported</p></div></section>
+  <section id="mission-strip" aria-label="Current mission" aria-live="polite"><div><small>Current Task</small><p id="current-task">No current task reported</p></div><div><small>Active Goal</small><p id="active-goal">No active goal reported</p></div><button type="button" id="live-activity" aria-expanded="false" aria-controls="introspection" hidden>Live activity</button></section>
   <section id="panel-chat" class="panel" role="tabpanel" aria-labelledby="tab-chat">
+    <section id="introspection" aria-label="Live introspection" hidden><h2>Introspection</h2><p class="muted">Visible summaries and recorded tool activity, not private reasoning. Tool completion is not proof of Minecraft success.</p><div id="introspection-feed"></div></section>
     <div id="chat-list" role="log" aria-live="polite"></div>
     <form id="chat-form" class="composer">
       <label for="chat-input">Message Speaker</label>
@@ -239,6 +243,18 @@ return node; };
   } } function renderMission() {
   const active = items => list(items).find(item => ['running','active','in_progress','working','building','verifying','assigned'].includes(String(item.status ?? item.state).toLowerCase())) ?? list(items).find(item => !['done','completed','failed','cancelled','canceled','rejected','blocked','ended'].includes(String(item.status ?? item.state).toLowerCase())); for (const [id, items, fallback] of [['current-task', overview.tasks, 'No current task reported'], ['active-goal', overview.goals, 'No active goal reported']]) { const item = active(items);
   const label = item ? text(item.title ?? item.name ?? item.goal ?? item.description ?? item.id ?? item) : fallback; $(id).textContent = label; $(id).title = label; }
+  } function liveActivities() {
+  const sources = list(overview.tasks).filter(task => !['done','completed','failed','cancelled','canceled','rejected','blocked','ended'].includes(String(task.status ?? task.state ?? '').toLowerCase()) && task.loop?.phase !== 'ended' && task.live_activity).map(task => ({label:'Builder · ' + text(task.title ?? task.description ?? task.id), activity:task.live_activity}));
+  if (overview.status?.busy && overview.status.live_activity) sources.push({label:'Slow loop',activity:overview.status.live_activity}); return sources;
+  } function elapsed(value) { if (value == null) return 'elapsed unknown'; const ms = Date.now() - new Date(value).getTime(); if (!Number.isFinite(ms)) return 'elapsed unknown'; const seconds = Math.floor(Math.max(0,ms)/1000); return seconds < 60 ? seconds + 's' : Math.floor(seconds/60) + 'm' + String(seconds%60).padStart(2,'0') + 's';
+  } function activityLine(activity) { const tail = list(activity.activity_tail), last = tail.at(-1); const snippet = last?.summary ?? last?.tool ?? activity.last_thought ?? activity.last_tool ?? 'Waiting for recorded activity'; return text(activity.phase).toUpperCase() + ' · ' + elapsed(activity.started_at) + ' · ' + String(snippet).slice(0,160);
+  } function renderActivity() { const sources = liveActivities(), button = $('live-activity'), feed = $('introspection-feed'); button.hidden = !sources.length;
+  if (!sources.length) { $('introspection').hidden = true; button.setAttribute('aria-expanded','false'); feed.replaceChildren(); return; }
+  button.textContent = activityLine(sources[0].activity) + (sources.length > 1 ? ' · +' + (sources.length-1) + ' active' : '') + ' · Introspection';
+  feed.replaceChildren(); for (const source of sources) { const a = object(source.activity), row = make('article',undefined,'entry'); row.append(make('h3',source.label),make('p',activityLine(a)));
+  row.append(make('small', 'Last recorded event · ' + time(a.last_event_at) + (a.last_event_at ? ' · ' + elapsed(a.last_event_at) + ' ago' : '')));
+  const c = a.counts; row.append(make('p',c ? text(c.succeeded) + ' succeeded · ' + text(c.failed) + ' failed · ' + text(c.pending) + ' awaiting recorded result · ' + text(c.scope) : 'Success / failure counts unavailable (tool-start notices only)', 'muted'));
+  const tail = make('ol'); for (const event of list(a.activity_tail).slice(-8)) tail.append(make('li',time(event.at) + ' · ' + text(event.summary ?? event.tool) + (event.status ? ' · ' + text(event.status) : ''))); if (!tail.children.length) tail.append(make('li','Waiting for recorded activity')); row.append(tail); feed.append(row); }
   } function renderTelemetry() { const status = object(overview.status);
   const mode = text(status.mode ?? status.adapter); $('mode').textContent = /aide/i.test(mode) ? 'AIDE 2' : /native/i.test(mode) ? 'Native' : 'Mode ' + mode; $('paper-status').textContent = 'Paper ' + text(status.paper_version) + ' · ' + (status.connected === true ? 'connected' : status.connected === false ? 'disconnected' : 'unknown');
   $('paper-status').className = 'tag ' + (status.connected === true ? 'good' : 'bad'); $('flaps').textContent = 'Flaps ' + text(status.flaps); const since = status.started_at == null ? NaN : new Date(status.started_at).getTime();
@@ -250,7 +266,7 @@ return node; };
   if ($('loop-slow-val')) $('loop-slow-val').textContent = status.busy ? ('working · ' + age(Date.now() - since) + (status.activity ? ' · ' + text(status.activity) : '')) : 'idle';
   if ($('loop-factory-val')) $('loop-factory-val').textContent = active ? (active + ' active') : 'idle (' + list(overview.tasks).length + ' total)';
   const body = object(selectedBody()), state = selectedState(); const owner = {...object(body.owner), ...object(state.owner)};
-  renderVitals(); renderMission(); $('owner-status').textContent = text(body.name ?? body.body) + ' · ' + text(owner.player ?? owner.name) + ' · ' + (owner.online === true ? 'online' : owner.online === false ? 'offline' : 'presence unknown') + ' · away_work ' + text(owner.away_work) + ' · claim ' + text(state.claim ?? body.claim); }
+  renderVitals(); renderMission(); renderActivity(); $('owner-status').textContent = text(body.name ?? body.body) + ' · ' + text(owner.player ?? owner.name) + ' · ' + (owner.online === true ? 'online' : owner.online === false ? 'offline' : 'presence unknown') + ' · away_work ' + text(owner.away_work) + ' · claim ' + text(state.claim ?? body.claim); }
   function renderIdentity() { const status = object(overview.status); const body = selectedBody();
   $('identity-name').textContent = typeof body === 'object' && body ? text(body.name ?? body.body) : 'Helper ' + text(body); const state = selectedState(); const owner = {...object(object(body).owner), ...object(state.owner)};
   fields($('owner-fields'), [['Owner', owner.player ?? owner.name ?? owner.id], ['Online', owner.online], ['Away-work', owner.away_work], ['Claim', state.claim ?? object(body).claim]], false); renderTelemetry(); fields($('identity-fields'), [
@@ -359,6 +375,7 @@ return node; };
   if (!selected) return; $('helper').disabled = true; $('helper-notice').textContent = 'Selecting helper…'; try { await post('/api/helper', {body:selected}); $('helper-notice').textContent = 'Selection accepted; identity follows the stream.'; }
   catch (error) { $('helper-notice').textContent = error.message; localError('Helper selection failed', error.message); } finally { renderIdentity(); } });
   $('message-search').addEventListener('input', renderMessages); $('unread-errors').addEventListener('click', () => { openTab('errors'); $('tab-errors').focus(); });
+  $('live-activity').addEventListener('click', () => { const open = $('introspection').hidden; openTab('chat'); $('introspection').hidden = !open; $('live-activity').setAttribute('aria-expanded',String(open)); });
   $('loop-fast')?.addEventListener('click', () => openTab('messages')); $('loop-slow')?.addEventListener('click', () => openTab('chat')); $('loop-factory')?.addEventListener('click', () => openTab('running')); for (const chip of document.querySelectorAll('[data-filter]')) chip.addEventListener('click', () => {
   messageFilter = chip.dataset.filter; for (const button of document.querySelectorAll('[data-filter]')) button.setAttribute('aria-pressed', String(button === chip)); renderMessages();
   }); $('message-type').addEventListener('change', renderMessages); $('pause').addEventListener('click', () => {
