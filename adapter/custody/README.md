@@ -371,6 +371,17 @@ its receipt, then equal foreign PDC loss. It samples this bounded TEST-only
 lifecycle under ledger quiescence; it is not ordinary production concurrency,
 complete native admission, or actual adapter world/inventory commit qualification.
 
+The native equipment transaction fixture now uses `CustodyAdmission.beginFirst`
+with the same original equipment/PDC graph and `PaperInventoryWriter` on its
+partial TEST ledger. The real `SessionBindings` registry publishes the original
+session and `CustodyGuard.current` discovers it; no private guard is injected.
+The real adapter task consumes two fresh preparations, rejects consumed and
+independently prepared stale proposals, denies a missing receipt and rejects
+prepared work after task retirement. Closing admission retains a terminal mapping.
+This empty-hand storage proof is NOT registered-Body authentication, ordinary
+nonempty-stack/world qualification or a production grant. Exact execution:
+`evidence/native-equipment-transaction-paper.json`.
+
 ## Remaining production work — not optional prerequisites
 
 1. Complete trusted server/world/helper registration, identity and lifecycle and

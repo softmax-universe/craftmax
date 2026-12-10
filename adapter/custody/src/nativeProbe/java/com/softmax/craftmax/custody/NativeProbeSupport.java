@@ -550,10 +550,40 @@ public final class NativeProbeSupport {
         var pdc=craft.getDeclaredField("persistentDataContainer"); pdc.setAccessible(true);
         if(itemGraph==null) itemGraph=new NativeGraph(new PaperItemGraph(loader,8192),16384,32768);
         if(pdcGraph==null) pdcGraph=new NativeGraph(new PaperPdcGraph(pdc.get(helper).getClass(),8192),16384,32768);
-        retryBinding(()->lease=BOUNDARY.bindAndAcquire("test-equipment-writer",()->new BindingPlan(List.of(),List.of(
-            new BindingPlan.Edge(entity,equipment,Set.of(ITEM_RESOURCE),itemGraph),
-            new BindingPlan.Edge(helper,pdc,Set.of(RESOURCE),pdcGraph)))));
+        retryBinding(()->lease=BOUNDARY.bindAndAcquire("test-equipment-writer",()->equipmentPlan(helper,entity,equipment,pdc)));
         old=LEDGER.receipt(lease); requireHeld();
+    }
+    private static BindingPlan equipmentPlan(Object helper,Object entity,java.lang.reflect.Field equipment,
+                                              java.lang.reflect.Field pdc) {
+        return new BindingPlan(List.of(),List.of(
+            new BindingPlan.Edge(entity,equipment,Set.of(ITEM_RESOURCE),itemGraph),
+            new BindingPlan.Edge(helper,pdc,Set.of(RESOURCE),pdcGraph)));
+    }
+    /** Partial TEST admission, using the real registry and adapter discovery.
+     * Retry only pre-entry contention, NEVER an admitted transaction or setter. */
+    public static String equipmentTransaction(Object helper,Class<?> inventory,Class<?> pdcType,Runnable transaction) throws Exception {
+        acquireEquipment(helper);disarm(); // resolve/pin the same original graph readers
+        ClassLoader loader=helper.getClass().getClassLoader();
+        var craft=Class.forName("org.bukkit.craftbukkit.entity.CraftEntity",false,loader);
+        var nativeField=craft.getDeclaredField("entity");nativeField.setAccessible(true);
+        Object entity=nativeField.get(helper);
+        var equipment=Class.forName("net.minecraft.world.entity.LivingEntity",false,loader).getDeclaredField("equipment");
+        var pdc=craft.getDeclaredField("persistentDataContainer");equipment.setAccessible(true);pdc.setAccessible(true);
+        var writer=new PaperInventoryWriter(inventory,pdcType,true);
+        long deadline=System.nanoTime()+2_000_000_000L;
+        while(true) {
+            synchronized(LEDGER) {
+                boolean ready;
+                try { LEDGER.bindingStamp();ready=true; }
+                catch(IllegalStateException refused) {
+                    if(!"native mutations are still in flight".equals(refused.getMessage()) || System.nanoTime()>=deadline) throw refused;
+                    ready=false;
+                }
+                if(ready) return NativeEquipmentTransactionProbe.run(LEDGER,BOUNDARY,helper,
+                    ()->equipmentPlan(helper,entity,equipment,pdc),writer,transaction);
+            }
+            Thread.yield();
+        }
     }
     public static void equipmentHelper(Class<?> inventory,Class<?> pdc,boolean mainHand,Runnable commit) throws Exception {
         var writer=new PaperInventoryWriter(inventory,pdc,mainHand);

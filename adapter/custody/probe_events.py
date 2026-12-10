@@ -122,6 +122,7 @@ def main():
         if args.native:
             grants = re.findall(r"native-grant=([^ ]+) state=HELD oldValid=true", "\n".join(lines))
             for case, state in (("empty-real-anchor-receipt-stale-missing", "HELD"),
+                                ("registered-session-task-commit-consumed", "HELD"),
                                 ("default-policy-denied", "LOST"),
                                 ("equal-foreign-setter", "LOST"),
                                 ("retained-map-equal", "LOST"), ("equal-owner-edge", "LOST")):

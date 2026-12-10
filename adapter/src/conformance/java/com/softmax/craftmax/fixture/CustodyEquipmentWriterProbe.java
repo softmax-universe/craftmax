@@ -39,6 +39,15 @@ final class CustodyEquipmentWriterProbe {
             acquire.invoke(null,helper);
             helper.getEquipment().setItemInMainHand(null);
             support.getMethod("requireLost").invoke(null);log(fixture,support,"equal-foreign-setter");disarm(support);
+            // Admission installs the original session in the real bootstrap
+            // registry. No private guard injection or replacement monitor.
+            Runnable transaction=()->{
+                try { transaction(inventoryType,inventory,prepare); }
+                catch(ReflectiveOperationException e) { throw new IllegalStateException(e); }
+            };
+            Object proof=support.getMethod("equipmentTransaction",Object.class,Class.class,Class.class,Runnable.class)
+                .invoke(null,helper,inventoryType,pdc,transaction);
+            fixture.getLogger().info("CUSTODY_EVENT_PROBE native-equipment-writer=registered-session-task-commit-consumed "+proof);
             Object entity=helper.getClass().getMethod("getHandle").invoke(helper);
             Field equipment=field(entity,"equipment");Object original=equipment.get(entity);
             Map<Object,Object> items=(Map<Object,Object>)field(original,"items").get(original);
@@ -54,6 +63,48 @@ final class CustodyEquipmentWriterProbe {
                 support.getMethod("requireLost").invoke(null);log(fixture,support,operation);disarm(support);
             }
         } finally { disarm(support);helper.remove(); }
+    }
+    private static void transaction(Class<?> type,Object inventory,Method prepare) throws ReflectiveOperationException {
+        Method begin=method(type,"beginTask"),receipt=method(type,"custodyReceipt");
+        Method resume=method(type,"resumeCustody",Object.class);
+        Object original=receipt.invoke(inventory);
+        if(original==null || !Boolean.TRUE.equals(resume.invoke(inventory,original))
+                || Boolean.TRUE.equals(resume.invoke(inventory,new Object[]{null})))
+            throw new AssertionError("adapter did not discover registered original session");
+        Object task=begin.invoke(inventory);
+        Method valid=method(type,"taskValid",task.getClass()),end=method(type,"endTask",task.getClass());
+        Object retired;
+        try {
+            Object first=prepare.invoke(inventory,(Object)new ItemStack[9]);
+            Object stale=prepare.invoke(inventory,(Object)new ItemStack[9]);
+            Method commit=method(type,"commitNative",first.getClass());
+            commit.invoke(inventory,first);
+            Object current=receipt.invoke(inventory);
+            if(original.equals(current) || Boolean.TRUE.equals(resume.invoke(inventory,original))
+                    || !Boolean.TRUE.equals(resume.invoke(inventory,current))
+                    || !Boolean.TRUE.equals(valid.invoke(inventory,task)))
+                throw new AssertionError("task did not advance its own exact observation");
+            refused(commit,inventory,first);refused(commit,inventory,stale);
+            if(!current.equals(receipt.invoke(inventory))) throw new AssertionError("rejected proposal changed receipt");
+            // The same task may advance only through another fresh preparation.
+            commit.invoke(inventory,prepare.invoke(inventory,(Object)new ItemStack[9]));
+            if(current.equals(receipt.invoke(inventory)) || !Boolean.TRUE.equals(valid.invoke(inventory,task)))
+                throw new AssertionError("task could not consume a second fresh preparation");
+            retired=prepare.invoke(inventory,(Object)new ItemStack[9]);
+        } finally { end.invoke(inventory,task); }
+        if(Boolean.TRUE.equals(valid.invoke(inventory,task))) throw new AssertionError("retired task remained valid");
+        Object before=receipt.invoke(inventory);
+        refused(method(type,"commitNative",retired.getClass()),inventory,retired);
+        if(!before.equals(receipt.invoke(inventory))) throw new AssertionError("retired task proposal wrote");
+    }
+    private static Method method(Class<?> type,String name,Class<?>... parameters) throws NoSuchMethodException {
+        Method method=type.getDeclaredMethod(name,parameters);method.setAccessible(true);return method;
+    }
+    private static void refused(Method commit,Object inventory,Object proposal) throws ReflectiveOperationException {
+        try { commit.invoke(inventory,proposal);throw new AssertionError("consumed/stale/retired proposal replayed"); }
+        catch(InvocationTargetException failure) {
+            if(!(failure.getCause() instanceof IllegalStateException)) throw failure;
+        }
     }
     private static void disarm(Class<?> support) throws Exception { support.getMethod("disarm").invoke(null); }
     private static Field field(Object owner,String name) throws Exception {
