@@ -178,6 +178,22 @@ test('turn actions form one closed group below the cogent response, never inside
   assert.equal(chips(group)[1].className,'action bad');assert.match(chips(group)[1].textContent,/receipt_code/);
   assert.equal(chips(group)[1].title,'receipt note');assert.match(chips(group)[1].children[1].textContent,/"receipt"/);
 });
+test('controller terminal polls and confirmed Stop clear working summaries across turns without erasing history',()=>{
+  for (const status of ['done','deadline','failed','cancelled','stop']) {
+    const boot=fixture();boot.chat=[chatMessage('u','user','Clear',1),chatMessage('next','user','Status?',2)];
+    const h=harness({boot});
+    const controller=(id,message_id,state,body='pip')=>({id,message_id,body,op:id==='start'?'mc.clear':'mc.clear_status',receipt:{source:'controller',job_id:'job-1',status:state,done:state!=='running',progress:{broken:2,total:4}}});
+    h.event('action.result',controller('start','u','running'),'start');
+    assert.match(groups(h)[0].children[0].textContent,/^Working:/);
+    h.event('action.result',controller('foreign','next','done','other'),'foreign');
+    assert.match(groups(h)[0].children[0].textContent,/^Working:/,'foreign helper cannot settle Pip');
+    if(status==='stop') h.event('action.result',{id:'stop',message_id:'next',body:'pip',op:'mc.stop',receipt:{source:'adapter',result:{status:'done'}}},'stop');
+    else h.event('action.result',controller('poll','next',status),'poll');
+    assert.doesNotMatch(groups(h)[0].children[0].textContent,/^Working:/,status);
+    assert.match(chips(groups(h)[0])[0].textContent,/running/,'historical chip retained');
+  }
+});
+
 test('pending actions have a standalone cogent working block that moves under the streamed reply',()=>{
   const boot=fixture();boot.chat=[chatMessage('u','user','Come here',1)];
   const h=harness({boot});h.event('action.start',{id:'a',message_id:'u',op:'mc.goto',status:'running'},'start');

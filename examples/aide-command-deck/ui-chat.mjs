@@ -58,7 +58,14 @@ export const chatScript = String.raw`  function renderChat() { const target = $(
   function actionGroup(items, key) {
     const done = items.filter(action => action.status === 'done').length;
     const failed = items.filter(action => ['rejected','failed','stuck','cancelled','deadline'].includes(action.status)).length;
-    const current = [...items].reverse().find(action => action._event === 'action.start' || ['running','started','accepted','admitted'].includes(action.status));
+    const current = [...items].reverse().find(action => {
+      if (!(action._event === 'action.start' || ['running','started','accepted','admitted'].includes(action.status))) return false;
+      if (action.source !== 'controller' || !action.job_id) return true;
+      const body = action.body ?? action.args?.body;
+      const latest = [...actions.values()].reverse().find(other => (other.body ?? other.args?.body) === body &&
+        ((other.source === 'controller' && other.job_id) || (other.op === 'mc.stop' && other.status === 'done')));
+      return latest === action;
+    });
     const summary = current ? 'Working: ' + text(current.op) + ' · ' + items.length + ' ops (' + done + ' ok, ' + failed + ' failed)' : items.length + ' ops · ' + done + ' done · ' + failed + ' failed';
     const group = make('details', undefined, 'action-group'); group.dataset.key = 'action-group:' + key; group.open = expanded.get(group.dataset.key) === true;
     group.append(make('summary', summary), ...items.map(actionChip)); return group;

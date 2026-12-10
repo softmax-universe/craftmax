@@ -420,8 +420,8 @@
   },
   "examples/aide-command-deck/ui-chat.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "fce00b170bfa418c250ca98f9acd020c67f923d16c23d9f188b29e3cacff3564",
-    "callsSignature": "4967e140ae052f560664a80bb0a401ee11382d9af148d453446112af47b96cae",
+    "executableSignature": "7c028c45f64176dc880817461c09f52d6102d9f5a9586571527289a3e421bc2c",
+    "callsSignature": "317938abb49bbcf62b3c8a21b468909803c3da3d0c6094db9454b3ec38e0d456",
     "callCount": 4,
     "sendSites": [],
     "imports": []
