@@ -352,6 +352,31 @@ public final class NativeProbeSupport {
         old=LEDGER.receipt(lease); requireHeld();
         return plan.nodes(value).toArray();
     }
+    /** TEST-only cold original name profile, never production issuance. */
+    public static Object[] acquireItemName(Object value) throws Exception {
+        var plan=new PaperItemNamePlan(value.getClass().getClassLoader(),256,16777216);
+        if(lease!=null) { LEDGER.release(lease); lease=null; }
+        retryBinding(()->lease=BOUNDARY.bindAndAcquire("test-cold-item-name",()->plan.read(List.of(value),Set.of(ITEM_RESOURCE))));
+        old=LEDGER.receipt(lease); requireHeld();
+        return plan.nodes(value).toArray();
+    }
+    public static java.lang.reflect.Field[] itemNameFields(Object value) {
+        var result=new java.util.ArrayList<java.lang.reflect.Field>();
+        for(Class<?> type=value.getClass();type!=Object.class;type=type.getSuperclass())
+            for(var field:type.getDeclaredFields()) if(!java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                if(!field.trySetAccessible()) throw new IllegalArgumentException("inaccessible TEST name alias");
+                result.add(field);
+            }
+        return result.toArray(java.lang.reflect.Field[]::new);
+    }
+    public static void itemNameHelper(Class<?> anchor,Runnable commit) throws Exception {
+        var prior=old;
+        var provenance=new WriterProvenance(anchor,"nativeNameCommit",
+            "(Ljava/lang/reflect/Field;Ljava/lang/Object;Ljava/lang/Object;)V",List.of());
+        commitAtQuiescence(prior,List.of(ITEM_RESOURCE),provenance,commit::run);
+        requireLost();
+        if(LEDGER.validate(prior)) throw new AssertionError("item name borrowed helper authority");
+    }
     public static void emptyEnchantmentsHelper(Class<?> anchor,Runnable commit) throws Exception {
         var prior=old;
         var provenance=new WriterProvenance(anchor,"nativeEnchantmentsCommit",
