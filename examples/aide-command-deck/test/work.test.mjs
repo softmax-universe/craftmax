@@ -86,6 +86,14 @@ test('direct controls scope both pending and terminal receipts to the pinned hel
   finish({source:'adapter',result:{status:'done',code:'stopped'}});await Promise.resolve();
   assert.equal(events[1].data.body,body);assert.equal(events[1].data.status,'done');
 });
+test('observer preserves helper identity while normalizing flat and nested act arguments', () => {
+  for (const args of [{body:'pip',deadline_s:10,wait_for:'done',args:{x:2}}, {body:'pip',deadline_s:10,wait_for:'done',x:2}]) {
+    const sidecar=new Sidecar(), observe=observeController(sidecar);
+    observe({kind:'event',name:'Speaker',event:{id:'act',type:'act',params:{request_id:'act-1',actuator:'mc_goto',args}}});
+    const start=sidecar.snapshot().recent_events.find(event=>event.type==='action.start');
+    assert.equal(start.data.body,'pip');assert.deepEqual(start.data.args,{x:2});
+  }
+});
 test('observer records controller status sensors with body and authoritative outcomes', () => {
   for (const sensor of ['mc_clear_status','mc_build_status']) {
     const sidecar=new Sidecar(), observe=observeController(sidecar);

@@ -350,9 +350,9 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "5882b1bc5f176c03b4dd7dd2fd965f174dc55c5affa0dc76cf920954af1a056d",
-    "callsSignature": "c576303886fdf12c166fa0761a35d18f431ed0c3787e69b3f6cc8f7932d50197",
-    "callCount": 212,
+    "executableSignature": "a24a8d152c5ef137721f28251bbdaed38cfd847c6c4ba5c0635550eab507202a",
+    "callsSignature": "7b2d2d536eeecefd9c7d5c10a23f30533817c47beca23d4f17fdeae8b7a44fe0",
+    "callCount": 273,
     "sendSites": [
       {
         "context": "<module>/Sidecar/emit",
@@ -415,6 +415,18 @@
         "specifier": "./activity.mjs",
         "target": "examples/aide-command-deck/activity.mjs",
         "signature": "a133639102576b5ae61d7683c85801f959b7b519a1a53500f9434b8e3c55159d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/optional-acts.mjs",
+        "target": "driver/src/optional-acts.mjs",
+        "signature": "8fd682ed20e1efb38519efbad3d6e7306e64d0f1bba3ed12713889f711e8fb3f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/schema.mjs",
+        "target": "driver/src/schema.mjs",
+        "signature": "f17f581d67d094c8b78a6ad2d3042d203f6e871f49773726bd75cc06290249e6"
       }
     ]
   },
