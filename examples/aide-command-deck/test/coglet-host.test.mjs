@@ -50,6 +50,7 @@ test('loopback Connector normalization reaches subprocess Fast and publishes onl
     deliver: e => pending.push(host.deliver(e)) });
   t.after(() => binding.close());
   connector.emit('notification', { server: 'loopback', message: { method: 'body.appeared', params: { body: 'h_test', seq: 1, data: { owner: { player: 'p_owner' } } } } });
+  await Promise.all(pending); // Finish initial world observation before owner input.
   connector.emit('notification', { server: 'loopback', message: { method: 'mc.heard', params: { body: 'h_test', seq: 2, data: { player: 'p_owner', text: 'a novel task' } } } });
   await Promise.all(pending);
   assert.equal(outputs.at(-1).type, 'slow.route');
@@ -71,6 +72,38 @@ test('revision mismatch and provisional guest output fail closed', async t => {
   assert.deepEqual(outputs, []);
   assert.equal(provisional.process.closed, true);
 });
+test('pending async delivery refuses overlap without enqueuing or replay', async t => {
+  let release, entered;
+  const held = new Promise(resolve => { release = resolve; });
+  const started = new Promise(resolve => { entered = resolve; });
+  const host = hostHarness(t, nativeStub, { onOutput: async () => { entered(); await held; } });
+  await host.boot();
+  const event = { kind: 'user.request', seq: 1, logical_time: 1 };
+  const first = host.deliver(event);
+  await started;
+  await assert.rejects(host.deliver({ ...event, seq: 2 }), /busy/);
+  assert.equal(host.trace().length, 1);
+  release();
+  await first;
+  await host.deliver({ ...event, seq: 3 });
+  assert.equal(host.trace().length, 2);
+});
+
+test('async delivery refusal fences later committed outputs', async t => {
+  const outputs = [];
+  const script = nativeStub.replace("actions:[{", "actions:[{id:'2'.repeat(32),capability:'slow.route',args:{}},{");
+  const host = hostHarness(t, script, { onOutput: async output => {
+    outputs.push(output);
+    await new Promise(resolve => setImmediate(resolve));
+    throw Error('receipt uncertain');
+  } });
+  await host.boot();
+  await assert.rejects(host.deliver({ kind: 'user.request', seq: 1, logical_time: 1 }), /receipt uncertain/);
+  assert.equal(outputs.length, 1);
+  assert.equal(host.process.closed, true);
+  await assert.rejects(host.deliver({ kind: 'user.request', seq: 2, logical_time: 2 }), /not booted/);
+});
+
 test('reentrant close fences remaining committed outputs', async t => {
   const outputs = [];
   const script = nativeStub.replace("actions:[{", "actions:[{id:'2'.repeat(32),capability:'slow.route',args:{}},{");

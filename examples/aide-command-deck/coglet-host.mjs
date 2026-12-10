@@ -101,6 +101,10 @@ export class CogletHost {
     if (!['fast', 'slow', 'face', 'memory'].includes(guest) || !input || !Number.isSafeInteger(input.seq) || input.seq < 0 ||
         !Number.isSafeInteger(input.logical_time) || input.logical_time < 0 ||
         (guest === 'fast' && !eventKinds.has(input.kind) && !input.kind?.startsWith('slow.'))) throw Error('invalid native guest event');
+    // One admitted event owns delivery until all outputs settle. Refuse rather
+    // than queue another event across an uncertain external effect boundary.
+    if (this.active) throw Error('native host busy');
+    this.active = true;
     let result;
     try {
       result = await this.process.request({ op: 'event', guest, event: input });
@@ -117,7 +121,9 @@ export class CogletHost {
       if (this.entries.length > this.traceLimit) this.entries.shift();
       for (const action of journal.actions) {
         if (!this.ready || this.process.closed) throw Error('native host closed during output');
-        this.onOutput(structuredClone({ type: action.capability, guest, action, record_hash: journal.record_hash }));
+        // Connector/receiver delivery can be asynchronous. A rejected receipt
+        // must fence remaining outputs rather than escape as an unhandled promise.
+        await this.onOutput(structuredClone({ type: action.capability, guest, action, record_hash: journal.record_hash }));
       }
       if (!this.ready || this.process.closed) throw Error('native host closed during output');
       return result;
@@ -125,6 +131,8 @@ export class CogletHost {
       // The companion drops its owner on any event error; require a new explicit
       // host session. Never silently boot, retry, or infer uncommitted effects.
       this.close(); throw error;
+    } finally {
+      this.active = false;
     }
   }
   deliver(event) { return this.event('fast', event); }
