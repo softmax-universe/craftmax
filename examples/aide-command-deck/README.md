@@ -37,6 +37,28 @@ routing removed. The harness remains coworld-neutral.
   match the loopback URL. Never expose the port through a tunnel or proxy.
   Event/error/chat/notice buffers and terminal-builder transcript cache are bounded.
 
+## UI module ownership
+
+Required invariant: `ui.mjs` exports one self-contained `sidecarHTML` document;
+no external stylesheets, scripts or module requests are needed. Preserve DOM IDs,
+ARIA attributes, text-only rendering and shared stream state when editing views.
+
+Suggested mechanism: edit the focused zero-dependency source-fragment module:
+
+- `ui-styles.mjs`: CSS and responsive layout.
+- `ui-chat.mjs`: chat/composer markup, safe Markdown, action chips and chat events.
+- `ui-telemetry.mjs`: header/loops/mission, selected-helper state, vitals and actions.
+- `ui-settings.mjs`: helper controls, identity, selection and mobile drawer.
+- `ui-running.mjs`: coglets, policies, goals and tasks.
+- `ui-messages.mjs`: messages, filters, errors and unread badges.
+- `ui-dom.mjs`: shared text-only DOM helpers and retained details state.
+
+These modules export `String.raw` strings, not browser-side ES modules. `ui.mjs`
+embeds them in the existing order inside a single browser IIFE; script names
+resolve in that shared scope. Keep state/stream orchestration in `ui.mjs` and
+preserve fragment boundary whitespace. The existing voice modules remain embedded
+via `toString()`. Run `node --test examples/aide-command-deck/test/*.test.mjs`.
+
 ## Suggested setup mechanism
 
 Use Node >=24.12 (required by the v4 Controller), a checkout of
@@ -94,6 +116,15 @@ the external label; failed sends retry on the next update, without blocking work
 Paper's active operation label always takes precedence over this intent label.
 
 Fast, dependency-free HUD regression: `node --test examples/aide-command-deck/test/hud.test.mjs`.
+Click the phase/elapsed/activity line in the mission strip to open Introspection
+inside Chat. It updates from builder sessions and the shared-thread slow loop,
+retaining only eight tool events/public summaries per source. Private thinking,
+prompts, tool arguments and results are not included in the activity feed.
+Builder success/failure counts describe tool receipts in the recorded window,
+not Minecraft completion; a truncated byte window is labeled partial. Slow-loop
+notices contain starts only, so their completion counts remain unavailable.
+The last-event age distinguishes quiet work from recent activity. Elapsed time
+is session/task elapsed, not an inferred per-phase duration.
 
 See also [AIDE fast loop](../aide-fast-loop/README.md) for the separate latency
 benchmark and its physical-proof boundaries, and [Connector](../../connector/README.md)
@@ -119,20 +150,31 @@ Optional server-only settings:
 | Variable | Default |
 | --- | --- |
 | `VOICE_STT_ENDPOINT` | `https://api.openai.com/v1/audio/transcriptions` |
-| `VOICE_STT_MODEL` | `whisper-1` |
+| `VOICE_STT_MODEL` | `gpt-4o-mini-transcribe` |
 | `VOICE_TTS_ENDPOINT` | `https://api.openai.com/v1/audio/speech` |
 | `VOICE_TTS_MODEL` | `gpt-4o-mini-tts` |
 | `VOICE_TTS_VOICE` | `alloy` |
+| `VOICE_TTS_SPEED` | `1.25` (finite number, clamped to `0.5..2.0`) |
 
 Endpoints must be HTTPS and redirects are refused. `POST /api/voice/stt` takes
-raw `audio/webm;codecs=opus` (maximum 1 MB), transcribes server-side, and admits a
+raw `audio/webm;codecs=opus` or native `audio/wav` (maximum 1 MB), transcribes server-side, and admits a
 nonempty transcript of at most 4096 characters through the live chat control.
 Its JSON includes `text` and the chat admission receipt. `POST /api/voice/tts`
 takes JSON `{ "id": "retained-helper-message-id" }` and returns `audio/mpeg`;
 it only speaks retained `cogent`/`assistant` replies in the pinned conversation,
 never arbitrary browser-supplied text. Each route allows one in-flight request;
 uploads have a five-second deadline and provider calls a 15-second deadline.
-MP3 output is bounded to 2 MB. All voice responses are `no-store`.
+MP3 remains the default (also selectable with `"format":"mp3"`) for browser
+`<audio>` clients. Add `"format":"pcm"` to stream raw 24 kHz signed 16-bit
+little-endian mono PCM as `audio/pcm;rate=24000;channels=1;format=s16le` (no WAV
+header). PCM chunks are forwarded as they arrive, with backpressure and no full
+audio buffering. Both formats are bounded to 2 MB. Disconnects and the deadline
+cancel upstream PCM; partial failures terminate the connection, not a successful
+audio EOF. All voice responses are `no-store`.
+
+For a global macOS hotkey inside unmodified vanilla Minecraft, see the
+[macOS PTT companion](../macos-ptt/README.md). It uses the same pinned chat
+endpoints, not a second adapter connection.
 
 Hold the mic button (mouse/touch), or hold V while outside any editable field.
 Release sends one turn; auto-release is ten seconds. V does not steal composer,
@@ -157,9 +199,25 @@ restrictions, leave the text reply available and show diagnostics.
 The Voice selector has Off, PTT, and Duplex modes. Duplex continuously streams
 your microphone to OpenAI Realtime with echo cancellation and noise suppression;
 the live level meter shows local microphone energy. Spoken replies remain muted
-until you opt in with the TTS button. Off, hidden page, blur, page exit, lost mic,
-or a failed connection releases tracks, peer, data channel and audio context.
-There is no automatic reconnect or replay; select Duplex again to consent anew.
+until you opt in with the TTS button. Duplex stays live across blur/tab switches.
+Off, page exit, lost mic, or a failed connection releases tracks, peer, data
+channel and audio context. There is no automatic reconnect or replay; select
+Duplex again to consent anew.
+
+Click `Mic Mute · M` or press M outside editable fields in the focused Command
+Deck to toggle the outbound Duplex audio tracks without closing WebRTC or
+muting helper replies. The button shows `Mic muted · M` while muted, and this
+choice persists across mode/session changes within the page. This is a page
+hotkey, not a global Minecraft hotkey; switch back to the deck to use it.
+
+Optional `Wake word (Pip)` (off by default) admits only completed Duplex
+transcripts containing the standalone name Pip, case-insensitively, anywhere
+in the utterance (for example, “Pip, follow me” or “come here, Pip”). Other
+transcripts show `Ignored background speech (wake word: Pip)` in muted text
+and are never replayed. PTT/text chat is unchanged. This is a local transcript
+admission filter, not an acoustic wake detector: unmuted audio still streams
+to the provider. Muting also rejects late transcripts while muted; it cannot
+undo a chat turn already admitted.
 
 Required invariant: barge-in interrupts speech, not Minecraft jobs. Server VAD
 drives the shared `voice-companion/duplex.mjs` reducer: local playback gain is
