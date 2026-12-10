@@ -4,7 +4,7 @@
 
 - CB-4 caps/timeouts: `minds/design/critique.README.md`. Abort on custody loss; four ordered PNGs bind recording identity. Recorded-only; never refresh drift.
 - Census: `driver/test-support/send-site-census/<directory>.json`. Review identities before `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`; tests never refresh.
-- Creative mc_build: only live `capabilities.creative === true` omits source/skips chest acts. Preserve preview mode/digest, bottom-up order, support/reach/receipts; survival source mandatory. Test `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
+- Creative build: live `capabilities.creative === true` alone skips source/chests. Keep preview/digest, bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
 - Clear: `connector/area-clear*.mjs` (not driver). Filter floors before reads/flight; preserve cap/fallback parity. `--suite optional` checks full-depth floors. `clearAir`: loaded/claimed/authorized no-op probe, not dig authority; recheck each flight step. Sparse absence≠air. Coalesced strips≤32; exact cell receipts.
 
