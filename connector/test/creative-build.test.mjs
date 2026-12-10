@@ -389,7 +389,7 @@ test('route replacement invalidates approval lease and no pending continuation c
   const before=e.applications.length;w.stock['minecraft:oak_planks']=12;await new Promise(r=>setTimeout(r,1100));assert.equal(e.applications.length,before);assert.equal(c.routes.size,1);
 });
 test('native owner Stop fences late unscoped build cleanup at the real Connector wire boundary',async t=>{
-  let approve,held,successor=false,barrier;
+  let approve,held,successor=false,barrier,queryReturned=false;
   const {start,b,e,c}=await setup(t,{approve:args=>approve(args)});
   const route=c.routes.get(body),owner='p_owner1';
   const metadata={owner:{player:owner},capabilities:{moves:'fly',inventory_stacks:1}};
@@ -399,6 +399,7 @@ test('native owner Stop fences late unscoped build cleanup at the real Connector
   c.act=async(op,target,args,options)=>{
     const out=await act(op,target,args,options);
     if(op==='mc.stop')barrier=out;
+    if(op==='mc.query')queryReturned=true;
     return out;
   };
   e.respond=(ws,m)=>{
@@ -414,8 +415,12 @@ test('native owner Stop fences late unscoped build cleanup at the real Connector
   const server=c.servers.get(route.server);
   await until(()=>c.options.now()>=Math.max(server.lastSend+server.connectionGap,server.bodyNext.get(body)??0));
   const moved=await c.act('mc.goto',body,{x:0,y:79,z:0});assert.equal(moved.source,'adapter',JSON.stringify(moved));assert.equal(successor,true);
-  held();await until(()=>barrier);
-  assert.equal(barrier.source,'local');assert.equal(barrier.result.code,'authority_revoked');
+  held();await until(()=>queryReturned);
+  // Current main consumes native owner Stop without scheduling redundant
+  // cleanup. Drain the late query continuation before checking no Stop escaped.
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(barrier,undefined);
+  assert.equal(b.builds.status({body,job_id:old.job_id}).status,'owner_stopped');
   assert.equal(successor,true);assert.equal(c.routes.get(body),route);
   assert.equal(e.applications.filter(m=>m.method==='mc.stop').length,0);
   assert.equal(b.builds.status({body,job_id:old.job_id}).done,false);
