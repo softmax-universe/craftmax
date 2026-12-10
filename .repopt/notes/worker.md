@@ -2,7 +2,7 @@
 - Deck voice: trusted source/guidance in chat context; coalesced exact-Origin prewarm is not freshness proof. Guard: `examples/aide-command-deck/test/voice-prewarm.test.mjs`.
 - CB-4: `minds/design/critique.README.md`; pluggable port+host AbortSignal binds Stop/disconnect/replacement/expiry/kill. Image bytes/order bind recordings; text keys unchanged. Never refresh to mask drift.
 - Census shards: `driver/test-support/send-site-census/`; review AST/call/import changes before `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`. Tests never refresh; unchanged shards stay untouched.
-- Creative mc_build: only live `capabilities.creative === true` permits omitted source and skips chest acts. Keep preview mode/digest, canonical bottom-up order, support/reach and receipt barriers; survival source remains mandatory. Fast guard: `node --test driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
+- Creative mc_build: live `capabilities.creative === true` alone permits omitted source/no chest. Preserve preview/digest/order/support/reach/receipts; survival requires source. Tests: `driver/test/creative-build-source.test.mjs`, `minds/test/build-creative.test.js`.
 - SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
 
@@ -14,10 +14,10 @@
 
 - Boundaries `project.md`; acceptance `judge.md`; setup/resume/unknown-write reconciliation and failure triage: `session-gotchas.md`. Never repair recordings/reconstruct tapes/count `notRun` as pass.
 - Synthesis: `skills/cogent/README.md`; sink `connector/ticket-sink.mjs`. Default proof needs an act; host checks objectives. Preserve requiredOps; compound prose refuses pre-effect.
-- `docs/adr/001-connector-security.md`: redact credentials/no env logs. `spec/v0.1/` schemas/examples/codes together (Node22+/networknt draft2020-12 subset). Product `act/request/sendRaw`: trusted `textSafety`; raw probes fixture-client. Client/import proof: extracted-kit + `driver/test/text-safety.test.mjs`; AST before census refresh, never refresh in tests.
+- Security/schema: `docs/adr/001-connector-security.md`; redact credentials, no env logs. Update `spec/v0.1/` schemas/examples/codes together (Node22+/networknt draft2020-12). Product sends require trusted `textSafety`; raw probes use fixture-client. Guard: extracted-kit + `driver/test/text-safety.test.mjs`; review AST before census refresh.
 - Text #71 (policy in `project.md`): shared `~/.craftmax-text-safety`, no tool templates; validate before next()/last-hop, session/body ABA fences. Logical≠wire IDs; click≠revocation lease; `too_late` terminal/no retry. Facts only, live recovery producer, non-demo packs/vocabulary fail closed. `product-owner-wall` pre-effect clarification/receipts/nested core; receive faults latch flush.
 - Uncertain POST/transfers/text never retry (`connector/README.md`). Trusted delegation envelope + final admission, durable grants/immediate revocation; preserve parked work, never replay uncertainty (`docs/ideas/wayfolk-owner-delegation.md`).
-- `scripts/file_size_ratchet.py`: source<=1000/minds500 physical LOC; sorted shrink-only allowances, web/Dockerfile/bin coverage. Fast `regression-gate` runs checker+unit tests before npm; commands/exclusions: `CONTRIBUTING.md#source-size-ratchet`. Model faults: trace→prompt/schema/grounding+eval, not regex routing; retain safety/auth. Install driver/minds/evals, preserve ratchets, `CRAFTMAX_GATE_BASE`=base SHA; full needs fresh owned Paper/jobs consent. Prose-only physical skip; bad refs/unknown paths fail closed. actionlint; no runner context in job-env.
+- `scripts/file_size_ratchet.py`: <=1000/minds500 physical LOC, shrink-only allowances; exclusions/commands `CONTRIBUTING.md#source-size-ratchet`. Fast gate runs ratchet+tests before npm. Fix model faults via trace→prompt/schema/grounding+eval, not regex routing; retain safety/auth. Install driver/minds/evals; retain ratchets and exact `CRAFTMAX_GATE_BASE`. Full needs fresh owned Paper/jobs consent. Prose-only physical skip; bad refs/unknown paths fail closed. actionlint; no runner context in job-env.
 
 ## Paper, transport and clients
 
