@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { completeModel, modelLimits, ModelTimeoutError } from './stream.js';
 import { sessionUsageLogger } from './usage.js';
+import { imageInputs } from './images.js';
 
 export const DEFAULT_RECORDINGS = new URL('../../evals/recordings/', import.meta.url);
 
@@ -29,9 +30,10 @@ export function reasoningEffortForPurpose(purpose) {
   return undefined;
 }
 
-function requestFields({ purpose, prompt, schema, reasoningEffort }) {
+function requestFields({ purpose, prompt, schema, reasoningEffort, images }) {
   if (reasoningEffort !== undefined && !EFFORTS.includes(reasoningEffort)) throw new TypeError('Invalid reasoningEffort');
-  return { purpose, prompt, schema, ...(reasoningEffort === undefined ? {} : { reasoningEffort }) };
+  return { purpose, prompt, schema, ...(reasoningEffort === undefined ? {} : { reasoningEffort }),
+    ...(images === undefined ? {} : { images: imageInputs(images) }) };
 }
 
 export function recordingKey(request) {
@@ -113,7 +115,7 @@ export function createModelPort({ backend = recordedBackend(), record = false, d
       if (action?.kind !== 'llm.complete' || typeof action.correlation_id !== 'string' || !action.correlation_id) {
         throw new TypeError('Expected llm.complete with a nonempty correlation_id');
       }
-      const { purpose, prompt, schema } = action.payload ?? {};
+      const { purpose, prompt, schema, images } = action.payload ?? {};
       if (typeof purpose !== 'string' || !purpose || typeof prompt !== 'string' || schema === undefined) {
         throw new TypeError('Expected purpose, prompt and JSON Schema in payload');
       }
@@ -123,7 +125,7 @@ export function createModelPort({ backend = recordedBackend(), record = false, d
       const reasoningEffort = action.payload.reasoningEffort === undefined && routeReasoning
         ? reasoningEffortForPurpose(purpose) : action.payload.reasoningEffort;
       const correlation_id = action.correlation_id;
-      const request = JSON.parse(canonicalJSON(requestFields({ purpose, prompt, schema, reasoningEffort })));
+      const request = JSON.parse(canonicalJSON(requestFields({ purpose, prompt, schema, reasoningEffort, images })));
       const validate = validatorFor(request.schema);
       const replyEvent = payload => ({ kind: 'llm.reply', correlation_id, payload });
       let reply;
