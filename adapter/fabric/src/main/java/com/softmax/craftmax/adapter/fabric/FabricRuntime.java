@@ -31,6 +31,7 @@ final class FabricRuntime implements ActionHandler {
     final Moderator moderator;
     final CraftmaxHostSpi host;
     final CraftmaxHostSpi.ClaimPolicy defaultClaims;
+    final boolean enforceClaims;
     final long awayMillis;
     final int awayActions;
     final List<String> operations;
@@ -48,8 +49,9 @@ final class FabricRuntime implements ActionHandler {
     }
     FabricRuntime(MinecraftServer server, Path dir, Properties config, java.util.function.UnaryOperator<CraftmaxHostSpi> integration) throws IOException {
         this.server=server; state=new FabricState(dir);
+        enforceClaims=Boolean.parseBoolean(config.getProperty("enforce-claims","false"));
         var reference=new CraftmaxHostSpi(
-            (owner,world,target)->state.claimed(UUID.fromString(owner),world,target.x(),target.z()),
+            (owner,world,target)->!enforceClaims || state.claimed(UUID.fromString(owner),world,target.x(),target.z()),
             new DemoModerator(120,300,List.of("badword","fuck","shit","discord.gg")),
             owner->state.dataClass(UUID.fromString(owner)),null,null);
         defaultClaims=reference.claims();
