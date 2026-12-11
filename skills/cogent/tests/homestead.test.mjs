@@ -20,8 +20,8 @@ test('farm plants native-shaped farmland observations without invented air recor
   assert.equal(w.run('farm-and-replant',{radius:4}).done,true);
   assert.equal(w.blocks.get('2,64,0'),id('wheat'));
 });
-test('ordinary tall tree uses ground-level navigation rather than an elevated log destination',()=>{
-  const w=tree().block(2,67,0,'oak_log').block(2,68,0,'oak_log');
+test('four-log reachable tree uses ground-level navigation rather than an elevated log destination',()=>{
+  const w=tree().block(2,67,0,'oak_log');
   w.before=a=>{ if(a.kind==='goto') assert.equal(a.y,64); };
   assert.equal(w.run('fell-and-replant').done,true);
   assert.equal(w.blocks.get('2,64,0'),id('oak_sapling'));

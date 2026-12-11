@@ -53,6 +53,11 @@ export function skillAvailability(skill, { registry, config, params = {} } = {})
     try { capability(app, 'act', config.operations[op], { body: config.body, deadline_s: 60, args }); }
     catch { missing.push(op); }
   }
+  if (skill === 'farm-and-replant' && !missing.includes('mc.harvest')) {
+    const crop = (params.crop ?? 'minecraft:wheat').slice(10);
+    try { capability(app, 'act', config.operations['mc.harvest'], {body:config.body,deadline_s:60,args:{crop,count:params.count ?? 64,replant:true}}); }
+    catch { missing.push('mc.harvest'); }
+  }
   if (skill === 'eat-when-hungry' && (!config.survival || app.sensors?.filter(s => s.name === config.survival && s.pull?.args).length !== 1)) missing.push('survival food sensor');
   return { supported: !missing.length, ...(missing.length ? { reason: `unsupported skill ${skill}: missing ${missing.join(', ')}`, missing } : {}) };
 }

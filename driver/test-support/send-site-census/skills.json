@@ -72,9 +72,9 @@
   },
   "skills/cogent/capabilities.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b9f5c04b8f4326e160a0f6cf60399788131057a28d6949a29c855adeaf3c361a",
-    "callsSignature": "a8308e81fe428d015079b221ec327d5de7237543e51d34601d4da90b7f20fbbd",
-    "callCount": 34,
+    "executableSignature": "6f805020cece21313c102fa1d1e149ea1996e7afd12df7d2cc404f303cdb6ab4",
+    "callsSignature": "d9e098e0eaa1b9b3454d9b68887c1e158f28ee70f43bd825300d7c96919ee680",
+    "callCount": 38,
     "sendSites": [],
     "imports": [
       {
@@ -144,9 +144,9 @@
   },
   "skills/cogent/farm-and-replant.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "9f6f1a23f20ed419b899cc993432587635ddd6e6a85aeb9bf455178800e4d739",
-    "callsSignature": "ed3fa9d6460b2a1d88770b48d4996e732a95ae0161ef63a6f92779ddf0268448",
-    "callCount": 24,
+    "executableSignature": "f71325173a14de4c27099a946cebf5116d434e2be671ac2a892ba0360aa0cb90",
+    "callsSignature": "5ccb15d0e3da40021b4cbc067d6de188d004600bda7dcbde4df02f51c4018b2b",
+    "callCount": 32,
     "sendSites": [],
     "imports": [
       {
@@ -159,9 +159,9 @@
   },
   "skills/cogent/fell-and-replant.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7a1a048316e60da4b7dd08f9abf0c1c341721163081b5e05d605e6f2d341fb0c",
-    "callsSignature": "5edeaaabb358b755e207f41060e8f91253cbcbd3b55a6c9c10a6379a5e1512fa",
-    "callCount": 39,
+    "executableSignature": "5c640c1d02357581ef005fe83401567adba65bdbfd3c5a53653f5d5f03745747",
+    "callsSignature": "eaf9f60c629814916f41b90817c2d303c9343417bc67a3909b9581ca012653cb",
+    "callCount": 48,
     "sendSites": [],
     "imports": [
       {
@@ -960,9 +960,9 @@
   },
   "skills/cogent/survival-contract.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d0d54c97b79be8cb419e79a22ac607c41811f12838bbcbf05ba06a58721c404d",
-    "callsSignature": "df56ae1f5fa708d29ff38428440a30b11e06f6c7e6029553e79bbae02000268e",
-    "callCount": 34,
+    "executableSignature": "e8780b553df721a8156da49ba47493131cd42ec48ca2da606a599d5136403f67",
+    "callsSignature": "a0473b9821053c749046e3c8659a70550f887f363575130b6434356a53120bf7",
+    "callCount": 35,
     "sendSites": [],
     "imports": [
       {

@@ -32,6 +32,7 @@ export class Homestead {
       assert.ok(n > 0); from[a.item] -= n; to[a.item] = (to[a.item] || 0)+n;
       Object.assign(e,{ item:a.item,count:n,held:null }); code = a.kind === 'take' ? 'taken' : 'stored';
     } else if (a.kind === 'dig') {
+      assert.ok(Math.hypot(a.x+.5-this.pos.x,a.y+.5-this.pos.y,a.z+.5-this.pos.z)<=4,'native four-block dig reach');
       assert.equal(before,a.expectedBlock); this.blocks.set(k,'minecraft:air');
       this.items[before] = (this.items[before] || 0)+1;
       e.changed = [{ pos:{ x:a.x,y:a.y,z:a.z },from:before,to:'minecraft:air' }]; e.held = null; code = 'broken';
@@ -53,6 +54,7 @@ export class Homestead {
       if (!n) return { status:'rejected',code:'none_found',note:'',evidence:{} };
       Object.assign(e,{ changed:n,replanted:n }); code='harvested';
     } else if (a.kind === 'till_sow') {
+      assert.ok(Math.hypot(a.x+.5-this.pos.x,a.y+.5-this.pos.y,a.z+.5-this.pos.z)<=4,'native four-block sow reach');
       assert.equal(before,'minecraft:farmland'); assert.equal(this.blocks.get(`${a.x},${a.y+1},${a.z}`),'minecraft:air');
       assert.ok(this.items[a.seed]>0); this.items[a.seed]--;
       const crop={ 'minecraft:wheat_seeds':'wheat','minecraft:carrot':'carrots','minecraft:potato':'potatoes','minecraft:beetroot_seeds':'beetroots' }[a.seed];

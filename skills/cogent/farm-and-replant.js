@@ -19,11 +19,14 @@ export function policy(o, m) {
     if (r.pending) return r.output;
     if (!r.ok && r.code !== 'none_found') return failure(r);
     if (r.ok && r.evidence.changed !== r.evidence.replanted) return { failed: 'shortfall: harvest did not confirm every replant' };
+    m.stock = { ...o.items };
+    m.gains = r.ok ? Object.fromEntries(Object.entries(o.items).map(([item,n])=>[item,Math.max(0,n-(m.base[item]||0))])) : {};
     m.stage = 'sow'; m.sown = []; return {};
   }
   if (m.stage === 'sow') {
     const visible = blocks(o);
     const soil = visible.find(b => b.name === 'minecraft:farmland' && distance(b.pos, m.origin) <= (p.radius ?? 8)
+      && distance({x:b.pos.x+.5,y:b.pos.y+.5,z:b.pos.z+.5},o.own.pos) <= 4
       && !m.sown.includes(key(b.pos)) && !visible.some(a => a.pos.x === b.pos.x && a.pos.z === b.pos.z && a.pos.y === b.pos.y + 1 && !air(a)));
     if (!m.soil && soil) m.soil = soil.pos;
     if (!m.soil) { m.stage = 'survey'; return {}; }
@@ -33,6 +36,7 @@ export function policy(o, m) {
     const r = action(o, m, { kind: 'till_sow', ...m.soil, seed, timeout: 40 });
     if (r.pending) return r.output;
     if (!r.ok) return failure(r);
+    m.stock[seed] = (m.stock[seed] || 0)-1; m.gains[seed] = Math.max(0,(m.gains[seed] || 0)-1);
     m.sown.push(key(m.soil)); m.soil = null;
     if (m.sown.length >= (p.count ?? 64)) m.stage = 'survey';
     return {};
@@ -41,11 +45,13 @@ export function policy(o, m) {
     const scanning = survey(o, m, p.radius ?? 8);
     if (scanning) return scanning;
     m.food = m.chests.find(c => c.category === 'food');
-    m.deposit = Object.entries(o.items).filter(([item, n]) =>
+    const eligible = Object.entries(m.gains).filter(([item,n])=>n>0 && !(m.base[item]>0));
+    if (eligible.some(([item])=>(o.items[item]||0)!==(m.stock[item]||0))) return { failed: 'ambiguous_inventory: harvest stock changed during survey' };
+    m.deposit = eligible.filter(([item, n]) =>
       (item === crop || item === seed || item === ({ 'minecraft:carrots': 'minecraft:carrot', 'minecraft:potatoes': 'minecraft:potato', 'minecraft:beetroots': 'minecraft:beetroot' })[crop])
       // Material-only store cannot select around preexisting named stacks.
-      && !(m.base[item] > 0) && n > (item === seed ? 1 : 0))
-      .map(([item, n]) => ({ item, current: n, count: n - (item === seed ? 1 : 0) }));
+      && n > (item === seed ? 1 : 0))
+      .map(([item, n]) => ({ item, current: m.stock[item], count: n - (item === seed ? 1 : 0) }));
     if (!m.food || !m.deposit.length) return { done: true };
     m.stage = 'approach'; return {};
   }
