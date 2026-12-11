@@ -153,6 +153,32 @@ test('registry restoration write failure restores env and refuses deferred Speak
   assert.deepEqual(calls,[]);assert.deepEqual(f.settings.get(),initial);
   assert.equal(f.sidecar.view.status.speaker_model,initial.speaker_model);
 });
+test('failed rollback retains accepted selection for restart and recovery fails closed',async t=>{
+  const f=fixture(t),directory=join(f.path,'..');f.mode('starting');
+  const applying=f.settings.apply(next),rejected=assert.rejects(applying);
+  const candidate=readFileSync(f.path,'utf8');
+  rmSync(f.path);mkdirSync(f.path);
+  f.settings.observe({kind:'event',name:'controller',event:{type:'coglet.failing',params:{coglet:'speaker'}}});
+  await rejected;
+  const reopen=()=>modelSettings({directory,env:{},sidecar:f.sidecar,controller:()=>({})});
+  assert.throws(reopen,/EISDIR/,'cannot trust rejected registry when recovery is unwritable');
+  rmSync(f.path,{recursive:true});writeFileSync(f.path,candidate);f.settings.close();
+  const recovered=reopen();
+  assert.deepEqual(recovered.get(),initial,'restart must restore accepted models, not rejected candidate');
+  assert.deepEqual(JSON.parse(readFileSync(f.path,'utf8')).speaker.command_deck_models,initial);
+  recovered.close();
+});
+test('uncertain chat preserves custody with actionable Deck-only recovery and retires on exact event',async t=>{
+  const f=fixture(t),settle=f.settings.admit('lost-chat');settle.uncertain();
+  await assert.rejects(f.settings.apply(next),/Chat outcome unknown.*restart the Command Deck.*Do not replay chat/);
+  f.settings.observe({kind:'call.start',name:'speaker',call_id:'unrelated',event:{id:'other'}});
+  f.settings.observe({kind:'call.result',name:'speaker',call_id:'unrelated'});
+  await assert.rejects(f.settings.apply(next),/Chat outcome unknown/);
+  f.settings.observe({kind:'call.start',name:'speaker',call_id:'actual',event:{id:'lost-chat'}});
+  await assert.rejects(f.settings.apply(next),/Wait for/);
+  f.settings.observe({kind:'call.result',name:'speaker',call_id:'actual'});
+  assert.deepEqual(await f.settings.apply(next),next);
+});
 test('builders admitted during Speaker startup consume only accepted models through commit or rollback',async t=>{
   for(const fails of [false,true]) {
     const f=fixture(t),launches=[];f.mode('starting');
@@ -245,6 +271,34 @@ test('cached chat receipts retire only after Speaker sequence custody, including
   f.settings.observe({kind:'call.start',name:'speaker',call_id:'future',event:{type:'message',id:'future',sequences:{shared:2}}});
   f.settings.observe({kind:'call.result',name:'speaker',call_id:'future'});
   assert.deepEqual(await f.settings.apply(initial),initial);
+});
+for(const loss of ['timeout','backend','frontend'])test('lost chat '+loss+' exposes recovery without releasing uncertain custody', {timeout:10000},async t=>{
+  const f=fixture(t);
+  const {default:WebSocket}=await import('../../../connector/node_modules/ws/wrapper.mjs');
+  const {localRelay,chatEventId}=await import('../../../connector/local-relay.mjs');
+  const server=createServer();await once(server.listen(0,'127.0.0.1'),'listening');
+  const origin=`ws://127.0.0.1:${server.address().port}`,workspace='settings-loss',token='private-fixture';
+  const relay=localRelay(server,workspace,token,{admitChat:id=>f.settings.admit(id),timeoutMs:50});
+  const peers=[];t.after(()=>{for(const peer of peers)peer.terminate();relay.close();server.close();});
+  const wait=async predicate=>{const end=Date.now()+3000;while(!predicate()){if(Date.now()>end)throw Error('Timed out');await new Promise(r=>setTimeout(r,5));}};
+  let chatId;
+  const backend=new WebSocket(`${origin}/v2/workspaces/${workspace}/aide/2/backend`,'aide.2');peers.push(backend);
+  backend.on('message',data=>{const frame=JSON.parse(data),m=frame.message;
+    if(m?.method==='chat.send')chatId=chatEventId('shared',m.id);
+    if(m?.method==='hello')backend.send(JSON.stringify({frontend_id:frame.frontend_id,message:{jsonrpc:'2.0',id:m.id,result:{chat:{thread:'shared',last_seq:0}}}}));
+  });
+  await once(backend,'open');backend.send(JSON.stringify({auth:{token}}));
+  const frontend=new WebSocket(`${origin}/v2/workspaces/${workspace}/aide/2/frontend`,'aide.2');peers.push(frontend);
+  frontend.on('message',data=>{if(JSON.parse(data).binding)frontend.send(JSON.stringify({jsonrpc:'2.0',id:'hello',method:'hello',params:{app:{id:'craftmax'}}}));});
+  await once(frontend,'open');frontend.send(JSON.stringify({auth:{token}}));await wait(()=>relay.ready);
+  const completion=relay.request('chat.send',{text:'do not replay'}),rejected=assert.rejects(completion,/timed out|outcome unknown/);
+  await wait(()=>chatId);
+  if(loss==='backend')backend.close();if(loss==='frontend')frontend.close();
+  await rejected;
+  await assert.rejects(f.settings.apply(next),/Chat outcome unknown.*restart the Command Deck/);
+  f.settings.observe({kind:'call.start',name:'speaker',call_id:'recovered',event:{id:chatId}});
+  f.settings.observe({kind:'call.result',name:'speaker',call_id:'recovered'});
+  assert.deepEqual(await f.settings.apply(next),next);
 });
 test('unsent frontend chat releases model admission before a reconnect', {timeout:10000},async t=>{
   const f=fixture(t);

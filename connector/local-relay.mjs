@@ -28,6 +28,8 @@ export function localRelay(server, workspace, token, { onThread = () => {}, onNo
     ws.send(text);
   };
   const rejectPending = () => {
+    for(const attempts of admissions.values())for(const settle of attempts)settle.uncertain?.();
+    admissions.clear();
     for (const p of pending.values()) {clearTimeout(p.timer);p.reject(Error('Relay disconnected; outcome unknown; do not replay'));}
     pending.clear();
   };
@@ -121,7 +123,7 @@ export function localRelay(server, workspace, token, { onThread = () => {}, onNo
       const refused=method==='chat.send'?reserve(id):()=>{};
       let resolve,reject;
       const completion=new Promise((yes,no)=>{resolve=yes;reject=no;});
-      const timer = setTimeout(() => {pending.delete(id);reject(Error('Chat RPC timed out; do not replay'));},timeoutMs);
+      const timer = setTimeout(() => {pending.delete(id);for(const settle of admissions.get(id) ?? [])settle.uncertain?.();reject(Error('Chat RPC timed out; do not replay'));},timeoutMs);
       pending.set(id,{resolve,reject,timer});
 
       // Local refusal must be synchronous so HTTP never claims admission for

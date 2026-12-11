@@ -20,14 +20,15 @@ export const modelsStyles = `
 @media(max-width:600px){.model-settings{grid-template-columns:1fr}}
 `;
 export const modelsScript = String.raw`
-  let modelDirty = false, modelSaving = false, modelLoading = false, modelEdit = 0;
+  let modelDirty = false, modelSaving = false, modelLoading = false, modelEdit = 0, modelState = 0;
   const modelPresets = ${JSON.stringify(presets)};
   function showCustom(name) {
     const custom = $(name + '-preset').value === 'custom';
     $(name + '-custom').hidden = !custom;
     $(name + '-custom-label').hidden = !custom;
   }
-  function renderModels(value = object(overview.status)) {
+  function renderModels(value) {
+    if(value === undefined){modelState++;value=object(overview.status);}
     if(modelDirty || modelSaving)return;
     for(const [name,key] of [['speaker-model','speaker_model'],['factory-model','factory_model']]) {
       if(typeof value[key] !== 'string')continue;
@@ -38,8 +39,8 @@ export const modelsScript = String.raw`
   }
   async function loadModels() {
     if(modelLoading || modelSaving || modelDirty)return;modelLoading=true;
-    const requestedEdit=modelEdit;
-    const current=()=>requestedEdit===modelEdit && !modelSaving && !modelDirty;
+    const requestedEdit=modelEdit, requestedState=modelState;
+    const current=()=>requestedEdit===modelEdit && requestedState===modelState && !modelSaving && !modelDirty;
     try {
       const response = await fetch('/api/settings');const value = JSON.parse(await response.text());
       if(!current())return;

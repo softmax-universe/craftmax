@@ -21,6 +21,12 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
   let reloading=false, speakerStarted=false, startup, unavailable, closed=false, pendingSource;
   const startupEvent=event=>event?.params?.coglet==='speaker' && event?.params?.instance===undefined;
   const read=()=>JSON.parse(readFileSync(path,'utf8'));
+  const recovery=path+'.command-deck-accepted.json';
+  // The write-ahead copy is removed only after qualification commits. Recovery
+  // must precede Controller startup; unreadable/unwritable recovery fails closed.
+  let accepted;
+  try {accepted=readFileSync(recovery,'utf8');}catch(error){if(error.code!=='ENOENT')throw error;}
+  if(accepted!==undefined) {JSON.parse(accepted);writeFileSync(path,accepted);unlinkSync(recovery);}
   const registry=read();
   let current=validateSettings(registry.speaker?.command_deck_models ?? {
     speaker_model:env.AIDE_SPEAKER_MODEL ?? env.AIDE_PI_MODEL ?? fallback,
@@ -39,10 +45,14 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
       // Each transport attempt owns its reservation, even when its routed ID is
       // duplicated. A refusal must not retire an earlier uncertain attempt.
       const token=Symbol(),reservation={id};admissions.set(token,reservation);
-      return receipt=>{
+      const settle=receipt=>{
         if(receipt===undefined || covered(receipt))admissions.delete(token);
         else reservation.receipt=receipt; // ACK alone can precede Router outbox publication.
       };
+      // A lost reply is not a refusal: preserve custody until the matching
+      // Controller start, or an explicit Deck restart (never restart Paper).
+      settle.uncertain=()=>{reservation.uncertain=true;};
+      return settle;
     },
     observe({kind,name,call_id,health,event}) {
       if(closed)return;
@@ -84,6 +94,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
       if(unavailable)throw Error(unavailable);
       if(reloading)throw Error('Model settings are already being applied');
       if(JSON.stringify(next)===JSON.stringify(current))return {...current};
+      if([...admissions.values()].some(r=>r.uncertain))throw Error('Chat outcome unknown; wait for its Speaker event or restart the Command Deck to recover model controls. Do not replay chat; Paper can stay running');
       // Reload fences/replaces Speaker's warm Pi. Never deliberately interrupt admitted work.
       if(admissions.size || sidecar.view.status.busy || busyThreads.size || pending.size || builders.size || sidecar.view.tasks.some(t=>['pending','running','working','in_progress'].includes(t.status)))throw Error('Wait for Speaker and Factory work to finish before applying models');
       const runtime=controller();
@@ -98,10 +109,13 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         record.environment=[...new Set([...(record.environment ?? []),...names])];
       }
       const temporary=path+'.command-deck.tmp';
+      const acceptedSource=structuredClone(source);
+      acceptedSource.speaker.command_deck_models=current;
+      writeFileSync(recovery,JSON.stringify(acceptedSource,null,2)+'\n',{flag:'wx',mode:0o600});
       try {
         writeFileSync(temporary,JSON.stringify(updated,null,2)+'\n',{flag:'wx',mode:0o600});
         renameSync(temporary,path);
-      } catch(error) {try{unlinkSync(temporary);}catch{}throw error;}
+      } catch(error) {try{unlinkSync(temporary);}catch{}unlinkSync(recovery);throw error;}
       // Speaker needs tentative settings to qualify its replacement. Factory
       // builders may still start during that wait: keep their accepted model
       // until commit, so a refused Apply never launches work on a rejected model.
@@ -132,6 +146,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         timer=setTimeout(()=>startup?.reject(Error('Timed out waiting for replacement Speaker')),8000);
         await ready;
         if(closed)throw Error('Model settings are closed');
+        unlinkSync(recovery); // Commit only the qualified selection.
       }
       catch(error) {
         if(closed)throw Error('Model settings are closed');
@@ -142,6 +157,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         setEnv(current);clearTimeout(timer);speakerStarted=false;
         try {
           writeFileSync(path,JSON.stringify(source,null,2)+'\n');
+          unlinkSync(recovery);
           const restored=new Promise((resolve,reject)=>{startup={resolve,reject};});
           runtime.reload();
           if(speakerStarted) {
@@ -166,7 +182,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
       if(closed)return;closed=true;
       startup?.reject(Error('Model settings are closed'));
       try {
-        if(pendingSource)writeFileSync(path,JSON.stringify(pendingSource,null,2)+'\n');
+        if(pendingSource) {writeFileSync(path,JSON.stringify(pendingSource,null,2)+'\n');unlinkSync(recovery);}
       } finally {
         for(const [key,value] of Object.entries(before)) {if(value===undefined)delete process.env[key];else process.env[key]=value;}
       }
