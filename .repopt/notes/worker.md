@@ -1,8 +1,8 @@
 # Worker notes
 
-- Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
+- Terminal wake: Node24, `test/terminal-wake.integration.mjs` (Deck); external v4/PR36. Stop intent≠terminal.
 - Routes: `connector/skill-controller.README.md`; Node≠Paper.
-- Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
+- Trace: Deck `test/trace.test.mjs`; local≠adapter outcome.
 - Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles: owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: ActionBar packet, not system-chat overlay.
 - Profiles: strip metadata, latch revocation, cancel with Stop receipts.
 - ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
@@ -104,7 +104,7 @@
 - Activity: 8 public text/tool events; window-scoped counts, byte truncation, unknown slow-loop counts. Pair Controller/relay; retain repeated tool starts. Tests: deck `test/{activity,ui}.test.mjs`.
 
 
-- Native Deck: README, `test/native-*.test.mjs`; release companion, explicit `CRAFTMAX_INIT=1` bootstrap, no harness. Four model choices persist; Slow plans. HUD feeds bubbles; Node≠Paper/acoustics.
+- Native Deck: README; `test/native-*.test.mjs`, release companion/`CRAFTMAX_INIT=1`. Persist four models; Slow plans. HUD→bubbles. Node≠Paper/acoustics. CI counts ceil(chars/4), not doctor’s estimate.
 - Voice: deck README; server-only keys, pinned chat, opt-in replies, no replay. Fence response-ID cancel/late audio/permission; close tracks/context. Mic mute sets audio-track `enabled` even after late permission; independent of TTS/jobs. Pip filter gates completed turns (ignored IDs stay consumed), not acoustic privacy. `outcome.mjs` inner status owns stream/boot code/note chips; RPC/follow observations≠completion.
 
 - CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.

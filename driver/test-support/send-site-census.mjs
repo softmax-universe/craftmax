@@ -48,8 +48,9 @@ const fixtureTools = new Set([
   'examples/aide-fast-loop/relay.mjs',
   'examples/aide-fast-loop/daemon.mjs', 'examples/aide-fast-loop/verify-minecraft-bridge.mjs',
   'examples/aide-fast-loop/processes.mjs',
-  // Trusted local operator/observability example; external v4 Controller import,
-  // never an embedded product runtime or an alternate wire authority.
+  // Trusted-local Command Deck composition and observability; never imported
+  // by the embedded product runtime or an alternate wire authority.
+  'examples/aide-command-deck/native-deck.mjs', 'examples/aide-command-deck/native-models.mjs',
   'examples/aide-command-deck/run.mjs', 'examples/aide-command-deck/controls.mjs',
   'examples/aide-command-deck/relay.mjs', 'examples/aide-command-deck/sidecar.mjs',
   'examples/aide-command-deck/ui.mjs', 'examples/aide-command-deck/factory.mjs',
