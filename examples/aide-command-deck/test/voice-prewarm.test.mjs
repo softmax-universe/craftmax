@@ -4,7 +4,7 @@ import {createServer,request} from 'node:http';
 import {once} from 'node:events';
 import {Sidecar,createSidecarHandler} from '../sidecar.mjs';
 import {deckControls} from '../controls.mjs';
-import {registration,conciseReplyGuide,voiceReplyGuide} from '../../../connector/aide2.mjs';
+import {registration,conciseReplyGuide,voiceReplyGuide,companionReplyGuide} from '../../../connector/aide2.mjs';
 const tick=()=>new Promise(r=>setImmediate(r));
 function fixture() {
   const sidecar=new Sidecar();sidecar.pinThread('thread');
@@ -66,8 +66,8 @@ test('STT and explicit voice chat carry concise guidance to shared-thread RPC; t
     ['/api/voice/stt','audio',{'content-type':'audio/wav'},'Come here',true]];
   for(const [path,body,headers,text,voice] of cases) {
     assert.equal((await s.post(path,body,headers)).status,200);
-    assert.deepEqual(s.chats.at(-1),['chat.send',{text,context:{body:'h_body',owner:'p_owner',server:'paper',owner_snapshot:null,
-      ...(voice?{source:'voice',reply_guidance:voiceReplyGuide}:{})}}]);
+    assert.deepEqual(s.chats.at(-1),['chat.send',{text,context:{body:'h_body',owner:'p_owner',server:'paper',owner_snapshot:null,reply_guidance:companionReplyGuide,
+      ...(voice?{source:'voice'}:{})}}]);
   }
   const guide=registration(s.connector).guide;
   assert.ok(guide.includes(conciseReplyGuide));
@@ -80,5 +80,5 @@ test('STT and explicit voice chat carry concise guidance to shared-thread RPC; t
   assert.ok(!guide.includes('Name that job and task ID'));
   assert.match(guide,/inspect adjacent open ground before clearing/);
   assert.match(guide,/keeping its task ID in internal tool context/);
-  assert.match(voiceReplyGuide,/numeric coordinates/);assert.match(voiceReplyGuide,/receipt uncertainty/);
+  assert.match(companionReplyGuide,/Never ask for numeric floor Y/);assert.match(companionReplyGuide,/Be honest about uncertainty/);
 });

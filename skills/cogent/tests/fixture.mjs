@@ -2,7 +2,7 @@
 import { contract, validateContract, validateReceipt } from '../schema.mjs';
 import { OPERATIONS } from '../adapter.mjs';
 import { MinecraftRunner } from '../runner.mjs';
-export const config = { app: 'craftmax-fixture', body: 'h_fixture', owner: 'p_owner', state: 'fixture_state', query: 'fixture_query', operations: Object.fromEntries(OPERATIONS.map(op => [op, `fixture_${op.slice(3)}`])) };
+export const config = { app: 'craftmax-fixture', body: 'h_fixture', owner: 'p_owner', state: 'fixture_state', query: 'fixture_query', container: 'fixture_container', operations: Object.fromEntries(OPERATIONS.map(op => [op, `fixture_${op.slice(3)}`])) };
 const pos = { x: 0, y: 64, z: 0 };
 export const source = { x: 2, y: 64, z: 0 };
 export const destination = { x: 10, y: 64, z: 0 };
@@ -37,6 +37,7 @@ export class FixtureAide {
       sensors: [
         { name: config.state, subscribe: { reports: 'state', min_interval_ms: 250 }, pull: { args: { type: 'object', required: ['body'], additionalProperties: false, properties: { body: { const: config.body } } } } },
         { name: config.query, pull: { args: expandSchema(contract('ops/mc.query.json'), 'ops/mc.query.json') } },
+        { name: config.container, pull: { args: expandSchema(contract('ops/mc.view_container.json'), 'ops/mc.view_container.json') } },
       ], actuators: OPERATIONS.map(op => ({ name: config.operations[op], args: expandSchema(contract(`ops/${op}.json`), `ops/${op}.json`) })), unchecked: [],
     }] };
   }
@@ -51,6 +52,13 @@ export class FixtureAide {
   async pull(name, payload, app) {
     this.calls.push({ method: 'pull', name, payload: structuredClone(payload), app });
     if (name === config.state) return this.state();
+    if (name === config.container) {
+      validateContract(payload, 'ops/mc.view_container.json');
+      const chest = this.chests.get(key(payload.args));
+      if (!chest) return this.result('mc.view_container', 'not_a_container', {}, 'rejected');
+      const items = Object.entries(chest).flatMap(([item, count]) => { const out = []; for (let n = count; n > 0; n -= 64) out.push({ item, count: Math.min(n, 64) }); return out; }).map((item, slot) => ({ ...item, slot }));
+      return this.result('mc.view_container', 'container_viewed', { items });
+    }
     validateContract(payload, 'ops/mc.query.json');
     const what = payload.args.what;
     const evidence = { what, ...(what === 'inventory' ? { inventory: this.inventory() } : what === 'nearest_blocks' ? { blocks: this.seenBlocks() } : what === 'entities' ? { entities: this.state().data.entities } : { clear: true }) };

@@ -48,6 +48,14 @@ landed. The example config contains placeholders, not discovered capabilities.
      `{body,deadline_s,args:{what}}`, returning an ordinary CraftMax terminal
      `mc.query` receipt. The runner asks `inventory`, `nearest_blocks`, `entities`.
      If absent, omit `query`: state already supplies these observations.
+   - Haul verification requires `config.container`: a pull sensor accepting
+     `{body,deadline_s,args:{x,y,z}}` and returning the ordinary terminal
+     `mc.view_container` receipt. Map its registered name, not a guessed alias.
+     Without it, hauling refuses before any action. Other skills may omit it.
+     Identical or adjacent haul endpoints also refuse before any action: the wire
+     has no inventory identity, so two halves of a double chest cannot prove net delivery.
+     Retrieval tracks this pull mapping separately from the `mc.view_container`
+     actuator required by sorting (`advertisedReads` versus `advertisedOps`).
    - Each mapped actuator: arguments `{body,deadline_s,args}` exactly as in the
      corresponding CraftMax schema; result `{status,code,note,evidence}` exactly
      as in the result and operation schemas. An acceptance/job-ID response alone
