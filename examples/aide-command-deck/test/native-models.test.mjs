@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, rmSync, statSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { sanitize } from '../diagnostic-sanitize.mjs';
 import { nativeModels } from '../native-models.mjs';
 
 test('model settings select the next real port, persist all roles, and never expose credentials', async t => {
@@ -14,6 +15,7 @@ test('model settings select the next real port, persist all roles, and never exp
     calls.push({ model: env.LLM_MODEL, message }); return env.LLM_MODEL;
   } });
   const models = await nativeModels({ env, directory, createPort });
+  assert.deepEqual(sanitize(models.snapshot()), models.snapshot());
   const message = { kind: 'llm.complete' };
   assert.equal(await models.dispatch(message), 'first');
   const selected = { fast: 'second', slow: 'second', face: 'first', factory: 'second' };
@@ -27,4 +29,29 @@ test('model settings select the next real port, persist all roles, and never exp
   await assert.rejects(models.update({ ...selected, slow: 'arbitrary-provider' }), /configured model/);
   await assert.rejects(models.update({ ...selected, endpoint: 'https://foreign.invalid' }), /configured model/);
   assert.deepEqual(models.snapshot().selected, selected);
+});
+
+test('unsafe identifiers are refused before creating a port or changing persisted selections', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'deck-models-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const file = join(directory, 'models.json');
+  const env = { LLM_MODEL: 'valid/model', OPENAI_API_KEY: 'opaque-fixture-value' };
+  let ports = 0;
+  const open = overrides => nativeModels({ env: { ...env, ...overrides }, directory,
+    createPort: async () => { ports++; return {}; } });
+  const models = await open();
+  const selected = models.snapshot().selected;
+  await models.update(selected);
+  const persisted = readFileSync(file, 'utf8');
+  for (const invalid of ['vendor/sk-fixture', 'vendor/opaque-fixture-value', 'model\ud800', 'model\u007f', '\tmodel']) {
+    await assert.rejects(open({ CRAFTMAX_MODELS: 'valid/model,' + invalid }), /model identifier|credentials/);
+    await assert.rejects(open({ CRAFTMAX_FAST_MODEL: invalid }), /model identifier|credentials/);
+    await assert.rejects(models.update({ ...selected, slow: invalid }), /model identifier|credentials/);
+    assert.equal(readFileSync(file, 'utf8'), persisted);
+    writeFileSync(file, JSON.stringify({ ...selected, slow: invalid }));
+    await assert.rejects(open(), /model identifier|credentials/);
+    writeFileSync(file, persisted);
+  }
+  assert.equal(ports, 1);
+  assert.deepEqual((await open()).snapshot(), models.snapshot());
 });

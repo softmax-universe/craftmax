@@ -64,7 +64,7 @@ ${[
 ].join('')}  function renderAll() { renderIdentity(); ${native ? "" : "renderModels();"} renderChat(); renderRunning(); renderMessages(); renderErrors(); updateBadge(); } function ingest(event, type) { const payload = JSON.parse(event.data);
   return payload && typeof payload === 'object' && payload.type && Object.prototype.hasOwnProperty.call(payload, 'data') ? payload : {id:event.lastEventId || undefined, type, time:undefined, data:payload}; }
   function snapshot(event) { try { const entry = ingest(event, 'snapshot');
-  observeNativeModels(object(entry.data).status);
+  observeNativeModels(object(entry.data).status, true);
   ${native ? "" : "observeModels(object(entry.data).status); modelState++;"}
   overview = object(entry.data); inventoryEpoch++; inventoryReading = null; voice.seed(overview.chat); messages = list(overview.recent_events).slice(-LIMIT); seen = new Set(messages.filter(item => item.id !== undefined).map(item => String(item.id)));
   errors = []; for (const item of list(overview.errors)) { const normalized = typeof item === 'string' ? {type:'error',data:{message:item}} : item;

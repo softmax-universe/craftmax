@@ -2,17 +2,22 @@
 import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { nativeModelPortFromConfig } from './native-product.mjs';
+import { validateModelIdentifier } from './model-settings.mjs';
 export const MODEL_ROLES = ['fast', 'slow', 'face', 'factory'];
 export async function nativeModels({ env, directory, modelPort, createPort = nativeModelPortFromConfig }) {
   const fallback = env.LLM_MODEL ?? env.OPENAI_MODEL;
   const defaults = Object.fromEntries(MODEL_ROLES.map(role => [role, env[`CRAFTMAX_${role.toUpperCase()}_MODEL`] ?? fallback ?? 'host configured']));
-  const choices = [...new Set((env.CRAFTMAX_MODELS ?? Object.values(defaults).join(',')).split(',').map(s => s.trim()).filter(Boolean))];
-  if (!choices.length || choices.length > 64 || choices.some(s => s.length > 200)) throw Error('Invalid model catalog');
+  const identifier = value => validateModelIdentifier(value, 'model identifier', 200, env);
+  for (const value of Object.values(defaults)) identifier(value);
+  const choices = [...new Set(env.CRAFTMAX_MODELS === undefined
+    ? Object.values(defaults).map(identifier)
+    : env.CRAFTMAX_MODELS.split(',').filter(Boolean).map(identifier))];
+  if (!choices.length || choices.length > 64) throw Error('Invalid model catalog');
   const file = join(directory, 'models.json');
-  let selected = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : defaults;
+  let selected = existsSync(file) ? JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(file))) : defaults;
   function validate(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== MODEL_ROLES.length ||
-      MODEL_ROLES.some(role => !choices.includes(value[role]))) throw Error('Select one configured model for each role');
+      MODEL_ROLES.some(role => identifier(value[role]) !== value[role] || !choices.includes(value[role]))) throw Error('Select one configured model for each role');
     return Object.fromEntries(MODEL_ROLES.map(role => [role, value[role]]));
   }
   selected = validate(selected);

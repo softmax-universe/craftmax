@@ -31,24 +31,42 @@ export const identityScript = String.raw`  function renderIdentity() { const sta
   for (const body of bodies) { if (body.body === undefined || body.body === null) continue; const option = make('option', text(body.name ?? body.body) + ' · ' + text(body.body));
   option.value = String(body.body); option.selected = body.body === selected; helper.append(option); }
   helper.disabled = !bodies.length; renderNativeModels(); }
-  let modelStamp, nativeModelRevision = 0, nativeModelSaving = false;
-  function observeNativeModels(status) {
-    if (Object.hasOwn(object(status), 'models') &&
-        json(status.models) !== json(object(overview.status).models)) nativeModelRevision++;
+  const nativeModelRoles = ['fast','slow','face','factory'];
+  const nativeModelDraft = new Map();
+  let modelStamp, nativeModelRevision = 0, nativeModelEdit = 0, nativeModelSaving = false;
+  function observeNativeModels(status, snapshot = false) {
+    if ((snapshot || Object.hasOwn(object(status), 'models')) &&
+        json(object(status).models) !== json(object(overview.status).models)) nativeModelRevision++;
+  }
+  function syncNativeModelSave(choices) {
+    $('save-native-models').disabled = nativeModelSaving || !choices.length ||
+      [...nativeModelDraft.values()].some(edit => !choices.includes(edit.value));
   }
   function renderNativeModels() {
     const container = $('model-pickers');
     if (!container) return;
     const config = object(object(overview.status).models), stamp = json(config);
+    const choices = list(config.choices);
+    syncNativeModelSave(choices);
     if (stamp === modelStamp) return; modelStamp = stamp;
     container.replaceChildren();
-    $('save-native-models').disabled = !list(config.choices).length || nativeModelSaving;
-    for (const role of ['fast','slow','face','factory']) {
+    for (const role of nativeModelRoles) {
       const label = make('label', role[0].toUpperCase() + role.slice(1) + ' model');
       const select = make('select'); select.id = 'model-' + role; select.name = role;
-      for (const model of list(config.choices)) { const option = make('option', model); option.value = model;
-        option.selected = object(config.selected)[role] === model; select.append(option); }
-      select.disabled = !list(config.choices).length; label.append(select); container.append(label);
+      const selected = nativeModelDraft.get(role)?.value ?? object(config.selected)[role];
+      for (const model of choices) {
+        const option = make('option', model); option.value = model;
+        option.selected = selected === model; select.append(option);
+      }
+      if (nativeModelDraft.has(role) && !choices.includes(selected)) {
+        const option = make('option', selected); option.value = selected;
+        option.selected = option.disabled = true; select.append(option);
+      }
+      select.addEventListener('change', () => {
+        nativeModelDraft.set(role, { value: select.value, generation: ++nativeModelEdit });
+        syncNativeModelSave(choices);
+      });
+      select.disabled = !choices.length; label.append(select); container.append(label);
     }
     $('model-note').textContent = config.note ?? 'Model settings unavailable on this host.';
   } `;
@@ -73,18 +91,21 @@ export const helperEventsScript = String.raw`$('helper').addEventListener('chang
     const save = $('save-native-models');
     if (nativeModelSaving || save.disabled) return;
     const selected = {};
-    for (const role of ['fast','slow','face','factory']) selected[role] = $('model-' + role).value;
-    const revision = nativeModelRevision;
+    for (const role of nativeModelRoles) selected[role] = $('model-' + role).value;
+    const revision = nativeModelRevision, generation = nativeModelEdit;
     nativeModelSaving = save.disabled = true;
     try {
       const result = await post('/api/models', selected);
       if (revision === nativeModelRevision) overview.status = {...object(overview.status), models: result};
+      for (const [role, edit] of nativeModelDraft) {
+        if (edit.generation <= generation) nativeModelDraft.delete(role);
+      }
+      modelStamp = undefined;
       $('model-notice').textContent = 'Saved. Applies to the next model call.';
     } catch (error) { $('model-notice').textContent = error.message; }
     finally {
       nativeModelSaving = false;
       renderNativeModels();
-      save.disabled = !list(object(object(overview.status).models).choices).length;
     }
   });
 `;

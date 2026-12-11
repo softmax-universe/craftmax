@@ -8,7 +8,7 @@ const corr = '1'.repeat(32), requestId = '2'.repeat(32), actionId = '3'.repeat(3
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
 const outcome = { id: 'wire-1', source: 'adapter', result: { status: 'done', code: 'arrived', evidence: { pos: { x: 1.25 } } } };
 
-function fixture(t, { dispatch, act, handle } = {}) {
+function fixture(t, { dispatch, act, handle, initiallyOnline = true } = {}) {
   const connector = new EventEmitter();
   connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
   const calls = [], events = [], outputs = [], modelCalls = [];
@@ -47,7 +47,7 @@ function fixture(t, { dispatch, act, handle } = {}) {
   const notify = (method, data, from = 'paper') => connector.emit('notification', {
     server: from, message: { method, params: { body: 'h_pip', data } },
   });
-  notify('body.appeared', { owner: { player: 'p_owner', online: true } });
+  notify('body.appeared', { owner: { player: 'p_owner', online: initiallyOnline } });
   t.after(() => product.close());
   return { product, connector, calls, events, outputs, modelCalls, notify, isClosed: () => closed };
 }
@@ -291,6 +291,33 @@ for (const type of ['body.advance', 'mc.goto', 'speech.speak_chunk']) {
   });
 }
 
+test('initial offline appearance can join through authenticated same-route state', async t => {
+  const f = fixture(t, { initiallyOnline: false, dispatch: () => ({ reply: 'Welcome', action: null }) });
+  await assert.rejects(f.product.chat('Offline'), /custody revoked/);
+  assert.equal(f.modelCalls.length, 0);
+  f.notify('mc.state', { owner: { player: 'p_owner', online: true } });
+  await f.product.chat('Joined');
+  assert.equal(f.outputs[0].action.args.text, 'Welcome');
+});
+
+test('offline reappearance fences held inference through same-route rejoin', async t => {
+  const waiting = deferred(), entered = deferred();
+  const f = fixture(t, { dispatch: async (_message, _options, count) => {
+    if (count === 1) { entered.resolve(); await waiting.promise; }
+    return { reply: count === 1 ? 'Old answer' : 'Welcome back', action: null };
+  } });
+  const rejected = assert.rejects(f.product.chat('Old request'), /custody revoked/);
+  await entered.promise;
+  f.notify('body.appeared', { owner: { player: 'p_owner', online: false } });
+  await rejected;
+  await assert.rejects(f.product.chat('Offline'), /custody revoked/);
+  f.notify('mc.state', { owner: { player: 'p_owner', online: true } });
+  await f.product.chat('Rejoined');
+  waiting.resolve(); await new Promise(setImmediate);
+  assert.deepEqual(f.outputs.map(output => output.action.args.text), ['Welcome back']);
+  assert.equal(f.events.filter(event => event.kind === 'host.cancel').length, 1);
+});
+
 test('idle owner rejoin reacquires only the original route and never revives owner Stop', async t => {
   const f = fixture(t, { dispatch: () => ({ reply: 'Welcome back', action: null }) });
   f.notify('mc.state', { owner: { player: 'p_owner', online: false } });
@@ -299,6 +326,7 @@ test('idle owner rejoin reacquires only the original route and never revives own
   await f.product.chat('Rejoined');
   assert.equal(f.outputs[0].action.args.text, 'Welcome back');
   f.notify('body.stopped', {});
+  f.notify('mc.state', { owner: { player: 'p_owner', online: false } });
   f.notify('mc.state', { owner: { player: 'p_owner', online: true } });
   await assert.rejects(f.product.chat('Stopped'), /custody revoked/);
 });

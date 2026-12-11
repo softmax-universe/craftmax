@@ -90,13 +90,17 @@ export class NativeProduct {
           this.revoke();
           this.lease = undefined; // A retired-route lease cannot authorize replacement-route Stop.
         }
-        this.live = route?.server === server && data?.owner?.player === owner && data.owner.online === true;
-        this.route = this.live ? route : undefined;
-        if (!this.live) this.revoke();
+        this.route = route?.server === server && data?.owner?.player === owner ? route : undefined;
+        this.live = !!this.route && data.owner.online === true;
+        if (!this.live) {
+          this.revoke();
+          this.presenceRevoked = !!this.route && data.owner.online === false;
+        }
       } else if (['body.gone', 'body.stopped'].includes(message.method) ||
         (message.method === 'mc.state' && data?.owner && (data.owner.player !== owner || data.owner.online !== true))) {
+        const sameRoute = (this.live || this.presenceRevoked) && connector.routes.get(body) === this.route;
         this.revoke();
-        this.presenceRevoked = message.method === 'mc.state' && data.owner.player === owner && data.owner.online === false;
+        this.presenceRevoked = sameRoute && message.method === 'mc.state' && data.owner.player === owner && data.owner.online === false;
       } else if (message.method === 'mc.state' && data?.owner?.player === owner && data.owner.online === true &&
         this.presenceRevoked && !this.closed && connector.routes.get(body) === this.route) {
         // Owner rejoin emits state, not another appearance. Restore only the

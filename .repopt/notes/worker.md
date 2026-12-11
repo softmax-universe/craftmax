@@ -119,4 +119,4 @@
 - Deck local-auto: opt-in+marker; custody/presence revokes work; original owner/Stop-epoch cancellation survives presence loss only; no model epochs.
 
 - Homestead: `skills/cogent/README.md`; pure Node tests are not Paper qualification.
-- Deck settings: distinct native/legacy IDs/renderers; legacy recovery/shutdown uses run-v4.mjs; native needs no registry.
+- Deck settings: distinct native/legacy IDs/renderers; legacy recovery/shutdown uses run-v4.mjs; native needs no registry. Native drafts survive SSE and in-flight saves; model IDs must roundtrip diagnostic sanitization. Authenticated offline appearance retains only same-route rejoin eligibility, never old work.

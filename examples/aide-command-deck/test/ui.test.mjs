@@ -948,7 +948,7 @@ test('Settings rejects blank models locally and retains edits on server refusal'
   assert.equal(h.$('speaker-model-custom').value,'custom/model');assert.equal(h.$('settings-apply').disabled,false);
 });
 
-for (const type of ['state.update', 'snapshot']) test('native model save respects newer '+type+' before render', async () => {
+for (const [type, ok] of [['state.update', true], ['snapshot', false]]) test('native model drafts survive '+type+' and save '+(ok ? 'success' : 'refusal'), async () => {
   const config = model => ({choices:['one','two','three'],
     selected:{fast:model,slow:model,face:model,factory:model}});
   const boot=fixture(), frames=[];
@@ -959,20 +959,40 @@ for (const type of ['state.update', 'snapshot']) test('native model save respect
       if (options.method!=='POST') return {ok:true,text:async()=> '{}'};
       assert.equal(path,'/api/models');
       assert.equal(options.method,'POST');
-      return new Promise(resolve=>{finish=model=>resolve({ok:true,text:async()=>JSON.stringify(config(model))});});
+      return new Promise(resolve=>{finish=(value,ok=true)=>resolve({ok,text:async()=>JSON.stringify(value)});});
     }});
   assert.equal(h.$('tab-settings'),null);
   assert.equal(h.$('model-settings'),null);
   const form=h.$('native-model-settings');
-  for (const role of ['fast','slow','face','factory']) h.$('model-'+role).value='two';
+  const edit = async (role, value) => {
+    const select = h.$('model-'+role);
+    select.value = value;
+    await select.fire('change');
+  };
+  await edit('fast','two');
+  h.event(type,{status:{...boot.status,models:config('three')}},'before-save');
+  for (const render of frames.splice(0)) render();
+  assert.equal(h.$('model-fast').value,'two');
+  assert.equal(h.$('model-slow').value,'three');
   const first=form.fire('submit');
   await form.fire('submit'); // A pending save cannot send a second request.
-  h.event(type,{status:{...boot.status,models:config('three')}},'new-selection');
-  finish('two');
+  await edit('slow','two');
+  h.event(type,{status:{...boot.status,models:config('one')}},'during-save');
+  finish(ok ? config('three') : {error:'Refused'},ok);
   await first;
+  assert.equal(h.$('model-fast').value,ok ? 'one' : 'two');
+  assert.equal(h.$('model-slow').value,'two');
+  assert.equal(h.$('model-face').value,'one');
+  assert.match(h.$('model-notice').textContent,ok ? /Saved/ : /Refused/);
   const second=form.fire('submit');
   const saves=h.calls.filter(call=>call.method==='POST');
-  assert.deepEqual(saves.map(call=>call.body),[config('two').selected,config('three').selected]);
-  finish('three');
+  assert.deepEqual(saves.map(call=>call.body),[
+    {...config('three').selected,fast:'two'},
+    {...config('one').selected,fast:ok ? 'one' : 'two',slow:'two'},
+  ]);
+  finish({...config('one'),selected:saves[1].body});
   await second;
+  h.event(type,{status:{...boot.status,models:config('three')}},'after-save');
+  for (const render of frames.splice(0)) render();
+  assert.equal(h.$('model-slow').value,'three');
 });
