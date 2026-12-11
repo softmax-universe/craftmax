@@ -10,7 +10,7 @@ import {createModelPort,recordedBackend} from '../../minds/model-port/index.js';
 import {until,sleep} from '../../driver/conformance/fixture.mjs';
 import {ownerChest} from '../../driver/conformance/haul-owner-fixture.mjs';
 import {productGol01Fixture,migrateGol01Owner} from './product-gol01-fixture.mjs';
-import {gol01Cells,gradeProductGol01,validateProductGol01Story} from './product-gol01-contract.mjs';
+import {gol01Cells,gradeProductGol01,validateProductGol01Story,joinGol01CrossingArrival} from './product-gol01-contract.mjs';
 import {rotateStoryWireTrace,readStoryWireTrace} from './story-wire-trace.mjs';
 const xyz=p=>`${p.x} ${p.y} ${p.z}`;
 const rows=file=>fs.existsSync(file)?fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse):[];
@@ -42,7 +42,7 @@ export async function collectProductGol01({dataClass='minor',signal=AbortSignal.
   const auditFiles=Object.fromEntries(['a','b'].map(side=>[`demo-${side}`,path.join(f.cfg[side].state,'paper/plugins/CraftmaxAdapter/actions.jsonl')]));
   const baselines=Object.fromEntries(Object.entries(auditFiles).map(([s,file])=>[s,rows(file).length]));
   let modelCalls=0,progress,followStarted=false,ownerStart,helperStart;
-  const crossings=[];
+  const crossings=[],arrivalSequences=new Map();
   const recorded=createModelPort({backend:recordedBackend({directory:new URL('../recordings/basement-owner/',import.meta.url)})});
   host=await AgentSession.createBasementMeshHost(f.sessions,f.body,{source:'demo-b',params,
    claim:{min:{x:-6,y:-64,z:-8},max:{x:9,y:319,z:7}},
@@ -52,9 +52,16 @@ export async function collectProductGol01({dataClass='minor',signal=AbortSignal.
      progress={cleared:before.inner.core.job.cleared,moved:before.inner.core.haul?.job?.moved??0,
       successfulDigs:readStoryWireTrace(trace).filter(r=>r.direction==='in'&&r.message.result?.code==='broken').length};
     }
+    if(event.kind==='body.arrived'&&out.memory.transit?.arrived&&!before.transit?.arrived){
+     const t=out.memory.transit,id=t.effect.action.correlation_id;
+     assert.ok(!arrivalSequences.has(id),'one accepted native arrival per crossing');
+     arrivalSequences.set(id,out.memory.observed[t.destination]);
+    }
     if(before.phase==='reconciling'&&out.memory.phase==='active'){
      const t=before.transit;
-     crossings.push({source:t.source,destination:t.destination,cargo:cp(t.cargo),destinationInventory:cp(event.payload.evidence.inventory),departed:t.departed,arrived:t.arrived,ownerOnline:t.ownerOnline});
+     const id=t.effect.action.correlation_id,arrivalSeq=arrivalSequences.get(id),reconciledSeq=before.observed[t.destination];
+     crossings.push({source:t.source,destination:t.destination,arrivalSeq,reconciledSeq,cargo:cp(t.cargo),destinationInventory:cp(event.payload.evidence.inventory),departed:t.departed,arrived:t.arrived,ownerOnline:t.ownerOnline});
+     arrivalSequences.delete(id);
     }
    }});
   // Nearby non-owner speech must not ground a job or cause any effect.
@@ -109,9 +116,7 @@ export async function collectProductGol01({dataClass='minor',signal=AbortSignal.
   for(const [i,c] of crossings.entries()){
    c.wireId=crossingActions[i]?.message.id;
    const session=f.sessions[c.destination],history=await session.events({cursor:0});assert.equal(history.truncated,false);
-   const arrivals=history.events.filter(e=>e.method==='body.appeared'&&e.params.body===f.body);
-   c.identity=arrivals.at(-1)?.params.data;
-   assert.ok(history.events.some(e=>e.method==='body.arrived'&&e.params.body===f.body&&e.params.data.server===c.destination));
+   Object.assign(c,joinGol01CrossingArrival(history.events,{...c,body:f.body}));
   }
   const evidence={dataClass,productEntry:'AgentSession.createBasementMeshHost',modelCalls,body:f.body,identity:f.identity,actions,crossings,
    journal:JSON.parse(fs.readFileSync(f.terrainFile,'utf8')),finalInventory,progress,replyLimits:Object.fromEntries(Object.entries(f.sessions).map(([s,session])=>[s,session.connector.hello.limits.reply_chars])),
