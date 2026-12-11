@@ -53,17 +53,17 @@ test('busy Speaker threads, calls and builder lifetimes refuse changes without t
   f.sidecar.view.tasks=[{status:'pending'}];await blocked();f.sidecar.view.tasks=[];
   assert.deepEqual(await f.settings.apply(next),next);
 });
-test('silent or thrown reload refusal rolls back disk, env and telemetry and permits retry',async t=>{
-  const f=fixture(t);
+test('unqualified reload restoration rolls back disk and env but fences further changes',async t=>{
   for(const mode of ['silent','throw']) {
+    const f=fixture(t);
     f.mode(mode);await assert.rejects(f.settings.apply(next),/restart Speaker|reload failed/);
     assert.deepEqual(f.settings.get(),initial);
     const rolledBack=JSON.parse(readFileSync(f.path,'utf8'));
     assert.deepEqual(rolledBack.speaker,f.registry.speaker);
     assert.deepEqual(rolledBack.factory.members.builder.command_deck_models,{factory_model:next.factory_model});
     assert.equal(process.env.AIDE_PI_MODEL,initial.factory_model);assert.equal(f.sidecar.view.status.speaker_model,initial.speaker_model);
+    f.mode('accept');await assert.rejects(f.settings.apply(next),/unavailable.*restart/i);
   }
-  f.mode('accept');assert.deepEqual(await f.settings.apply(next),next);
 });
 test('spawn attempt cannot publish success; qualified startup and failure settle one apply',async t=>{
   const f=fixture(t);f.mode('starting');
@@ -125,10 +125,15 @@ test('failed Speaker restoration resolves deferred deliveries with an unavailabl
     if(restore==='failing')f.settings.observe({kind:'event',name:'controller',event:{type:'coglet.failing',params:{coglet:'speaker'}}});
     await rejected;
     assert.deepEqual(await delivery,{error:{code:-32000,message:'Speaker is unavailable after model settings rollback',data:{code:'unavailable'}}});
-    assert.deepEqual(calls,[]);assert.equal(f.runtime.call,originalCall);
+    assert.deepEqual(calls,[]);
+    assert.equal((await f.runtime.call('speaker',{id:'new-after-failure'})).error?.data?.code,'unavailable');
+    assert.throws(()=>f.settings.admit('new-chat'),/unavailable.*restart/i);
+    assert.match(f.sidecar.view.status.settings_error,/unavailable.*restart/i);
     assert.deepEqual(f.settings.get(),initial);assert.equal(process.env.AIDE_PI_MODEL,initial.factory_model);
     assert.equal(f.sidecar.view.status.speaker_model,initial.speaker_model);
-    f.mode('accept');assert.deepEqual(await f.settings.apply(next),next);
+    f.mode('accept');
+    await assert.rejects(f.settings.apply(initial),/unavailable.*restart/i);
+    await assert.rejects(f.settings.apply(next),/unavailable.*restart/i);
   }
 });
 test('registry restoration write failure restores env and refuses deferred Speaker delivery',async t=>{

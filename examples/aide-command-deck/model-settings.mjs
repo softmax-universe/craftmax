@@ -17,7 +17,7 @@ export function validateSettings(value) {
 }
 export function modelSettings({directory,env=process.env,sidecar,controller}) {
   const path=join(directory,'registry.json'), pending=new Set(), builders=new Set(), busyThreads=new Set(), admissions=new Set();
-  let reloading=false, speakerStarted=false, startup;
+  let reloading=false, speakerStarted=false, startup, unavailable;
   const startupEvent=event=>event?.params?.coglet==='speaker' && event?.params?.instance===undefined;
   const read=()=>JSON.parse(readFileSync(path,'utf8'));
   const registry=read();
@@ -32,6 +32,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
   return {
     get:()=>({...current}),
     admit(id) {
+      if(unavailable)throw Error(unavailable);
       if(reloading)throw Error('Model settings are being applied; send chat after completion');
       admissions.add(id);
       return ()=>admissions.delete(id);
@@ -63,6 +64,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
     },
     async apply(value) {
       const next=validateSettings(value);
+      if(unavailable)throw Error(unavailable);
       if(reloading)throw Error('Model settings are already being applied');
       if(JSON.stringify(next)===JSON.stringify(current))return {...current};
       // Reload fences/replaces Speaker's warm Pi. Never deliberately interrupt admitted work.
@@ -130,7 +132,12 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         throw error;
       } finally {
         clearTimeout(timer);startup=undefined;reloading=false;
-        if(originalCall)runtime.call=originalCall;
+        // Failed restoration leaves the qualified runtime unknown. Keep the
+        // delivery fence for future calls too, not only calls already waiting.
+        if(rollbackFailure) {
+          unavailable='Speaker unavailable after settings rollback; restart the Command Deck to recover';
+          sidecar.emit('state.update',{status:{...sidecar.view.status,settings_error:unavailable}});
+        } else if(originalCall)runtime.call=originalCall;
         release();
       }
       setEnv(next);current=next;publish();return {...current};
