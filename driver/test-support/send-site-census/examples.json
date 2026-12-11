@@ -9,7 +9,7 @@
   },
   "examples/aide-command-deck/controls.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f12b2e67ac93dc8068dee327830f7a265c2271b6524fe6292474428aecff2e1c",
+    "executableSignature": "990eaeac1dc4b2248c7904112b972ebd6f6d14be2ee5d54a585a5b1c3dac324f",
     "callsSignature": "d087aea26429fd3496c11d84fdc166f0e92c7a5616c8dac60de8f9eff1b908a5",
     "callCount": 75,
     "sendSites": [

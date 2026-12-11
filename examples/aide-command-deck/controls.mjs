@@ -4,7 +4,7 @@ import { actionOutcome, unsuccessful } from './outcome.mjs';
 import { voiceReplyGuide } from '../../connector/aide2.mjs';
 import { freshOwnerCommand } from '../../connector/owner-grounding.mjs';
 export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
-  let inventory, warming, submissionGeneration=0;
+  let inventory, warming, inventoryQuery=0, submissionGeneration=0;
   bridge?.on?.('grounding-result',event=>{
     const r=event.result, result=r?.result, c=event.custody;
     if(event.body!==body || !c || c.body!==body || c.owner!==owner || c.epoch!==bridge.epoch ||
@@ -83,7 +83,7 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
         if(!pos || ['x','y','z'].some(k=>!Number.isFinite(pos[k]) || pos[k]!==args[k]))throw Error('Goto requires the observed owner XYZ');
       }
       const route = connector.routes.get(body), epoch = bridge.epoch, seq = bridge.states.get(body)?.seq ?? -1;
-      const id = randomUUID(), started = performance.now();
+      const id = randomUUID(), started = performance.now(), query = op==='mc.query' && args.what==='inventory' ? ++inventoryQuery : null;
       sidecar.emit('action.start',{id,op,body,args,wait_for:op==='mc.follow'?'started':'completed',direction:'-> Paper',status:'admitted'});
       let confirmation;
       const observed = new Promise(resolve=>{confirmation=resolve;});
@@ -93,7 +93,7 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
         const outcome=actionOutcome(receipt);
         sidecar.emit('action.result',{id,op,body,receipt,phase,...outcome,latency_ms:performance.now()-started,direction:'<- Paper'});
         if(unsuccessful(outcome.status))sidecar.error({op,receipt});
-        if(op==='mc.query' && args.what==='inventory' && receipt.source==='adapter' && receipt.result?.status==='done' &&
+        if(query !== null && query === inventoryQuery && receipt.source==='adapter' && receipt.result?.status==='done' &&
             bridge.ready && connector.routes.get(body) === route && bridge.epoch === epoch) {
           inventory = {route,epoch,seq,value:receipt.result.evidence.inventory ?? receipt.result.evidence};
           sidecar.emit('state.update',{state:projectState(),inventory_at:new Date().toISOString()});

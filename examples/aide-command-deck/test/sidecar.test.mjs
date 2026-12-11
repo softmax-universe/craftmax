@@ -171,6 +171,26 @@ test('admitted inventory queries cannot supersede a newer streamed inventory',as
   }
 });
 
+test('overlapping HTTP inventory admissions retain the newest query, not the last receipt',async t=>{
+  const store=new Sidecar(),old={body:'h',seq:10,data:{owner:{player:'p'},inventory:['dirt']}},pending=[];
+  const bridge={ready:true,epoch:1,bodies:new Map([['h',{owner:{player:'p'}}]]),states:new Map([['h',old]])};
+  const connector={routes:new Map([['h',{}]]),act:()=>new Promise(resolve=>pending.push(resolve))};
+  const controls=deckControls({sidecar:store,relay:{},connector,bridge,body:'h',owner:'p'}),origin=await serve(t,store,controls);
+  const query=async()=>assert.equal((await fetch(origin+'/api/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'mc.query',args:{what:'inventory'}})}).then(r=>r.json())).accepted,true);
+  for(const advance of [false,true]) {
+    bridge.states.set('h',old);await query();
+    if(advance)bridge.states.set('h',{...old,seq:11,data:{...old.data,inventory:['oak_log']}});
+    await query();
+    pending.pop()({source:'adapter',result:{status:'done',evidence:{inventory:['diamond']}}});
+    await new Promise(resolve=>setImmediate(resolve));
+    pending.pop()({source:'adapter',result:{status:'done',evidence:{inventory:['stone']}}});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.deepEqual(controls.projectState().data.inventory,['diamond']);
+    assert.deepEqual(store.snapshot().state.data.inventory,['diamond']);
+  }
+  assert.equal(store.snapshot().recent_events.filter(event=>event.type==='action.result').length,4);
+});
+
 test('controller action receipts override successful RPC acknowledgements',()=>{
   for (const status of ['done','rejected','failed','stuck','cancelled']) {
     for (const type of ['act','pull']) {
