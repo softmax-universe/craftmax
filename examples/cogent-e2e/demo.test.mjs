@@ -4,6 +4,9 @@ import {mkdtemp,readFile,mkdir,writeFile,access,symlink,rm} from 'node:fs/promis
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {promisify} from 'node:util';
+import {createRequire} from 'node:module';
+import {once} from 'node:events';
+const {WebSocket}=createRequire(new URL('../../connector/package.json',import.meta.url))('ws');
 import {execFile,spawn} from 'node:child_process';
 import {Connector} from '../../connector/index.mjs';
 import {createLoopback} from './aide-loopback.mjs';
@@ -68,6 +71,30 @@ test('fresh state before terminal reply is accepted without a heartbeat; repeate
   assert.equal(state.data.pos.x,2);
   assert.equal((await call()).code,'arrived');
   assert.ok(performance.now()-start>=200,'two actions must not burst through adapter quotas');
+});
+test('offline restart holds heartbeats until hello and starts a new event sequence', {timeout:10000},async t=>{
+  const fixture=await createOffline({FixtureAide,fixtureConfig,heartbeatMs:5});
+  const sockets=[];
+  t.after(async()=>{for(const ws of sockets)ws.terminate();await fixture.close();});
+  async function connect(){
+    const ws=new WebSocket(fixture.server.url),frames=[];
+    sockets.push(ws);ws.on('message',bytes=>frames.push(JSON.parse(bytes)));
+    await once(ws,'open');
+    // Deliberately span multiple heartbeat ticks before authenticating.
+    await new Promise(r=>setTimeout(r,40));
+    assert.equal(frames.length,0,'no adapter events before hello');
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:'hello',method:'hello',params:{token:fixture.server.token}}));
+    await until(()=>frames.some(m=>m.method==='mc.state'));
+    assert.equal(frames[0].id,'hello');
+    const events=frames.filter(m=>m.method);
+    assert.equal(events[0].method,'body.appeared');
+    assert.deepEqual(events.map(m=>m.params.seq),events.map((_,i)=>i+1));
+    return ws;
+  }
+  const first=await connect();
+  const closed=once(first,'close');
+  await fixture.refresh({resetSeq:true});await closed;
+  await connect();
 });
 test('registration refresh resets state epoch without replaying work', {timeout:10000},async t=>{
   const {loop,fixture}=await peer(t);
