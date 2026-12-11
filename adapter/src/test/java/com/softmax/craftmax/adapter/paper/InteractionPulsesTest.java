@@ -71,6 +71,18 @@ class InteractionPulsesTest {
         assertSame(off,current.get());
         verify(chunk).removePluginChunkTicket(plugin);
     }
+    @Test void supersededResetCannotCutIdenticalNewPulseShort() {
+        pulses.start(block,off,on,20);
+        current.set(off); // Another authorized interaction turns it off.
+        pulses.start(block,off,on,20);
+        scheduled.getFirst().run();
+        assertSame(on,current.get());
+        verify(block,never()).setBlockData(off,true);
+        verify(chunk,never()).removePluginChunkTicket(plugin);
+        scheduled.getLast().run();
+        assertSame(off,current.get());
+        verify(chunk).removePluginChunkTicket(plugin);
+    }
     @Test void schedulerFailureStillResetsAndDropsTicket() {
         pulses=new InteractionPulses(tickets,(r,t)->{throw new IllegalStateException("off");});
         assertThrows(IllegalStateException.class,()->pulses.start(block,off,on,2));

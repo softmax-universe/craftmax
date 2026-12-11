@@ -53,6 +53,21 @@ class InteractWorldTest {
         assertEquals("minecraft:lever[powered=true]",((Map<?,?>)r.evidence().get("after")).get("state"));
         verify(on).setPowered(true);verify(block).setBlockData(on,true);
     }
+    @Test void physicsReplacementCannotBecomeSuccessfulAfterEvidence() {
+        Switch off=data(Switch.class,Material.LEVER,"off"),on=data(Switch.class,Material.LEVER,"on");
+        when(off.clone()).thenReturn(on);install(off);
+        doAnswer(i->{current=data(BlockData.class,Material.STONE,"stone");return null;}).when(block).setBlockData(on,true);
+        Result r=port.commit(action("toggle"),()->active);
+        assertEquals("failed",r.status());assertEquals("interrupted",r.code());
+        assertEquals(1,r.evidence().get("attempted"));assertFalse(r.evidence().containsKey("after"));
+    }
+    @Test void physicsRevertingRequestedPropertyCannotClaimSuccess() {
+        Switch off=data(Switch.class,Material.LEVER,"off"),on=data(Switch.class,Material.LEVER,"on");
+        when(off.clone()).thenReturn(on);when(on.isPowered()).thenReturn(false,true);install(off);
+        doAnswer(i->{current=off;return null;}).when(block).setBlockData(on,true);
+        Result r=port.commit(action("toggle"),()->active);
+        assertEquals("interrupted",r.code());assertEquals(1,r.evidence().get("attempted"));
+    }
     @Test void claimsAndVisibilityGatePrecedeTargetRead() {
         for(String gate:List.of("not_in_claim","out_of_reach","no_owner_online")) {
             refusal=gate;assertEquals(gate,port.commit(action("toggle"),()->active).code());
@@ -104,7 +119,7 @@ class InteractWorldTest {
         Door top=data(Door.class,Material.OAK_DOOR,"door[half=upper,open=false]");
         Door topOpen=data(Door.class,Material.OAK_DOOR,"door[half=upper,open=true]");
         when(bottom.getHalf()).thenReturn(Bisected.Half.BOTTOM);when(top.getHalf()).thenReturn(Bisected.Half.TOP);
-        when(bottom.clone()).thenReturn(opened);when(opened.isOpen()).thenReturn(true);when(top.clone()).thenReturn(topOpen);
+        when(bottom.clone()).thenReturn(opened);when(opened.isOpen()).thenReturn(true);when(top.clone()).thenReturn(topOpen);when(topOpen.isOpen()).thenReturn(true);
         Block partner=mock(Block.class);var partnerState=new AtomicReference<BlockData>(top);
         when(partner.getBlockData()).thenAnswer(i->partnerState.get());when(partner.getY()).thenReturn(65);
         install(bottom);

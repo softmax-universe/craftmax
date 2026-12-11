@@ -145,10 +145,27 @@ final class InteractWorld {
             b.getWorld().playNote(b.getLocation(),note.getInstrument(),note.getNote());
         if(!active.getAsBoolean()) return null;
         gate=check.apply(a); if(gate!=null) return refuse(gate);
-        return done(a,b,before);
+        BlockData actual=b.getBlockData();
+        if(owner.get()!=actor || !confirmed(next,actual)) return refuse("target_changed");
+        if(other!=null) {
+            gate=check.apply(partnerAction); if(gate!=null) return refuse(gate);
+            if(!confirmed(next,other.getBlockData())) return refuse("target_changed");
+        }
+        return done(a,b,before,actual);
     }
-    private Result done(Action a,Block b,Map<String,Object> prior) {
-        var after=state(b.getBlockData());
+    /** Physics may legitimately change unrelated state (e.g. comparator power), not the requested setting. */
+    private static boolean confirmed(BlockData expected,BlockData actual) {
+        if(expected.getMaterial()!=actual.getMaterial()) return false;
+        if(expected instanceof org.bukkit.block.data.type.Comparator e)
+            return actual instanceof org.bukkit.block.data.type.Comparator a && e.getMode()==a.getMode();
+        if(expected instanceof Repeater e) return actual instanceof Repeater a && e.getDelay()==a.getDelay();
+        if(expected instanceof NoteBlock e) return actual instanceof NoteBlock a && e.getNote().equals(a.getNote());
+        if(expected instanceof Openable e) return actual instanceof Openable a && e.isOpen()==a.isOpen();
+        if(expected instanceof Powerable e) return actual instanceof Powerable a && e.isPowered()==a.isPowered();
+        return expected.equals(actual);
+    }
+    private Result done(Action a,Block b,Map<String,Object> prior,BlockData actual) {
+        var after=state(actual);
         progress=Map.of("pos",Map.of("x",b.getX(),"y",b.getY(),"z",b.getZ()),
             "action",a.args().getOrDefault("action","toggle"),"before",prior,"after",after,"changed",prior.equals(after)?0:1);
         return new Result("done","interacted","",progress);

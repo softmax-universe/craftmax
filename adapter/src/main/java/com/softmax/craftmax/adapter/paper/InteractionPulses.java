@@ -13,6 +13,7 @@ final class InteractionPulses {
     private final BiConsumer<Runnable,Long> scheduler;
     private final BiConsumer<Block,BlockData> writer;
     private final Set<Runnable> pending = new LinkedHashSet<>();
+    private final Map<Block,Runnable> latest = new HashMap<>();
     private boolean closed;
 
     InteractionPulses(ChunkTickets tickets, BiConsumer<Runnable,Long> scheduler) {
@@ -31,13 +32,14 @@ final class InteractionPulses {
                 if(!pending.remove(this)) return;
                 try {
                     // A release never overwrites another actor's replacement state.
-                    if(block.getBlockData().equals(written)) writer.accept(block,original);
+                    if(latest.remove(block,this) && block.getBlockData().equals(written)) writer.accept(block,original);
                 } finally {
                     tickets.release(chunk);
                 }
             }
         };
         pending.add(reset);
+        latest.put(block,reset);
         try {
             writer.accept(block,powered);
             if(closed) reset.run(); else scheduler.accept(reset,ticks);

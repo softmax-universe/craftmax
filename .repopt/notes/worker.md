@@ -1,10 +1,8 @@
 # Worker notes
 - Fabric claims default OFF; boundary fixtures opt into `enforce-claims=true`. Creative opt-in retains protection. Bubbles: owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: dedicated ActionBar packet, not system-chat overlay.
 - Profiles: strip metadata, latch revocation, cancel with Stop receipts.
-- ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
+
 - Required: `docs/runbooks/build-quality-note-continuity.md` (CB-4, HUD, census, SDK hello, clear, bubbles, FSF), including `#repaired-main-integration-instructions`; all instructions remain active.
-- Required (CB-4/builds, HUD, census, SDK hello, clearing, bubbles, FSF): `docs/runbooks/build-quality-note-continuity.md`.
-- Required repaired-main: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`.
 - Interact: `docs/demo/wire.md`, `connector/paper/interact.test.mjs`: test native output, not bits.
 
 - Usage: `minds/model-port/USAGE.md`; retain metering/replies/replay, tests + `driver/test/quickstart-usage-package.test.mjs`, Docker allowlist/writable `/usage`.
