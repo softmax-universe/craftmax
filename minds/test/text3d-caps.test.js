@@ -12,6 +12,16 @@ function fixture(failPrimary=false){
       failPrimary&&id==='2'?{status:'failed'}:{status:'succeeded',output:id==='3'?{mesh:'https://replicate.delivery/cow.glb'}:{model_file:'https://replicate.delivery/cow.glb'}},
     download:async()=>glb};
 }
+test('adapter refuses missing, nonfinite and expired download deadlines without I/O',async()=>{
+  let calls=0;
+  const provider=createReplicateProvider({token:'recorded-token',now:()=>100,fetch:async()=>{calls++;throw Error('unexpected I/O');}});
+  for(const deadlineAt of [undefined,NaN,Infinity]) {
+    await assert.rejects(provider.poll('abcdefgh',deadlineAt),{code:'bad_args'});
+    await assert.rejects(provider.download('https://replicate.delivery/cow.glb',{maxBytes:1024,deadlineAt}),{code:'bad_args'});
+  }
+  await assert.rejects(provider.download('https://replicate.delivery/cow.glb',{maxBytes:1024,deadlineAt:99}),{code:'deadline'});
+  assert.equal(calls,0);
+});
 const args=provider=>({prompt:'a small cow',policy,provider,size:[8,8,8]});
 test('cost cap refuses next submission; failed primary is charged before fallback',async()=>{
   const provider=fixture(true),log=[];

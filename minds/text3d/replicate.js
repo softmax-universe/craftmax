@@ -49,6 +49,7 @@ export function createReplicateProvider({ token, fetch: f = globalThis.fetch, sl
     /** Polls until a terminal status or `deadlineAt` (epoch ms); cancels on timeout. */
     async poll(id, deadlineAt) {
       if (!/^[a-z0-9]{8,40}$/.test(id)) throw ProviderError('bad_args');
+      if (!Number.isFinite(deadlineAt)) throw ProviderError('bad_args', 'finite deadline required');
       for (;;) {
         const left = deadlineAt - now();
         if (left <= 0) {
@@ -65,6 +66,8 @@ export function createReplicateProvider({ token, fetch: f = globalThis.fetch, sl
     },
     /** Authorization is deliberately not sent to the delivery host. */
     async download(url, { maxBytes, deadlineAt }) {
+      if (!Number.isFinite(deadlineAt)) throw ProviderError('bad_args', 'finite deadline required');
+      if (deadlineAt <= now()) throw ProviderError('deadline');
       if (!delivery(url) || !Number.isSafeInteger(maxBytes) || maxBytes <= 0) throw ProviderError('bad_url', 'output host not allowed');
       const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.max(1, deadlineAt - now()));
       try {
