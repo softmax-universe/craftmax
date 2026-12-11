@@ -175,7 +175,9 @@ export function correlateBusActivity(items) {
         busEntry.op===requestFields(p).op && busEntry.body===requestFields(p).body;
       const key=derived?id:'action\0'+id;let entry=calls.get(key);
       if(!entry) {
-        entry={...attributePublisher(p.publisher ?? 'deck'),id,correlation_id:token(p.correlation_id) ?? id,
+        // A retained mirror without its bus start has lost publisher custody.
+        // Never re-label that background worker as a direct Deck reflex.
+        entry={...attributePublisher(p.publisher ?? (Number.isFinite(p.started)?'unknown':'deck')),id,correlation_id:token(p.correlation_id) ?? id,
           at:timestamp(item.time),...requestFields(p),status:'admitted',code:null,latency_ms:null};
         entry.kind=classifyStreamItem(entry);calls.set(key,entry);entries.push(entry);
       }
