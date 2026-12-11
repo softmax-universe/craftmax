@@ -2,6 +2,7 @@
 import { open } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { isAbsolute, resolve, relative } from 'node:path';
+import { warnLegacyTokenFileOnce } from './adapter-transport.mjs';
 
 const MAX_BYTES = 65536;
 export async function readSecret(path) {
@@ -66,11 +67,23 @@ export class MeshDiscovery {
     if (doc.version !== 1 || Object.keys(doc).some(k => !['version', 'servers'].includes(k)) ||
         !Array.isArray(doc.servers) || doc.servers.length > 1000) throw new Error('invalid discovery snapshot');
     return Promise.all(doc.servers.map(async entry => {
-      if (!entry || Object.keys(entry).some(k => !['id', 'url', 'tokenFile'].includes(k)) ||
-          typeof entry.tokenFile !== 'string' || isAbsolute(entry.tokenFile)) throw new Error('invalid discovery entry');
+      if (!entry || Object.keys(entry).some(k => !['id', 'url', 'tokenFile', 'socketPath'].includes(k))) {
+        throw new Error('invalid discovery entry');
+      }
+      if (entry.socketPath !== undefined) {
+        if (entry.url !== undefined || entry.tokenFile !== undefined || typeof entry.socketPath !== 'string' || isAbsolute(entry.socketPath)) {
+          throw new Error('invalid discovery entry');
+        }
+        const path = resolve(this.secretRoot, entry.socketPath);
+        const rel = relative(this.secretRoot, path);
+        if (!rel || rel.startsWith('..') || isAbsolute(rel)) throw new Error('invalid secret path');
+        return { id: entry.id, socketPath: path };
+      }
+      if (typeof entry.tokenFile !== 'string' || isAbsolute(entry.tokenFile)) throw new Error('invalid discovery entry');
       const path = resolve(this.secretRoot, entry.tokenFile);
       const rel = relative(this.secretRoot, path);
       if (!rel || rel.startsWith('..') || isAbsolute(rel)) throw new Error('invalid secret path');
+      warnLegacyTokenFileOnce('MeshDiscovery.tokenFile');
       return { id: entry.id, url: entry.url, token: await readSecret(path) };
     }));
   }
