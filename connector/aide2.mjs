@@ -6,6 +6,7 @@ import {CreativeBuilds,buildActuator,buildSensor,supportsBuild} from './creative
 import {previewApproval} from './creative-preview.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
+import { deriveOtelTraceId } from '@softmax-universe/traces-sdk/otel';
 import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../driver/src/schema.mjs';
 import { parseFrame, IngressBudget } from './security.mjs';
 import { recipeArgs, queryRecipe } from './recipes.mjs';
@@ -202,29 +203,81 @@ export function relayURL(platformURL, workspaceId) {
   return url.href;
 }
 
+const VALID_OTEL_TRACE_ID = /^[0-9a-f]{32}$/;
+const ZERO_OTEL_TRACE_ID = /^0{32}$/;
+
+function assertValidRelayToken(value) {
+  if (typeof value !== 'string' || !value || /[\s\u0000-\u001f\u007f]/.test(value)) {
+    throw Error('invalid relay credential');
+  }
+  return value;
+}
+
+export function parseHelloEpisode(raw) {
+  if (raw === undefined || raw === null) return null;
+  if (!object(raw)) throw refusal('invalid');
+  const { appId, traceId, otelTraceId } = raw;
+  if (typeof appId !== 'string' || appId.length < 1 || appId.length > 128 || /[\s\u0000-\u001f\u007f]/.test(appId)) {
+    throw refusal('invalid');
+  }
+  if (typeof traceId !== 'string' || traceId.length < 1 || traceId.length > 256 || /[\s\u0000-\u001f\u007f]/.test(traceId)) {
+    throw refusal('invalid');
+  }
+  let resolvedOtelTraceId;
+  if (otelTraceId !== undefined) {
+    if (typeof otelTraceId !== 'string' || !VALID_OTEL_TRACE_ID.test(otelTraceId) || ZERO_OTEL_TRACE_ID.test(otelTraceId)) {
+      throw refusal('invalid');
+    }
+    resolvedOtelTraceId = otelTraceId;
+  } else {
+    resolvedOtelTraceId = deriveOtelTraceId(traceId);
+  }
+  return Object.freeze({ appId, traceId, otelTraceId: resolvedOtelTraceId });
+}
+
 /** Exclusive lifecycle owner of a Connector authorized for this workspace.
  * No offline action/chat queue, no history replay, no synthesized endpoint receipts.
  * chatBody + chatOwner must both be pinned by the trusted host, or chat is disabled.
  */
 export class Aide2Bridge extends EventEmitter {
   #token;
+  #credential;
+  #dynamicCredential = false;
+  #dialing = false;
+  #dialSeq = 0;
+  #authForceRefresh = false;
+  #authFailures = 0;
   #terminalOutbox = new Map();
   #terminalTimer;
   #terminalFlight;
   #terminalRun = 0;
   #terminalRegistration;
-  constructor({ connector, platformURL, workspaceId, token, app, chatBody, chatOwner,
-    reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024,
-    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval, buildConsentGuide, factoryTicketStore, ownerChat, worldMemory }) {
+  constructor({ connector, platformURL, workspaceId, token, credential, app, chatBody, chatOwner,
+    reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024, maxAuthRetries = 3,
+    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval, buildConsentGuide, factoryTicketStore, ownerChat, worldMemory, onEpisode }) {
     super();
     this.url = relayURL(platformURL, workspaceId);
-    if (typeof token !== 'string' || !token || /\s/.test(token)) throw Error('invalid relay credential');
+    if (credential !== undefined && token !== undefined) throw Error('supply either token or credential, not both');
+    if (typeof credential === 'function') {
+      this.#credential = credential;
+      this.#dynamicCredential = true;
+    } else if (typeof token === 'function') {
+      this.#credential = token;
+      this.#dynamicCredential = true;
+    } else if (credential === undefined && typeof token === 'string') {
+      this.#token = assertValidRelayToken(token);
+      this.#dynamicCredential = false;
+    } else {
+      throw Error('invalid relay credential');
+    }
     if (!connector?.routes || typeof connector.act !== 'function') throw Error('Connector required');
     if ((chatBody !== undefined || chatOwner !== undefined) &&
         (typeof chatBody !== 'string' || !chatBody || typeof chatOwner !== 'string' || !chatOwner)) throw Error('pin both chatBody and chatOwner');
     for (const n of [reconnectMs, timeoutMs, maxRequests]) if (!Number.isSafeInteger(n) || n < 1) throw Error('invalid bridge limit');
     if (!Number.isSafeInteger(emptyCatalogGraceMs) || emptyCatalogGraceMs < 0) throw Error('invalid bridge limit');
-    Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, emptyCatalogGraceMs });
+    if (!Number.isSafeInteger(maxAuthRetries) || maxAuthRetries < 0) throw Error('invalid bridge limit');
+    if (onEpisode !== undefined && typeof onEpisode !== 'function') throw Error('invalid episode listener');
+    Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, maxAuthRetries, emptyCatalogGraceMs, onEpisode });
     if(buildApproval !== undefined && typeof buildApproval !== 'function')throw Error('invalid build approval port');
     this.factoryTicketStore=factoryTicketStore;
     if(buildConsentGuide !== undefined && (typeof buildApproval !== 'function' || typeof buildConsentGuide !== 'string' || !buildConsentGuide))throw Error('invalid build consent guide');
@@ -238,9 +291,8 @@ export class Aide2Bridge extends EventEmitter {
     this.buildApproval=buildApproval??previewApproval(connector);
     this.builds=this.#newBuilds();
     this.grounding=new GroundingCommands(connector);
-    this.#token = token;
-    this.running = false; this.epoch = 0; this.bound = false; this.present = null;
-    this.registered = null; this.registering = false; this.emptyCatalogTimer = null;
+    this.running = false; this.ws = null; this.epoch = 0; this.bound = false; this.present = null;
+    this.registered = null; this.registering = false; this.emptyCatalogTimer = null; this.episode = null;
     this.pending = new Map(); this.answered = new Map(); this.emergency=new Map();
     this.subscriptions = new Map(); this.states = new Map(); this.owners = new Map(); this.bodies = new Map();
     this.ownerPresence=new Map();
@@ -287,6 +339,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   stop() {
     this.#terminalRun++; this.#terminalOutbox.clear();
+    this.#dialSeq++; this.#dialing = false; this.#authForceRefresh = false; this.#authFailures = 0;
     this.running = false; clearTimeout(this.retry); clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     this.unbindMemory?.();this.unbindMemory=null;
     this.connector.off('notification', this.onNotification);
@@ -297,12 +350,27 @@ export class Aide2Bridge extends EventEmitter {
     for (const held of this.subscriptions.values()) clearTimeout(held.timer);
     this.subscriptions.clear();
   }
+  #setEpisode(episode) {
+    const prev = this.episode;
+    const same = prev === episode || (
+      prev !== null && episode !== null
+      && prev.appId === episode.appId
+      && prev.traceId === episode.traceId
+      && prev.otelTraceId === episode.otelTraceId
+    );
+    this.episode = episode;
+    if (!same) {
+      this.emit('episode', episode);
+      try { this.onEpisode?.(episode); } catch { /* listener errors must not break lifecycle */ }
+    }
+  }
   #reset() {
     this.skillController?.cancel();
     this.grounding.latest.clear();
     clearTimeout(this.#terminalTimer); this.#terminalTimer = undefined;
     this.#terminalRegistration = undefined;
     this.epoch++; this.ready = false; this.thread = null; this.chatSeq = 0;
+    this.#setEpisode(null);
     this.#clearSubscriptions();
     for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(refusal('closed')); }
     this.pending.clear(); this.answered.clear(); this.emergency=new Map();
@@ -316,6 +384,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #disconnect(expected = this.ws) {
     if (expected !== this.ws) return;
+    this.#dialSeq++; this.#dialing = false;
     const ws = this.ws; this.ws = null; clearTimeout(this.handshake);
     this.bound = false; this.present = null; this.registered = null; this.registering = false;
     this.#reset(); ws?.terminate();
@@ -388,12 +457,72 @@ export class Aide2Bridge extends EventEmitter {
       catch (e) { clearTimeout(timer); this.pending.delete(id); reject(e); }
     });
   }
+  #handleAuthFailure(code, ws = this.ws) {
+    if (this.#dynamicCredential && this.#authFailures < this.maxAuthRetries) {
+      this.#authFailures += 1;
+      this.#authForceRefresh = true;
+      this.emit('status', { state: 'auth-refresh', code, attempt: this.#authFailures });
+      this.#disconnect(ws);
+      return;
+    }
+    this.stop();
+    this.emit('status', { state: 'refused' });
+  }
   #dial() {
+    if (!this.running || this.ws || this.#dialing) return;
+    if (!this.#dynamicCredential) {
+      this.#openSocket(this.#token);
+      return;
+    }
+    const dialSeq = ++this.#dialSeq;
+    const forceRefresh = this.#authForceRefresh;
+    this.#dialing = true;
+    let resolved;
+    try {
+      resolved = this.#credential({ forceRefresh });
+    } catch {
+      this.#dialing = false;
+      this.#handleAuthFailure(1008, null);
+      return;
+    }
+    if (typeof resolved?.then === 'function') {
+      resolved.then(token => {
+        if (!this.running || this.#dialSeq !== dialSeq) return;
+        this.#dialing = false;
+        const valid = assertValidRelayToken(token);
+        this.#openSocket(valid);
+      }).catch(() => {
+        if (!this.running || this.#dialSeq !== dialSeq) return;
+        this.#dialing = false;
+        this.#handleAuthFailure(1008, null);
+      });
+      return;
+    }
+    this.#dialing = false;
+    try {
+      this.#openSocket(assertValidRelayToken(resolved));
+    } catch {
+      this.#handleAuthFailure(1008, null);
+    }
+  }
+  #openSocket(authToken) {
     if (!this.running || this.ws) return;
     const ws = this.ws = new WebSocket(this.url, AIDE_SUBPROTOCOL, { maxPayload: 65_536, perMessageDeflate: false, handshakeTimeout: this.timeoutMs, autoPong: false });
     const budget = new IngressBudget(100, 200);
     this.handshake = setTimeout(() => this.#disconnect(ws), this.timeoutMs);
-    ws.on('open', () => { if (this.ws === ws) { this.connector.start(); this.#send({ auth: { token: this.#token } }); } });
+    ws.on('open', () => { if (this.ws === ws) { this.connector.start(); this.#send({ auth: { token: authToken } }); } });
+    ws.on('unexpected-response', (_req, res) => {
+      if (this.ws !== ws) return;
+      res?.resume?.();
+      if (res?.statusCode === 401) {
+        this.#handleAuthFailure(1008, ws);
+      } else if (res?.statusCode === 403) {
+        this.stop();
+        this.emit('status', { state: 'refused' });
+      } else {
+        this.#disconnect(ws);
+      }
+    });
     ws.on('message', (data, binary) => {
       if (this.ws !== ws) return;
       try {
@@ -408,15 +537,23 @@ export class Aide2Bridge extends EventEmitter {
     ws.on('error', () => this.#disconnect(ws));
     ws.on('close', code => {
       if (this.ws !== ws) return;
-      // Credential/protocol refusals need host repair, not an endless auth retry.
-      if ([1008, 4001, 4003].includes(code)) { this.stop(); this.emit('status', { state: 'refused' }); }
-      else this.#disconnect(ws);
+      // Dynamic credentials refresh on 1008/4001 with bounded retries; static tokens
+      // or forbidden protocol codes fail closed for host repair.
+      if ([1008, 4001].includes(code)) {
+        this.#handleAuthFailure(code, ws);
+      } else if (code === 4003) {
+        this.stop();
+        this.emit('status', { state: 'refused' });
+      } else {
+        this.#disconnect(ws);
+      }
     });
   }
   #receive(m) {
     if (m.binding) {
       if (this.bound || m.binding.version !== AIDE_VERSION || !Number.isSafeInteger(m.binding.max_message_bytes) || m.binding.max_message_bytes < 1) throw Error('binding');
       this.bound = true; this.maxBytes = m.binding.max_message_bytes;
+      this.#authFailures = 0; this.#authForceRefresh = false;
       clearTimeout(this.handshake); this.#register(); return;
     }
     if (!this.bound || m.jsonrpc !== '2.0') throw Error('unbound');
@@ -470,14 +607,16 @@ export class Aide2Bridge extends EventEmitter {
     this.#request('hello', params).then(result => {
       if (this.epoch !== epoch) return;
       if (typeof result?.chat?.thread !== 'string') throw refusal('invalid');
+      const episode = parseHelloEpisode(result.episode);
       if (this.thread !== result.chat.thread) { this.chatSeq = 0; this.threadGeneration=(this.threadGeneration??0)+1; }
       this.thread = result.chat.thread;
+      this.#setEpisode(episode);
       if (Number.isSafeInteger(result.chat.last_seq)) this.chatSeq = Math.max(this.chatSeq, result.chat.last_seq);
       this.#terminalRegistration = { thread: this.thread, appId: params.app.id,
         actuators: new Set(params.actuators.map(a => a.name)) };
       this.ready = true; this.registered = encoded;
       for (const sensor of this.subscriptions.keys()) this.#push(sensor);
-      this.emit('status', { state: 'ready' });
+      this.emit('status', { state: 'ready', ...(episode ? { episode } : {}) });
     }).catch(e => {
       if (this.epoch !== epoch) return;
       this.emit('status', { state: e.code === 'starting' ? 'starting' : 'registration-failed' });

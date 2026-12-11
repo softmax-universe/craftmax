@@ -39,9 +39,9 @@ export class CogentLink extends EventEmitter {
    * @param token     the Softmax credential to connect with
    * @param chatBody, chatOwner  the helper, and its owner's ID, that chat is for
    */
-  constructor({ sdk, craftmax, connector, url, token, chatBody, chatOwner, now = Date.now }) {
+  constructor({ sdk, craftmax, connector, url, token, credential, chatBody, chatOwner, now = Date.now }) {
     super()
-    Object.assign(this, { sdk, craftmax, connector, url, token, chatBody, chatOwner, now })
+    Object.assign(this, { sdk, craftmax, connector, url, token, credential, chatBody, chatOwner, now })
     this.states = new Map() // body -> its last mc.state
     this.bodies = new Map() // body -> what mc_bodies lists for it
     this.owners = new Map() // body -> its owner's ID
@@ -59,7 +59,7 @@ export class CogentLink extends EventEmitter {
     this.abort = new AbortController()
     this.aide = this.sdk.connectAide({
       prepareUrl: () => this.url,
-      credential: () => this.token,
+      credential: (options) => typeof this.credential === 'function' ? this.credential(options) : this.token,
       app: offered.app,
       guide: offered.guide + CHAT_GUIDE,
       signal: this.abort.signal,
