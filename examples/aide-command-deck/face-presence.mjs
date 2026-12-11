@@ -79,7 +79,8 @@ export function createFacePresence({now=()=>0, milestoneIntervalMs=1500}={}) {
       if(completed)return {...state};
       if(failures.has(data.status) || failures.has(data.phase))return snag(at);
       if(data.status==='done' || data.status==='completed') {
-        if(count(data.placed)!==null)placed=data.placed;
+        // Cached controller progress may predate newer adapter receipts.
+        if(count(data.placed)!==null)placed=Math.max(placed,data.placed);
         return done(at);
       }
       if(data.status==='cancelled' || data.phase==='idle')return transition('idle','idle','','',at);

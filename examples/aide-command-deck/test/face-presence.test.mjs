@@ -133,6 +133,18 @@ test('Speaker recovers inside a busy turn and controller totals reach completion
   assert.equal(face.consume('controller.job.ended',{job_id:'j',status:'done'}).label,'Done! (37 blocks placed)');
 });
 
+test('controller end preserves newer adapter-confirmed placements without a final poll',()=>{
+  const sidecar=new Sidecar(), trace=observeTraceConnector(sidecar,'h_pip');
+  sidecar.emit('state.update',{status:{connected:true,body:'h_pip'}});
+  sidecar.emit('action.result',{id:'start',op:'mc.build',receipt:{source:'controller',job_id:'build',status:'running',placed:0}});
+  for(const id of [101,102]) {
+    trace.log({direction:'to_adapter',message:{id,method:'mc.place',params:{body:'h_pip',args:{block:'stone'}}}});
+    trace.outcome({id,body:'h_pip',op:'mc.place',source:'adapter',result:{status:'done',evidence:{changed:[{x:id,y:0,z:0}]}}});
+  }
+  sidecar.emit('controller.job.ended',{job_id:'build',status:'done'});
+  assert.equal(sidecar.snapshot().presence.label,'Done! (2 blocks placed)');
+});
+
 test('traced direct actions retire both logical and wire pending IDs on Speaker idle',()=>{
   const sidecar=new Sidecar(), observe=observeController(sidecar), trace=observeTraceConnector(sidecar,'h_pip');
   sidecar.emit('state.update',{status:{connected:true,body:'h_pip',busy:true}});
