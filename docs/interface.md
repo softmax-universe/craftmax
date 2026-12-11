@@ -140,7 +140,7 @@ Helper IDs use `h_` plus a stable ID; player IDs use `p_` plus a keyed hash of t
 | `mc.blueprint` | a named shape (`floor`, `wall`, `hut`, `pillar`), a corner, a size | Place a small standard shape. Designs saved by players come later (see the open points) |
 | `mc.craft`, `mc.smelt` | `item`, `count` | Optional survival recipe or furnace work with carried materials; actual output evidence |
 | `mc.preview` | `op`: show/begin/append/commit/status/consume/check/cancel; bounded world cells, source/revision, staged upload ID/offset; exact approval/lease IDs | Optional non-mutating ghost draft, owner-authenticated confirmation and revocable exact-design lease. Staged uploads reserve count at begin and render only on complete commit. The server chooses its owner UI and count/lifetime limits; unsupported servers do not promise this capability. |
-| `mc.interact` | `x,y,z`, `open` boolean | Optional stationary player fence-gate open/close; no general block interaction |
+| `mc.interact` | `x,y,z`, optional `action`: toggle/pulse/ignite; legacy player `open` boolean (never both) | Optional stationary block interaction with before/after state; creative ignite only pulses observers, never fire/TNT. Legacy player selector remains gate-only. |
 | `mc.ignite` | `x,y,z` bottom minimum-coordinate interior, `axis` x/z | Optional stationary flint-and-steel lighting of a validated 2x3-interior obsidian portal; no generic fire or traversal |
 | `mc.trade` | `mode:list`, or `mode:buy`, exact observed offer, index and `times:1` | Optional visible villager offers and a single purchase with authoritative inventory delta; advertised only when supported |
 | `mc.torch` | optional `force` | Place a carried torch, or report a nearby visible torch |

@@ -1,0 +1,104 @@
+// Owned disposable Paper integration. No inference or production server access.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fixture,until,sleep} from '../../driver/conformance/fixture.mjs';
+import {endpointConfig} from '../../driver/src/client.mjs';
+import {Connector} from '../index.mjs';
+
+const enabled=process.env.CRAFTMAX_INTERACT_PAPER==='1';
+test('Paper modern interactions have native before/after and bounded releases', {skip:!enabled,timeout:90000},async t=>{
+  const f=await fixture(t);
+  assert.ok(f.data.capabilities.ops.includes('mc.interact'));
+  f.c.close();await f.c.whenClosed();
+  const c=new Connector({servers:[{id:'paper',...endpointConfig()}]});
+  t.after(()=>c.stop());c.start();await until(()=>c.routes.has(f.body));
+  const pos={x:2,y:78,z:0};
+  const act=async(args={})=>{
+    await sleep(150);
+    const out=await c.act('mc.interact',f.body,{...pos,...args});
+    assert.equal(out.source,'adapter',JSON.stringify(out));return out.result;
+  };
+  const isBlock=async(state,p=pos)=>/Test passed/.test(await f.r.run(`execute if block ${p.x} ${p.y} ${p.z} minecraft:${state}`));
+  const set=state=>f.r.run(`setblock 2 78 0 minecraft:${state}`);
+  // Dust beside the attached supporting stone must receive native neighbour
+  // notifications on both activation and release, not just a changed lever bit.
+  await f.r.run('setblock 3 77 0 redstone_wire');
+  const dust=power=>isBlock(`redstone_wire[power=${power}]`,{x:3,y:77,z:0});
+  await set('lever[face=floor,powered=false]');
+  let r=await act();assert.equal(r.code,'interacted');
+  assert.equal(r.evidence.action,'toggle');assert.equal(r.evidence.before.powered,false);assert.equal(r.evidence.after.powered,true);
+  assert.equal(r.evidence.changed,1);assert.ok(await isBlock('lever[powered=true]'));await until(()=>dust(15));
+  r=await act({action:'toggle'});assert.equal(r.evidence.after.powered,false);assert.ok(await isBlock('lever[powered=false]'));await until(()=>dust(0));
+  const ticketCount=async()=>{
+    const status=await f.r.run('helper status');
+    const match=/tickets=(\d+)/.exec(status);
+    assert.ok(match,status);return Number(match[1]);
+  };
+  const helperTickets=await ticketCount();assert.ok(helperTickets>0);
+  for(const material of ['stone_button','oak_button']) {
+    await set(`${material}[face=floor,powered=false]`);
+    r=await act({action:'pulse'});assert.equal(r.status,'done');assert.equal(r.evidence.after.powered,true);
+    assert.ok(await isBlock(`${material}[powered=true]`));await until(()=>dust(15));
+    await until(()=>isBlock(`${material}[powered=false]`),4000);await until(()=>dust(0));
+    // Vanilla can reset first; wait past our scheduled reset as well.
+    await sleep(300);assert.equal(await ticketCount(),helperTickets);
+  }
+  // An east-facing observer emits west through a solid block. Its output-side
+  // neighbour notification must reach the dust beyond that block on both edges.
+  await f.r.run('setblock 1 78 0 stone');
+  await f.r.run('setblock 0 78 0 redstone_wire');
+  const observerDust=power=>isBlock(`redstone_wire[power=${power}]`,{x:0,y:78,z:0});
+  await set('observer[facing=east,powered=false]');
+  // Placement itself can schedule a native observer pulse; wait for that to settle.
+  await until(()=>isBlock('observer[powered=false]'));await sleep(200);
+  assert.ok(await observerDust(0));
+  r=await act({action:'ignite'});assert.equal(r.status,'done',JSON.stringify(r));assert.equal(r.evidence.action,'ignite');
+  assert.equal(r.evidence.before.powered,false);assert.equal(r.evidence.after.powered,true);
+  assert.ok(await observerDust(15),'observer output must power dust through its solid neighbour');
+  await until(()=>isBlock('observer[powered=false]'));await until(()=>observerDust(0));
+  await f.r.run('fill 0 78 0 1 78 0 air');
+  for(const material of ['oak_trapdoor','oak_fence_gate']) {
+    await set(`${material}[open=false]`);r=await act();assert.equal(r.status,'done');
+    assert.equal(r.evidence.before.open,false);assert.equal(r.evidence.after.open,true);assert.ok(await isBlock(`${material}[open=true]`));
+  }
+  // Both halves must be authorized and protected; native physics may synchronize them.
+  await f.r.run('setblock 2 79 0 air');
+  await set('oak_door[half=lower,open=false]');await f.r.run('setblock 2 79 0 oak_door[half=upper,open=false]');
+  r=await act();assert.equal(r.status,'done',JSON.stringify(r));
+  assert.ok(await isBlock('oak_door[half=lower,open=true]'));
+  assert.ok(await isBlock('oak_door[half=upper,open=true]',{...pos,y:79}));
+  await f.r.run('setblock 2 79 0 air');
+  // Equal rear/side inputs: compare emits 15, subtract emits 0. Keep both
+  // inputs fixed across toggles so unrelated physics cannot mask stale output.
+  await f.r.run('setblock 3 77 0 stone');
+  await f.r.run('fill 1 78 -2 4 78 2 air');
+  await f.r.run('fill 1 77 -2 4 77 2 stone');
+  await f.r.run('setblock 2 78 1 redstone_wire');
+  await set('comparator[facing=north,mode=compare,powered=false]');
+  await f.r.run('setblock 2 78 -1 redstone_block');
+  await f.r.run('setblock 3 78 0 redstone_block');
+  const output=power=>isBlock(`redstone_wire[power=${power}]`,{x:2,y:78,z:1});
+  await until(()=>output(15));
+  r=await act();assert.equal(r.status,'done',JSON.stringify(r));
+  assert.ok(await isBlock('comparator[mode=subtract,powered=false]'));
+  await until(()=>output(0));
+  r=await act();assert.equal(r.status,'done',JSON.stringify(r));
+  assert.ok(await isBlock('comparator[mode=compare,powered=true]'));
+  await until(()=>output(15));
+  await f.r.run('fill 1 78 -2 4 78 2 air');
+  for(const [initial,expected] of [
+    ['repeater[delay=4]','repeater[delay=1]'],['note_block[note=0]','note_block[note=1]']]) {
+    await set(initial);r=await act();assert.equal(r.status,'done',JSON.stringify(r));assert.ok(await isBlock(expected));
+    assert.notEqual(r.evidence.before.state,r.evidence.after.state);
+  }
+  await set('tnt');r=await act({action:'ignite'});assert.equal(r.status,'rejected');assert.equal(r.code,'unsupported');assert.ok(await isBlock('tnt'));
+  r=await act({x:200});assert.equal(r.status,'rejected');assert.equal(r.code,'not_in_claim');
+  // An occluding wall denies even a nearby redstone target.
+  await f.r.run('fill 1 78 -2 1 84 2 stone');
+  const hidden={x:0,y:78,z:0};
+  await f.r.run('setblock 0 78 0 lever[face=floor,powered=false]');
+  // The reference idle controller restores its hover pose; place the target behind
+  // the wall instead of trying to teleport the helper against that controller.
+  r=await act(hidden);assert.equal(r.status,'rejected',JSON.stringify(r));assert.equal(r.code,'out_of_reach');assert.ok(await isBlock('lever[powered=false]',hidden));
+  assert.deepEqual(c.health().filter(s=>s.ready).map(s=>s.id),['paper']);
+});

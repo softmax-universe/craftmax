@@ -14,6 +14,18 @@ public final class AdapterPlugin extends JavaPlugin {
 	private AllaySpike spike;
 	private Endpoint endpoint;
     private HelperBodies helpers;
+    private InteractionPulses interactionPulses;
+
+    private ChunkTickets chunkTickets;
+    ChunkTickets chunkTickets() {
+        if(chunkTickets==null) chunkTickets=new ChunkTickets(this);
+        return chunkTickets;
+    }
+    InteractionPulses pulses() {
+        if(interactionPulses==null) interactionPulses=new InteractionPulses(chunkTickets(),
+            (reset,delay)->getServer().getScheduler().runTaskLater(this,reset,delay));
+        return interactionPulses;
+    }
 
 	@Override public void onEnable() {
 		saveDefaultConfig();
@@ -80,6 +92,7 @@ public final class AdapterPlugin extends JavaPlugin {
 	}
 
 	@Override public void onDisable() {
+		if (interactionPulses != null) interactionPulses.shutdown();
 		if (spike != null) spike.clear();
         if (helpers != null) helpers.shutdown();
 		if (endpoint != null) {

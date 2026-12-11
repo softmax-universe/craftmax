@@ -137,6 +137,10 @@ function literal(node) {
     if (a !== undefined && b !== undefined) return a + b;
   }
 }
+// Cache only source-local analysis, never resolved edges or graph/audit results.
+// Keep one exact byte version per file; callers receive fresh mutable records.
+const parsedModules = new Map();
+const maxParsedModules = 4096;
 export function buildCensus(root, suppliedSources = collectSources(root)) {
   const sources = new Map(suppliedSources), modules = new Map(), errors = [];
   const pending = [...sources.keys()].sort();
@@ -179,6 +183,16 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
     // Parse every dependency edge even here: refreshed snapshots must never hide
     // a product -> dependency -> fixture route behind an opaque byte hash.
     const dependency = file === 'skills/cogent/vendor/acorn.mjs';
+    const bytes = Buffer.from(sources.get(file));
+    const cached = parsedModules.get(file);
+    if (cached?.bytes.equals(bytes)) {
+      const record = {...cached.record,
+        calls: cached.record.calls.map(call => ({...call})),
+        imports: cached.record.imports.map(edge => ({...edge,
+          target: edge.specifier === '<unresolved-dynamic>' ? null : resolve(file, edge.specifier)}))};
+      modules.set(file, record);
+      continue;
+    }
     let ast;
     try { ast = acorn.parse(sources.get(file).toString('utf8'), {ecmaVersion: 'latest', sourceType: 'module', locations: true, allowHashBang: true}); }
     catch (error) { errors.push(`${file}: AST parse failed: ${error.message}`); continue; }
@@ -208,6 +222,12 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
       for (const [key, child] of Object.entries(node)) if (!['loc', 'start', 'end'].includes(key) && child && typeof child === 'object') walk(child, context);
     }
     walk(ast);
+    if (!parsedModules.has(file) && parsedModules.size >= maxParsedModules) {
+      parsedModules.delete(parsedModules.keys().next().value);
+    }
+    parsedModules.set(file, {bytes, record: {...record,
+      calls: record.calls.map(call => ({...call})),
+      imports: record.imports.map(edge => ({...edge, target: null}))}});
   }
   // Conservative module-level reachability: imports inside dead branches count;
   // both export-from forms and dynamic literal imports are ordinary graph edges.

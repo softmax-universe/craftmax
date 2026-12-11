@@ -1,0 +1,79 @@
+package com.softmax.craftmax.adapter.paper;
+
+import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
+import org.bukkit.Chunk;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.plugin.Plugin;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
+
+class InteractionPulsesTest {
+    Plugin plugin=mock(Plugin.class);
+    Chunk chunk=mock(Chunk.class);
+    List<Runnable> scheduled=new ArrayList<>();
+    ChunkTickets tickets=new ChunkTickets(plugin);
+    InteractionPulses pulses=new InteractionPulses(tickets,(r,t)->scheduled.add(r));
+    BlockData off=mock(BlockData.class),on=mock(BlockData.class);
+    Block block=mock(Block.class);
+    AtomicReference<BlockData> current=new AtomicReference<>(off);
+    InteractionPulsesTest() {
+        when(off.clone()).thenReturn(off);when(on.clone()).thenReturn(on);
+        when(block.getChunk()).thenReturn(chunk);
+        when(block.getBlockData()).thenAnswer(i->current.get());
+        doAnswer(i->{current.set(i.getArgument(0));return null;}).when(block).setBlockData(any(),eq(true));
+    }
+    @Test void pinsBeforeActivationAndReleasesAfterReset() {
+        pulses.start(block,off,on,2);
+        var order=inOrder(chunk,block);
+        order.verify(chunk).addPluginChunkTicket(plugin);order.verify(block).setBlockData(on,true);
+        assertSame(on,current.get());scheduled.getFirst().run();assertSame(off,current.get());
+        order.verify(block).getBlockData();order.verify(block).setBlockData(off,true);
+        order.verify(chunk).removePluginChunkTicket(plugin);
+        scheduled.getFirst().run();verify(block,times(1)).setBlockData(off,true);
+    }
+    @Test void disableResetsBeforeSchedulerCancellationAndRejectsNewPulses() {
+        pulses.start(block,off,on,20);pulses.shutdown();assertSame(off,current.get());
+        verify(chunk).removePluginChunkTicket(plugin);
+        assertThrows(IllegalStateException.class,()->pulses.start(block,off,on,2));
+        scheduled.getFirst().run();verify(block,times(1)).setBlockData(off,true);
+    }
+    @Test void sharedChunkKeepsTicketUntilLastReleaseAndPreservesReplacements() {
+        pulses.start(block,off,on,2);
+        Block other=mock(Block.class);when(other.getChunk()).thenReturn(chunk);when(other.getBlockData()).thenReturn(on);
+        pulses.start(other,off,on,2);verify(chunk,times(1)).addPluginChunkTicket(plugin);
+        current.set(mock(BlockData.class));scheduled.getFirst().run();
+        verify(block,never()).setBlockData(off,true);verify(chunk,never()).removePluginChunkTicket(plugin);
+        scheduled.getLast().run();verify(other).setBlockData(off,true);verify(chunk).removePluginChunkTicket(plugin);
+    }
+    @Test void pulseReleasePreservesHelpersSharedTicket() {
+        tickets.acquire(chunk); // Same service used by HelperBodies.trackChunk().
+        tickets.acquire(chunk); // A second helper shares the chunk.
+        pulses.start(block,off,on,20);
+        scheduled.getFirst().run();
+        assertSame(off,current.get());
+        verify(chunk,times(1)).addPluginChunkTicket(plugin);
+        verify(chunk,never()).removePluginChunkTicket(plugin);
+        tickets.release(chunk);
+        verify(chunk,never()).removePluginChunkTicket(plugin);
+        tickets.release(chunk);
+        verify(chunk).removePluginChunkTicket(plugin);
+    }
+    @Test void helperUntrackingCannotDropPendingPulseTicket() {
+        tickets.acquire(chunk);
+        pulses.start(block,off,on,20);
+        tickets.release(chunk); // Helper moves away or owner goes offline.
+        verify(chunk,never()).removePluginChunkTicket(plugin);
+        scheduled.getFirst().run();
+        assertSame(off,current.get());
+        verify(chunk).removePluginChunkTicket(plugin);
+    }
+    @Test void schedulerFailureStillResetsAndDropsTicket() {
+        pulses=new InteractionPulses(tickets,(r,t)->{throw new IllegalStateException("off");});
+        assertThrows(IllegalStateException.class,()->pulses.start(block,off,on,2));
+        assertSame(off,current.get());verify(chunk).removePluginChunkTicket(plugin);
+    }
+}

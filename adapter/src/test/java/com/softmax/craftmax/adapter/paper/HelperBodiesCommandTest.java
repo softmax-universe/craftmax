@@ -42,6 +42,7 @@ class HelperBodiesCommandTest {
     @BeforeEach @SuppressWarnings({"unchecked", "rawtypes"}) void setup() throws Exception {
         PaperAttributes.initialize();
         plugin = mock(AdapterPlugin.class);
+        when(plugin.chunkTickets()).thenReturn(new ChunkTickets(plugin));
         config = new YamlConfiguration();
         config.set("names", List.of("Pip", "Dot", "Zip"));
         config.set("golem.visual", "scaled-iron");

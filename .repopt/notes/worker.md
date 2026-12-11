@@ -3,9 +3,12 @@
 - Profiles: strip metadata, latch revocation, cancel with Stop receipts.
 - ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
 - Required: `docs/runbooks/build-quality-note-continuity.md` (CB-4, HUD, census, SDK hello, clear, bubbles, FSF), including `#repaired-main-integration-instructions`; all instructions remain active.
+- Required (CB-4/builds, HUD, census, SDK hello, clearing, bubbles, FSF): `docs/runbooks/build-quality-note-continuity.md`.
+- Required repaired-main: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`.
+- Interact: `docs/demo/wire.md`, `connector/paper/interact.test.mjs`: test native output, not bits.
 
-- Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
-- CB-4: `minds/design/critique.README.md`; abort on custody loss. Four ordered PNGs bind recorded-only identities; no drift refresh.
+- Usage: `minds/model-port/USAGE.md`; retain metering/replies/replay, tests + `driver/test/quickstart-usage-package.test.mjs`, Docker allowlist/writable `/usage`.
+- CB-4: `minds/design/critique.README.md`; custody loss aborts; four ordered PNGs bind recorded-only identities; no drift refresh.
 - Census: `driver/test-support/send-site-census/`; review identities, then `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`. Tests never refresh.
 - Creative build: live `capabilities.creative === true` alone skips source/chests. Keep preview/digest, bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
 - Clear: `connector/area-clear.README.md`, `--suite optional`; floor before reads/flight, cap/fallback parity. `clearAir`: authorized loaded no-op, not dig authority; recheck during flight. Sparse absence≠air; ≤32 exact receipts.

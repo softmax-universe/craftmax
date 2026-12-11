@@ -49,6 +49,7 @@ break-time-multiplier: 1.0
 survival-breaking: false
 # Optional bounded composites; restart to apply. Disabled means unsupported, not implicit fallback.
 optional-acts:
+  interact: false
   clear_area: false
   fill_area: false
   blueprint: false

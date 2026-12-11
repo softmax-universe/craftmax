@@ -11,3 +11,4 @@ kit-report-*/
 evals/out/
 .env
 .craftmax/
+.paper-interact/

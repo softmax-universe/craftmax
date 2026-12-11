@@ -153,7 +153,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.explore` | `seconds` (1–60), optional `dir` (north/south/east/west), `distance` (16–64), `block`, `entity` | Bounded surface outing completed or target perceived (`explored`) | Final `pos`, `found` |
 | `mc.feed` | Farm `animal` (cow/sheep/pig/chicken/rabbit) | One adult fed (`fed`) | `animal`, `fed: 1` |
 | `mc.breed` | Farm `animal` (same whitelist) | Two distinct adults fed (`bred`), not offspring proof | `animal`, `fed: 2` |
-| `mc.interact` | `x,y,z`, `open` boolean | Stationary fence-gate state set (`interacted`), optional player capability | `pos`, `open`, `changed` (0 or 1) |
+| `mc.interact` | `x,y,z`, optional `action`: toggle (default), pulse, ignite; or legacy `open` boolean (never both) | Stationary advertised block interaction (`interacted`); legacy player fence-gate state set retained | Modern: `pos`, `action`, `before`, `after`, `changed` (0 or 1); legacy: `pos`, `open`, `changed` |
 | `mc.ignite` | `x,y,z` bottom minimum-coordinate interior cell, `axis` x/z | Light a validated 2x3-interior obsidian portal with flint and steel (`ignited`), optional player capability | `pos`, `axis`, `lit:true` |
 | `mc.attack` | Hostile `mob`, optional `kill` | Authorized hostile attacked, requested kill confirmed (`attacked`) | `mob`, `killed` |
 | `mc.eat` | optional food `item` | Confirmed safe food consumed (`eaten`) | Actual `item`, `count` |
@@ -167,6 +167,37 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `villager.look` | `target`: nearby villager/helper `h_` or online player `p_` | Instant same-world facing (`looked`), no persistent tracking | empty object |
 | `villager.say_local` | `text` (1–1000 chars), no click/player | Nearby listeners shown one minor-moderated ambient line (`shown`) | `shown`, `moderation` |
 | `menu.open` | `title`, `items` (`slot`, `icon`, `label`, `job`, `params`) | The owner sees the chest menu (`menu_opened`) | `slots` (job item count, excluding Stop) |
+
+### Block interaction compatibility
+
+`mc.interact` performs no navigation and requires an advertised capability. Modern
+arguments are `{x,y,z,action?}`: omit `action` for `toggle`, or request `pulse` or
+`ignite`. Creative `ignite` is only a safe observer pulse: it never creates fire
+or primes TNT and its receipt still says `action: "ignite"`, not `"pulse"`.
+This is distinct from the optional portal operation `mc.ignite` above.
+
+Modern done evidence is `{pos,action,before,after,changed}`. Pulse receipts snapshot
+activation, not the later release. Admission includes a bounded native-style
+release (20 ticks for stone buttons, 30 for wooden buttons, 2 otherwise), which
+survives Stop/owner loss. A chunk ticket keeps the admitted release loaded; plugin
+disable releases early. Cleanup only resets the exact written state, never a
+replacement, and never creates fire. This is not crash-durable recovery.
+Both snapshots are
+`{block,state,powered?,open?}` with a namespaced `block`. `state` is the authoritative
+`BlockData.getAsString()` value, including its block properties, not a synthesized
+material/boolean summary. `changed` is integer 0 or 1; `action` records the actual
+requested/defaulted action. For example, an observer ignition receipt can contain:
+
+```json
+{"pos":{"x":2,"y":77,"z":0},"action":"ignite","before":{"block":"minecraft:observer","powered":false,"state":"minecraft:observer[facing=north,powered=false]"},"after":{"block":"minecraft:observer","powered":true,"state":"minecraft:observer[facing=north,powered=true]"},"changed":1}
+```
+
+Legacy `{x,y,z,open:true|false}` retains the stationary, empty-hand, ordinary
+fence-gate player operation: set the requested state idempotently, with `changed:0`
+if already matching or `changed:1` after inbound native confirmation. Its existing
+`{pos,open,changed}` evidence is accepted unchanged. `open` and `action` together
+are invalid, even when `open` is false. Schemas accept both evidence versions;
+capability advertisement and adapter enforcement still determine support.
 
 Behaviour the adapter guarantees:
 
