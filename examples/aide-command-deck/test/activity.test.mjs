@@ -36,7 +36,8 @@ test('unpacked aide_act and aide_pull preserve public args, inner receipt and co
  assert.deepEqual(projected.tool_activity,rows);
 });
 test('opaque provider call IDs preserve pipe-separated response item IDs and correlate receipts',()=>{
- for(const id of ['call_provider123|fc_response456','task-123','call_'+ 'x'.repeat(200)]) {
+ for(const id of ['call_provider123|fc_response456','task-123','call_AIza123|fc_456',
+  'action=17','action@17','ação 17','call_'+ 'x'.repeat(200)]) {
   const records=[innerStart(id,{actuator:'mc_place'}),innerResult(id,adapter('rejected','not_in_claim'))];
   const rows=correlateToolActivity(records,{publisher:'speaker'});
   assert.equal(rows.length,1);assert.equal(rows[0].id,id);
