@@ -1,0 +1,108 @@
+[
+  {
+    "key": "fbcd1eb0ae66056a6027d41d69f35c32b7265a5db269c539c1ca81486aeb5ca7",
+    "binding": {
+      "request": "Pip, build me a cow",
+      "rubric": "cb7-cow-castle-tree-v1",
+      "views": [
+        {
+          "azimuth": 0,
+          "sha256": "88e4f22eef2646f9f25c9c76e85f06a42dcd97b8ff560c5f8ba2504f287f1c7e"
+        },
+        {
+          "azimuth": 90,
+          "sha256": "d327a022b97556da6922c30ed309d6e4602e2bb5176a5bc521ca03cebaee861f"
+        },
+        {
+          "azimuth": 180,
+          "sha256": "64cd8cf07d56cd834637630dadb3fbbe35cd5a4857ec54bf32b4489495158213"
+        },
+        {
+          "azimuth": 270,
+          "sha256": "43b2498b5c2b1b816dec56d5e006b3ce78388b3befbae82572803e41f2d877de"
+        }
+      ]
+    },
+    "judgment": {
+      "provenance": "authored recorded reply; not live inference",
+      "recognized": "cow",
+      "pass": true,
+      "features": [
+        "four separated legs",
+        "horizontal torso",
+        "distinct raised head and muzzle",
+        "contrasting flank and eyes"
+      ]
+    }
+  },
+  {
+    "key": "f0901b856567c4f0977fe2eafc17bb32df79b754b096d61720eb5b9cdd4f49ff",
+    "binding": {
+      "request": "Pip, build me a castle",
+      "rubric": "cb7-cow-castle-tree-v1",
+      "views": [
+        {
+          "azimuth": 0,
+          "sha256": "28e01c3b0f1698f159ff5c07d49b95600edb75ae56fad2a728394df131127f05"
+        },
+        {
+          "azimuth": 90,
+          "sha256": "25cf3cb9ea08ab5a6116f5b05d3177d5dbbc159a930f7999b552698486466fbb"
+        },
+        {
+          "azimuth": 180,
+          "sha256": "ca64f80decbddcd96096aee6dbc3ce398ba617e67ab1f7481598bc7fa9042d3b"
+        },
+        {
+          "azimuth": 270,
+          "sha256": "e13d49d34b6ffc92454acb291aa35a02393905bcc53c4553a4a4d178913dfd7d"
+        }
+      ]
+    },
+    "judgment": {
+      "provenance": "authored recorded reply; not live inference",
+      "recognized": "castle",
+      "pass": true,
+      "features": [
+        "enclosing walls",
+        "open entrance and courtyard",
+        "four raised continuous towers"
+      ]
+    }
+  },
+  {
+    "key": "3c90267f0fb8295c9a6fa1db1aa7f74f1b87cc1631abfcd39af45d065075583d",
+    "binding": {
+      "request": "Pip, build me a tree",
+      "rubric": "cb7-cow-castle-tree-v1",
+      "views": [
+        {
+          "azimuth": 0,
+          "sha256": "f4f7f23c78722c14cea6704b9098d67850494a7f0ff9f9ad5319528a557739e2"
+        },
+        {
+          "azimuth": 90,
+          "sha256": "5ac1bbdd16d78a68ef2147244efeec03a2f0da0b15414a5cd7c7c7fdac6e55c7"
+        },
+        {
+          "azimuth": 180,
+          "sha256": "4d780eeedf9967a86473aeaaae650035cfc17482a403b0f332ce3e7eca9e7a50"
+        },
+        {
+          "azimuth": 270,
+          "sha256": "41e6643e0db61237b9a1bc080d657725dbb7eaa9855c2bbd6b2f4226157fdece"
+        }
+      ]
+    },
+    "judgment": {
+      "provenance": "authored recorded reply; not live inference",
+      "recognized": "tree",
+      "pass": true,
+      "features": [
+        "continuous trunk",
+        "branching silhouette",
+        "wide differentiated canopy"
+      ]
+    }
+  }
+]
