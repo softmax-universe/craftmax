@@ -92,8 +92,10 @@ for line in p.read_text().splitlines():
     if line.startswith("gamemode="): lines.append(f"gamemode={mode}"); seen.add("gamemode")
     elif line.startswith("server-port="): lines.append(f"server-port={mc_port}"); seen.add("server-port")
     elif line.startswith("rcon.port="): lines.append(f"rcon.port={rcon_port}"); seen.add("rcon.port")
+    elif line.startswith("max-tick-time="): lines.append("max-tick-time=-1"); seen.add("max-tick-time")
     else: lines.append(line)
 if "gamemode" not in seen: lines.append(f"gamemode={mode}")
+if "max-tick-time" not in seen: lines.append("max-tick-time=-1")
 p.write_text("\n".join(lines) + "\n")
 PY
 fi

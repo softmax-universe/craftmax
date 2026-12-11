@@ -198,8 +198,13 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         return items;
     }
     boolean visible(net.minecraft.world.phys.Vec3 to, BlockPos target, double radius) {
-        if (entity.position().distanceToSqr(to) > radius*radius || entity.getEyePosition().distanceToSqr(to) > radius*radius) return false;
-        BlockHitResult hit = level().clip(new ClipContext(entity.getEyePosition(), to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, entity));
+        return visibleFrom(entity.position(), to, target, radius);
+    }
+    boolean visibleFrom(net.minecraft.world.phys.Vec3 feet, net.minecraft.world.phys.Vec3 to, BlockPos target, double radius) {
+        double eyeOffset = entity.getEyePosition().y - entity.position().y;
+        net.minecraft.world.phys.Vec3 eye = feet.add(0, eyeOffset, 0);
+        if (feet.distanceToSqr(to) > radius*radius || eye.distanceToSqr(to) > radius*radius) return false;
+        BlockHitResult hit = level().clip(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, entity));
         return hit.getType() == HitResult.Type.MISS || target != null && target.equals(hit.getBlockPos());
     }
     boolean nativeInteraction(BlockPos p) {
@@ -233,6 +238,12 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         return null;
     }
     @Override public String observeCheck(Action a) { return access(at(a)); }
+    @Override public String observeCheckFrom(Action a, Vec3 feet) {
+        BlockPos p = at(a);
+        String policy = workRefusal(); if (policy != null) return policy;
+        if (!claimed(p) || !nativeInteraction(p)) return "not_in_claim";
+        return visibleFrom(new net.minecraft.world.phys.Vec3(feet.x(), feet.y(), feet.z()), net.minecraft.world.phys.Vec3.atCenterOf(p), p, 4) ? null : "out_of_reach";
+    }
     @Override public String block(Action a) { return claimed(at(a)) ? blockId(level().getBlockState(at(a))) : "minecraft:air"; }
     @Override public String snapshot(Action a) { return claimed(at(a)) ? level().getBlockState(at(a)).toString() : "unclaimed"; }
     @Override public String check(Action a, String original) {
