@@ -1,4 +1,22 @@
 // Loopback-only client: no credentials, redirects, admission retries or history replay.
+// HTTP chunks may split a sample. Forward complete samples immediately, in <=100ms
+// frames, retaining at most one odd byte rather than buffering the whole reply.
+export async function* pcmChunks(body,signal) {
+  let bytes=0,tail=Buffer.alloc(0);
+  try {for await(const chunk of body){
+    signal?.throwIfAborted();bytes+=chunk.length;
+    if(bytes>2_000_000)throw Error('PCM response too large');
+    const data=tail.length?Buffer.concat([tail,chunk]):Buffer.from(chunk);
+    const end=data.length-(data.length%2);
+    for(let offset=0;offset<end;offset+=4800){
+      signal?.throwIfAborted();yield data.subarray(offset,Math.min(offset+4800,end));
+    }
+    tail=data.subarray(end);
+  }
+  if(!bytes || tail.length)throw Error('Empty or truncated PCM');
+  } finally {await body.cancel().catch(()=>{});}
+}
+
 export function deckOrigin(value='http://127.0.0.1:25800') {
   const u=new URL(value);
   if(u.protocol!=='http:' || !['127.0.0.1','localhost','[::1]'].includes(u.hostname) ||
@@ -47,11 +65,20 @@ export class DeckClient {
     if(value.error || value.accepted!==true)throw Error('Deck did not confirm chat admission; do not replay');
     return {...value,text};
   }
+
   async speak(id,signal) {
     if(typeof id!=='string' || !id || id.length>1024)throw Error('Invalid reply ID');
-    const r=await this.request('/api/voice/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id}),signal});
-    if(r.headers.get('content-type')!=='audio/mpeg'){await r.body?.cancel();throw Error('Expected MP3');}
-    const audio=await bounded(r,2_000_000);if(!audio.length)throw Error('Empty MP3');return audio;
+    const lifetime=new AbortController();
+    signal=AbortSignal.any([...(signal?[signal]:[]),lifetime.signal]);
+    const r=await this.request('/api/voice/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,format:'pcm'}),signal});
+    if(!r.ok || r.headers.get('content-type')!=='audio/pcm;rate=24000;channels=1;format=s16le'){
+      await r.body?.cancel();throw Error('Expected 24 kHz s16le mono PCM');
+    }
+    const chunks=pcmChunks(r.body,signal);
+    // Iterator.return() alone queues behind a pending next(); abort the HTTP
+    // transport first so a native failure also releases a stalled network read.
+    chunks.cancel=reason=>lifetime.abort(reason);
+    return chunks;
   }
   async stream(onEvent,signal) {
     // Stream lifetime is session-bound, unlike individual HTTP requests.
