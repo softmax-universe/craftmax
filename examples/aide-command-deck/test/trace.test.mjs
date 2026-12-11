@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Sidecar,sanitize,createSidecarHandler} from '../sidecar.mjs';
-import {createTrace,traceMarkdown,observeTraceConnector} from '../trace.mjs';
+import {createTrace,traceMarkdown,observeTraceConnector,ownerTraceConnector} from '../trace.mjs';
 import {Connector} from '../../../connector/index.mjs';
 import {endpoint,until,bodyId} from '../../../connector/test/endpoint.mjs';
 import {redactor} from '../../../connector/security.mjs';
@@ -35,6 +35,29 @@ test('selection-aware Connector trace retains new helper receipts and late old p
     ['old','h_pip','dispatch-attempt'],['new','h_dot','dispatch-attempt'],
     ['old','h_pip','result'],['new','h_dot','result'],
   ]);
+});
+test('owner trace captures a real Connector refusal before dispatch', async t => {
+  const body = bodyId(1);
+  const e = await endpoint(t, {bodies: [body], hold: true});
+  const sidecar = new Sidecar();
+  const observer = ownerTraceConnector(sidecar, target => target === body ? connector.routes.get(target) : undefined);
+  const connector = new Connector({servers: [e.config], log: observer.log});
+  connector.on('action-outcome', value => observer.outcome(redactor([...connector.credentials])(value)));
+  t.after(() => connector.stop());
+  connector.start();
+  await until(() => connector.routes.has(body));
+
+  const refusal = await connector.act('mc.follow', body, {seconds: 'invalid'});
+  assert.equal(refusal.source, 'local');
+  assert.equal(refusal.result.code, 'bad_args');
+  assert.equal(e.applications.length, 0);
+  const trace = sidecar.traceSnapshot();
+  assert.deepEqual(trace.entries.map(row => [row.id, row.body, row.op, row.phase, row.source, row.code]),
+    [[refusal.id, body, 'mc.follow', 'result', 'local', 'bad_args']]);
+  assert.equal(trace.entries[0].duration_ms, undefined);
+  assert.equal(trace.entries[0].changed, undefined);
+  assert.equal(trace.entries[0].skipped, undefined);
+  assert.match(traceMarkdown(trace), /result source=local .*code=bad_args/);
 });
 test('trace ring bounds count and UTF-8 JSON bytes, omits oversize payloads, clones snapshots',()=>{
   const trace=createTrace({sanitize,limit:3,maxBytes:512});

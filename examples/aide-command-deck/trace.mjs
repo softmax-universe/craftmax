@@ -51,9 +51,18 @@ export function observeTraceConnector(sidecar,body,ownedRoute) {
     },
     outcome(value) {
       const start=pending.get(value.id);
-      if(value.body!==selected() && start?.body!==value.body)return;
+      if (!value.body) return;
+      if (start) {
+        if (start.body !== value.body) return;
+      } else if (ownedRoute) {
+        const route = ownedRoute(value.body);
+        // Without a dispatch observation, require the Connector's origin scope.
+        if (value.source !== 'local' || !route || value.server === undefined ||
+            value.generation === undefined || value.server !== route.server ||
+            value.generation !== route.generation) return;
+      } else if (value.body !== selected()) return;
       pending.delete(value.id);
-      if(value.op==='mc.query' && ownedRoute && (!start?.route || start.route!==ownedRoute(value.body)))return;
+      if(value.op==='mc.query' && ownedRoute && start && start.route!==ownedRoute(value.body))return;
       const r=value.result ?? value.error ?? {};
       sidecar.emit('trace.action',{id:value.id,body:value.body,op:value.op,args:start?.args,phase:'result',source:value.source,
         status:r.status ?? (value.error?'error':'unknown'),code:r.code,note:r.note ?? r.message,

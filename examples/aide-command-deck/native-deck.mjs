@@ -20,13 +20,16 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const bodies = new Map(), states = new Map(), stateRoutes = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined;
-  const voiceTurns = new Map();
+  const voiceTurns = new Map(), custody = new Map();
   let hud = body ? createHud(body, () => pinSelected(body)) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
   const occupied = () => directWork.size > 0 || [...products.values()].some(p => p.turnBusy || p.pausing);
   const stop = (target, { recovery = false } = {}) => {
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
-    if (!recovery) chatAdmission = {}; // Fence queued recovery chat even when Paper Stop is already pending.
+    if (!recovery) {
+      chatAdmission = {}; // Fence queued recovery chat even when Paper Stop is already pending.
+      custody.set(target, {});
+    }
     const route = connector.routes.get(target);
     directWork.delete(target); // Retire queued direct admission before awaiting Paper.
     return products.get(target).pause({ route, admit: () => isLive(target) && connector.routes.get(target) === route },
@@ -35,16 +38,22 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const fail = error => sidecar.error({ message: error.message });
   const ownedRoute = target => {
     const route = connector.routes.get(target);
-    if (!closed && route && appearances.get(target)?.route === route && bodies.get(target)?.owner?.player === owner) return route;
+    if (!closed && route?.server === 'paper' && appearances.get(target)?.route === route && bodies.get(target)?.owner?.player === owner) return route;
   };
   const roster = () => [...bodies.values()].filter(b => ownedRoute(b.body));
   const isLive = target => !!ownedRoute(target) &&
     appearances.get(target)?.stoppedEpoch === undefined && bodies.get(target)?.owner?.online === true && states.get(target)?.data?.owner?.online !== false;
+  function pinHelper(target) {
+    const route = ownedRoute(target), generation = custody.get(target);
+    const product = products.get(target), epoch = product?.epoch;
+    const available = isLive(target);
+    return () => available && isLive(target) && ownedRoute(target) === route &&
+      custody.get(target) === generation && (!product || (products.get(target) === product && product.epoch === epoch));
+  }
   function pinSelected(target) {
-    const selected = selection, route = connector.routes.get(target), product = products.get(target), epoch = product?.epoch;
-    const available = target === activeBody && isLive(target);
-    return () => available && selection === selected && isLive(target) &&
-      connector.routes.get(target) === route && product?.epoch === epoch;
+    const selected = selection, live = pinHelper(target);
+    const available = target === activeBody;
+    return () => available && selection === selected && live();
   }
   function textContext(target) {
     const metadata = bodies.get(target), route = connector.routes.get(target);
@@ -143,17 +152,31 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (appearance.stoppedEpoch !== undefined) product.notification({ server: 'paper', message: {
         method: 'body.stopped', params: { body: target, data: { reason: 'owner_stop', stop_epoch: appearance.stoppedEpoch } } } });
     }
-    ingresses.set(target, bindFsfEvents({ connector, server: 'paper', body: target, owner,
+    // Replay the cached state through the same sequenced FSF ingress as live
+    // observations so it is normalized before the guest's first request.
+    let observe;
+    ingresses.set(target, bindFsfEvents({
+      connector: {
+        routes: connector.routes,
+        on(type, listener) {
+          if (type === 'notification') observe = listener;
+          connector.on(type, listener);
+        },
+        off: connector.off.bind(connector),
+      },
+      server: 'paper', body: target, owner,
       userSource: NATIVE_PRODUCT_SOURCES.user, worldSource: NATIVE_PRODUCT_SOURCES.world,
-      initialAppearance: appearances.get(target),
+      initialAppearance: appearance,
       deliver: event => {
-        if (event.kind === 'user.request') {
-          if (target === activeBody) admit(target, event.payload.intent, event.correlation_id).catch(fail);
-        } else product.deliver(event).catch(fail);
-      } }));
+        if (event.kind === 'world.observation') product.deliver(event).catch(fail);
+      },
+    }));
+    const state = states.get(target);
+    if (state && stateRoutes.get(target) === ownedRoute(target))
+      observe({ server: 'paper', message: { jsonrpc: '2.0', method: 'mc.state', params: state } });
     return product;
   }
-  async function admit(target, text, correlation = randomBytes(16).toString('hex'), turn) {
+  async function admit(target, text, turn) {
     const product = products.get(target);
     const check = () => {
       if (!isLive(target)) throw Error('Pinned helper/owner is not live');
@@ -161,17 +184,18 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         throw Error('Native product unavailable or busy');
     };
     check();
-    if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 4096) throw Error('Invalid native owner chat');
     if (product.needsRecovery) {
       // A retained guest may have committed an action before the host died.
       // Stop the pinned body before clearing the guest, without reading its outbox.
       const selected = selection, route = connector.routes.get(target);
-      const admission = chatAdmission;
+      const admission = chatAdmission, generation = custody.get(target);
       const { paused } = await stop(target, { recovery: true });
-      if (admission !== chatAdmission) throw Error('Native recovery chat cancelled by Stop');
+      if (admission !== chatAdmission || custody.get(target) !== generation)
+        throw Error('Native recovery chat cancelled by Stop');
       if (!paused || selection !== selected || connector.routes.get(target) !== route) throw Error('Native recovery Stop unconfirmed or helper changed');
       check();
     }
+    const correlation = randomBytes(16).toString('hex');
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now() });
     currentTurns.set(target, correlation);
     faceLabel = undefined;
@@ -184,7 +208,15 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const notification = ({ server, message }) => {
     if (closed || server !== 'paper') return;
     const target = message?.params?.body, data = message?.params?.data;
+    if (message.method === 'mc.heard') {
+      // Connector has authenticated and sequenced this event. The adapter
+      // resolves the addressed body, including whispers with no name in text.
+      if (isLive(target) && data?.player === owner && Number.isSafeInteger(message.params.seq))
+        chatTo(target, data.text).catch(fail);
+      return;
+    }
     if (message.method === 'body.appeared') {
+      if (!isLive(target) || data?.owner?.online !== true || data.owner.player !== owner) custody.set(target, {});
       if (appearances.get(target)?.route !== connector.routes.get(target) || data?.owner?.player !== owner) {
         states.delete(target); stateRoutes.delete(target);
       }
@@ -193,6 +225,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     }
     const appearance = appearances.get(target), route = connector.routes.get(target);
     if (message.method === 'mc.state' && bodies.has(target)) {
+      if (data.owner && (data.owner.player !== owner || data.owner.online !== true)) custody.set(target, {});
       if (appearance?.route === route && bodies.get(target)?.owner?.player === owner &&
         (!data.owner || data.owner.player === owner)) {
         if (appearance.stoppedEpoch !== undefined) {
@@ -205,6 +238,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       } else { states.delete(target); stateRoutes.delete(target); bodies.delete(target); appearances.delete(target); }
     }
     if (message.method === 'body.stopped' && appearance?.route === route && route?.server === server) {
+      custody.set(target, {});
       appearance.stoppedEpoch = data?.reason === 'owner_stop' && typeof data.stop_epoch === 'string' && data.stop_epoch
         ? data.stop_epoch : null;
       states.delete(target); stateRoutes.delete(target); inventories.delete(target);
@@ -215,7 +249,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       // Connector only forwards removal from the current authority for this body.
       directWork.delete(target);
     }
-    if (message.method === 'body.gone') { bodies.delete(target); states.delete(target); stateRoutes.delete(target); appearances.delete(target); }
+    if (message.method === 'body.gone') { custody.delete(target); bodies.delete(target); states.delete(target); stateRoutes.delete(target); appearances.delete(target); }
     refresh();
     if (autoSelect && isLive(target)) {
       autoSelect = false;
@@ -226,24 +260,28 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const disconnected = () => refresh();
   connector.on('transport-closed', disconnected);
   if (body) await productFor(body);
-  async function chat(text, turn, voiceRoster, voiceRoutes) {
+  async function chat(text, turn, voiceRoster, voiceCustody) {
     if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 4096) throw Error('Invalid native owner chat');
     const target = addressedHelper(text, voiceRoster ?? roster()) ?? activeBody;
-    if (voiceRoutes && voiceRoutes.get(target) !== ownedRoute(target))
-      throw Error('Addressed helper route changed; discarded transcript');
+    if (voiceCustody && !voiceCustody.get(target)?.())
+      throw Error('Addressed helper route changed or custody revoked; discarded transcript');
+    return chatTo(target, text, turn);
+  }
+  async function chatTo(target, text, turn) {
+    if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 4096) throw Error('Invalid native owner chat');
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
     if (!products.has(target)) {
       if (transitioning || occupied()) throw Error('Native product unavailable or busy');
-      const route = ownedRoute(target), admission = chatAdmission;
+      const live = pinHelper(target), admission = chatAdmission;
       transitioning = true;
       try {
         const product = await productFor(target);
         await product.idle;
-        if (!isLive(target) || ownedRoute(target) !== route || chatAdmission !== admission)
+        if (!live() || chatAdmission !== admission)
           throw Error('Helper custody changed during startup');
       } finally { transitioning = false; refresh(); }
     }
-    return admit(target, text, undefined, turn);
+    return admit(target, text, turn);
   }
   const controls = {
     getModels: () => port.snapshot(),
@@ -257,11 +295,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     captureVoiceChat: () => {
       const target = activeBody, live = pinSelected(target);
       if (!live() || transitioning) throw Error('Selected helper unavailable');
-      const helpers = roster().filter(b => isLive(b.body));
-      const routes = new Map(helpers.map(b => [b.body, ownedRoute(b.body)]));
+      const helpers = roster();
+      const pins = new Map(helpers.map(b => [b.body, pinHelper(b.body)]));
       return (text, _options, turn) => {
         if (!live()) throw Error('Helper selection or route changed; discarded transcript');
-        return chat(text, turn, helpers, routes);
+        return chat(text, turn, helpers, pins);
       };
     },
     history: async () => ({ thread: sidecar.thread, messages: sidecar.snapshot().chat, more: false }),

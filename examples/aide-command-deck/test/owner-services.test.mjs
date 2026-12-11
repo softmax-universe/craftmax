@@ -67,3 +67,24 @@ test('owner traces publish query receipts only for the original owned route', ()
   }
   assert.deepEqual(events.filter(event => event.phase === 'result').map(event => event.receipt.result.evidence.inventory), [['unchanged']]);
 });
+
+test('owner traces scope unpaired local outcomes to the current owned body and route', () => {
+  const route = {server: 'paper', generation: 2};
+  const routes = new Map([['dot', route]]);
+  const events = [];
+  const observer = ownerTraceConnector({limit: 10, emit: (kind, value) => events.push(value)}, body => routes.get(body));
+  const local = {...route, body: 'dot', op: 'mc.follow', source: 'local', result: {status: 'cancelled', code: 'bad_args'}};
+  observer.outcome({...local, id: 'foreign-owner', body: 'foreign'});
+  observer.outcome({...local, id: 'foreign-server', server: 'other'});
+  observer.outcome({...local, id: 'old-generation', generation: 1});
+  observer.outcome({...local, id: 'missing-generation', generation: undefined});
+  observer.outcome({...local, id: 'unpaired-adapter', source: 'adapter'});
+  observer.outcome({...local, id: 'current'});
+  observer.outcome({...local, id: 'current-query', op: 'mc.query'});
+  routes.delete('dot');
+  observer.outcome({...local, id: 'revoked'});
+  assert.deepEqual(events.map(event => [event.id, event.body, event.phase, event.source]), [
+    ['current', 'dot', 'result', 'local'],
+    ['current-query', 'dot', 'result', 'local'],
+  ]);
+});

@@ -34,13 +34,14 @@ for (const replace of [false, true]) test(`late helper selection seeds only its 
   await new Promise(setImmediate);
   send('h_pip', 'mc.heard', 11, { player: 'p_owner', text: 'Unselected helper owner chat' });
   await new Promise(setImmediate);
-  assert.equal(events.filter(e => e.kind === 'user.request').length, 0);
+  assert.equal(events.filter(e => e.kind === 'user.request').length, 1);
+  assert.equal(events.find(e => e.kind === 'user.request').payload.intent, 'Unselected helper owner chat');
   send('h_dot', 'mc.heard', 11, { player: 'p_owner', text: 'Selected helper owner chat' });
   await new Promise(setImmediate);
   const requests = events.filter(e => e.kind === 'user.request');
-  assert.equal(requests.length, replace ? 0 : 1);
+  assert.equal(requests.length, 2);
   if (!replace) {
-    assert.equal(requests[0].payload.intent, 'Selected helper owner chat');
+    assert.equal(requests[1].payload.intent, 'Selected helper owner chat');
     assert.deepEqual(errors, []);
     // The same route can recover idle owner presence without a new appearance.
     send('h_dot', 'mc.state', 12, { owner: { player: 'p_owner', online: false } });
@@ -48,7 +49,7 @@ for (const replace of [false, true]) test(`late helper selection seeds only its 
     await new Promise(setImmediate);
     assert.equal((await deck.controls.chat('After rejoin')).accepted, true);
     await new Promise(setImmediate);
-    assert.equal(events.filter(e => e.kind === 'user.request').length, 2);
+    assert.equal(events.filter(e => e.kind === 'user.request').length, 3);
   } else await assert.rejects(deck.controls.chat('No fresh appearance'), /unavailable/);
 });
 
