@@ -32,14 +32,18 @@ function extract(provider,json) {
   return JSON.parse(m[0]);
 }
 export function liveJudgePort({env=process.env,fetchImpl=globalThis.fetch,ledger,prices=JUDGE_PRICES,
-  maxTokens=1500,callTimeoutMs=60000,reserveUsd=0.25,logger=createUsageLogger({path:env.CRAFTMAX_USAGE_LOG,prices})}={}) {
+  maxTokens=1500,callTimeoutMs=60000,logger=createUsageLogger({path:env.CRAFTMAX_USAGE_LOG,prices})}={}) {
   if(!ledger)throw new TypeError('spend ledger required');
+  if(!Number.isSafeInteger(maxTokens)||maxTokens<1||maxTokens>1500)throw new TypeError('invalid output limit');
   return {
     mode:'live',
     async complete(request,{signal}={}) {
       const {provider,modelId}=request,key=env[KEYS[provider]],price=prices[`${provider}:${modelId}`];
       if(!URLS[provider]||!key||!price)throw new Error('judge provider unavailable');
-      const hold=ledger.reserve(reserveUsd);
+      // Frozen model context ceilings bound billable input (including vision).
+      const contextTokens={'anthropic:claude-sonnet-4-5-20250929':200000,'openai:gpt-5.1':400000}[`${provider}:${modelId}`];
+      if(!contextTokens)throw new Error('judge cost bound unavailable');
+      const hold=ledger.reserve((contextTokens*price.input+maxTokens*price.output)/1e6);
       if(!hold)throw new Error('spend cap reached');
       let usd=null;
       try {

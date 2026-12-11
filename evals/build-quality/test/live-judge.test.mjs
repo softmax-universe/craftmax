@@ -21,6 +21,14 @@ test('ledger caps concurrent reservations; unknown cost is charged at reservatio
   assert.deepEqual(l.snapshot(),{capUsd:1,spentUsd:0.5,calls:2,unknownCostCalls:1,stopped:true});
   assert.throws(()=>createSpendLedger({capUsd:0}));assert.throws(()=>createSpendLedger({capUsd:Infinity}));
 });
+test('reservation breaches retain actual spend and stop even below cap',()=>{
+  const l=createSpendLedger({capUsd:5});l.reserve(0.25).settle(2);
+  assert.equal(l.snapshot().spentUsd,2);assert.equal(l.stopped,true);assert.equal(l.reserve(0.01),null);
+});
+test('unknown costs stop admission even when below cap',()=>{
+  const l=createSpendLedger({capUsd:5});l.reserve(0.25).settle(null);
+  assert.equal(l.snapshot().spentUsd,0.25);assert.equal(l.stopped,true);
+});
 test('settle at or over the cap stops further admission',()=>{
   const l=createSpendLedger({capUsd:0.5});l.reserve(0.5).settle(0.5);assert.equal(l.stopped,true);assert.equal(l.reserve(0.01),null);
 });

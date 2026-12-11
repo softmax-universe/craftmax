@@ -1,4 +1,5 @@
 # Worker notes
+- BQ-4: `evals/build-quality/NIGHTLY.md`; shared spend, baseline and live-proof contract.
 - BQ-3: `evals/build-quality/PAPER.md` owns fixture scope/setup.
 - Restart/wake: Deck README; named WAL scope, no custody reset; pending≠terminal.
 - Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.

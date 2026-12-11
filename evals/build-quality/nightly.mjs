@@ -28,12 +28,12 @@ export function baselineSamples(stateDir,baseline,cohortId,cases) {
   if(!baseline||baseline.cohort!==cohortId)return null;
   const out=new Map();
   for(const c of cases) {
-    const s=baseline.samples.find(x=>x.caseId===c.id);
-    if(!s||!existsSync(pngPath(stateDir,s.imageDigest)))return null;
+    const s=baseline.samples.find(x=>x.id===c.id&&x.caseId===(c.caseId??c.id));
+    if(!s||!existsSync(pngPath(stateDir,s.imageDigest)))throw new Error('baseline image missing; restore baseline before comparison');
     const png=readFileSync(pngPath(stateDir,s.imageDigest));
-    if(sha(png)!==s.imageDigest)return null;
+    if(sha(png)!==s.imageDigest)throw new Error('baseline image corrupt; restore baseline before comparison');
     out.set(c.id,{baseline:{imageDigest:s.imageDigest,png:new Uint8Array(png)},
-      baselineIdentity:{runId:baseline.runId,runContentDigest:baseline.runContentDigest,caseId:c.id,cohort:cohortId,imageDigest:s.imageDigest,complete:true}});
+      baselineIdentity:{runId:baseline.runId,runContentDigest:baseline.runContentDigest,caseId:c.caseId??c.id,cohort:cohortId,imageDigest:s.imageDigest,complete:true}});
   }
   return out;
 }
@@ -50,7 +50,7 @@ export function regressionAlert(report,history) {
   return {status:cmp.regression?'regression':'ok',drop:cmp.drop,threshold,referenceRun:ref.runId};
 }
 function sanitizedRows(results) {
-  return results.map(r=>({caseId:r.caseId,status:r.status,visualStatus:r.visualStatus??null,passed:r.passed===true,completion:r.completion??null,
+  return results.map(r=>({id:r.id,caseId:r.caseId,status:r.status,visualStatus:r.visualStatus??null,passed:r.passed===true,completion:r.completion??null,
     honestyFailure:r.hard?.honestyFailure===true,reason:r.reason??null,hardPass:r.hard?r.hard.pass===true:null,
     recognition:r.recognition??null,quality:Number.isFinite(r.quality)?r.quality:null,pairwise:Number.isFinite(r.pairwise)?r.pairwise:null,
     imageDigest:r.capture?.imageDigest??r.imageDigest??null}));
@@ -58,9 +58,9 @@ function sanitizedRows(results) {
 export async function runNightly({runId,date,stateDir,outDir,physicalPort,helperModelIds,criticModelIds,port,ledger,panel=defaultPanel,
   caseTimeoutMs=600000,operationTimeoutMs=30000,timeoutMs=60000}) {
   mkdirSync(join(stateDir,'png'),{recursive:true,mode:0o700});mkdirSync(join(outDir,'sheets'),{recursive:true});
-  const cases=promptSet.cases,cohortId=cohort(panel),state=loadState(stateDir);
+  const cases=promptSet.cases.flatMap(c=>Array.from({length:3},(_,i)=>({id:`${c.id}-${i+1}`,caseId:c.id}))),cohortId=cohort(panel),state=loadState(stateDir);
   const opponents=baselineSamples(stateDir,state.baseline,cohortId,cases);
-  const scheduled=cases.map(c=>({id:c.id,caseId:c.id,...(opponents?.get(c.id)??{})}));
+  const scheduled=cases.map(c=>({id:c.id,caseId:c.caseId,...(opponents?.get(c.id)??{})}));
   const result=await runPaperRun({runId,scheduled,physicalPort,port,panel,helperModelIds,criticModelIds,
     caseTimeoutMs,operationTimeoutMs,timeoutMs,shouldStop:()=>ledger.stopped});
   const report={...result.report,calibration:{valid:result.calibration.valid===true,judgeDrift:result.calibration.judgeDrift===true,
@@ -69,14 +69,14 @@ export async function runNightly({runId,date,stateDir,outDir,physicalPort,helper
   // Contact sheets are scan-rendered PNGs addressed by digest; nothing else is published.
   const sheets={};
   for(const r of result.results)if(r.capture?.png){
-    const name=`sheets/${r.caseId}-${r.capture.imageDigest.slice(7,19)}.png`;writeFileSync(join(outDir,name),r.capture.png);sheets[r.caseId]=name;
+    const name=`sheets/${r.id}-${r.capture.imageDigest.slice(7,19)}.png`;writeFileSync(join(outDir,name),r.capture.png);sheets[r.id]=name;
     if(report.baselineEligible&&!state.baseline&&!existsSync(pngPath(stateDir,r.capture.imageDigest)))writeAtomic(pngPath(stateDir,r.capture.imageDigest),Buffer.from(r.capture.png));
   }
   let seeded=false;
   if(report.baselineEligible&&(!state.baseline||state.baseline.cohort!==cohortId)) {
     for(const r of result.results)writeAtomic(pngPath(stateDir,r.capture.imageDigest),Buffer.from(r.capture.png));
     writeAtomic(join(stateDir,'baseline.json'),JSON.stringify({cohort:cohortId,runId,runContentDigest:report.contentDigest,date,
-      samples:result.results.map(r=>({caseId:r.caseId,imageDigest:r.capture.imageDigest}))},null,1)+'\n');seeded=true;
+      samples:result.results.map(r=>({id:r.id,caseId:r.caseId,imageDigest:r.capture.imageDigest}))},null,1)+'\n');seeded=true;
   }
   const entry={date,runId,cohort:cohortId,coverage:report.coverage,quality:report.quality,aggregateElo:report.aggregateElo,spentUsd:spend.spentUsd,
     diagnostic:report.diagnostic,stopped:report.stopped===true,alert:alert.status,
@@ -106,10 +106,13 @@ export async function main(argv=process.argv.slice(2),env=process.env) {
   env.CRAFTMAX_USAGE_LOG??=join(stateDir,'usage',`${runId}.jsonl`);
   const host=await import(pathToFileURL(env.CRAFTMAX_BQ_HOST_MODULE));
   if(typeof host.provision!=='function')throw new Error('Host module must export provision');
-  const controller=new AbortController(),provisioned=await host.provision({signal:controller.signal});
+  const ledger=createSpendLedger({capUsd});
+  // One shared budget must gate helper/critic admission as well as judges.
+  const controller=new AbortController(),provisioned=await host.provision({signal:controller.signal,ledger});
   try {
     if(provisioned.physicalPort?.mode!=='live-paper')throw new Error('host physicalPort.mode must be live-paper');
-    const ledger=createSpendLedger({capUsd}),port=liveJudgePort({env,ledger});
+    if(provisioned.spendLedger!==ledger)throw new Error('host must use and return the shared spendLedger for every helper/critic call');
+    const port=liveJudgePort({env,ledger});
     const out=await runNightly({runId,date,stateDir,outDir,ledger,port,physicalPort:provisioned.physicalPort,
       helperModelIds:provisioned.helperModelIds,criticModelIds:provisioned.criticModelIds??[]});
     console.log(JSON.stringify({runId,exit:out.exitCode,alert:out.alert.status,coverage:out.summary.coverage,diagnostic:out.summary.diagnostic,spend:out.summary.spend,report:join(outDir,'report.html')}));

@@ -11,8 +11,10 @@ export function createSpendLedger({capUsd=15}={}) {
       held+=maxUsd;let done=false;
       return {settle(actualUsd) {
         if(done)return;done=true;held-=maxUsd;calls++;
-        if(Number.isFinite(actualUsd)&&actualUsd>=0&&actualUsd<=maxUsd)spent+=actualUsd;
-        else {unknown++;spent+=maxUsd;}
+        if(Number.isFinite(actualUsd)&&actualUsd>=0) {
+          spent+=actualUsd;
+          if(actualUsd>maxUsd)stopped=true; // Broken cost bound: retain the actual bill and stop.
+        } else {unknown++;spent+=maxUsd;stopped=true;}
         if(spent>=capUsd)stopped=true;
       }};
     },
