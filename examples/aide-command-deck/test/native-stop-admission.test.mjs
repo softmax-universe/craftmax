@@ -18,7 +18,7 @@ test('pending Stop fences helper selection, models, chat and direct work until h
   connector.act = async (op, body, args, options) => {
     calls.push(op);
     if (op === 'mc.stop') { stopEntered.resolve(); return receipt.promise; }
-    assert.equal(options.admit(), true);
+    assert.equal(options.admit()(), true);
     return { source: 'adapter', result: { status: 'done', code: 'ok' } };
   };
   const sidecar = { thread: 'native-stop', view: {}, emit() {}, projectPresence() {}, error(e) { throw Error(e.message); } };

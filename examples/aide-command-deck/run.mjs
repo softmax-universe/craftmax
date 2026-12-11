@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { Connector } from '../../connector/index.mjs';
 import { replyModeForBody } from '../../connector/play-profile.mjs';
 import { Sidecar, createSidecarHandler } from './sidecar.mjs';
-import { sidecarHTML } from './ui.mjs';
+import { nativeSidecarHTML } from './ui.mjs';
 import { configuredVoice } from './voice.mjs';
 import { createHudSync } from './hud.mjs';
 import { Rcon } from '../../driver/src/rcon.mjs';
@@ -63,7 +63,7 @@ export async function launch(env = process.env, dependencies = {}) {
       }) });
     await once(server.listen(port, '127.0.0.1'), 'listening');
     const origin = `http://127.0.0.1:${server.address().port}`;
-    handler = createSidecarHandler(sidecar, { html: sidecarHTML, origin, ...deck.controls,
+    handler = createSidecarHandler(sidecar, { html: nativeSidecarHTML, origin, ...deck.controls,
       voice: configuredVoice(env), voiceHud: value => deck.voiceHud(value),
       getState: () => sidecar.snapshot().state, getTasks: () => sidecar.snapshot().tasks });
     connector.start();

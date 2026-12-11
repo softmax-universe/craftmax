@@ -58,7 +58,8 @@ export class NativeProduct {
       on: connector.on.bind(connector), off: connector.off.bind(connector),
       act: (op, target, args, options) => {
         const epoch = this.epoch;
-        return connector.act(op, target, args, { ...options, admit: () => {
+        return connector.act(op, target, args, { ...options, waitForPacing: !options.safetyStop,
+          dispatchSignal: this.dispatchAbort.signal, admit: () => {
           const final = options.admit();
           return () => final() === true && (options.safetyStop === true ? this.stopFence?.() === true : this.current(epoch));
         } });
@@ -72,6 +73,7 @@ export class NativeProduct {
     this.busy = false;
     this.live = false;
     this.epoch = 0;
+    this.dispatchAbort = new AbortController();
     this.host = createHost({ ...hostOptions, onOutput: output => {
       if (this.closed || !this.busy || this.outputs.length >= 128) throw Error('native output outside bounded product pump');
       this.outputs.push(structuredClone(output));
@@ -113,6 +115,8 @@ export class NativeProduct {
     this.presenceRevoked = false;
     this.live = false;
     this.epoch++;
+    this.dispatchAbort.abort();
+    this.dispatchAbort = new AbortController();
     this.needsCancel = true;
     // Keep same-route custody so recovery can confirm Stop before reacquiring.
     // Replacement-route appearance explicitly retires this lease instead.
@@ -287,6 +291,8 @@ export class NativeProduct {
     this.lease ??= this.bodyBinding.acquire('slow');
     const lease = this.lease;
     this.epoch++;
+    this.dispatchAbort.abort();
+    this.dispatchAbort = new AbortController();
     this.abort?.abort();
     const operation = async () => {
       // Stop also covers direct-control work, before any wait for native I/O.

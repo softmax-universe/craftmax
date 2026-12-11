@@ -53,6 +53,12 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
   const post = (path, value) => fetch(runtime.origin + path, { method: 'POST', headers: {
     origin: runtime.origin, 'content-type': 'application/json' }, body: JSON.stringify(value) });
   assert.equal((await (await get('/api/overview')).json()).status.mode, 'coglet');
+  const page = await (await get('/')).text();
+  assert.match(page, /id="native-model-settings"/);
+  assert.match(page, /post\('\/api\/models'/);
+  assert.doesNotMatch(page, /id="tab-settings"|\/api\/settings/);
+  assert.equal((await get('/api/settings')).status, 404);
+  assert.equal((await post('/api/settings', {})).status, 404);
   const settings = await (await get('/api/models')).json();
   assert.deepEqual(Object.keys(settings.selected), ['fast','slow','face','factory']);
   const changed = { ...settings.selected, slow: 'model-two' };
@@ -82,4 +88,107 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
   assert.equal((await post('/api/helper', { body: 'h_foreign' })).status, 400);
   assert.ok(performance.now() - start < 3000, 'HTTP/SSE native composition must remain under 3s');
   abort.abort();
+});
+
+async function launchWithAdapter(t, adapter, createHost) {
+  const root = mkdtempSync(join(tmpdir(), 'native-connector-'));
+  const token = join(root, 'adapter-token');
+  writeFileSync(token, adapter.config.token);
+  const runtime = await launch({ CRAFTMAX_BODY: bodyId(1), CRAFTMAX_OWNER: 'p_19c2b04d',
+    ADAPTER_TOKEN_FILE: token, ADAPTER_URL: adapter.config.url, COMMAND_DECK_PORT: '0',
+    CRAFTMAX_STATE_ROOT: root, LLM_MODEL: 'one' }, {
+    createHost, modelPort: { dispatch() { throw Error('unexpected inference'); } },
+  });
+  t.after(async () => { await runtime.close(); rmSync(root, { recursive: true, force: true }); });
+  await until(() => runtime.sidecar.view.status.connected);
+  const post = async (path, value) => {
+    const response = await fetch(runtime.origin + path, { method: 'POST', headers: {
+      origin: runtime.origin, 'content-type': 'application/json' }, body: JSON.stringify(value) });
+    return { status: response.status, data: await response.json() };
+  };
+  return { ...runtime, post };
+}
+
+for (const expected of ['arrived', 'stopped', 'paced']) test('real Connector first dispatch after Face: ' + expected, async t => {
+  const adapter = await endpoint(t, { limits: { actions_per_s_body: 2 } });
+  const outcomes = [];
+  const respond = adapter.respond;
+  adapter.respond = (ws, frame) => {
+    if (frame.method === 'mc.stop') return respond(ws, frame);
+    const result = frame.method === 'mc.reply'
+      ? { code: 'shown', evidence: { shown: frame.params.args.text, moderation: 'passed' } }
+      : { code: 'arrived', evidence: { pos: { x: 0, y: 64, z: 0 } } };
+    ws.send(JSON.stringify({ jsonrpc: '2.0', id: frame.id, result: { status: 'done', note: '', ...result } }));
+  };
+  const runtime = await launchWithAdapter(t, adapter, options => ({
+    boot: async () => {}, close() {}, trace: () => [],
+    async event(guest, event) {
+      const output = (type, args) => options.onOutput({ type, guest, action: {
+        id: 'a'.repeat(32), correlation_id: event.correlation_id, args,
+      } });
+      if (event.kind === 'user.request') {
+        output('face.say', { text: 'Coming to you' });
+        output('minecraft.act', { op: 'mc.goto', args_json: '{}' });
+      }
+      if (event.kind === 'face.say') output('speech.speak_chunk', event.payload);
+      if (event.kind === 'body.receipt') outcomes.push(JSON.parse(event.payload.outcome_json));
+    },
+  }));
+  let competing;
+  if (expected === 'paced') {
+    const log = runtime.connector.options.log;
+    runtime.connector.options.log = entry => {
+      log(entry);
+      if (entry.direction === 'to_adapter' && entry.message.method === 'mc.goto' && !entry.message.params.args.r) {
+        competing = runtime.connector.act('mc.goto', bodyId(1), { r: 2 });
+      }
+    };
+  }
+  assert.equal((await runtime.post('/api/chat', { text: 'Come to me' })).status, 200);
+  if (expected === 'stopped') {
+    await until(() => runtime.sidecar.snapshot().recent_events.some(e => e.type === 'action.start' && e.data.op === 'mc.goto'));
+    assert.equal((await runtime.post('/api/cancel', {})).data.paused, true);
+    assert.deepEqual(adapter.applications.map(frame => frame.method), ['mc.reply', 'mc.stop']);
+    assert.deepEqual(outcomes, []);
+  } else {
+    await until(() => outcomes.length === 1);
+    assert.equal(outcomes[0].result.code, expected);
+    if (expected === 'paced') {
+      assert.equal(outcomes[0].source, 'local');
+      assert.equal((await competing).result.code, 'arrived');
+      assert.deepEqual(adapter.applications.filter(frame => frame.method === 'mc.goto')
+        .map(frame => frame.params.args), [{ r: 2 }]);
+    } else {
+      assert.equal(outcomes[0].source, 'adapter');
+      assert.deepEqual(adapter.applications.map(frame => frame.method), ['mc.reply', 'mc.goto']);
+    }
+  }
+});
+
+test('real Connector releases bad_args before reconnect but retains an uncertain Follow', async t => {
+  const adapter = await endpoint(t, { hold: true });
+  const runtime = await launchWithAdapter(t, adapter, () => ({
+    boot: async () => {}, close() {}, trace: () => [], event: async () => {},
+  }));
+  const follow = args => runtime.post('/api/action', { op: 'mc.follow', args: { player: 'p_19c2b04d', dist: 3, seconds: 5, ...args } });
+  const result = code => runtime.sidecar.snapshot().recent_events.some(e =>
+    e.type === 'action.result' && e.data.op === 'mc.follow' && e.data.receipt?.result?.code === code);
+  const reconnect = async () => {
+    const connections = adapter.connections;
+    adapter.latest.terminate();
+    await until(() => adapter.connections > connections && runtime.sidecar.view.status.connected);
+  };
+  assert.equal((await follow({ invalid_property: true })).status, 200);
+  await until(() => result('bad_args'));
+  assert.equal(adapter.applications.length, 0);
+  await reconnect();
+  assert.equal((await runtime.post('/api/chat', { text: 'Fresh turn' })).status, 200);
+  await until(() => !runtime.sidecar.view.status.busy);
+
+  assert.equal((await follow({})).status, 200);
+  await until(() => adapter.applications.length === 1);
+  await reconnect();
+  assert.ok(result('disconnected'));
+  assert.equal((await runtime.post('/api/chat', { text: 'Still reserved' })).status, 400);
+  assert.deepEqual(adapter.applications.map(frame => frame.method), ['mc.follow']);
 });

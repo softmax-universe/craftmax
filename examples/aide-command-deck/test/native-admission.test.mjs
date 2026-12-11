@@ -37,7 +37,7 @@ test('direct Follow reserves admission before receipt and until Stop, which reti
   } });
   const c = deck.controls;
   assert.equal(c.action('mc.follow', { player: 'p_owner' }).accepted, true);
-  assert.equal(admit(), true);
+  assert.equal(admit()(), true);
   async function refused() {
     await assert.rejects(c.chat('Build here'), /busy/);
     await assert.rejects(c.selectHelper('h_dot'), /Stop active work/);
@@ -57,7 +57,7 @@ test('direct Follow reserves admission before receipt and until Stop, which reti
 test('authoritative terminal failures release direct admission; uncertain mutation results do not', async t => {
   let receipt;
   const { deck } = await setup(t, { act: async () => receipt });
-  for (const status of ['rejected', 'failed', 'stuck', 'cancelled']) {
+  for (const status of ['rejected', 'failed', 'stuck', 'cancelled', 'timed_out']) {
     receipt = { source: 'adapter', result: { status, code: 'terminal' } };
     deck.controls.action('mc.follow', { player: 'p_owner' }); await new Promise(setImmediate);
     assert.equal((await deck.controls.chat('Fresh turn')).accepted, true);

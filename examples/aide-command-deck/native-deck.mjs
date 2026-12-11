@@ -65,7 +65,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const live = () => isLive(target) && product.current(epoch) && connector.routes.get(target) === route && !product.pausing;
       // Use the existing owner text gate, with no host-grounding bypass and no
       // retry. Only the adapter's exact shown evidence gets a shown badge.
-      const receipt = await connector.act('mc.reply', target, { text }, { deadline_s: 10, admit: () => live() ? live : false });
+      const receipt = await connector.act('mc.reply', target, { text }, { deadline_s: 10, waitForPacing: true,
+        dispatchSignal: product.dispatchAbort.signal, admit: () => live() ? live : false });
       if (!live()) return;
       const message = { id: value.action.id, thread: sidecar.thread, role: 'cogent', text,
         body: target, at: Date.now(), message_id: value.action.correlation_id };
@@ -198,20 +199,26 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         if (!pos || ['x','y','z'].some(k => !Number.isFinite(pos[k]) || pos[k] !== args[k])) throw Error('Goto requires observed owner XYZ');
       }
       const id = randomUUID(), route = connector.routes.get(target), epoch = product.epoch;
-      if (op !== 'mc.stop') directWork.set(target, id);
+      const reservation = { route };
+      const ownsReservation = () => directWork.get(target) === reservation;
+      const live = () => ownsReservation() && product.current(epoch) && !product.pausing &&
+        isLive(target) && connector.routes.get(target) === reservation.route;
+      if (op !== 'mc.stop') directWork.set(target, reservation);
       sidecar.emit('action.start', { id, op, args, body: target, message_id: currentTurn, status: 'admitted', direction: '-> Paper' });
       const run = async () => {
         const receipt = op === 'mc.stop' ? (await stop(target)).outcome
           : await connector.act(op, target, args, { deadline_s: op === 'mc.follow' ? 60 : 10,
-            ...(op === 'mc.follow' ? { onStarted: receipt => sidecar.emit('action.result', {
-              id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Paper' }) } : {}),
-            admit: () => directWork.get(target) === id && product.current(epoch) && !product.pausing &&
-              isLive(target) && connector.routes.get(target) === route });
+            ...(op === 'mc.follow' ? { onStarted: receipt => {
+              if (live()) sidecar.emit('action.result', {
+                id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Paper' });
+            } } : {}),
+            admit: () => live() ? live : false });
         // Follow's `started` receipt acknowledges an ongoing adapter task, not
         // completion. Keep it reserved until explicit Stop; uncertainty also
-        // stays reserved. Terminal reads/goto may release only their own slot.
-        if (directWork.get(target) === id && (op === 'mc.query' || (receipt?.source === 'adapter' &&
-          ['done', 'rejected', 'failed', 'stuck', 'cancelled'].includes(receipt.result?.status) &&
+        // stays reserved. Terminal receipts and definitive refusals release only their own slot.
+        if (ownsReservation() && (op === 'mc.query' || connector.definitelyNotSent?.(receipt) ||
+          (receipt?.source === 'adapter' &&
+          ['done', 'rejected', 'failed', 'stuck', 'cancelled', 'timed_out'].includes(receipt.result?.status) &&
           receipt.result?.code !== 'started'))) directWork.delete(target);
         if (op === 'mc.query' && args.what === 'inventory' && receipt?.source === 'adapter' &&
           receipt.result?.status === 'done' && product.current(epoch) && isLive(target) && connector.routes.get(target) === route)
@@ -223,7 +230,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       run().catch(error => {
         // A read cannot leave an ongoing world mutation, even on local refusal
         // or transport failure. Mutations retain their uncertainty reservation.
-        if (op === 'mc.query' && directWork.get(target) === id) directWork.delete(target);
+        if (op === 'mc.query' && ownsReservation()) directWork.delete(target);
         refresh(); fail(error);
       });
       refresh();
