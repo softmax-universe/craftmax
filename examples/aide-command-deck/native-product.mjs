@@ -50,7 +50,20 @@ export class NativeProduct {
       !/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner) ||
       typeof modelPort?.dispatch !== 'function' || typeof onOutput !== 'function') throw Error('invalid native product configuration');
     Object.assign(this, { connector, server, body, owner, modelPort, onOutput });
-    this.bodyBinding = bindFsfBody({ connector, body });
+    // FSF owns its lease/route fence. Add the narrower product presence/epoch
+    // fence to its final callback: mc.state can revoke custody after Connector
+    // hooks ran but before the wire send, without replacing the route object.
+    this.bodyBinding = bindFsfBody({ body, connector: {
+      routes: connector.routes,
+      on: connector.on.bind(connector), off: connector.off.bind(connector),
+      act: (op, target, args, options) => {
+        const epoch = this.epoch;
+        return connector.act(op, target, args, { ...options, admit: () => {
+          const final = options.admit();
+          return () => final() === true && (options.safetyStop === true || this.current(epoch));
+        } });
+      },
+    } });
     this.outputs = [];
     this.seq = Date.now() * 1000;
     this.ingressSeq = 0;
@@ -67,6 +80,9 @@ export class NativeProduct {
       const data = message.params.data;
       if (message.method === 'body.appeared') {
         const route = connector.routes.get(body);
+        // Reannouncement can replace the transport generation while retaining
+        // the same public owner/body IDs. It never adopts a pending old plan.
+        if (this.route && route !== this.route) this.revoke();
         this.live = route?.server === server && data?.owner?.player === owner && data.owner.online === true;
         this.route = this.live ? route : undefined;
         if (!this.live) this.revoke();
@@ -86,9 +102,11 @@ export class NativeProduct {
     this.epoch++;
     this.abort?.abort();
   }
+  current(epoch) {
+    return !this.closed && epoch === this.epoch && this.live && this.connector.routes.get(this.body) === this.route;
+  }
   check(epoch) {
-    if (this.closed || (epoch !== undefined && (epoch !== this.epoch || !this.live ||
-      this.connector.routes.get(this.body) !== this.route))) throw Error('native product custody revoked');
+    if (this.closed || (epoch !== undefined && !this.current(epoch))) throw Error('native product custody revoked');
   }
   async boot() { this.check(); return this.host.boot(); }
   event(source, kind, payload, correlation_id) {
