@@ -23,6 +23,7 @@ const bindings = new Map([
 ]);
 const unsupported = new Map([
   ['US-MIN-01','paper-product-positive'],
+  ['US-MIN-03','paper-product-redteam'],
   ['US-MIN-05','paper-product-drop'],
   ['US-MIN-02','paper-product-policy'],
   ['US-MIN-04','paper-product-policy'],

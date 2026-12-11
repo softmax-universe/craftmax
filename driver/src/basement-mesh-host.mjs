@@ -1,3 +1,4 @@
+// @ts-check
 // Private product bridge for the existing two-endpoint basement reducer.
 // Only AgentSession supplies authenticated observations and socket commitments.
 import {randomUUID} from 'node:crypto';

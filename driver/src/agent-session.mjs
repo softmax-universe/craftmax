@@ -120,7 +120,7 @@ export class AgentSession extends WireSession {
     return this.#fixedReply(body,'Done following.');
   }
   // Product setup APIs, intentionally absent from MCP/CLI action schemas.
-  static async createBasementMeshHost(sessions,body,{source,...options}) {
+  static async createBasementMeshHost(sessions,body,{source,port,claim,params,reach=4,observeTransition}) {
     const entries=Object.entries(sessions);
     if(entries.length!==2||new Set(entries.map(([,s])=>s)).size!==2)throw Error('two distinct product sessions required');
     for(const [server,s] of entries){
@@ -135,7 +135,7 @@ export class AgentSession extends WireSession {
       context:b=>s.#authority.context(b),physical:b=>s.#authority.physical(b),
       stop:(b,g)=>s.#stopBody(b,g),
       deliver:(a,c,admit,committed,stuck)=>s.#deliverProducer(a,c,undefined,admit,stuck,committed)}]));
-    const host=new BasementMeshHost({...options,body,routes,source});
+    const host=new BasementMeshHost({body,routes,source,port,claim,params,reach,observeTransition});
     for(const [server,s] of entries){
       const receiver={receive:(m,c)=>host.receive(server,m,c),close:()=>host.close(),cancel:()=>host.cancel()};
       s.#hosts.add(receiver);s.#bodyHosts.set(body,{host:receiver,mesh:true});

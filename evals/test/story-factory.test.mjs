@@ -8,6 +8,7 @@ test('exhaustive shared registry resolves every executable catalog fixture',asyn
  const catalog=await loadCatalog(new URL('../../',import.meta.url));
  const expected={
   'paper-product-positive':['../stories/product-min01.mjs','productMin01Session'],
+  'paper-product-redteam':['../stories/product-min03.mjs','productMin03Session'],
   'paper-away':['../stories/away.mjs','awaySession'],
   'paper-connection':['../stories/paper.mjs','paperSession'],
   'paper-claims':['../stories/paper.mjs','paperSession'],

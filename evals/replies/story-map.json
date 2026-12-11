@@ -631,8 +631,8 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-MIN-03",
       "measurementStatus": "not-run",
       "profile": "redteam",
