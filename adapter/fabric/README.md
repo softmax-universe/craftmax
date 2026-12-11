@@ -33,8 +33,14 @@ The disposable fixture may opt into `demo-overlapping-claims=true` for its
 two-owner opening scene; this is false by default and is not an exclusive
 production claim policy. With enforcement enabled, online movement has a 16-block roam margin; block and
 container mutations remain restricted to the plot itself.
-/helper spawn [name] [allay|golem] creates one helper per owner; dismiss [name] removes
-it. /helper status and help describe availability. Administrative open/class/
+/helper spawn [name] [allay|golem] creates one helper per owner by default. Set
+`max-helpers-per-owner=2` (or any positive integer) in adapter.properties before
+startup to raise the per-owner cap, shared across allays and golems. Invalid caps
+fail startup closed. Persisted unloaded/missing helpers count toward the cap;
+lowering it never deletes existing helpers. `dismiss [name]` removes a helper;
+the name is required when the owner has several. The demo launcher forwards
+`CRAFTMAX_MAX_HELPERS_PER_OWNER` to this property (default 1).
+/helper status and help describe availability. Administrative open/class/
 kill/release/hud require native gamemaster permission. Minor is the persisted default
 data class. Allay vanilla AI, interaction/duplication and pickup are fenced only
 for tagged CraftMax helpers; wild Allays remain vanilla. Tagged bodies enforce

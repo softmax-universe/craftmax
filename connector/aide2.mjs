@@ -176,11 +176,12 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
       ...(liveSkills ? ['For a missing fixed movement composition, use mc_learn_route with explicit discovered waypoints; it synthesizes or reuses Skill-Memory and verifies live Adapter receipts plus fresh state. For non-route creative goto/place skills use mc_learn_composition after exact owner preview approval; only bounded typed objectives qualify, never arbitrary prose/craft goals. Missing Adapter primitives use factory_ticket. Report the returned face_text, never label a failed trial learned.'] : []),
       ...(localClear.length ? [typedClearGuide] : []),
       ...(builds ? [buildConsentGuide ?? typedBuildGuide] : []), ...(worldMemory ? [memoryGuide] : []), cogentGuides.at(-1)].join('\n\n'),
-    sensors, actuators: [...(liveSkills ? [structuredClone(skillActuator),structuredClone(skillBuildActuator)] : []), ...(factoryTickets ? [structuredClone(factoryTicketActuator)] : []), ...(grounding && connector.canGround?.(grounding.body,grounding.owner)?[structuredClone(groundingActuator)]:[]), ...localClear, ...localBuild, ...(worldMemory ? [structuredClone(rememberActuator)] : []), ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
+    sensors, actuators: [...(liveSkills ? [structuredClone(skillActuator),structuredClone(skillBuildActuator)] : []), ...(factoryTickets ? [structuredClone(factoryTicketActuator)] : []), ...(grounding && (grounding.stable || connector.canGround?.(grounding.body,grounding.owner))?[structuredClone(groundingActuator)]:[]), ...localClear, ...localBuild, ...(worldMemory ? [structuredClone(rememberActuator)] : []), ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = ['mc.preview','mc.stop'].includes(op) ? structuredClone(actionSchema(op)) : actionSchema(op);
       // Cancellation scope is trusted host custody, not a model-selectable tool
       // argument. Owner-requested Stop remains bare and unconditional.
       if(op === 'mc.stop')delete s.properties.args.properties.owner_stop_epoch;
+
       if(op === 'mc.preview')s.properties.args.properties.op.enum=['show','begin','append','commit','status'];
       const context = op === 'mc.follow' ? `${followGuide} ${blockerGuide}` : op === 'mc.reply' ? `${replyGuide} ${blockerGuide}`
         : op === 'mc.clear_area' ? `${buildGuide} ${clearGuide}`
@@ -259,8 +260,8 @@ export class Aide2Bridge extends EventEmitter {
       throw Error('invalid relay credential');
     }
     if (!connector?.routes || typeof connector.act !== 'function') throw Error('Connector required');
-    if ((chatBody !== undefined || chatOwner !== undefined) &&
-        (typeof chatBody !== 'string' || !chatBody || typeof chatOwner !== 'string' || !chatOwner)) throw Error('pin both chatBody and chatOwner');
+    if (typeof chatOwner !== 'string' || !/^p_[\w-]+$/.test(chatOwner)) throw Error('pin chatOwner');
+    if (chatBody !== undefined && (typeof chatBody !== 'string' || !/^h_[\w-]+$/.test(chatBody))) throw Error('invalid chatBody');
     for (const n of [reconnectMs, timeoutMs, maxRequests]) if (!Number.isSafeInteger(n) || n < 1) throw Error('invalid bridge limit');
     if (!Number.isSafeInteger(emptyCatalogGraceMs) || emptyCatalogGraceMs < 0) throw Error('invalid bridge limit');
     if (!Number.isSafeInteger(maxAuthRetries) || maxAuthRetries < 0) throw Error('invalid bridge limit');
@@ -272,7 +273,7 @@ export class Aide2Bridge extends EventEmitter {
     this.buildConsentGuide=buildConsentGuide;
     if(ownerChat!==undefined && (typeof ownerChat?.send!=='function' || typeof ownerChat?.live!=='function'))throw Error('invalid owner chat port');
     this.ownerChat=ownerChat;
-    if(worldMemory && (!chatBody||chatOwner!==worldMemory.owner||typeof worldMemory.blackboard!=='function'||typeof worldMemory.observe!=='function'||typeof worldMemory.register!=='function'||typeof worldMemory.remember!=='function'))throw Error('World-Memory requires pinned owner/body');
+    if(worldMemory && (chatOwner!==worldMemory.owner||typeof worldMemory.blackboard!=='function'||typeof worldMemory.observe!=='function'||typeof worldMemory.register!=='function'||typeof worldMemory.remember!=='function'))throw Error('World-Memory requires pinned owner/body');
     this.worldMemory=worldMemory;
     this.clears=new AreaClears(connector);
     this.explicitBuildApproval=!!buildApproval;
@@ -288,21 +289,29 @@ export class Aide2Bridge extends EventEmitter {
     this.onStatus = () => { this.#prune(); this.#register(); };
   }
   beginCommand() { return this.commandSequence=(this.commandSequence??0)+1; }
-  commandCurrent(order) { return order>(this.admittedCommand??0); }
-  prepareCommand(snapshot,order=this.beginCommand(),originLive=()=>true) {
-    if(!this.commandCurrent(order))throw Error('Owner command superseded; not delivered');
-    const body=this.chatBody,owner=this.chatOwner,epoch=this.epoch,route=this.connector.routes.get(body),thread=this.thread,threadGeneration=this.threadGeneration??0;
+  commandCurrent(order,body=this.chatBody) { return order>(this.admittedCommands?.get(body)??0); }
+  prepareCommand(snapshot,order=this.beginCommand(),originLive=()=>true,body=this.chatBody) {
+    if(!this.#inOwnerScope(body) || !this.commandCurrent(order,body))throw Error('Owner command superseded; not delivered');
+    const owner=this.chatOwner,epoch=this.epoch,route=this.connector.routes.get(body),thread=this.thread,threadGeneration=this.threadGeneration??0;
     const presenceEpoch=snapshot?.presence_epoch??this.ownerPresence?.get(body);
     const stopEpoch=snapshot?.stop_epoch??this.states?.get(body)?.data.owner.stop_epoch??this.bodies.get(body)?.owner?.stop_epoch;
     const custody=Object.freeze({body,owner,epoch,route,thread,threadGeneration,presenceEpoch,stopEpoch});
     const prepared=this.grounding.prepare(body,owner,snapshot,()=>originLive() && this.ready && this.epoch===epoch && this.thread===thread && (this.threadGeneration??0)===threadGeneration &&
       this.connector.routes.get(body)===route && this.owners.get(body)===owner,custody);
     return {command_id:prepared.command_id,commit:()=>{
-      if(!this.commandCurrent(order) || !prepared.commit())return false;
-      this.admittedCommand=order;return true;
+      if(!this.commandCurrent(order,body) || !prepared.commit())return false;
+      (this.admittedCommands??=new Map()).set(body,order);return true;
     }};
   }
-  cancelGrounding() {this.admittedCommand=this.beginCommand();this.grounding.invalidate(this.chatBody);}
+  cancelGrounding(body=this.chatBody) {(this.admittedCommands??=new Map()).set(body,this.beginCommand());this.grounding.invalidate(body);}
+  commandTarget(body) {
+    // A host-only facade preserves freshOwnerCommand's legacy call signatures.
+    const target=Object.create(this);
+    target.beginCommand=()=>this.beginCommand();
+    target.commandCurrent=order=>this.commandCurrent(order,body);
+    target.prepareCommand=(snapshot,order,live)=>this.prepareCommand(snapshot,order,live,body);
+    return target;
+  }
   #newBuilds() {
     return new CreativeBuilds(this.connector,this.buildApproval,this.worldMemory?{onOutcome:e=>buildLandmarkOutcome(this,this.worldMemory,e)}:{});
   }
@@ -570,7 +579,11 @@ export class Aide2Bridge extends EventEmitter {
   }
   #register(forceEmpty = false) {
     if (!this.bound || this.present === false || this.registering) return;
+<<<<<<< HEAD
     const params = registration(this.connector, this.app, {liveSkills:!!this.skillController,factoryTickets:!!this.factoryTicketStore,buildConsentGuide:this.buildConsentGuide,worldMemory:!!this.worldMemory,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.entries()].some(([body,r])=>supportsBuild(r)&&(r.capabilities.ops.includes("mc.preview")||playProfile(this.bodies.get(body))==='creative-sandbox'))),grounding:{body:this.chatBody,owner:this.chatOwner}}), encoded = registrationDigest(params);
+=======
+    const params = registration(this.connector, this.app, {buildConsentGuide:this.buildConsentGuide,worldMemory:!!this.worldMemory,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.entries()].some(([body,r])=>supportsBuild(r)&&(r.capabilities.ops.includes("mc.preview")||playProfile(this.bodies.get(body))==='creative-sandbox'))),grounding:{body:this.chatBody,owner:this.chatOwner,stable:this.connector.groundingEnabled===true}}), encoded = registrationDigest(params);
+>>>>>>> ab6537c7 (WIP FD-1 owner roster and live target lock; fixture migration pending)
     if (params.actuators.length > 0 && this.emptyCatalogTimer) {
       clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     }
@@ -645,7 +658,7 @@ export class Aide2Bridge extends EventEmitter {
     const {wait_for,...action}=m.params.args;
     if(wait_for !== undefined)return null;
     const p=normalizeAct(action);
-    if(!validateParams('mc.stop',p).ok || Object.hasOwn(p.args,'owner_stop_epoch') || !this.connector.routes.get(p.body)?.capabilities.ops.includes('mc.stop'))return null;
+    if(!this.#inOwnerScope(p.body) || !validateParams('mc.stop',p).ok || Object.hasOwn(p.args,'owner_stop_epoch') || !this.connector.routes.get(p.body)?.capabilities.ops.includes('mc.stop'))return null;
     const entries=[...this.emergency.values()];
     const prior=entries.filter(e=>e.body===p.body);
     if(prior.some(e=>!e.settled||e.confirmed)||prior.length>=8)return null;
@@ -671,6 +684,7 @@ export class Aide2Bridge extends EventEmitter {
       clearTimeout(this.subscriptions.get(params.sensor)?.timer); this.subscriptions.delete(params.sensor); return {};
     }
     if (!['act', 'pull'].includes(method)) throw refusal('unsupported');
+    if(method==='act' && ['mc_grounding','mc_clear','mc_build','mc_remember'].includes(params.actuator) && !this.#inOwnerScope(params.args?.body))throw refusal('not_found');
     if(method==='act' && params.actuator==='mc_grounding') {
       const result=await this.grounding.reply(params.args,event=>this.emit('grounding-result',event));
       return {result};
@@ -735,7 +749,7 @@ export class Aide2Bridge extends EventEmitter {
     if (!['started', 'completed'].includes(wait_for) || (op !== 'mc.follow' && envelope.wait_for !== undefined)) throw refusal('invalid');
     const p = method === 'act' ? normalizeAct(action) : action;
     if (!validateParams(op, p).ok || op==='mc.stop' && Object.hasOwn(p.args,'owner_stop_epoch')) throw refusal('invalid');
-    if(op==='mc.query' && p.args.what==='owner' && !this.#inOwnerScope(p.body))throw refusal('not_found');
+    if(!this.#inOwnerScope(p.body))throw refusal('not_found');
     if(op === 'mc.preview' && !['show','begin','append','commit','status'].includes(p.args.op))throw refusal('not_found');
     if (wait_for === 'started' && p.deadline_s < p.args.seconds) throw refusal('invalid');
     if (!this.connector.routes.get(p.body)?.capabilities.ops.includes(op)) throw refusal('not_found');
@@ -759,7 +773,7 @@ export class Aide2Bridge extends EventEmitter {
     if(preview)this.builds?.previewResult(p.body,preview,result);
     return method === 'pull' ? { value: result } : { result };
   }
-  #inOwnerScope(body) {return !this.chatBody || body===this.chatBody && this.owners.get(body)===this.chatOwner;}
+  #inOwnerScope(body) {return this.connector.routes.has(body) && this.owners.get(body)===this.chatOwner;}
   #prune() {
     let changed = false;
     for (const body of this.states.keys()) if (!this.connector.routes.has(body)) { this.states.delete(body); changed = true; }
@@ -772,8 +786,9 @@ export class Aide2Bridge extends EventEmitter {
     const { method, params } = message;
     // Native Stop/lifecycle and loss of the pinned owner are admission barriers,
     // including held Deck queries. Returning online cannot revive older tokens.
-    if(params.body===this.chatBody && (['body.stopped','body.appeared','body.gone'].includes(method) ||
-      method==='mc.state' && (params.data.owner.online!==true || params.data.owner.player && params.data.owner.player!==this.chatOwner)))this.cancelGrounding();
+    const wasOwned=this.owners.get(params.body)===this.chatOwner;
+    if((wasOwned || params.data?.owner?.player===this.chatOwner) && (['body.stopped','body.appeared','body.gone'].includes(method) ||
+      method==='mc.state' && (params.data.owner.online!==true || params.data.owner.player && params.data.owner.player!==this.chatOwner)))this.cancelGrounding(params.body);
     if (method === 'body.appeared' || method === 'body.gone')this.builds?.gone(params.body);
     if ((method === 'body.stopped' || method === 'mc.state') && this.connector.routes.get(params.body)?.server === server) {
       this.builds?.observeStop(method, params);
@@ -795,7 +810,7 @@ export class Aide2Bridge extends EventEmitter {
     if (method === 'mc.state') {
       const presence=params.data.owner.presence_epoch;
       if(presence!==undefined) {
-        if(params.body===this.chatBody && presence!==this.ownerPresence.get(params.body))this.cancelGrounding();
+        if(presence!==this.ownerPresence.get(params.body))this.cancelGrounding(params.body);
         this.ownerPresence.set(params.body,presence);
       }
       if (this.states.size >= 256 && !this.states.has(params.body)) { this.#disconnect(); return; }
@@ -816,7 +831,7 @@ export class Aide2Bridge extends EventEmitter {
     const sensor = aideName(method), held = this.subscriptions.get(sensor);
     if (held) {
       if (sensor === 'mc_state') held.changed = true;
-      else if(this.#inOwnerScope(params.body) || method==='body.gone' && params.body===this.chatBody) {
+      else if(this.#inOwnerScope(params.body) || method==='body.gone' && wasOwned) {
         held.events.push({ server, ...structuredClone(params),
           ...(method === 'body.appeared' ? {play_profile: playProfile(params.data)} : {}) });
         if (held.events.length > 64) { held.events.shift(); held.dropped++; }
@@ -824,11 +839,11 @@ export class Aide2Bridge extends EventEmitter {
       this.#push(sensor);
     }
     if (['body.appeared','body.gone','mc.state'].includes(method)) this.#register();
-    if (method === 'mc.heard' && params.body === this.chatBody && params.data.player === this.chatOwner && this.owners.get(params.body) === this.chatOwner && this.ready) {
+    if (method === 'mc.heard' && this.#inOwnerScope(params.body) && params.data.player === this.chatOwner && this.owners.get(params.body) === this.chatOwner && this.ready) {
       // Adapter-origin addressed owner chat only. Never buffer/replay while absent.
       try {
       const thread=this.thread;
-      const command=this.prepareCommand(params.data.owner_snapshot ?? null,undefined,()=>!this.ownerChat || this.ownerChat.live(thread));
+      const command=this.prepareCommand(params.data.owner_snapshot ?? null,undefined,()=>!this.ownerChat || this.ownerChat.live(thread),params.body);
       this.#ownerChat({ text: params.data.text, context: { body: params.body, owner: this.chatOwner, server, at: params.at,
         owner_snapshot: structuredClone(params.data.owner_snapshot ?? null),
         command_id:command.command_id, reply_guidance:companionReplyGuide } },command.commit)
