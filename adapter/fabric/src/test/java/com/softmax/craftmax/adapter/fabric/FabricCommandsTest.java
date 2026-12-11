@@ -96,4 +96,73 @@ class FabricCommandsTest {
         queued.get().run();assertEquals(1,reply.get(5,TimeUnit.SECONDS));assertEquals("helper: opening none",success.getLast());
         assertEquals("none",new FabricState(dir).opening.mode());
     }
+    void configureHelperCap(String cap) throws Exception {
+        runtime.endpoint.shutdown();
+        Files.writeString(dir.resolve("adapter.properties"),"port=0\nmax-helpers-per-owner="+cap+"\n");
+        Properties config=new Properties();
+        try(var in=Files.newInputStream(dir.resolve("adapter.properties"))) {config.load(in);}
+        runtime=spy(new FabricRuntime(server,dir,config));
+    }
+    FabricState.Helper rememberHelper(UUID owner,String name,String kind) throws Exception {
+        String id="h_"+UUID.randomUUID().toString().replace("-","");
+        var helper=new FabricState.Helper(id,owner,name,UUID.randomUUID(),"minecraft:overworld",kind);
+        runtime.state.helpers.put(id,helper);runtime.state.save();return helper;
+    }
+    @Test void omittedCapDefaultsToOneAndNativeSpawnCannotBypassIt() throws Exception {
+        assertEquals(1,runtime.maxHelpersPerOwner);
+        UUID owner=UUID.randomUUID();rememberHelper(owner,"Pip","allay");
+        ServerPlayer player=mock(ServerPlayer.class);when(player.getUUID()).thenReturn(owner);
+        for(String kind:List.of("allay","golem")) {
+            var refusal=assertThrows(IllegalArgumentException.class,()->runtime.spawn(player,"Dot",kind));
+            assertTrue(refusal.getMessage().contains("limit 1"));
+            assertTrue(refusal.getMessage().contains("/helper dismiss <name>"));
+        }
+        verify(player,never()).level();
+    }
+    @Test void configuredCapAdmitsSecondHelperOfEitherKindButRejectsThird() throws Exception {
+        configureHelperCap("2");assertEquals(2,runtime.maxHelpersPerOwner);
+        UUID owner=UUID.randomUUID();ServerPlayer player=mock(ServerPlayer.class);
+        when(player.getUUID()).thenReturn(owner);when(source.getPlayer()).thenReturn(player);
+        rememberHelper(owner,"Pip","allay");
+        rememberHelper(UUID.randomUUID(),"Zip","golem"); // Another owner's slot never counts.
+        doNothing().when(runtime).spawn(any(),anyString());
+        doNothing().when(runtime).spawn(any(),anyString(),anyString());
+        assertEquals(1,execute("spawn","dot allay"));verify(runtime).spawn(player,"Dot");
+        assertEquals(1,execute("spawn","dot golem"));verify(runtime).spawn(player,"Dot","golem");
+        rememberHelper(owner,"Dot","golem");
+        assertEquals(0,execute("spawn","Zip"));assertTrue(failure.getLast().contains("limit 2"));
+        verify(runtime,never()).spawn(player,"Zip");
+        var refusal=assertThrows(IllegalArgumentException.class,()->runtime.checkHelperCapacity(owner));
+        assertTrue(refusal.getMessage().contains("limit 2"));
+    }
+    @Test void restartCountsUnloadedHelpersAndDismissalReleasesExactlyOneSlot() throws Exception {
+        configureHelperCap("2");UUID owner=UUID.randomUUID();
+        var pip=rememberHelper(owner,"Pip","allay");rememberHelper(owner,"Dot","golem");
+        configureHelperCap("2");assertTrue(runtime.bodies.isEmpty());
+        assertThrows(IllegalArgumentException.class,()->runtime.checkHelperCapacity(owner));
+        runtime.dismiss(pip);assertDoesNotThrow(()->runtime.checkHelperCapacity(owner));
+        assertEquals(1,new FabricState(dir).helpers.size());
+        configureHelperCap("1");assertEquals(1,runtime.state.helpers.size());
+        assertThrows(IllegalArgumentException.class,()->runtime.checkHelperCapacity(owner));
+    }
+    @Test void loweringCapRetainsEveryExistingHelperButBlocksNewSpawns() throws Exception {
+        UUID owner=UUID.randomUUID();rememberHelper(owner,"Pip","allay");rememberHelper(owner,"Dot","golem");
+        configureHelperCap("1");assertEquals(2,runtime.state.helpers.size());
+        assertThrows(IllegalArgumentException.class,()->runtime.checkHelperCapacity(owner));
+        assertEquals(2,new FabricState(dir).helpers.size());
+    }
+    @Test void invalidHelperCapsFailStartupClosed() {
+        for(String cap:List.of("0","-1","","two","1.5","2147483648")) {
+            Properties config=new Properties();config.setProperty("max-helpers-per-owner",cap);
+            var refusal=assertThrows(java.io.IOException.class,()->new FabricRuntime(server,dir,config),cap);
+            assertTrue(refusal.getMessage().contains("max-helpers-per-owner"),cap);
+        }
+    }
+    @Test void capsAboveTwoAreSupported() throws Exception {
+        configureHelperCap("3");UUID owner=UUID.randomUUID();
+        rememberHelper(owner,"Pip","allay");rememberHelper(owner,"Dot","golem");
+        assertDoesNotThrow(()->runtime.checkHelperCapacity(owner));
+        rememberHelper(owner,"Zip","allay");
+        assertThrows(IllegalArgumentException.class,()->runtime.checkHelperCapacity(owner));
+    }
 }

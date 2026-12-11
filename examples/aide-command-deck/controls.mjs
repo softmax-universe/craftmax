@@ -3,11 +3,23 @@ import { randomUUID } from 'node:crypto';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import { companionReplyGuide } from '../../connector/aide2.mjs';
 import { freshOwnerCommand } from '../../connector/owner-grounding.mjs';
-export function deckControls({sidecar,relay,connector,bridge,body,owner,settings}) {
-  let inventory, warming, inventoryQuery=0, submissionGeneration=0;
+
+export function deckControls({sidecar,relay,connector,bridge,body:initialBody,owner,settings,getBody=()=>initialBody}) {
+  const inventories=new Map(), warming=new Set();
+  const inventoryQueries=new Map();
+  let submissionGeneration=0;
+  const roster=()=>[...bridge.bodies.values()].filter(b=>connector.routes.has(b.body) && b.owner?.player===owner);
+  const addressedBody=text=>{
+    const matches=roster().filter(b=>{
+      const name=typeof b.name==='string' ? b.name.replace(/^\[AI\]\s*/i,'').trim() : '';
+      return name && text.toLocaleLowerCase().startsWith(name.toLocaleLowerCase()) && /^[\s,:!?.-]/u.test(text.slice(name.length));
+    });
+    if(matches.length>1)throw Error('Ambiguous helper name; select a helper explicitly');
+    return matches[0]?.body ?? getBody();
+  };
   bridge?.on?.('grounding-result',event=>{
-    const r=event.result, result=r?.result, c=event.custody;
-    if(event.body!==body || !c || c.body!==body || c.owner!==owner || c.epoch!==bridge.epoch ||
+    const body=event.body, r=event.result, result=r?.result, c=event.custody;
+    if(!roster().some(b=>b.body===body) || !c || c.body!==body || c.owner!==owner || c.epoch!==bridge.epoch ||
         c.route!==connector.routes.get(body) || c.thread!==relay.thread || c.thread!==bridge.thread ||
         !bridge.ready || !relay.ready || bridge.bodies.get(body)?.owner?.player!==owner || !c.thread ||
         r?.source!=='adapter' || result?.status!=='done' || result.code!=='shown' ||
@@ -15,11 +27,11 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner,settings
     sidecar.shown({id:`shown:${r.id}`,thread:c.thread,role:'cogent',
       text:result.evidence.shown,source:'adapter',command_id:event.command_id,at:Date.now()});
   });
-  const live = () => {
+  const live = (body=getBody()) => {
     if(!bridge.ready || !connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player !== owner) throw Error('Pinned helper/owner is not live');
   };
-  const admit = (method,params) => {
-    live();if(!relay.ready)throw Error('CraftMax conversation not ready');
+  const admit = (method,params,body=getBody()) => {
+    live(body);if(!relay.ready)throw Error('CraftMax conversation not ready');
     const id = randomUUID();
     // Never wait for Speaker completion or hold a per-turn UI lock: mid-turn chat is steering.
     relay.request(method,params).catch(e=>sidecar.error({id,message:e.message}));
@@ -27,39 +39,44 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner,settings
     return {accepted:true,id,thread:relay.thread};
   };
   const projectState = () => {
+    const body=getBody();let inventory=inventories.get(body);
     const current = bridge.states.get(body);
     if(!bridge.ready || !connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player!==owner ||
-        current?.data?.owner?.player!==owner) {inventory = undefined;return null;}
+        current?.data?.owner?.player!==owner) {inventories.delete(body);return null;}
     const route=connector.routes.get(body), epoch=bridge.epoch;
     if(inventory && (inventory.route !== route || inventory.epoch !== epoch)) inventory = undefined;
     if(current?.data?.inventory !== undefined && Number.isSafeInteger(current.seq) && (!inventory || current.seq > inventory.seq))
       inventory = {route,epoch,seq:current.seq,value:current.data.inventory};
+    if(inventory)inventories.set(body,inventory);
     return inventory && current ? {...current,data:{...current.data,inventory:inventory.value}} : current ?? null;
   };
-  connector?.on?.('notification',({message})=>{if(message.method==='mc.state' && message.params.body===body)projectState();});
+  connector?.on?.('notification',({message})=>{if(message.method==='mc.state' && message.params.body===getBody())projectState();});
   return {
     projectState,
     getSettings:()=>settings.get(),
     applySettings:value=>settings.apply(value),
     async chat(text,{source}={}) {
-      const generation=submissionGeneration;
-      const command=await freshOwnerCommand({connector,bridge,relay,body,owner,valid:()=>generation===submissionGeneration});
+      const generation=submissionGeneration, body=addressedBody(text);
+      live(body);
+      const target=bridge.commandTarget?.(body) ?? bridge;
+      const command=await freshOwnerCommand({connector,bridge:target,relay,body,owner,valid:()=>generation===submissionGeneration});
       if(!command.current())throw Error('Owner context changed during command; not delivered');
-      return command.send(context=>admit('chat.send',{text,context:{...context,reply_guidance:companionReplyGuide,...(source==='voice'?{source:'voice'}:{})}}));
+      return command.send(context=>admit('chat.send',{text,context:{...context,reply_guidance:bridge.replyGuidance?.() ?? companionReplyGuide,...(source==='voice'?{source:'voice'}:{})}},body));
     },
     cancel:()=>{
       const admission=admit('chat.cancel',{});
       submissionGeneration++; // Only an admitted Cancel fences pending submissions.
-      bridge.cancelGrounding?.();
+      for(const b of roster())bridge.cancelGrounding?.(b.body);
       return admission;
     },
     prewarm() {
-      live();
-      if(warming)return {accepted:true,coalesced:true};
+      const body=getBody();live(body);
+      if(warming.has(body))return {accepted:true,coalesced:true};
       // Read-only owner/gaze capture also prompts a fresh mc.state publication.
       // Do not wait for Paper, synthesize state, interrupt work or retry a miss.
-      warming=Promise.resolve(connector.act('mc.query',body,{what:'owner'},{deadline_s:2}));
-      warming.catch(e=>sidecar.error({message:e.message})).finally(()=>{warming=undefined;});
+      warming.add(body);
+      Promise.resolve(connector.act('mc.query',body,{what:'owner'},{deadline_s:2}))
+        .catch(e=>sidecar.error({message:e.message})).finally(()=>warming.delete(body));
       return {accepted:true};
     },
     history:async()=>{
@@ -80,7 +97,7 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner,settings
       throw Error('History page limit exceeded');
     },
     action(op,args={}) {
-      live();
+      const body=getBody();live(body);
       if(!['mc.follow','mc.goto','mc.stop','mc.query'].includes(op))throw Error('Unknown direct action');
       if(bridge.skillController?.active(body)) {
         if(op==='mc.stop')bridge.skillController.cancel(body);
@@ -93,7 +110,8 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner,settings
         if(!pos || ['x','y','z'].some(k=>!Number.isFinite(pos[k]) || pos[k]!==args[k]))throw Error('Goto requires the observed owner XYZ');
       }
       const route = connector.routes.get(body), epoch = bridge.epoch, seq = bridge.states.get(body)?.seq ?? -1;
-      const id = randomUUID(), started = performance.now(), query = op==='mc.query' && args.what==='inventory' ? ++inventoryQuery : null;
+      const id = randomUUID(), started = performance.now(), query = op==='mc.query' && args.what==='inventory' ? (inventoryQueries.get(body)??0)+1 : null;
+      if(query !== null)inventoryQueries.set(body,query);
       sidecar.emit('action.start',{id,op,body,args,wait_for:op==='mc.follow'?'started':'completed',direction:'-> Paper',status:'admitted'});
       let confirmation;
       const observed = new Promise(resolve=>{confirmation=resolve;});
@@ -101,13 +119,18 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner,settings
         ...(op==='mc.stop'?{safetyStop:true}:{}),
         ...(op==='mc.follow'?{onStarted:confirmation}:{})});
       const report = (receipt,phase) => {
+        if(op==='mc.query' && (!bridge.ready || bridge.epoch!==epoch || connector.routes.get(body)!==route ||
+            bridge.bodies.get(body)?.owner?.player!==owner)) {
+          receipt={error:{code:'not_found',message:'Pinned helper/owner is not live'}};
+        }
         const outcome=actionOutcome(receipt);
         sidecar.emit('action.result',{id,op,body,receipt,phase,...outcome,latency_ms:performance.now()-started,direction:'<- Paper'});
         if(unsuccessful(outcome.status))sidecar.error({op,receipt});
         if(query !== null)projectState();
-        if(query !== null && query === inventoryQuery && (inventory?.seq ?? -1) <= seq && receipt.source==='adapter' && receipt.result?.status==='done' &&
+        const inventory=inventories.get(body);
+        if(query !== null && query === inventoryQueries.get(body) && (inventory?.seq ?? -1) <= seq && receipt.source==='adapter' && receipt.result?.status==='done' &&
             bridge.ready && connector.routes.get(body) === route && bridge.epoch === epoch) {
-          inventory = {route,epoch,seq,value:receipt.result.evidence.inventory ?? receipt.result.evidence};
+          inventories.set(body,{route,epoch,seq,value:receipt.result.evidence.inventory ?? receipt.result.evidence});
           sidecar.emit('state.update',{state:projectState(),inventory_at:new Date().toISOString()});
         }
       };
