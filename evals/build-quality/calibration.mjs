@@ -3,7 +3,7 @@ import {digest} from './scan.mjs';
 import {promptSet,hardPolicy} from './prompts.mjs';
 import {captureScan} from './capture.mjs';
 import {checkCapture} from './checks.mjs';
-import {defaultPanel,cohort,policy,rubric,dimensions,recognitionMatch} from './judge-policy.mjs';
+import {defaultPanel,cohort,policy,rubric,dimensions,recognitionMatch,calibrationCorpus} from './judge-policy.mjs';
 import {judgeCase} from './judge.mjs';
 const freeze=o=>{if(o&&typeof o==='object'){Object.values(o).forEach(freeze);Object.freeze(o);}return o;};
 export const calibrationManifest=freeze(JSON.parse(readFileSync(new URL('./calibration/judge-manifest.json',import.meta.url))));
@@ -12,6 +12,7 @@ export async function calibrate({port,panel=defaultPanel,helperModelIds,criticMo
   // caller-owned identities or the exported manifest.
   ({panel,helperModelIds,criticModelIds}=structuredClone({panel,helperModelIds,criticModelIds}));
   const manifest=structuredClone(calibrationManifest),results=[],cohortId=cohort(panel);
+  if(manifest.version!==calibrationCorpus.version||manifest.corpusDigest!==digest(calibrationCorpus))throw new Error('calibration corpus drift');
   if(manifest.promptSetDigest!==digest(promptSet)||manifest.hardPolicyDigest!==digest(hardPolicy)
     ||manifest.policyDigest!==digest(policy)||manifest.rubricDigest!==digest(rubric))throw new Error('calibration policy drift');
   // Expected outcomes are frozen, but model IDs may be changed for a new

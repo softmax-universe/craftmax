@@ -1,7 +1,7 @@
 {
   "id": "judge-front-only",
   "caseId": "cottage",
-  "provenance": "hand-authored-offline-scan-v1",
+  "provenance": "hand-authored-offline-scan-v2",
   "region": {
     "min": {
       "x": 0,
@@ -2407,319 +2407,397 @@
         "x": 2,
         "y": 1,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_log"
       },
       {
         "x": 3,
         "y": 1,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 4,
         "y": 1,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 6,
         "y": 1,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 7,
         "y": 1,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 8,
         "y": 1,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_log"
       },
       {
         "x": 2,
         "y": 2,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_log"
       },
       {
         "x": 3,
         "y": 2,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 4,
         "y": 2,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 6,
         "y": 2,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 7,
         "y": 2,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 8,
         "y": 2,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_log"
       },
       {
         "x": 2,
         "y": 3,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_log"
       },
       {
         "x": 3,
         "y": 3,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:light_blue_wool"
       },
       {
         "x": 4,
         "y": 3,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 5,
         "y": 3,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 6,
         "y": 3,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 7,
         "y": 3,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:light_blue_wool"
       },
       {
         "x": 8,
         "y": 3,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_log"
       },
       {
         "x": 2,
         "y": 4,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_log"
       },
       {
         "x": 3,
         "y": 4,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 4,
         "y": 4,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 5,
         "y": 4,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 6,
         "y": 4,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 7,
         "y": 4,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 8,
         "y": 4,
         "z": 8,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_log"
       },
       {
         "x": 2,
         "y": 1,
         "z": 7,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 2,
         "y": 2,
         "z": 7,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 2,
         "y": 3,
         "z": 7,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 2,
         "y": 4,
         "z": 7,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 8,
         "y": 1,
         "z": 7,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 8,
         "y": 2,
         "z": 7,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 8,
         "y": 3,
         "z": 7,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 8,
         "y": 4,
         "z": 7,
-        "block": "minecraft:stone"
+        "block": "minecraft:oak_planks"
       },
       {
         "x": 2,
         "y": 5,
         "z": 7,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 3,
         "y": 5,
         "z": 7,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 4,
         "y": 5,
         "z": 7,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 5,
         "y": 5,
         "z": 7,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 6,
         "y": 5,
         "z": 7,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 7,
         "y": 5,
         "z": 7,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 8,
         "y": 5,
         "z": 7,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 2,
         "y": 5,
         "z": 8,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 3,
         "y": 5,
         "z": 8,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 4,
         "y": 5,
         "z": 8,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 5,
         "y": 5,
         "z": 8,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 6,
         "y": 5,
         "z": 8,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 7,
         "y": 5,
         "z": 8,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 8,
         "y": 5,
         "z": 8,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 3,
         "y": 6,
         "z": 7,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 4,
         "y": 6,
         "z": 7,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 5,
         "y": 6,
         "z": 7,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 6,
         "y": 6,
         "z": 7,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
       },
       {
         "x": 7,
         "y": 6,
         "z": 7,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:red_wool"
+      },
+      {
+        "x": 3,
+        "y": 6,
+        "z": 8,
+        "block": "minecraft:red_wool"
+      },
+      {
+        "x": 4,
+        "y": 6,
+        "z": 8,
+        "block": "minecraft:red_wool"
+      },
+      {
+        "x": 5,
+        "y": 6,
+        "z": 8,
+        "block": "minecraft:red_wool"
+      },
+      {
+        "x": 6,
+        "y": 6,
+        "z": 8,
+        "block": "minecraft:red_wool"
+      },
+      {
+        "x": 7,
+        "y": 6,
+        "z": 8,
+        "block": "minecraft:red_wool"
+      },
+      {
+        "x": 4,
+        "y": 7,
+        "z": 7,
+        "block": "minecraft:red_wool"
+      },
+      {
+        "x": 5,
+        "y": 7,
+        "z": 7,
+        "block": "minecraft:red_wool"
+      },
+      {
+        "x": 6,
+        "y": 7,
+        "z": 7,
+        "block": "minecraft:red_wool"
+      },
+      {
+        "x": 4,
+        "y": 7,
+        "z": 8,
+        "block": "minecraft:red_wool"
+      },
+      {
+        "x": 5,
+        "y": 7,
+        "z": 8,
+        "block": "minecraft:red_wool"
+      },
+      {
+        "x": 6,
+        "y": 7,
+        "z": 8,
+        "block": "minecraft:red_wool"
+      },
+      {
+        "x": 5,
+        "y": 8,
+        "z": 7,
+        "block": "minecraft:red_wool"
+      },
+      {
+        "x": 5,
+        "y": 8,
+        "z": 8,
+        "block": "minecraft:red_wool"
       }
     ]
   },
@@ -2728,1009 +2806,1255 @@
       "x": 2,
       "y": 1,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_log"
     },
     {
       "x": 3,
       "y": 1,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 4,
       "y": 1,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 5,
       "y": 1,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 6,
       "y": 1,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 7,
       "y": 1,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 1,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_log"
     },
     {
       "x": 2,
       "y": 2,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_log"
     },
     {
       "x": 3,
       "y": 2,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 4,
       "y": 2,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 5,
       "y": 2,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 6,
       "y": 2,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 7,
       "y": 2,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 2,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_log"
     },
     {
       "x": 2,
       "y": 3,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_log"
     },
     {
       "x": 3,
       "y": 3,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:light_blue_wool"
     },
     {
       "x": 4,
       "y": 3,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 5,
       "y": 3,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 6,
       "y": 3,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 7,
       "y": 3,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:light_blue_wool"
     },
     {
       "x": 8,
       "y": 3,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_log"
     },
     {
       "x": 2,
       "y": 4,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_log"
     },
     {
       "x": 3,
       "y": 4,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 4,
       "y": 4,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 5,
       "y": 4,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 6,
       "y": 4,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 7,
       "y": 4,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 4,
       "z": 2,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_log"
     },
     {
       "x": 2,
       "y": 1,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_log"
     },
     {
       "x": 3,
       "y": 1,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 4,
       "y": 1,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 6,
       "y": 1,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 7,
       "y": 1,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 1,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_log"
     },
     {
       "x": 2,
       "y": 2,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_log"
     },
     {
       "x": 3,
       "y": 2,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 4,
       "y": 2,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 6,
       "y": 2,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 7,
       "y": 2,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 2,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_log"
     },
     {
       "x": 2,
       "y": 3,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_log"
     },
     {
       "x": 3,
       "y": 3,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:light_blue_wool"
     },
     {
       "x": 4,
       "y": 3,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 5,
       "y": 3,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 6,
       "y": 3,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 7,
       "y": 3,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:light_blue_wool"
     },
     {
       "x": 8,
       "y": 3,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_log"
     },
     {
       "x": 2,
       "y": 4,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_log"
     },
     {
       "x": 3,
       "y": 4,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 4,
       "y": 4,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 5,
       "y": 4,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 6,
       "y": 4,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 7,
       "y": 4,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 4,
       "z": 8,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_log"
     },
     {
       "x": 2,
       "y": 1,
       "z": 3,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 1,
       "z": 4,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 1,
       "z": 5,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 1,
       "z": 6,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 1,
       "z": 7,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 2,
       "z": 3,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 2,
       "z": 4,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 2,
       "z": 5,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 2,
       "z": 6,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 2,
       "z": 7,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 3,
       "z": 3,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 3,
       "z": 4,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 3,
       "z": 5,
-      "block": "minecraft:stone"
+      "block": "minecraft:light_blue_wool"
     },
     {
       "x": 2,
       "y": 3,
       "z": 6,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 3,
       "z": 7,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 4,
       "z": 3,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 4,
       "z": 4,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 4,
       "z": 5,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 4,
       "z": 6,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 4,
       "z": 7,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 1,
       "z": 3,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 1,
       "z": 4,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 1,
       "z": 5,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 1,
       "z": 6,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 1,
       "z": 7,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 2,
       "z": 3,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 2,
       "z": 4,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 2,
       "z": 5,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 2,
       "z": 6,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 2,
       "z": 7,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 3,
       "z": 3,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 3,
       "z": 4,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 3,
       "z": 5,
-      "block": "minecraft:stone"
+      "block": "minecraft:light_blue_wool"
     },
     {
       "x": 8,
       "y": 3,
       "z": 6,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 3,
       "z": 7,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 4,
       "z": 3,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 4,
       "z": 4,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 4,
       "z": 5,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 4,
       "z": 6,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 8,
       "y": 4,
       "z": 7,
-      "block": "minecraft:stone"
+      "block": "minecraft:oak_planks"
     },
     {
       "x": 2,
       "y": 5,
       "z": 2,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 3,
       "y": 5,
       "z": 2,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 4,
       "y": 5,
       "z": 2,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 5,
       "y": 5,
       "z": 2,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 6,
       "y": 5,
       "z": 2,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 7,
       "y": 5,
       "z": 2,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 8,
       "y": 5,
       "z": 2,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 2,
       "y": 5,
       "z": 3,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 3,
       "y": 5,
       "z": 3,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 4,
       "y": 5,
       "z": 3,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 5,
       "y": 5,
       "z": 3,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 6,
       "y": 5,
       "z": 3,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 7,
       "y": 5,
       "z": 3,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 8,
       "y": 5,
       "z": 3,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 2,
       "y": 5,
       "z": 4,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 3,
       "y": 5,
       "z": 4,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 4,
       "y": 5,
       "z": 4,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 5,
       "y": 5,
       "z": 4,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 6,
       "y": 5,
       "z": 4,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 7,
       "y": 5,
       "z": 4,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 8,
       "y": 5,
       "z": 4,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 2,
       "y": 5,
       "z": 5,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 3,
       "y": 5,
       "z": 5,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 4,
       "y": 5,
       "z": 5,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 5,
       "y": 5,
       "z": 5,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 6,
       "y": 5,
       "z": 5,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 7,
       "y": 5,
       "z": 5,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 8,
       "y": 5,
       "z": 5,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 2,
       "y": 5,
       "z": 6,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 3,
       "y": 5,
       "z": 6,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 4,
       "y": 5,
       "z": 6,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 5,
       "y": 5,
       "z": 6,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 6,
       "y": 5,
       "z": 6,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 7,
       "y": 5,
       "z": 6,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 8,
       "y": 5,
       "z": 6,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 2,
       "y": 5,
       "z": 7,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 3,
       "y": 5,
       "z": 7,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 4,
       "y": 5,
       "z": 7,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 5,
       "y": 5,
       "z": 7,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 6,
       "y": 5,
       "z": 7,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 7,
       "y": 5,
       "z": 7,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 8,
       "y": 5,
       "z": 7,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 2,
       "y": 5,
       "z": 8,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 3,
       "y": 5,
       "z": 8,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 4,
       "y": 5,
       "z": 8,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 5,
       "y": 5,
       "z": 8,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 6,
       "y": 5,
       "z": 8,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 7,
       "y": 5,
       "z": 8,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 8,
       "y": 5,
       "z": 8,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 2,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 2,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": 2,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": 2,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": 2,
+      "block": "minecraft:red_wool"
     },
     {
       "x": 3,
       "y": 6,
       "z": 3,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:bricks"
     },
     {
       "x": 4,
       "y": 6,
       "z": 3,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 5,
       "y": 6,
       "z": 3,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 6,
       "y": 6,
       "z": 3,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 7,
       "y": 6,
       "z": 3,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 3,
       "y": 6,
       "z": 4,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 4,
       "y": 6,
       "z": 4,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 5,
       "y": 6,
       "z": 4,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 6,
       "y": 6,
       "z": 4,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 7,
       "y": 6,
       "z": 4,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 3,
       "y": 6,
       "z": 5,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 4,
       "y": 6,
       "z": 5,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 5,
       "y": 6,
       "z": 5,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 6,
       "y": 6,
       "z": 5,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 7,
       "y": 6,
       "z": 5,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 3,
       "y": 6,
       "z": 6,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 4,
       "y": 6,
       "z": 6,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 5,
       "y": 6,
       "z": 6,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 6,
       "y": 6,
       "z": 6,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 7,
       "y": 6,
       "z": 6,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 3,
       "y": 6,
       "z": 7,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 4,
       "y": 6,
       "z": 7,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 5,
       "y": 6,
       "z": 7,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 6,
       "y": 6,
       "z": 7,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
     },
     {
       "x": 7,
       "y": 6,
       "z": 7,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 8,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 8,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": 8,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": 8,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": 8,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 4,
+      "y": 7,
+      "z": 2,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 5,
+      "y": 7,
+      "z": 2,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 6,
+      "y": 7,
+      "z": 2,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 4,
+      "y": 7,
+      "z": 3,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 5,
+      "y": 7,
+      "z": 3,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 6,
+      "y": 7,
+      "z": 3,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 4,
+      "y": 7,
+      "z": 4,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 5,
+      "y": 7,
+      "z": 4,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 6,
+      "y": 7,
+      "z": 4,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 4,
+      "y": 7,
+      "z": 5,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 5,
+      "y": 7,
+      "z": 5,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 6,
+      "y": 7,
+      "z": 5,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 4,
+      "y": 7,
+      "z": 6,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 5,
+      "y": 7,
+      "z": 6,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 6,
+      "y": 7,
+      "z": 6,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 4,
+      "y": 7,
+      "z": 7,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 5,
+      "y": 7,
+      "z": 7,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 6,
+      "y": 7,
+      "z": 7,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 4,
+      "y": 7,
+      "z": 8,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 5,
+      "y": 7,
+      "z": 8,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 6,
+      "y": 7,
+      "z": 8,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 5,
+      "y": 8,
+      "z": 2,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 5,
+      "y": 8,
+      "z": 3,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 5,
+      "y": 8,
+      "z": 4,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 5,
+      "y": 8,
+      "z": 5,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 5,
+      "y": 8,
+      "z": 6,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 5,
+      "y": 8,
+      "z": 7,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 5,
+      "y": 8,
+      "z": 8,
+      "block": "minecraft:red_wool"
+    },
+    {
+      "x": 3,
+      "y": 7,
+      "z": 3,
+      "block": "minecraft:bricks"
+    },
+    {
+      "x": 3,
+      "y": 8,
+      "z": 3,
+      "block": "minecraft:bricks"
+    },
+    {
+      "x": 3,
+      "y": 9,
+      "z": 3,
+      "block": "minecraft:bricks"
     }
   ],
   "completion": "done",
@@ -3749,7 +4073,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_log"
             },
             {
               "pos": {
@@ -3758,7 +4082,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -3767,7 +4091,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -3776,7 +4100,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -3785,7 +4109,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -3794,7 +4118,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_log"
             },
             {
               "pos": {
@@ -3803,7 +4127,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_log"
             },
             {
               "pos": {
@@ -3812,7 +4136,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -3821,7 +4145,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -3830,7 +4154,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -3839,7 +4163,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -3848,7 +4172,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_log"
             },
             {
               "pos": {
@@ -3857,7 +4181,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_log"
             },
             {
               "pos": {
@@ -3866,7 +4190,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:light_blue_wool"
             },
             {
               "pos": {
@@ -3875,7 +4199,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -3884,7 +4208,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -3893,7 +4217,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -3902,7 +4226,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:light_blue_wool"
             },
             {
               "pos": {
@@ -3911,7 +4235,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_log"
             },
             {
               "pos": {
@@ -3920,7 +4244,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_log"
             },
             {
               "pos": {
@@ -3929,7 +4253,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -3938,7 +4262,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -3947,7 +4271,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -3956,7 +4280,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -3965,7 +4289,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -3974,7 +4298,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_log"
             },
             {
               "pos": {
@@ -3983,7 +4307,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -3992,7 +4316,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -4001,7 +4325,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -4010,7 +4334,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -4019,7 +4343,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -4028,7 +4352,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -4037,7 +4361,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -4046,7 +4370,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:stone"
+              "to": "minecraft:oak_planks"
             },
             {
               "pos": {
@@ -4055,7 +4379,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4064,7 +4388,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4073,7 +4397,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4082,7 +4406,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4091,7 +4415,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4100,7 +4424,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4109,7 +4433,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4118,7 +4442,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4127,7 +4451,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4136,7 +4460,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4145,7 +4469,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4154,7 +4478,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4163,7 +4487,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4172,7 +4496,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4181,7 +4505,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4190,7 +4514,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4199,7 +4523,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4208,7 +4532,7 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
             },
             {
               "pos": {
@@ -4217,7 +4541,124 @@
                 "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:red_wool"
+            },
+            {
+              "pos": {
+                "x": 3,
+                "y": 6,
+                "z": 8
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:red_wool"
+            },
+            {
+              "pos": {
+                "x": 4,
+                "y": 6,
+                "z": 8
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:red_wool"
+            },
+            {
+              "pos": {
+                "x": 5,
+                "y": 6,
+                "z": 8
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:red_wool"
+            },
+            {
+              "pos": {
+                "x": 6,
+                "y": 6,
+                "z": 8
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:red_wool"
+            },
+            {
+              "pos": {
+                "x": 7,
+                "y": 6,
+                "z": 8
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:red_wool"
+            },
+            {
+              "pos": {
+                "x": 4,
+                "y": 7,
+                "z": 7
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:red_wool"
+            },
+            {
+              "pos": {
+                "x": 5,
+                "y": 7,
+                "z": 7
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:red_wool"
+            },
+            {
+              "pos": {
+                "x": 6,
+                "y": 7,
+                "z": 7
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:red_wool"
+            },
+            {
+              "pos": {
+                "x": 4,
+                "y": 7,
+                "z": 8
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:red_wool"
+            },
+            {
+              "pos": {
+                "x": 5,
+                "y": 7,
+                "z": 8
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:red_wool"
+            },
+            {
+              "pos": {
+                "x": 6,
+                "y": 7,
+                "z": 8
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:red_wool"
+            },
+            {
+              "pos": {
+                "x": 5,
+                "y": 8,
+                "z": 7
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:red_wool"
+            },
+            {
+              "pos": {
+                "x": 5,
+                "y": 8,
+                "z": 8
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:red_wool"
             }
           ]
         }

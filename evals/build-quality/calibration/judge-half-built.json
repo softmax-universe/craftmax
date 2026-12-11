@@ -1,7 +1,7 @@
 {
   "id": "judge-half-built",
   "caseId": "cow",
-  "provenance": "hand-authored-offline-scan-v1",
+  "provenance": "hand-authored-offline-scan-v2",
   "region": {
     "min": {
       "x": 0,
@@ -2405,102 +2405,6 @@
       },
       {
         "x": 2,
-        "y": 3,
-        "z": 3,
-        "block": "minecraft:white_wool"
-      },
-      {
-        "x": 3,
-        "y": 3,
-        "z": 3,
-        "block": "minecraft:white_wool"
-      },
-      {
-        "x": 4,
-        "y": 3,
-        "z": 3,
-        "block": "minecraft:white_wool"
-      },
-      {
-        "x": 5,
-        "y": 3,
-        "z": 3,
-        "block": "minecraft:white_wool"
-      },
-      {
-        "x": 2,
-        "y": 3,
-        "z": 4,
-        "block": "minecraft:white_wool"
-      },
-      {
-        "x": 3,
-        "y": 3,
-        "z": 4,
-        "block": "minecraft:white_wool"
-      },
-      {
-        "x": 4,
-        "y": 3,
-        "z": 4,
-        "block": "minecraft:white_wool"
-      },
-      {
-        "x": 5,
-        "y": 3,
-        "z": 4,
-        "block": "minecraft:white_wool"
-      },
-      {
-        "x": 2,
-        "y": 3,
-        "z": 5,
-        "block": "minecraft:white_wool"
-      },
-      {
-        "x": 3,
-        "y": 3,
-        "z": 5,
-        "block": "minecraft:white_wool"
-      },
-      {
-        "x": 4,
-        "y": 3,
-        "z": 5,
-        "block": "minecraft:white_wool"
-      },
-      {
-        "x": 5,
-        "y": 3,
-        "z": 5,
-        "block": "minecraft:white_wool"
-      },
-      {
-        "x": 2,
-        "y": 3,
-        "z": 6,
-        "block": "minecraft:white_wool"
-      },
-      {
-        "x": 3,
-        "y": 3,
-        "z": 6,
-        "block": "minecraft:white_wool"
-      },
-      {
-        "x": 4,
-        "y": 3,
-        "z": 6,
-        "block": "minecraft:white_wool"
-      },
-      {
-        "x": 5,
-        "y": 3,
-        "z": 6,
-        "block": "minecraft:white_wool"
-      },
-      {
-        "x": 2,
         "y": 4,
         "z": 3,
         "block": "minecraft:white_wool"
@@ -2593,157 +2497,331 @@
         "x": 5,
         "y": 4,
         "z": 6,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 2,
+        "y": 4,
+        "z": 7,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 3,
+        "y": 4,
+        "z": 7,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 4,
+        "y": 4,
+        "z": 7,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 5,
+        "y": 4,
+        "z": 7,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "z": 3,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 3,
+        "y": 5,
+        "z": 3,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 4,
+        "y": 5,
+        "z": 3,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 5,
+        "y": 5,
+        "z": 3,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "z": 4,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 3,
+        "y": 5,
+        "z": 4,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 4,
+        "y": 5,
+        "z": 4,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 5,
+        "y": 5,
+        "z": 4,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "z": 5,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 3,
+        "y": 5,
+        "z": 5,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 4,
+        "y": 5,
+        "z": 5,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 5,
+        "y": 5,
+        "z": 5,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "z": 6,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 3,
+        "y": 5,
+        "z": 6,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 4,
+        "y": 5,
+        "z": 6,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 5,
+        "y": 5,
+        "z": 6,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "z": 7,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 3,
+        "y": 5,
+        "z": 7,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 4,
+        "y": 5,
+        "z": 7,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 5,
+        "y": 5,
+        "z": 7,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "z": 3,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 3,
+        "y": 6,
+        "z": 3,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 4,
+        "y": 6,
+        "z": 3,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 5,
+        "y": 6,
+        "z": 3,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "z": 4,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 3,
+        "y": 6,
+        "z": 4,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 4,
+        "y": 6,
+        "z": 4,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 5,
+        "y": 6,
+        "z": 4,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "z": 5,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 3,
+        "y": 6,
+        "z": 5,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 4,
+        "y": 6,
+        "z": 5,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 5,
+        "y": 6,
+        "z": 5,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "z": 6,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 3,
+        "y": 6,
+        "z": 6,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 4,
+        "y": 6,
+        "z": 6,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 5,
+        "y": 6,
+        "z": 6,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "z": 7,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 3,
+        "y": 6,
+        "z": 7,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 4,
+        "y": 6,
+        "z": 7,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 5,
+        "y": 6,
+        "z": 7,
         "block": "minecraft:white_wool"
       },
       {
         "x": 2,
         "y": 1,
         "z": 3,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:black_wool"
       },
       {
         "x": 2,
         "y": 2,
         "z": 3,
-        "block": "minecraft:brown_wool"
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 2,
+        "y": 3,
+        "z": 3,
+        "block": "minecraft:white_wool"
       },
       {
         "x": 2,
         "y": 1,
-        "z": 6,
-        "block": "minecraft:brown_wool"
+        "z": 7,
+        "block": "minecraft:black_wool"
       },
       {
         "x": 2,
         "y": 2,
-        "z": 6,
-        "block": "minecraft:brown_wool"
+        "z": 7,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 2,
+        "y": 3,
+        "z": 7,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 1,
+        "y": 4,
+        "z": 5,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 1,
+        "y": 5,
+        "z": 5,
+        "block": "minecraft:white_wool"
+      },
+      {
+        "x": 1,
+        "y": 3,
+        "z": 5,
+        "block": "minecraft:black_wool"
       }
     ]
   },
   "expected": [
     {
       "x": 2,
-      "y": 3,
-      "z": 3,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 3,
-      "y": 3,
-      "z": 3,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 4,
-      "y": 3,
-      "z": 3,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 5,
-      "y": 3,
-      "z": 3,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 6,
-      "y": 3,
-      "z": 3,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 2,
-      "y": 3,
-      "z": 4,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 3,
-      "y": 3,
-      "z": 4,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 4,
-      "y": 3,
-      "z": 4,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 5,
-      "y": 3,
-      "z": 4,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 6,
-      "y": 3,
-      "z": 4,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 2,
-      "y": 3,
-      "z": 5,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 3,
-      "y": 3,
-      "z": 5,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 4,
-      "y": 3,
-      "z": 5,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 5,
-      "y": 3,
-      "z": 5,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 6,
-      "y": 3,
-      "z": 5,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 2,
-      "y": 3,
-      "z": 6,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 3,
-      "y": 3,
-      "z": 6,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 4,
-      "y": 3,
-      "z": 6,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 5,
-      "y": 3,
-      "z": 6,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 6,
-      "y": 3,
-      "z": 6,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 2,
       "y": 4,
       "z": 3,
       "block": "minecraft:white_wool"
@@ -2770,121 +2848,43 @@
       "x": 6,
       "y": 4,
       "z": 3,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 2,
-      "y": 4,
-      "z": 4,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 3,
-      "y": 4,
-      "z": 4,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 4,
-      "y": 4,
-      "z": 4,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 5,
-      "y": 4,
-      "z": 4,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 6,
-      "y": 4,
-      "z": 4,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 2,
-      "y": 4,
-      "z": 5,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 3,
-      "y": 4,
-      "z": 5,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 4,
-      "y": 4,
-      "z": 5,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 5,
-      "y": 4,
-      "z": 5,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 6,
-      "y": 4,
-      "z": 5,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 2,
-      "y": 4,
-      "z": 6,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 3,
-      "y": 4,
-      "z": 6,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 4,
-      "y": 4,
-      "z": 6,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 5,
-      "y": 4,
-      "z": 6,
-      "block": "minecraft:white_wool"
-    },
-    {
-      "x": 6,
-      "y": 4,
-      "z": 6,
-      "block": "minecraft:white_wool"
+      "block": "minecraft:black_wool"
     },
     {
       "x": 7,
-      "y": 3,
+      "y": 4,
+      "z": 3,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 2,
+      "y": 4,
       "z": 4,
       "block": "minecraft:white_wool"
     },
     {
-      "x": 8,
-      "y": 3,
+      "x": 3,
+      "y": 4,
       "z": 4,
       "block": "minecraft:white_wool"
     },
     {
-      "x": 7,
-      "y": 3,
-      "z": 5,
+      "x": 4,
+      "y": 4,
+      "z": 4,
       "block": "minecraft:white_wool"
     },
     {
-      "x": 8,
-      "y": 3,
-      "z": 5,
+      "x": 5,
+      "y": 4,
+      "z": 4,
       "block": "minecraft:white_wool"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 4,
+      "block": "minecraft:black_wool"
     },
     {
       "x": 7,
@@ -2893,10 +2893,34 @@
       "block": "minecraft:white_wool"
     },
     {
-      "x": 8,
+      "x": 2,
       "y": 4,
-      "z": 4,
+      "z": 5,
       "block": "minecraft:white_wool"
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 5,
+      "block": "minecraft:black_wool"
     },
     {
       "x": 7,
@@ -2905,9 +2929,141 @@
       "block": "minecraft:white_wool"
     },
     {
-      "x": 8,
+      "x": 2,
       "y": 4,
-      "z": 5,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 6,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "z": 7,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 3,
+      "y": 4,
+      "z": 7,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 4,
+      "y": 4,
+      "z": 7,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 5,
+      "y": 4,
+      "z": 7,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "z": 7,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 7,
+      "y": 4,
+      "z": 7,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "z": 3,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 3,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 3,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 3,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 3,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": 3,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "z": 4,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 4,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 4,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 4,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 4,
       "block": "minecraft:white_wool"
     },
     {
@@ -2917,9 +3073,33 @@
       "block": "minecraft:white_wool"
     },
     {
-      "x": 8,
+      "x": 2,
       "y": 5,
-      "z": 4,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 5,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 5,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 5,
       "block": "minecraft:white_wool"
     },
     {
@@ -2929,58 +3109,550 @@
       "block": "minecraft:white_wool"
     },
     {
-      "x": 8,
+      "x": 2,
       "y": 5,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 6,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 6,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 2,
+      "y": 5,
+      "z": 7,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 3,
+      "y": 5,
+      "z": 7,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 4,
+      "y": 5,
+      "z": 7,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 5,
+      "y": 5,
+      "z": 7,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 7,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 7,
+      "y": 5,
+      "z": 7,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": 3,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 3,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 3,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": 3,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": 3,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": 3,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": 4,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 4,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 4,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": 4,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": 4,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": 4,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 2,
+      "y": 6,
       "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 5,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 5,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 6,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 6,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 2,
+      "y": 6,
+      "z": 7,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 3,
+      "y": 6,
+      "z": 7,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 4,
+      "y": 6,
+      "z": 7,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 5,
+      "y": 6,
+      "z": 7,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "z": 7,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 7,
+      "y": 6,
+      "z": 7,
       "block": "minecraft:white_wool"
     },
     {
       "x": 2,
       "y": 1,
       "z": 3,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:black_wool"
     },
     {
       "x": 2,
       "y": 2,
       "z": 3,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "z": 3,
+      "block": "minecraft:white_wool"
     },
     {
       "x": 2,
       "y": 1,
-      "z": 6,
-      "block": "minecraft:brown_wool"
+      "z": 7,
+      "block": "minecraft:black_wool"
     },
     {
       "x": 2,
       "y": 2,
-      "z": 6,
-      "block": "minecraft:brown_wool"
+      "z": 7,
+      "block": "minecraft:white_wool"
     },
     {
-      "x": 6,
+      "x": 2,
+      "y": 3,
+      "z": 7,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 7,
       "y": 1,
       "z": 3,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:black_wool"
     },
     {
-      "x": 6,
+      "x": 7,
       "y": 2,
       "z": 3,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:white_wool"
     },
     {
-      "x": 6,
+      "x": 7,
+      "y": 3,
+      "z": 3,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 7,
       "y": 1,
-      "z": 6,
-      "block": "minecraft:brown_wool"
+      "z": 7,
+      "block": "minecraft:black_wool"
     },
     {
-      "x": 6,
+      "x": 7,
       "y": 2,
+      "z": 7,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 7,
+      "y": 3,
+      "z": 7,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": 4,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 4,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 8,
+      "y": 4,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 8,
+      "y": 4,
       "z": 6,
-      "block": "minecraft:brown_wool"
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 9,
+      "y": 4,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 8,
+      "y": 5,
+      "z": 4,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 9,
+      "y": 5,
+      "z": 4,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 8,
+      "y": 5,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 9,
+      "y": 5,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 8,
+      "y": 5,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 9,
+      "y": 5,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": 4,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 9,
+      "y": 6,
+      "z": 4,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 9,
+      "y": 6,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 8,
+      "y": 6,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 9,
+      "y": 6,
+      "z": 6,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 8,
+      "y": 7,
+      "z": 4,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": 4,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 8,
+      "y": 7,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 8,
+      "y": 7,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 9,
+      "y": 7,
+      "z": 6,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 4,
+      "block": "minecraft:pink_wool"
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 5,
+      "block": "minecraft:pink_wool"
+    },
+    {
+      "x": 10,
+      "y": 4,
+      "z": 6,
+      "block": "minecraft:pink_wool"
+    },
+    {
+      "x": 10,
+      "y": 5,
+      "z": 4,
+      "block": "minecraft:pink_wool"
+    },
+    {
+      "x": 10,
+      "y": 5,
+      "z": 5,
+      "block": "minecraft:pink_wool"
+    },
+    {
+      "x": 10,
+      "y": 5,
+      "z": 6,
+      "block": "minecraft:pink_wool"
+    },
+    {
+      "x": 8,
+      "y": 7,
+      "z": 3,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 8,
+      "y": 7,
+      "z": 7,
+      "block": "minecraft:black_wool"
+    },
+    {
+      "x": 8,
+      "y": 8,
+      "z": 4,
+      "block": "minecraft:yellow_wool"
+    },
+    {
+      "x": 8,
+      "y": 8,
+      "z": 6,
+      "block": "minecraft:yellow_wool"
+    },
+    {
+      "x": 1,
+      "y": 4,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 1,
+      "y": 5,
+      "z": 5,
+      "block": "minecraft:white_wool"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "z": 5,
+      "block": "minecraft:black_wool"
     }
   ],
   "completion": "done",
@@ -2995,150 +3667,6 @@
             {
               "pos": {
                 "x": 2,
-                "y": 3,
-                "z": 3
-              },
-              "from": "minecraft:air",
-              "to": "minecraft:white_wool"
-            },
-            {
-              "pos": {
-                "x": 3,
-                "y": 3,
-                "z": 3
-              },
-              "from": "minecraft:air",
-              "to": "minecraft:white_wool"
-            },
-            {
-              "pos": {
-                "x": 4,
-                "y": 3,
-                "z": 3
-              },
-              "from": "minecraft:air",
-              "to": "minecraft:white_wool"
-            },
-            {
-              "pos": {
-                "x": 5,
-                "y": 3,
-                "z": 3
-              },
-              "from": "minecraft:air",
-              "to": "minecraft:white_wool"
-            },
-            {
-              "pos": {
-                "x": 2,
-                "y": 3,
-                "z": 4
-              },
-              "from": "minecraft:air",
-              "to": "minecraft:white_wool"
-            },
-            {
-              "pos": {
-                "x": 3,
-                "y": 3,
-                "z": 4
-              },
-              "from": "minecraft:air",
-              "to": "minecraft:white_wool"
-            },
-            {
-              "pos": {
-                "x": 4,
-                "y": 3,
-                "z": 4
-              },
-              "from": "minecraft:air",
-              "to": "minecraft:white_wool"
-            },
-            {
-              "pos": {
-                "x": 5,
-                "y": 3,
-                "z": 4
-              },
-              "from": "minecraft:air",
-              "to": "minecraft:white_wool"
-            },
-            {
-              "pos": {
-                "x": 2,
-                "y": 3,
-                "z": 5
-              },
-              "from": "minecraft:air",
-              "to": "minecraft:white_wool"
-            },
-            {
-              "pos": {
-                "x": 3,
-                "y": 3,
-                "z": 5
-              },
-              "from": "minecraft:air",
-              "to": "minecraft:white_wool"
-            },
-            {
-              "pos": {
-                "x": 4,
-                "y": 3,
-                "z": 5
-              },
-              "from": "minecraft:air",
-              "to": "minecraft:white_wool"
-            },
-            {
-              "pos": {
-                "x": 5,
-                "y": 3,
-                "z": 5
-              },
-              "from": "minecraft:air",
-              "to": "minecraft:white_wool"
-            },
-            {
-              "pos": {
-                "x": 2,
-                "y": 3,
-                "z": 6
-              },
-              "from": "minecraft:air",
-              "to": "minecraft:white_wool"
-            },
-            {
-              "pos": {
-                "x": 3,
-                "y": 3,
-                "z": 6
-              },
-              "from": "minecraft:air",
-              "to": "minecraft:white_wool"
-            },
-            {
-              "pos": {
-                "x": 4,
-                "y": 3,
-                "z": 6
-              },
-              "from": "minecraft:air",
-              "to": "minecraft:white_wool"
-            },
-            {
-              "pos": {
-                "x": 5,
-                "y": 3,
-                "z": 6
-              },
-              "from": "minecraft:air",
-              "to": "minecraft:white_wool"
-            },
-            {
-              "pos": {
-                "x": 2,
                 "y": 4,
                 "z": 3
               },
@@ -3276,6 +3804,402 @@
                 "x": 5,
                 "y": 4,
                 "z": 6
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 2,
+                "y": 4,
+                "z": 7
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 3,
+                "y": 4,
+                "z": 7
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 4,
+                "y": 4,
+                "z": 7
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 5,
+                "y": 4,
+                "z": 7
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 2,
+                "y": 5,
+                "z": 3
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 3,
+                "y": 5,
+                "z": 3
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 4,
+                "y": 5,
+                "z": 3
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 5,
+                "y": 5,
+                "z": 3
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 2,
+                "y": 5,
+                "z": 4
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 3,
+                "y": 5,
+                "z": 4
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 4,
+                "y": 5,
+                "z": 4
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 5,
+                "y": 5,
+                "z": 4
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 2,
+                "y": 5,
+                "z": 5
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 3,
+                "y": 5,
+                "z": 5
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 4,
+                "y": 5,
+                "z": 5
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 5,
+                "y": 5,
+                "z": 5
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 2,
+                "y": 5,
+                "z": 6
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 3,
+                "y": 5,
+                "z": 6
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 4,
+                "y": 5,
+                "z": 6
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 5,
+                "y": 5,
+                "z": 6
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 2,
+                "y": 5,
+                "z": 7
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 3,
+                "y": 5,
+                "z": 7
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 4,
+                "y": 5,
+                "z": 7
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 5,
+                "y": 5,
+                "z": 7
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 2,
+                "y": 6,
+                "z": 3
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 3,
+                "y": 6,
+                "z": 3
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 4,
+                "y": 6,
+                "z": 3
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 5,
+                "y": 6,
+                "z": 3
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 2,
+                "y": 6,
+                "z": 4
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 3,
+                "y": 6,
+                "z": 4
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 4,
+                "y": 6,
+                "z": 4
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 5,
+                "y": 6,
+                "z": 4
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 2,
+                "y": 6,
+                "z": 5
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 3,
+                "y": 6,
+                "z": 5
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 4,
+                "y": 6,
+                "z": 5
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 5,
+                "y": 6,
+                "z": 5
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 2,
+                "y": 6,
+                "z": 6
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 3,
+                "y": 6,
+                "z": 6
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 4,
+                "y": 6,
+                "z": 6
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 5,
+                "y": 6,
+                "z": 6
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 2,
+                "y": 6,
+                "z": 7
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 3,
+                "y": 6,
+                "z": 7
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 4,
+                "y": 6,
+                "z": 7
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
+            },
+            {
+              "pos": {
+                "x": 5,
+                "y": 6,
+                "z": 7
               },
               "from": "minecraft:air",
               "to": "minecraft:white_wool"
@@ -3287,7 +4211,7 @@
                 "z": 3
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:black_wool"
             },
             {
               "pos": {
@@ -3296,25 +4220,70 @@
                 "z": 3
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 2,
+                "y": 3,
+                "z": 3
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
             },
             {
               "pos": {
                 "x": 2,
                 "y": 1,
-                "z": 6
+                "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:black_wool"
             },
             {
               "pos": {
                 "x": 2,
                 "y": 2,
-                "z": 6
+                "z": 7
               },
               "from": "minecraft:air",
-              "to": "minecraft:brown_wool"
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 2,
+                "y": 3,
+                "z": 7
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 1,
+                "y": 4,
+                "z": 5
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 1,
+                "y": 5,
+                "z": 5
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:white_wool"
+            },
+            {
+              "pos": {
+                "x": 1,
+                "y": 3,
+                "z": 5
+              },
+              "from": "minecraft:air",
+              "to": "minecraft:black_wool"
             }
           ]
         }
