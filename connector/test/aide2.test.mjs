@@ -87,6 +87,18 @@ async function setup(t, options = {}) {
 const args = (args = {}, body = bodyId(1)) => ({ body, deadline_s: 10, args });
 const requests = r => r.messages.filter(m => m.method === 'hello');
 
+test('body-only bridge remains scoped to its pinned body without an owner',async t=>{
+  const {e,r,b}=await setup(t,{bridge:{chatBody:bodyId(1),chatOwner:undefined}});
+  event(e,'body.appeared',p=>{p.body=bodyId(2);});
+  await until(()=>b.bodies.size===2);
+  assert.deepEqual((await r.request('pull',{sensor:'mc_bodies',args:{}})).result.value.bodies.map(b=>b.body),[bodyId(1)]);
+  assert.equal((await r.request('act',{actuator:'mc_stop',args:args({},bodyId(1))})).result.result.result.code,'stopped');
+  const before=e.applications.length;
+  assert.ok((await r.request('act',{actuator:'mc_stop',args:args({},bodyId(2))})).error);
+  assert.equal(e.applications.length,before,'sibling must not reach the adapter');
+  assert.throws(()=>new Aide2Bridge({connector:b.connector,platformURL:r.platformURL,workspaceId:'fixture',token:'relay-fixture',chatOwner:null}),/pin chatOwner/);
+});
+
 test('owner-wide roster accepts siblings, rejects foreign pulls, acts and notifications',async t=>{
   const {e,r,b}=await setup(t,{bridge:{chatBody:bodyId(1)}});
   event(e,'body.appeared',p=>{p.body=bodyId(2);p.data.name='[AI] Dot';});
