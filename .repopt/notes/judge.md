@@ -20,6 +20,8 @@
 
 - AIDE0.6/FL-1: UUID chat/presence must not consume the request cache or get replies; sense needs unique UUIDs. Verify actual pinned v4 interop, not a replacement backend. Catalog hello retains subscriptions; presence revokes. Discovery prunes/reset; flat schemas retain constraints. Idle needs stable registration and missing-pong control.
 - Follow-start: reject wrong task/replaced route; observations are not terminal receipts; retain duplicate-ID no replay. Hello must teach discovered body/owner IDs, subscription-first state, query envelope, seconds/deadline bounds and shown-text custody without private runtime names.
+## Scoped memory and contract review
+
 - Scoped memory: verify projection before tag removal, author-only private reads (including delegates), legacy authorless quarantine and exact shared scope matching. Reflection consolidation must not mix authors or promote visibility; checkpoints are not prompt APIs.
 - Fabric: require physical Allay conformance, not startup/mock proof; generic-use translation must still reach native callback/reach checks. Require private relocated dependencies and jar-only schema load; no copied core/wire. Fence exact originating Endpoint session during transport/server callback gaps, including after protection callbacks; validate stuck reason and state cadence. Fabric callbacks supplement, not replace, native owner-attributed mayInteract/spawn protection (target + placement support, before/after callbacks). Defer orphan discard beyond native tracking traversal and recheck custody; Stop must respect kill/opening latches. Native mock-port tests and packaged boot/hello are not physical Allay conformance (FB-4).
 
