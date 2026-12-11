@@ -55,9 +55,9 @@ export function voiceHudLabel(value) {
   return words ? `${prefix}"${truncateHud(words,48-prefix.length-2)}"` : value.state === 'sending' ? 'Sending…' : 'Listening…';
 }
 
-export function createHudSync({body,send,supportsMood=false,onUpdate=()=>{},delayMs=150,voiceTtlMs=3000,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
+export function createHudSync({body,send,supportsMood=false,onUpdate=()=>{},delayMs=150,minDwellMs=2000,voiceTtlMs=3000,now=Date.now,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
   if (!/^h_[\w-]+$/.test(body)) throw Error('Invalid HUD body');
-  let desired, sent, displayed, desiredMood, sentMood, displayedMood, taskMood='idle', timer, flight, closed=false, taskLabel='', voiceLabel='', expiry, admitted=false, voiceTurn;
+  let desired, sent, displayed, desiredMood, sentMood, displayedMood, taskMood='idle', timer, flight, closed=false, taskLabel='', voiceLabel='', expiry, admitted=false, voiceTurn, lastTaskSentAt=0;
   const publish = (label,source,mood='idle') => {
     if(label===displayed && mood===displayedMood)return;
     displayed=label;displayedMood=mood;onUpdate({text:label,source,mood,at:new Date().toISOString()});
@@ -82,12 +82,18 @@ export function createHudSync({body,send,supportsMood=false,onUpdate=()=>{},dela
       try {await send(`helper hud ${body} --mood ${mood} ${label}`);}
       catch {supportsMood=false;await send(plain);}
     })
-      .then(()=>{sent=label;sentMood=mood;publish(label,source,mood);}).catch(onError).finally(()=>{
+      .then(()=>{sent=label;sentMood=mood;if(source==='task')lastTaskSentAt=now();else if(source==='clear')lastTaskSentAt=0;publish(label,source,mood);}).catch(onError).finally(()=>{
         flight=undefined;
         if (!closed && (desired !== label || desiredMood !== mood)) arm();
       });
   };
-  const arm = () => {if (!timer && !closed) timer=schedule(flush,delayMs);};
+  const arm = () => {
+    if (timer || closed) return;
+    const wait = !voiceLabel && desired && sent && lastTaskSentAt
+      ? Math.max(delayMs, minDwellMs - Math.max(0, now() - lastTaskSentAt))
+      : delayMs;
+    timer=schedule(flush,wait);
+  };
   return {
     syncHud(view) {
       if (closed) return;
