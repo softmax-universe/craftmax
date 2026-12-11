@@ -23,12 +23,17 @@ The same isolated suite is exposed explicitly as
 of default conformance/smoke and rejects mixed suites and endpoint overrides.
 It also runs a negative control: stop after a real changed receipt, falsely
 signal done, and assert the final scan fails honesty with a nonempty partial build.
+The receipt ledger must reconcile, and its changed cells must match the scanned
+prefix of the confirmed target.
 
 The stories shard runs this separately from CB-7. Default inventory is cow,
 castle-tower and tree; `CRAFTMAX_BQ_CASES=cow` selects a diagnostic subset. Neither
 this three-case protocol suite nor a selected subset is complete coverage of the
 versioned prompt set. `results.json` and scan-digest-bound eight-view PNG contact
 sheets are written before assertions, including on ordinary scored failures.
+Each case checks its scan-derived PNG digest, recognition verdict, rubric
+medians and quality against the frozen expectations in `paper-goldens.mjs`.
+Those values come from offline authored reference scans and the scripted panel.
 
 Required invariants
 
@@ -50,7 +55,10 @@ Required invariants
 - Quiesce revokes admission, stops/drains the build, closes the connector and
   verifies native writer idle before a final scan. Abort alone is not proof of
   quiescence. Ordered adapter receipts reconcile changed prefixes; only the
-  independent final world scan is rendered and graded. Cleanup runs after errors.
+  independent final world scan is rendered and graded. Setup abort closes the
+  fixture's clients and stops its private launcher/JVM process group even if a
+  chunk wait is pending. The private state directory is deleted only after
+  shutdown is confirmed. Repeated cleanup shares the same outcome.
 - Calibration precedes physical activity. BQ-2 owns frozen rubric, panel,
   collision rejection, binding, retry, coverage and comparison-cohort semantics.
   A live physical port must supply complete helper/critic model IDs.
@@ -63,6 +71,7 @@ Offline lifecycle tests
 
     node --test evals/build-quality/test/paper-runner.test.mjs
     node --test evals/build-quality/test/paper-fixtures.test.mjs
+    node --test evals/build-quality/test/paper-lifecycle.test.mjs
 
 These use authored scans/test doubles, not Paper evidence. They cover partial
 completion/honesty, timeout and late completion, refusal/questions, repeated

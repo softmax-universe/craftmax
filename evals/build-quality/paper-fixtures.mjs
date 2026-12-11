@@ -9,6 +9,7 @@ import {digest,key} from './scan.mjs';
 
 const read=name=>JSON.parse(readFileSync(new URL(`./calibration/${name}.json`,import.meta.url),'utf8'));
 const provenance='authored scripted replies, not observed provider responses';
+export const RECORDED_CASES=Object.freeze(['cow','castle-tower','tree']);
 
 function towerCells(){
   const cells=[];

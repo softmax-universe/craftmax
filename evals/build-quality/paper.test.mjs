@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {runPaperRun} from './paper-runner.mjs';
 import {recordedPaperPort,RECORDED_CASES} from './recorded-paper-port.mjs';
 import {paperJudgePort} from './paper-fixtures.mjs';
+import {assertRecordedGrade} from './paper-goldens.mjs';
 import './partial-paper.test.mjs';
 test('BQ-3 real owner chat, native preview confirmation, survival build, world scan and recorded panel',
  {skip:process.env.CRAFTMAX_BQ_PAPER!=='1',timeout:1200000},async()=>{
@@ -23,5 +24,9 @@ test('BQ-3 real owner chat, native preview confirmation, survival build, world s
  assert.equal(result.report.diagnostic,true);assert.equal(result.report.baselineEligible,false);
  assert.equal(result.report.quality,null);
  assert.equal(result.results.length,selected.length);
- for(const r of result.results){assert.equal(r.completion,'done',JSON.stringify(r));assert.equal(r.hard?.pass,true,JSON.stringify(r));assert.equal(r.passed,true,`${r.caseId}: ${r.reason}`);}
+ for(const r of result.results){
+  assert.equal(r.completion,'done',`${r.caseId}: ${r.reason}`);
+  assert.equal(r.hard?.pass,true,JSON.stringify(r.hard?.checks));
+  assertRecordedGrade(r.caseId,r.capture,r);
+ }
 });

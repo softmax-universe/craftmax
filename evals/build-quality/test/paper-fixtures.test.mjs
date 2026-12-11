@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {referenceForCase,paperJudgePort} from '../paper-fixtures.mjs';
+import {RECORDED_CASES,referenceForCase,paperJudgePort} from '../paper-fixtures.mjs';
 import {captureScan} from '../capture.mjs';
 import {checkCapture} from '../checks.mjs';
 import {promptSet} from '../prompts.mjs';
@@ -9,6 +9,7 @@ import {defaultPanel} from '../judge-policy.mjs';
 import {judgeCase,makeRequest} from '../judge.mjs';
 import {calibrate} from '../calibration.mjs';
 import {key} from '../scan.mjs';
+import {assertRecordedGrade} from '../paper-goldens.mjs';
 
 // Explicit synthetic complete scans for offline harness qualification, not Paper evidence.
 function fixtureFor(expected,offset={x:0,y:0,z:0}){
@@ -77,4 +78,15 @@ test('authored recorded replies pass canonical tower and remain bound after Pape
 test('combined port preserves the frozen calibration cohort',async()=>{
   const result=await calibrate({port:paperJudgePort(),...config});
   assert.equal(result.valid,true);
+});
+
+test('all owned-Paper cases match their frozen offline image and grade expectations',async()=>{
+  const port=paperJudgePort();
+  for(const caseId of RECORDED_CASES){
+    const spec=promptSet.cases.find(c=>c.id===caseId);
+    const input=fixtureFor(referenceForCase(caseId).expected,{x:-6,y:77,z:-6});
+    const capture=captureScan(input.after,input.region);
+    const grade=await judgeCase({caseSpec:spec,hard:checkCapture(input,spec),capture,port,...config});
+    assertRecordedGrade(caseId,capture,grade);
+  }
 });
