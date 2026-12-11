@@ -237,9 +237,17 @@ test('Remote TLS + RS256 service JWT rejects plaintext non-loopback, verifies JW
   assert.equal(outcome.source, 'adapter');
   assert.equal(outcome.result.code, 'stopped');
 
-  // Partial adapter service JWT config fails closed (never silently falls back to TokenFile).
+  // Partial or removed legacy adapter service JWT config fails closed (never silently falls back to TokenFile).
   assert.throws(() => createAdapterServiceTokenProvider({ ADAPTER_SERVICE_RESOURCE: 'https://adapter.example' }));
   assert.throws(() => createAdapterServiceTokenProvider({ ADAPTER_SERVICE_SCOPES: 'craftmax:adapter' }));
+  for (const removed of [
+    'ADAPTER_IDENTITY_ISSUER',
+    'ADAPTER_SERVICE_PRIVATE_JWK_PATH',
+    'ADAPTER_SERVICE_PRIVATE_KEY_PEM_PATH',
+    'ADAPTER_SERVICE_KEY_ALG',
+  ]) {
+    assert.throws(() => createAdapterServiceTokenProvider({ [removed]: 'stale-value' }, { resource: 'https://adapter.example' }), /unsupported/);
+  }
 
   // Reconciling updated maxAuthRetries / TLS rotates server entry instead of ignoring changes.
   const beforeGen = c.health()[0].generation;
