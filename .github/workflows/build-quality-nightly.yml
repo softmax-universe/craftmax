@@ -1,0 +1,77 @@
+name: build-quality-nightly
+
+# Opt-in only: a dedicated self-hosted Linux x64 runner labelled `build-quality`,
+# repository variables BQ_NIGHTLY_ENABLED=true and BQ_NIGHTLY_EULA=TRUE (explicit
+# operator acceptance of the Minecraft EULA). The runner provides Java 21/Paper,
+# the live helper stack and an absolute CRAFTMAX_BQ_HOST_MODULE exporting
+# provision({signal}) -> {physicalPort(mode:'live-paper'),helperModelIds,criticModelIds,close?}.
+# Judge keys (ANTHROPIC_API_KEY, OPENAI_API_KEY) are injected on the runner host by
+# the operator's token broker into the runner service; they are never repository
+# secrets, argv, files or logs. Hard spend cap: CRAFTMAX_BQ_CAP_USD (default 15).
+# Only the HTML report, sanitized summary/alert JSON and scan-rendered contact
+# sheets are uploaded. Exit 2 = Elo regression alert, 3 = partial/diagnostic run.
+on:
+  schedule:
+    - cron: '41 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-quality-nightly
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    if: ${{ github.ref == 'refs/heads/main' && vars.BQ_NIGHTLY_ENABLED == 'true' && vars.BQ_NIGHTLY_EULA == 'TRUE' }}
+    runs-on: [self-hosted, linux, x64, build-quality]
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify runner prerequisites (never print config or keys)
+        env:
+          EULA: ${{ vars.BQ_NIGHTLY_EULA }}
+        run: |
+          test "$EULA" = TRUE
+          command -v java >/dev/null
+          test -n "$CRAFTMAX_BQ_HOST_MODULE"
+          test -n "$CRAFTMAX_BQ_STATE"
+          test -n "$ANTHROPIC_API_KEY" && test -n "$OPENAI_API_KEY"
+      - name: Install dependencies
+        run: |
+          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+          npm --prefix evals ci --ignore-scripts --no-audit --no-fund
+      - name: Offline gate
+        run: node --test evals/build-quality/test/nightly.test.mjs evals/build-quality/test/live-judge.test.mjs
+      - name: Live nightly (calibration first, then the full prompt set)
+        id: live
+        # Baseline/history persist in CRAFTMAX_BQ_STATE (runner service env, outside the workspace).
+        run: |
+          test -n "$CRAFTMAX_BQ_STATE"
+          out="$RUNNER_TEMP/bq-out-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          status=0
+          node evals/build-quality/nightly.mjs --out-dir "$out" || status=$?
+          echo "out=$out" >> "$GITHUB_OUTPUT"
+          # 2 (regression) and 3 (partial) keep the report; 1 is an operational error.
+          exit "$status"
+      - name: Upload report, summary and contact sheets only
+        if: ${{ always() && !cancelled() && steps.live.outputs.out != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-quality-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ steps.live.outputs.out }}/report.html
+            ${{ steps.live.outputs.out }}/summary.json
+            ${{ steps.live.outputs.out }}/alert.json
+            ${{ steps.live.outputs.out }}/sheets/*.png
+          if-no-files-found: warn
+          retention-days: 30
