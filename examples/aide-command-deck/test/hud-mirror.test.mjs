@@ -7,15 +7,15 @@ import vm from 'node:vm';
 
 test('launcher RCON wiring publishes only normalized successful changes, including reconnect and repeated clear',async()=>{
   const source=readFileSync(new URL('../run.mjs',import.meta.url),'utf8');
-  const start=source.indexOf('  if(env.RCON_PORT && env.RCON_PASSWORD)');
-  const end=source.indexOf('  const server =',start);
+  const start=source.indexOf('        if (!env.RCON_PORT || !env.RCON_PASSWORD)');
+  const end=source.indexOf('\n      }) });',start);
   assert.ok(start>=0 && end>start);
-  const sidecar=new Sidecar(), commands=[], body='h_pip', owner='David';
-  const bridge={ready:true,connector:{routes:new Set([body])},bodies:new Map([[body,{owner:{player:owner}}]])};
-  const context={sidecar,body,owner,bridge,env:{RCON_PORT:'25575',RCON_PASSWORD:'fixture'},
+  const sidecar=new Sidecar(), commands=[], body='h_pip';
+  const deck={isLive:target=>target===body};
+  const context={sidecar,target:body,deck,env:{RCON_PORT:'25575',RCON_PASSWORD:'fixture'},
     createHudSync:options=>createHudSync({...options,debounceMs:0}),
     Rcon:{connect:async()=>({run:async command=>{commands.push(command);return '';},close(){}})}};
-  const hud=vm.runInNewContext('let hud;\n'+source.slice(start,end)+'\nhud;',context);
+  const hud=vm.runInNewContext('(function(){\n'+source.slice(start,end)+'\n})()',context);
   try {
     hud.voiceHud({state:'listening',turn:'v'});await tick();await tick();
     hud.invalidate();hud.voiceHud({state:'listening',turn:'v'});await tick();await tick();

@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { endpoint, until, bodyId } from '../../../connector/test/endpoint.mjs';
 import { launch } from '../run.mjs';
+import { createHudSync } from '../hud.mjs';
 
 function hostFactory(capture) {
   return options => ({
@@ -30,7 +31,7 @@ function hostFactory(capture) {
 test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace export, without harness env', async t => {
   const start = performance.now(), root = mkdtempSync(join(tmpdir(), 'native-deck-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const adapter = await endpoint(t), body = bodyId(1), capture = [];
+  const adapter = await endpoint(t), body = bodyId(1), capture = [], hudCommands = [];
   const original = adapter.announce;
   adapter.announce = (ws, target) => {
     original(ws, target);
@@ -40,10 +41,11 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
   const token = join(root, 'adapter-token'); writeFileSync(token, adapter.config.token);
   const runtime = await launch({ CRAFTMAX_BODY: body, CRAFTMAX_OWNER: 'p_19c2b04d',
     ADAPTER_TOKEN_FILE: token, ADAPTER_URL: adapter.config.url, COMMAND_DECK_PORT: '0', CRAFTMAX_STATE_ROOT: root },
-  { createHost: hostFactory(capture), modelPort: { dispatch: async m => ({ kind: 'llm.reply', correlation_id: m.correlation_id,
+  { createHost: hostFactory(capture), createHud: target => createHudSync({ body: target, delayMs: 1, minDwellMs: 0,
+    send: async command => { hudCommands.push(command); } }), modelPort: { dispatch: async m => ({ kind: 'llm.reply', correlation_id: m.correlation_id,
     payload: { reply: { reply: 'Native Face answer', action: null } } }) } });
   t.after(() => runtime.close());
-  await until(() => runtime.sidecar.view.status.connected).catch(error => { console.error(JSON.stringify({ messages: adapter.messages, view: runtime.sidecar.snapshot(), routes: [...runtime.connector.routes] })); throw error; });
+  await until(() => runtime.sidecar.view.status.connected);
   const get = path => fetch(runtime.origin + path);
   const post = (path, value) => fetch(runtime.origin + path, { method: 'POST', headers: {
     origin: runtime.origin, 'content-type': 'application/json' }, body: JSON.stringify(value) });
@@ -63,6 +65,8 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
   assert.ok(trace.entries.some(e => JSON.stringify(e).includes('Hello Pip')));
   assert.match(await (await get('/api/trace?format=md')).text(), /Native Face answer/);
   assert.equal((await post('/api/voice/hud', { state: 'listening', turn: 'turn1' })).status, 200);
+  await until(() => hudCommands.some(command => command.includes('Listening')));
+  assert.ok(hudCommands.every(command => command.startsWith(`helper hud ${body} `)));
   assert.equal((await post('/api/helper', { body: 'h_foreign' })).status, 400);
   assert.ok(performance.now() - start < 3000, 'HTTP/SSE native composition must remain under 3s');
   abort.abort();

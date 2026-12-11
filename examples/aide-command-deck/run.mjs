@@ -45,7 +45,7 @@ export async function launch(env = process.env, dependencies = {}) {
   })();
   try {
     deck = await nativeDeck({ env, directory, connector, sidecar, body, owner, ...dependencies,
-      createHud: target => {
+      createHud: dependencies.createHud ?? (target => {
         if (!env.RCON_PORT || !env.RCON_PASSWORD) return null;
         const rconPort = Number(env.RCON_PORT);
         if (!Number.isSafeInteger(rconPort) || rconPort < 1 || rconPort > 65535) throw Error('Invalid RCON_PORT');
@@ -60,7 +60,7 @@ export async function launch(env = process.env, dependencies = {}) {
               if (response && !['helper: HUD updated', 'helper: HUD body unavailable'].includes(response)) throw Error('HUD command rejected');
             } finally { rcon.close(); }
           } });
-      } });
+      }) });
     await once(server.listen(port, '127.0.0.1'), 'listening');
     const origin = `http://127.0.0.1:${server.address().port}`;
     handler = createSidecarHandler(sidecar, { html: sidecarHTML, origin, ...deck.controls,

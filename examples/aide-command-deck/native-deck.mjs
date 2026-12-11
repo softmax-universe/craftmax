@@ -1,6 +1,10 @@
 // Command Deck's native product edge: observations, controls and Face projection.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
+import { existsSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
 import { NativeProduct, NATIVE_PRODUCT_SOURCES, nativeModelPortFromConfig } from './native-product.mjs';
 import { bindFsfEvents } from './fsf-events.mjs';
 import { actionOutcome } from './outcome.mjs';
@@ -48,8 +52,16 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   };
   async function productFor(target) {
     if (products.has(target)) return products.get(target);
+    const stateRoot = join(directory, target);
+    const bin = env.COGLET_BIN ?? fileURLToPath(new URL('../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url));
+    if (!createHost && !existsSync(stateRoot)) {
+      if (env.CRAFTMAX_INIT !== '1') throw Error('Native state missing; initialize once with CRAFTMAX_INIT=1');
+      // Explicit fresh-only bootstrap. Partial state is retained on failure and
+      // never deleted, retried or treated as approved recovered history.
+      await promisify(execFile)(bin, ['--init', '--approve-bootstrap', stateRoot], { timeout: 30000, maxBuffer: 32768 });
+    }
     const product = new NativeProduct({ connector, server: 'paper', body: target, owner, modelPort: port,
-      stateRoot: join(directory, target), ...(createHost ? { createHost } : {}), onOutput: output(target),
+      stateRoot, bin, ...(createHost ? { createHost } : {}), onOutput: output(target),
       onAction: (type, value) => { sidecar.emit(type, { ...value,
         ...(value.receipt ? actionOutcome(value.receipt) : {}) }); refresh(); } });
     products.set(target, product);
