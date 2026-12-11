@@ -14,13 +14,14 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { exportJWK, generateKeyPair, jwtVerify } from 'jose';
+import { exportJWK, exportPKCS8, generateKeyPair, jwtVerify } from 'jose';
 import { deriveOtelTraceId, deriveSpanId } from '@softmax-universe/traces-sdk/otel';
 import { Connector } from '../index.mjs';
 import { WireLog } from '../wire-log.mjs';
 import {
   WireLogTracesShipper,
   mapWireLogRecordToTraceEvent,
+  normalizeEpisodeBinding,
   resolveTracesConfig,
 } from '../traces-shipper.mjs';
 import { endpoint, until, bodyId } from './endpoint.mjs';
@@ -52,9 +53,11 @@ test('resolveTracesConfig is a clean no-op when unconfigured and fails closed on
 
   // Partial service-JWT configs must fail closed even if TRACES_INGEST_TOKEN is also set.
   for (const partial of [
+    { TRACES_IDENTITY_ISSUER: 'https://identity.softmax.com' },
+    { TRACES_BASE_URL: 'https://traces.softmax.com', TRACES_IDENTITY_ISSUER: 'https://identity.softmax.com', TRACES_INGEST_TOKEN: 'fallback-must-not-mask' },
     { TRACES_SERVICE_CLIENT_ID: 'svc-1' },
     { TRACES_BASE_URL: 'https://traces.softmax.com', TRACES_SERVICE_RESOURCE: 'https://traces.softmax.com', TRACES_INGEST_TOKEN: 'fallback-must-not-mask' },
-    { TRACES_BASE_URL: 'https://traces.softmax.com', TRACES_SERVICE_SCOPES: 'traces:write', TRACES_INGEST_TOKEN: 'fallback-must-not-mask' },
+    { TRACES_BASE_URL: 'https://traces.softmax.com', TRACES_SERVICE_SCOPES: 'traces:ingest', TRACES_INGEST_TOKEN: 'fallback-must-not-mask' },
     { TRACES_BASE_URL: 'https://traces.softmax.com', TRACES_SERVICE_CLIENT_ID: 'svc-1' },
     { TRACES_BASE_URL: 'https://traces.softmax.com', TRACES_SERVICE_CLIENT_ID: 'svc-1', TRACES_INGEST_TOKEN: 'fallback-must-not-mask' },
     { TRACES_BASE_URL: 'https://traces.softmax.com', TRACES_SERVICE_PRIVATE_JWK: '{"kty":"RSA","kid":"k1"}' },
@@ -299,7 +302,7 @@ test('WireLogTracesShipper RS256 service JWT exchanges assertion and force-refre
       assert.equal(params.get('grant_type'), 'client_credentials');
       assert.equal(params.get('client_id'), 'svc-craftmax-traces');
       assert.equal(params.get('resource'), 'http://127.0.0.1:9444');
-      assert.equal(params.get('scope'), 'traces:write');
+      assert.equal(params.get('scope'), 'traces:ingest');
       const assertion = params.get('client_assertion');
       const verified = await jwtVerify(assertion, publicKey, {
         issuer: 'svc-craftmax-traces',
@@ -377,6 +380,78 @@ test('WireLogTracesShipper RS256 service JWT exchanges assertion and force-refre
     fetch: mockFetch,
   });
   await assert.rejects(() => badLinkShipper.shipOnce());
+});
+
+test('WireLogTracesShipper signs cleanly with single-line escaped PEM env var and normalizes null otelTraceId', async t => {
+  const dir = makeTempDir(t);
+  const wireLogPath = path.join(dir, 'wire.jsonl');
+  const wireLog = new WireLog(wireLogPath);
+  wireLog.wire({
+    server: 'srv-pem',
+    generation: 1,
+    direction: 'to_adapter',
+    message: { jsonrpc: '2.0', id: 'action-00000000-0000-4000-8000-000000000043', method: 'mc.stop', params: { body: bodyId(1), deadline_s: 10, args: {} } },
+  });
+  wireLog.close();
+
+  const { privateKey, publicKey } = await generateKeyPair('RS256', { extractable: true });
+  const pkcs8Pem = await exportPKCS8(privateKey);
+  const singleLineLfPem = pkcs8Pem.trim().replace(/\n/g, '\\n');
+  const singleLineCrlfPem = pkcs8Pem.trim().replace(/\n/g, '\\r\\n');
+
+  for (const [idx, escapedPem] of [singleLineLfPem, singleLineCrlfPem].entries()) {
+    let seenScope = null;
+    const mockFetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input.url;
+      if (url === 'http://127.0.0.1:9443/token') {
+        const bodyText = typeof input === 'string' ? String(init.body) : await input.text();
+        const params = new URLSearchParams(bodyText);
+        seenScope = params.get('scope');
+        const verified = await jwtVerify(params.get('client_assertion'), publicKey, {
+          issuer: 'svc-craftmax-pem',
+          subject: 'svc-craftmax-pem',
+          audience: 'http://127.0.0.1:9443',
+        });
+        assert.equal(verified.protectedHeader.kid, 'craftmax-pem-k1');
+        assert.equal(verified.protectedHeader.alg, 'RS256');
+        return new Response(JSON.stringify({
+          access_token: 'pem-access-jwt',
+          token_type: 'Bearer',
+          expires_in: 300,
+        }), { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      const payload = JSON.parse(init.body);
+      return new Response(JSON.stringify({
+        accepted: payload.events.length,
+        deduplicated: 0,
+        traceIds: [payload.events[0].traceId],
+        objectKeys: ['obj-pem'],
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    };
+
+    const shipper = new WireLogTracesShipper({
+      wireLogPath,
+      checkpointPath: path.join(dir, `pem-${idx}.cursor.json`),
+      env: {
+        TRACES_BASE_URL: 'http://127.0.0.1:9444',
+        TRACES_IDENTITY_ISSUER: 'http://127.0.0.1:9443',
+        TRACES_SERVICE_CLIENT_ID: 'svc-craftmax-pem',
+        TRACES_SERVICE_KEY_ID: 'craftmax-pem-k1',
+        TRACES_SERVICE_PRIVATE_KEY_PEM: escapedPem,
+      },
+      fetch: mockFetch,
+    });
+    const res = await shipper.shipOnce();
+    assert.equal(res.shipped, 1);
+    assert.equal(seenScope, 'traces:ingest');
+  }
+
+  const normalized = normalizeEpisodeBinding({ appId: 'craftmax', traceId: 'tr_null_otel', otelTraceId: null });
+  assert.deepEqual(normalized, {
+    appId: 'craftmax',
+    traceId: 'tr_null_otel',
+    otelTraceId: deriveOtelTraceId('tr_null_otel'),
+  });
 });
 
 test('mapWireLogRecordToTraceEvent rejects invalid records', () => {
