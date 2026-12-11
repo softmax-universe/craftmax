@@ -79,7 +79,15 @@ async function main() {
     started=true;await command(join(root,'demo/fabric-server.sh'),['up'],env);
     rcon=await Rcon.connect({host:'127.0.0.1',port:Number(env.RCON_PORT),password:readFileSync(join(state,'rcon.secret'),'utf8').trim()});
     const username='LoopOwner';
-    const login=async()=>owner=await joinOwner({port:Number(env.MC_PORT),username,endClientTicks:true,signal:abort.signal});
+    let actionBars=[];
+    const login=async()=>{
+      owner=await joinOwner({port:Number(env.MC_PORT),username,endClientTicks:true,signal:abort.signal});
+      actionBars=[];
+      // Mineflayer's actionBar event covers systemChat overlays, not the native
+      // action_bar packet Fabric sends. Observe the actual decoded wire text.
+      owner.bot._client.on('action_bar',packet=>actionBars.push(packet.text));
+      return owner;
+    };
     await login();
     for(const cmd of [`op ${username}`,`helper class ${username} adult`,`gamemode creative ${username}`,
       'fill -30 77 -30 30 77 30 stone','fill -30 78 -30 30 85 30 air',`tp ${username} 0.5 78 0.5`,
@@ -114,9 +122,13 @@ async function main() {
       for(let i=0;i<3;i++) {
         await sleep(1100);const v=await presence(online);
         previous=checkDeck(v,{body,owner:ownerId,online,previous});
-        // Force distinct HUD sync requests over three real refresh intervals.
-        await post('/api/voice/hud',{state:i%2?'clear':'listening',turn:`verify-${online}-${Date.now()}-${i}`});
-        await sleep(200);assert.equal((await view()).errors.length,0,'HUD errors');
+        // Unique labels defeat HUD deduplication and bind each completed sync
+        // to this request. Online, also require delivery on the owner's wire.
+        const marker=`verify-${online?'on':'off'}-${Date.now()}-${i}`;
+        await post('/api/voice/hud',{state:'partial',text:marker,turn:marker});
+        await until('Deck HUD sync acknowledgment',async()=> (await view()).status.hud?.includes(marker));
+        if(online)await until('Deck HUD native ActionBar delivery',()=>actionBars.some(text=>JSON.stringify(text).includes(marker)));
+        assert.equal((await view()).errors.length,0,'HUD errors');
       }
     };
     await presence(false);
@@ -143,12 +155,8 @@ async function main() {
       checkGaze(v.state.data.owner.snapshot,{target,notBefore});
     };
     await gaze();await post('/api/voice/prewarm',{},202);await ticks(true);
-    const actionBars=[];
-    const onActionBar=message=>actionBars.push(message.toString());
-    owner.bot.on('actionBar',onActionBar);
     assert.equal((await rcon.run(`helper hud ${body} Live-loop verified`)).trim(),'helper: HUD updated');
-    await until('native owner ActionBar HUD delivery',()=>actionBars.some(text=>text.includes('Live-loop verified')));
-    owner.bot.off('actionBar',onActionBar);
+    await until('direct RCON native ActionBar delivery',()=>actionBars.some(text=>JSON.stringify(text).includes('Live-loop verified')));
     console.log('[verify] online: native >6-block gaze, prewarm 202, HUD round-trip');
     // Move the helper, not the owner: keep the same independently checked gaze.
     await rcon.run(`tp ${helper.entity} -24.5 79 0.5`);await sleep(300);

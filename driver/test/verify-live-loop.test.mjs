@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHudSync} from '../../examples/aide-command-deck/hud.mjs';
+import {setImmediate} from 'node:timers/promises';
 import {checkDeck,checkGaze,checkOwnerReceipt,checkSequence,checkHeard,checkFill,distance} from '../../demo/verify-live-loop-checks.mjs';
 
 const options={body:'pip',owner:'owner',online:false};
@@ -63,6 +65,22 @@ test('fill requires exact adapter changes and rejects reach failure, skips, dupl
     const bad=fill();mutate(bad);assert.throws(()=>checkFill(bad,fillOptions));
   }
 });
+test('verifier unique HUD partials cause three acknowledged syncs rather than deduplicated listening labels',async()=>{
+  const sent=[],updates=[];
+  const hud=createHudSync({body:'h_pip',send:async command=>sent.push(command),onUpdate:u=>updates.push(u),
+    onError:error=>assert.fail(error)});
+  try {
+    for(let i=0;i<3;i++) {
+      const marker=`verify-on-100-${i}`;
+      hud.voiceHud({state:'partial',text:marker,turn:marker});
+      await setImmediate();
+      assert.equal(sent.length,i+1);
+      assert(updates[i].text.includes(marker));
+      assert(sent[i].includes(marker));
+    }
+  } finally {await hud.close();}
+});
+
 test('distance rejects absent/non-finite geometry',()=>{
   assert.equal(distance({x:0,y:0,z:0},{x:3,y:4,z:0}),5);
   assert.throws(()=>distance(null,cells[0]));assert.throws(()=>distance({x:Infinity,y:0,z:0},cells[0]));
