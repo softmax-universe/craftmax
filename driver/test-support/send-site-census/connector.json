@@ -83,9 +83,9 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d67df3379ec089dc751ed6ae93cfb0d8a5f619b45cd71e529bfc4e04e8053367",
-    "callsSignature": "8b3cfc0149930caacaaa31c872b2824ab999ea492738c9660590b3f8291d310c",
-    "callCount": 620,
+    "executableSignature": "af7828990660af24fec470d9faf0103282230ec88f4ed1f07f849ccc949ef9d4",
+    "callsSignature": "a564e6bb80dc06cfd7a64fcdd31bf833d9f545b981691ef2e4da1f752722f6e4",
+    "callCount": 616,
     "sendSites": [
       {
         "context": "<module>/Aide2Bridge/#send",
@@ -2481,9 +2481,9 @@
   },
   "connector/traces-shipper.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7d8198ee7575ebe6cddc65f772cc51fd53438ac62d1a8aba312767683b6cfaf0",
-    "callsSignature": "f668bcf4d28f49703468c8f28c83ed26a9ba2daa5696d98f3375277b855c67c6",
-    "callCount": 237,
+    "executableSignature": "9390e0753e4b80c60d08d622f532f8e68da6a496f2f085f0d190e01245056ced",
+    "callsSignature": "094d12d99e7b9a9f783009fc7ca456919860cfff4bd08ddab55249f00f7c3427",
+    "callCount": 238,
     "sendSites": [],
     "imports": [
       {
@@ -2770,6 +2770,14 @@
       }
     ]
   },
+  "connector/work-continuation.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "cf7b7e2d9167540ee075c71c75a5278922cd5ecdd6ce1a74f0b1fef0248ab155",
+    "callsSignature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "callCount": 0,
+    "sendSites": [],
+    "imports": []
+  },
   "connector/world-memory-bridge.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "662a2171546f8a9dd53b305dbf6080bc3004701ce11e40361a8533fe3bdfb256",
@@ -2804,13 +2812,5 @@
         "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
       }
     ]
-  },
-  "connector/work-continuation.mjs": {
-    "classification": "reviewed-runtime",
-    "executableSignature": "cf7b7e2d9167540ee075c71c75a5278922cd5ecdd6ce1a74f0b1fef0248ab155",
-    "callsSignature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "callCount": 0,
-    "sendSites": [],
-    "imports": []
   }
 }

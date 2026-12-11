@@ -215,18 +215,18 @@ function assertValidRelayToken(value) {
 
 export function parseHelloEpisode(raw) {
   if (raw === undefined || raw === null) return null;
-  if (!object(raw)) throw refusal('invalid');
+  if (!object(raw)) return null;
   const { appId, traceId, otelTraceId } = raw;
   if (typeof appId !== 'string' || appId.length < 1 || appId.length > 128 || /[\s\u0000-\u001f\u007f]/.test(appId)) {
-    throw refusal('invalid');
+    return null;
   }
   if (typeof traceId !== 'string' || traceId.length < 1 || traceId.length > 256 || /[\s\u0000-\u001f\u007f]/.test(traceId)) {
-    throw refusal('invalid');
+    return null;
   }
   let resolvedOtelTraceId;
-  if (otelTraceId !== undefined) {
+  if (otelTraceId !== undefined && otelTraceId !== null) {
     if (typeof otelTraceId !== 'string' || !VALID_OTEL_TRACE_ID.test(otelTraceId) || ZERO_OTEL_TRACE_ID.test(otelTraceId)) {
-      throw refusal('invalid');
+      return null;
     }
     resolvedOtelTraceId = otelTraceId;
   } else {
