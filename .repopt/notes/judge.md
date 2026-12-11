@@ -1,4 +1,5 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
+- Fabric upgrades: verify published proxy digest and explicit 26.4 (778), not auto-detect fallback; native full-suite proof remains required.
 - Deck restart: same scope/thread/history, read-only WAL reuse, missing/ambiguous scope rejection; retain mismatch guard.
 - Fabric live-loop: `demo/fabric-server.md#one-command-creative-deck-loop`; require native gaze/HUD, distant chat admission, fill receipt+client blocks and reconnect. Status fixture≠LLM grounding.
 - BQ-1: `evals/build-quality/README.md` owns scan-only capture, raw receipts and halo validation. Authored scans≠Paper proof.
@@ -63,10 +64,7 @@
 - Optional combat: require native LOS even when upstream close-entity `visible` skips occlusion, final post-policy target/packet validation, and installed native attachment semantics; mocks alone can miss leash projections. `docs/survival-body-ops.md` distinguishes the narrow profiles from full survival support.
 - Optional harvest: test the installed native digging timer/prediction path, raw single/section updates and final upstream no-grief custody after look. Denied finish must not crash Node or leave reusable predicted air; exact native evidence and whole-composite unwind remain required.
 - Discovery: goto endpoints never prove edges; test adjacent but unwalked branch shortcuts, stair/riser dig refusal, resume reservations and walking pickups versus pre-dig baseline. Reference traversal tapes are not a live producer.
-- **Boundary audit:**
-  1. Reject internal architecture leaks into `docs/{integration,interface,demo/wire}.md`, server-facing duplicates in `docs/design.md`, and unauthorized partner-confidential text.
-  2. Reject designs that place Softmax runtime state inside the host server's server process, bypass `mc.*` capability advertisement (`body.appeared`), allow x-ray / unseen-block cheating, or introduce GPL/LGPL dependencies.
-  3. Require `repopt doctor . --run-probes --quiz`: zero errors/warnings (`docs/ideas/README.md` in sync, valid YAML frontmatter, `.repopt/notes/*.md <= 4,000` tokens, dead ends preserved as `passed`, `weak-evidence`, or `rejected` with rationale). Require 1-PR leaves (never 3–6 sequential PRs/reviews/deploys per card; leaf `max_runs = 6–10`, thin rollup/cutover `max_runs = 16–20` only when unavoidable), native `merge_queue` waits with `>= 3h` backstop when queued (never 30–60m `timer` polls), and leaf completion on `main` merge, uncoupled from live daemon/release deploys.
+- Required partner/boundary audit and landing rules: [preflight review boundaries](../../docs/runbooks/preflight-review-boundaries.md); all remain binding.
 
 
 ## Packaging and replay
@@ -84,9 +82,12 @@
 - Storage replay: require real alias write/readback, clean-session continuity and nested direct receipts; hauling alone is insufficient. Test observer faults before persistence/effects and late receipts.
 
 
-- Creative figures: use `minds/test/creative-design.test.js`; reject one-box/all-one-material cow and deleted legs/head/wings/canopy/back, not just changed render hashes. Draft palette IDs do not imply executor acceptance, stock or approval; verify explicit-origin conversion and revision/bill tamper controls.
+- Creative: `minds/test/creative-design.test.js`; reject one-box/monomaterial cow, deleted legs/head/wings/canopy/back, not just render drift. Draft palette≠acceptance/stock/approval; test origin/revision/bill tampering. Preflight: `minds/core/build.README.md`; unknown≠missing/correct; exact pins, zero-send dry path, legacy+runtime guards.
+- Figures: `minds/test/creative-design.test.js`; reject box/one-material cow, missing legs/head/wings/canopy/back. Palette≠stock/approval. CB-3 tamper/bounds/SHA-256/receipt/late-Stop tests: `connector/test/creative-build.test.mjs`, `driver/test/creative-build-custody.test.mjs`. Fixtures≠Paper.
 
 ## Required owner delivery
 
+- Settings acceptance: `examples/aide-command-deck/model-settings.md`.
+
 - Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring is not real Paper proof; no partner approval prerequisite (David authorization).
-- Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone. D1b source drift requires six fresh CLI runs, never hash refresh.
+- Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone.

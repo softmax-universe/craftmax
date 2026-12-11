@@ -2296,7 +2296,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
                   "type": "integer"
                 },
                 "revision": {
-                  "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                  "pattern": "^(?:[A-Za-z0-9_-]{1,128}|sha256:[0-9a-f]{64})$",
                   "type": "string"
                 },
                 "source": {
@@ -2571,7 +2571,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
           "type": "array"
         },
         "revision": {
-          "pattern": "^[A-Za-z0-9_-]{1,128}$",
+          "pattern": "^(?:[A-Za-z0-9_-]{1,128}|sha256:[0-9a-f]{64})$",
           "type": "string"
         },
         "source": {
@@ -5653,6 +5653,12 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             },
             "player": {
               "$ref": "../defs.json#/$defs/player_id"
+            },
+            "presence_epoch": {
+              "description": "Opaque owner-presence custody epoch when supplied. Matches mc.state and changes on owner connection loss, independently of Stop.",
+              "maxLength": 36,
+              "minLength": 1,
+              "type": "string"
             },
             "stop_epoch": {
               "description": "Opaque owner-menu Stop epoch. Stable per body incarnation until Stop, including while disconnected; reference adapter always emits it.",

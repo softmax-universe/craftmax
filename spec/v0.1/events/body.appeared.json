@@ -77,6 +77,12 @@
               "minLength": 1,
               "maxLength": 128
             },
+            "presence_epoch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 36,
+              "description": "Opaque owner-presence custody epoch when supplied. Matches mc.state and changes on owner connection loss, independently of Stop."
+            },
             "stop_epoch": {
               "type": "string",
               "minLength": 1,

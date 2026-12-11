@@ -25,12 +25,13 @@
 // anything is kept. See README.md.
 
 import { EventEmitter } from 'node:events'
-import { createHash, createHmac, randomUUID } from 'node:crypto'
+import { createHash, createHmac } from 'node:crypto'
 import { createServer } from 'node:http'
-import { chmodSync, lstatSync, realpathSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { chmodSync, realpathSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { CogentLink } from './cogent.mjs'
+import { archiveWireLog, recoverArchivedWireLogs } from './wire-log-recovery.mjs'
 import { createAdapterServiceTokenProvider, readLegacyTokenFile } from '../adapter-transport.mjs'
 import { WireLog } from '../wire-log.mjs'
 import { WireLogTracesShipper } from '../traces-shipper.mjs'
@@ -144,7 +145,7 @@ class OwnerView extends EventEmitter {
     return new Map([...this.hub.connector.routes].filter(([body]) => this.hub.owners.get(body) === this.owner))
   }
   act(op, body, args, options) {
-    if (this.hub.owners.get(body) !== this.owner) return Promise.reject(refusal('not_found'))
+    if (!this.listening || this.hub.owners.get(body) !== this.owner) return Promise.reject(refusal('not_found'))
     return this.hub.connector.act(op, body, args, options)
   }
   start() {
@@ -255,6 +256,7 @@ export class Gateway {
     // How a reply to the player ended, never what it said.
     bridge.on('chat-result', (outcome) => this.log(`${link.player}: reply to the player: ${outcome?.source} ${outcome?.result?.status} ${outcome?.result?.code}`))
     this.views.set(owner, view)
+    view.bridge = bridge
     this.bridges.set(player, { bridge, view, owner, body, token: link.token, workspace: link.workspace, undelivered: 0, undeliveredCode: null })
     this.log(`${link.player}: connecting their helper to workspace ${link.workspace}`)
     bridge.start()
@@ -266,6 +268,16 @@ export class Gateway {
     if (this.views.get(running.owner) === running.view) this.views.delete(running.owner)
     running.bridge.stop()
     this.log(`${player}: disconnected from their workspace`)
+  }
+  notificationEpisode({ method, params }, taskEpisode) {
+    // The adapter can reannounce a body under a different owner.
+    if (method === 'body.appeared' || method === 'body.gone') return null
+    const owner = this.owners.get(params.body)
+    const declaredOwner = params.data?.owner?.player
+    if (!owner || (declaredOwner && declaredOwner !== owner)) return null
+    if (method === 'mc.heard' && params.data?.player !== owner) return null
+    if (method === 'mc.state' && params.data.task) return taskEpisode
+    return this.views.get(owner)?.bridge.episode
   }
   /** `adult` or `minor`, for the linked player with this owner id. Anyone else is a minor. */
   playerClass(owner) {
@@ -445,19 +457,13 @@ async function main() {
   const wireLogPath = env('CRAFTMAX_WIRE_LOG', '')
   let wireLog
   let tracesShipper = null
+  const reportTracesFailure = (error, phase = 'poll') => {
+    console.error('CraftMax traces shipping failed', { phase, code: error.code, status: error.status, retryable: error.retryable })
+  }
   if (wireLogPath) {
-    // WireLog enforces exclusive creation per process. On restart, drain any prior
-    // backlog and archive the previous log before opening the fresh session file.
-    let existing = null
-    try { existing = lstatSync(wireLogPath) } catch (error) { if (error.code !== 'ENOENT') throw error }
-    if (existing) {
-      if (!existing.isFile()) throw new Error('CRAFTMAX_WIRE_LOG must be a regular file')
-      const recoveryShipper = new WireLogTracesShipper({ wireLogPath, env: process.env })
-      try { await recoveryShipper.shipOnce() } catch { /* preserve archive even if traces endpoint is offline */ }
-      renameSync(wireLogPath, `${wireLogPath}.prev-${Date.now()}-${randomUUID().slice(0, 8)}`)
-    }
-    wireLog = new WireLog(wireLogPath)
-    tracesShipper = new WireLogTracesShipper({ wireLogPath, env: process.env })
+    archiveWireLog(wireLogPath)
+    wireLog = new WireLog(wireLogPath, { recordEpisodes: true })
+    tracesShipper = new WireLogTracesShipper({ wireLogPath, env: process.env, onError: reportTracesFailure })
   }
 
   let gateway
@@ -465,7 +471,7 @@ async function main() {
     // Text for a player (a cogent's chat reply) goes through CraftMax's filter,
     // which keeps a ledger of what it has refused in this folder.
     textSafety: { root: env('CRAFTMAX_TEXT_LEDGER', path.join(here, 'text-ledger')), context: (body) => gateway.textContext(body) },
-    ...(wireLog ? { wireLog } : {}),
+    ...(wireLog ? { wireLog, notificationEpisode: (message, taskEpisode) => gateway.notificationEpisode(message, taskEpisode) } : {}),
     servers: [serverConfig],
   })
   const links = new Links(env('CRAFTMAX_LINKS', path.join(here, 'links.json')))
@@ -481,6 +487,15 @@ async function main() {
   })
   gateway.start()
   tracesShipper?.start()
+  const recovery = new AbortController()
+  const archiveRecovery = tracesShipper?.enabled
+    ? recoverArchivedWireLogs({
+      wireLogPath,
+      createShipper: archivePath => new WireLogTracesShipper({ wireLogPath: archivePath, config: tracesShipper.config }),
+      onError: reportTracesFailure,
+      signal: recovery.signal,
+    }).catch(error => reportTracesFailure(error, 'archive discovery'))
+    : undefined
 
   const [host, port] = env('CRAFTMAX_LISTEN', '0.0.0.0:25681').split(':')
   const server = httpServer({ gateway, links, account: (token) => softmaxAccount(api, token) })
@@ -488,7 +503,11 @@ async function main() {
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
     server.close()
     gateway.stop()
-    Promise.resolve(tracesShipper?.stop()).catch(() => {}).finally(() => {
+    recovery.abort()
+    Promise.all([
+      tracesShipper?.stop().catch(error => reportTracesFailure(error, 'shutdown')),
+      archiveRecovery,
+    ]).finally(() => {
       wireLog?.close()
       process.exit(0)
     })

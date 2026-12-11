@@ -127,7 +127,7 @@ export function normalizeEpisodeBinding(episode) {
 const HUMAN_INPUT_METHODS = new Set(['mc.heard', 'menu.chosen', 'villager.clicked']);
 
 /** Map one validated wire-log.mjs JSONL record into a canonical Softmax Traces v2 event. */
-export function mapWireLogRecordToTraceEvent(row, { appId = 'craftmax', episode = null } = {}) {
+export function mapWireLogRecordToTraceEvent(row, { appId = 'craftmax', episode = row?.episode ?? null } = {}) {
   if (!validateRecord(row).ok) throw new Error('invalid wire log record');
   const binding = normalizeEpisodeBinding(episode);
   const resolvedAppId = binding?.appId ?? appId;
@@ -420,12 +420,12 @@ export class WireLogTracesShipper {
     return assigned;
   }
 
-  async shipOnce({ signal } = {}) {
+  async shipOnce({ signal, maxChunks = Infinity } = {}) {
     if (!this.enabled) {
       return { enabled: false, shipped: 0, batches: 0, byteOffset: 0, lineCount: 0 };
     }
     if (this.#inFlight) return this.#inFlight;
-    this.#inFlight = this.#drain(signal)
+    this.#inFlight = this.#drain(signal, maxChunks)
       .catch(error => {
         throw toSafeTracesError(error);
       })
@@ -443,7 +443,7 @@ export class WireLogTracesShipper {
     await writeCheckpoint(this.checkpointPath, this.#cursor);
   }
 
-  async #drain(signal) {
+  async #drain(signal, maxChunks) {
     if (!this.#cursorLoaded) {
       this.#cursor = await readCheckpoint(this.checkpointPath);
       this.#cursorLoaded = true;
@@ -477,6 +477,7 @@ export class WireLogTracesShipper {
       if (error?.code === 'ENOENT') {
         return {
           enabled: true,
+          complete: true,
           shipped,
           batches,
           byteOffset: this.#cursor?.byteOffset ?? 0,
@@ -538,7 +539,8 @@ export class WireLogTracesShipper {
         headerHash = freshHeader.headerHash;
       }
 
-      while (byteOffset < stat.size) {
+      let tornTail = false;
+      for (let chunksRead = 0; byteOffset < stat.size && chunksRead < maxChunks; chunksRead++) {
         if (signal?.aborted) throw signal.reason ?? new DOMException('Aborted', 'AbortError');
         const toRead = Math.min(MAX_READ_CHUNK_BYTES, stat.size - byteOffset);
         const buf = Buffer.alloc(toRead);
@@ -563,7 +565,9 @@ export class WireLogTracesShipper {
         }
 
         if (!records.length) {
-          // Only a partial trailing line exists beyond byteOffset; wait for completion.
+          // A closed archive can end with a torn record. Keep its bytes on disk.
+          tornTail = byteOffset + filled === stat.size;
+          if (!tornTail) throw new Error('wire log record exceeds the read limit');
           break;
         }
 
@@ -608,7 +612,8 @@ export class WireLogTracesShipper {
               continue;
             }
             const row = JSON.parse(item.rawLine);
-            const rowEpisode = this.#episodeForSession(row.session);
+            const hasRecordedEpisode = Object.hasOwn(row, 'episode');
+            const rowEpisode = hasRecordedEpisode ? row.episode : this.#episodeForSession(row.session);
             const event = mapWireLogRecordToTraceEvent(row, {
               appId: this.appId,
               episode: rowEpisode,
@@ -625,7 +630,8 @@ export class WireLogTracesShipper {
             batchEndOffset = item.lineEndOffset;
             batchLastSession = row.session;
             batchLastSeq = row.seq;
-            batchEpisode = rowEpisode;
+            // Only the legacy per-session assignment belongs in a cursor.
+            batchEpisode = hasRecordedEpisode ? null : rowEpisode;
           }
 
           if (batchEvents > 0) {
@@ -650,7 +656,7 @@ export class WireLogTracesShipper {
         }
       }
 
-      return { enabled: true, shipped, batches, byteOffset, lineCount };
+      return { enabled: true, complete: byteOffset === stat.size || tornTail, shipped, batches, byteOffset, lineCount };
     } finally {
       await handle.close();
     }

@@ -718,8 +718,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
     runs-on: blacksmith-4vcpu-ubuntu-2404
-    # Mutation owns three complete catalogs, each with a bounded 10m watchdog.
-    timeout-minutes: ${{ matrix.group == 'mutation' && 35 || 15 }}
+    # Mutation owns three catalogs; stories also owns the separate BQ-3 worlds.
+    timeout-minutes: ${{ matrix.group == 'mutation' && 35 || matrix.group == 'stories' && 25 || 15 }}
     strategy:
       fail-fast: false
       matrix:
@@ -815,6 +815,18 @@ jobs:
         run: |
           eval "$(demo/server.sh env)"
           node evals/jobs/run.mjs --only small-jobs
+      - name: Build-quality recorded Paper suite (additional to CB-7)
+        if: matrix.group == 'stories'
+        timeout-minutes: 15
+        run: |
+          npm --prefix connector ci --no-audit --no-fund
+          CRAFTMAX_BQ_PAPER=1 CRAFTMAX_BQ_OUT=evals/out/build-quality node --test evals/build-quality/paper.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.group == 'stories'
+        with:
+          name: build-quality-recorded-paper
+          path: evals/out/build-quality/
+          if-no-files-found: error
       - name: Three-view stories
         if: matrix.group == 'stories'
         run: |
@@ -980,7 +992,7 @@ jobs:
           if-no-files-found: error
 
   # Separate Fabric job: never add this work to the fast Paper smoke budget.
-  fabric-26-3-smoke:
+  fabric-26-4-smoke:
     needs: changes
     if: needs.changes.outputs.server == 'true'
     runs-on: blacksmith-4vcpu-ubuntu-2404
@@ -1002,7 +1014,7 @@ jobs:
           (cd adapter/fabric && ./gradlew --no-daemon --max-workers=2 check test jar)
           npm --prefix driver ci --no-audit --no-fund
           node --test driver/test/owner-physics.test.mjs
-      - name: Start disposable Fabric 26.3 and pinned owner proxy
+      - name: Start disposable Fabric 26.4 and pinned owner proxy
         run: demo/fabric-server.sh up
       - name: Allay MVP conformance (all thirteen suites, no model)
         run: |
@@ -1014,7 +1026,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: fabric-26-3-evidence
+          name: fabric-26-4-evidence
           path: |
             ${{ env.CRAFTMAX_STATE }}/fabric.log
             ${{ env.CRAFTMAX_STATE }}/proxy.log
@@ -1041,7 +1053,7 @@ jobs:
       - kit-qualification
       - paper-connector-restart
       - paper-connector-mesh
-      - fabric-26-3-smoke
+      - fabric-26-4-smoke
     if: always()
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
@@ -1070,7 +1082,7 @@ jobs:
             "${{ needs.paper-golem.result }}" \
             "${{ needs.paper-connector-restart.result }}" \
             "${{ needs.paper-connector-mesh.result }}" \
-            "${{ needs.fabric-26-3-smoke.result }}" \
+            "${{ needs.fabric-26-4-smoke.result }}" \
             "${{ needs.kit-qualification.result }}"; do
             if [ "$res" != "success" ] && [ "$res" != "skipped" ]; then
               echo "Upstream job failed or cancelled: $res"
