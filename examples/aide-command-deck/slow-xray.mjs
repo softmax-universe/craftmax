@@ -95,18 +95,15 @@ function sharedFiles(root,thread,clean) {
     for(const e of entries(root,path)) {
       if(found.length>=FILES)break;
       const file=join(path,e.name);
-      if(e.isDirectory() && e.name!=='apps')scan(file,depth+1);
-      if(e.isDirectory() && e.name==='apps')for(const app of entries(root,file)) {
-        if(found.length>=FILES)break;
-        if(!app.isFile()||!app.name.endsWith('.md'))continue;
-        try {
-          const full=contained(root,join(file,app.name));if(seen.has(full))continue;seen.add(full);
-          const data=read(root,full);if(!data)continue;
-          const text=String(clean(data.text));
-          found.push({path:clean(relative(root,full).split(sep).join('/')),mtime_ms:data.mtime_ms,
-            ...size(text),digest:hash(text),digest_scope:'sanitized content'});
-        }catch{ /* Missing, oversized, or escaped mount. */ }
-      }
+      if(e.isDirectory())scan(file,depth+1);
+      if(!e.isFile()||!e.name.endsWith('.md'))continue;
+      try {
+        const full=contained(root,file);if(seen.has(full))continue;seen.add(full);
+        const data=read(root,full);if(!data)continue;
+        const text=String(clean(data.text));
+        found.push({path:clean(relative(root,full).split(sep).join('/')),mtime_ms:data.mtime_ms,
+          ...size(text),digest:hash(text),digest_scope:'sanitized content'});
+      }catch{ /* Missing, oversized, or escaped mount. */ }
     }
   }
   for(const base of bases)scan(base,0);

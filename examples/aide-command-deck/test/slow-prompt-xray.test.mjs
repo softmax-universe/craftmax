@@ -86,6 +86,24 @@ test('projects five observed layers, canonical registration, profiles, command-t
   assert.equal(JSON.stringify({...inputs,states:[...states]}),before,'no input mutation');
 });
 
+test('shared inventory includes mounted markdown outside apps without reading private or foreign files',t=>{
+  const {root,write}=fixture(t);
+  const base=`data/speaker/memory/${digest('thread-a')}/shared`;
+  const expected=[`${base}/general/apps/craftmax.md`,`${base}/general/notes.md`,`${base}/world/facts.md`,'shared/README.md'].sort();
+  for(const path of expected)write(path,'Shared metadata, token=inventory-secret');
+  write(`data/speaker/memory/${digest('thread-b')}/shared/general/foreign.md`,'Foreign');
+  write(`data/speaker/memory/${digest('thread-a')}/private.md`,'Private');
+  write(`${base}/general/ignore.txt`,'Not markdown');
+  const sanitize=value=>JSON.parse(JSON.stringify(value).replaceAll('inventory-secret','[redacted]'));
+  const files=layer(project({workspaceDir:root,lastCommand:admitted,sanitize}),'L4').shared_files;
+  assert.deepEqual(files.map(f=>f.path).sort(),expected);
+  for(const file of files) {
+    assert.equal(file.digest,digest('Shared metadata, token=[redacted]'));
+    assert.equal(file.bytes,Buffer.byteLength('Shared metadata, token=[redacted]'));
+    assert.equal(Object.hasOwn(file,'text'),false);
+  }
+});
+
 test('real SQLite projection is conversation scoped, bounded, read-only and omits message/reply bodies',t=>{
   const {root,write}=fixture(t),{db,path}=database(write);
   const insert=db.prepare('INSERT INTO inbox VALUES (?,?,?,?,?,?)');
