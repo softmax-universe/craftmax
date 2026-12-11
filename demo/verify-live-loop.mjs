@@ -52,7 +52,7 @@ async function main() {
   for(const name of ['MC_PORT','FABRIC_MC_PORT','ADAPTER_PORT','RCON_PORT']) {
     let port;do{port=await freePort();}while(ports.has(port));ports.add(port);env[name]=String(port);
   }
-  let deck,rcon,owner,started=false,stopping=false;
+  let deck,rcon,owner,started=false,stopping=false,verified=false;
   const abort=new AbortController();
   const signal=()=>abort.abort(Error('verification interrupted'));
   process.on('SIGTERM',signal);process.on('SIGINT',signal);
@@ -181,6 +181,7 @@ async function main() {
     await logout();await presence(false);await ticks(false);
     await login();await presence(true);await gaze();
     assert.equal((await view()).errors.length,0);
+    verified=true;
     console.log('[verify] disconnect/reconnect: owner online and long-range gaze resumed, hud_errors=0');
   } catch(error) {
     console.error(`[verify] failed stage: ${error.stack}`);
@@ -191,7 +192,8 @@ async function main() {
       try{await cleanup();}catch(e){failures.push(e);}
     }
     process.off('SIGTERM',signal);process.off('SIGINT',signal);
-    rmSync(directory,{recursive:true,force:true});
+    if(verified && !failures.length)rmSync(directory,{recursive:true,force:true});
+    else console.log(`[verify] private controller diagnostics: ${directory}`);
     // Keep private logs on failure for diagnosis, never print credentials.
     console.log(`[verify] fixture logs: ${state}`);
     if(failures.length)throw new AggregateError(failures,'owned stack teardown failed');
