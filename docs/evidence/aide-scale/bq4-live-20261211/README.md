@@ -67,6 +67,27 @@ Source head: `7a1b17852b22678ed6c54391099cb7f81bcf2b06`.
 
 Required invariant: frozen expectations and no-score gate remain unchanged. Suggested mechanism: stop same-cohort retries; obtain an explicit ruling on a separately versioned, live-qualified fixture/rubric/panel cohort, or repair a demonstrated resolution-dependent vision-route fault without changing the frozen images. Neither transport text parity nor a colour diagnostic makes these fixed positives live-qualified.
 
+## Bounded overall-verdict correction (run 23)
+
+Code source: `05f25269` (calibration assertion correction; preserved prior worker local hash `0470537`); subsequent commits compact worker notes only. The approved v2 fixture cohort is retained; no fixture, rubric, cutoff, prompt or panel ID changed in this run.
+
+- The recorded census timeout did not reproduce as an assertion failure: `node --test driver/test/send-site-census.test.mjs` passed 50/50.
+- Fixed `calibration.mjs` to compare `rubricPass` with the conjunction of all visual cutoffs. A negative control must fail the overall visual verdict, not every independent dimension. New regression allows good materials on an otherwise failing negative and rejects negatives that pass every cutoff. Focused judge suite: 29/29 pass.
+- One live qualification after this correction exited 3: `calibration-r23.json` records 11 controls, 9 graded, 2 ungraded; hard drift false, judge drift true, valid false. All five positive visual expectations still failed; closed-label positives also missed recognition. GPT guesses remained inconsistent (cow: ladder); this is not evidence that changing a label or lowering cutoffs is valid. Spend: 68 subscription calls, $0 incremental of $15, no unknown-cost calls. No candidate samples were admitted, and no quality, Elo or baseline was produced.
+- Separate real Paper smoke exited normally but returned helper completion status `failed`, zero built cells, one receipt, one subscription call/$0. `smoke-r23.log` preserves this diagnostic; it is not live build acceptance.
+- Local checks: doctor 161 pass; full evals 971 pass/2 skipped/0 fail; villager 11 tests and 166 cases pass; ops 42 pass/4 skipped. Adapter jar built successfully. Required hosted checks are not all green; hygiene exposed a worker-notes token overage, corrected by further compaction. Exact-final-head hosted acceptance and independent cold review remain outstanding.
+
+Required invariant: invalid calibration continues to suppress all quality/promotion results. Do not repeat unchanged calibration. Remaining failures need a demonstrated vision-route or fixture-cohort correction, followed by full live acceptance; PR #335 stays draft.
+
+## Required CI and vision diagnostic (run 24)
+
+- Recovered run-23 edits and artifacts from the verified local WIP archive. The exact remote head `b45974bd` reproduced required CI failures: worker notes exceeded the 4000-token cap; driver census rejected the corrected `calibration.mjs` executable/call identities. This was an assertion failure, not a timeout. After reviewing the sole verdict-expression change, refreshed only that module's two census signatures. Classification remains fixture-only, 47 calls, no send sites, identical imports. Notes were compacted without raising the cap.
+- Targeted judge+census tests passed 79/79; separate Node 24 census passed 50/50; doctor passed 161 checks. Villager tests passed 11/11 and 166/166 cases; ops passed 42 with 4 skipped. Full evals result is recorded below after completion.
+- Four bounded subscription vision diagnostics used the exact same v2 cow image (and a diagnostic-only 1024x512 resampling) through the existing port. `vision-route-r24.json` records both exact panel IDs: Claude describes the black/white cow, pink muzzle and yellow horns at both sizes; GPT describes a blank/faint sheet at original size and an unrelated brown/tan structure at reduced size. No calibration input, rendering version, rubric, model ID, threshold or expected outcome was changed. This rejects downsampling as an evidenced repair; no unchanged full calibration retry was made. Spend: four calls, $0 incremental, no unknown-cost calls.
+- Pool model inventory returned HTTP 200 and advertises both exact panel IDs; the subscription route is viable and no paid-key/top-up request is justified. Independent `vision_analyze` again claimed no image attached for the existing PNG, and harness friction was recorded. That tool output is not quality evidence.
+
+Required invariant: keep calibration fail-closed, PR #335 draft, and quality/Elo/baseline absent. The demonstrated panel-input incompatibility at `pool-paper-host.mjs:17-21` needs a route-level diagnosis outside this eval-owned slice; do not rewrite frozen controls or treat diagnostic-only reports as acceptance.
+
 ## Remaining work
 
 BQ-2 calibration/model-port owners must investigate the fixed positive controls and live panel compatibility without tuning frozen expectations to this candidate. Any deliberate fixture/rubric/panel change must form a new version/cohort. Then rerun calibration and the full live set, publish its complete report, obtain exact-head independent cold review and required CI, and merge #335. No nightly schedule is installed by this evidence capture.
