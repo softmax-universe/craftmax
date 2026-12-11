@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {mountVoice} from '../voice-ui.mjs';
 const flush=()=>new Promise(r=>setImmediate(r));
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
-function harness({permission,fetcher,prewarmer=async()=>Response.json({accepted:true}),supported=true,recordError=false,mode='ptt'}={}) {
+function harness({permission,fetcher,prewarmer=async()=>Response.json({accepted:true}),supported=true,recordError=false,mode='ptt',createDuplex}={}) {
   // Element blur is not window blur, and changing a select does not move focus.
   // Model these browser semantics explicitly; an event-only stub missed both bugs.
   class Target {
@@ -37,7 +37,7 @@ function harness({permission,fetcher,prewarmer=async()=>Response.json({accepted:
     if(path==='/api/voice/prewarm'){prewarms.push({path,...options});return prewarmer();}
     calls.push({path,...options});return fetcher?fetcher(path,options):path.endsWith('stt')?Response.json({text:'Follow me',accepted:true}):new Response('mock mp3');
   };
-  const voice=vm.runInNewContext('('+mountVoice.toString()+')',{setTimeout:fn=>{timers.add(fn);return fn;},clearTimeout:fn=>timers.delete(fn)})({window,document,fetch,onError:(...args)=>errors.push(args)});
+  const voice=vm.runInNewContext('('+mountVoice.toString()+')',{setTimeout:fn=>{timers.add(fn);return fn;},clearTimeout:fn=>timers.delete(fn)})({window,document,fetch,createDuplex,onError:(...args)=>errors.push(args)});
   const select=value=>{const node=nodes.get('voice-mode');node.focus();node.value=value;node.fire('change');};
   if(mode!=='off')select(mode);
   return {voice,window,document,tracks,recorders,calls,prewarms,players,urls,errors,timers,select,$:id=>nodes.get(id),
@@ -176,6 +176,19 @@ test('PTT speaks the full Face reply and standalone shown text, skipping supplem
   h.players[1].onended();
   await flush();
   assert.equal(h.calls.length, 2);
+});
+test('Duplex speaks full replies and standalone receipts, skipping supplemental receipts', () => {
+  const spoken = [];
+  const h = harness({ mode: 'duplex', createDuplex: () => ({
+    interrupt() {}, start() {}, stop() {}, setMuted() {}, setWakeWord() {},
+    reply: message => spoken.push(message.text),
+  }) });
+  h.enable();
+  h.voice.reply({ id: 'full', role: 'cogent', text: 'Full Face reply' });
+  h.voice.reply({ id: 'shown:full', role: 'cogent', text: 'Capped reply', receipt: true, supplemental: true });
+  h.voice.reply({ id: 'short', role: 'cogent', text: 'Short reply', receipt: true });
+  assert.deepEqual(spoken, ['Full Face reply', 'Short reply']);
+  assert.equal(h.calls.length, 0);
 });
 test('new input discards late STT UI updates; failed STT/TTS preserve text controls and show diagnostics',async()=>{
   const pending=deferred();const h=harness({fetcher:()=>pending.promise});h.down();await flush();h.up();await flush();h.voice.interrupt();assert.equal(h.calls[0].signal.aborted,true);

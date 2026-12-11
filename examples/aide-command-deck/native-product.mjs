@@ -84,6 +84,7 @@ export class NativeProduct {
       const data = message.params.data;
       if (message.method === 'body.appeared') {
         this.presenceRevoked = false;
+        this.stoppedEpoch = undefined;
         const route = connector.routes.get(body);
         // Reannouncement can replace the transport generation while retaining
         // the same public owner/body IDs. It never adopts a pending old plan.
@@ -97,7 +98,25 @@ export class NativeProduct {
           this.revoke();
           this.presenceRevoked = !!this.route && data.owner.online === false;
         }
-      } else if (['body.gone', 'body.stopped'].includes(message.method) ||
+      } else if (message.method === 'body.stopped') {
+        const sameRoute = this.route && connector.routes.get(body) === this.route;
+        const recoverable = this.live || this.presenceRevoked || this.stoppedEpoch;
+        this.revoke();
+        if (sameRoute && recoverable && data?.reason === 'owner_stop' &&
+          typeof data.stop_epoch === 'string' && data.stop_epoch) {
+          this.stoppedEpoch = data.stop_epoch;
+          // Retire the old lease and its callbacks even though the route survived.
+          this.bodyBinding.close();
+          this.bodyBinding = bindFsfBody({ body, connector: this.fencedConnector });
+          this.lease = undefined;
+        }
+      } else if (message.method === 'mc.state' && this.stoppedEpoch) {
+        if (!this.closed && connector.routes.get(body) === this.route && data?.owner?.player === owner &&
+          data.owner.online === true && data.owner.stop_epoch === this.stoppedEpoch) {
+          this.stoppedEpoch = undefined;
+          this.live = true;
+        } else if (data?.owner && data.owner.player !== owner) this.revoke();
+      } else if (message.method === 'body.gone' ||
         (message.method === 'mc.state' && data?.owner && (data.owner.player !== owner || data.owner.online !== true))) {
         const sameRoute = (this.live || this.presenceRevoked) && connector.routes.get(body) === this.route;
         this.revoke();
@@ -117,6 +136,8 @@ export class NativeProduct {
     connector.on('transport-closed', this.disconnected);
   }
   revoke() {
+    this.stoppedEpoch = undefined;
+    this.observation = undefined;
     this.presenceRevoked = false;
     this.live = false;
     this.epoch++;
@@ -154,8 +175,13 @@ export class NativeProduct {
       if (typeof wire !== 'string' || Buffer.byteLength(wire) > 16384) throw Error('invalid native product observation');
       this.ingressSeq = input.seq;
       this.observation = wire;
-      if (this.busy || this.turnBusy || this.pausing) return { observation: 'coalesced' };
-      return this.run(async () => this.flushObservation(input.correlation_id));
+      if (this.busy || this.turnBusy || this.pausing || this.needsCancel || !this.live) return { observation: 'coalesced' };
+      const epoch = this.epoch;
+      try { return await this.run(async () => this.flushObservation(input.correlation_id), epoch); }
+      catch (error) {
+        if (this.closed || epoch === this.epoch) throw error;
+        return { observation: 'retired' };
+      }
     }
     if (input.kind !== 'user.request' || input.source !== NATIVE_PRODUCT_SOURCES.user ||
       typeof input.payload?.intent !== 'string') throw Error('unbound native product ingress');
@@ -195,6 +221,7 @@ export class NativeProduct {
           if (this.abort === abort) this.abort = undefined;
           if (reply?.kind !== 'llm.reply' || reply.correlation_id !== request.id) throw Error('unmatched native model completion');
           await this.flushObservation(request.correlation_id);
+          this.check(epoch);
           const payload = { request_id: request.id, ...(reply.payload?.error
             ? { error: 'model_failure' } : { decision_json: JSON.stringify(reply.payload?.reply ?? null) }) };
           await this.native('product', NATIVE_PRODUCT_SOURCES.planner, 'model.result', payload, request.correlation_id);
@@ -208,11 +235,13 @@ export class NativeProduct {
           if (!object(args)) throw Error('invalid native action arguments');
           this.onAction('action.start', { id: output.action.id, op, args, body: this.body,
             message_id: output.action.correlation_id, status: 'running', direction: '-> Paper' });
+          this.check(epoch);
           const outcome = await this.bodyBinding.act(this.lease, op, args, { deadline_s: 10 });
+          this.check(epoch);
           this.onAction('action.result', { id: output.action.id, op, args, body: this.body,
             message_id: output.action.correlation_id, receipt: outcome, direction: '<- Paper' });
-          this.check(epoch);
           await this.flushObservation(output.action.correlation_id);
+          this.check(epoch);
           await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
             action_id: output.action.id, outcome_json: JSON.stringify(outcome),
           }, output.action.correlation_id);

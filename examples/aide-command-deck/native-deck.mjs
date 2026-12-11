@@ -32,7 +32,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const fail = error => sidecar.error({ message: error.message });
   const isLive = target => !closed && connector.routes.has(target) && bodies.get(target)?.owner?.player === owner &&
     appearances.get(target)?.route === connector.routes.get(target) &&
-    bodies.get(target)?.owner?.online === true && states.get(target)?.data?.owner?.online !== false;
+    appearances.get(target)?.stoppedEpoch === undefined && bodies.get(target)?.owner?.online === true && states.get(target)?.data?.owner?.online !== false;
   function pinSelected(target) {
     const selected = selection, route = connector.routes.get(target), product = products.get(target), epoch = product?.epoch;
     const available = target === activeBody && isLive(target);
@@ -127,8 +127,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     catch (error) { products.delete(target); product.close(); throw error; }
     // A helper selected after startup inherits only its retained authenticated
     // announcement, never another helper's lease, pending request or journal.
-    if (appearances.get(target)?.route === connector.routes.get(target) && bodies.has(target)) product.notification({ server: 'paper', message: {
-      method: 'body.appeared', params: { body: target, data: bodies.get(target) } } });
+    const appearance = appearances.get(target);
+    if (appearance && appearance.route === connector.routes.get(target) && product.route !== appearance.route) {
+      product.notification({ server: 'paper', message: {
+        method: 'body.appeared', params: { body: target, data: bodies.get(target) } } });
+      if (appearance.stoppedEpoch !== undefined) product.notification({ server: 'paper', message: {
+        method: 'body.stopped', params: { body: target, data: { reason: 'owner_stop', stop_epoch: appearance.stoppedEpoch } } } });
+    }
     ingresses.set(target, bindFsfEvents({ connector, server: 'paper', body: target, owner,
       userSource: NATIVE_PRODUCT_SOURCES.user, worldSource: NATIVE_PRODUCT_SOURCES.world,
       initialAppearance: appearances.get(target),
@@ -177,18 +182,31 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       bodies.set(target, { ...data, body: target });
       appearances.set(target, { server, message: structuredClone(message), route: connector.routes.get(target) });
     }
+    const appearance = appearances.get(target), route = connector.routes.get(target);
     if (message.method === 'mc.state' && bodies.has(target)) {
-      if (appearances.get(target)?.route === connector.routes.get(target) && bodies.get(target)?.owner?.player === owner &&
+      if (appearance?.route === route && bodies.get(target)?.owner?.player === owner &&
         (!data.owner || data.owner.player === owner)) {
+        if (appearance.stoppedEpoch !== undefined) {
+          if (appearance.stoppedEpoch === null || data.owner?.online !== true ||
+            data.owner.stop_epoch !== appearance.stoppedEpoch) return;
+          delete appearance.stoppedEpoch;
+        }
         states.set(target, structuredClone(message.params)); stateRoutes.set(target, connector.routes.get(target));
         if (data.owner) bodies.set(target, { ...bodies.get(target), owner: { ...bodies.get(target).owner, ...data.owner } });
       } else { states.delete(target); stateRoutes.delete(target); bodies.delete(target); appearances.delete(target); }
+    }
+    if (message.method === 'body.stopped' && appearance?.route === route && route?.server === server) {
+      appearance.stoppedEpoch = data?.reason === 'owner_stop' && typeof data.stop_epoch === 'string' && data.stop_epoch
+        ? data.stop_epoch : null;
+      states.delete(target); stateRoutes.delete(target); inventories.delete(target);
+      if (target === activeBody) chatAdmission = {};
+      directWork.delete(target);
     }
     if (message.method === 'body.gone' && directWork.get(target)?.route.server === server) {
       // Connector only forwards removal from the current authority for this body.
       directWork.delete(target);
     }
-    if (['body.gone', 'body.stopped'].includes(message.method)) { bodies.delete(target); states.delete(target); appearances.delete(target); }
+    if (message.method === 'body.gone') { bodies.delete(target); states.delete(target); stateRoutes.delete(target); appearances.delete(target); }
     refresh();
   };
   connector.on('notification', notification);

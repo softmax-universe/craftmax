@@ -331,6 +331,59 @@ test('idle owner rejoin reacquires only the original route and never revives own
   await assert.rejects(f.product.chat('Stopped'), /custody revoked/);
 });
 
+for (const held of ['model', 'action']) {
+  test(`owner Stop fences a held ${held} and retires the lease before fresh work`, async t => {
+    const pending = deferred(), entered = deferred();
+    const fences = [];
+    const f = fixture(t, {
+      async dispatch(_message, _options, round) {
+        // The first action establishes a lease before the retained turn.
+        if (held === 'model' && round === 3) { entered.resolve(); await pending.promise; }
+        return round % 2 ? { reply: '', action: { skill: 'come', args_json: '{}' } }
+          : { reply: 'Arrived', action: null };
+      },
+      async act({ options }) {
+        const admit = options.admit();
+        fences.push(admit);
+        if (held === 'action' && fences.length === 1) { entered.resolve(); await pending.promise; }
+        return outcome;
+      },
+    });
+    const owner = { player: 'p_owner', online: true, stop_epoch: 'before' };
+    f.notify('mc.state', { owner });
+    if (held === 'model') await f.product.chat('Establish the lease');
+    const rejected = assert.rejects(f.product.chat('Retained'), /custody revoked/);
+    await entered.promise;
+    f.notify('body.stopped', { reason: 'owner_stop', stop_epoch: 'after' });
+    assert.equal(fences[0](), false);
+    f.notify('mc.state', { owner });
+    assert.equal(f.product.current(f.product.epoch), false);
+    f.notify('mc.state', { owner: { ...owner, stop_epoch: 'after' } }, 'foreign');
+    assert.equal(f.product.current(f.product.epoch), false);
+    f.notify('mc.state', { owner: { ...owner, stop_epoch: 'after' } });
+    assert.equal(f.product.current(f.product.epoch), true);
+    assert.equal(fences[0](), false);
+    pending.resolve();
+    await rejected;
+
+    const oldReceipts = f.events.filter(event => event.kind === 'body.receipt').length;
+    assert.equal(oldReceipts, held === 'model' ? 1 : 0);
+    f.product.modelPort.dispatch = async message => ({
+      kind: 'llm.reply', correlation_id: message.correlation_id,
+      payload: { reply: f.calls.length === 1 ? { reply: '', action: { skill: 'come', args_json: '{}' } }
+        : { reply: 'Fresh arrival', action: null } },
+    });
+    await f.product.chat('Fresh');
+    assert.deepEqual(f.calls.map(call => call.op), ['mc.goto', 'mc.goto']);
+    assert.equal(fences[0](), false);
+    assert.equal(fences[1](), true);
+    assert.deepEqual(f.events.filter(event => ['user.request', 'host.cancel'].includes(event.kind)).slice(-3)
+      .map(event => event.kind), ['user.request', 'host.cancel', 'user.request']);
+    assert.deepEqual(f.outputs.map(output => output.action.args.text),
+      held === 'model' ? ['Arrived', 'Fresh arrival'] : ['Fresh arrival']);
+  });
+}
+
 test('state cannot reacquire custody on a replacement route', async t => {
   const f = fixture(t);
   f.notify('mc.state', { owner: { player: 'p_owner', online: false } });

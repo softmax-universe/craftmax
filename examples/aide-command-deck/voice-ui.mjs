@@ -97,8 +97,8 @@ export function mountVoice({window,document,fetch,onError,createDuplex,meter={st
     reply(message) {
       if(message.id===undefined || seen.has(message.id))return;remember(message.id); if(muted || acquiring || recording || uploading || !['cogent','assistant'].includes(message.role) ||
           typeof message.text!=='string' || !message.text.trim() || message.text.length>4096)return;
-      if(mode==='duplex'){duplex?.reply(message);return;}if(mode==='off')return;
       if(message.receipt === true && message.supplemental === true)return;
+      if(mode==='duplex'){duplex?.reply(message);return;}if(mode==='off')return;
       if(queue.length<5)queue.push(message.id);pump();
     },
   };

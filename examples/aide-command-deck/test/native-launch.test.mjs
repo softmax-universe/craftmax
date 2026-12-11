@@ -186,6 +186,7 @@ for (const dataClass of ['adult', 'minor']) test('native Face caps Minecraft rep
   assert.deepEqual(replies.map(message => [message.text, message.receipt, message.message_id]),
     [[original, undefined, response.data.id], [shown, true, response.data.id]]);
   assert.equal(replies[1].source, 'adapter');
+  assert.equal(replies[1].supplemental, true);
   assert.equal(replies[1].body, bodyId(1));
   assert.notEqual(replies[0].id, replies[1].id);
 });
@@ -342,6 +343,44 @@ test('real Connector body.gone releases a pending direct Follow for helper selec
   await until(() => adapter.applications.length === 2);
   assert.deepEqual(adapter.applications.map(frame => [frame.method, frame.params.body]),
     [['mc.follow', first], ['mc.follow', second]]);
+});
+
+test('same-route owner Stop clears direct work and waits for state with the new stop epoch', async t => {
+  const body = bodyId(1), player = 'p_19c2b04d', events = [];
+  const adapter = await endpoint(t, { hold: true });
+  const runtime = await launchWithAdapter(t, adapter, () => ({
+    boot: async () => {}, close() {}, trace: () => events,
+    event: async (_guest, event) => { events.push(event.kind); },
+  }));
+  const route = runtime.connector.routes.get(body), ws = adapter.latest;
+  const notify = (method, data) => {
+    const delivery = once(runtime.connector, 'notification');
+    ws.send(JSON.stringify({ jsonrpc: '2.0', method, params: { body, seq: ++ws.seq, at: Date.now(), data } }));
+    return delivery;
+  };
+  const state = stop_epoch => notify('mc.state', {
+    pos: { x: 0, y: 64, z: 0 }, task: null, hp: 20, inventory: [], near: [], scan: [], entities: [],
+    owner: { player, online: true, away_work: 'off', stop_epoch },
+  });
+  await state('before');
+  const oldVoice = runtime.deck.controls.captureVoiceChat();
+  assert.equal((await runtime.post('/api/action', {
+    op: 'mc.follow', args: { player, dist: 3, seconds: 5 },
+  })).status, 200);
+  await until(() => adapter.applications.length === 1);
+  await notify('body.stopped', { reason: 'owner_stop', stop_epoch: 'after' });
+  assert.equal(runtime.deck.isLive(body), false);
+  await state('before');
+  assert.equal(runtime.deck.isLive(body), false);
+  assert.equal((await runtime.post('/api/chat', { text: 'Too early' })).status, 400);
+  await state('after');
+  assert.equal(runtime.connector.routes.get(body), route);
+  assert.equal(runtime.deck.isLive(body), true);
+  assert.throws(() => oldVoice('Stale transcript'), /discarded transcript/);
+  assert.equal((await runtime.post('/api/chat', { text: 'Fresh chat' })).status, 200);
+  await runtime.deck.products.get(body).idle;
+  assert.deepEqual(events.filter(kind => ['host.cancel', 'user.request'].includes(kind)), ['host.cancel', 'user.request']);
+  assert.deepEqual(adapter.applications.map(frame => frame.method), ['mc.follow']);
 });
 
 for (const change of ['selection', 'route']) test('HTTP Duplex discards a transcript after a change of ' + change, async t => {
