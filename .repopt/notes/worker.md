@@ -1,5 +1,4 @@
 # Worker notes
-- Terminal wake: Node24 + `AIDE2_HARNESS_V4`; Deck `test/terminal-wake.integration.mjs`. Stop intent≠terminal.
 - BQ-3: `evals/build-quality/PAPER.md` owns fixture scope/setup.
 - Restart/wake: Deck README; named WAL scope, no custody reset; pending≠terminal.
 - Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
