@@ -173,7 +173,7 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   return { app: structuredClone(app),
     guide: [...cogentGuides.slice(0, -1),
       ...(liveSkills ? ['For a missing fixed movement composition, use mc_learn_route with explicit discovered waypoints; it synthesizes or reuses Skill-Memory and verifies live Adapter receipts plus fresh state. For non-route creative goto/place skills use mc_learn_composition after exact owner preview approval; only bounded typed objectives qualify, never arbitrary prose/craft goals. Missing Adapter primitives use factory_ticket. Report the returned face_text, never label a failed trial learned.'] : []),
-      ...(localClear.length ? [typedClearGuide, creativeClearGuide] : []),
+      ...(localClear.length ? [typedClearGuide] : []),
       ...(builds ? [buildConsentGuide ?? typedBuildGuide] : []), ...(worldMemory ? [memoryGuide] : []), cogentGuides.at(-1)].join('\n\n'),
     sensors, actuators: [...(liveSkills ? [structuredClone(skillActuator),structuredClone(skillBuildActuator)] : []), ...(factoryTickets ? [structuredClone(factoryTicketActuator)] : []), ...(grounding && connector.canGround?.(grounding.body,grounding.owner)?[structuredClone(groundingActuator)]:[]), ...localClear, ...localBuild, ...(worldMemory ? [structuredClone(rememberActuator)] : []), ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = ['mc.preview','mc.stop'].includes(op) ? structuredClone(actionSchema(op)) : actionSchema(op);

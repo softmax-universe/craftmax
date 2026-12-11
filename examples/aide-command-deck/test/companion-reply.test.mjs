@@ -12,7 +12,7 @@ test('mixed-body registration retains default clearing confirmation and scopes t
     connector.routes.set('h_other',route(creative));
     const registered=registration(connector);
     assert.ok(registered.guide.includes(defaultClearGuide));
-    assert.ok(registered.guide.includes(typedClearGuide));
+    assert.ok(!registered.guide.includes(typedClearGuide),'creative clearing stays per-turn so recorded prompts are unchanged');
     assert.match(defaultClearGuide,/Confirm ambiguous region\/floor\/filter with the owner/);
     assert.match(typedClearGuide,/For survival and public-minor, retain the default ambiguity confirmation/);
     assert.match(typedClearGuide,/Only the selected creative-sandbox body may use this override/);

@@ -23,10 +23,10 @@ test('the cogent guide contains every operational guide string verbatim', () => 
     }
   }
   connector.routes.get('h_guide').capabilities.creative = true;
-  assert.ok(registration(connector).guide.includes(creativeClearGuide));
+  assert.ok(!registration(connector).guide.includes(creativeClearGuide),'creative override is per-turn, preserving recorded prompt hashes');
   assert.ok(registration(connector).guide.includes(typedClearGuide),'other bodies retain default confirmation');
   connector.routes.get('h_guide').capabilities.creative = 'true';
-  assert.ok(registration(connector).guide.includes(creativeClearGuide),'override is conditional on the selected authoritative body profile, not global routes');
+  assert.ok(!registration(connector).guide.includes(creativeClearGuide),'global registration never grants a creative override');
   assert.match(creativeClearGuide,/selected body with play_profile === "creative-sandbox" and confirmed capabilities.creative === true/);
   assert.ok(guide.includes(creativeClearGuide));
   assert.ok(!registration({ routes: new Map() }).guide.includes(typedClearGuide));
