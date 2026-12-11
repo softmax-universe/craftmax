@@ -154,7 +154,11 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
           jobOwners.set(jobKey,task.id);
           if(jobOwners.size>500)jobOwners.delete(jobOwners.keys().next().value);
         }
-        if(controller && jobOwners.get(jobKey)===task.id)history.jobs.set(jobKey,{controller,id:receipt.job_id,task_id:task.id});
+        if(controller && jobOwners.get(jobKey)===task.id) {
+          // A controller status of "done" alone can precede settlement.
+          const completed=receipt.status==='done' && receipt.done===true && receipt.stop_unconfirmed!==true;
+          history.jobs.set(jobKey,{controller,id:receipt.job_id,task_id:task.id,completed});
+        }
         if(typedAdmission(data.op) && admissions.get(data.id)===task.id)admissions.delete(data.id);
         break;
       }
@@ -182,7 +186,7 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     // Only an explicitly running producer can recover. A late receipt from a
     // blocked producer cannot release an unacknowledged physical Stop fence.
     let task;try{task=resolveTask ? resolveTask(owner) : sidecar.view.tasks.find(t=>t.id===owner);}catch{return true;}
-    if([...admissions.values()].includes(owner) || [...h.jobs.values()].some(job=>job.task_id===owner))return true;
+    if([...admissions.values()].includes(owner) || [...h.jobs.values()].some(job=>job.task_id===owner && !job.completed))return true;
     return task?.status!=='in_progress' || task.conversation_id!==sidecar.thread || h.last.get(owner)!=='progress';
   };
   async function tick() {

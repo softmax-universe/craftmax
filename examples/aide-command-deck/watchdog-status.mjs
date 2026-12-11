@@ -8,9 +8,7 @@ export function projectWatchdog(view,type,data) {
     if(index>=0)stalls.splice(index,1);
     if(type==='watchdog.stall')stalls.push(data);
   } else if(type==='action.start' && data.task_id){
-    view.watchdog_stalls=stalls.filter(stall=>!(stall.paused && stall.body===data.body &&
-      (stall.goal_id ? view.tasks?.some(task=>task.id===data.task_id && task.goal_id===stall.goal_id)
-        || stall.task_id===data.task_id : stall.task_id===data.task_id)));
+    view.watchdog_stalls=stalls.filter(stall=>!(stall.paused && stall.body===data.body && stall.task_id===data.task_id));
   }
   const status=view.status ??= {};
   const body=status.body?.body ?? status.body;

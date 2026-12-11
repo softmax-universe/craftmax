@@ -183,3 +183,51 @@ test('torch placement evidence requires a confirmed adapter result and a boolean
   assert.equal(classify({...lit,evidence:{placed:'false'}}),'unknown');
   assert.equal(classify({...lit,evidence:{}}),'unknown');
 });
+
+for(const [label,state,recovered] of [
+  ['completed build',{status:'done',done:true,stop_unconfirmed:false},true],
+  ['running build',{status:'running',done:false,stop_unconfirmed:false},false],
+  ['unsettled build',{status:'done',done:false,stop_unconfirmed:false},false],
+  ['settling build',{status:'settling',done:false,stop_unconfirmed:false},false],
+  ['uncertain build',{status:'uncertain',done:false,stop_unconfirmed:false},false],
+  ['unconfirmed Stop',{status:'done',done:true,stop_unconfirmed:true},false],
+])test(`positive fill receipts after pause refusal with ${label}`,async t=>{
+  const r=rig(t,[task('owner')]);
+  const build={source:'controller',job_id:'build',placed:1};
+  r.send('admit','owner',{...build,status:'running',done:false,placed:0},'mc.build');
+  r.send('poll','owner',{...build,...state},'mc.build_status');
+
+  const attempts=[];
+  r.setPause(async p=>{
+    attempts.push(p.resolveJobs());
+    return {paused:false};
+  });
+  for(let i=0;i<15;i++)r.send('zero-fill'+i,'owner',zero,'mc.fill');
+  await r.w.tick();
+  assert.deepEqual(attempts,[[{controller:'builds',id:'build'}]]);
+  assert.equal(r.s.view.status.watchdog?.paused,false);
+  assert.equal(r.s.view.tasks[0].status,'in_progress');
+
+  const filled={source:'adapter',result:{status:'done',evidence:{changed:1}}};
+  for(let i=0;i<15;i++)r.send('positive-fill'+i,'owner',filled,'mc.fill');
+  await r.w.tick();
+  assert.equal(attempts.length,recovered?1:2);
+  if(recovered) {
+    assert.equal(r.s.view.status.watchdog,undefined);
+    assert.equal(r.s.view.recent_events.findLast(e=>e.type==='watchdog.clear')?.data.task_id,'owner');
+  } else assert.equal(r.s.view.status.watchdog?.paused,false);
+});
+
+test('only an action from the paused task on the same body clears its acknowledged pause',t=>{
+  const blocked={...task('blocked','goal'),status:'blocked'};
+  const r=rig(t,[blocked,task('sibling','goal')],[{id:'goal',status:'active'}]);
+  const stall={body:'body',goal_id:'goal',task_id:blocked.id,paused:true};
+  r.s.emit('watchdog.stall',stall);
+  r.s.emit('action.start',{id:'healthy',body:'body',task_id:'sibling',op:'mc.fill'});
+  assert.deepEqual(r.s.view.status.watchdog,stall);
+  r.s.emit('action.start',{id:'elsewhere',body:'other',task_id:blocked.id,op:'mc.fill'});
+  assert.deepEqual(r.s.view.status.watchdog,stall);
+  r.s.emit('task.update',{tasks:[task(blocked.id,'goal'),task('sibling','goal')],goals:[{id:'goal',status:'active'}]});
+  r.s.emit('action.start',{id:'resumed',body:'body',task_id:blocked.id,op:'mc.fill'});
+  assert.equal(r.s.view.status.watchdog,undefined);
+});

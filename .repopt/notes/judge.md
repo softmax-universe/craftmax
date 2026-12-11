@@ -1,7 +1,5 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
-- Deck watchdog verification should cover no initial helper, a live selection switch, original-body Stop, and closing every detector. Foreign typed-status polls must not affect owned counters/streaks; recovered-producer clears must retain sibling stalls.
-- Watchdog receipt regressions: credit clear's verified `cells_done` while build skips earn no credit. Fifteen confirmed torch no-ops must stall. See `examples/aide-command-deck/test/watchdog-cold-review.test.mjs`.
-- Check waiting-material polls against admissions and uncertain counters, protect pending custody under history pressure, and inject typed admissions during Stop and Factory confirmation.
+- Watchdog tests: no-helper boot/selection switch/original-body Stop/close all; foreign polls, sibling clears, waiting-material, uncertainty, history pressure, late admissions during Stop/Factory ACK. Completed typed jobs allow fresh-progress recovery; unresolved jobs retain custody. Resume clears exact task/body only. Credit clear `cells_done`, not build skips;15 torch no-ops stall. See Deck `watchdog-cold-review.test.mjs`.
 - Fabric upgrades: verify published proxy digest and explicit 26.4 (778), not auto-detect fallback; native full-suite proof remains required.
 - Deck restart: same scope/thread/history, read-only WAL reuse, missing/ambiguous scope rejection; retain mismatch guard.
 - Fabric live-loop: `demo/fabric-server.md#one-command-creative-deck-loop`; require native gaze/HUD, distant chat admission, fill receipt+client blocks and reconnect. Status fixture≠LLM grounding.
