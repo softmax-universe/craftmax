@@ -77,10 +77,15 @@ test('offline restart holds heartbeats until hello and starts a new event sequen
   const fixture=await createOffline({FixtureAide,fixtureConfig,heartbeatMs:5});
   const sockets=[];
   t.after(async()=>{for(const ws of sockets)ws.terminate();await fixture.close();});
-  async function connect(){
+  async function connect(previous){
     const ws=new WebSocket(fixture.server.url),frames=[];
     sockets.push(ws);ws.on('message',bytes=>frames.push(JSON.parse(bytes)));
     await once(ws,'open');
+    if(previous){
+      const closed=once(previous,'close');
+      previous.send(JSON.stringify({jsonrpc:'2.0',id:'stale-hello',method:'hello',params:{token:fixture.server.token}}));
+      await closed;
+    }
     // Force heartbeat callbacks before hello; its reply flushes prior frames.
     t.mock.timers.tick(40);
     ws.send(JSON.stringify({jsonrpc:'2.0',id:'hello',method:'hello',params:{token:fixture.server.token}}));
@@ -96,7 +101,8 @@ test('offline restart holds heartbeats until hello and starts a new event sequen
     return ws;
   }
   const first=await connect();
-  const closed=once(first,'close');
+  const replacement=await connect(first);
+  const closed=once(replacement,'close');
   await fixture.refresh({resetSeq:true});await closed;
   await connect();
 });

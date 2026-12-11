@@ -2152,9 +2152,9 @@
   },
   "examples/cogent-e2e/offline.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "949323d6355b684b8bf63ff44068bc544fd57526307b3a1ea6a8de90ab04037a",
-    "callsSignature": "5dd88d0d3415cf85962f8fff6525c8cf6dbb9d584802433418c59042e4466eea",
-    "callCount": 45,
+    "executableSignature": "183922754c37742fc7b56445903d639d5115df963f607d420517a9b00335d287",
+    "callsSignature": "4bfbb3ac84e0d842cd271006cadb4997f9720ef766a7e0b9e816e71c1607d92e",
+    "callCount": 46,
     "sendSites": [
       {
         "context": "<module>/createOffline/send",

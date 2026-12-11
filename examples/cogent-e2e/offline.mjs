@@ -21,6 +21,7 @@ export async function createOffline({ FixtureAide, fixtureConfig, heartbeatMs = 
     socket=ws;seq=0;authenticated=false;
     ws.on('close',()=>{if(socket===ws)authenticated=false;});
     ws.on('message', async bytes => {
+      if(socket!==ws)return ws.close(1012,'replaced offline connection');
       const m=JSON.parse(bytes);
       try {
         if(m.method==='hello') {
