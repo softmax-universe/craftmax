@@ -25,6 +25,7 @@ import {configuredWorldMemory} from './world-memory.mjs';
 import {observeTraceConnector} from './trace.mjs';
 import {redactor} from '../../connector/security.mjs';
 import {prepareWatchdogControl,watchdogControllerClass,watchdogPause,watchdogJobRetirement} from './watchdog-control.mjs';
+import {workspaceIdentity} from './workspace.mjs';
 
 export async function launch(env = process.env, {startWatchdog} = {}) {
   const harness = resolve(required(env,'AIDE2_HARNESS_V4'));
@@ -36,7 +37,8 @@ export async function launch(env = process.env, {startWatchdog} = {}) {
   if (registry.craftmax) throw Error('Remove the retired native craftmax registry entry first');
   const sidecar = new Sidecar();
   const traceConnector=observeTraceConnector(sidecar,body);
-  const workspace = randomUUID(), token = randomUUID();
+  const controllerName = env.AIDE_COGLET_NAME ?? process.env.AIDE_COGLET_NAME ?? 'controller';
+  const workspace = workspaceIdentity(directory, controllerName), token = randomUUID();
   const privateDir = mkdtempSync(join(tmpdir(),'craftmax-deck-'));
   let handler, controller, bridge, relay, refreshTimer, hud, watchdog;
   const syncHud = () => {
@@ -113,10 +115,13 @@ export async function launch(env = process.env, {startWatchdog} = {}) {
     const { Controller } = await import(pathToFileURL(join(harness,'controller/controller.ts')));
     const watchdogControl = prepareWatchdogControl(directory);
     const DeckController = watchdogControllerClass(Controller,watchdogControl);
-    const before = process.env.AIDE_BOOTSTRAP;
+    const before = process.env.AIDE_BOOTSTRAP, beforeName = process.env.AIDE_COGLET_NAME;
     const observe = observeController(sidecar);
-    try {process.env.AIDE_BOOTSTRAP = bootstrap;controller = new DeckController(directory,event=>{observe(event);syncHud();});}
-    finally {if(before===undefined)delete process.env.AIDE_BOOTSTRAP;else process.env.AIDE_BOOTSTRAP=before;}
+    try {process.env.AIDE_BOOTSTRAP = bootstrap;process.env.AIDE_COGLET_NAME = controllerName;controller = new DeckController(directory,event=>{observe(event);syncHud();});}
+    finally {
+      if(before===undefined)delete process.env.AIDE_BOOTSTRAP;else process.env.AIDE_BOOTSTRAP=before;
+      if(beforeName===undefined)delete process.env.AIDE_COGLET_NAME;else process.env.AIDE_COGLET_NAME=beforeName;
+    }
     const pause = watchdogPause(controller,{token:watchdogControl.token,getThread:()=>sidecar.thread,retireJobs:watchdogJobRetirement(bridge,body)});
     // The detector owns evidence/thresholds; its only producer-control authority
     // is this scoped, acknowledged request to our registered local coglet.
