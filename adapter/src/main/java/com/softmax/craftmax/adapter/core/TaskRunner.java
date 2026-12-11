@@ -58,7 +58,15 @@ public final class TaskRunner {
             done.accept(new Result("done", "queried", "", evidence)); return;
         }
         if (a.op().equals("mc.query") && body.blocks() != null) {
-            done.accept(new Result("done", "queried", "", body.blocks().query((String)a.args().get("what")))); return;
+            Map<String,Object> args = a.args();
+            if ("structure".equals(args.get("what")) && !args.containsKey("seed") && a.delegation().isEmpty()) {
+                var snapshot = body.ownerSnapshot();
+                if (snapshot != null && snapshot.get("looking_at") instanceof Map<?,?> target) {
+                    args = new LinkedHashMap<>(args);
+                    args.put("seed", StructureQuery.cell(target).wire());
+                }
+            }
+            done.accept(new Result("done", "queried", "", body.blocks().query((String)args.get("what"), args))); return;
         }
         boolean blockAction = a.op().equals("mc.dig") || a.op().equals("mc.place");
         boolean areaAction = AreaWork.supports(a.op()) && body.blocks() != null;

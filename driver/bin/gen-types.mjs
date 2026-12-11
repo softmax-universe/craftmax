@@ -35,6 +35,10 @@ export function generateTypes(specDir = spec, rulesFile = defaultRules) {
     'minimum','maximum','exclusiveMinimum','exclusiveMaximum','minLength','maxLength','pattern',
     'minItems','maxItems','uniqueItems','minProperties','maxProperties','propertyNames']);
   function refine(parent, child) {
+    // Refinement intersects schemas: false forbids, true adds no constraint.
+    if (parent === false || child === false) return false;
+    if (parent === true) return child;
+    if (child === true) return parent;
     const merged = {...parent, ...child};
     if (parent.required || child.required) merged.required = [...new Set([...(parent.required ?? []), ...(child.required ?? [])])];
     if (parent.properties || child.properties) {
