@@ -113,15 +113,15 @@ class InteractWorldTest {
         current=data(Switch.class,Material.STONE_BUTTON,"changed");
         reset.run();verify(block,never()).setBlockData(off,true);
     }
-    @Test void repeaterAndComparatorPulseMustConfirmPowerNotJustSetting() {
+    @Test void repeaterAndComparatorPulseAreRefusedBeforeProtectionAndWrites() {
         for(Class<? extends Powerable> type:List.of(Repeater.class,org.bukkit.block.data.type.Comparator.class)) {
             Material material=type==Repeater.class?Material.REPEATER:Material.COMPARATOR;
-            Powerable off=data(type,material,"off"),on=data(type,material,"on");
-            when(off.clone()).thenReturn(on);when(on.isPowered()).thenReturn(true);install(off);
-            doAnswer(i->{current=off;return null;}).when(block).setBlockData(on,true);
+            install(data(type,material,"off"));
+            callback=e->fail("unsupported pulse reached protection");
             Result r=port.commit(action("pulse"),()->active);
-            assertEquals("interrupted",r.code());assertEquals(1,r.evidence().get("attempted"));
-            assertFalse(r.evidence().containsKey("after"));
+            assertEquals("rejected",r.status());assertEquals("unsupported",r.code());
+            assertTrue(r.evidence().isEmpty());
+            verify(block,never()).setBlockData(any(),anyBoolean());
         }
     }
     @Test void doorPhysicsMaySynchronizePartnerBeforeExplicitWrite() {

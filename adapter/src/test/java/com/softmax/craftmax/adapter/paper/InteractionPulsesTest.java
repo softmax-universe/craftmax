@@ -5,6 +5,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.bukkit.Chunk;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.type.Observer;
+import org.bukkit.event.block.BlockIgniteEvent;
+import org.bukkit.event.block.BlockPhysicsEvent;
+import org.bukkit.event.block.TNTPrimeEvent;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -108,12 +112,43 @@ class InteractionPulsesTest {
         verify(chunk).removePluginChunkTicket(plugin);
     }
     @Test void ownPhysicsEdgeDoesNotDiscardReleaseOwnership() {
+        var neighbor=mock(Block.class);
         pulses=new InteractionPulses(tickets,(r,t)->scheduled.add(r),(b,d)->{
             current.set(d);
+            pulses.onPhysics(new BlockPhysicsEvent(neighbor,off,b));
             pulses.onRedstone(new org.bukkit.event.block.BlockRedstoneEvent(b,d==on?0:15,d==on?15:0));
         });
-        pulses.start(block,off,on,20);scheduled.getFirst().run();
+        pulses.start(block,off,on,20);
+        pulses.onPhysics(new BlockPhysicsEvent(neighbor,off,block));
+        scheduled.getFirst().run();
         assertSame(off,current.get());verify(chunk).removePluginChunkTicket(plugin);
+    }
+    @Test void nativeNeighborPhysicsObservesRemovalBeforeIdenticalReplacement() {
+        pulses.start(block,off,on,20);
+        current.set(mock(BlockData.class));
+        pulses.onPhysics(new BlockPhysicsEvent(mock(Block.class),off,block));
+        current.set(on);
+        scheduled.getFirst().run();
+        assertSame(on,current.get());verify(block,never()).setBlockData(off,true);
+        verify(chunk).removePluginChunkTicket(plugin);
+    }
+    @Test void observerWriteGuardsNativeIgnitionOnBothEdgesOnly() {
+        Observer inactive=mock(Observer.class),powered=mock(Observer.class);
+        when(inactive.clone()).thenReturn(inactive);when(powered.clone()).thenReturn(powered);
+        var prime=mock(TNTPrimeEvent.class);
+        var fire=mock(BlockIgniteEvent.class);
+        pulses=new InteractionPulses(tickets,(r,t)->scheduled.add(r),(b,d)->{
+            current.set(d);
+            pulses.onPrime(prime);
+            pulses.onIgnite(fire);
+        });
+        pulses.start(block,inactive,powered,2);
+        scheduled.getFirst().run();
+        pulses.onPrime(prime);
+        pulses.onIgnite(fire);
+        verify(prime,times(2)).setCancelled(true);
+        verify(fire,times(2)).setCancelled(true);
+        assertSame(inactive,current.get());
     }
     @Test void schedulerFailureStillResetsAndDropsTicket() {
         pulses=new InteractionPulses(tickets,(r,t)->{throw new IllegalStateException("off");});

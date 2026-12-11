@@ -89,7 +89,7 @@ final class InteractWorld {
         boolean pulse=action.equals("pulse") || action.equals("ignite") || (data instanceof Switch && b.getType()!=Material.LEVER);
         if(action.equals("ignite") && (!creative.getAsBoolean() || !(data instanceof Observer))) return refuse("unsupported");
         if(data instanceof Observer && (!creative.getAsBoolean() || !pulse)) return refuse("unsupported");
-        if(pulse && (!(data instanceof Powerable) || data instanceof Openable)) return refuse("unsupported");
+        if(pulse && !(data instanceof Switch || data instanceof Observer)) return refuse("unsupported");
         Player actor=owner.get(); if(actor==null) return refuse("no_owner_online");
         var event=new PlayerInteractEvent(actor,org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK,
             action.equals("ignite")?flint.get():null,b,BlockFace.UP,EquipmentSlot.HAND);

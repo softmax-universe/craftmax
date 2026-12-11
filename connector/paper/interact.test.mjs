@@ -43,6 +43,14 @@ test('Paper modern interactions have native before/after and bounded releases', 
     // Vanilla can reset first; wait past our scheduled reset as well.
     await sleep(300);assert.equal(await ticketCount(),helperTickets);
   }
+  await set('oak_button[face=floor,powered=false]');
+  r=await act({action:'pulse'});assert.equal(r.status,'done',JSON.stringify(r));
+  assert.match(await set('air'),/Changed the block/);
+  assert.match(await set('oak_button[face=floor,powered=true]'),/Changed the block/);
+  assert.ok(await isBlock('oak_button[powered=true]'));
+  await sleep(2000);
+  assert.ok(await isBlock('oak_button[powered=true]'),'old release must preserve the identical RCON replacement');
+  assert.equal(await ticketCount(),helperTickets);
   // An east-facing observer emits west through a solid block. Its output-side
   // neighbour notification must reach the dust beyond that block on both edges.
   await f.r.run('setblock 1 78 0 stone');
@@ -56,6 +64,25 @@ test('Paper modern interactions have native before/after and bounded releases', 
   assert.equal(r.evidence.before.powered,false);assert.equal(r.evidence.after.powered,true);
   assert.ok(await observerDust(15),'observer output must power dust through its solid neighbour');
   await until(()=>isBlock('observer[powered=false]'));await until(()=>observerDust(0));
+  await f.r.run('setblock 1 78 0 tnt');
+  r=await act({action:'ignite'});assert.equal(r.status,'done',JSON.stringify(r));
+  assert.ok(await isBlock('tnt',{x:1,y:78,z:0}),'observer activation must preserve output-side TNT');
+  await until(()=>isBlock('observer[powered=false]'));
+  assert.ok(await isBlock('tnt',{x:1,y:78,z:0}),'observer release must preserve output-side TNT');
+  assert.match(await f.r.run('execute if entity @e[type=minecraft:tnt]'),/Test failed/);
+  // A delayed native edge outlives the synchronous observer write guard.
+  // Keep this acceptance assertion: a direct-output pass is not TNT safety.
+  await f.r.run('fill 0 78 0 1 78 0 air');
+  await f.r.run('setblock 1 78 0 repeater[facing=east,delay=4,powered=false]');
+  await sleep(1000);
+  await f.r.run('setblock 0 78 0 tnt');
+  r=await act({action:'ignite'});assert.equal(r.status,'done',JSON.stringify(r));
+  await sleep(1200);
+  const delayedTnt=await isBlock('tnt',{x:0,y:78,z:0});
+  const delayedPrime=await f.r.run('execute if entity @e[type=minecraft:tnt]');
+  await f.r.run('kill @e[type=minecraft:tnt]');
+  assert.ok(delayedTnt,'observer ignition must preserve TNT behind a delayed repeater');
+  assert.match(delayedPrime,/Test failed/);
   await f.r.run('fill 0 78 0 1 78 0 air');
   for(const material of ['oak_trapdoor','oak_fence_gate']) {
     await set(`${material}[open=false]`);r=await act();assert.equal(r.status,'done');
@@ -73,6 +100,13 @@ test('Paper modern interactions have native before/after and bounded releases', 
   await f.r.run('setblock 3 77 0 stone');
   await f.r.run('fill 1 78 -2 4 78 2 air');
   await f.r.run('fill 1 77 -2 4 77 2 stone');
+  for(const material of ['comparator','repeater']) {
+    await set(`${material}[facing=north,powered=false]`);
+    r=await act({action:'pulse'});
+    assert.equal(r.status,'rejected',JSON.stringify(r));assert.equal(r.code,'unsupported');
+    assert.deepEqual(r.evidence??{},{});
+    assert.ok(await isBlock(`${material}[facing=north,powered=false]`));
+  }
   await f.r.run('setblock 2 78 1 redstone_wire');
   await set('comparator[facing=north,mode=compare,powered=false]');
   await f.r.run('setblock 2 78 -1 redstone_block');

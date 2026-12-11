@@ -3,7 +3,7 @@
 - Profiles: strip metadata, latch revocation, cancel with Stop receipts.
 
 - Required: `docs/runbooks/build-quality-note-continuity.md` (CB-4, HUD, census, SDK hello, clear, bubbles, FSF), including `#repaired-main-integration-instructions`; all instructions remain active.
-- Interact: `docs/demo/wire.md`, `connector/paper/interact.test.mjs`: native output + release ownership.
+- Interact: `docs/demo/wire.md`, `connector/paper/interact.test.mjs`: delayed TNT remains unsafe.
 
 - Usage: `minds/model-port/USAGE.md`; retain metering/replies/replay, tests + `driver/test/quickstart-usage-package.test.mjs`, Docker allowlist/writable `/usage`.
 - CB-4: `minds/design/critique.README.md`; custody loss aborts; four ordered PNGs bind recorded-only identities; no drift refresh.

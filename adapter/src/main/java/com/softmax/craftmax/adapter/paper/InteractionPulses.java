@@ -5,6 +5,7 @@ import java.util.function.BiConsumer;
 import org.bukkit.Chunk;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.type.Observer;
 import org.bukkit.event.*;
 import org.bukkit.event.block.*;
 
@@ -15,8 +16,10 @@ final class InteractionPulses implements Listener {
     private final BiConsumer<Runnable,Long> scheduler;
     private final BiConsumer<Block,BlockData> writer;
     private final Set<Runnable> pending = new LinkedHashSet<>();
-    private final Map<Block,Runnable> latest = new HashMap<>();
+    private record Release(Runnable reset, BlockData powered) {}
+    private final Map<Block,Release> latest = new HashMap<>();
     private final Set<Block> writing = new HashSet<>();
+    private int observerWrites;
     private boolean closed;
 
     InteractionPulses(ChunkTickets tickets, BiConsumer<Runnable,Long> scheduler) {
@@ -35,14 +38,15 @@ final class InteractionPulses implements Listener {
                 if(!pending.remove(this)) return;
                 try {
                     // A release never overwrites another actor's replacement state.
-                    if(latest.remove(block,this) && block.getBlockData().equals(written)) write(block,original);
+                    if(latest.remove(block,new Release(this,written)) && block.getBlockData().equals(written))
+                        write(block,original);
                 } finally {
                     tickets.release(chunk);
                 }
             }
         };
         pending.add(reset);
-        latest.put(block,reset);
+        latest.put(block,new Release(reset,written));
         try {
             write(block,powered);
             if(closed) reset.run(); else scheduler.accept(reset,ticks);
@@ -50,8 +54,37 @@ final class InteractionPulses implements Listener {
     }
     private void write(Block block,BlockData data) {
         boolean nested=!writing.add(block);
+        boolean observer=data instanceof Observer;
+        if(observer) observerWrites++;
         try { writer.accept(block,data); }
-        finally { if(!nested) writing.remove(block); }
+        finally {
+            if(observer) observerWrites--;
+            if(!nested) writing.remove(block);
+        }
+    }
+    // Native observer propagation can synchronously reach TNT through other
+    // blocks. The event's immediate source need not be the observer.
+    @EventHandler(priority=EventPriority.HIGHEST)
+    public void onPrime(TNTPrimeEvent event) {
+        if(observerWrites>0) event.setCancelled(true);
+    }
+    @EventHandler(priority=EventPriority.HIGHEST)
+    public void onIgnite(BlockIgniteEvent event) {
+        if(observerWrites>0) event.setCancelled(true);
+    }
+
+    @EventHandler(priority=EventPriority.MONITOR)
+    public void onPhysics(BlockPhysicsEvent event) {
+        observePhysics(event.getSourceBlock());
+        observePhysics(event.getBlock());
+    }
+    private void observePhysics(Block block) {
+        Release release=latest.get(block);
+        // setblock can report the changed position as the source of a
+        // neighbour update. Observe the intermediate state before it can ABA.
+        // Queued notifications alone do not revoke an unchanged powered block.
+        if(release!=null && !block.getBlockData().equals(release.powered()))
+            latest.remove(block,release);
     }
     // Explicit player replacement or native redstone edges transfer release ownership.
     // Keep the pending callback solely to release its chunk ticket at its original deadline.
