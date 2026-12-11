@@ -70,6 +70,19 @@ test('model Stop rejects trusted epochs in flat and nested shapes, including sat
   assert.equal(stopped.result.result.result.code,'stopped');
   assert.deepEqual(e.applications.at(-1).params.args,{});
 });
+test('job-specific activity excludes a stale build after route replacement',async t=>{
+  const {start,b,c}=await setup(t,{creative:true,nativeApproval:true});
+  const first=(await start({source:undefined,approval:undefined})).result.result;
+  assert.equal(b.builds.active(body,first.job_id),true);
+  assert.equal(b.builds.active(body,'other'),false);
+  b.builds.gone(body);
+  const next=(await start({source:undefined,approval:undefined})).result.result;
+  assert.ok(next.job_id);
+  assert.equal(b.builds.active(body),true);
+  assert.equal(b.builds.active(body,first.job_id),false);
+  assert.equal(b.builds.active(body,next.job_id),true);
+});
+
 test('local consent omission cannot bypass the configured denying owner port',async t=>{
   let approvals=0;
   const {start,e}=await setup(t,{creative:true,buildConsentGuide:'standing consent',approve:()=>{approvals++;return null;}});

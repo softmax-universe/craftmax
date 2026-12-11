@@ -48,7 +48,7 @@ export class CreativeBuilds {
     }
     this.#onOutcome({id:job.id,body:job.body,route,landmark,owner,cells,complete:first.done});
   }
-  active(body){const j=this.#bodies.get(body);return this.#pending.has(body)||!!j&&(j.active||!!j.ownerStop||j.cleanup&&!j.nativeStopped);}
+  active(body,job_id){const j=this.#bodies.get(body);return (job_id===undefined&&this.#pending.has(body))||!!j&&(job_id===undefined||j.id===job_id)&&(j.active||!!j.ownerStop||j.cleanup&&!j.nativeStopped);}
   async start(envelope,options={}) {
     const {landmark,owner,onEnded=this.#onEnded}=typeof options==='function'?{onEnded:options}:options;
     if(!object(envelope)||Object.keys(envelope).some(k=>!['body','deadline_s','source','placements','design','approval'].includes(k)))throw invalid('invalid');

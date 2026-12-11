@@ -72,7 +72,7 @@ export class AreaClears {
     this.#onNotification=e=>this.#notification(e);
     connector.on('status',this.#onStatus);connector.on('notification',this.#onNotification);
   }
-  active(body){return this.#bodies.get(body)?.active===true;}
+  active(body,job_id){const j=this.#bodies.get(body);return j?.active===true&&(job_id===undefined||j.id===job_id);}
   start(envelope, onEnded = this.#onEnded) {
     const e=request(envelope),route=this.#connector.routes.get(e.body);
     if(this.#closed||!supportsClear(route))throw fail('not_found');
