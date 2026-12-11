@@ -1,4 +1,6 @@
 # Worker notes
+- Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
+- Routes: `connector/skill-controller.README.md`; Node≠Paper.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
 - Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles: owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: ActionBar packet, not system-chat overlay.
 - Profiles: strip metadata, latch revocation, cancel with Stop receipts.
@@ -19,6 +21,7 @@
 - Grounding: admission commits tokens; pin receipt epoch/route/owner/thread; only host shown labels receipts.
 - Terminal wake: Node24 + `AIDE2_HARNESS_V4`, Deck `test/terminal-wake.test.mjs`; pending cleanup≠terminal.
 - Required: [fixture notes](../../docs/worker-fixture-notes.md).
+- Required: [active fixture notes](../../docs/worker-fixture-notes.md); all safety instructions apply.
 
 - Pose: fresh owner-only/OUTLINE, loaded entity index. Pin queued chat socket+Player/menu-view identity through callbacks; release view tokens by identity. Presence epoch retains coalesced quit/return, separate from Stop. Restrictive reply presence+Stop epochs reach native post-moderation display.
 
@@ -92,6 +95,9 @@
 ## Deck voice
 
 - PCM TTS: pre-EOF, ≤2MB, cancel reads on disconnect/deadline, hide provider errors; MP3 buffered. Deck `test/voice-pcm.test.mjs`: offline≠acoustic latency.
+- Deck offline: `*.test.mjs`; private v4: `v4.integration.mjs`.
+
+- PCM: forward pre-EOF, ≤2MB, cancel on disconnect/deadline, hide provider errors; buffer MP3. `node --test examples/aide-command-deck/test/voice-pcm.test.mjs`: lifecycle≠acoustics.
 
 - Deck progress/inspector: counts≠ACKs; select tab before expanding; only visible Errors read. Tests: `test/{progress,inspector,ui}.test.mjs`.
 - Deck UI ownership/tests: `examples/aide-command-deck/README.md#ui-module-ownership`. Inventory epoch fences live inventory/snapshots/helper ABA, not position-only updates. POST fetch/body timeout65s is uncertain; never auto-retry.
