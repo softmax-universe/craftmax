@@ -35,7 +35,7 @@
 
 ## Paper, transport and clients
 
-- Kit: down/unaddressed/unrouted tunnels are inert; retain network-none/cap-drop. Sight: await pushed-state predicates; draining misses in-flight snapshots.
+- Kit: tunnels down/unaddressed/unrouted; retain network-none/cap-drop. Sight: predicate-wait; draining misses in-flight states.
 
 - Paper setup/cleanup/ports: `demo/run.sh [--hold]`, `AGENTS.md`; retain suite deadlines/watchdogs. Tailnet+WHITELIST≠auth; no Git secrets. Fabric: `demo/fabric-server.md`.
 - Conformance: await RCON; compare slots individually (SNBT truncates). Paper1.21.8 lowercase `lock`, summons `+0.5`; separate protection jar. Resolve inventories after snapshot/access/deadline gates.
