@@ -36,13 +36,15 @@ export async function launch(env = process.env) {
   const privateDir = mkdtempSync(join(tmpdir(),'craftmax-deck-'));
   let handler, controller, bridge, relay, refreshTimer, hud;
   const syncHud = () => {
+    sidecar.projectPresence('tick');
     if(bridge?.ready && bridge.connector.routes.has(body) && bridge.bodies.get(body)?.owner?.player === owner) hud?.syncHud(sidecar.view);
     else hud?.invalidate();
   };
   if(env.RCON_PORT && env.RCON_PASSWORD) {
     const rconPort = Number(env.RCON_PORT);
     if(!Number.isSafeInteger(rconPort) || rconPort < 1 || rconPort > 65535) throw Error('Invalid RCON_PORT');
-    hud = createHudSync({body,onUpdate:update=>sidecar.emit('hud.update',update),onError:()=>sidecar.error({message:'HUD sync failed; check RCON and pinned helper ownership'}),send:async command=>{
+    // Old adapters accept --mood as literal text: never probe them with it.
+    hud = createHudSync({body,supportsMood:env.CRAFTMAX_HUD_MOODS==='1',onUpdate:update=>sidecar.emit('hud.update',update),onError:()=>sidecar.error({message:'HUD sync failed; check RCON and pinned helper ownership'}),send:async command=>{
       const rcon = await Rcon.connect({host:env.MC_HOST ?? '127.0.0.1',port:rconPort,password:env.RCON_PASSWORD,timeoutMs:1000});
       try {
         if(!bridge?.ready || !bridge.connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player !== owner) throw Error('HUD helper not live');

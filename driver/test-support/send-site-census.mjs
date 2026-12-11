@@ -85,7 +85,7 @@ export function classification(file) {
       || /^(?:evals|ops|docs)\//.test(file) || fixtureTools.has(file)
       || ['minds/wasm/aide-policy.mjs', 'minds/wasm/record-aide.mjs'].includes(file)) return 'fixture-only';
   if (legacy.has(file)) return 'legacy-callback';
-  if (['minds/villager/crowd.js', 'minds/away/index.js'].includes(file)) return 'pure-reducer';
+  if (['minds/villager/crowd.js', 'minds/away/index.js', 'examples/aide-command-deck/face-presence.mjs'].includes(file)) return 'pure-reducer';
   if (pureDirs.some(dir => file.startsWith(dir)) && !pureExceptions.has(file)) return 'pure-reducer';
   if (file.startsWith('driver/kit/')) return 'reviewed-tooling';
   return 'reviewed-runtime';
