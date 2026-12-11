@@ -82,3 +82,18 @@ test('HUD retries failed sends instead of deduplicating an unconfirmed write',as
   assert.equal(attempts,2);assert.equal(errors.length,1);
   assert.throws(()=>createHudSync({body:'h_pip\nstop',send:()=>{}}),/Invalid HUD body/);
 });
+
+test('HUD holds each task label for minDwellMs while keeping voice overlays immediate',async()=>{
+  let t=1000;const delays=[],timers=[],commands=[];
+  const hud=createHudSync({body:'h_pip',delayMs:150,minDwellMs:2000,now:()=>t,
+    schedule:(fn,ms)=>{delays.push(ms);timers.push(fn);return timers.length;},unschedule:()=>{},
+    send:async c=>commands.push(c)});
+  hud.syncHud({presence:{label:'Checking roof…',mood:'thinking'}});
+  assert.equal(delays.at(-1),150);
+  timers.pop()();await tick();assert.equal(commands.at(-1),'helper hud h_pip Checking roof…');
+  t=1200;
+  hud.syncHud({presence:{label:'Revising plan…',mood:'revising'}});
+  assert.equal(delays.at(-1),1800);
+  hud.voiceHud({state:'listening',turn:'v1'});await tick();
+  assert.equal(commands.at(-1),'helper hud h_pip Listening…');
+});

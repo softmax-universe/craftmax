@@ -16,7 +16,7 @@ test('default physical claim scenes pin configured radius and both adapter bound
     ['new RegionSelection.Point(x+r-1,','new RegionSelection.Point(x+r,'],
     ['l.getBlockX()<x+r','l.getBlockX()<=x+r'],
     ['l.getBlockZ()>=z-r','l.getBlockZ()>z-r'],
-    ['getInt("claim-radius", 8)','getInt("claim-radius", 16)'],
+    ['Math.max(8, Math.min(WORLD_RADIUS,','Math.max(16, Math.min(WORLD_RADIUS,'],
   ]) {
     assert.ok(source.includes(before),`mutation must apply: ${before}`);
     assert.throws(()=>defaultClaim(source.replace(before,after),'claim-radius: 8\n'),before);

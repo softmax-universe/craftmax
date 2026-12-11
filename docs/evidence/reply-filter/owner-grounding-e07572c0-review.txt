@@ -1,0 +1,12 @@
+PR #182 integration runtime review
+
+Reviewed HEAD: e07572c0391d9dd8dcebaf4ef5b32bfb2c5d49ee
+Independent reviewer: sa-0-2af35e03
+Verdict: approve (scoped runtime; canonical D1b recapture pending).
+
+Blind-first npm --prefix driver test -- --test-concurrency=2 timed out at 300 seconds after test 1093. No not-ok entries observed; this is not a complete suite pass.
+Focused grounding-text, Deck grounding-custody, owner-context and sidecar tests: 59 passed, 0 failed.
+
+Reviewed fresh adapter query and routing fences (connector/owner-grounding.mjs:69-94; Deck controls:38-47), pinned game owner and scoped sensor projection (connector/aide2.mjs), one-use grounding effects and final OwnerTextGate/native custody (connector/index.mjs:505-538), receipt-backed Deck projection (controls:7-15), and merge coexistence of shownAuthority with progress (sidecar.mjs:148-156). No blocking runtime defect found. No files or recordings were edited by the reviewer.
+
+Telemetry: repopt record-judge --lane craftmax --verdict approve --pr 182 succeeded. This verdict does not qualify later source changes or substitute for exact-head CI/final review.

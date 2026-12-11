@@ -1,0 +1,181 @@
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+export const COGLET_REVISION = 'ec14f14f32c92c58e2412e94c305baea4963e6d8';
+
+// Trusted-local JSONL only. Never retry a command whose commit is uncertain.
+export class CogletProcess {
+  constructor({ bin, args = [], maxBytes = 32768, timeoutMs = 5000, maxPending = 16 }) {
+    this.maxBytes = maxBytes;
+    this.timeoutMs = timeoutMs;
+    this.maxPending = maxPending;
+    this.pending = new Map();
+    this.nextId = 0;
+    this.buffer = Buffer.alloc(0);
+    this.closed = false;
+    this.child = spawn(bin, args, { stdio: ['pipe', 'pipe', 'pipe'], shell: false });
+    this.child.stderr.resume();
+    this.child.on('error', error => this.fail(error));
+    this.child.on('exit', () => this.fail(new Error('coglet process exited; outstanding effects uncertain')));
+    this.child.stdin.on('error', error => this.fail(error));
+    this.child.stdout.on('data', chunk => this.receive(chunk));
+  }
+
+  fail(error) {
+    if (this.closed) return;
+    this.closed = true;
+    for (const { reject, timer } of this.pending.values()) {
+      clearTimeout(timer);
+      reject(error);
+    }
+    this.pending.clear();
+    this.child.kill();
+  }
+
+  receive(chunk) {
+    this.buffer = Buffer.concat([this.buffer, chunk]);
+    let end;
+    while ((end = this.buffer.indexOf(10)) >= 0) {
+      if (end + 1 > this.maxBytes) return this.fail(new Error('oversized coglet response'));
+      const line = this.buffer.subarray(0, end);
+      this.buffer = this.buffer.subarray(end + 1);
+      let reply;
+      try { reply = JSON.parse(line.toString('utf8')); }
+      catch { return this.fail(new Error('invalid coglet JSONL')); }
+      if (!reply || typeof reply.ok !== 'boolean' || !this.pending.has(reply.id)) {
+        return this.fail(new Error('unmatched coglet response'));
+      }
+      const { resolve, reject, timer } = this.pending.get(reply.id);
+      clearTimeout(timer);
+      this.pending.delete(reply.id);
+      if (reply.ok) resolve(reply.result);
+      else reject(new Error(typeof reply.error === 'string' ? reply.error : 'coglet command refused'));
+    }
+    if (this.buffer.length >= this.maxBytes) this.fail(new Error('oversized coglet response'));
+  }
+
+  request(command) {
+    if (this.closed) return Promise.reject(new Error('coglet process closed'));
+    if (this.pending.size >= this.maxPending) return Promise.reject(new Error('coglet queue full'));
+    const id = ++this.nextId;
+    const line = JSON.stringify({ ...command, id }) + '\n';
+    if (Buffer.byteLength(line) > this.maxBytes) return Promise.reject(new Error('oversized coglet request'));
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => this.fail(new Error('coglet deadline; effects uncertain')), this.timeoutMs);
+      this.pending.set(id, { resolve, reject, timer });
+      this.child.stdin.write(line);
+    });
+  }
+
+  close() { this.fail(new Error('coglet process closed; effects uncertain')); }
+}
+
+const digest = /^[0-9a-f]{64}$/;
+const eventKinds = new Set(['user.request', 'world.observation', 'world.surprise']);
+
+// Transport facade only. A committed guest action is not a body receipt. The
+// caller must admit effects through fsf-body; no replay or implicit dispatch.
+export class CogletHost {
+  constructor({ stateRoot, bin = process.env.COGLET_BIN ?? fileURLToPath(new URL('../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url)), args,
+    onOutput = () => {}, traceLimit = 128, ...processOptions } = {}) {
+    if (typeof stateRoot !== 'string' || !stateRoot || typeof onOutput !== 'function' ||
+        !Number.isInteger(traceLimit) || traceLimit < 1 || traceLimit > 1024) throw Error('invalid native host configuration');
+    this.process = new CogletProcess({ ...processOptions, bin, args: args ?? [stateRoot] });
+    this.onOutput = onOutput;
+    this.traceLimit = traceLimit;
+    this.entries = [];
+    this.ready = false;
+  }
+  async boot() {
+    const result = await this.process.request({ op: 'boot' });
+    if (result?.revision !== COGLET_REVISION || result.state !== 'ready') {
+      this.close(); throw Error('native Coglet revision/readiness mismatch');
+    }
+    this.ready = true;
+    return result;
+  }
+  async event(guest, event) {
+    if (!this.ready) throw Error('native host not booted');
+    // Serialize before awaiting: callers cannot mutate admitted request identity.
+    const input = structuredClone(event);
+    if (!['fast', 'slow', 'face', 'memory', 'product'].includes(guest) || !input || !Number.isSafeInteger(input.seq) || input.seq < 0 ||
+        !Number.isSafeInteger(input.logical_time) || input.logical_time < 0 ||
+        (guest === 'fast' && !eventKinds.has(input.kind) && !input.kind?.startsWith('slow.'))) throw Error('invalid native guest event');
+    // One admitted event owns delivery until all outputs settle. Refuse rather
+    // than queue another event across an uncertain external effect boundary.
+    if (this.active) throw Error('native host busy');
+    this.active = true;
+    let result;
+    try {
+      result = await this.process.request({ op: 'event', guest, event: input });
+      if (!this.ready || this.process.closed) throw Error('native host closed during event');
+      const journal = result?.committed?.journal;
+      if (result?.revision !== COGLET_REVISION || result.guest !== guest || journal?.status !== 'committed' ||
+          !digest.test(journal.record_hash) || !Array.isArray(journal.actions) || journal.actions.length > 128 ||
+          journal.actions.some(a => typeof a?.capability !== 'string' || typeof a.id !== 'string' || !a.args || typeof a.args !== 'object')) {
+        throw Error('invalid native committed effects');
+      }
+      const entry = { guest, kind: input.kind, seq: input.seq, correlation_id: input.correlation_id,
+        record_hash: journal.record_hash, actions: journal.actions };
+      const requests = journal.llm_requests ?? [];
+      if (!Array.isArray(requests) || requests.length > 1 || requests.some(r =>
+        r?.capability !== 'llm.complete' || !/^[0-9a-f]{32}$/.test(r.id) ||
+        !/^[0-9a-f]{32}$/.test(r.correlation_id) || typeof r.model !== 'string' ||
+        !r.input || typeof r.input !== 'object' || Array.isArray(r.input))) throw Error('invalid native model requests');
+      entry.llm_requests = requests;
+      this.entries.push(structuredClone(entry));
+      if (this.entries.length > this.traceLimit) this.entries.shift();
+      for (const action of journal.actions) {
+        if (!this.ready || this.process.closed) throw Error('native host closed during output');
+        // Connector/receiver delivery can be asynchronous. A rejected receipt
+        // must fence remaining outputs rather than escape as an unhandled promise.
+        await this.onOutput(structuredClone({ type: action.capability, guest, action, record_hash: journal.record_hash }));
+      }
+      for (const request of requests) {
+        if (!this.ready || this.process.closed) throw Error('native host closed during model output');
+        await this.onOutput(structuredClone({ type: 'llm.complete', guest, request, record_hash: journal.record_hash }));
+      }
+      if (!this.ready || this.process.closed) throw Error('native host closed during output');
+      return result;
+    } catch (error) {
+      // The companion drops its owner on any event error; require a new explicit
+      // host session. Never silently boot, retry, or infer uncommitted effects.
+      this.close();
+      throw new Error(`native ${guest} event ${input.kind} (seq ${input.seq}) refused: ${error.message}`, { cause: error });
+    } finally {
+      this.active = false;
+    }
+  }
+  // Factory owns its DB/WAL coordinator, not the body. This API exposes only
+  // its retained ticket record; queued/building never imply completed work.
+  async command(ticket, command) {
+    if (!this.ready) throw Error('native host not booted');
+    if (!/^[0-9a-f]{32}$/.test(ticket) || !command || typeof command !== 'object' || Array.isArray(command)) {
+      throw Error('invalid native Factory command');
+    }
+    const input = structuredClone(command);
+    if (this.active) throw Error('native host busy');
+    this.active = true;
+    try {
+      const record = await this.process.request({ op: 'command', ticket, command: input });
+      if (!this.ready || this.process.closed) throw Error('native host closed during Factory command');
+      if (!record || !/^coglet:[0-9a-f]{64}$/.test(record.owner) ||
+          !['queued', 'building', 'gate_running', 'done', 'failed'].includes(record.state) ||
+          !record.request || typeof record.request !== 'object' || Array.isArray(record.request) ||
+          !Object.hasOwn(record, 'completion') || !Object.hasOwn(record, 'failure')) {
+        throw Error('invalid native Factory record');
+      }
+      this.entries.push(structuredClone({ guest: 'factory', kind: 'factory.ticket', ticket, record }));
+      if (this.entries.length > this.traceLimit) this.entries.shift();
+      return structuredClone(record);
+    } catch (error) {
+      this.close();
+      throw new Error(`native Factory command refused: ${error.message}`, { cause: error });
+    } finally {
+      this.active = false;
+    }
+  }
+  deliver(event) { return this.event('fast', event); }
+  trace() { return structuredClone(this.entries); }
+  close() { this.ready = false; this.process.close(); }
+}

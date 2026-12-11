@@ -33,6 +33,7 @@ export function actionTools(names = opNames(), lookup = actionSchema) {
   return names.map(op => {
     const schema = lookup(op);
     const args = inlineSchema(schema.properties.args, schema.$id);
+    if (op === 'mc.stop') delete args.properties.owner_stop_epoch;
     if (op === 'mc.preview') {
       args.properties.op.enum = [...previewAuthoringOps];
       args.oneOf = args.oneOf.filter(branch => previewAuthoringOps.includes(branch.properties.op.const));
@@ -100,6 +101,8 @@ export function createMcpServer(session) {
     // may invoke a tool directly without ever requesting the advertised schema.
     if (mapping.get(name) === 'mc.preview' && (typeof input.op !== 'string' || !previewAuthoringOps.includes(input.op)))
       return failure('preview operation is not available to model-facing tools');
+    if (mapping.get(name) === 'mc.stop' && Object.hasOwn(input,'owner_stop_epoch'))
+      return failure('Stop custody is not available to model-facing tools');
     if (!validate(input)) return failure(`invalid tool arguments: ${ajv.errorsText(validate.errors)}`);
     try {
       session.check();

@@ -72,9 +72,9 @@
   },
   "skills/cogent/capabilities.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "9ecf4cbefc099584db6684b3961babca1b95fbab1c25c573af05e425c4f26589",
-    "callsSignature": "85995816d58ed4f0d087514975c3de087c909fa3ea15a3ecfc62532b015d8b06",
-    "callCount": 31,
+    "executableSignature": "1a60a8f2f9e69937bd0db7fd35b553964bff9df02fd7be4567f1ecdc7aa4d45f",
+    "callsSignature": "b3a9f4ca4d8b19a80a6c89b096b40b78a45a3efe3c1ebaec22f3fd72b1963503",
+    "callCount": 32,
     "sendSites": [],
     "imports": [
       {
@@ -277,6 +277,21 @@
       }
     ]
   },
+  "skills/cogent/homestead.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "9bcedcac8cb9a0e4af25e10bb416bf32067b27566733cd35a0ca412121c2e6ab",
+    "callsSignature": "85953fc363354f4dad94a0f928204d7a75d5d67ca5c50467b4ff16729e6a4ea7",
+    "callCount": 61,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./_toolbox.js",
+        "target": "skills/cogent/_toolbox.js",
+        "signature": "66bd598b442dac23f295e2eb5740a5b6f76b02f065e18dfa314523c90b703cc8"
+      }
+    ]
+  },
   "skills/cogent/intent.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "32123ac092d5cd1c08fa976da66c9be1d0e33e9909857d42c01a58e37e0d4b31",
@@ -287,9 +302,9 @@
   },
   "skills/cogent/library.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "530444758b13148c68e8bf944846eb8569fa35c9169a41a06b63ff0f2a4f3217",
-    "callsSignature": "de4ddce026d00aef1a7441405f5e8bdc95a4b05bc9dafc648ba6a278920b4172",
-    "callCount": 89,
+    "executableSignature": "5a6b0e9675c1d446f3cca3d5b213c8b154a9d731f5285ad6488b4fd11eec1ab0",
+    "callsSignature": "1dd02df5a4dad33eef1b55e1aecdaf7c31cc47e8acde47a731c0785c8376b6c4",
+    "callCount": 92,
     "sendSites": [],
     "imports": [
       {
@@ -449,10 +464,50 @@
         "signature": "73549f54ad9a148e319e4d01da0dad609e64052912fcf916fad95b0b78c8527c"
       },
       {
+        "kind": "ImportDeclaration",
+        "specifier": "./sort-chests.js",
+        "target": "skills/cogent/sort-chests.js",
+        "signature": "5aa6c3ac27dc1638ce62daafdb05d4db2ba6232f931d5a17a6a090e5a756b4c2"
+      },
+      {
         "kind": "ImportExpression",
         "specifier": "./simulation.mjs",
         "target": "skills/cogent/simulation.mjs",
         "signature": "8502975f83fc6c03ecba47c6fb482e3f012d5078bf146d88c6c9cae89254182f"
+      }
+    ]
+  },
+  "skills/cogent/live-trial.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "8ef487309c6bb3a7ae77c896fb7759929251fdadc5c36e488c0ea3c919bc0387",
+    "callsSignature": "3abe859171a9eb2f68eda18cf7eb8a5469dafb523933b842d7f8d73a266ca2c1",
+    "callCount": 61,
+    "sendSites": [
+      {
+        "context": "<module>/createLiveTrialVerifier/raw",
+        "callee": "io.act",
+        "type": "CallExpression",
+        "signature": "8c740061c06a481eb3cef9bb674ed85ecfe25dbba36c6d193423203de6895523"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./runner.mjs",
+        "target": "skills/cogent/runner.mjs",
+        "signature": "c421d074679a930c52eb3d103878643f052513350c511aacd3b675bd4b6bef6d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./adapter.mjs",
+        "target": "skills/cogent/adapter.mjs",
+        "signature": "ab37159022ab4dd2863974ddf92f7943869c8702580a824f075e6f7b0f73e168"
       }
     ]
   },
@@ -636,7 +691,7 @@
   },
   "skills/cogent/runner.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e2f60fedf68b6115e925c3fba573b25339182648221a07f7910d04d1b77f2c6c",
+    "executableSignature": "b5b7fd04aecd3f475835f867dc5910c0a2f34b06604ec12e0c65efa9fe4de26d",
     "callsSignature": "9c446a4f4585c00589f786b4fcfd35ebf13ed914c98d17fd04c1c2accb323740",
     "callCount": 52,
     "sendSites": [
@@ -682,7 +737,7 @@
         "kind": "ImportDeclaration",
         "specifier": "./capabilities.mjs",
         "target": "skills/cogent/capabilities.mjs",
-        "signature": "a22476d15d1926bdb9d224bfe9dc8497a9ec13540b6d2943cd348030e0eb595f"
+        "signature": "da0b5447b236fceebcd5a4b09c03619487052ade4ca1a678860151d3efdf0f74"
       }
     ]
   },
@@ -813,11 +868,26 @@
       }
     ]
   },
+  "skills/cogent/sort-chests.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "80317321272f813c511656ea1ebd787d31db3517123650e4d417aefdae5cd0bc",
+    "callsSignature": "b65b33508a0a4cdcf656cf67e0fd9c9e81de1398971bd69237435bbcc615f44c",
+    "callCount": 12,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./homestead.js",
+        "target": "skills/cogent/homestead.js",
+        "signature": "38c7278010fe25ea20c6c8a7385bf4bede5d3884397bad0d9c63df3b89031518"
+      }
+    ]
+  },
   "skills/cogent/survival-contract.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "bbf2f9036ec42fc9f0b2217da328c73c4a23fb1a0ee5464b48c5a319c4d2eb7a",
-    "callsSignature": "d4d58ba53a5486c3ab473127696e4f947749d1f29a21e26d7ff41c0391458c31",
-    "callCount": 33,
+    "executableSignature": "d0d54c97b79be8cb419e79a22ac607c41811f12838bbcbf05ba06a58721c404d",
+    "callsSignature": "df56ae1f5fa708d29ff38428440a30b11e06f6c7e6029553e79bbae02000268e",
+    "callCount": 34,
     "sendSites": [],
     "imports": [
       {
@@ -851,9 +921,9 @@
   },
   "skills/cogent/synthesizer.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b8d75d6d2c87bb1306fd3bf74cf99caf612134b7d8195fc37bf2bc7d88f00966",
-    "callsSignature": "54c341deb44927368ac668acfe6617f8c474b1f5fcdd92b0c1b159b253306f0b",
-    "callCount": 51,
+    "executableSignature": "2a006da4424517a2abab8f427976e9c4eb261ef8601f2221076d44c5e056b6ac",
+    "callsSignature": "6e62f0a4b6532dc7f721d1d13d9ef9264694a4d343c61a9719442dc81b7c8acd",
+    "callCount": 58,
     "sendSites": [],
     "imports": [
       {

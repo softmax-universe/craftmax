@@ -1,17 +1,17 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
-- Trace: `examples/aide-command-deck/test/trace.test.mjs`; attempts≠receipts, missing counts≠zero.
-- FSF != native: pin identity/routes, fresh reconnect appearance; no replay/false task claims. Pause needs same-route adapter Stop receipt, never local/refused.
-- Deck HUD: active-task/housekeeping filters, busy-only Speaker fallback, send-success dedupe, retry/idle clear, serialized teardown. Voice: exact Host/Origin, 48-char single-line labels, 3s TTL, blur/cancel clear, cross-request admission/gesture fences (also late listening). Node tests != live Paper HUD proof.
+- BQ-1: `evals/build-quality/README.md` owns scan-only capture, raw receipts and halo validation. Authored scans≠Paper proof.
+- Mandatory repaired-main review instructions: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`; all remain active.
 
-## Rendered critique
+- Required Deck HUD/trace/FSF review instructions: `docs/runbooks/build-quality-note-continuity.md#judge-deck-hud-trace-and-fsf`; all remain active.
 
-- CB-4: run `node --test minds/test/creative-critique.test.js minds/test/model-images.test.js` with the no-network guard. Verify exact four PNG inputs, hostile replies, capped revisions and late-reply cancellation; reviewed/exhausted outputs remain drafts. Recorded geometry improvement is not live vision, owner approval or Paper execution proof.
+- Required rendered-critique review instructions: `docs/runbooks/build-quality-note-continuity.md#rendered-critique`; relocated instructions remain active.
+- Terminal wakes: lost-ACK/reconnect must preserve payload and app/thread/capability fences. Require settlement+cleanup, one Router/Speaker system input, intact chat provenance.
+- Required reading for trace, FSF, Deck HUD/voice, CB-4 and usage: [active judge fixture notes](../../docs/judge-fixture-notes.md). Verbatim relocation with provenance; all safety instructions still apply.
 
 ## Review gotchas
 
 - Ground-clear proof must distinguish roofs/null from confirmed surface, test reversed overlapping boxes, and compare full-depth stone terrain plus owner-visible floor. Authored tool recordings are not live-model generalization.
 - Neutral-harness acceptance: run CraftMax-owned forbidden-identifier mutants and recorded-Pi Paper follow/goto/stop/build; admission or scripted decisions alone are not physical success or model-grounding proof.
-- Usage: `minds/model-port/USAGE.md`; verify snapshot-model costs, no nested double count or reasoning double charge, unknown != zero, timer-only summary, zero/stale/in-flight presence fences, and packaged sidecar logging with read-only cwd.
 - Product AIDE2 proof: distinguish admission ACK from frontend.answered terminal receipt; compare original journal SDK envelope and exercise kill/EOF. Public relay/session tests are not private-backend/Paper acceptance.
 
 - Forestry: require real in-flight pause/disconnect, server/client scaffold air, dirt conservation, matching sapling and non-cancelled marker callback. Test capacity reservation, unsent cleanup and idle/active/settled custody revocation; material equality alone cannot prove block identity.
@@ -75,7 +75,7 @@
 - Limits replay must compare full shard accounts/receipts/candidates/barriers and recorded time, not just one helper grounding memory; test restoration during pending cross-helper replacement and Stop.
 - Cogent E2E: deterministic provider is not live inference; require exact shown receipts and real registration refresh. Paper restart must restore the owner before discovery wakes ticket chat; test delayed/failed rejoin, never retry rejected chat. Use the in-repo `skills/cogent/` pack; historical source pins are labelled in EVIDENCE.md.
 - Wall replay must retain clarification and nested build checkpoints, real receipts and host IDs, not core-only output.
-- Recovery replay must preserve killed-process prefixes before effects and real initialization inputs, never splice arbitrary checkpoints or invent receipts for deliberately undispatched decisions.
+- Recovery: retain killed-process prefixes and real initialization; never splice checkpoints or invent undispatched receipts. Factory restart must reject missing/older WAL before receipt-ID reuse.
 - Custody controls: assert unchanged durable pointer/goal/outbox on reads, a real effect with lost receipt followed by fresh-state/query reconciliation, and delayed model admission after pause/cancel including idle-before-first-job. Reference callback proof is not production #296.
 - Voice: interleave tool-receipt responses with new VAD input, delay native rounds beyond two seconds, and enqueue fresh ambient audio during user speech; none may drop Stop, lose accepted input or restart TTS over the speaker.
 - Deck duplex: run `examples/aide-command-deck/test/`; require response-ID cancel + audio clear with pending jobs unchanged, once-only transcripts before speech completion, exact-Origin mint and late-resource cleanup. Mock WebRTC is not acoustic proof.

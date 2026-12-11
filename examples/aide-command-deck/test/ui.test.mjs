@@ -7,10 +7,10 @@ import {sidecarHTML as html} from '../ui.mjs';
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const fixture = () => ({status:{body:'helper-a',busy:true}, bodies:[{body:'helper-a',name:'Oak'}], state:{body:'helper-a',data:{hp:18,pos:{x:0,y:64,z:0},owner:{player:'David',online:true,pos:{x:3,y:64,z:4}}}},tasks:[{id:'t',title:'Build shelter',status:'running'}],goals:[{title:'Stay safe',status:'active'}]});
 function harness({boot=fixture(),mobile=false,fetcher,clipboard,now=Date.now()}={}) {
-  const nodes = new Map(), calls = [], streamEvents = new Map(), docEvents = new Map();
+  const nodes = new Map(), calls = [], streamEvents = new Map(), docEvents = new Map(), timers = [];
   let document;
   class Node {
-    constructor(tag='div') { this.tagName=tag.toUpperCase(); this.children=[]; this.dataset={}; this.attrs={}; this.events=new Map(); this.value=''; this.disabled=false; this.hidden=false; this._text=''; this.className=''; this.inert=false; }
+    constructor(tag='div') { this.tagName=tag.toUpperCase(); this.children=[]; this.dataset={}; this.attrs={}; this.events=new Map(); this.value=''; this.disabled=false; this.hidden=false; this._text=''; this.className=''; this.inert=false; this.style={}; }
     set textContent(v) { this._text=String(v); this.children=[]; }
     get textContent() { return this._text + this.children.map(n=>n.textContent).join(''); }
     append(...children) { this.children.push(...children); }
@@ -52,12 +52,200 @@ function harness({boot=fixture(),mobile=false,fetcher,clipboard,now=Date.now()}=
     close(){this.readyState=2;}
   }
   const media={matches:mobile,addEventListener(name,fn){this.change=fn;}};
-  const context={document,EventSource,navigator:{clipboard},window:{matchMedia:()=>media,addEventListener(){}},setInterval(){},fetch:async(path,options)=>{calls.push({path,...options,body:options.body?JSON.parse(options.body):undefined});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
+  const context={document,EventSource,navigator:{clipboard},window:{matchMedia:()=>media,addEventListener(){}},setInterval(fn){timers.push(fn);},fetch:async(path,options)=>{calls.push({path,...options,body:options.body?JSON.parse(options.body):undefined});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
   context.Date=class extends Date { static now() { return now; } };
   vm.runInNewContext(script,context,{timeout:1000});
-  return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
+  return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),tick(ms){now+=ms;for(const fn of timers)fn();},event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id,time:new Date(now).toISOString()})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
 }
 const walk = node => [node,...node.children.flatMap(walk)];
+test('shown receipt renders a distinct label with actual moderated wording, not ordinary conversation',()=>{
+  const h=harness();
+  h.event('chat.message',{id:'normal',role:'Minecraft shown receipt',text:'Proposed target.',source:'adapter'},'n');
+  h.event('chat.message',{id:'shown:r',role:'cogent',text:'Moderator-rewritten target.',receipt:true},'r');
+  const rows=h.$('chat-list').children;
+  assert.equal(rows[0].children[0].children[0].textContent,'cogent');
+  assert.equal(rows[1].children[0].children[0].textContent,'Minecraft shown receipt');
+  assert.match(rows[1].textContent,/Moderator-rewritten target\./);
+});
+
+test('profile is visible in status/settings and changes with the selected body, never editable', () => {
+  const boot = fixture();
+  boot.bodies = [{body:'helper-a',name:'Oak',play_profile:'creative-sandbox'}, {body:'helper-b',play_profile:'public-minor'}];
+  boot.status.reply_mode = 'blocklist-moderation';
+  const h = harness({boot});
+  assert.match(h.$('owner-status').textContent,/creative-sandbox/);
+  assert.match(h.$('owner-fields').textContent,/Play profile \(host-derived\)creative-sandboxReply policyblocklist-moderation/);
+  assert.equal(walk(h.$('owner-fields')).some(n=>['SELECT','INPUT','BUTTON'].includes(n.tagName)),false);
+  h.event('state.update',{status:{body:'helper-b',reply_mode:'strict-allowlist'},state:{body:'helper-b',data:{}}},'switch');
+  assert.match(h.$('owner-status').textContent,/public-minor/);
+  assert.doesNotMatch(h.$('owner-status').textContent,/creative-sandbox/);
+  assert.match(h.$('owner-fields').textContent,/public-minorReply policystrict-allowlist/);
+  h.event('state.update',{status:{connected:false,play_profile:null,reply_mode:null},bodies:[],state:null},'disconnect');
+  assert.doesNotMatch(h.$('owner-fields').textContent,/public-minor|creative-sandbox|blocklist-moderation|strict-allowlist/);
+});
+
+test('Speaker and controller mission updates render immediately and hydrate on reconnect',()=>{
+  const now=Date.now(), boot=fixture();boot.tasks=[];boot.goals=[];boot.status.activity='Using aide_act';
+  boot.chat=[{role:'user',text:'Clear <the plot>'}];
+  const data={id:'job',op:'mc.clear',body:'helper-a',receipt:{result:{result:{source:'controller',job_id:'j',status:'running',done:false,total:9,removed:2,pending:7}}}};
+  const event={type:'action.result',time:new Date(now).toISOString(),data};
+  for(const replay of [false,true]) {
+    if(replay)boot.recent_events=[event];
+    const h=harness({boot,now});
+    if(!replay) {
+      assert.equal(h.$('current-task').textContent,'Speaker · Using aide_act');
+      h.event('action.result',data,'running');
+    }
+    assert.match(h.$('current-task').textContent,/Controller · mc.clear · running/);
+    assert.match(h.$('loop-fast-val').textContent,/removed 2 · pending 7/);
+    assert.match(h.$('loop-slow-val').textContent,/Using aide_act/);
+    assert.equal(h.$('active-goal').textContent,'User intent · Clear <the plot>');
+    const done={...data,id:'poll',op:'mc.clear_status',receipt:{result:{value:{source:'controller',job_id:'j',status:'done',done:true,total:9,removed:9,pending:0}}}};
+    h.event('action.result',done,'done');assert.equal(h.$('current-task').textContent,'Speaker · Using aide_act');
+    h.event('state.update',{status:{busy:false}},'idle');assert.equal(h.$('current-task').textContent,'No current task reported');
+    assert.equal(h.$('loop-slow-val').textContent,'idle');
+  }
+});
+
+test('late terminal polls for an older job preserve newer live work in live and replay views',()=>{
+  for(const replay of [false,true]) {
+    const now=Date.now(), boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const report=(id,job_id,status,started)=>({type:'action.result',time:new Date(now).toISOString(),data:{id,op:'mc.clear',body:'helper-a',started:new Date(started).toISOString(),receipt:{source:'controller',job_id,status,done:status==='done'}}});
+    const events=[report('new','new','running',now-1000),report('old','old','done',now-2000)];
+    if(replay)boot.recent_events=events;
+    const h=harness({boot,now});
+    if(!replay)for(const event of events)h.event(event.type,event.data,event.data.id);
+    assert.match(h.$('current-task').textContent,/Controller · mc.clear · running · new/);
+    assert.match(h.$('chat-list').textContent,/Working: mc.clear/);
+  }
+});
+
+test('old-job polls issued after newer work preserve mission and Working in live and replay',()=>{
+  for(const replay of [false,true]) for(const status of ['running','done','deadline','failed','cancelled']) {
+    const now=Date.now(), boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const report=(id,job_id,status,op,at)=>({type:'action.result',time:new Date(at).toISOString(),data:{id,op,body:'helper-a',started:new Date(at).toISOString(),receipt:{source:'controller',job_id,status,done:status==='done'}}});
+    const events=[report('old','old','running','mc.clear',now-3000),report('new','new','running','mc.build',now-2000),report('poll','old',status,'mc.clear_status',now-1000)];
+    if(replay)boot.recent_events=events;
+    const h=harness({boot,now});
+    if(!replay)for(const event of events)h.event(event.type,event.data,event.data.id);
+    assert.match(h.$('current-task').textContent,/mc.build · running · new/);
+    assert.match(h.$('loop-fast-val').textContent,/mc.build · running · new/);
+    assert.match(h.$('chat-list').textContent,/Working: mc.build/);
+    assert.doesNotMatch(h.$('chat-list').textContent,/Working: mc.clear/);
+  }
+});
+
+test('delayed running reports for a settled job do not hide a newer live job',()=>{
+  const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+  const h=harness({boot});
+  const report=(id,job_id,status)=>h.event('action.result',{id,op:'mc.clear',body:'helper-a',receipt:{source:'controller',job_id,status,done:status==='done'}},id);
+  report('terminal-old','old','done');
+  h.tick(1);report('running-new','new','running');
+  assert.match(h.$('chat-list').textContent,/Working: mc.clear/);
+  h.tick(1);report('delayed-old','old','running');
+  assert.match(h.$('current-task').textContent,/Controller · mc.clear · running · new/);
+  assert.match(h.$('chat-list').textContent,/Working: mc.clear/);
+});
+
+test('live disconnect and clock expiry retire controller Working summaries but preserve receipt history',()=>{
+  for(const transition of ['disconnect','expiry']) {
+    const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const h=harness({boot});
+    h.event('action.result',{id:'clear',op:'mc.clear',body:'helper-a',receipt:{source:'controller',job_id:'j',status:'running',removed:2}},'clear');
+    assert.match(h.$('chat-list').textContent,/Working: mc.clear/);
+    if(transition==='disconnect')h.event('state.update',{status:{connected:false}},'offline');
+    else h.tick(31000);
+    assert.doesNotMatch(h.$('chat-list').textContent,/Working: mc.clear/);
+    assert.match(h.$('chat-list').textContent,/mc.clear · running.*removed 2/);
+    assert.equal(h.$('current-task').textContent,'No current task reported');
+  }
+});
+
+test('foreign controller receipts and offline or expired pending RPCs stay historical',()=>{
+  for(const kind of ['foreign','disconnect','expiry']) {
+    const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const h=harness({boot});
+    if(kind==='foreign') h.event('action.result',{id:'foreign',op:'mc.clear',body:'helper-b',receipt:{source:'controller',job_id:'j',status:'running'}},'foreign');
+    else {
+      h.event('action.start',{id:'pending',op:'mc.clear',body:'helper-a',status:'running'},'pending');
+      assert.match(h.$('chat-list').textContent,/Working: mc.clear/);
+      if(kind==='disconnect')h.event('state.update',{status:{connected:false}},'offline');
+      else h.tick(30000);
+    }
+    assert.doesNotMatch(h.$('chat-list').textContent,/Working: mc.clear/);
+    assert.match(h.$('chat-list').textContent,/mc.clear · running/);
+    assert.equal(h.$('current-task').textContent,'No current task reported');
+  }
+});
+
+test('terminal controller polls retire older pending polls while retaining history',()=>{
+  for(const status of ['done','deadline','failed','cancelled']) {
+    const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const h=harness({boot});
+    h.event('action.start',{id:'older-poll',op:'mc.clear_status',body:'helper-a',args:{job_id:'j'},status:'running'},'start');
+    h.tick(1);
+    h.event('action.result',{id:'newer-poll',op:'mc.clear_status',body:'helper-a',receipt:{source:'controller',job_id:'j',status,done:status==='done'}},'result');
+    assert.equal(h.$('current-task').textContent,'No current task reported');
+    assert.doesNotMatch(h.$('loop-fast-val').textContent,/^running /);
+    assert.doesNotMatch(h.$('chat-list').textContent,/Working:/);
+    assert.match(h.$('chat-list').textContent,/older-poll/);
+    h.tick(1);h.event('action.start',{id:'new-work',op:'mc.build',body:'helper-a',status:'running'},'new');
+    assert.match(h.$('current-task').textContent,/running mc.build/);
+    assert.match(h.$('chat-list').textContent,/Working: mc.build/);
+  }
+});
+
+test('late controller result started before Stop stays historical in mission and chat',()=>{
+  const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+  const h=harness({boot});
+  h.event('action.start',{id:'delayed',op:'mc.clear',body:'helper-a',status:'running'},'start');
+  h.tick(1);
+  h.event('action.result',{id:'stop',op:'mc.stop',body:'helper-a',receipt:{source:'adapter',result:{status:'done',code:'stopped'}}},'stop');
+  h.tick(1);
+  h.event('action.result',{id:'delayed',op:'mc.clear',body:'helper-a',receipt:{source:'controller',job_id:'old',status:'running'}},'late');
+  assert.equal(h.$('current-task').textContent,'No current task reported');
+  assert.doesNotMatch(h.$('chat-list').textContent,/Working:/);
+  assert.match(h.$('chat-list').textContent,/mc.clear · running/);
+  h.tick(1);
+  h.event('action.start',{id:'fresh',op:'mc.build',body:'helper-a',status:'running'},'fresh');
+  assert.match(h.$('current-task').textContent,/running mc.build/);
+  assert.match(h.$('chat-list').textContent,/Working: mc.build/);
+});
+
+test('delayed running polls stay historical after terminal authority, including snapshot replay',()=>{
+  for (const status of ['done','deadline','failed','cancelled']) for(const replay of [false,true]) {
+    const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+    const now=Date.now();
+    const settled={id:'terminal-poll',op:'mc.clear_status',body:'helper-a',started:now-1000,receipt:{source:'controller',job_id:'j',status,done:status==='done'}};
+    const delayed={id:'older-poll',op:'mc.clear_status',body:'helper-a',started:now-2000,receipt:{source:'controller',job_id:'j',status:'running'}};
+    if(replay)boot.recent_events=[{type:'action.result',time:new Date(now-500).toISOString(),data:settled},{type:'action.result',time:new Date(now).toISOString(),data:delayed}];
+    const h=harness({boot,now});
+    if(!replay){h.event('action.result',settled,'terminal');h.tick(1);h.event('action.result',delayed,'delayed');}
+    assert.equal(h.$('current-task').textContent,'No current task reported');
+    assert.doesNotMatch(h.$('chat-list').textContent,/Working:/);
+    assert.match(h.$('chat-list').textContent,/mc.clear_status · running/);
+    h.tick(1);h.event('action.result',{...delayed,id:'new-job',started:now,receipt:{source:'controller',job_id:'new',status:'running'}},'new');
+    assert.match(h.$('current-task').textContent,/Controller/);
+    assert.match(h.$('chat-list').textContent,/Working:/);
+  }
+});
+
+test('stream failure retires current work until a fresh snapshot, without rewriting Paper connection',()=>{
+  const boot=fixture();boot.tasks=[];boot.goals=[];boot.status={body:'helper-a',busy:false,connected:true};
+  const h=harness({boot});
+  h.event('action.result',{id:'clear',op:'mc.clear',body:'helper-a',receipt:{source:'controller',job_id:'j',status:'running'}},'clear');
+  assert.match(h.$('current-task').textContent,/Controller/);
+  h.streamEvents.get('error')({});
+  assert.match(h.$('current-task').textContent,/unavailable.*stale/);
+  assert.doesNotMatch(h.$('chat-list').textContent,/Working:/);
+  assert.match(h.$('paper-status').textContent,/connected/);
+  h.streamEvents.get('open')({});h.tick(1);
+  assert.match(h.$('current-task').textContent,/unavailable.*stale/);
+  h.event('snapshot',{...boot,recent_events:[]},'snapshot');
+  assert.equal(h.$('current-task').textContent,'No current task reported');
+  h.event('action.result',{id:'fresh',op:'mc.build',body:'helper-a',receipt:{source:'controller',job_id:'new',status:'running'}},'fresh');
+  assert.match(h.$('current-task').textContent,/Controller/);
+});
 
 test('HUD telemetry and subtle feed chips hydrate, stream, dedupe, clear and render hostile text literally',()=>{
   const boot=fixture();boot.status.hud='Build tower';
@@ -84,6 +272,27 @@ test('HUD telemetry and subtle feed chips hydrate, stream, dedupe, clear and ren
   assert.match(html,/\.hud-chip \{[^}]*font-size:11px/);
 });
 
+test('Face presence hydrates and streams moods, voice overlays and milestone-only chat',()=>{
+  const boot=fixture();boot.presence={mood:'thinking',label:'Planning layout…',detail:'',milestoneText:null};
+  const h=harness({boot}), chips=()=>walk(h.$('chat-list')).filter(n=>n.className==='hud-chip');
+  assert.equal(h.$('hud-status').textContent,'HUD · Planning layout…');
+  assert.equal(h.$('hud-status').dataset.mood,'thinking');
+  const update=(mood,label,milestoneText=null)=>({mood,label,detail:'',milestoneText});
+  h.event('presence.update',update('working','Clearing site · 20 blocks','Clearing site · 20 blocks'),'p1');
+  h.event('presence.update',update('working','Clearing site · 21 blocks'),'p2');
+  h.event('hud.update',{text:'Clearing site · 21 blocks',source:'task',mood:'working'},'h1');
+  assert.equal(chips().length,1);
+  h.event('hud.update',{text:'Listening…',source:'voice',mood:'listening'},'v1');
+  assert.equal(h.$('hud-status').textContent,'HUD · Listening…');assert.equal(h.$('hud-status').dataset.mood,'listening');
+  h.event('hud.update',{text:'Clearing site · 21 blocks',source:'task',mood:'working'},'v2');
+  h.event('presence.update',update('snag','Hit a snag — adapting…','Hit a snag — adapting…'),'p3');
+  h.event('presence.update',update('snag','Hit a snag — adapting…','Hit a snag — adapting…'),'p3');
+  assert.equal(chips().length,2);
+  h.event('presence.update',update('idle',''),'p4');
+  assert.equal(h.$('hud-status').textContent,'HUD · clear');
+  assert.equal(chips().length,2);
+});
+
 test('Copy trace fetches Markdown once and writes clipboard; denied clipboard safely displays text',async()=>{
   const trace='# Trace\n<img src=x onerror=bad()>', copied=[];
   const h=harness({clipboard:{writeText:async value=>copied.push(value)},fetcher:async()=>({ok:true,text:async()=>trace})});
@@ -107,6 +316,49 @@ test('boot snapshot hydrates mission and vitals before SSE construction, even wh
   assert.match(h.$('vital-fields').textContent,/HP18Helper XYZ0.0 \/ 64.0 \/ 0.0Owner XYZ3.0 \/ 64.0 \/ 4.0Distance5.0 blocks/);
   assert.equal(h.$('send').disabled,false);
   assert.equal(h.$('action-follow').disabled,false);
+});
+test('receipt progress hydrates and streams in both strips while inspector leaves Chat live',async()=>{
+  const boot=fixture();boot.progress={active:true,label:'mc.fill_area',done:2,total:8,unit:'blocks changed',pct:25};
+  const h=harness({boot});
+  for(const prefix of ['loop','mission']) {
+    assert.equal(h.$(prefix+'-progress').hidden,false);
+    assert.equal(h.$(prefix+'-progress-bar').value,25);
+    assert.match(h.$(prefix+'-progress-text').textContent,/25% · 2\/8/);
+  }
+  await h.$('tab-vitals').fire('click');
+  assert.equal(h.$('panel-vitals').hidden,false);assert.equal(h.$('panel-chat').hidden,false);
+  h.event('action.result',{id:'fill',op:'mc.fill_area',progress:{...boot.progress,active:false,done:3,pct:37.5}},'fill-result');
+  for(const prefix of ['loop','mission'])assert.match(h.$(prefix+'-progress-text').textContent,/37.5% · 3\/8.*last receipt/);
+  await h.$('dock-toggle').fire('click');
+  assert.equal(h.$('inspector-dock').hidden,true);assert.equal(h.$('panel-chat').hidden,false);
+  h.event('chat.message',{id:'live',role:'assistant',text:'Still live'},'chat-live');
+  assert.match(h.$('chat-list').textContent,/Still live/);
+  h.event('action.start',{id:'unknown',op:'mc.dig',progress:{active:true,label:'mc.dig',done:0,total:null,pct:null,unit:'blocks changed'}},'unknown-start');
+  assert.equal(h.$('loop-progress-bar').hidden,true);assert.match(h.$('mission-progress-text').textContent,/progress unknown/);
+});
+test('collapsed Errors inspector preserves unread stream and reconnect errors until expanded',async()=>{
+  const h=harness();await h.$('tab-errors').fire('click');await h.$('dock-toggle').fire('click');
+  h.event('error',{message:'Hidden stream error'},'hidden-error');
+  assert.equal(h.$('unread-errors').textContent,'Errors · 1 unread');
+  const boot=fixture();boot.errors=[{id:'hidden-error',data:{message:'Hidden stream error'}},{id:'reconnect-error',data:{message:'Reconnect error'}}];
+  h.streamEvents.get('snapshot')({data:JSON.stringify(boot)});
+  assert.equal(h.$('unread-errors').textContent,'Errors · 2 unread');
+  assert.equal(h.$('inspector-dock').hidden,true);
+  await h.$('dock-toggle').fire('click');
+  assert.equal(h.$('unread-errors').textContent,'Errors · 0 unread');
+  h.event('error',{message:'Visible error'},'visible-error');assert.equal(h.$('unread-errors').textContent,'Errors · 0 unread');
+});
+test('switching away from collapsed Errors does not read unseen errors',async()=>{
+  for(const target of ['running','messages','vitals']) {
+    const h=harness();await h.$('tab-errors').fire('click');await h.$('dock-toggle').fire('click');
+    h.event('error',{message:'Not yet viewed'},'unseen');
+    await h.$('tab-'+target).fire('click');
+    assert.equal(h.$('inspector-dock').hidden,false);
+    assert.equal(h.$('panel-errors').hidden,true);
+    assert.equal(h.$('unread-errors').textContent,'Errors · 1 unread');
+    await h.$('tab-errors').fire('click');
+    assert.equal(h.$('unread-errors').textContent,'Errors · 0 unread');
+  }
 });
 test('safe Markdown renders bold, lists, fences, inline code and literal hostile HTML',()=>{
   const boot=fixture();boot.chat=[{role:'assistant',text:'**Ready** mc.follow and `literal`\n- one\n- <img src=x onerror=alert(1)>\n```html\n<script>evil()</script>\n```\n[click](javascript:alert(1))'}];
@@ -161,7 +413,7 @@ test('task events update pinned mission and terminal work is excluded across tab
   const h=harness();await h.$('tab-messages').fire('click');
   h.event('task.update',{tasks:[{title:'Old',status:'completed'},{title:'New',status:'working'}],goals:[{title:'Done',status:'done'}]},'task');
   assert.equal(h.$('current-task').textContent,'New');assert.equal(h.$('active-goal').textContent,'No active goal reported');
-  assert.equal(h.$('panel-chat').hidden,true);assert.equal(h.$('panel-messages').hidden,false);assert.equal(h.$('mission-strip').hidden,false);
+  assert.equal(h.$('panel-chat').hidden,false);assert.equal(h.$('inspector-dock').hidden,false);assert.equal(h.$('panel-messages').hidden,false);assert.equal(h.$('mission-strip').hidden,false);
   await h.$('tab-messages').fire('keydown',{key:'ArrowRight'});assert.equal(h.$('tab-errors').attrs['aria-selected'],'true');
 });
 test('drawer is modal only below 860, closes with scrim/Escape, traps focus, resets on desktop',async()=>{
@@ -196,6 +448,32 @@ test('turn actions form one closed group below the cogent response, never inside
   assert.equal(chips(group)[1].className,'action bad');assert.match(chips(group)[1].textContent,/receipt_code/);
   assert.equal(chips(group)[1].title,'receipt note');assert.match(chips(group)[1].children[1].textContent,/"receipt"/);
 });
+test('stale and disconnected controller reports are historical chips, not Working summaries',()=>{
+  const now=Date.now();
+  for(const disconnected of [false,true]) {
+    const boot=fixture();boot.status.connected=!disconnected;
+    boot.recent_events=[{type:'action.result',time:new Date(disconnected?now:now-31000).toISOString(),data:{id:'old',body:'pip',op:'mc.clear',receipt:{source:'controller',job_id:'j',status:'running'}}}];
+    const h=harness({boot,now});
+    assert.doesNotMatch(groups(h)[0].children[0].textContent,/^Working:/);
+    assert.match(chips(groups(h)[0])[0].textContent,/running/);
+  }
+});
+test('controller terminal polls and confirmed Stop clear working summaries across turns without erasing history',()=>{
+  for (const status of ['done','deadline','failed','cancelled','stop']) {
+    const boot=fixture();boot.status.body='pip';boot.chat=[chatMessage('u','user','Clear',1),chatMessage('next','user','Status?',2)];
+    const h=harness({boot});
+    const controller=(id,message_id,state,body='pip')=>({id,message_id,body,op:id==='start'?'mc.clear':'mc.clear_status',receipt:{source:'controller',job_id:'job-1',status:state,done:state!=='running',progress:{broken:2,total:4}}});
+    h.event('action.result',controller('start','u','running'),'start');
+    assert.match(groups(h)[0].children[0].textContent,/^Working:/);
+    h.event('action.result',controller('foreign','next','done','other'),'foreign');
+    assert.match(groups(h)[0].children[0].textContent,/^Working:/,'foreign helper cannot settle Pip');
+    if(status==='stop') h.event('action.result',{id:'stop',message_id:'next',body:'pip',op:'mc.stop',receipt:{source:'adapter',result:{status:'done'}}},'stop');
+    else h.event('action.result',controller('poll','next',status),'poll');
+    assert.doesNotMatch(groups(h)[0].children[0].textContent,/^Working:/,status);
+    assert.match(chips(groups(h)[0])[0].textContent,/running/,'historical chip retained');
+  }
+});
+
 test('pending actions have a standalone cogent working block that moves under the streamed reply',()=>{
   const boot=fixture();boot.chat=[chatMessage('u','user','Come here',1)];
   const h=harness({boot});h.event('action.start',{id:'a',message_id:'u',op:'mc.goto',status:'running'},'start');
@@ -288,7 +566,7 @@ test('introspection expansion and collapse survive task, state and snapshot stre
   const boot=fixture();boot.tasks[0].live_activity=activity();
   const h=harness({boot,now:activityNow});
   await h.$('tab-running').fire('click');await h.$('live-activity').fire('click');
-  assert.equal(h.$('panel-chat').hidden,false);assert.equal(h.$('panel-running').hidden,true);
+  assert.equal(h.$('panel-chat').hidden,false);assert.equal(h.$('inspector-dock').hidden,true);
   assert.equal(h.$('introspection').hidden,false);assert.equal(h.$('live-activity').attrs['aria-expanded'],'true');
   const tasks=[{...boot.tasks[0],live_activity:activity({phase:'verify',activity_tail:[{kind:'notice',at:activityNow,summary:'Checking build'}]})}];
   h.event('task.update',{tasks},'task-progress');
@@ -354,6 +632,51 @@ test('terminal builder work and idle slow loop cannot advertise live activity',(
   assert.equal(h.$('live-activity').hidden,true);assert.equal(h.$('introspection-feed').children.length,0);
 });
 
+test('loop telemetry attributes aliases and publisher provenance on stream and boot replay',()=>{
+  const cases=[
+    ...['mc.fill_area','mc_fill_area','mc.build','mc_build','build','mc.clear_area','mc_clear_area','clear','clear_area','mc.blueprint'].map(op=>({op,loop:'slow'})),
+    ...['mc.dig','mc.place','mc.goto','mc.query','mc_build'].map(op=>({op,publisher:'factory/builder/task-1',loop:'factory'})),
+    ...['speaker','slow-loop','runtime/speaker','runtime/slow_loop'].map(publisher=>({op:'mc.follow',publisher,loop:'slow'})),
+    ...['mc.follow','mc_follow','mc.goto','mc.stop','mc.query'].map(op=>({op,loop:'fast'})),
+    {op:'mc.fill_area',publisher:'minecraft-fast-loop',loop:'slow'},
+    {op:'mc.future_world_mutation',loop:'slow'},
+    {op:'mc.place',publisher:'unrecognized',loop:'slow'}
+  ];
+  for(const {loop,...action} of cases) for(const replay of [false,true]) {
+    const boot=fixture(),data={id:'action',...action,status:'running'};
+    if(replay)boot.recent_events=[{type:'action.start',id:'start',data}];
+    const h=harness({boot});if(!replay)h.event('action.start',data,'start');
+    assert.match(h.$('loop-'+loop+'-val').textContent,new RegExp('running '+action.op.replaceAll('.','\\.')),JSON.stringify({action,replay}));
+    for(const other of ['fast','slow','factory'].filter(name=>name!==loop)) assert.ok(!h.$('loop-'+other+'-val').textContent.includes(action.op),other+' must not show '+action.op);
+    assert.match(h.$('loop-slow-val').textContent,/working/,'Speaker busy information is retained');
+    assert.match(h.$('loop-factory-val').textContent,/1 active/,'Factory task count is retained');
+  }
+});
+test('interleaved starts and correlated results retain publisher and latest activity per loop immediately',()=>{
+  const h=harness(),receipt={source:'adapter',result:{status:'done'}};
+  h.event('action.start',{id:'factory',op:'mc.place',publisher:'factory/builder/t'},'1');
+  h.event('action.start',{id:'slow',op:'mc.build',publisher:'speaker'},'2');
+  h.event('action.start',{id:'fast-old',op:'mc.follow'},'3');
+  h.event('action.start',{id:'fast-new',op:'mc.goto'},'4');
+  assert.match(h.$('loop-fast-val').textContent,/running mc.goto/);
+  h.event('action.result',{id:'fast-old',receipt,latency_ms:7},'5');
+  assert.equal(h.$('loop-fast-val').textContent,'mc.follow · done · 7ms');
+  assert.match(h.$('loop-slow-val').textContent,/running mc.build/);
+  assert.match(h.$('loop-factory-val').textContent,/running mc.place/);
+  h.event('action.result',{id:'factory',receipt,latency_ms:20},'6');
+  assert.match(h.$('loop-factory-val').textContent,/1 active · mc.place · done · 20ms/);
+  assert.doesNotMatch(h.$('loop-fast-val').textContent,/mc.place/);
+  h.event('action.result',{id:'slow',receipt,latency_ms:30},'7');
+  assert.match(h.$('loop-slow-val').textContent,/working.*mc.build · done · 30ms/);
+  assert.equal(h.$('loop-fast-val').textContent,'mc.follow · done · 7ms');
+  // Snapshot replay must produce the same per-loop ordering, not Map insertion order.
+  const boot=fixture();boot.recent_events=[
+    {type:'action.start',data:{id:'a',op:'mc.follow'}},
+    {type:'action.start',data:{id:'b',op:'mc.goto'}},
+    {type:'action.result',data:{id:'a',receipt,latency_ms:7}}
+  ];
+  assert.equal(harness({boot}).$('loop-fast-val').textContent,'mc.follow · done · 7ms');
+});
 test('each production module is under 1000 physical lines; no HTML injection APIs or external page resources',()=>{
   const directory=new URL('../',import.meta.url);
   // Include extracted sources; opt-in voice transports are not page resources.
@@ -365,10 +688,58 @@ test('each production module is under 1000 physical lines; no HTML injection API
     assert.ok(physicalLines<1000,name+' must remain under 1000 physical lines, got '+physicalLines);
   }
   assert.doesNotMatch(source,/innerHTML|outerHTML|insertAdjacentHTML|document\.write|https?:\/\/|@import|<link\b|<script[^>]+src=/i);
-  assert.match(html,/\.action\.bad summary \{ color:var\(--danger\); \}/);
-  assert.match(html,/@media\(max-width:859px\)/);assert.match(html,/@media\(min-width:860px\) and \(max-width:1100px\)/);
-  assert.match(html,/grid-template-columns:320px minmax\(0,1fr\)/);assert.match(html,/background:#[0-9a-f]{6}; transform:translateX/i);
-  const mission=html.indexOf('id="mission-strip"'), chat=html.indexOf('id="panel-chat"');assert.ok(mission<chat);
+});
+test('layout retains shrinkable grid, scrolling workspace and an opaque toggleable drawer',()=>{
+  const css=html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  // Declaration structure only: palette, spacing and breakpoint tuning are not
+  // behavior. This is a static guard, not a claim of browser layout execution.
+  const assertLayout=css=>{
+  const rules=[...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([,selector,body])=>({
+    selectors:selector.trim().split(',').map(s=>s.trim()),
+    declarations:Object.fromEntries(body.split(';').filter(s=>s.includes(':')).map(s=>{const at=s.indexOf(':');return [s.slice(0,at).trim(),s.slice(at+1).trim()];}))
+  }));
+  const has=(selector,predicate)=>rules.some(r=>r.selectors.includes(selector)&&predicate(r.declarations));
+  assert.ok(has('.sidecar',d=>d.display==='grid' && /minmax\(\s*0\s*,\s*1fr\s*\)/.test(d['grid-template-columns']) && d['grid-template-columns'].trim().split(/\s+(?![^()]*\))/).length===2));
+  assert.ok(has('.workspace',d=>d['min-height']==='0' && d.display==='flex' && d['flex-direction']==='column'));
+  assert.ok(has('.panel',d=>d['min-height']==='0' && d.overflow==='auto' && d.flex==='1'));
+  const opaque=value=>{
+    const variable=value?.match(/^var\((--[\w-]+)\)$/)?.[1];
+    if(variable)value=rules.find(r=>r.selectors.includes(':root'))?.declarations[variable];
+    if(/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(value))return true;
+    if(/^#(?:[\da-f]{3}f|[\da-f]{6}ff)$/i.test(value))return true;
+    const color=value?.match(/^(rgba?|hsla?)\(([^)]+)\)$/i);
+    if(!color)return false;
+    const parts=color[2].trim().split(/\s*[,/]\s*|\s+/);
+    return parts.length===3 || (parts.length===4 && ['1','100%'].includes(parts[3]));
+  };
+  const translate=value=>value?.match(/^translateX\(\s*([-+]?[\d.]+)(%|px|rem|em)?\s*\)$/);
+  assert.ok(has('.identity',d=>d.position==='fixed' && opaque(d.background) && Number(translate(d.transform)?.[1])<=-100 && translate(d.transform)?.[2]==='%' && d.visibility==='hidden'),'closed drawer is opaque and off screen');
+  assert.ok(has('body.drawer-open .identity',d=>Number(translate(d.transform)?.[1])===0 && d.visibility==='visible'),'open drawer is on screen');
+  assert.ok(has('body.drawer-open #drawer-scrim',d=>d.position==='fixed' && d.display==='block'));
+  assert.ok(has('.action.bad summary',d=>d.color==='var(--danger)'));
+  assert.match(css,/@media\s*\([^)]*max-width\s*:/);
+  };
+  assertLayout(css);
+  const change=(selector,property,value)=>{
+    let changed=false;
+    const mutant=css.replace(/([^{}]+)\{([^{}]*)\}/g,(rule,selectors,body)=>{
+      if(!selectors.trim().split(',').map(s=>s.trim()).includes(selector) || (selector==='.identity'&&!body.includes('position:fixed')))return rule;
+      const declaration=new RegExp(`(^|;)\\s*${property}\\s*:[^;]+`);
+      if(!declaration.test(body))return rule;
+      changed=true;
+      return selectors+'{'+body.replace(declaration,(_,prefix)=>prefix+property+':'+value)+'}';
+    });
+    assert.ok(changed,selector+' '+property+' mutation applied');
+    return mutant;
+  };
+  assert.throws(()=>assertLayout(change('body.drawer-open .identity','transform','translateX(-100%)')),/open drawer is on screen/);
+  for(const color of ['transparent','rgba(0,0,0,0)','rgb(20 30 40 / 50%)','#1234'])
+    assert.throws(()=>assertLayout(change('.identity','background',color)),/closed drawer is opaque/);
+  // Palette, units and dimensions can change without changing these invariants.
+  assertLayout(change('.identity','background','rgb(30 40 50)'));
+  assertLayout(change('.identity','width','min(25rem,85vw)'));
+  assertLayout(change('body.drawer-open .identity','transform','translateX(0px)'));
+  const mission=html.indexOf('id="mission-strip"'), chat=html.indexOf('id="panel-chat"');assert.ok(mission>=0 && mission<chat);
 });
 
 test('focused UI modules are dependency-free strings embedded exactly once',async()=>{

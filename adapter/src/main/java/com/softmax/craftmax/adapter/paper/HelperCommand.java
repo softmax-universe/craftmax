@@ -1,5 +1,7 @@
 package com.softmax.craftmax.adapter.paper;
 
+import com.softmax.craftmax.adapter.core.HelperMood;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -24,7 +26,7 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
             sender.sendMessage("Helper commands:");
-            sender.sendMessage("/helper claim - claim a 16 x 16 plot here");
+            sender.sendMessage("/helper claim - claim a plot here");
             sender.sendMessage("/helper spawn [name] [allay|golem] - summon your helper");
             sender.sendMessage("/helper dismiss - remove your helper");
             sender.sendMessage("/helper preview <id> confirm|cancel|move dx dy dz|rotate turns|scale 1..4 - exact ghost revision");
@@ -36,6 +38,7 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage("Staff: /helper status | class <player> <minor|adult>");
                 sender.sendMessage("/helper kill <name|all> | release <name|all>");
                 sender.sendMessage("/helper open <all|none|share percent|list players>");
+                sender.sendMessage("/helper hud <bodyId> [--mood idle|listening|thinking|revising|working|snag|done] <text|clear>");
             }
             return true;
         }
@@ -48,7 +51,7 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
         List<String> options = List.of();
         if (args.length == 1) {
             options = new ArrayList<>(List.of("spawn", "dismiss", "claim", "away", "status", "help", "pair", "unpair", "delegate"));
-            if (staff) options.addAll(List.of("class", "kill", "release", "open"));
+            if (staff) options.addAll(List.of("class", "kill", "release", "open", "hud"));
         } else {
             switch (args[0]) {
                 case "spawn" -> {
@@ -61,6 +64,11 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
                 }
                 case "pair" -> { if (args.length == 3) options = names.get(); }
                 case "away" -> { if (args.length == 2) options = List.of("on", "off"); }
+                case "hud" -> {
+                    if (staff && args.length == 3) options = List.of("--mood", "clear");
+                    else if (staff && args.length == 4 && args[2].equals("--mood"))
+                        options = java.util.Arrays.stream(HelperMood.values()).map(m -> m.name().toLowerCase(Locale.ROOT)).toList();
+                }
                 case "class" -> {
                     if (staff && args.length == 2) options = players.get();
                     else if (staff && args.length == 3) options = List.of("minor", "adult");
@@ -71,6 +79,22 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
         String prefix = args[args.length - 1].toLowerCase(Locale.ROOT);
         // Empty, rather than null: never fall back to Bukkit's unrelated player-name suggestions.
         return options.stream().filter(s -> s.toLowerCase(Locale.ROOT).startsWith(prefix)).toList();
+    }
+
+    record HudStatus(String text, HelperMood mood) {}
+
+    static HudStatus parseHud(String[] args) {
+        if (args.length < 2) throw new IllegalArgumentException();
+        int start = 2;
+        HelperMood mood = null;
+        if (args.length > 2 && args[2].equals("--mood")) {
+            if (args.length < 5) throw new IllegalArgumentException();
+            mood = HelperMood.parse(args[3]);
+            start = 4;
+        }
+        String text = String.join(" ", java.util.Arrays.copyOfRange(args, start, args.length)).trim();
+        if (text.equalsIgnoreCase("clear") || text.isEmpty()) return new HudStatus("", null);
+        return new HudStatus(text.substring(0, Math.min(text.length(), 100)), mood);
     }
 
     /** Parse syntax only; authorization and durable mutation remain with HelperBodies. */

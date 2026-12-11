@@ -390,7 +390,7 @@
         "distance": {
           "type": "number",
           "minimum": 0,
-          "maximum": 6
+          "maximum": 64
         }
       }
     },
@@ -414,7 +414,7 @@
         "distance": {
           "type": "number",
           "minimum": 0,
-          "maximum": 6
+          "maximum": 64
         }
       }
     },

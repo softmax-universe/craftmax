@@ -37,6 +37,11 @@ routing removed. The harness remains coworld-neutral.
   match the loopback URL. Never expose the port through a tunnel or proxy.
   Event/error/chat/notice buffers and terminal-builder transcript cache are bounded.
 
+## Face presence
+
+[Face presence & narrator](face-presence.md) projects live phases and bounded
+milestones into the HUD pill, optional head bubble and Deck chat.
+
 ## Session trace
 
 GET `/api/trace` returns `{thread,body,entries}` for the pinned session. GET
@@ -115,10 +120,56 @@ trusted live discovery (not display names or account UUIDs). The private relay
 bootstrap is temporary, mode 0600, and never replaces the workspace bootstrap.
 SIGINT/SIGTERM closes the owned Controller, bridge, SSE clients and relay.
 
+For trusted local creative/Command Deck sessions only, explicitly set
+`CRAFTMAX_AUTO_APPROVE_BUILD=1` before launch to grant standing build consent
+for the pinned owner. Off by default: other launchers and the normal connector
+retain exact ghost-preview approval. The opt-in catalog instructs the builder
+to use `approval: "local-auto"` with `mc_build` after the owner asks in chat/voice;
+this marker is local policy, not a preview receipt. It starts a typed stock-backed
+job immediately, not free creative inventory. Native claim, protection, reach,
+support and stock checks still apply; the bounded controller planning envelope
+is not a discovered claim or terrain map. Owner offline/identity changes, Stop,
+body replacement and bridge/route changes revoke the lease. Stop cancels through
+the controller; other direct controls are refused during a build. Poll
+`mc_build_status`: only `done:true` means all cells are verified.
+
+The loop strip attributes builder actions to FACTORY and Speaker/slow-loop
+actions to SLOW, including `mc.fill_area`/`mc.build` aliases. FAST is reserved
+for direct reflex/read routing, never a claim that a build finished in <50ms.
+
 The cockpit has a persistent Current Task / Active Goal strip, HP/position/owner
 and distance HUD, inventory sync, chat, running work, bus/actions and diagnostics.
 At 1440px it is split-stage; at 900px it is compact; below 860px helper controls
 move into an opaque focus-trapped drawer with a dismissible backdrop.
+
+Optional persisted World-Memory (disabled unless `CRAFTMAX_WORLD` is set):
+
+    export CRAFTMAX_WORLD=private-server-overworld
+    # Optional; defaults to $AIDE_WORKSPACE/world-memory, NOT temporary relay storage.
+    export CRAFTMAX_WORLD_MEMORY_DIR=/private/persistent/craftmax-world-memory
+
+The host must supply a stable world/dimension identity and change it when changing
+worlds; the adapter does not currently attest this identity. Never infer it from
+model text or coordinates. Files are keyed by world + pinned owner (not helper),
+written mode 0600, and survive Deck restarts. Different owners/worlds use separate
+files; an invalid or mismatched file refuses startup rather than leaking context.
+Do not reuse the same identity for different worlds or run concurrent writers.
+
+The app adds `data.blackboard` alongside `data.owner` in `mc_state` for the pinned
+helper only: the last 10 confirmed builds and up to 32 explicitly taught facts,
+with bounded nearby/gaze candidates. It is advisory, never fresh visibility or
+build/clear authority. Optional envelope `landmark:{name,kind}` on `mc_build`,
+`mc_blueprint`, `mc_fill_area` and `mc_clear_area` names a structure; metadata is
+stripped before native validation/transport. Typed builds record one job landmark
+from confirmed placed/already-correct cells, including honest partial outcomes;
+direct composite receipts update memory and confirmed clears shrink/remove builds.
+`mc_remember {body,name,fact,at?:"here"|"gaze"}` is a local-only tool restricted
+to the live pinned helper/owner. Use it only for explicit owner teaching; without
+`at` it pins a fact, `here` uses the cached owner cell, and `gaze` requires a native
+block target (never a ray estimate). No spatial database or Minecraft protocol
+changes are involved. Native owner snapshots, action guards and preview approval
+remain authoritative. Memory write errors surface as `world-memory-write-failed`
+bridge status; no action or chat is retried because of a memory error.
 
 Direct reflex controls: Follow owner, Go to observed owner XYZ, Stop, Inventory.
 The operation's accepted ID links to streamed outcomes. `/api/history` retrieves
@@ -148,6 +199,17 @@ characters. Voice temporarily overrides task intent, refreshes while PTT is held
 and expires after 3 seconds without updates. Clear or chat/STT admission restores
 the latest task intent. The companion supplies an optional opaque turn ID, also
 sent in `X-Craftmax-Voice-Turn` on admission, to fence delayed HUD requests.
+
+The SLOW cell and mission strip show receipt-driven block progress for clear,
+fill, blueprint, place, dig and collect. Planned blocks are the denominator;
+only confirmed changed blocks count toward completion (a terminal receipt may
+remain below 100%). Unknown plans display “progress unknown”, not success.
+Running, Messages, Errors and Helper Vitals live in the collapsed top inspector.
+Expand it with the toolbar button, drag the horizontal separator, or focus the
+separator and use arrows/Home/End or Enter. Chat stays live below every tab;
+short viewports can scroll the workspace to reach the composer.
+Fast Node checks: `node --test examples/aide-command-deck/test/inspector.test.mjs`
+and `node --test examples/aide-command-deck/test/progress.test.mjs`.
 
 Successful HUD writes publish `hud.update` (`{text, source, at}`; source is
 `voice`, `task`, or `clear`) and project the text into `status.hud`. Command Deck
@@ -309,7 +371,8 @@ deck session; closing WebRTC stops the provider stream. All voice routes are
 
     node --test examples/aide-command-deck/test/*.test.mjs
     npm --prefix connector test
-    AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/*.test.mjs
+    AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/v4.integration.mjs
+    AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs
     repopt doctor . --run-probes --quiz
 
 The default suite runs offline real HTTP/WS + real Connector/Aide2Bridge fixtures,
@@ -321,7 +384,8 @@ mute, serial audio drain, and cleanup controls. They do not prove live provider 
 speaker acoustics, and require no inference credentials or network provider.
 Timing assertions measure local chat admission (<15ms) and warmed loopback direct
 admission (<50ms), not Speaker inference or Paper completion; host load affects
-latency. The opt-in v4 test exercises the actual Controller and message-router
+latency. The separate opt-in `v4.integration.mjs` test exercises the actual Controller and message-router
 with a fake adapter and no inference. It proves shared history for deck/in-game
 owner messages, not live model behavior, physical Minecraft movement or launch
-readiness. CI runs the default suite in `driver-unit`.
+readiness. The separate `terminal-wake.integration.mjs` test verifies real Router/Speaker
+job wake admission with the same private harness. CI runs the default suite in `driver-unit`.
