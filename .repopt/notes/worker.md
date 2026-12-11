@@ -28,11 +28,9 @@
 ## Required invariants
 
 
-- Apply `project.md`, `judge.md`, `session-gotchas.md`. Never repair recordings, reconstruct tapes or pass `notRun`.
-- Synthesis/sink: `skills/cogent/README.md`, `connector/ticket-sink.mjs`. Proof needs act + host-checked objectives. Preserve requiredOps; refuse compound prose pre-effect. `transport-closed` prunes catalogs; CRLF dedupe.
-- Security/schema: `docs/adr/001-connector-security.md`; redact credentials, no env logs. Update `spec/v0.1/` schemas/examples/codes together (Node22+/networknt draft2020-12). Product sends require trusted `textSafety`; raw probes use fixture-client. Guard: extracted-kit + `driver/test/text-safety.test.mjs`; review AST before census refresh.
-- Boundaries `project.md`; acceptance `judge.md`; setup/resume/unknown-write reconciliation and failure triage: `session-gotchas.md`. Never repair recordings/reconstruct tapes/count `notRun` as pass.
-- Skills: `skills/cogent/README.md`; sink `connector/ticket-sink.mjs`. Keep requiredOps; refuse compound prose pre-effect. Default proof: act+host objectives; build/haul world proof. Retrieval≠authority.
+- CM-1 catalog close/CRLF: `connector/README.md`.
+- Boundaries/acceptance/setup/recovery: `project.md`, `judge.md`, `session-gotchas.md`. Never repair recordings/reconstruct tapes/count `notRun` as pass.
+- Skills/sink: `skills/cogent/README.md`, `connector/ticket-sink.mjs`. Preserve requiredOps; refuse compound prose pre-effect. Proof: act+host objectives/build/haul world. Retrieval≠authority.
 - `docs/adr/001-connector-security.md`: redact credentials/no env logs. `spec/v0.1/` schemas/examples/codes together (Node22+/networknt2020-12). Sends need trusted `textSafety`; raw probes: fixture-client. Test extracted-kit + `driver/test/text-safety.test.mjs`; AST review before census refresh.
 
 - Text #71 (policy in `project.md`): shared `~/.craftmax-text-safety`, no tool templates; validate before next()/last-hop, session/body ABA fences. Logical≠wire IDs; click≠revocation lease; `too_late` terminal/no retry. Facts only, live recovery producer, non-demo packs/vocabulary fail closed. `product-owner-wall` pre-effect clarification/receipts/nested core; receive faults latch flush.
