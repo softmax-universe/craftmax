@@ -351,7 +351,27 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             }
         });
     }
+    @Override public Map<String,Object> query(String what, Map<String,Object> args) {
+        if (!what.equals("structure")) return query(what);
+        BlockPos feet=entity.blockPosition();
+        return StructureQuery.observe(new StructureQuery.Cell(feet.getX(),feet.getY(),feet.getZ()), args,
+            new StructureQuery.Port() {
+                public boolean available(int x,int y,int z) {
+                    BlockPos p=new BlockPos(x,y,z);
+                    return level().isInWorldBounds(p) && level().hasChunkAt(p) && claimed(p)
+                        && level().hasChunkAt(p) && level().getChunkSource().getChunkNow(x>>4,z>>4)!=null;
+                }
+                public String solidBlock(int x,int y,int z) {
+                    // getChunkNow is non-loading, even if a host claim callback unloaded a chunk.
+                    var chunk=level().getChunkSource().getChunkNow(x>>4,z>>4);
+                    if (chunk==null) return null;
+                    BlockState state=chunk.getBlockState(new BlockPos(x,y,z));
+                    return state.isSolid()?blockId(state):null;
+                }
+            });
+    }
     @Override public Map<String,Object> query(String what) {
+        if (what.equals("structure")) return query(what,Map.of());
         return switch (what) {
             case "ground" -> ground();
             case "inventory" -> Map.of("what",what,"inventory",inventory());
