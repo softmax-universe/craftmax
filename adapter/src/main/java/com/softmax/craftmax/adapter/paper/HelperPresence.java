@@ -23,6 +23,14 @@ final class HelperPresence {
         return com.softmax.craftmax.adapter.core.HelperPresenceState.pose(mood, age);
     }
 
+    void present(HelperBodies.Body body, boolean presentable, boolean hudEnabled, long tick, HelperBubbles bubbles) {
+        if (!presentable) body.clearPresence();
+        boolean active = body.runner.activeId() != null;
+        body.lastHud = present(body.entity, body.player(), body.anchor, body.externalMood,
+            body.walker(), active, presentable && hudEnabled, tick, bubbles, body.name,
+            HelperHud.status(active, body.statusText, body.externalStatus), body.lastHud);
+    }
+
     /** Keep cosmetic animation, private label and ActionBar on one presentation clock. */
     String present(Mob body, Player owner, Location anchor, HelperMood explicitMood,
                    boolean walker, boolean active, boolean enabled, long tick,

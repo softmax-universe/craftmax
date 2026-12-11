@@ -100,6 +100,33 @@ class FabricPresenceTest {
         assertEquals(new Vec3(0,64,0),position.get());
     }
 
+    @Test void midBounceClearRestoresAnchorWithoutAccumulatingHeight() {
+        for (int cycle = 0; cycle < 3; cycle++) {
+            presence.status("Thinking", HelperMood.THINKING); ticks(10);
+            assertTrue(position.get().y() > 64);
+            presence.clear(); ticks(1);
+            assertEquals(new Vec3(0,64,0), position.get());
+        }
+    }
+
+    @Test void activeCompletionIsConsumedRatherThanReplayedAfterCancellation() {
+        body.runner.submit(new Action("follow","mc.follow",body.helper.id(),60,
+            Map.of("player",body.ownerId())), r -> {});
+        presence.status("Done!", HelperMood.DONE); ticks(1);
+        body.runner.cancel("stopped"); ticks(1);
+        verify(owner.connection, never()).send(isA(ClientboundLevelParticlesPacket.class));
+    }
+
+    @Test void clearingDuringActiveWorkNeverRestoresAnOldAnchor() {
+        presence.status("Thinking", HelperMood.THINKING); ticks(10);
+        presence.clear();
+        body.runner.submit(new Action("follow","mc.follow",body.helper.id(),60,
+            Map.of("player",body.ownerId())), r -> {});
+        position.set(new Vec3(5,64,0)); clearInvocations(fixture.entity); ticks(1);
+        verify(fixture.entity, never()).snapTo(anyDouble(),anyDouble(),anyDouble());
+        assertEquals(position.get(), presence.anchor);
+    }
+
     @Test void listeningLooksAtNearbyOwnerButNotBeyondEightBlocks() {
         presence.status("Listening",HelperMood.LISTENING); ticks(1);
         verify(fixture.entity).setYHeadRot(-90f);

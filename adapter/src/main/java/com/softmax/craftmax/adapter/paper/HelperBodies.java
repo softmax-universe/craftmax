@@ -455,11 +455,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (!bodies.containsKey(b.id)) continue;
             boolean presentable = !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy()
                 && b.player() != null && b.player().isOnline() && b.player().getWorld().equals(b.entity.getWorld());
-            if (!presentable) b.clearPresence();
-            boolean hudEnabled = presentable && plugin.getConfig().getBoolean("status-hud", true);
-            b.lastHud = b.presence.present(b.entity, b.player(), b.anchor, b.externalMood,
-                b.walker(), b.runner.activeId() != null, hudEnabled, ticks, bubbles, b.name,
-                HelperHud.status(b.runner.activeId() != null, b.statusText, b.externalStatus), b.lastHud);
+            b.presence.present(b, presentable, plugin.getConfig().getBoolean("status-hud", true), ticks, bubbles);
             b.entity.setVelocity(new Vector());
             b.trackChunk();
             if (connection != null && endpoint.connected(connection) && ticks % 20 == 0 && !OwnerSnapshot.sameState(b.state(),b.lastState)) state(b);
@@ -817,7 +813,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
     }
     private void resting(Body b) { HelperHud.resting(b.player(),b.entity.getWorld(),b.name); }
-    private final class Body implements BodyPort {
+    final class Body implements BodyPort {
         final String id, name;
         final UUID owner;
         String stopEpoch = UUID.randomUUID().toString(), presenceEpoch = UUID.randomUUID().toString();

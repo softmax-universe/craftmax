@@ -24,6 +24,7 @@ final class FabricPresence {
     float anchorYaw;
     ServerLevel anchorLevel;
     private boolean celebrated;
+    private boolean settling;
     private ServerPlayer statusRecipient;
 
     FabricPresence(FabricBody body) { this.body = body; bubble = new FabricBubble(body); }
@@ -40,6 +41,7 @@ final class FabricPresence {
         if (statusRecipient != null && statusRecipient.connection != null)
             statusRecipient.connection.send(new ClientboundSetActionBarTextPacket(Component.empty()));
         statusRecipient = null;
+        if (!text.isEmpty()) settling = true;
         text = ""; requested = HelperMood.IDLE; displayed = HelperMood.IDLE;
         state.mood(requested, clock);
         since = clock; celebrated = false;
@@ -52,17 +54,19 @@ final class FabricPresence {
 
     void tick() {
         clock++;
-        if (anchorLevel != null && anchorLevel != body.level()) { clear(); anchor(); }
+        if (anchorLevel != null && anchorLevel != body.level()) { clear(); anchor(); settling = false; }
         ServerPlayer owner = body.owner();
         if (owner == null || !body.runtime.current(body) || !body.runtime.visible(body)) {
-            clear(); anchor(); return;
+            clear(); anchor(); settling = false; return;
         }
         // With no explicit Face status, upstream action/idle HUD owns presentation.
         // Do not rotate or move the same body through two cosmetic controllers.
-        if (text.isEmpty()) { anchor(); return; }
+        // One guarded idle-pose tick returns a cleared bounce to its original anchor.
+        if (text.isEmpty() && !settling) { anchor(); return; }
         displayed = state.mood(requested, clock);
         boolean idle = !body.walks() && body.runner.activeId() == null && !body.admitting();
         if (anchor == null || !idle) anchor();
+        if (!idle) celebrated = true; // Suppressed DONE is consumed, never deferred until cancellation.
         if (idle) {
             long generation = body.generation();
             var level = body.level();
@@ -92,6 +96,7 @@ final class FabricPresence {
             body.entity.setYRot(bodyYaw); body.entity.setYHeadRot(yaw); body.entity.setYBodyRot(bodyYaw); body.entity.setXRot(pitch);
             if (displayed == HelperMood.DONE && !celebrated) { celebrate(owner); celebrated = true; }
         }
+        settling = false;
         if (!text.isEmpty()) {
             if ((clock % 10 == 1 || statusRecipient != owner) && owner.connection != null) {
                 owner.connection.send(new ClientboundSetActionBarTextPacket(Component.literal("[AI] " + body.helper.name() + ": " + text)));
