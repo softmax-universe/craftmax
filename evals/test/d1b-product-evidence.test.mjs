@@ -129,6 +129,10 @@ test('D1b preserves pre-bubble executions with their complete original source id
   }
  }
 });
+test('D1b preserves PR291 canonical output byte-for-byte before requalification',()=>{
+ const original=execFileSync('git',['show','04677a4259ae8ea2f8d3a8332ea6efa945696de0:docs/evidence/reply-filter/d1b-product-stories.jsonl'],{cwd:fileURLToPath(root)});
+ assert.deepEqual(fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-64e08e4f-product-stories.jsonl',root)),original);
+});
 for(const [label,sha,file] of [
  ['pre-Stop-and-direct-build-main-repair','64e08e4f8fffe6f1c9ad91aeed4b79b936d30b91','d1b-64e08e4f-product-stories.jsonl'],
  ['pre-survival-break-main-repair','731a78156b8a2f3069a63e791e312f65012f1e1d','d1b-731a7815-product-stories.jsonl'],
