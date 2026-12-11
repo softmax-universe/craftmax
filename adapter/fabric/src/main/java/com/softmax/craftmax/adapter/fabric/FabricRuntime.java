@@ -336,8 +336,9 @@ final class FabricRuntime implements ActionHandler {
     private void heard(ServerPlayer player,String whisper,String text) {
         assertThread(); if(text==null || text.length()>256) return;
         for(FabricBody b:List.copyOf(bodies.values())) {
-            if(!visible(b) || b.owner()!=player || !b.entity.level().equals(player.level()) || b.entity.distanceToSqr(player)>16*16) continue;
-            String lower=text.toLowerCase(Locale.ROOT), name=b.helper.name().toLowerCase(Locale.ROOT);
+            // Addressed owner instructions are not ambient hearing: a helper
+            // working at a distant build must still receive its owner's call.
+            if(!visible(b) || b.owner()!=player || !b.entity.level().equals(player.level())) continue;
             if(whisper!=null ? !b.helper.name().equalsIgnoreCase(whisper) : !text.matches("(?is).*\\b"+java.util.regex.Pattern.quote(b.helper.name())+"\\b.*")) continue;
             Object origin=connection;long generation=b.generation();
             String age=dataClass(player.getUUID());

@@ -52,5 +52,71 @@
         "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
       }
     ]
+  },
+  "demo/verify-cleanup.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "9661b5f31aae1b25427f9aa6e990d47c5d077f22f406593f0792f23378df7e38",
+    "callsSignature": "b97a1c3817c9e0b97b46221adb92bbca520b2e199850fdd6ec9ce5909ce0a622",
+    "callCount": 9,
+    "sendSites": [],
+    "imports": []
+  },
+  "demo/verify-command.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "ea93487fda8ef316cdf880d3c779ccae10a2a6d1544528f52c0712dcc3985c02",
+    "callsSignature": "bf69c4e03ef2593864b58a9a851076b0b73bac0a17b4010b9680c06e72d2d487",
+    "callCount": 36,
+    "sendSites": [
+      {
+        "context": "<module>/command/stop",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "afd3d51a26a8c59f2778b785d56f849472d8828e0608ae1fa7082a4787925e27"
+      },
+      {
+        "context": "<module>/command/stop",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "6f9338b0450cac8ab5f9f29acb6d07753550ab1c66b87d504d63e73b6d8725f2"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "0f6428e3233a4d688832c4aff3dc860dbf395b92435b063054bd9d28c657da2b"
+      }
+    ]
+  },
+  "demo/verify-live-loop-checks.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "81fcd428e351f8e0133b67f5859783e2a6db5f3a513a2dbeef759f14e80b3f79",
+    "callsSignature": "fd2ebe0d23471488b910d3a45acad1709d37da4056040cbe86b8e714fea6dc35",
+    "callCount": 89,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      }
+    ]
+  },
+  "demo/verify-supervisor.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "df6ac393d3cac9aea81e8ee746c81f8b312b84d1b36f386b16ceb6d4486cb096",
+    "callsSignature": "502d0bb6f3a3a50639f635c6e0c234a129d3a2d31b2e790818a4162c79f717df",
+    "callCount": 3,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./verify-command.mjs",
+        "target": "demo/verify-command.mjs",
+        "signature": "69a3013ef7598b7f2a3c328399f119e3abcb90774addc415d68b2ad4eab25c3b"
+      }
+    ]
   }
 }
