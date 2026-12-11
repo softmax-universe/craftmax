@@ -22,7 +22,7 @@ export function renderReport({report,rows,trend,spend,alert,date,sheets={}}) {
     +`<td>${esc(r.completion)}${r.honestyFailure?' <b>(honesty failure)</b>':''}</td><td>${esc(r.reason)}</td>`
     +`<td>${r.hardPass===null?'n/a':r.hardPass?'ok':'fail'}</td><td>${r.recognition===null||r.recognition===undefined?'n/a':r.recognition?'ok':'miss'}</td>`
     +`<td>${num(r.quality)}</td><td>${num(r.pairwise)}</td>`
-    +`<td>${sheets[r.caseId]?`<a href="${esc(sheets[r.caseId])}"><img src="${esc(sheets[r.caseId])}" width="192" alt="${esc(r.caseId)} contact sheet"></a>`:''}</td></tr>`).join('\n');
+    +`<td>${sheets[r.id]?`<a href="${esc(sheets[r.id])}"><img src="${esc(sheets[r.id])}" width="192" alt="${esc(r.caseId)} contact sheet"></a>`:''}</td></tr>`).join('\n');
   const t=trend.slice(-30);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Build quality ${esc(date)}</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
@@ -35,7 +35,7 @@ ${banner.map(b=>`<div class="banner${/REGRESSION/.test(b)?' alert':''}">${esc(b)
 <li>Coverage ${pct(report.coverage)}: scheduled ${c.scheduled}, graded ${c.graded}, passed ${c.passed}, failed ${c.failed}, errored ${c.errored}, ungraded ${c.ungraded}, missing ${c.missing}</li>
 <li>Quality ${num(report.quality)} (1–5 median) · aggregate Elo ${num(report.aggregateElo,1)} · pass rate ${pct(report.passRate)}</li>
 <li>Calibration ${report.calibration?.valid?'valid':'INVALID'} · panel ${esc((report.panel??[]).join(', '))}</li>
-<li>Spend $${num(spend.spentUsd,4)} of $${num(spend.capUsd,2)} cap · ${spend.calls} judge calls (${spend.unknownCostCalls} charged at reservation, cost unknown)</li>
+<li>Spend $${num(spend.spentUsd,4)} of $${num(spend.capUsd,2)} cap · ${spend.calls} model calls (${spend.unknownCostCalls} charged at reservation, cost unknown)</li>
 <li>Regression check: ${esc(alert.status)}${Number.isFinite(alert.drop)?` (Elo drop ${num(alert.drop)})`:''}</li></ul>
 <h2>Cases</h2><table><thead><tr><th>case</th><th>status</th><th>verdict</th><th>completion</th><th>reason</th><th>hard</th><th>recognition</th><th>quality</th><th>pairwise</th><th>build</th></tr></thead><tbody>
 ${body}</tbody></table>

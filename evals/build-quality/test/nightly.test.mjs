@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,mkdtempSync,existsSync} from 'node:fs';
+import {readFileSync,mkdtempSync,existsSync,mkdirSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {runNightly,regressionAlert} from '../nightly.mjs';
+import {runNightly,regressionAlert,baselineSamples} from '../nightly.mjs';
 import {createSpendLedger} from '../spend.mjs';
 import {recordedJudgePort} from '../judge.mjs';
 import {promptSet} from '../prompts.mjs';
@@ -48,7 +48,7 @@ const cfg=(d,extra={})=>({stateDir:d.stateDir,outDir:d.outDir,physicalPort:physi
 test('complete live-provenance run seeds a baseline, schedules the full prompt set and publishes a report',async()=>{
   const d=dirs(),ledger=createSpendLedger({capUsd:15});
   const r=await runNightly({...cfg(d),runId:'n1',date:'2026-12-10',ledger,port:judgePort()});
-  assert.equal(r.report.counts.scheduled,promptSet.cases.length);
+  assert.equal(r.report.counts.scheduled,promptSet.cases.length*3);
   assert.equal(r.report.counts.missing,0);
   assert.equal(r.report.baselineEligible,true);assert.equal(r.report.diagnostic,false);
   assert.equal(r.summary.seededBaseline,true);assert.ok(existsSync(join(d.stateDir,'baseline.json')));
@@ -78,6 +78,15 @@ test('later runs pair against the SAME stored baseline; ties keep Elo flat and n
   assert.equal(regressionAlert({...third.report,cohort:'new-panel'},ref(1100)).status,'no-reference');
 });
 
+test('missing or corrupt baseline never silently removes pairwise opponents',()=>{
+  const d=dirs(),imageDigest='sha256:'+'0'.repeat(64);
+  const baseline={cohort:'c',samples:[{id:'cow',caseId:'cow',imageDigest}]};
+  assert.throws(()=>baselineSamples(d.stateDir,baseline,'c',[{id:'cow'}]),/baseline image missing/);
+  mkdirSync(join(d.stateDir,'png'));writeFileSync(join(d.stateDir,'png',`${imageDigest.slice(7)}.png`),'corrupt');
+  assert.throws(()=>baselineSamples(d.stateDir,baseline,'c',[{id:'cow'}]),/baseline image corrupt/);
+  assert.equal(baselineSamples(d.stateDir,baseline,'new-cohort',[{id:'cow'}]),null);
+});
+
 test('regressionAlert: strictly greater than the frozen threshold, same opponent only',()=>{
   const base={runId:'a',cohort:'c',baselineEligible:true,aggregateElo:1016};
   assert.equal(regressionAlert({...base,runId:'b',baselineEligible:false},[]).status,'not-evaluated');
@@ -94,7 +103,7 @@ test('partial run at the spend cap is diagnostic: no quality/Elo, no baseline, r
   assert.equal(r.report.stopped,true);assert.equal(r.report.diagnostic,true);assert.equal(r.report.baselineEligible,false);
   assert.equal(r.report.quality,null);assert.equal(r.report.aggregateElo,null);
   assert.ok(r.report.counts.ungraded>0);
-  assert.equal(r.report.counts.scheduled,promptSet.cases.length,'denominator never shrinks');
+  assert.equal(r.report.counts.scheduled,promptSet.cases.length*3,'denominator never shrinks');
   assert.equal(existsSync(join(d.stateDir,'baseline.json')),false);
   assert.equal(r.exitCode,3);assert.match(readFileSync(join(d.outDir,'report.html'),'utf8'),/PARTIAL/);
   assert.ok(r.summary.spend.stopped);

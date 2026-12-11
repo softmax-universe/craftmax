@@ -4,7 +4,7 @@ Offline gate (no network, key or Paper; also in `npm --prefix evals test`):
 
     node --test evals/build-quality/test/nightly.test.mjs evals/build-quality/test/live-judge.test.mjs
 
-Live run (operator runner host; `.github/workflows/build-quality-nightly.yml` is opt-in):
+Live run (operator runner host; never GitHub CI):
 
     export CRAFTMAX_BQ_HOST_MODULE=/abs/host.mjs CRAFTMAX_BQ_STATE=/abs/private/state
     token-broker exec --scope anthropic.inference --reason "BQ nightly judges" -- \
@@ -16,6 +16,11 @@ Exit codes: 0 complete, no regression; 2 Elo regression alert; 3 partial/diagnos
 
 Required invariants
 
+- The host receives `provision({signal,ledger})` and returns that same ledger as `spendLedger`.
+  All helper/critic inference must reserve an enforceable worst-case cost before dispatch and settle
+  actual usage on this ledger; no unmetered provisioning/model calls. Unknown cost stops admission.
+- Three distinct samples per prompt retain separate baseline image identities and report rows.
+- Missing/corrupt same-cohort baseline images fail closed; restore state rather than silently reseeding.
 - The host module supplies the physical port (`mode:'live-paper'`) and helper/critic model IDs.
   There is no recorded fallback: authored/recorded ports yield diagnostic reports with null quality/Elo.
 - Calibration runs first; invalid calibration (judge drift, ungraded) starts no candidate world.

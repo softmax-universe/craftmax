@@ -1,4 +1,15 @@
 # CraftMax worker notes
+# Worker notes
+- BQ-4: `evals/build-quality/NIGHTLY.md`; shared spend, baseline and live-proof contract.
+- BQ-3: `evals/build-quality/PAPER.md` owns fixture scope/setup.
+- Restart/wake: Deck README; named WAL scope, no custody reset; pending≠terminal.
+- Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
+- Routes: `connector/skill-controller.README.md`; Node≠Paper. Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter.
+- Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles: owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: ActionBar packet, not system-chat overlay.
+- Profiles: strip metadata, latch revocation, cancel with Stop receipts.
+- ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
+- Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`.
+- Required: `docs/runbooks/build-quality-note-continuity.md#worker-relocated-2026-12-11`; relocated verbatim, all remain active.
 
 - Fabric reflex invariants/tests: `adapter/body-reflexes.md` (mock≠physical).
 - Native planner: 32 sequential actions + advisory `build_brief`; valid plans reset consecutive-invalid retries. `cargo test --manifest-path coglets/minecraft-product/Cargo.toml` + native-product/model/coworld Node tests. Site/reach stalls retain core build primitives; learned-skill retirement stays intact.
