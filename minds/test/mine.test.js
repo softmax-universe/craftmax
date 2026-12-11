@@ -73,11 +73,18 @@ test('mine: pre-dig state scan hazards are respected even if query misses them',
 test('mine: plain and bounded stateful block observations reach the same dig',()=>{
  for(const fields of [{},{state:'x'},{state:'x'.repeat(512)}]) {
   const h=host();start(h);const blocks=[{pos:p,block:dirt,...fields}];
-  h.feed({kind:'mc.state',payload:{pos:{x:0,y:79,z:0},scan:blocks}});
-  assert.deepEqual(h.m.observation.scan,blocks);
+  h.feed({kind:'mc.state',payload:{pos:{x:0,y:79,z:0},scan:[{pos:p,block:dirt}]}});
+  assert.deepEqual(h.m.observation.scan,[{pos:p,block:dirt}]);
   h.result({what:'nearest_blocks',blocks});const goal=h.m.inFlight.payload;
   h.result({pos:{x:goal.x,y:goal.y,z:goal.z}},'arrived');h.result({what:'nearest_blocks',blocks});
   assert.equal(h.m.inFlight.kind,'mc.dig');assert.deepEqual(h.m.inFlight.payload,{...p,expectedBlock:dirt});
+ }
+});
+test('mine: query-only state is rejected in pushed observations',()=>{
+ for(const state of ['x','x'.repeat(512)]) {
+  const h=host();start(h);const before=clone(h.m);
+  h.feed({kind:'mc.state',payload:{pos:{x:0,y:79,z:0},scan:[{pos:p,block:dirt,state}]}});
+  assert.deepEqual(h.m,before);
  }
 });
 test('mine: invalid state and unknown row keys fail closed in query and state scans',()=>{
@@ -95,7 +102,7 @@ test('mine: stateful chest still fences query, cached scan and active dig',()=>{
   if(phase==='query')scan(h,[chest]);
   else {
    if(phase==='dig')scan(h);
-   h.feed({kind:'mc.state',payload:{pos:{x:0,y:81,z:0},scan:[chest]}});
+   h.feed({kind:'mc.state',payload:{pos:{x:0,y:81,z:0},scan:[{pos:chest.pos,block:chest.block}]}});
    if(phase==='cached')scan(h);
   }
   assert.equal(h.m.job.status,'needs-help');assert.ok(h.m.stop);

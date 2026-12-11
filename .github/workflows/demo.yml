@@ -207,7 +207,7 @@ jobs:
         run: node --test ops/aide-scale/*.test.mjs
       - name: Metrics and scripted alert load fixture (virtual time, no Paper/model)
         if: github.event_name != 'pull_request'
-        run: npm --prefix minds ci --ignore-scripts --no-audit --no-fund && ops/load/run.sh --scenario alerts
+        run: ops/load/run.sh --scenario alerts
       - name: Bounded wire load harness checks (no physical capacity claim)
         if: github.event_name != 'pull_request'
         run: node --test ops/load/*.test.mjs
@@ -360,7 +360,6 @@ jobs:
         run: demo/server.sh up
       - name: Owner replies against Paper (fixed model-port replies, no live model)
         run: |
-          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
           eval "$(demo/server.sh env)"
           CRAFTMAX_REPLY_PAPER=1 node --test evals/replies/paper.test.mjs
       - name: Core wire and menu smoke suites (connection, bodies, kill, menu)
@@ -797,7 +796,6 @@ jobs:
       - name: Twenty hand-written programs against Paper (no model)
         if: matrix.group == 'programs'
         run: |
-          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
           eval "$(demo/server.sh env)"
           CRAFTMAX_PROGRAM_PAPER=1 node --test evals/programs/paper.test.mjs
       - name: Grounded owner program preemption (recorded replies, held real place receipt)
@@ -808,7 +806,6 @@ jobs:
       - name: Small-job pure minds against real Paper (follow and collect; give pending)
         if: matrix.group == 'programs'
         run: |
-          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
           eval "$(demo/server.sh env)"
           node evals/jobs/run.mjs --only small-jobs
       - name: Three-view stories

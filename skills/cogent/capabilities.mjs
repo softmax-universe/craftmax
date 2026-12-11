@@ -74,3 +74,8 @@ export function advertisedOperations(registry, config) {
   if (config.survival && sensors.length === 1 && sensors[0].pull?.args) ops.push('mc.survival');
   return ops.sort();
 }
+export function advertisedReadOperations(registry, config) {
+  const app = registration(registry, config);
+  const containers = app.sensors?.filter(s => s.name === config.container) ?? [];
+  return config.container && containers.length === 1 && containers[0].pull?.args ? ['mc.view_container'] : [];
+}

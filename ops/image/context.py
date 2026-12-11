@@ -30,6 +30,7 @@ EXACT = {
     'skills/cogent/capabilities.mjs', 'skills/cogent/gap-classifier.mjs',
     'skills/cogent/intent.mjs', 'skills/cogent/library.mjs',
     'skills/cogent/live-trial.mjs', 'skills/cogent/policy.mjs',
+    'skills/cogent/verification.mjs', 'skills/cogent/skill-index.mjs',
     'skills/cogent/runner.mjs', 'skills/cogent/schema.mjs',
     'skills/cogent/simulation.mjs', 'skills/cogent/skill-sandbox.mjs',
     'skills/cogent/survival-contract.mjs', 'skills/cogent/synthesizer.mjs',
@@ -45,6 +46,7 @@ EXACT = {
     'skills/cogent/scout-stash.js', 'skills/cogent/seal_lava.js',
     'skills/cogent/skill-recall.js', 'skills/cogent/tech-tree.js',
     'skills/cogent/unstick.js',
+    'skills/cogent/sort-chests.js', 'skills/cogent/homestead.js',
     'skills/cogent/vendor/acorn.mjs', 'skills/cogent/vendor/LICENSE',
     'skills/cogent/THIRD_PARTY_NOTICES.md',
 }
