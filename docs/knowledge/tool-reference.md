@@ -2526,7 +2526,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
 
 ### mc.query
 
-Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks.
+Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct candidate cells (air/boundaries included), plus bounded seed/floor selection. truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier.
 
 Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
 
@@ -2584,6 +2584,36 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     "required": [
                       "owner_snapshot"
                     ]
+                  },
+                  {
+                    "required": [
+                      "found"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "bounds"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "block_count"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "truncated"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "materials"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "roof_y"
+                    ]
                   }
                 ]
               },
@@ -2638,6 +2668,36 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     },
                     "required": [
                       "owner_snapshot"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "found"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "bounds"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "block_count"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "truncated"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "materials"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "roof_y"
                     ]
                   }
                 ]
@@ -2694,6 +2754,36 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     "required": [
                       "owner_snapshot"
                     ]
+                  },
+                  {
+                    "required": [
+                      "found"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "bounds"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "block_count"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "truncated"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "materials"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "roof_y"
+                    ]
                   }
                 ]
               },
@@ -2748,6 +2838,36 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     },
                     "required": [
                       "owner_snapshot"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "found"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "bounds"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "block_count"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "truncated"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "materials"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "roof_y"
                     ]
                   }
                 ]
@@ -2804,6 +2924,36 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     "required": [
                       "owner_snapshot"
                     ]
+                  },
+                  {
+                    "required": [
+                      "found"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "bounds"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "block_count"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "truncated"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "materials"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "roof_y"
+                    ]
                   }
                 ]
               },
@@ -2859,6 +3009,36 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     "required": [
                       "ground"
                     ]
+                  },
+                  {
+                    "required": [
+                      "found"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "bounds"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "block_count"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "truncated"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "materials"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "roof_y"
+                    ]
                   }
                 ]
               },
@@ -2871,9 +3051,103 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               "required": [
                 "owner_snapshot"
               ]
+            },
+            {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "blocks"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "inventory"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "entities"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "clear"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "ground"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "owner_snapshot"
+                    ]
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "properties": {
+                    "block_count": {
+                      "const": 0
+                    },
+                    "bounds": {
+                      "type": "null"
+                    },
+                    "found": {
+                      "const": false
+                    },
+                    "materials": {
+                      "maxItems": 0
+                    },
+                    "roof_y": {
+                      "type": "null"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "block_count": {
+                      "minimum": 1
+                    },
+                    "bounds": {
+                      "type": "object"
+                    },
+                    "found": {
+                      "const": true
+                    },
+                    "materials": {
+                      "minItems": 1
+                    },
+                    "roof_y": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              ],
+              "properties": {
+                "what": {
+                  "const": "structure"
+                }
+              },
+              "required": [
+                "found",
+                "bounds",
+                "block_count",
+                "truncated",
+                "materials",
+                "roof_y"
+              ]
             }
           ],
           "properties": {
+            "block_count": {
+              "maximum": 8192,
+              "minimum": 0,
+              "type": "integer"
+            },
             "blocks": {
               "items": {
                 "additionalProperties": false,
@@ -2893,6 +3167,29 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               },
               "maxItems": 4096,
               "type": "array"
+            },
+            "bounds": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "max": {
+                      "$ref": "../defs.json#/$defs/pos"
+                    },
+                    "min": {
+                      "$ref": "../defs.json#/$defs/pos"
+                    }
+                  },
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "type": "object"
+                }
+              ]
             },
             "clear": {
               "type": "boolean"
@@ -2922,6 +3219,9 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               },
               "maxItems": 256,
               "type": "array"
+            },
+            "found": {
+              "type": "boolean"
             },
             "ground": {
               "anyOf": [
@@ -2953,6 +3253,28 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
               },
               "type": "array"
             },
+            "materials": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "block": {
+                    "$ref": "../defs.json#/$defs/resource_id"
+                  },
+                  "count": {
+                    "maximum": 8192,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "block",
+                  "count"
+                ],
+                "type": "object"
+              },
+              "maxItems": 8192,
+              "type": "array"
+            },
             "owner_snapshot": {
               "oneOf": [
                 {
@@ -2963,6 +3285,15 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 }
               ]
             },
+            "roof_y": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "truncated": {
+              "type": "boolean"
+            },
             "what": {
               "enum": [
                 "nearest_blocks",
@@ -2970,7 +3301,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                 "entities",
                 "clear_path",
                 "ground",
-                "owner"
+                "owner",
+                "structure"
               ],
               "type": "string"
             }
@@ -2995,11 +3327,58 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.query.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks.",
+  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct candidate cells (air/boundaries included), plus bounded seed/floor selection. truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier.",
   "properties": {
     "args": {
       "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "what": {
+              "const": "structure"
+            }
+          }
+        },
+        {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "seed"
+                ]
+              },
+              {
+                "required": [
+                  "floor_y"
+                ]
+              }
+            ]
+          },
+          "properties": {
+            "what": {
+              "enum": [
+                "nearest_blocks",
+                "inventory",
+                "entities",
+                "clear_path",
+                "ground",
+                "owner"
+              ]
+            }
+          }
+        }
+      ],
       "properties": {
+        "floor_y": {
+          "description": "Structure only: exclude all cells at or below this confirmed floor before reading.",
+          "maximum": 2048,
+          "minimum": -2048,
+          "type": "integer"
+        },
+        "seed": {
+          "$ref": "../defs.json#/$defs/pos",
+          "description": "Optional structure seed; must be a solid loaded claimed block."
+        },
         "what": {
           "enum": [
             "nearest_blocks",
@@ -3007,7 +3386,8 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "entities",
             "clear_path",
             "ground",
-            "owner"
+            "owner",
+            "structure"
           ],
           "type": "string"
         }

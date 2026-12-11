@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.query.json",
   "title": "mc.query params",
-  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks.",
+  "description": "Read-only question, answered in this result (no separate observation event). ground observes local support, not semantic natural terrain: the first solid block below the helper's feet voxel in the same X/Z column, scanning at most 16 blocks down. Every inspected cell must be loaded and claimed, and the sample must have normal eye visibility (16-block sight range); otherwise ground is null. A roof sample is the roof, not the terrain beneath it. This query never loads chunks or mutates blocks. structure summarizes a six-face-connected solid component (including occluded connected cells, NOT a sight or action grant), only in loaded claimed cells. Seed: explicit, else fresh owner.snapshot.looking_at, else nearest solid in a 4-block cube around helper feet; delegated queries skip owner pointing. Explicit/pointed seeds must be within 64 blocks per axis of helper feet. floor_y excludes y <= floor_y before reads; when omitted, a downward seed-column search of at most 64 cells guesses the first common terrain material, else seed.y-64. This is not a semantic terrain classifier: supply a confirmed floor for stone buildings, slopes and demolition. Traversal is limited to +/-64 per axis from seed and 8192 distinct candidate cells (air/boundaries included), plus bounded seed/floor selection. truncated means partial at a cap, unavailable cell or unknown floor search; never treat partial bounds as complete. roof_y is the highest included solid Y, not a roof shape classifier.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -29,12 +29,60 @@
             "entities",
             "clear_path",
             "ground",
-            "owner"
+            "owner",
+            "structure"
           ]
+        },
+        "seed": {
+          "$ref": "../defs.json#/$defs/pos",
+          "description": "Optional structure seed; must be a solid loaded claimed block."
+        },
+        "floor_y": {
+          "type": "integer",
+          "minimum": -2048,
+          "maximum": 2048,
+          "description": "Structure only: exclude all cells at or below this confirmed floor before reading."
         }
       },
       "required": [
         "what"
+      ],
+      "oneOf": [
+        {
+          "properties": {
+            "what": {
+              "const": "structure"
+            }
+          }
+        },
+        {
+          "properties": {
+            "what": {
+              "enum": [
+                "nearest_blocks",
+                "inventory",
+                "entities",
+                "clear_path",
+                "ground",
+                "owner"
+              ]
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "seed"
+                ]
+              },
+              {
+                "required": [
+                  "floor_y"
+                ]
+              }
+            ]
+          }
+        }
       ]
     },
     "delegation": {
@@ -74,7 +122,8 @@
                 "entities",
                 "clear_path",
                 "ground",
-                "owner"
+                "owner",
+                "structure"
               ]
             },
             "blocks": {
@@ -165,6 +214,68 @@
                   "type": "null"
                 }
               ]
+            },
+            "found": {
+              "type": "boolean"
+            },
+            "bounds": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "$ref": "../defs.json#/$defs/pos"
+                    },
+                    "max": {
+                      "$ref": "../defs.json#/$defs/pos"
+                    }
+                  }
+                }
+              ]
+            },
+            "block_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 8192
+            },
+            "truncated": {
+              "type": "boolean"
+            },
+            "materials": {
+              "type": "array",
+              "maxItems": 8192,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "block",
+                  "count"
+                ],
+                "properties": {
+                  "block": {
+                    "$ref": "../defs.json#/$defs/resource_id"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 8192
+                  }
+                }
+              }
+            },
+            "roof_y": {
+              "type": [
+                "integer",
+                "null"
+              ]
             }
           },
           "required": [
@@ -222,6 +333,36 @@
                     "properties": {
                       "owner_snapshot": {}
                     }
+                  },
+                  {
+                    "required": [
+                      "found"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "bounds"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "block_count"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "truncated"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "materials"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "roof_y"
+                    ]
                   }
                 ]
               }
@@ -277,6 +418,36 @@
                     "properties": {
                       "owner_snapshot": {}
                     }
+                  },
+                  {
+                    "required": [
+                      "found"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "bounds"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "block_count"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "truncated"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "materials"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "roof_y"
+                    ]
                   }
                 ]
               }
@@ -332,6 +503,36 @@
                     "properties": {
                       "owner_snapshot": {}
                     }
+                  },
+                  {
+                    "required": [
+                      "found"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "bounds"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "block_count"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "truncated"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "materials"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "roof_y"
+                    ]
                   }
                 ]
               }
@@ -387,6 +588,36 @@
                     "properties": {
                       "owner_snapshot": {}
                     }
+                  },
+                  {
+                    "required": [
+                      "found"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "bounds"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "block_count"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "truncated"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "materials"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "roof_y"
+                    ]
                   }
                 ]
               }
@@ -442,6 +673,36 @@
                     "properties": {
                       "owner_snapshot": {}
                     }
+                  },
+                  {
+                    "required": [
+                      "found"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "bounds"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "block_count"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "truncated"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "materials"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "roof_y"
+                    ]
                   }
                 ]
               }
@@ -497,9 +758,128 @@
                     "properties": {
                       "ground": {}
                     }
+                  },
+                  {
+                    "required": [
+                      "found"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "bounds"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "block_count"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "truncated"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "materials"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "roof_y"
+                    ]
                   }
                 ]
               }
+            },
+            {
+              "properties": {
+                "what": {
+                  "const": "structure"
+                }
+              },
+              "required": [
+                "found",
+                "bounds",
+                "block_count",
+                "truncated",
+                "materials",
+                "roof_y"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "blocks"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "inventory"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "entities"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "clear"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "ground"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "owner_snapshot"
+                    ]
+                  }
+                ]
+              },
+              "oneOf": [
+                {
+                  "properties": {
+                    "found": {
+                      "const": false
+                    },
+                    "bounds": {
+                      "type": "null"
+                    },
+                    "block_count": {
+                      "const": 0
+                    },
+                    "materials": {
+                      "maxItems": 0
+                    },
+                    "roof_y": {
+                      "type": "null"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "found": {
+                      "const": true
+                    },
+                    "bounds": {
+                      "type": "object"
+                    },
+                    "block_count": {
+                      "minimum": 1
+                    },
+                    "materials": {
+                      "minItems": 1
+                    },
+                    "roof_y": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              ]
             }
           ]
         }

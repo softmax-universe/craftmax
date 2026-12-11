@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cogentGuides, typedBuildGuide, typedClearGuide, registration } from '../aide2.mjs';
+import { cogentGuides, structureGuide, typedBuildGuide, typedClearGuide, registration } from '../aide2.mjs';
+
+test('structure planning is advertised in hello and the query pull, not routed by intent regex', () => {
+  const hello=registration({routes:new Map()});
+  assert.ok(hello.guide.includes(structureGuide));
+  assert.ok(hello.sensors.find(s=>s.name==='mc_query').description.includes(structureGuide));
+  for(const phrase of ['remove the roof','demolish this building','make it bigger','truncated','floor_y','owner_snapshot.looking_at'])
+    assert.ok(structureGuide.includes(phrase),phrase);
+});
 
 test('the cogent guide contains every operational guide string verbatim', () => {
   const guide = readFileSync(new URL('../../docs/cogent-guide.md', import.meta.url), 'utf8');
