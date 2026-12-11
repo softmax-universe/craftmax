@@ -14,11 +14,6 @@ async function populate(f,materials){
  const items=[];for(const [item,total] of Object.entries(materials)){let left=total;while(left){const count=Math.min(64,left);items.push(`{Slot:${items.length}b,id:"${item}",count:${count}}`);left-=count;}}
  assert.ok(items.length<=27);await f.rcon.run('setblock -6 78 7 chest');await f.rcon.run(`data merge block -6 78 7 {Items:[${items.join(',')}]}`);
 }
-async function approve(f,artifact,placements){
- const p=await preview(f,{op:'show',source:f.source,revision:artifact.revision,placements});
- await until(()=>f.owner.entities('block_display').length===placements.length);
- await chat(f,`/helper preview ${p.id} confirm`,'confirmed');return preview(f,{op:'status'});
-}
 async function settle(f,job){return until(()=>{const s=f.jobs.status({body:f.body,job_id:job.job_id});return !f.jobs.active(f.body)&&s;},undefined,180000);}
 function evidence(f,job){
  const cells=[];let cursor=0;
@@ -41,7 +36,7 @@ for(const id of CASES)test(`CB-7 owned Paper: ${id} request -> critique -> ghost
   await until(()=>f.owner.entities('block_display').length===placements.length);
   // Ghost is not a terrain build and cannot consume survival stock.
   assertWorld(before,await scan(f),[]);assert.deepEqual(await stock(f),stockBefore);
-  await chat(f,`/helper preview ${p.id} confirm`,'confirmed');const grant=await preview(f,{op:'status'});report.grant=grant;assert.equal(grant.state,'confirmed',JSON.stringify(grant));assert.equal(typeof grant.approval,'string');
+  await chat(f,`/helper preview ${p.id} confirm`,'helper: preview confirmed');const grant=await preview(f,{op:'status'});report.grant=grant;assert.equal(grant.state,'confirmed',JSON.stringify(grant));assert.equal(typeof grant.approval,'string');
   const job=await f.jobs.start({body:f.body,source:f.source,design:{revision:a.revision,origin,cells:a.cells},approval:grant.approval,deadline_s:300});
   const done=await settle(f,job);report.done=done;assert.equal(done.done,true,JSON.stringify(done));
   const cells=evidence(f,job);assert.equal(cells.length,a.cells.length);assert.equal(done.placed,a.cells.length);
@@ -57,9 +52,8 @@ for(const id of CASES)test(`CB-7 owned Paper: ${id} request -> critique -> ghost
   const item=Object.keys(a.materials)[0];await f.rcon.run(`item replace block -6 78 7 container.0 with ${item} 1`);
   const extra=await stock(f);assert.throws(()=>assertConservation(stockBefore.totals,extra.totals,totals(final)),/survival conservation/);
   await f.rcon.run('item replace block -6 78 7 container.0 with minecraft:air');
-  // Fresh owner approval of the same exact revision: correct cells are skipped.
-  const repeatGrant=await approve(f,a,placements),repeat=await f.jobs.start({body:f.body,source:f.source,design:{revision:a.revision,origin,cells:a.cells},approval:repeatGrant.approval});
-  const repeated=await settle(f,repeat);report.repeat=repeated;assert.equal(repeated.done,true);assert.equal(repeated.placed,0);assert.equal(repeated.skipped,a.cells.length);
+  // Consumed approval cannot launch another job, even for identical cells.
+  await assert.rejects(()=>f.jobs.start({body:f.body,source:f.source,design:{revision:a.revision,origin,cells:a.cells},approval:grant.approval}),/approval|authority/);
   assertWorld(before,await scan(f),placements);assert.deepEqual((await stock(f)).totals,stockAfter.totals);
  }finally{
   report.receipts=f.receipts;
