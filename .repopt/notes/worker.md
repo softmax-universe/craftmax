@@ -1,6 +1,6 @@
 # Worker notes
 
-- Deck wake/restart: README, `test/{terminal-wake.integration,trace.test}.mjs`; Node24, named WAL scope, no custody reset; Stop/pending≠terminal, Node≠Paper, local≠adapter. Routes: `connector/skill-controller.README.md`.
+- Deck wake: README, `test/{terminal-wake.integration,trace.test}.mjs`; Node24/named WAL/no custody reset. Stop/pending≠terminal, Node≠Paper, local≠adapter. Routes: `connector/skill-controller.README.md`.
 - Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles (`HelperBubblesTest`): owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: ActionBar packet, not system-chat overlay.
 - BQ-3: `evals/build-quality/PAPER.md` owns fixture scope/setup.
 - Profiles: strip metadata, latch revocation, cancel with Stop receipts.
@@ -48,7 +48,7 @@
 
 
 - Palette: `minds/core/build.README.md`; canonical JSON, frozen RGB/membership/survival. `creative-palette.test.js`, `BuildPaletteTest`, `--suite build`, `scripts/test-palette-packaging.py`.
-- Grounding: `minds/README.md`; session+sequence receipts, trusted typed hints/owner aliases only. Text: `minds/test/{reply-filter,owner-reply-gate,owner-text-gate,limits}.test.js`, `evals/{replies,limits}/`; owner-wide reservations/Stop, pre-effect ACK/unsent retirement.
+- Grounding: `minds/README.md`; session+sequence receipts, trusted typed hints/owner aliases only. Text tests: `minds/test/{reply-filter,owner-reply-gate,owner-text-gate,limits}.test.js`, `evals/{replies,limits}/`; owner-wide reservations/Stop, pre-effect ACK/unsent retirement.
 - Programs: `minds/test/{programs,program-owner}.test.js`; floor-cell goto receipts, parse before kit/claim gates, kill/exhaustion latch, reject FIFOs. Learning/privacy/expiry: `minds/programs/LEARNING.md`.
 
 - Required: `docs/runbooks/build-quality-recovery-notes.md`.
@@ -77,8 +77,7 @@
 
 - Gateway: `connector/gateway/README.md`; `node scripts/test-pack-connector.mjs` (Node24+): isolated package. Keep host links/text ledgers; mirror `cogentGuides` in `docs/cogent-guide.md`.
 - Coglet village CI: `coglets/`, `driver/`, `connector/`, `minds/`, `spec/`, own workflow; otherwise manual dispatch. Align Rust caches with `check.py`; local-runtime/SDK qualifier share `host/target`.
-- CB-3: `connector/creative-build.README.md`; preview/digest/lease approval, paginated receipts, Stop reserve/bypass. Retain failed IDs, bound recovery, serialize deliveries. Test connector/driver + owned Paper; pace fixture queries.
-- CB-3: `connector/creative-build.README.md`. Validate CB-1 part-label SHA-256 before projection; bind world cells/source/bounds into approval. AIDE cap4096; wire caps unchanged. Paginate receipts; retain failed IDs/fresh recovery. Serialize deliveries; scoped Stop fences successors, bare Stop bypasses held work/full cache. Test connector/driver + owned Paper; pace fixture queries.
+- CB-3: `connector/creative-build.README.md`; validate CB-1 part-label SHA-256 pre-projection; bind cells/source/bounds into digest/lease approval; bound recovery. AIDE cap4096/wire unchanged. Paginate receipts/retain failed IDs/fresh recovery. Serialize deliveries; scoped Stop fences successors, bare Stop bypasses held work/full cache. Test connector/driver+owned Paper; pace queries.
 
 - `scripts/check.sh fast|full`; `scripts/check.sh secrets IMAGE.tar`; `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (CVEs #212).
 - Minds tests: `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`. Villager: offline guard, coordinate-backed directions/citations; validate `packs/demo-town`, run `node --test minds/villager/` and `node evals/villager/run.mjs` (minds deps/offline guard). `CRAFTMAX_ISOLATION_PAPER=1` proves foreign isolation.
@@ -106,9 +105,9 @@
 - Native Deck: README + `test/native-*.test.mjs`; release/`CRAFTMAX_INIT=1`. Node≠Paper/acoustics. Stop pins live owner/route through final admission; reconnect drops old inventory.
 
 
-- Deck UI ownership/tests: `examples/aide-command-deck/README.md#ui-module-ownership`. Inventory epoch fences live inventory/snapshots/helper ABA, not position-only updates. POST fetch/body timeout65s is uncertain; never auto-retry.
+- Deck: README#ui-module-ownership. Inventory epoch fences inventory/snapshots/helper ABA, not position-only updates. POST timeout65s uncertain; never auto-retry.
 - Voice: Deck README; pinned chat/server keys/opt-in/no replay; response-ID/late audio/permission fences, close tracks/context. Mute track `enabled` after late permission, independent TTS/jobs. Pip consumes ignored IDs≠privacy. `outcome.mjs` inner status owns chips; RPC/follow≠completion.
-- PTT: `examples/macos-ptt/README.md`, tests; smoke≠acoustics. Display-only partials; release waits≤1.5s, latest nonempty else same-turn WAV≤1MB (cloud WAV). Fence late callbacks/focus/permission; no retry/server-only keys. Silent reconnect, loss cancels. Signals/EOF+timed SIGKILL; atomic lock/no blind PID kill.
+- PTT: `examples/macos-ptt/README.md`+tests; smoke≠acoustics. Partials display-only; release≤1.5s/latest nonempty else same-turn WAV≤1MB (cloud WAV). Fence callbacks/focus/permission; no retry/client keys. Silent reconnect/loss cancels. Signals/EOF+timed SIGKILL; atomic lock/no blind PID kill.
 - Activity: 8 public text/tool events; window-scoped counts/byte truncation/unknown slow loops; pair Controller/relay, repeated starts. Deck `test/{activity,ui}.test.mjs`.
 - Legacy Deck: `connector/paper/command-deck.md`, run-v4.mjs; Node24.12+, `AIDE2_HARNESS_V4`. Pin thread/body/owner; no shadow hello/turn lock. Recorded Pi≠world.
 
@@ -120,4 +119,4 @@
 - Deck local-auto: opt-in+marker; custody/presence revokes work; original owner/Stop-epoch cancellation survives presence loss only; no model epochs.
 
 - Homestead: `skills/cogent/README.md`; pure Node tests are not Paper qualification.
-- Native/legacy Deck settings use distinct form IDs and renderers. Legacy recovery/shutdown fixtures target run-v4.mjs; native launch has no registry dependency.
+- Deck settings: distinct native/legacy IDs/renderers; legacy recovery/shutdown uses run-v4.mjs; native needs no registry.
