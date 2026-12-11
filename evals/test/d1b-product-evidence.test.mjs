@@ -131,7 +131,7 @@ test('D1b preserves pre-bubble executions with their complete original source id
 });
 for(const [label,sha,file] of [
  ['roof-before-final-main-integration','e07d778b','d1b-roof-e07d778b.jsonl'],
- ['main-before-final-roof-integration','93669bc7','d1b-main-93669bc7.jsonl'],
+ ['main-before-final-roof-integration','e4d0700d','d1b-main-e4d0700d.jsonl'],
  ['roof-before-final-active-fence','9d2fd6bf','d1b-9d2fd6bf-product-stories.jsonl'],
  ['roof-before-structure-integration','bca96132114621e81fec2c128417d4c8e5431d98','d1b-bca96132-product-stories.jsonl'],
  ['main-before-structure-roof-integration','ebae85d0edad42e1a862182bcf297b1744ffaac2','d1b-main-ebae85d-product-stories.jsonl'],
