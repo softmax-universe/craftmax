@@ -32,15 +32,39 @@ export async function collectProductGol01({dataClass='minor',signal=AbortSignal.
  try{
   const f=await productGol01Fixture({after:fn=>cleanup.push(fn)},{dataClass,cells:gol01Cells,signal});
   const params={origin:{x:2,y:78,z:0},staging:{x:3,y:78,z:5},drops_to:{x:8,y:78,z:5}};
+  // Separate native capacity round trip: 138 excavated blocks fill only three
+  // stacks, not the current golem's nine slots. Stock remains fixture-owned.
+  const capacityChest={x:4,y:78,z:2};
   for(const [side,r] of Object.entries(f.rcons)){
    for(const line of ['fill -6 73 -8 9 77 7 stone','fill -6 78 -8 9 85 7 air','fill -4 73 -3 9 77 3 dirt',`setblock ${xyz(params.staging)} chest`,`setblock ${xyz(params.drops_to)} chest`])assert.match(await r.run(line),/Successfully|No blocks were filled|Changed the block/);
+   if(side==='b'){
+    await r.run(`setblock ${xyz(capacityChest)} chest`);
+    const items=Array.from({length:9},(_,slot)=>`{Slot:${slot}b,id:"minecraft:dirt",count:64}`).join(',');
+    await r.run(`data merge block ${xyz(capacityChest)} {Items:[${items}]}`);
+   }
    assert.match(await r.run('clone -6 73 -8 9 85 7 -6 110 -8 replace force'),/cloned/);
    for(const p of gol01Cells)await r.run(`setblock ${p.x} ${p.y+37} ${p.z} air`);
    if(side==='b')await r.run('data merge block 8 115 5 {Items:[{Slot:0b,id:"minecraft:dirt",count:64},{Slot:1b,id:"minecraft:dirt",count:64},{Slot:2b,id:"minecraft:dirt",count:10}]}');
   }
-  await f.r.run('tp Owner 5 78 -6');
   const auditFiles=Object.fromEntries(['a','b'].map(side=>[`demo-${side}`,path.join(f.cfg[side].state,'paper/plugins/CraftmaxAdapter/actions.jsonl')]));
   const baselines=Object.fromEntries(Object.entries(auditFiles).map(([s,file])=>[s,rows(file).length]));
+  const session=f.sessions['demo-b'];
+  const capacityProof={chest:capacityChest,beforeChest:await readChest(f.r,capacityChest),actions:[]};
+  const capacityAct=async(method,args)=>{
+   signal.throwIfAborted();
+   const response=await session.request(method,f.body,args);
+   assert.equal(response.result?.status,'done',JSON.stringify(response));
+   capacityProof.actions.push(response.id);return response.result;
+  };
+  capacityProof.before=(await capacityAct('mc.query',{what:'inventory'})).evidence.inventory;
+  assert.deepEqual(capacityProof.before,[]);
+  for(let i=0;i<9;i++)assert.equal((await capacityAct('mc.take',{...capacityChest,item:'minecraft:dirt',count:64})).evidence.count,64);
+  capacityProof.loaded=(await capacityAct('mc.query',{what:'inventory'})).evidence.inventory;
+  for(let i=0;i<9;i++)assert.equal((await capacityAct('mc.store',{...capacityChest,item:'minecraft:dirt',count:64})).evidence.count,64);
+  capacityProof.after=(await capacityAct('mc.query',{what:'inventory'})).evidence.inventory;
+  capacityProof.afterChest=await readChest(f.r,capacityChest);
+  assert.deepEqual(capacityProof.after,[]);assert.deepEqual(capacityProof.afterChest,capacityProof.beforeChest);
+  await f.r.run('tp Owner 5 78 -6');
   let modelCalls=0,progress,followStarted=false,ownerStart,helperStart;
   const crossings=[],arrivalSequences=new Map();
   const recorded=createModelPort({backend:recordedBackend({directory:new URL('../recordings/basement-owner/',import.meta.url)})});
@@ -118,7 +142,7 @@ export async function collectProductGol01({dataClass='minor',signal=AbortSignal.
    const session=f.sessions[c.destination],history=await session.events({cursor:0});assert.equal(history.truncated,false);
    Object.assign(c,joinGol01CrossingArrival(history.events,{...c,body:f.body}));
   }
-  const evidence={dataClass,productEntry:'AgentSession.createBasementMeshHost',modelCalls,body:f.body,identity:f.identity,actions,crossings,
+  const evidence={dataClass,productEntry:'AgentSession.createBasementMeshHost',modelCalls,body:f.body,identity:f.identity,actions,crossings,capacityProof,
    journal:JSON.parse(fs.readFileSync(f.terrainFile,'utf8')),finalInventory,progress,replyLimits:Object.fromEntries(Object.entries(f.sessions).map(([s,session])=>[s,session.connector.hello.limits.reply_chars])),
    ownerMessages:f.ownerLines,foreignMessages:f.foreign,ownerAirCells,ownerWalked,helperMoved,worlds,finalServer:final.server,destinationChest,stagingChest,
    violations:Object.values(f.sessions).flatMap(s=>s.connector.violations)};

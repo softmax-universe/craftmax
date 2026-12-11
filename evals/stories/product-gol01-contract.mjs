@@ -59,9 +59,31 @@ export function assertGol01Bodies(worlds,finalServer,body){
  }
 }
 export function assertGol01FullInventory(inventories,capacity){
- assert.equal(capacity,3,'native golem fixture has exactly three inventory stacks');
+ assert.equal(capacity,9,'native golem fixture has exactly nine inventory stacks');
  assert.ok(inventories.some(v=>Array.isArray(v)&&v.length===capacity),'actual inventory reaches advertised capacity');
  for(const v of inventories){assert.ok(Array.isArray(v)&&v.length<=capacity);for(const s of v){assert.equal(s.item,'minecraft:dirt');assert.ok(Number.isInteger(s.count)&&s.count>=1&&s.count<=64);}}
+}
+export function assertGol01CapacityProof(proof,actions,capacity){
+ assertGol01FullInventory([proof.loaded],capacity);
+ assert.deepEqual(proof.before,[]);assert.deepEqual(proof.after,[]);
+ const stock=Array.from({length:9},(_,slot)=>({slot,item:'minecraft:dirt',count:64}));
+ assert.deepEqual(proof.beforeChest,stock);assert.deepEqual(proof.afterChest,stock);
+ assert.equal(proof.actions.length,21);assert.equal(new Set(proof.actions).size,21);
+ const joined=proof.actions.map(id=>{const found=actions.filter(a=>a.message.id===id);assert.equal(found.length,1);return found[0];});
+ assert.deepEqual(joined.map(a=>a.message.method),['mc.query',...Array(9).fill('mc.take'),'mc.query',...Array(9).fill('mc.store'),'mc.query']);
+ for(const a of joined){
+  assert.equal(a.server,'demo-b');assert.equal(a.receipts.length,1);assert.equal(a.audit.length,1);
+  assert.deepEqual(a.receipts,a.audit);assert.equal(a.receipts[0].status,'done');
+ }
+ for(const [i,inventory] of [[0,proof.before],[10,proof.loaded],[20,proof.after]]){
+  assert.deepEqual(joined[i].message.params.args,{what:'inventory'});
+  assert.deepEqual(joined[i].receipts[0].evidence.inventory,inventory);
+ }
+ for(const a of joined.filter(a=>['mc.take','mc.store'].includes(a.message.method))){
+  assert.deepEqual(a.message.params.args,{...proof.chest,item:'minecraft:dirt',count:64});
+  assert.equal(a.receipts[0].evidence.count,64);
+ }
+ assert.ok(proof.loaded.every(s=>s.count===64),'nine completely full stacks, not nine partial slots');
 }
 export function gradeProductGol01(e){
  assert.ok(['minor','adult'].includes(e.dataClass));assert.equal(e.productEntry,'AgentSession.createBasementMeshHost');assert.equal(e.modelCalls,1);
@@ -94,6 +116,7 @@ export function gradeProductGol01(e){
  assert.deepEqual(e.journal.rows.map(r=>r.cell.join(' ')).sort(),gol01Cells.map(key).sort());
  const inv=entries.filter(a=>a.message.method==='mc.query'&&a.message.params.args.what==='inventory').map(a=>a.receipts[0].evidence.inventory);
  assert.ok(inv.length>=138);assertGol01FullInventory(inv,e.identity.capabilities.inventory_stacks);
+ assertGol01CapacityProof(e.capacityProof,entries,e.identity.capabilities.inventory_stacks);
  assert.deepEqual(e.finalInventory,[]);
  assert.ok(Number.isInteger(e.progress.cleared)&&e.progress.cleared>=10&&e.progress.cleared<138);assert.equal(e.progress.moved,0);
  assert.equal(e.progress.successfulDigs,e.progress.cleared,'status credits only received native broken results');

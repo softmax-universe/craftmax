@@ -75,9 +75,10 @@ test('crossing rejects missing, ambiguous, misordered or wrong-endpoint native l
   assert.throws(()=>joinGol01CrossingArrival(visit(10),bounds));
  }
 });
-test('full inventory binds three native golem stacks and rejects larger never-full capacity',()=>{
- const inventories=[[],[{item:'minecraft:dirt',count:64},{item:'minecraft:dirt',count:64},{item:'minecraft:dirt',count:10}]];
- assertGol01FullInventory(inventories,3);
- assert.throws(()=>assertGol01FullInventory(inventories,4));
- assert.throws(()=>assertGol01FullInventory([[],inventories[1].slice(0,2)],3));
+test('full inventory binds all nine native golem stacks, not the three-stack excavation load',()=>{
+ const inventories=[[],Array.from({length:9},()=>({item:'minecraft:dirt',count:64}))];
+ assertGol01FullInventory(inventories,9);
+ assert.throws(()=>assertGol01FullInventory(inventories,3));
+ assert.throws(()=>assertGol01FullInventory([[],inventories[1].slice(0,3)],9));
+ assert.throws(()=>assertGol01FullInventory([[],inventories[1].slice(0,8)],9));
 });
