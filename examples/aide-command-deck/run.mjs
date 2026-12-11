@@ -30,7 +30,9 @@ import {workspaceIdentity} from './workspace.mjs';
 export async function launch(env = process.env) {
   const harness = resolve(required(env,'AIDE2_HARNESS_V4'));
   const directory = resolve(required(env,'AIDE_WORKSPACE'));
-  const body = required(env,'CRAFTMAX_BODY'), owner = required(env,'CRAFTMAX_OWNER');
+  let body=env.CRAFTMAX_BODY || undefined;
+  const owner=required(env,'CRAFTMAX_OWNER');
+  if(!/^p_[\w-]+$/.test(owner) || body!==undefined && !/^h_[\w-]+$/.test(body))throw Error('Invalid pinned helper/owner');
   const worldMemory=configuredWorldMemory(env,directory,owner);
   const adapterToken = readFileSync(required(env,'ADAPTER_TOKEN_FILE'),'utf8').trim();
   recoverModelSettings(directory);
@@ -43,6 +45,14 @@ export async function launch(env = process.env) {
   const privateDir = mkdtempSync(join(tmpdir(),'craftmax-deck-'));
   let handler, controller, bridge, relay, refreshTimer, hud, settings;
   const beforeBootstrap=process.env.AIDE_BOOTSTRAP;
+  const ownerRoster=()=>bridge?.ready ? [...bridge.bodies.values()].filter(b=>bridge.connector.routes.has(b.body) && b.owner?.player===owner) : [];
+  const selectHelper=requested=>{
+    if(!ownerRoster().some(b=>b.body===requested))throw Error('Helper is not live or is owned by another player');
+    body=requested;bridge.chatBody=body;hud?.retarget(body);
+    sidecar.emit('state.update',{status:{...sidecar.view.status,body},bodies:ownerRoster(),state:controls?.projectState()});
+    syncHud();return {body};
+  };
+  let controls;
   const syncHud = () => {
     sidecar.projectPresence('tick');
     if(bridge?.ready && bridge.connector.routes.has(body) && bridge.bodies.get(body)?.owner?.player === owner) hud?.syncHud(sidecar.view);
@@ -53,12 +63,16 @@ export async function launch(env = process.env) {
     if(!Number.isSafeInteger(rconPort) || rconPort < 1 || rconPort > 65535) throw Error('Invalid RCON_PORT');
     // Old adapters accept --mood as literal text: never probe them with it.
     hud = createHudSync({body,supportsMood:env.CRAFTMAX_HUD_MOODS==='1',onUpdate:update=>sidecar.emit('hud.update',update),onError:()=>sidecar.error({message:'HUD sync failed; check RCON and pinned helper ownership'}),send:async command=>{
-      if(!bridge?.ready || !bridge.connector.routes.has(body)) return;
-      const liveBody = bridge.bodies.get(body);
+      const target=/^helper hud (h_[\w-]+) /.exec(command)?.[1];
+      if(!target) throw Error('Invalid HUD target');
+      if(!bridge?.ready || !bridge.connector.routes.has(target)) return;
+      const liveBody = bridge.bodies.get(target);
       if(liveBody?.owner?.player !== owner) throw Error('HUD helper not live');
       if(liveBody?.owner?.online === false) return;
       const rcon = await Rcon.connect({host:env.MC_HOST ?? '127.0.0.1',port:rconPort,password:env.RCON_PASSWORD,timeoutMs:1000});
       try {
+        if(!bridge?.ready || !target || !bridge.connector.routes.has(target) || bridge.bodies.get(target)?.owner?.player !== owner) throw Error('HUD helper not live');
+        if(bridge.bodies.get(target)?.owner?.online === false) return;
         const response = await rcon.run(command);
         const trimmed = response.trim();
         if(trimmed && trimmed !== 'helper: HUD updated' && trimmed !== 'helper: HUD body unavailable') throw Error('HUD command rejected');
@@ -89,7 +103,7 @@ export async function launch(env = process.env) {
     const connector = new Connector({log:traceConnector.log,servers:[{id:'paper',url:env.ADAPTER_URL ?? `ws://127.0.0.1:${env.ADAPTER_PORT ?? 25680}`,token:adapterToken}],
       textSafety:{root:join(directory,'owner-text'),context:id=>{
         const metadata = bridge?.bodies.get(id), current = bridge?.states.get(id);
-        const live = id === body && metadata?.owner?.player === owner && bridge?.ready && connector.routes.has(id);
+        const live = metadata?.owner?.player === owner && bridge?.ready && connector.routes.has(id);
         return {owner:metadata?.owner?.player,available:!!live,
           custody:`deck:${workspace}:${bridge?.epoch}:${connector.routes.get(id)?.generation}:${id}`,
           policy:{data_class:metadata?.owner?.data_class,
@@ -111,13 +125,13 @@ export async function launch(env = process.env) {
     // Observation only: admission is not proof of a model reply or world success.
     bridge.on('job-ended',event=>sidecar.emit('controller.job.ended',event));
     settings = modelSettings({directory,env,sidecar,controller:()=>controller});
-    const controls = deckControls({sidecar,relay,connector,bridge,body,owner,settings});
+    controls = deckControls({sidecar,relay,connector,bridge,body,owner,settings,getBody:()=>body});
     handler = createSidecarHandler(sidecar,{html:sidecarHTML,origin,...controls,
       voiceHud:value=>hud?.voiceHud(value),
       chat:async (text,options,turn)=>{const receipt=await controls.chat(text,options);if(receipt.accepted===true)hud?.admitTurn(turn);return receipt;},
       voice:configuredVoice(env),
       getState:()=>sidecar.snapshot().state,getTasks:()=>sidecar.snapshot().tasks,
-      selectHelper:requested=>{if(requested!==body)throw Error('This deck is host-pinned; restart with another CRAFTMAX_BODY');return {body};}});
+      selectHelper});
     const { Controller } = await import(pathToFileURL(join(harness,'controller/controller.ts')));
     const beforeName = process.env.AIDE_COGLET_NAME;
     const observe = observeController(sidecar);
@@ -138,17 +152,20 @@ export async function launch(env = process.env) {
     const refresh = async() => {
       if(refreshing)return;refreshing=true;
       try {
-        const live = bridge.ready && connector.routes.has(body);
+        const roster=ownerRoster();
+        if(!body && roster.length)selectHelper(roster[0].body);
+        const live = roster.some(b=>b.body===body);
         const metadata = live ? bridge.bodies.get(body) : undefined;
         const nextState = {status:{...sidecar.view.status,body,connected:!!live,mode:'aide2',
           play_profile:metadata ? playProfile(metadata) : null,reply_mode:metadata ? replyModeForBody(metadata) : null,
           adapter:env.ADAPTER_URL ?? 'local Paper',...settings.get()},
-          bodies:live?[...bridge.bodies.values()]:[],state:controls.projectState()};
+          bodies:roster,state:controls.projectState()};
         const stateJson = JSON.stringify(nextState);
         if (stateJson !== lastStateJson) { lastStateJson = stateJson; sidecar.emit('state.update', nextState); }
         const nextTasks = await factorySnapshot(directory);
         const tasksJson = JSON.stringify(nextTasks);
         if (tasksJson !== lastTasksJson) { lastTasksJson = tasksJson; sidecar.emit('task.update', nextTasks); }
+
         syncHud();
       }catch(e){sidecar.error({message:e.message});}finally{refreshing=false;}
     };

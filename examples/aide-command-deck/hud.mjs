@@ -56,7 +56,8 @@ export function voiceHudLabel(value) {
 }
 
 export function createHudSync({body,send,supportsMood=false,onUpdate=()=>{},delayMs=150,minDwellMs=2000,voiceTtlMs=3000,now=Date.now,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
-  if (!/^h_[\w-]+$/.test(body)) throw Error('Invalid HUD body');
+  if (body !== undefined && !/^h_[\w-]+$/.test(body)) throw Error('Invalid HUD body');
+  let targetGeneration=0, retargeting;
   let desired, sent, displayed, desiredMood, sentMood, displayedMood, taskMood='idle', timer, flight, closed=false, taskLabel='', voiceLabel='', expiry, admitted=false, voiceTurn, lastTaskSentAt=0;
   const publish = (label,source,mood='idle') => {
     if(label===displayed && mood===displayedMood)return;
@@ -74,15 +75,15 @@ export function createHudSync({body,send,supportsMood=false,onUpdate=()=>{},dela
   };
   const flush = () => {
     timer=undefined;
-    if (closed || flight || desired === undefined || desired === sent && desiredMood === sentMood) return;
-    const label=desired, mood=desiredMood, source=!label?'clear':voiceLabel?'voice':'task';
+    if (closed || !body || retargeting || flight || desired === undefined || desired === sent && desiredMood === sentMood) return;
+    const target=body, generation=targetGeneration, label=desired, mood=desiredMood, source=!label?'clear':voiceLabel?'voice':'task';
     flight=Promise.resolve().then(async()=>{
-      const plain=`helper hud ${body} ${label || 'clear'}`;
+      const plain=`helper hud ${target} ${label || 'clear'}`;
       if(!supportsMood || !label)return send(plain);
-      try {await send(`helper hud ${body} --mood ${mood} ${label}`);}
+      try {await send(`helper hud ${target} --mood ${mood} ${label}`);}
       catch {supportsMood=false;await send(plain);}
     })
-      .then(()=>{sent=label;sentMood=mood;if(source==='task')lastTaskSentAt=now();else if(source==='clear')lastTaskSentAt=0;publish(label,source,mood);}).catch(onError).finally(()=>{
+      .then(()=>{if(generation!==targetGeneration)return;sent=label;sentMood=mood;if(source==='task')lastTaskSentAt=now();else if(source==='clear')lastTaskSentAt=0;publish(label,source,mood);}).catch(onError).finally(()=>{
         flight=undefined;
         if (!closed && (desired !== label || desiredMood !== mood)) arm();
       });
@@ -95,6 +96,17 @@ export function createHudSync({body,send,supportsMood=false,onUpdate=()=>{},dela
     timer=schedule(flush,wait);
   };
   return {
+    retarget(next) {
+      if(!/^h_[\w-]+$/.test(next))throw Error('Invalid HUD body');
+      if(closed || next===body)return;
+      const previous=body;body=next;targetGeneration++;sent=sentMood=undefined;lastTaskSentAt=0;
+      const pending=retargeting ?? flight;
+      const switching=Promise.resolve(pending).then(async()=>{
+        if(previous)try {await send(`helper hud ${previous} clear`);}catch(error){onError(error);}
+      });
+      retargeting=switching;
+      switching.finally(()=>{if(retargeting===switching){retargeting=undefined;project(true);}});
+    },
     syncHud(view) {
       if (closed) return;
       taskLabel=hudLabel(view);taskMood=view.presence?.mood ?? (taskLabel?'thinking':'idle');
@@ -119,9 +131,9 @@ export function createHudSync({body,send,supportsMood=false,onUpdate=()=>{},dela
     // Adapter reconnect may have lost the external label, even if unchanged.
     invalidate() {sent=undefined;},
     async close() {
-      closed=true;if(timer)unschedule(timer);if(expiry)unschedule(expiry);await flight;
+      closed=true;if(timer)unschedule(timer);if(expiry)unschedule(expiry);await retargeting;await flight;
       // Clear after any in-flight update, so teardown cannot leave a stale intent.
-      try {await send(`helper hud ${body} clear`);publish('','clear');} catch(error) {onError(error);}
+      try {if(body)await send(`helper hud ${body} clear`);publish('','clear');} catch(error) {onError(error);}
     },
   };
 }

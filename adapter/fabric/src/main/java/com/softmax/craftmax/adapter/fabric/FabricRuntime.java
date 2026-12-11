@@ -37,6 +37,7 @@ final class FabricRuntime implements ActionHandler {
     // Host/demo policy, shared with the native ports and owner HUD.
     final boolean creativeHelper, enforceClaims, requireOwnerOnline;
     final int areaMaxCells;
+    final int maxHelpersPerOwner;
     final List<String> operations;
     final FabricMenus menus=new FabricMenus(this);
     final FabricVillagers villagers;
@@ -51,7 +52,11 @@ final class FabricRuntime implements ActionHandler {
         this(server,dir,config,java.util.function.UnaryOperator.identity());
     }
     FabricRuntime(MinecraftServer server, Path dir, Properties config, java.util.function.UnaryOperator<CraftmaxHostSpi> integration) throws IOException {
-        this.server=server; state=new FabricState(dir);
+        this.server=server;
+        try { maxHelpersPerOwner=Integer.parseInt(config.getProperty("max-helpers-per-owner","1").strip()); }
+        catch(NumberFormatException e) { throw new IOException("max-helpers-per-owner must be a positive integer",e); }
+        if(maxHelpersPerOwner<1) throw new IOException("max-helpers-per-owner must be positive");
+        state=new FabricState(dir);
         creativeHelper=Boolean.parseBoolean(config.getProperty("creative-helper","false"));
         enforceClaims=Boolean.parseBoolean(config.getProperty("enforce-claims","false"));
         requireOwnerOnline=Boolean.parseBoolean(config.getProperty("require-owner-online","true"));
@@ -132,6 +137,15 @@ final class FabricRuntime implements ActionHandler {
         }
     }
     static String goneReason(Entity e) { return e.getRemovalReason()==Entity.RemovalReason.KILLED?"died":"removed"; }
+    void checkHelperCapacity(UUID owner) {
+        assertThread();
+        // Unloaded/missing persisted helpers still consume slots. Count live IDs once,
+        // including any body not present in the index, just as Paper HelperBodies does.
+        Set<String> owned=new HashSet<>();
+        state.helpers.values().stream().filter(h->h.owner().equals(owner)).forEach(h->owned.add(h.id()));
+        bodies.values().stream().filter(b->b.helper.owner().equals(owner)).forEach(b->owned.add(b.helper.id()));
+        if(owned.size()>=maxHelpersPerOwner) throw new IllegalArgumentException("helper: already has a helper (limit "+maxHelpersPerOwner+"); use /helper dismiss <name> to retire an unloaded or missing helper before replacing it");
+    }
     void spawn(ServerPlayer owner,String name) throws IOException {
         spawn(owner,name,"allay");
     }
@@ -140,7 +154,7 @@ final class FabricRuntime implements ActionHandler {
         if(!Set.of("allay","golem").contains(kind))throw new IllegalArgumentException("spawn <name> [allay|golem]");
         if(!FabricState.validName(name)) throw new IllegalArgumentException("name must be 1..24 ASCII letters/digits (start with a letter)");
         if(!state.opening.allows(owner.getUUID()) || state.kills.global() || !healthy || !audit.healthy()) throw new IllegalArgumentException("helpers switched off");
-        if(state.helpers.values().stream().anyMatch(h->h.owner().equals(owner.getUUID()))) throw new IllegalArgumentException("one helper per owner; use /helper dismiss <name> to retire an unloaded or missing helper before replacing it");
+        checkHelperCapacity(owner.getUUID());
         ServerLevel level=(ServerLevel)owner.level();
         if(!claimed(owner.getUUID(),level.dimension().identifier().toString(),new Vec3(owner.getX(),owner.getY(),owner.getZ()))) throw new IllegalArgumentException("claim here first");
         net.minecraft.world.entity.Mob allay=kind.equals("golem")?EntityTypes.IRON_GOLEM.create(level,EntitySpawnReason.COMMAND):EntityTypes.ALLAY.create(level,EntitySpawnReason.COMMAND);
