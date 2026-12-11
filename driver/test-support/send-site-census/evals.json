@@ -9406,9 +9406,9 @@
   },
   "evals/stories/product-gol01-contract.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "6e93fffb54e73dc00c27abfb005d88bf66e08daa829f01d0c73db8f487649b88",
-    "callsSignature": "54db1a63aaa37299e0955e1a4b646c43761c2b6f98dde522919805b9dd37e4c2",
-    "callCount": 156,
+    "executableSignature": "03247be88e055dee1cda281fa5507241bd1dd3c38a30f9d16fcac69921bf9e66",
+    "callsSignature": "60186d054dead8762a119818ed374c72f963cacf02c8fa0169b76f6c622c0a86",
+    "callCount": 188,
     "sendSites": [],
     "imports": [
       {
@@ -9515,10 +9515,16 @@
   },
   "evals/stories/product-gol01.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "94e5be2c892a30d4cf15c41eb033ff1033628d50d1ba67d39ba359272f901890",
-    "callsSignature": "2e01743e4a7285c72c6dc43e795d59e0e7353fd71dc18c0e308e241b54f9d169",
-    "callCount": 163,
+    "executableSignature": "371270481958e38b076694ef8295af8169de5f8a8d35625c9615dfaa77458ca7",
+    "callsSignature": "ca7a73af8e60fe6bedf6974310afb5ce73878d5fa0235a3481fa064d16e9c26b",
+    "callCount": 186,
     "sendSites": [
+      {
+        "context": "<module>/collectProductGol01/capacityAct/response",
+        "callee": "session.request",
+        "type": "CallExpression",
+        "signature": "48fc30863fffb1101c483e6b6319d3c61bc1d9646e51f1bfb93ca57696bdf58b"
+      },
       {
         "context": "<module>/collectProductGol01/event",
         "callee": "recorded.dispatch",

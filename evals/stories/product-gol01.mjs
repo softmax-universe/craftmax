@@ -34,7 +34,8 @@ export async function collectProductGol01({dataClass='minor',signal=AbortSignal.
   const params={origin:{x:2,y:78,z:0},staging:{x:3,y:78,z:5},drops_to:{x:8,y:78,z:5}};
   // Separate native capacity round trip: 138 excavated blocks fill only three
   // stacks, not the current golem's nine slots. Stock remains fixture-owned.
-  const capacityChest={x:4,y:78,z:2};
+  // Keep capacity stock clear of the owner's final +X follow corridor at z=2.
+  const capacityChest={x:4,y:78,z:-2};
   for(const [side,r] of Object.entries(f.rcons)){
    for(const line of ['fill -6 73 -8 9 77 7 stone','fill -6 78 -8 9 85 7 air','fill -4 73 -3 9 77 3 dirt',`setblock ${xyz(params.staging)} chest`,`setblock ${xyz(params.drops_to)} chest`])assert.match(await r.run(line),/Successfully|No blocks were filled|Changed the block/);
    if(side==='b'){
