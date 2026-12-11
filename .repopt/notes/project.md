@@ -2,10 +2,16 @@
 - MIN03 native refusal observations retain observed silence or exactly one `HelperHud.resting` disconnect notice; missing/duplicate/extra speech rejects. Both-class public70460d9b captures permit executable registration, not full35 readiness/moderator rates. Default story-map now executes all70 ID/class invocations; inventory is not acceptance.
 - GOL01 capacity is nine native stacks; a separately audited 576-dirt take/query/store round trip must conserve its fixture stock before the unchanged 138-cell basement/mesh job. Three excavation stacks alone are not full-capacity proof.
 - Mandatory active instructions: [CI note continuity](../../docs/runbooks/pr86-ci-note-continuity.md#project). All relocated instructions remain in force.
+- Deck restarts read Controller custody scope, never replace it; credentials rotate. Persisted data without valid unambiguous custody fails closed.
+- Structure extent: shared `core/StructureQuery`, args-aware `BlockWork.Port.query`; TaskRunner resolves fresh owner pointing only without delegation. Required invariant: loaded+claimed before material reads, fixed floor exclusion, bounded six-face summary (64 offset/8192 candidates), no block mutations or action-authority grant. Suggested mechanism: explicit command gaze seed + confirmed floor; omitted floor is only a terrain-material heuristic, `roof_y` only max solid Y.
+- Face presence: `examples/aide-command-deck/face-presence.md`; pure observation reducer, authenticated FSF projection + Loop/Connector edge, bounded phase milestones. HUD moods require explicit supported-adapter opt-in; plain text remains compatible.
+- AIDE2 typed jobs bind terminal outbox records to the app ID and hello thread at job start. Reconnect can deliver settled observations after the matching actuator registers again. Router admission carries only job ID/status/kind/code and grants no physical replay.
+- World-Memory: opt-in host `CRAFTMAX_WORLD` pins per-world/owner advisory Blackboard (10 recent builds, 32 taught facts/places). Confirmed area receipts include cancelled/timed-out partial effects; clear prunes only confirmed removed cells. `node --test connector/test/world-memory.test.mjs` is the sub-2s pure-Node guard; integration adds local WebSocket/AIDE coverage. Memory is never visibility or modification authority.
+- Required invariant: helper head bubbles are owner-private before spawn, <=28 code points/two lines, absent while idle, non-persistent and UUID-PDC swept on enable/load/unload/disable. `HelperBubbles` owns lifecycle; ActionBar retains full status. Listening faces nearby same-world owner eyes.
 - Deck session trace: `examples/aide-command-deck/README.md`; bounded observation order, pinned Connector outcomes and successful HUD transport, not a durable audit.
-- FSF ingress: `examples/aide-command-deck/fsf-events.md`; opt-in Connector normalization only, no launcher cutover/native effects. Parent integration retains leases/IntentReport/Factory.
 - FSF: `examples/aide-command-deck/fsf-{events,body,intent}.md`; opt-in ingress/lease/read-only native mission projection, not native cutover. Runtime/Face wiring and Factory remain open; no v4 task shim.
 - Deck ActionBar intent: optional staff RCON (`RCON_PORT` + `RCON_PASSWORD`), pinned live body/owner; active Paper actions retain priority, external Face status wins over micro-actions. PTT overlays expire in 3s/yield on admission/clear. No game actions use this transport.
+- Deck ActionBar: optional staff RCON (`RCON_PORT` + `RCON_PASSWORD`), pinned body/owner; active Paper actions and external Face status win over micro-actions. PTT overlays expire in 3s, yielding on admission/clear. Never game actions.
 - CB-4: `minds/design/critique.README.md` owns host-only rendered critique. Every result remains a draft without stock, claim or build authority; recorded-only default, no live-model selection.
 - Owner pose event fields require `owner_snapshot_v1` on the first successful hello. Session projection precedes the state byte cap and preserves legacy interaction fields.
 - Clearing: `mc.query ground` reports local visible support, not natural terrain; structure clears fix `floor_y` at the confirmed surface and begin at surface+1. Minecraft guidance stays in CraftMax hello, never the generic harness.
@@ -55,7 +61,9 @@
 - Required `mc.give` supersedes #180 unsupported-only deferral: implicit owner/count1..64/done+given `evidence.item`+given; David authorized public contract, Softmax owns it, physical qualification separate. Optional #26 `collect/clear/fill/blueprint` protected AreaWork/BlockWork, no auto-navigation; trusted claim/visibility reads for fallback, collect required query/dig. Owned Paper `--suite optional` restarts; do not conflate optional composites with required give.
 - Replay: `evals/replay/README.md`, `judge.md`; checkpoints precede effects, retain recorded time/replies/receipts; no world-delivery claim. `ops/report/README.md`: private joins/digests/result validation/escaping/latency; never unhash text.
 
-- Creative design CB-1: `minds/design/README.md`; bounded JSON geometry/artifact + four offline PNG views. Drafts confer no stock/approval/buildability; `toBuildParams` reuses typed validation. Recorded six-figure rubric/goldens are not live-model or Paper evidence.
+## Creative draft conversion
+
+- Creative design CB-1: `minds/design/README.md`; bounded JSON geometry/artifact + four offline PNG views. Drafts confer no stock/approval/buildability; `toBuildParams` reuses typed validation. Recorded six-figure rubric/goldens are not live-model or Paper evidence. CB-6 `minds/import/README.md`: Linux descriptor-rooted local OBJ/GLB, fixed byte/work/time caps, canonical CB-2 colour mapping; offline conversion only.
 
 ## Suggested mechanisms
 

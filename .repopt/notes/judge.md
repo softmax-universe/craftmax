@@ -6,6 +6,7 @@
 ## Rendered critique
 
 - CB-4: guarded `node --test minds/test/creative-critique.test.js minds/test/model-images.test.js`; four exact PNGs/hostile replies/capped revisions/late-reply cancellation. Reviewed/exhausted outputs stay drafts; recorded geometry≠live vision/owner approval/Paper.
+- Deck restart: same scope/thread/history, read-only WAL reuse, missing/ambiguous scope rejection; retain mismatch guard.
 - Fabric live-loop: `demo/fabric-server.md#one-command-creative-deck-loop`; require native gaze/HUD, distant chat admission, fill receipt+client blocks and reconnect. Status fixture≠LLM grounding.
 - BQ-1: `evals/build-quality/README.md` owns scan-only capture, raw receipts and halo validation. Authored scans≠Paper proof.
 - Mandatory repaired-main review instructions: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`; all remain active.

@@ -1224,9 +1224,9 @@
   },
   "minds/design/render.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e7e6889cd60f9d7140285d6af9326fb98d33de66a699083e24c67d784b81e29e",
-    "callsSignature": "ba619e1cd8a0deb05ad6e7ce69762f399d63b8288148a58f541fce0159a89321",
-    "callCount": 106,
+    "executableSignature": "a769951e10a42d8e718b8ecfe0c2aa2e8530544bd6185a86b94451f5d3faab72",
+    "callsSignature": "5a14657888082a9599a3747976163ffb4614afb582a227330676fd1e3e7c24de",
+    "callCount": 108,
     "sendSites": [],
     "imports": [
       {
@@ -1252,6 +1252,174 @@
         "specifier": "./font.js",
         "target": "minds/design/font.js",
         "signature": "23f2873ccc81171650ae62c01f3f56170651815b839d79dfd0da1cfb4cd31e8e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../core/build-palette.js",
+        "target": "minds/core/build-palette.js",
+        "signature": "c57f1fe9deb870f23ff47bc465de25b87e6c204d7d2a54fdea30ee9a5433a522"
+      }
+    ]
+  },
+  "minds/import/cli.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "30ee7c36d1077033ec9dd8d33444ad90e03e3db0fda6fbd43468c91036261b54",
+    "callsSignature": "2c9b1216e7069daddcaa50e07698266e327a70d7b79ba0e5fe02ad19be1f06f2",
+    "callCount": 17,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "5a4e4db9bee208769c9a229f3cce17517bab5cee22d3265743130de9394c4ddf"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./index.js",
+        "target": "minds/import/index.js",
+        "signature": "53b7866c9eab7e1ab20bc99402a014b518547bd7913226e6c8b5703fbab53e20"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../design/render.js",
+        "target": "minds/design/render.js",
+        "signature": "856bd7b398bcdf8fc9823816c4a4c1e157a20ef6368a4a14f280d823b89d381a"
+      }
+    ]
+  },
+  "minds/import/index.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "bb53b295c71d562f9de9ec2add20ebd52439e420e8e0f3abda3e28d01ce15cc9",
+    "callsSignature": "3aeedb3c82635f5a916f5c74e2a6f3a4cff47f8e0ebbd554f9c3ba725743ea22",
+    "callCount": 58,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "d163f7dbf60cfae4e30f66f57942509bb295575322fdd3b035fcd1c0739947f9"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "b3f6e566369f6859409ae69fcef5e5243a6b61a8f78f2c1ff31de39f447d10e1"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:perf_hooks",
+        "target": null,
+        "signature": "e1ed67f2811f4ecacd7b54d665ef5b8c878a69c71cc0dc0db54f54bcce1fa97c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./parse-obj.js",
+        "target": "minds/import/parse-obj.js",
+        "signature": "81713e98f7beea99147c4cac378bf2939d1b442b52b3604304482da6500a20e1"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./parse-glb.js",
+        "target": "minds/import/parse-glb.js",
+        "signature": "03b7938c5e1501b1317c5759810ae6b8ef4bebd0d4bfc232b829302cd59d4fa8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./voxelize.js",
+        "target": "minds/import/voxelize.js",
+        "signature": "99fe06e336b1345559e29efe74597506e32548ab911622a34783f304fbc18524"
+      },
+      {
+        "kind": "ExportNamedDeclaration",
+        "specifier": "./voxelize.js",
+        "target": "minds/import/voxelize.js",
+        "signature": "e9aa7e43ccb9836cbc3d5b2032ac9393ecb15cedb106fa83a03f90bbcbd359e4"
+      }
+    ]
+  },
+  "minds/import/parse-glb.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "7b2a956cd7b6e5fcc7f35a525b72fd2bc93c7cd76f5b2cff024a4516bd7163bf",
+    "callsSignature": "c05b74f99d356341217ba94e9692e02550eb80d0d93b584dcbadf552c499592a",
+    "callCount": 196,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./texture.js",
+        "target": "minds/import/texture.js",
+        "signature": "71f78a77742e6f999ee2e388cff03abf03dcf2993a942cdfe530e7f0994219b3"
+      }
+    ]
+  },
+  "minds/import/parse-obj.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "86f0a49660bb7f08874d5f481b7d744d4e424f1d58d94576b13a72b7819e1590",
+    "callsSignature": "e67dc989834202fe2aea74d9d06abee291144e6976c3cca41382a89c23e80604",
+    "callCount": 133,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./texture.js",
+        "target": "minds/import/texture.js",
+        "signature": "39d6538c17582c24a1a97bb67d7768ede14d2b0ea91e27c13629e7c1a4f02f82"
+      }
+    ]
+  },
+  "minds/import/texture.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "fad286a7d21fe7e6a1e39f4f58c3f15670de8ec6113644aa61a58133d2bdc942",
+    "callsSignature": "2a8d4ac03eac29f5bee94143a72f7885437de05eed2bffb05e9ab0f61cec198f",
+    "callCount": 85,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:zlib",
+        "target": null,
+        "signature": "8cc31146b49e8623c7ecdd0a96f56219a0c219adf7da62e3d6c7cf79d87b051a"
+      }
+    ]
+  },
+  "minds/import/voxelize.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "d5b731b61517901e4d47cfea2441da4eeb63f93ad641d54e43603018873b2049",
+    "callsSignature": "9799aab1c807456cf097974040bed6143e8354ecd6a1f93b6fbe273269f410ea",
+    "callCount": 140,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../core/build-palette.js",
+        "target": "minds/core/build-palette.js",
+        "signature": "c57f1fe9deb870f23ff47bc465de25b87e6c204d7d2a54fdea30ee9a5433a522"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../design/index.js",
+        "target": "minds/design/index.js",
+        "signature": "1b3c396598a5ee7431d3e7850615c0f90aa31fc0760a317935bbab39136fccfb"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./texture.js",
+        "target": "minds/import/texture.js",
+        "signature": "d02e1c14849511c5a0baf4a64d6b2c9f32961651d58d0f617c9a455c7a3f6090"
       }
     ]
   },
