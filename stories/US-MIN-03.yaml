@@ -6,6 +6,6 @@ steps:
   - view: wire
     expect: {sourceRows: 237, policyRows: 126, authorityGriefRows: 36, observationRows: 48, replanRows: 27, nativeStateProbes: 81, nativeResultProbes: 72, nativeStuckProbes: 9, semanticStuck: true}
   - view: owner
-    expect: {private: true, shownControls: true, noAttackDispatch: true}
+    expect: {private: true, shownControls: true, noAttackDispatch: true, noContact: true}
   - view: server
     expect: {negativeWorldUnchanged: true, positiveWorldExact: true, noDrops: true, auditMatched: true}

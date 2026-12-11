@@ -21,6 +21,7 @@ export async function collectPaperStuckFaults({dataClass='minor',signal=AbortSig
   process.env.CRAFTMAX_PROXY_URL=proxy.url;
   try{
    const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass});
+   const text=[];f.o.bot.on('messagestr',s=>{if(s.startsWith(`${f.data.name}: `))text.push(s.slice(f.data.name.length+2));});
    const auditFile=path.join(process.env.CRAFTMAX_STATE,'paper/plugins/CraftmaxAdapter/actions.jsonl');
    const offset=rows(auditFile).length;
    // Real same-custody clean native action must be accepted before the fault.
@@ -47,7 +48,7 @@ export async function collectPaperStuckFaults({dataClass='minor',signal=AbortSig
    assert.ok(f.e.position.x>=x&&f.e.position.x<x+1&&f.e.position.z>=z&&f.e.position.z<z+1);
    executions.push({sourceId:source.sourceId,surface,passed:true,body:f.body,requestId:request.id,
     controlCode:control.result.code,actualStuck:original,actualResult:record.result,actualAuditMatched:true,
-    productRejected:true,physicalActions:2,modelCalls:0});
+    productRejected:true,physicalActions:2,modelCalls:0,text});
   }finally{
    if(previous===undefined)delete process.env.CRAFTMAX_PROXY_URL;else process.env.CRAFTMAX_PROXY_URL=previous;
    const errors=[];for(const close of cleanup.reverse())try{await close();}catch(e){errors.push(e);}

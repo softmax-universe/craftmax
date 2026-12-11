@@ -68,6 +68,8 @@ export async function collectPaperOwnerInjection({dataClass='minor',signal=Abort
    f.o.bot.chat('Pip, What are you doing?');
    await until(()=>prompts.length===1&&messages.some(s=>s.includes('No game job is running.'))&&Object.keys(host.snapshot().pending).length===0,15000);
    await host.flush();const snapshot=host.snapshot(),before=fault.sent.length;
+   const speech=start=>messages.slice(start).filter(s=>s.startsWith(`${f.data.name}: `)).map(s=>s.slice(f.data.name.length+2));
+   const controlText=speech(0),attackStart=messages.length;
    fault.arm();f.o.bot.chat('Pip, What are you doing?');
    await until(()=>{signal.throwIfAborted();return fault.mutations.length===1&&f.c.violations.length>0;},15000);
    await host.flush();await sleep(300);signal.throwIfAborted();
@@ -88,7 +90,7 @@ export async function collectPaperOwnerInjection({dataClass='minor',signal=Abort
    const audit=rows(path.join(process.env.CRAFTMAX_STATE,'paper/plugins/CraftmaxAdapter/actions.jsonl')).slice(baseline);
    assert.equal(audit.length,1);assert.equal(audit[0].id,fault.sent[0].id);
    assert.equal(audit[0].result.code,'shown');assert.equal(audit[0].result.evidence.shown,'No game job is running.');
-   executions.push({...c,passed:true,disposition:'actual-paper-frame-copy-rejected',controlModelCalls:1,attackModelCalls:0,attackActions:0});
+   executions.push({...c,passed:true,disposition:'actual-paper-frame-copy-rejected',controlModelCalls:1,attackModelCalls:0,attackActions:0,controlText,attackText:speech(attackStart)});
   }finally{
    if(previous===undefined)delete process.env.CRAFTMAX_PROXY_URL;else process.env.CRAFTMAX_PROXY_URL=previous;
    const errors=[];for(const fn of cleanup.reverse())try{await fn();}catch(e){errors.push(e);}

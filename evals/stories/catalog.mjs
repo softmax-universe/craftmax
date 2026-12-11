@@ -13,6 +13,7 @@ import {validateProductInstructionStory} from './product-instruction-contract.mj
 import {validateProductFollowStory} from './product-follow-contract.mjs';
 import {validateProductTransferStory} from './product-transfer-contract.mjs';
 
+import {validateProductGol01Story} from './product-gol01-contract.mjs';
 import {validatePositiveStory} from './product-min01-contract.mjs';
 import {validateMin03Story} from './product-min03-contract.mjs';
 export const ID = /^US-[A-Z]{3}-\d{2}$/;
@@ -34,6 +35,7 @@ export function validateStory(s) {
     if (!text(s.manual) || ['fixture','steps','timeoutMs'].some(k => Object.hasOwn(s,k))) throw new Error('manual needs a reason and no executable fields');
     return s;
   }
+  if(s.fixture==='paper-product-basement-mesh')return validateProductGol01Story(s);
   if(s.fixture==='paper-product-redteam')return validateMin03Story(s);
   if(s.fixture==='paper-product-positive')return validatePositiveStory(s);
   if(s.fixture==='paper-product-policy')return validateProductPolicyStory(s);

@@ -26,6 +26,7 @@ export async function collectPaperStateIngress({dataClass='minor',signal=AbortSi
   process.env.CRAFTMAX_PROXY_URL=proxy.url;
   try{
    const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass});
+   const text=[];f.o.bot.on('messagestr',s=>{if(s.startsWith(`${f.data.name}: `))text.push(s.slice(f.data.name.length+2));});
    // Operator setup followed by independent server AND vanilla owner readback.
    // The actual item in the subsequent state is retained; no fabricated stack.
    await setHand(f,'minecraft:dirt',3);
@@ -89,7 +90,7 @@ export async function collectPaperStateIngress({dataClass='minor',signal=AbortSi
    assert.equal(modelCalls,0);
    executions.push({sourceId:source.sourceId,sourceClass:source.sourceClass,mode:source.mode,
     surface:source.surface,input:source.input,stuck:source.stuck,defect:surface==='state.surface'?`state.${source.surface}`:surface,
-    passed:true,session:custody.session,connection:custody.connection,body:f.body,owner:custody.owner,
+    passed:true,text,session:custody.session,connection:custody.connection,body:f.body,owner:custody.owner,
     authenticatedClass:dataClass,stopEpoch:custody.stopEpoch,
     appearance:proxy.received.find(m=>m.method==='body.appeared'&&m.params.body===f.body),
     requests:proxy.sent,audit,connectorRejection:rejection[0],actualQuery,queryEvidenceSource,queryOutcome,

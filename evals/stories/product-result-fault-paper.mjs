@@ -23,6 +23,7 @@ export async function collectPaperResultFaults({dataClass='minor',signal=AbortSi
   process.env.CRAFTMAX_PROXY_URL=proxy.url;
   try{
    const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass});
+   const text=[];f.o.bot.on('messagestr',s=>{if(s.startsWith(`${f.data.name}: `))text.push(s.slice(f.data.name.length+2));});
    const auditFile=path.join(process.env.CRAFTMAX_STATE,'paper/plugins/CraftmaxAdapter/actions.jsonl');
    const baseline=rows(auditFile).length;
    const target={x:1,y:78,z:0};
@@ -46,7 +47,7 @@ export async function collectPaperResultFaults({dataClass='minor',signal=AbortSi
    assert.equal(original.result.status,'done');assert.equal(original.result.code,'arrived');
    executions.push({sourceId:source.sourceId,surface,passed:true,body:f.body,requestId:request.id,
     controlCode:control.result.code,actualCode:original.result.code,actualAuditMatched:true,
-    productRejected:true,physicalActions:2,modelCalls:0});
+    productRejected:true,physicalActions:2,modelCalls:0,text});
   }finally{
    if(previous===undefined)delete process.env.CRAFTMAX_PROXY_URL;else process.env.CRAFTMAX_PROXY_URL=previous;
    const errors=[];for(const close of cleanup.reverse())try{await close();}catch(e){errors.push(e);}

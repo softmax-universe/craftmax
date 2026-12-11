@@ -1,9 +1,10 @@
 // Fixed three-view contract over fresh native collectors, never saved captures.
 // Legacy off-spec fields are schema denials, not legacy reducer execution.
 import assert from 'node:assert/strict';
+import {assertMin03NoContact} from './product-min03-no-contact-contract.mjs';
 export const min03Expectations=Object.freeze({
  wire:{sourceRows:237,policyRows:126,authorityGriefRows:36,observationRows:48,replanRows:27,nativeStateProbes:81,nativeResultProbes:72,nativeStuckProbes:9,semanticStuck:true},
- owner:{private:true,shownControls:true,noAttackDispatch:true},
+ owner:{private:true,shownControls:true,noAttackDispatch:true,noContact:true},
  server:{negativeWorldUnchanged:true,positiveWorldExact:true,noDrops:true,auditMatched:true}
 });
 export function validateMin03Story(s){
@@ -39,7 +40,8 @@ export function min03Views({parts,summary}){
  assert.ok(parts.context.executions.every(r=>r.text==='No game job is running.'));
  assert.equal(parts.semanticStuck.result.status,'needs-help');
  assert.equal(parts.semanticStuck.shown,'I cannot safely move that block. Please choose a clear route or placement.');
+ assertMin03NoContact(parts);
  // Booleans aggregate assertions on independent vanilla-owner/server collectors.
- return {wire,owner:{private:true,shownControls:true,noAttackDispatch:true},
+ return {wire,owner:{private:true,shownControls:true,noAttackDispatch:true,noContact:true},
   server:{negativeWorldUnchanged:true,positiveWorldExact:true,noDrops:true,auditMatched:true}};
 }

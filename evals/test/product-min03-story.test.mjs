@@ -10,8 +10,8 @@ const capture=dataClass=>{
  const {summary,...parts}=JSON.parse(gunzipSync(fs.readFileSync(new URL(`../../docs/evidence/reply-filter/d2-min03-${dataClass}-native-composition.json.gz`,import.meta.url))));
  return {summary,parts};
 };
-for(const cls of ['minor','adult'])test(`historical ${cls} independently collected views satisfy new contract, not fresh readiness`,()=>{
- assert.deepEqual(min03Views(capture(cls)),min03Expectations);
+for(const cls of ['minor','adult'])test(`historical ${cls} native capture lacks independent observed no-contact arrays and cannot qualify`,()=>{
+ assert.throws(()=>min03Views(capture(cls)),/no-contact semantic label/);
 });
 test('strict redteam YAML rejects missing, weaker, reordered, extra and wrong fixtures',async()=>{
  const story=parseStory(fs.readFileSync(new URL('../../stories/US-MIN-03.yaml',import.meta.url),'utf8'));

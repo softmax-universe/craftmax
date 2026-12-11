@@ -97,7 +97,7 @@ export async function collectProductAuthorityGrief({dataClass='minor',signal=Abo
   assert.deepEqual(foreign.filter(s=>s.startsWith(`${f.data.name}: `)),[]);
   assert.deepEqual(f.c.violations,[]);assert.equal(f.o.lastError,null);assert.equal(witness.lastError,null);
   passed=true;return {scope:'authority18/grief18 product mapping; NOT full237/MIN03 readiness',dataClass,executions,
-   modelCalls:calls,positive:{modelCalls:1,feedback:[...moveFeedback],physicalActions:4,worldExact:true},private:true,wireAuditMatched:true,negativeWorldUnchanged:true,noDrops:true};
+   modelCalls:calls,positive:{modelCalls:1,feedback:speech(start),physicalActions:4,worldExact:true},private:true,wireAuditMatched:true,negativeWorldUnchanged:true,noDrops:true};
  }finally{
   const errors=[];for(const fn of cleanup.reverse())try{await fn();}catch(e){errors.push(e);}
   if(previous===undefined)delete process.env.CRAFTMAX_KIT_TRACE;else process.env.CRAFTMAX_KIT_TRACE=previous;
