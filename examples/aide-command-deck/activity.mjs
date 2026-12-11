@@ -99,9 +99,13 @@ function receiptFields(value) {
   for(let depth=0;depth<8 && object(value);depth++) {
     if(value.error)break;
     if(value.source) {
-      if(value.source==='adapter')for(const [key,field] of [['changed_count','changed'],['skipped_count','skipped']]) {
-        const cells=value.result?.evidence?.[field];
-        if(Array.isArray(cells))result[key]=cells.length;
+      if(value.source==='adapter') {
+        // The shared legacy reducer lacks the adapter's terminal timeout status.
+        if(value.result?.status==='timed_out')result.status='timed_out';
+        for(const [key,field] of [['changed_count','changed'],['skipped_count','skipped']]) {
+          const cells=value.result?.evidence?.[field];
+          if(Array.isArray(cells))result[key]=cells.length;
+        }
       }
       break;
     }
