@@ -204,6 +204,25 @@ test('settings GET and POST reject foreign Host and Origin before invoking contr
   }
   assert.equal(f.reloads(),0);assert.deepEqual(f.settings.get(),initial);
 });
+test('cached chat receipts retire only after Speaker sequence custody, including duplicates',async t=>{
+  const f=fixture(t),receipt={thread:'shared',seq:1};
+  const first=f.settings.admit('turn'),duplicate=f.settings.admit('turn');
+  first(receipt);duplicate(receipt);
+  await assert.rejects(f.settings.apply(next),/Wait for/,'ACK precedes Router outbox publication');
+  const refused=f.settings.admit('turn');refused();
+  await assert.rejects(f.settings.apply(next),/Wait for/,'a refused duplicate cannot release original custody');
+  f.settings.observe({kind:'call.start',name:'speaker',call_id:'call',event:{type:'message',id:'turn',sequences:{shared:1}}});
+  f.settings.admit('turn')(receipt);
+  await assert.rejects(f.settings.apply(next),/Wait for/,'duplicate ACK cannot release the active Speaker call');
+  f.settings.observe({kind:'call.result',name:'speaker',call_id:'call'});
+  f.settings.admit('turn')(receipt);
+  assert.deepEqual(await f.settings.apply(next),next,'settled duplicate needs no second Speaker event');
+  const unseen=f.settings.admit('future');unseen({thread:'shared',seq:2});
+  await assert.rejects(f.settings.apply(initial),/Wait for/,'old watermark cannot retire a newer publication');
+  f.settings.observe({kind:'call.start',name:'speaker',call_id:'future',event:{type:'message',id:'future',sequences:{shared:2}}});
+  f.settings.observe({kind:'call.result',name:'speaker',call_id:'future'});
+  assert.deepEqual(await f.settings.apply(initial),initial);
+});
 test('unsent frontend chat releases model admission before a reconnect', {timeout:10000},async t=>{
   const f=fixture(t);
   const {default:WebSocket}=await import('../../../connector/node_modules/ws/wrapper.mjs');

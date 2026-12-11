@@ -16,7 +16,8 @@ export function validateSettings(value) {
   return result;
 }
 export function modelSettings({directory,env=process.env,sidecar,controller}) {
-  const path=join(directory,'registry.json'), pending=new Set(), builders=new Set(), busyThreads=new Set(), admissions=new Set();
+  const path=join(directory,'registry.json'), pending=new Set(), builders=new Set(), busyThreads=new Set(), admissions=new Map(), speakerSequences=new Map();
+  const covered=receipt=>typeof receipt?.thread==='string' && Number.isSafeInteger(receipt.seq) && receipt.seq>0 && receipt.seq<=(speakerSequences.get(receipt.thread) ?? 0);
   let reloading=false, speakerStarted=false, startup, unavailable;
   const startupEvent=event=>event?.params?.coglet==='speaker' && event?.params?.instance===undefined;
   const read=()=>JSON.parse(readFileSync(path,'utf8'));
@@ -34,8 +35,13 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
     admit(id) {
       if(unavailable)throw Error(unavailable);
       if(reloading)throw Error('Model settings are being applied; send chat after completion');
-      admissions.add(id);
-      return ()=>admissions.delete(id);
+      // Each transport attempt owns its reservation, even when its routed ID is
+      // duplicated. A refusal must not retire an earlier uncertain attempt.
+      const token=Symbol(),reservation={id};admissions.set(token,reservation);
+      return receipt=>{
+        if(receipt===undefined || covered(receipt))admissions.delete(token);
+        else reservation.receipt=receipt; // ACK alone can precede Router outbox publication.
+      };
     },
     observe({kind,name,call_id,health,event}) {
       if(name==='speaker' && kind==='event' && event?.type==='chat.state') {
@@ -52,7 +58,15 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
       if(name==='speaker' || name?.startsWith('factory/')) {
         if(kind==='call.start') {
           pending.add(call_id);
-          if(name==='speaker')admissions.delete(event?.id);
+          if(name==='speaker') {
+            // Router's durable outbox publishes FIFO, awaiting each event ACK.
+            // A Speaker message start therefore covers earlier receipts in that
+            // thread, including cached duplicate successes with no new event.
+            if(event?.type==='message')for(const [thread,seq] of Object.entries(event.sequences ?? {})) {
+              if(Number.isSafeInteger(seq) && seq>0)speakerSequences.set(thread,Math.max(seq,speakerSequences.get(thread) ?? 0));
+            }
+            for(const [token,reservation] of admissions)if(reservation.id===event?.id || covered(reservation.receipt))admissions.delete(token);
+          }
         }
         if(kind==='call.result')pending.delete(call_id);
       }
