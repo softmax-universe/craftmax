@@ -22,6 +22,8 @@ export const wave2Requirements = Object.freeze({
   seal_lava: ['mc.place'],
 });
 export const homesteadRequirements = Object.freeze({
+  'farm-and-replant': ['mc.harvest', 'mc.till_sow', 'mc.goto', 'mc.view_container', 'mc.store'],
+  'fell-and-replant': ['mc.goto', 'mc.dig', 'mc.place'],
   'sort-chests': ['mc.goto', 'mc.view_container', 'mc.take', 'mc.store'],
 });
 export function skillRequirements(skill, params = {}, library = skills) {

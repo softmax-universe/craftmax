@@ -22,10 +22,49 @@ conformance: production refuses those legacy arguments before dispatch rather
 than silently translating descent into surface exploration or dropping placement
 coordinates. Production never imports the legacy profile; canonical receipts
 (including `attacked`, `lit`, `slept`, `sown` and `harvested`) are validated as-is.
-It verifies completion for all 21 skills, failure recovery, partial chest
+It exercises all 23 registered skills, failure recovery, partial chest
 transfers, capability removal, checkpoint-before-dispatch, and no replay after
 lost receipts or daemon restarts. This is not a live Paper/client, geometry,
 protection-rail or connector qualification.
+
+## Homestead upkeep
+
+`sort-chests`, `farm-and-replant` and `fell-and-replant` are registered,
+capability-gated and retrievable. Owner commands include `sort chests`,
+`farm and replant [count]` and `fell and replant [maxLogs]`; these exact
+whole phrases do not authorize compound or negative instructions.
+
+- Farming defaults to wheat, count 64, radius 8 (allowed 4–8). The crop parameter
+  accepts exactly `minecraft:wheat`, `minecraft:carrots`, `minecraft:potatoes` or
+  `minecraft:beetroots`. One native `mc.harvest` at the starting stance selects
+  mature crops within adapter reach and immediately replants each; its wire has
+  no coordinates or radius. Require every replant in the receipt. Then sow only
+  observed empty farmland within the requested radius, up to count cells, using
+  matching carried seeds. Missing seeds, reach and protection refusals stop work.
+- Farming surveys at most eight visible nearby containers via `mc.view_container`,
+  infers food storage from existing contents and deposits only harvest surplus,
+  retaining a seed if available. Since material-only `mc.store` cannot distinguish
+  preexisting named stacks, retain all material classes carried at task start;
+  refuse if planned stock changes before store. No food chest means keep produce.
+- Felling selects one visible connected tree (oak, birch, spruce, jungle, acacia,
+  dark oak or cherry), witnessed by matching leaves and dirt/grass below its base.
+  Defaults: radius 16 and maxLogs 64, both bounded. All selected logs must fit the
+  radius/budget before effects. Approach at stump height and dig top-down with
+  exact expected blocks. Replant one matching sapling on the cleared stump if
+  carried; never substitute species or overwrite changed soil/blocks. This is not
+  a guarantee of tree regrowth (dark oak needs a 2×2 planting), hidden-canopy
+  clearance, arbitrary build-log recognition, or successful reach to tall branches.
+- Neither strategy retries refused or uncertain effects or invents unsupported
+  adapter ops. Truncated observations stop new work; interrupted tasks may have
+  partial native effects and require inspection rather than automatic replay.
+
+Fast pure-Node simulations and registry checks (<2s):
+`node --test skills/cogent/tests/homestead.test.mjs skills/cogent/tests/homestead-registry.test.mjs`.
+Daemon authorization/retrieval/restart integration checks run separately:
+`node --test skills/cogent/tests/homestead-integration.test.mjs`.
+These are synthetic checks, not live Paper acceptance. Chest sorting has its own
+`sort-chests*.test.mjs` regression suite; the sharded send-site census is reviewed
+and refreshed independently, never rewritten by tests.
 
 ## AIDE integration contract (read before enabling)
 

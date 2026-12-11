@@ -72,8 +72,8 @@
   },
   "skills/cogent/capabilities.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7aa11bf4afa5ce2c14505f504d3748afd8335f4dc9d17518b05bbbdbf32c98fa",
-    "callsSignature": "86f89d62ac5f8e8c495d7ef7f79a947011e710b7206ff7e29f698145cdd37e52",
+    "executableSignature": "b9f5c04b8f4326e160a0f6cf60399788131057a28d6949a29c855adeaf3c361a",
+    "callsSignature": "a8308e81fe428d015079b221ec327d5de7237543e51d34601d4da90b7f20fbbd",
     "callCount": 34,
     "sendSites": [],
     "imports": [
@@ -139,6 +139,36 @@
         "specifier": "./survival-toolbox.js",
         "target": "skills/cogent/survival-toolbox.js",
         "signature": "eb87fa71e061081d70f1b169046f1275067123a8d27e31aed2e9e150e0bc940f"
+      }
+    ]
+  },
+  "skills/cogent/farm-and-replant.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "9f6f1a23f20ed419b899cc993432587635ddd6e6a85aeb9bf455178800e4d739",
+    "callsSignature": "ed3fa9d6460b2a1d88770b48d4996e732a95ae0161ef63a6f92779ddf0268448",
+    "callCount": 24,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./homestead.js",
+        "target": "skills/cogent/homestead.js",
+        "signature": "36ccdd0a129066c2ba49096146862bffb4ef2345877423259c3163d1703dd28d"
+      }
+    ]
+  },
+  "skills/cogent/fell-and-replant.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "7a1a048316e60da4b7dd08f9abf0c1c341721163081b5e05d605e6f2d341fb0c",
+    "callsSignature": "5edeaaabb358b755e207f41060e8f91253cbcbd3b55a6c9c10a6379a5e1512fa",
+    "callCount": 39,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./homestead.js",
+        "target": "skills/cogent/homestead.js",
+        "signature": "3b2d77df1f4e6f22828d45c949d3346bdad52342457969bc042e6d517cf723da"
       }
     ]
   },
@@ -302,9 +332,9 @@
   },
   "skills/cogent/library.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "5a6b0e9675c1d446f3cca3d5b213c8b154a9d731f5285ad6488b4fd11eec1ab0",
-    "callsSignature": "1dd02df5a4dad33eef1b55e1aecdaf7c31cc47e8acde47a731c0785c8376b6c4",
-    "callCount": 92,
+    "executableSignature": "a8fabdec4a3883a132e9746f207c2b9b569a9b600741ed6b98c28f0a42695429",
+    "callsSignature": "4cea734e461b7ec8aed9706f4653507f812a8827e150e62a24ec92aa96751a05",
+    "callCount": 98,
     "sendSites": [],
     "imports": [
       {
@@ -470,6 +500,18 @@
         "signature": "5aa6c3ac27dc1638ce62daafdb05d4db2ba6232f931d5a17a6a090e5a756b4c2"
       },
       {
+        "kind": "ImportDeclaration",
+        "specifier": "./farm-and-replant.js",
+        "target": "skills/cogent/farm-and-replant.js",
+        "signature": "7b938ed1369b8399f94da6fed7e8aaf3c397bb75366a93508d4cd72343c25140"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./fell-and-replant.js",
+        "target": "skills/cogent/fell-and-replant.js",
+        "signature": "b696d7bfbd428c12016b6c02b7a6626c28a2246e3bdae7a84e0f3b5764df8a49"
+      },
+      {
         "kind": "ImportExpression",
         "specifier": "./simulation.mjs",
         "target": "skills/cogent/simulation.mjs",
@@ -558,9 +600,9 @@
   },
   "skills/cogent/policy.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "d800bfebcaf077ea3cba5e9b6c18426252a7a79d8d1e1af3f161ad165eea6fac",
-    "callsSignature": "9077d657c0656ddb6ee7252c92d077781385d50e4750d855267e84e3a54a6034",
-    "callCount": 160,
+    "executableSignature": "9df65046d099991c00e0a3c8a55fab32386337ad9703d838817e99708251a2a6",
+    "callsSignature": "a3590d094eee46e4dcf39e8b18d9a417458d584abd6cc881c731dbe4ed9e3e67",
+    "callCount": 163,
     "sendSites": [
       {
         "context": "<module>/runPolicy",
@@ -834,8 +876,8 @@
   },
   "skills/cogent/skill-index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "2fd3a9fa276ac5ffaf062144ff76b7e8eed77c7267a788d2ef888cd17f11fd95",
-    "callsSignature": "ca2ce7de07a931b9b139d8b799ee7313285aba6eba068c3e781ed9b1f705f5b3",
+    "executableSignature": "8565078b2cb70139dad4748eaf968c0b015f7bb1285153aacbd28dd555a17659",
+    "callsSignature": "194f654538606cedafd63299c72fba82e85fcadb14ca088e2f2253fd61f7f557",
     "callCount": 54,
     "sendSites": [],
     "imports": [
@@ -855,9 +897,9 @@
   },
   "skills/cogent/skill-recall.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "175d056957ebd11a5e371368f0f2822193614d61ec427f089267aa8781d06890",
-    "callsSignature": "7dc15e4e5e3bc4fa576c96d8dac36cb03b4275ad68358bf3ee380baeb62d5b52",
-    "callCount": 58,
+    "executableSignature": "d8454858ba41accb10b2f35e8477f9084940a0c545a4d91772e972fd7321f667",
+    "callsSignature": "cf677fe29cafe9c43f5bbce38c87eacda604e4d07c900a34e6ba3d8941d3a022",
+    "callCount": 63,
     "sendSites": [],
     "imports": [
       {
