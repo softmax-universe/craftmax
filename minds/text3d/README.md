@@ -7,7 +7,7 @@ GLB download. The reducer never imports this module. No hosted call runs in CI.
 Expose `DESIGN_TOOLS` and dispatch the model's explicit tool call through
 `runDesignTool(name, args, trustedContext)` from `tools.js`. DSL and hosted paths
 return the same canonical CB-1 artifact. No keyword intent router is used.
-Policy, provider, caps and logging belong to authenticated host context, not tool
+Policy, provider, caps, identities (trusted owner/online player names) and logging belong to authenticated host context, not tool
 arguments. Only the filtered build prompt and fixed style words go to Replicate;
 identity, owner chat history and world state are not request inputs. Minor prompts
 pass the existing reply filter first (closed-vocabulary mode refuses free prose).

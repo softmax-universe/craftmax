@@ -53,6 +53,8 @@ test('minor prompt filter runs before any hosted call and strips no identity int
   const provider=fixture();
   await assert.rejects(textTo3D({...args(provider),policy:{...policy,data_class:'minor'}}),{code:'prompt_filtered'});
   assert.equal(provider.calls.length,0);
+  await assert.rejects(textTo3D({...args(provider),prompt:'a statue of Alice',identities:['Alice']}),{code:'prompt_identity'});
+  assert.equal(provider.calls.length,0);
   assert.throws(()=>admitPrompt('a cow\nsecret',policy),{code:'bad_prompt'});
   await textTo3D({...args(provider),owner:'private-owner',chat:'private-chat'});
   assert.ok(!JSON.stringify(provider.calls).includes('private-'));
@@ -65,6 +67,13 @@ test('deadline, size cap and invalid GLB stop before importer',async()=>{
   assert.equal(provider.calls.length,1);
   await assert.rejects(textTo3D({...args(fixture()),caps:{maxGlbBytes:20}}),{code:'size_cap'});
   await assert.rejects(textTo3D({...args(fixture()),provider:{...fixture(),download:async()=>Buffer.alloc(24)}}),{code:'bad_glb'});
+});
+test('size cap cancels response; delivery URLs refuse credentials and ports',async()=>{
+  let cancelled=false;
+  const provider=createReplicateProvider({token:'recorded-token',fetch:async()=>({ok:true,headers:new Headers({'content-length':'999'}),body:{cancel:async()=>{cancelled=true;}}})});
+  await assert.rejects(provider.download('https://replicate.delivery/a.glb',{maxBytes:10,deadlineAt:Date.now()+5000}),{code:'size_cap'});
+  assert.ok(cancelled);
+  for(const url of ['https://replicate.delivery:8443/a.glb','https://u:p@replicate.delivery/a.glb'])await assert.rejects(provider.download(url,{maxBytes:10,deadlineAt:Date.now()+5000}),{code:'bad_url'});
 });
 test('HTTP adapter uses pinned request, bounded recorded poll and credential-free delivery',async()=>{
   const calls=[];let n=0;

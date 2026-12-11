@@ -5,12 +5,15 @@ const API = 'https://api.replicate.com/v1';
 const UA = 'craftmax-text3d/1.0 (+https://github.com/softmax-universe/craftmax)';
 const JSON_CAP = 1 << 20;
 // Replicate output hosts only: a prediction output can never redirect the fetcher.
-const delivery = u => { try { const x = new URL(u); return x.protocol === 'https:' && (x.hostname === 'replicate.delivery' || x.hostname.endsWith('.replicate.delivery')); } catch { return false; } };
+const delivery = u => { try { const x = new URL(u); return x.protocol === 'https:' && !x.username && !x.password && !x.port && (x.hostname === 'replicate.delivery' || x.hostname.endsWith('.replicate.delivery')); } catch { return false; } };
 export const ProviderError = (code, message) => Object.assign(new Error(message ?? code), { code });
 
 async function readCapped(res, cap) {
   const declared = Number(res.headers.get('content-length'));
-  if (Number.isFinite(declared) && declared > cap) throw ProviderError('size_cap', 'response exceeds byte cap');
+  if (Number.isFinite(declared) && declared > cap) {
+    await res.body?.cancel().catch(() => {});
+    throw ProviderError('size_cap', 'response exceeds byte cap');
+  }
   const chunks = []; let n = 0;
   for await (const chunk of res.body ?? []) {
     n += chunk.length;

@@ -130,9 +130,12 @@ Keep all model/file/render/clock I/O outside the pure `step(event, memory)` redu
 
 ### Non-Goals and open questions
 
-- External text-to-3D services are out of scope pending David's decision. Open
-  question: should any such service ever be offered, and under what explicit
-  data-sharing, licensing and cost approval? No implementation depends on it.
+- CB-8 extension approved by David on 2026-12-09: Replicate flux-schnell →
+  TRELLIS (hunyuan3d-2 fallback), filtered build prompt only, broker-injected
+  user/replicate credentials, bounded estimated cost/time/download size. See
+  [hosted draft API](../../../minds/text3d/README.md). Offline CI uses committed
+  recorded responses/GLBs; live smoke is opt-in only. This produces the same
+  draft artifact, never preview approval or world authority.
 - No live-model selection, paid inference prerequisite, automatic mining/crafting
   to hide a shortage, production durable recovery, redstone/oriented multi-block
   items, server rule changes or wholesale replacement of the typed controller.

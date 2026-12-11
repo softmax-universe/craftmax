@@ -35,8 +35,10 @@ const MAGIC=Buffer.from('glTF');
 /** Gate: prompt text passes the reviewed reply/text filter under the owner's policy.
  * Policy (data_class minor|adult, mode) is authenticated host context, never model
  * input. Strict minor mode is a closed vocabulary, so free prompts fail closed. */
-export function admitPrompt(prompt,policy,banned=[]) {
+export function admitPrompt(prompt,policy,banned=[],identities=[]) {
   if(typeof prompt!=='string'||prompt.length<3||prompt.length>DEFAULT_CAPS.promptChars||/[\p{Cc}\p{Cf}]/u.test(prompt))throw fail('bad_prompt','prompt must be 3..200 printable characters');
+  // Trusted host context supplies owner/online names, never model tool arguments.
+  if(!Array.isArray(identities)||identities.some(n=>typeof n!=='string'||(n.length>0&&prompt.toLowerCase().includes(n.toLowerCase()))))throw fail('prompt_identity');
   const out=filterLine(prompt,policy,banned,'answer');
   if(out.decision!=='allow'||out.text!==prompt)throw fail('prompt_filtered','prompt refused by text filter');
   return prompt;
@@ -55,13 +57,13 @@ const glbUrl=(spec,out)=>{const u=spec.version===MODELS.fallback.version?out?.me
  * Every provider call appends one cost-log entry (also on failure) before any
  * further call; an exhausted cost/time cap refuses the NEXT call rather than overrun.
  */
-export async function textTo3D({prompt,policy,provider,size=[16,16,16],hollow=false,seed=7,banned=[],caps={},log=()=>{},now=Date.now,tmp=tmpdir()}) {
+export async function textTo3D({prompt,policy,provider,size=[16,16,16],hollow=false,seed=7,banned=[],identities=[],caps={},log=()=>{},now=Date.now,tmp=tmpdir()}) {
   const cap={...DEFAULT_CAPS,...caps};
   for(const k of ['maxUsd','maxMs','maxGlbBytes'])if(!Number.isFinite(cap[k])||cap[k]<=0||cap[k]>DEFAULT_CAPS[k])throw fail('bad_caps');
   if(!Array.isArray(size)||size.length!==3||size.some(n=>!Number.isInteger(n)||n<1||n>128)||size.reduce((a,b)=>a*b,1)>4096||typeof hollow!=='boolean')throw fail('bad_args');
   if(!provider||['submit','poll','download'].some(k=>typeof provider[k]!=='function'))throw fail('bad_provider');
   if(!Number.isInteger(seed))throw fail('bad_args','seed must be an integer');
-  admitPrompt(prompt,policy,banned);
+  admitPrompt(prompt,policy,banned,identities);
   const started=now(),deadlineAt=started+cap.maxMs,entries=[];let spent=0;
   const record=(stage,spec,fields)=>{
     const e={at:now(),stage,provider:provider.name??'unknown',model:spec.model,promptSha256:sha(prompt),...fields};
