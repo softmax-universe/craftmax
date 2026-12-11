@@ -1,4 +1,5 @@
 # CraftMax project notes
+- Preflight: `minds/core/build.README.md` (pins, draft fallback, no authority).
 - Deck restarts preserve Controller custody; rotate credentials. Ambiguous persisted custody fails closed.
 - Structure extent: shared `core/StructureQuery`, args-aware `BlockWork.Port.query`; TaskRunner resolves fresh owner pointing only without delegation. Required invariant: loaded+claimed before material reads, fixed floor exclusion, bounded six-face summary (64 offset/8192 candidates), no block mutations or action-authority grant. Suggested mechanism: gaze seed + confirmed floor; omitted floor is heuristic, `roof_y` max solid Y.
 - Face presence: `examples/aide-command-deck/face-presence.md`; pure observation reducer, authenticated FSF projection + Loop/Connector edge, bounded phase milestones. HUD moods require explicit supported-adapter opt-in; plain text remains compatible.
