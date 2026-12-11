@@ -200,3 +200,28 @@ process.stdin.resume();
   assert.equal(readFileSync(join(directory,'registry.json'),'utf8'),registryBytes);
   await assert.rejects(pause({kind:'task',id:other_id}),e=>e.code==='out_of_scope');
 });
+
+for(const phase of ['detection','confirmation','retraction'])test(`explicit RPC errors from watchdog ${phase} propagate`,async()=>{
+  const failure={code:-32000,message:'Watchdog publication refused',data:{code:'unavailable'}};
+  const calls=[];
+  let rejectPublication=true;
+  let current={...task,status:phase==='detection'?'in_progress':'blocked'};
+  const handle=controlHandler({token:'local-token',publish:async e=>{
+    calls.push(e);
+    if(e.type==='task.list')return {result:{'factory/orchestrator':{tasks:[current]}}};
+    if(e.type==='task.update')current={...current,status:'blocked'};
+    if(e.type==='watchdog.stall'){
+      if(phase==='retraction' && e.params.paused && rejectPublication)current={...current,status:'in_progress'};
+      if(rejectPublication && e.params.paused===(phase==='confirmation'))return {error:failure};
+      return {result:{}};
+    }
+    return {result:{'factory/orchestrator':{}}};
+  }});
+  const request=event();
+  if(phase!=='detection')request.params.confirm=true;
+  await assert.rejects(handle(request),error=>error.failure===failure);
+  assert.equal(calls.some(e=>e.type==='task.update'),false);
+  rejectPublication=false;
+  current={...current,status:'blocked'};
+  assert.equal((await handle(request)).paused,true);
+});

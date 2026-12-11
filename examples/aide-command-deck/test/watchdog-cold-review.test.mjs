@@ -38,3 +38,22 @@ test('bounded projection absence does not discard an active goal streak',async t
   r.s.emit('task.update',{tasks:[a],goals:[g]});r.send('last','spinner');
   await r.w.tick();assert.equal(r.calls.length,1);assert.equal(r.calls[0].id,'goal');
 });
+
+for(const lateProgress of [false,true])test(`standalone resume retains failed retirement (blocked progress: ${lateProgress})`,async t=>{
+  const a=task('spinner'),r=rig(t,[a]),attempts=[];
+  r.setPause(async target=>{
+    attempts.push(target.id);
+    if(attempts.length===1){
+      r.s.emit('task.update',{tasks:[{...a,status:'blocked'}],goals:[]});
+      if(lateProgress)r.send('late','spinner',{source:'adapter',result:{status:'done',evidence:{changed:1}}});
+      throw Error('Stop unconfirmed');
+    }
+    return {paused:true};
+  });
+  for(let i=0;i<15;i++)r.send('zero'+i,'spinner');
+  await r.w.tick();
+  r.s.emit('task.update',{tasks:[a],goals:[]});
+  await r.w.tick();
+  assert.deepEqual(attempts,['spinner','spinner']);
+  assert.equal(r.s.view.status.watchdog.paused,true);
+});

@@ -19,7 +19,9 @@ export function progressEvidence(receipt, totals, jobKey='', op='') {
         const counts=Object.fromEntries(['placed','removed'].filter(k=>Number.isSafeInteger(value[k]) && value[k]>=0).map(k=>[k,value[k]]));
         if(totals && typeof value.job_id==='string' && Object.keys(counts).length) {
           const id=value.job_id, previous=totals.get(id) ?? {};
-          totals.set(id,{...previous,...counts});
+          const highWater={...previous};
+          for(const k of Object.keys(counts))highWater[k]=Math.max(previous[k] ?? 0,counts[k]);
+          totals.set(id,highWater);
           if(totals.size>500)totals.delete(totals.keys().next().value);
           if(Object.keys(counts).some(k=>counts[k]<(previous[k] ?? 0)))return 'unknown';
           if(Object.keys(counts).some(k=>counts[k]>(previous[k] ?? 0)))return 'progress';
@@ -78,7 +80,11 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
       // Observe inactive transitions immediately, not only on the 20s tick:
       // pause/resume between ticks must start a new receipt window. Keep only
       // unacknowledged retirement custody so inactive producers still retry.
-      if(pending.has(id)){h.receipts=[];h.owners=[];h.seen.clear();}
+      if(pending.has(id)){
+        h.receipts=[];h.owners=[];
+        if(h.target.kind==='task')h.last.clear();
+        else h.seen.clear();
+      }
       else histories.delete(id);
     }
   }
@@ -126,6 +132,7 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
       receipt=receipt.result ?? receipt.value;
     }
     if(evidence==='admission' || !complete)return;
+    if(target.kind==='task' && task.status!=='in_progress')return;
     history.receipts.push(evidence);history.owners.push(task.id);history.last.set(task.id,evidence);if(history.last.size>200)history.last.delete(history.last.keys().next().value);history.receipts=history.receipts.slice(-30);history.owners=history.owners.slice(-30);
     while(histories.size>200)histories.delete(histories.keys().next().value);
   }
@@ -135,14 +142,14 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     observe(type,data);return result;
   };
   const scopedJobs=(h,scope)=>[...h.jobs.values()].filter(j=>!scope || scope.includes(j.task_id)).map(({controller,id})=>({controller,id}));
-  // Scoped owners whose own newest receipt is still a zero; recovered owners drop out
-  // individually, so one producer's recovery never cancels another's retirement.
-  const unrecovered=(h,scope)=>scope.filter(owner=>{
+  // Recovered owners drop out individually, so one producer's recovery never
+  // cancels another's retirement.
+  const unrecovered=(h,owner)=>{
     // Only an explicitly running producer can recover. A late receipt from a
     // blocked producer cannot release an unacknowledged physical Stop fence.
     let task;try{task=resolveTask ? resolveTask(owner) : sidecar.view.tasks.find(t=>t.id===owner);}catch{return true;}
     return task?.status!=='in_progress' || task.conversation_id!==sidecar.thread || h.last.get(owner)!=='progress';
-  });
+  };
   async function tick() {
     if(closed)return;
       reconcileTargets();
@@ -161,8 +168,8 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
         // Pending goal custody is scoped to the stalled producers: a healthy sibling's
         // progress must neither clear nor spend their outstanding retirement.
         let custody=pending.get(id);const scoped=custody?.task_ids;
-        const remaining=scoped ? unrecovered(h,scoped) : null;
-        const held=scoped ? remaining.length>0 : streak>=15;
+        const remaining=scoped?.filter(owner=>unrecovered(h,owner));
+        const held=scoped ? remaining.length>0 : custody ? unrecovered(h,custody.id) : streak>=15;
         if(held && scoped && remaining.length!==scoped.length){custody={...custody,task_ids:remaining};pending.set(id,custody);}
         if(!held && active.has(id)){
           if(pending.delete(id))sidecar.emit('watchdog.clear',{task_id:h.task_id,goal_id:h.target.kind==='goal'?h.target.id:undefined});

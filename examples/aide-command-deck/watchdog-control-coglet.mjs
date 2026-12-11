@@ -13,12 +13,16 @@ const refuse = (code,message) => {throw new ControlError(code,message);};
 
 /** `publish` resolves only after the Controller has collected subscriber replies. */
 export function controlHandler({token,publish,orchestrator='factory/orchestrator'}) {
-  async function ask(type,params,id=randomUUID()) {
+  async function publishChecked(type,params,id=randomUUID()) {
     const ack=await publish({type,id,params});
     if(ack?.error) {
       const error=new ControlError(ack.error.data?.code ?? 'unavailable',ack.error.message);
       error.failure=ack.error;throw error;
     }
+    return ack;
+  }
+  async function ask(type,params,id) {
+    const ack=await publishChecked(type,params,id);
     if(!object(ack?.result) || !Object.hasOwn(ack.result,orchestrator) || !object(ack.result[orchestrator]))
       refuse('unavailable','Factory orchestrator did not acknowledge watchdog control');
     return ack.result[orchestrator];
@@ -73,7 +77,7 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
     // Face learns of detected stalls before a potentially slow retirement fence.
     // confirm:true is the launcher's second phase, after typed jobs were Stopped: the
     // producers are already blocked, so only the acknowledgement publication remains.
-    if(p.confirm!==true)await publish({id:randomUUID(),type:'watchdog.stall',params:{kind:p.kind,id:p.id,paused:false}});
+    if(p.confirm!==true)await publishChecked('watchdog.stall',{kind:p.kind,id:p.id,paused:false});
     for(const task of p.confirm===true ? [] : updates) {
       if(!Number.isSafeInteger(task.revision) || task.revision<0)refuse('unavailable','Factory did not return a task revision');
       await ask('task.update',{task_id:task.id,status:'blocked',conversation_id:p.thread,revision:task.revision},`${request_id}:${task.id}:${task.revision}`);
@@ -91,12 +95,12 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
     // confirm:false defers the acknowledged-retirement publication until typed jobs stop.
     if(p.confirm===false)return {paused:true,kind:p.kind,id:p.id,status:'blocked',request_id};
     // Bus subscribers (including Face) receive only an acknowledged retirement.
-    await publish({id:randomUUID(),type:'watchdog.stall',params:{kind:p.kind,id:p.id,paused:true}});
+    await publishChecked('watchdog.stall',{kind:p.kind,id:p.id,paused:true});
     // Final publication is itself an await: do not lose a successor/resume there.
     // This last read is the retirement acknowledgement's linearization point.
     try {await confirmRetired();}
     catch(error) {
-      await publish({id:randomUUID(),type:'watchdog.stall',params:{kind:p.kind,id:p.id,paused:false}});
+      await publishChecked('watchdog.stall',{kind:p.kind,id:p.id,paused:false});
       throw error;
     }
     return {paused:true,kind:p.kind,id:p.id,status:'blocked',request_id};

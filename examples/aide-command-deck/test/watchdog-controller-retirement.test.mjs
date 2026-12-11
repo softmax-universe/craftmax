@@ -91,3 +91,11 @@ test('refused Stop under a cancelled-looking status stays unretired; released bo
   await watchdogJobRetirement({builds:{status:()=>({status:'cancelled',stop_unconfirmed:true}),active:()=>false,stop:async()=>{stopped=true;}}},'body')([{controller:'builds',id:'old'}]);
   assert.equal(stopped,false);
 });
+
+test('regressed cumulative counters retain their high-water marks',()=>{
+  const totals=new Map();
+  const counts=[[5,2],[5,2],[3,1],[5,2],[6,2],[6,3]];
+  const evidence=counts.map(([placed,removed])=>progressEvidence(
+    {source:'controller',job_id:'job',status:'done',placed,removed},totals,'task','mc.build_status'));
+  assert.deepEqual(evidence,['progress','zero','unknown','zero','progress','progress']);
+});
