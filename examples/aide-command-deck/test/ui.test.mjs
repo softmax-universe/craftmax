@@ -782,6 +782,27 @@ test('Settings preserves edits made while Apply is pending and publishes only ac
   assert.equal(h.$('settings-apply').disabled,false);
 });
 
+for(const lateFailure of [false,true])test('Settings ignores a stale load after Apply: '+(lateFailure?'error':'success'),async()=>{
+  const initial={speaker_model:'initial/speaker',factory_model:'initial/factory',speaker_thinking:'off'};
+  const boot=fixture();boot.status={...boot.status,...initial};
+  let finish;
+  const h=harness({boot,fetcher:async(path,options)=>{
+    if(options.method==='POST')return {ok:true,text:async()=>options.body};
+    return new Promise(resolve=>{finish=()=>resolve({ok:!lateFailure,text:async()=>JSON.stringify(lateFailure?{error:'old failure'}:initial)});});
+  }});
+  await h.$('tab-settings').fire('click');
+  h.$('speaker-model-custom').value='selected/speaker';await h.$('speaker-model-custom').fire('input');
+  await h.$('model-settings').fire('submit');
+  const feedback=h.$('settings-status').textContent;
+  assert.match(feedback,/Models applied/);
+  finish();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(h.$('speaker-model-custom').value,'selected/speaker');
+  assert.equal(h.$('settings-status').textContent,feedback);
+  assert.match(h.$('speaker-status').textContent,/Speaker · selected\/speaker/);
+  await h.$('model-settings').fire('submit');
+  assert.equal(h.calls.at(-1).body.speaker_model,'selected/speaker');
+});
+
 test('Settings loads, applies custom models and synchronizes telemetry without clobbering edits',async()=>{
   const initial={speaker_model:'openrouter/anthropic/claude-haiku-4.5',factory_model:'local/custom',speaker_thinking:'low'};
   const boot=fixture();boot.status={...boot.status,...initial};

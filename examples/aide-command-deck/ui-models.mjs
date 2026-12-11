@@ -38,11 +38,14 @@ export const modelsScript = String.raw`
   }
   async function loadModels() {
     if(modelLoading || modelSaving || modelDirty)return;modelLoading=true;
+    const requestedEdit=modelEdit;
+    const current=()=>requestedEdit===modelEdit && !modelSaving && !modelDirty;
     try {
       const response = await fetch('/api/settings');const value = JSON.parse(await response.text());
+      if(!current())return;
       if(!response.ok || value.error)throw Error(value.error || 'Could not load settings');
       renderModels(value);$('settings-status').textContent='Current workspace models loaded.';
-    } catch(error) {$('settings-status').textContent=error.message;}
+    } catch(error) {if(current())$('settings-status').textContent=error.message;}
     finally {modelLoading=false;}
   }
   for(const name of ['speaker-model','factory-model']) {
@@ -55,7 +58,7 @@ export const modelsScript = String.raw`
     const selected=name=>($(name+'-preset').value==='custom'?$(name+'-custom').value:$(name+'-preset').value).trim();
     const value={speaker_model:selected('speaker-model'),factory_model:selected('factory-model'),speaker_thinking:$('speaker-thinking').value};
     if(!value.speaker_model || !value.factory_model){$('settings-status').textContent='Enter a nonempty model for both Speaker and Factory.';return;}
-    const submittedEdit=modelEdit;
+    const submittedEdit=++modelEdit; // Invalidate earlier loads even after Apply settles.
     modelSaving=true;$('settings-apply').disabled=true;$('settings-status').textContent='Applying models…';
     try {
       const applied=await post('/api/settings',value);
