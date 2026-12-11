@@ -181,8 +181,10 @@ records the observed advancing main `dc497dc7`, not the integrated base:
 The [complete native worker run](../docs/evidence/faults/reference-demo-2026-12-11-worker-a3-run8.json)
 passed on worker-a3 from 05:35:46 to 06:28:40 UTC on 2026-12-11. Its tested
 commit `6eec8f28a5ba0ed636f8510910787ec5a72604ca` integrates then-current main
-`04d07d79313faf227ffb81354170294966196641`; later documentation does not
-change that tested source. Bounded native `craftmax-slice6-run8.service` ran
+`04d07d79313faf227ffb81354170294966196641`. Run 8 qualifies only
+`6eec8f28`, not the later reviewed tree: subsequent main integration changes
+Paper owner snapshots and pointing/sight conformance, and this PR raises the
+wrapper watchdog. These changes require fresh exact-head CI acceptance. Bounded native `craftmax-slice6-run8.service` ran
 `demo/run.sh --hold` with tailnet binding and retained source/logs outside the
 disposable session. The full wrapper exited 0: driver 1,907 passed, zero failed,
 one existing skip (1,908 total); Paper conformance 203/203; demo smoke 8/8.
@@ -195,8 +197,9 @@ and the owner's entity observation and independent server position agreed
 within normal movement precision (raw coordinates are retained in the record).
 The hold was then released; wrapper, probe, teardown and final status each
 exited 0, and owned ports 28665, 28675 and 28680 were all verified closed.
-This completes the bounded worker and held-tailnet acceptance, not production
-readiness or a new vanilla-client observation. Exact-head PR checks and review
+This completes bounded worker and held-tailnet acceptance only for
+`6eec8f28`, not the reviewed tree, production readiness, or a new vanilla-client
+observation. Exact-head PR checks and review
 remain the landing gate. Full-wrapper CI for this tree is a separate explicit
 `workflow_dispatch` run: select `demo.yml`, this PR's branch, and
 `full_wrapper=true`. Its `full-wrapper` job invokes the unchanged complete
