@@ -11,9 +11,10 @@ import {Connector} from '../index.mjs';
 import {Aide2Bridge,registration} from '../aide2.mjs';
 import {BUILD_OPS} from '../../driver/src/creative-build-job.mjs';
 import {CreativeBuilds} from '../creative-build.mjs';
+import {localBuildApproval} from '../../examples/aide-command-deck/build-approval.mjs';
 import {world,placements,source,body,contextFor} from '../../driver/test-support/creative-build-fixture.mjs';
 import {endpoint,until} from './endpoint.mjs';
-async function setup(t,{approve,nativeApproval=false,maxRequests=1024,connectionRate=1000,creative=false,dataClass='adult'}={}) {
+async function setup(t,{approve,buildConsentGuide,nativeApproval=false,maxRequests=1024,connectionRate=1000,creative=false,dataClass='adult'}={}) {
   const e=await endpoint(t,{limits:{actions_per_s_body:1000,actions_per_s_connection:connectionRate}}),w=world(),worlds=new Map([[body,w]]);
   const announced=JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/event.body.appeared.json',import.meta.url))).message;
   e.announce=(ws,b)=>{const m=structuredClone(announced);m.params.body=b;m.params.seq=++ws.seq;m.params.data.capabilities.ops=[...BUILD_OPS];
@@ -42,13 +43,57 @@ async function setup(t,{approve,nativeApproval=false,maxRequests=1024,connection
     if(consumed||request.approval!=='owner-approved'||request.digest!==w.request.digest)return null;
     consumed=true;return {context:contextFor(placements),valid:()=>true};
   });
-  const b=new Aide2Bridge({connector:c,platformURL:`http://127.0.0.1:${wss.address().port}`,workspaceId:'build',token:'fixture',...(nativeApproval?{}:{buildApproval}),maxRequests});
+  const b=new Aide2Bridge({connector:c,platformURL:`http://127.0.0.1:${wss.address().port}`,workspaceId:'build',token:'fixture',...(nativeApproval?{}:{buildApproval}),buildConsentGuide,maxRequests});
   t.after(async()=>{b.stop();for(const ws of wss.clients)ws.terminate();await new Promise(r=>wss.close(r));});b.start();
   await until(()=>b.ready&&relay.hello?.actuators.some(a=>a.name==='mc_build'));
   const start=(extra={},id)=>relay.request('act',{actuator:'mc_build',args:{body,source,placements,approval:'owner-approved',...extra}},id);
   const status=id=>relay.request('pull',{sensor:'mc_build_status',args:{body,job_id:id}});
   return {c,e,w,worlds,b,relay,start,status};
 }
+test('model Stop rejects trusted epochs in flat and nested shapes, including saturated ingress',async t=>{
+  const {relay,e,b}=await setup(t,{maxRequests:1});
+  // Saturation must not let a scoped model Stop use the emergency reserve.
+  b.answered.set('saturated',{result:{}});
+  for(const args of [{body,owner_stop_epoch:'stale'},{body,args:{owner_stop_epoch:'stale'}}]) {
+    const out=await relay.request('act',{actuator:'mc_stop',args});
+    assert.ok(out.error,JSON.stringify(out));
+    assert.equal(b.emergency.size,0);
+  }
+  assert.equal(e.applications.length,0);
+  b.answered.clear();
+  for(const args of [{body,owner_stop_epoch:'stale'},{body,args:{owner_stop_epoch:'stale'}}]) {
+    assert.equal((await relay.request('act',{actuator:'mc_stop',args})).error.data.code,'invalid');
+    b.answered.clear();
+  }
+  assert.equal(e.applications.length,0);
+  const stopped=await relay.request('act',{actuator:'mc_stop',args:{body}});
+  assert.equal(stopped.result.result.result.code,'stopped');
+  assert.deepEqual(e.applications.at(-1).params.args,{});
+});
+test('local consent omission cannot bypass the configured denying owner port',async t=>{
+  let approvals=0;
+  const {start,e}=await setup(t,{creative:true,buildConsentGuide:'standing consent',approve:()=>{approvals++;return null;}});
+  assert.equal((await start({source:undefined,approval:undefined})).error.data.code,'approval_required');
+  assert.equal((await start({source:undefined,approval:'local-auto'})).error.data.code,'approval_required');
+  assert.equal(approvals,1);assert.equal(e.applications.length,0);
+});
+test('local consent marker retains the pinned-owner authorized positive path',async t=>{
+  let approve;
+  const {start,b,c,e}=await setup(t,{creative:true,buildConsentGuide:'standing consent',approve:a=>approve(a)});
+  const owner='p_owner1',route=c.routes.get(body);
+  const host={ready:true,epoch:1,bodies:new Map([[body,{owner:{player:owner,data_class:'adult'},capabilities:{moves:'fly',inventory_stacks:1}}]]),
+    states:new Map([[body,{data:{pos:{x:0,y:78,z:0},owner:{player:owner,online:true,stop_epoch:'one',presence_epoch:'present'}}}]])};
+  approve=localBuildApproval({env:{CRAFTMAX_AUTO_APPROVE_BUILD:'1'},body,owner,connector:c,getBridge:()=>host});
+  assert.equal((await start({source:undefined,approval:'fabricated'})).error.data.code,'approval_required');
+  assert.equal(e.applications.length,0);
+  const response=await start({source:undefined,approval:'local-auto'});
+  assert.ok(response.result,JSON.stringify(response));const job=response.result.result;
+  await until(()=>!b.builds.active(body));
+  assert.equal(b.builds.status({body,job_id:job.job_id}).done,true);
+  assert.equal(c.routes.get(body),route);
+  assert.equal(e.applications.filter(a=>a.method==='mc.place').length,24);
+  assert.equal(e.applications.some(a=>['mc.preview','mc.take','mc.store'].includes(a.method)),false);
+});
 test('adult creative sandbox builds directly without approval, preview or chest actions',async t=>{
   let approvals=0;
   const {start,status,e,w,b}=await setup(t,{creative:true,approve:()=>{approvals++;throw Error('must not consume approval');}});
@@ -316,6 +361,25 @@ test('internal material barrier carries exact preview lease while explicit Stop 
   const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});assert.equal(stopped.result.result.result.code,'stopped');
   const explicit=e.applications.filter(a=>a.method==='mc.stop').at(-1);assert.equal(explicit.params.preview_lease,undefined);
 });
+test('epoch-scoped automatic barrier leaves real connector bare Stop reserve available',async t=>{
+ const epoch='12345678-1234-1234-1234-123456789012';let refresh=true;
+ const {start,e,relay,c}=await setup(t,{approve:()=>({stopArgs:{owner_stop_epoch:epoch},context:contextFor(placements),valid:()=>true,refresh:async()=>{const was=refresh;refresh=false;return was;}})});
+ const respond=e.respond;let release;const received=[];
+ e.respond=async(ws,m)=>{
+  received.push(m);
+  if(m.method==='mc.stop'&&m.params.args.owner_stop_epoch){await new Promise(r=>release=r);ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'authority_revoked',note:'',evidence:{}}}));return;}
+  return respond(ws,m);
+ };
+ await start();await until(()=>release);
+ const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+ assert.equal(stopped.result.result.result.code,'stopped');
+ const stops=received.filter(m=>m.method==='mc.stop');assert.equal(stops.length,2);
+ assert.equal(stops[0].params.args.owner_stop_epoch,epoch);assert.deepEqual(stops[1].params.args,{});
+ const extra=await c.act('mc.stop',body,{owner_stop_epoch:epoch},{safetyStop:true});assert.equal(extra.result.code,'paced');
+ const route=c.routes.get(body);release();await until(()=>c.servers.get(route.server).pending.size===0);
+ assert.equal(c.routes.get(body),route,'revoked old epoch scope must not disconnect successor route');
+});
+
 test('real connector reserves bare emergency Stop even while automatic scoped receipt is held',async t=>{
  const lease='12345678-1234-1234-1234-123456789012';let refresh=true;
  const {start,b,e,relay,c}=await setup(t,{approve:()=>({previewLease:lease,context:contextFor(placements),valid:()=>true,refresh:async()=>{const was=refresh;refresh=false;return was;}})});
@@ -470,6 +534,45 @@ test('route replacement invalidates approval lease and no pending continuation c
   e.announce(e.latest,body);await until(()=>b.builds.status({body,job_id:r.job_id}).status==='disconnected');
   const before=e.applications.length;w.stock['minecraft:oak_planks']=12;await new Promise(r=>setTimeout(r,1100));assert.equal(e.applications.length,before);assert.equal(c.routes.size,1);
 });
+test('native owner Stop fences late unscoped build cleanup at the real Connector wire boundary',async t=>{
+  let approve,held,successor=false,barrier,queryReturned=false;
+  const {start,b,e,c}=await setup(t,{approve:args=>approve(args)});
+  const route=c.routes.get(body),owner='p_owner1';
+  const metadata={owner:{player:owner,data_class:'adult'},capabilities:{moves:'fly',inventory_stacks:1}};
+  const bridge={ready:true,epoch:1,bodies:new Map([[body,metadata]]),states:new Map([[body,{data:{pos:{x:0,y:78,z:0},owner:{player:owner,online:true,stop_epoch:'before',presence_epoch:'present'}}}]])};
+  approve=localBuildApproval({env:{CRAFTMAX_AUTO_APPROVE_BUILD:'1'},body,owner,connector:c,getBridge:()=>bridge});
+  const act=c.act.bind(c),respond=e.respond;
+  c.act=async(op,target,args,options)=>{
+    const out=await act(op,target,args,options);
+    if(op==='mc.stop')barrier=out;
+    if(op==='mc.query')queryReturned=true;
+    return out;
+  };
+  e.respond=(ws,m)=>{
+    if(m.method==='mc.query'){held=()=>respond(ws,m);return;}
+    if(m.method==='mc.goto')successor=true;
+    if(m.method==='mc.stop')successor=false;
+    return respond(ws,m);
+  };
+  const old=(await start({approval:'local-auto'})).result.result;await until(()=>held);
+  const notice=once(c,'notification');
+  e.latest.send(JSON.stringify({jsonrpc:'2.0',method:'body.stopped',params:{body,seq:++e.latest.seq,at:Date.now(),data:{reason:'owner_stop',stop_epoch:randomUUID()}}}));
+  assert.equal((await notice)[0].message.method,'body.stopped');
+  const server=c.servers.get(route.server);
+  await until(()=>c.options.now()>=Math.max(server.lastSend+server.connectionGap,server.bodyNext.get(body)??0));
+  const moved=await c.act('mc.goto',body,{x:0,y:79,z:0});assert.equal(moved.source,'adapter',JSON.stringify(moved));assert.equal(successor,true);
+  held();await until(()=>queryReturned);
+  // Current main consumes native owner Stop without scheduling redundant
+  // cleanup. Drain the late query continuation before checking no Stop escaped.
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(barrier,undefined);
+  assert.equal(b.builds.status({body,job_id:old.job_id}).status,'owner_stopped');
+  assert.equal(successor,true);assert.equal(c.routes.get(body),route);
+  assert.equal(e.applications.filter(m=>m.method==='mc.stop').length,0);
+  assert.equal(b.builds.status({body,job_id:old.job_id}).done,false);
+  const stopped=await b.builds.stop(body);assert.equal(stopped.result.code,'stopped');assert.equal(successor,false);
+  assert.equal(e.applications.filter(m=>m.method==='mc.stop').length,1);
+});
 test('creative direct build works with only its actual child operations',async t=>{
   const {start,b,c,e}=await setup(t,{creative:true,nativeApproval:true});
   c.routes.get(body).capabilities.ops=c.routes.get(body).capabilities.ops.filter(op=>!['mc.view_container','mc.take','mc.store'].includes(op));
@@ -486,4 +589,5 @@ test('requested ghost preview cannot be bypassed by omitting approval',async t=>
   assert.equal((await start({source:undefined,approval:undefined})).error.data.code,'invalid');
   assert.equal((await start({source:undefined,approval:'fabricated'})).error.data.code,'approval_required');
   assert.equal(approvals,1);assert.equal(e.applications.length,0);
+
 });
