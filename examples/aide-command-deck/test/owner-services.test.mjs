@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ownerSkillControllers,ownerTraceConnector} from '../run.mjs';
+import {buildLandmarkOutcome} from '../../../connector/world-memory-bridge.mjs';
+test('settled build memory keeps admission owner after lock switches',()=>{
+  const entries=[],memory={owner:'p_owner',register:e=>{entries.push(e);return true;}};
+  const bridge={chatBody:'h_dot',chatOwner:'p_owner',refreshBlackboard(){}};
+  buildLandmarkOutcome(bridge,memory,{id:'job',body:'h_pip',owner:'p_owner',cells:[],complete:true});
+  buildLandmarkOutcome(bridge,memory,{id:'foreign',body:'h_pip',owner:'p_other',cells:[],complete:true});
+  assert.deepEqual(entries.map(e=>e.id),['job']);
+});
 
 test('owner controllers lazily pin separate helpers and refuse revoked bodies',async()=>{
   const owned=new Set(['pip','dot']),created=[],closed=[];

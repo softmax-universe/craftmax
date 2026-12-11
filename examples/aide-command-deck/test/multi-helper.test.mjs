@@ -58,6 +58,12 @@ function fixture() {
   const controls=deckControls({connector,bridge,relay,sidecar,owner,getBody:()=>bridge.chatBody});
   return {connector,bridge,controls,sidecar,acts,sent,select:body=>({body:selectOwnerHelper(bridge,owner,body)})};
 }
+test('Cancel fences prefixed sibling custody rather than only the selected helper',async()=>{
+  const f=fixture();await f.controls.chat('Dot, come here');
+  const before=f.bridge.admittedCommands.get(dot);f.controls.cancel();
+  assert.ok(f.bridge.admittedCommands.get(dot)>before);
+  assert.equal(f.bridge.chatBody,pip);
+});
 test('live helper lock retargets prewarm, chat snapshots and all direct reflexes',async()=>{
   const f=fixture();
   f.controls.prewarm();assert.equal(f.acts.at(-1)[1],pip);await tick();
