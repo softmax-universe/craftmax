@@ -104,6 +104,12 @@ craftmax describes an interface that nothing implements, so nobody can run it, t
 | Conformance suites that run | 0 | 9 |
 | Time from clean checkout to a passing demo, caches warm | not possible | Under 5 minutes |
 
+Slice-6 evidence closeout records a passing full worker wrapper and the supplied
+vanilla-client session; it does not mark this entire spec complete. The expanded
+catalog's measured worker runtime is about 53 minutes, so the historical
+under-five-minute target above remains unmet, without a waiver. See the
+[bounded acceptance record](../../../demo/README.md#repaired-main-worker-run-2026-12-11).
+
 ## 2. Black-Box Behavioral Contract & Edge Cases
 
 The contract is [wire.md](../../demo/wire.md); the suites that check it are listed in [driver.md](../../demo/driver.md#conformance-suite).

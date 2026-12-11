@@ -197,7 +197,17 @@ The hold was then released; wrapper, probe, teardown and final status each
 exited 0, and owned ports 28665, 28675 and 28680 were all verified closed.
 This completes the bounded worker and held-tailnet acceptance, not production
 readiness or a new vanilla-client observation. Exact-head PR checks and review
-remain the landing gate.
+remain the landing gate. Full-wrapper CI for this tree is a separate explicit
+`workflow_dispatch` run: select `demo.yml`, this PR's branch, and
+`full_wrapper=true`. Its `full-wrapper` job invokes the unchanged complete
+`demo/run.sh`, retains the source SHA, stdout and JUnit reports, and verifies
+closed fixture ports after cleanup; normal PR smoke keeps its existing budget.
+
+The expanded complete catalog does not meet the spec's historical warm-cache
+under-five-minute target: this run took about 53 minutes, including about 39
+minutes of Paper conformance. No suite or deadline was removed to claim that
+target. The bounded evidence closeout does not declare the entire parent spec
+complete or waive this recorded performance miss.
 
 ## Manual acceptance record
 
