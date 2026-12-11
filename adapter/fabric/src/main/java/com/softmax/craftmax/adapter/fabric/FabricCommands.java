@@ -12,6 +12,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
+import net.minecraft.server.permissions.PermissionCheck;
 
 /** All native reads, authorization and mutation execute synchronously on the server thread. */
 final class FabricCommands {
@@ -34,7 +35,7 @@ final class FabricCommands {
             root.then(node);
         }
         dispatcher.register(root);
-        dispatcher.register(Commands.literal("villager").requires(FabricCommands::staff)
+        dispatcher.register(Commands.literal("villager").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
             .then(Commands.argument("args",StringArgument.greedyString()).executes(c->{
                 var source=c.getSource();var r=runtime.get();if(r==null || !staff(source))return 0;
                 source.getServer().execute(()->{

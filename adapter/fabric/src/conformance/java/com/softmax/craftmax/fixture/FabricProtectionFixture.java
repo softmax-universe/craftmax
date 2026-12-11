@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -22,7 +23,7 @@ public final class FabricProtectionFixture implements DedicatedServerModInitiali
     private String mode="off", last="none";
     @Override public void onInitializeServer() {
         CommandRegistrationCallback.EVENT.register((dispatcher,registries,environment)->dispatcher.register(
-            Commands.literal("cmprotect").requires(s->s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
+            Commands.literal("cmprotect").requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
                 .then(Commands.argument("mode",StringArgument.word()).executes(c->{
                     String next=StringArgument.getString(c,"mode");
                     if(!next.equals("status")) {mode=next;last="none";}
