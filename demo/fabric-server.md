@@ -101,7 +101,10 @@ are SHA-256 pinned in `fabric-server.py`. Java 25 uses `demo/jdk.sh`'s pinned JD
 Loader 0.20.1 remains the latest stable loader published for 26.4. ViaProxy 3.5.0
 renames `--target-address`/`--target-version` to `--backend-address`/`--backend-version`
 and `--proxy-online-mode` to `--frontend-online-mode`; the fixture explicitly selects
-backend 26.4 (protocol 778), rather than falling back to auto-detection.
+backend 26.4 (protocol 778), rather than falling back to auto-detection. The new
+CLI YAML-decodes values: the version argument includes literal quotes (`'"26.4"'`)
+to prevent numeric coercion, and the negative compression threshold uses
+`--compression-threshold=-1`.
 ViaProxy includes ViaBackwards; the installed Mineflayer remains at 1.21.8.
 No files under `client-adapter/` are changed. Real players connect directly to
 `FABRIC_MC_PORT` using vanilla 26.4, without a client mod.
