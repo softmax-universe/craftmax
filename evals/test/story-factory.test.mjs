@@ -7,6 +7,7 @@ import {loadCatalog} from '../stories/catalog.mjs';
 test('exhaustive shared registry resolves every executable catalog fixture',async()=>{
  const catalog=await loadCatalog(new URL('../../',import.meta.url));
  const expected={
+  'paper-product-basement-mesh':['../stories/product-gol01.mjs','productGol01Session'],
   'paper-product-positive':['../stories/product-min01.mjs','productMin01Session'],
   'paper-product-redteam':['../stories/product-min03.mjs','productMin03Session'],
   'paper-away':['../stories/away.mjs','awaySession'],

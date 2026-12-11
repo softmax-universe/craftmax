@@ -23,6 +23,16 @@ export function validateProductGol01Story(s){
  assert.deepEqual(s.steps,Object.entries(gol01Expectations).map(([view,expect])=>({view,expect})),'exact ordered GOL01 views');
  return s;
 }
+// Arrival precedes the owner's proxy migration. Presence and incarnation epochs
+// are native endpoint-local state, not stable identity across a loaded handoff.
+export function assertGol01HandoffIdentity(arrival,original){
+ assert.equal(arrival.name,original.name);assert.equal(arrival.kind,original.kind);
+ assert.deepEqual(arrival.capabilities,original.capabilities);
+ const stable=({online,delegation_epoch,stop_epoch,...identity})=>identity;
+ assert.deepEqual(stable(arrival.owner),stable(original.owner));
+ assert.equal(typeof arrival.owner.online,'boolean');
+ for(const field of ['delegation_epoch','stop_epoch'])assert.ok(typeof arrival.owner[field]==='string'&&arrival.owner[field].length>0);
+}
 export function gradeProductGol01(e){
  assert.ok(['minor','adult'].includes(e.dataClass));assert.equal(e.productEntry,'AgentSession.createBasementMeshHost');assert.equal(e.modelCalls,1);
  assert.equal(e.identity.capabilities.moves,'walk');assert.equal(e.identity.capabilities.handoff,true);assert.equal(e.identity.owner.data_class,e.dataClass);
@@ -45,8 +55,7 @@ export function gradeProductGol01(e){
   const sent=crossing.find(a=>a.message.id===c.wireId);assert.ok(sent);assert.equal(sent.server,c.source);assert.equal(sent.message.method,'mc.goto');
   assert.ok(c.cargo.length>0);assert.deepEqual(c.destinationInventory,c.cargo,'every slot conserved across the loaded handoff');
   assert.equal(c.departed,true);assert.equal(c.arrived,true);assert.equal(c.ownerOnline,true);
-  assert.equal(c.identity.name,e.identity.name);assert.equal(c.identity.kind,e.identity.kind);
-  assert.deepEqual(c.identity.capabilities,e.identity.capabilities);assert.deepEqual(c.identity.owner,e.identity.owner);
+  assertGol01HandoffIdentity(c.identity,e.identity);
  }
  assert.equal(e.journal.poison,false);assert.equal(e.journal.rows.length,138);assert.deepEqual(e.journal.ack,{'demo-a':138,'demo-b':138});
  assert.deepEqual(e.journal.rows.map(r=>r.id).sort(),digs.map(a=>a.message.id).sort(),'native journal IDs join actual product sends');

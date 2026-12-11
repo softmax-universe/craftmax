@@ -805,7 +805,7 @@
       "tolerance": 0
     },
     "catalog.executable": {
-      "value": 36,
+      "value": 37,
       "tier": "fast",
       "direction": "higher",
       "tolerance": 0
@@ -2745,6 +2745,7 @@
       "US-VIL-05"
     ],
     "executable": [
+      "US-GOL-01",
       "US-GOL-02",
       "US-GOL-03",
       "US-MIN-01",

@@ -113,9 +113,9 @@ export async function collectProductGol01({dataClass='minor',signal=AbortSignal.
    journal:JSON.parse(fs.readFileSync(f.terrainFile,'utf8')),finalInventory,progress,replyLimits:Object.fromEntries(Object.entries(f.sessions).map(([s,session])=>[s,session.connector.hello.limits.reply_chars])),
    ownerMessages:f.ownerLines,foreignMessages:f.foreign,ownerAirCells,ownerWalked,helperMoved,worlds,finalServer:final.server,destinationChest,stagingChest,
    violations:Object.values(f.sessions).flatMap(s=>s.connector.violations)};
-  const views=gradeProductGol01(evidence);
-  // Retain bounded raw receipts/observations on request; never regenerate recordings.
+  // Retain actual evidence even if the independent grader rejects it.
   if(process.env.CRAFTMAX_GOL01_EVIDENCE)fs.writeFileSync(process.env.CRAFTMAX_GOL01_EVIDENCE,JSON.stringify(evidence,null,2)+'\n',{mode:0o600});
+  const views=gradeProductGol01(evidence);
   f.passed=true;passed=true;return {views};
  }finally{
   host?.close();const errors=[];

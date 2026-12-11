@@ -1,4 +1,5 @@
 # Worker notes
+- GOL01 mesh oracle compares stable owner identity/class/delegates/capabilities, not endpoint-local online/delegation/Stop epochs (arrival precedes owner migration). Require native epochs and authenticated reconciliation/owner-online evidence; inventory executability is not reviewed product readiness. Retain D2 deferrals until qualification.
 
 - Mandatory active instructions: [CI note continuity](../../docs/runbooks/pr86-ci-note-continuity.md#worker). All relocated instructions remain in force.
 - Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
