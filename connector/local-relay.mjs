@@ -10,6 +10,15 @@ export function localRelay(server, workspace, token, { onThread = () => {}, onNo
   const sockets = new WebSocketServer({server, maxPayload: 1048576,
     handleProtocols: protocols => protocols.has('aide.2') ? 'aide.2' : false});
   const pending = new Map(), notices = [], admissions = new Map();
+  const reserve=(id)=>{
+    const release=admitChat(chatEventId(thread,id));
+    admissions.set(id,[...(admissions.get(id) ?? []),release]);
+    return release;
+  };
+  const answerAdmission=(id,receipt)=>{
+    const attempts=admissions.get(id);attempts?.shift()?.(receipt);
+    if(!attempts?.length)admissions.delete(id);
+  };
   const frontendId = randomUUID();
   let backend, frontend, thread, helloId, closed = false, frontendBound = false;
   const same = value => typeof value === 'string' && Buffer.byteLength(value) === Buffer.byteLength(token) && timingSafeEqual(Buffer.from(value), Buffer.from(token));
@@ -61,21 +70,20 @@ export function localRelay(server, workspace, token, { onThread = () => {}, onNo
             helloId = frame.id;
           }
           if(frame.method==='chat.send') {
-            try {admissions.set(frame.id,admitChat(chatEventId(thread,frame.id)));}
+            try {reserve(frame.id);}
             catch(error) {return send(frontend,{jsonrpc:'2.0',id:frame.id,error:{code:-32000,message:error.message}});}
           }
           try {return send(backend,{frontend_id:frontendId,message:frame});}
           catch(error) {
             // Proven unsent: no Speaker call.start will retire this admission.
-            if(frame.method==='chat.send') {admissions.get(frame.id)?.();admissions.delete(frame.id);}
+            if(frame.method==='chat.send') {admissions.get(frame.id)?.pop()?.();if(!admissions.get(frame.id)?.length)admissions.delete(frame.id);}
             throw error;
           }
         }
         if (ws !== backend || frame.frontend_id !== frontendId) return;
         const m = frame.message;
         if(!m.method && admissions.has(m.id)) {
-          if(m.error)admissions.get(m.id)();
-          admissions.delete(m.id);
+          answerAdmission(m.id,m.error?undefined:m.result ?? null);
         }
         // Intercept BEFORE forwarding/serializing: history can exceed the bridge's 64 KiB cap.
         if (!m.method && pending.has(m.id)) {
@@ -110,12 +118,12 @@ export function localRelay(server, workspace, token, { onThread = () => {}, onNo
       if (closed || backend?.readyState!==1 || frontend?.readyState!==1 || !thread) throw Error('CraftMax conversation not ready');
       if (pending.size >= 64) throw Error('Chat request capacity reached');
       const id = 'deck:'+randomUUID();
-      const refused=method==='chat.send'?admitChat(chatEventId(thread,id)):()=>{};
+      const refused=method==='chat.send'?reserve(id):()=>{};
       let resolve,reject;
       const completion=new Promise((yes,no)=>{resolve=yes;reject=no;});
       const timer = setTimeout(() => {pending.delete(id);reject(Error('Chat RPC timed out; do not replay'));},timeoutMs);
       pending.set(id,{resolve,reject,timer});
-      if(method==='chat.send')admissions.set(id,refused);
+
       // Local refusal must be synchronous so HTTP never claims admission for
       // an unsent frame. Only outcomes of admitted RPCs use the promise.
       try {send(backend,{frontend_id:frontendId,message:{jsonrpc:'2.0',id,method,params}});}

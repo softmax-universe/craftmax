@@ -43,7 +43,7 @@ test('authenticated local relay shares real bridge thread for UI and mc.heard, i
   const origin=`http://127.0.0.1:${server.address().port}`,workspace=randomUUID(),token=randomUUID();
   const admitted=[];let applying=false;
   const store=new Sidecar(3),relay=localRelay(server,workspace,token,{limit:3,
-    admitChat:id=>{if(applying)throw Error('Models are being applied');admitted.push(id);return ()=>admitted.push('refused:'+id);},
+    admitChat:id=>{if(applying)throw Error('Models are being applied');admitted.push(id);return receipt=>{if(receipt===undefined)admitted.push('refused:'+id);};},
     onThread:t=>store.pinThread(t),onNotice:m=>store.notice(m)});
   t.after(()=>relay.close());
   const backend=new WebSocket(`${origin.replace('http','ws')}/v2/workspaces/${workspace}/aide/2/backend`,'aide.2');
