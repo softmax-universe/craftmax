@@ -17,7 +17,7 @@ test('standalone catalog retains every shipped interface suite, excluding only m
   const {SUITES: repoSuites}=await import('../conformance/suite-policy.mjs');
   assert.deepEqual(SUITES,repoSuites.filter(s=>!['haul','build','mine','wire-log'].includes(s)));
 });
-const temp=t=>{const p=mkdtempSync(join(tmpdir(),'kit-test-'));t.after(()=>rmSync(p,{recursive:true,force:true}));return p;};
+const temp=t=>{const p=mkdtempSync(join(tmpdir(),'kit-test-'));t.after(()=>rmSync(p,{recursive:true,force:true,maxRetries:3,retryDelay:100}));return p;};
 const run=(args,env={})=>spawnSync(process.execPath,[join(root,'driver/kit/run.mjs'),...args],{encoding:'utf8',env:{...process.env,...env},timeout:60000});
 
 test('kit discovers every generated check without endpoint credentials or callbacks',t=>{
