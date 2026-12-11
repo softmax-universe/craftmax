@@ -64,7 +64,12 @@ export function localRelay(server, workspace, token, { onThread = () => {}, onNo
             try {admissions.set(frame.id,admitChat(chatEventId(thread,frame.id)));}
             catch(error) {return send(frontend,{jsonrpc:'2.0',id:frame.id,error:{code:-32000,message:error.message}});}
           }
-          return send(backend,{frontend_id:frontendId,message:frame});
+          try {return send(backend,{frontend_id:frontendId,message:frame});}
+          catch(error) {
+            // Proven unsent: no Speaker call.start will retire this admission.
+            if(frame.method==='chat.send') {admissions.get(frame.id)?.();admissions.delete(frame.id);}
+            throw error;
+          }
         }
         if (ws !== backend || frame.frontend_id !== frontendId) return;
         const m = frame.message;

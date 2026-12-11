@@ -199,3 +199,38 @@ test('settings GET and POST reject foreign Host and Origin before invoking contr
   }
   assert.equal(f.reloads(),0);assert.deepEqual(f.settings.get(),initial);
 });
+test('unsent frontend chat releases model admission before a reconnect', {timeout:10000},async t=>{
+  const f=fixture(t);
+  const {default:WebSocket}=await import('../../../connector/node_modules/ws/wrapper.mjs');
+  const {localRelay}=await import('../relay.mjs');
+  const server=createServer();await once(server.listen(0,'127.0.0.1'),'listening');
+  const origin=`ws://127.0.0.1:${server.address().port}`,workspace='settings-refusal',token='private-fixture';
+  const relay=localRelay(server,workspace,token,{admitChat:id=>f.settings.admit(id)});
+  const peers=[];t.after(()=>{for(const peer of peers)peer.terminate();relay.close();server.close();});
+  const wait=async predicate=>{const end=Date.now()+3000;while(!predicate()){if(Date.now()>end)throw Error('Timed out');await new Promise(r=>setTimeout(r,5));}};
+  let backendSocket,chatFrames=0;
+  const originalSend=WebSocket.prototype.send;
+  WebSocket.prototype.send=function(data,...args){
+    if(this._isServer && JSON.parse(data).binding)backendSocket=this;
+    return originalSend.call(this,data,...args);
+  };
+  t.after(()=>{WebSocket.prototype.send=originalSend;});
+  const backend=new WebSocket(`${origin}/v2/workspaces/${workspace}/aide/2/backend`,'aide.2');peers.push(backend);
+  backend.on('message',data=>{const frame=JSON.parse(data),m=frame.message;
+    if(m?.method==='chat.send')chatFrames++;
+    if(m?.method==='hello')backend.send(JSON.stringify({frontend_id:frame.frontend_id,message:{jsonrpc:'2.0',id:m.id,result:{chat:{thread:'shared',last_seq:0}}}}));
+  });
+  await once(backend,'open');backend.send(JSON.stringify({auth:{token}}));await wait(()=>backendSocket);
+  WebSocket.prototype.send=originalSend;
+  const connect=async()=>{
+    const peer=new WebSocket(`${origin}/v2/workspaces/${workspace}/aide/2/frontend`,'aide.2');peers.push(peer);
+    peer.on('message',data=>{if(JSON.parse(data).binding)peer.send(JSON.stringify({jsonrpc:'2.0',id:'hello',method:'hello',params:{app:{id:'craftmax'}}}));});
+    await once(peer,'open');peer.send(JSON.stringify({auth:{token}}));await wait(()=>relay.ready);return peer;
+  };
+  const frontend=await connect();
+  Object.defineProperty(backendSocket,'bufferedAmount',{configurable:true,get:()=>1048576});
+  const closed=once(frontend,'close');frontend.send(JSON.stringify({jsonrpc:'2.0',id:'unsent',method:'chat.send',params:{text:'not dispatched'}}));
+  assert.equal((await closed)[0],1008);assert.equal(chatFrames,0);
+  delete backendSocket.bufferedAmount;
+  await connect();assert.deepEqual(await f.settings.apply(next),next);
+});
