@@ -68,7 +68,7 @@ test('file cross-process lock prevents duplicate writes and corrupt file fails c
   await assert.rejects(createTicketSink({ kind: 'file', path: filename }).submit(ticket()), /incomplete/);
 });
 
-test('file duplicate retries failed durability barriers and syncs nested parent entries', async t => {
+test('file duplicate retries failed file sync without requiring directory reads', async t => {
   const root = await folder(t), filename = path.join(root, 'a/b/tickets.jsonl');
   const script = `
     import assert from 'node:assert/strict';
@@ -78,10 +78,11 @@ test('file duplicate retries failed durability barriers and syncs nested parent 
     const filename = ${JSON.stringify(filename)}, realOpen = fs.open, synced = [];
     let fail = true;
     fs.open = async (name, ...args) => {
+      assert.equal(String(name), filename, 'must not require directory-read permission');
       const fd = await realOpen(name, ...args), sync = fd.sync.bind(fd);
       fd.sync = async () => {
         synced.push(String(name));
-        if (fail && String(name) === path.dirname(filename)) throw Object.assign(Error('directory sync failed'), {code:'EIO'});
+        if (fail) throw Object.assign(Error('file sync failed'), {code:'EIO'});
         return sync();
       };
       return fd;
@@ -89,14 +90,11 @@ test('file duplicate retries failed durability barriers and syncs nested parent 
     syncBuiltinESMExports();
     const {createTicketSink} = await import(${JSON.stringify(new URL('../ticket-sink.mjs', import.meta.url).href)});
     const config = {kind:'file', path:filename}, ticket = ${JSON.stringify(ticket())};
-    await assert.rejects(createTicketSink(config).submit(ticket), /directory sync failed/);
-    await assert.rejects(createTicketSink(config).submit(ticket), /directory sync failed/);
+    await assert.rejects(createTicketSink(config).submit(ticket), /file sync failed/);
+    await assert.rejects(createTicketSink(config).submit(ticket), /file sync failed/);
     fail = false; synced.length = 0;
     assert.equal((await createTicketSink(config).submit(ticket)).status, 'duplicate');
-    for (let entry = filename;; entry = path.dirname(entry)) {
-      assert.ok(synced.includes(entry), 'missing durability barrier: ' + entry);
-      if (entry === path.dirname(entry)) break;
-    }
+    assert.deepEqual(synced, [filename]);
     assert.equal((await fs.readFile(filename, 'utf8')).trim().split('\\n').length, 1);
   `;
   const p = spawn(process.execPath, ['--input-type=module', '-e', script], { stdio: ['ignore', 'pipe', 'pipe'] });

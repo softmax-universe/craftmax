@@ -73,15 +73,7 @@ function factoryRecordFor(ticket, record) {
     request: ticket.player_request, worldSummary: {}, advertisedOps: ticket.advertised_ops,
     missingOps: ticket.missing_ops, status: 'submitting' };
 }
-async function syncJournal(filename) {
-  // A visible row may follow a failed fsync. Both created and duplicate receipts
-  // must confirm the journal and every potentially newly-created parent entry.
-  for (let entry = filename;; entry = path.dirname(entry)) {
-    const fd = await open(entry, 'r');
-    try { await fd.sync(); } finally { await fd.close(); }
-    if (entry === path.dirname(entry)) break;
-  }
-}
+
 async function fileSubmit(filename, ticket, factoryRecord, resolvedTicketIds = []) {
   await mkdir(path.dirname(filename), { recursive: true });
   const lock = `${filename}.lock`, deadline = performance.now() + 10000;
@@ -102,7 +94,10 @@ async function fileSubmit(filename, ticket, factoryRecord, resolvedTicketIds = [
       const row = JSON.parse(line);
       if (typeof row.dedupe_key === 'string' && boundedKey(row.dedupe_key) === boundedKey(ticket.dedupe_key)
           && !resolvedTicketIds.includes(String(row.id ?? row.ticket_id))) {
-        await syncJournal(filename);
+        // A previous append may have failed its file sync. Confirm it before
+        // returning a duplicate; no directory-read permission is required.
+        const fd = await open(filename, 'r');
+        try { await fd.sync(); } finally { await fd.close(); }
         // Pre-consolidation file journals used id/missingOps/request. Preserve
         // their identity without rewriting the journal or dispatching again.
         if (row.ticket_id === undefined && ['string', 'number'].includes(typeof row.id)
@@ -117,7 +112,7 @@ async function fileSubmit(filename, ticket, factoryRecord, resolvedTicketIds = [
     const fd = await open(filename, 'a', 0o600);
     try { await fd.writeFile(`${JSON.stringify(factoryRecord ?? { ...ticket, ...result })}\n`); await fd.sync(); }
     finally { await fd.close(); }
-    await syncJournal(filename);
+
     return result;
   } finally { await rmdir(lock); }
 }
