@@ -88,15 +88,17 @@ const args = (args = {}, body = bodyId(1)) => ({ body, deadline_s: 10, args });
 const requests = r => r.messages.filter(m => m.method === 'hello');
 test('overlapping multi-message turns use explicit body-bound replies, never latest-helper conversation routing',async t=>{
   const ledger=mkdtempSync(path.join(tmpdir(),'multi-replies-'));t.after(()=>rmSync(ledger,{recursive:true,force:true}));
-  const {e,r,b}=await setup(t,{bridge:{chatBody:bodyId(1)},connector:{textSafety:{root:ledger,context:()=>({owner:'p_19c2b04d',available:true,policy:{data_class:'minor',owner_online:true,reply_allowed:true}})}}});
+  const {e,r,b}=await setup(t,{bridge:{chatBody:bodyId(1)},connector:{textSafety:{root:ledger,context:()=>({owner:'p_19c2b04d',available:true,policy:{data_class:'adult',mode:'blocklist-moderation',owner_online:true,reply_allowed:true}})}}});
   event(e,'body.appeared',p=>{p.body=bodyId(2);});await until(()=>b.bodies.size===2&&b.ready);
   const shown=[];
-  for(const [seq,body,text] of [[1,bodyId(1),'I heard you.'],[2,bodyId(2),'Done following.'],[3,bodyId(1),'No game job is running.']]) {
+  // Model replies are answers, not trusted receipt-backed templates.
+  for(const [seq,body,text] of [[1,bodyId(1),'First helper response.'],[2,bodyId(2),'Second helper response.'],[3,bodyId(1),'Another first helper response.']]) {
     if(seq<3)assert.equal(b.prepareCommand(null,undefined,()=>true,body).commit(),true);
     b.chatBody=bodyId(2);
+    await new Promise(resolve=>setTimeout(resolve,60)); // Respect advertised connection/body pacing.
     r.send({jsonrpc:'2.0',method:'chat.message',params:{thread:b.thread,message:{role:'cogent',seq,text:'Deck only'}}});
     const receipt=await r.request('act',{actuator:'mc_reply',args:args({text},body)});
-    assert.equal(receipt.result.result.source,'adapter');
+    assert.equal(receipt.result.result.source,'adapter',JSON.stringify(receipt));
     assert.equal(receipt.result.result.result.code,'shown');
     assert.equal(receipt.result.result.result.evidence.shown,text);
     shown.push(body);

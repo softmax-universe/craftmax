@@ -1,10 +1,9 @@
 # Worker notes
-- BQ-3: `evals/build-quality/PAPER.md` owns fixture scope/setup.
-- Restart/wake: Deck README; named WAL scope, no custody reset; pending≠terminal.
+- BQ-3 fixture scope/setup: `evals/build-quality/PAPER.md`. Restart/wake: Deck README; named WAL, no custody reset; pending≠terminal.
 - Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
 - Routes: `connector/skill-controller.README.md`; Node≠Paper. Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter.
 - Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles: owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: ActionBar packet, not system-chat overlay.
-- FD-1: body-bound replies; mute overlap until idle.
+- FD-1: multi-helper replies require explicit body-bound mc_reply; untagged conversation text is Deck-only.
 - Profiles: strip metadata, latch revocation, cancel with Stop receipts.
 - ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
 - Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`.

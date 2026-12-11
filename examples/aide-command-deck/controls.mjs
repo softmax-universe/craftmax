@@ -60,7 +60,7 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
       const target=bridge.commandTarget?.(body) ?? bridge;
       const command=await freshOwnerCommand({connector,bridge:target,relay,body,owner,valid:()=>generation===submissionGeneration});
       if(!command.current())throw Error('Owner context changed during command; not delivered');
-      return command.send(context=>admit('chat.send',{text,context:{...context,reply_guidance:companionReplyGuide,...(source==='voice'?{source:'voice'}:{})}},body));
+      return command.send(context=>admit('chat.send',{text,context:{...context,reply_guidance:companionReplyGuide+(roster().length>1?' With multiple owner helpers, deliver every player-facing acknowledgement, update and completion using mc_reply with this command context.body; conversation send_message is Deck-only and is never forwarded to Minecraft.':''),...(source==='voice'?{source:'voice'}:{})}},body));
     },
     cancel:()=>{
       const admission=admit('chat.cancel',{});

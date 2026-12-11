@@ -126,9 +126,9 @@
   },
   "examples/aide-command-deck/controls.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "940c9daca93c49287d3a57adcfdd547ec19a62e7d2f9aa274863fed9bf146cf6",
-    "callsSignature": "cd60ac46a47cc1e3d67dc973d471c07e5d5fcf469b2442c838fb65853b460b09",
-    "callCount": 122,
+    "executableSignature": "7de2fd39b5341d21ae6b2eac2829df60482aa25aa616209e1ef819c36b199fa2",
+    "callsSignature": "34f514309a6ec841863d6c40c44b6353db78e8e73ad64bf2f2589cc35d784148",
+    "callCount": 123,
     "sendSites": [
       {
         "context": "<module>/deckControls/admit",
@@ -140,7 +140,7 @@
         "context": "<module>/deckControls",
         "callee": "command.send",
         "type": "CallExpression",
-        "signature": "d2a001fa4941cda922a00988c865857bf22ad83c4ea15cd0072ad19d4b13bc38"
+        "signature": "bd4f7c891fc43291883414d48499cd14a95156f4c88b0c183654afb0352ade85"
       },
       {
         "context": "<module>/deckControls",

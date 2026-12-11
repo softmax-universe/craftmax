@@ -71,6 +71,8 @@ test('live helper lock retargets prewarm, chat snapshots and all direct reflexes
   await f.controls.chat('come here');
   assert.equal(f.sent.at(-1).params.context.body,dot);
   assert.deepEqual(f.sent.at(-1).params.context.owner_snapshot,snapshot);
+  assert.match(f.sent.at(-1).params.context.reply_guidance,/mc_reply with this command context.body/);
+  assert.match(f.sent.at(-1).params.context.reply_guidance,/send_message is Deck-only/);
   f.controls.action('mc.follow',{player:owner});
   f.controls.action('mc.goto',{x:1,y:2,z:3});
   f.controls.action('mc.stop');f.controls.action('mc.query',{what:'inventory'});
