@@ -126,9 +126,9 @@
   },
   "examples/aide-command-deck/controls.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "5f7c9f3803b734730266aff65480039f58eba481e08e86ea3a671b2e96733a54",
-    "callsSignature": "eda7e1d9e5983487d0349e9c1f7cfb4be00e6dbe277625f269c579c1d561e09c",
-    "callCount": 86,
+    "executableSignature": "5a665fbd9322e6017edfcb20372d5364d50f2a67fca9f6aebc7624fc25e00071",
+    "callsSignature": "a44055b266b75785c760766fd28b1bd9e69575f3b22e7d3b939558042347f2f4",
+    "callCount": 120,
     "sendSites": [
       {
         "context": "<module>/deckControls/admit",
@@ -140,7 +140,7 @@
         "context": "<module>/deckControls",
         "callee": "command.send",
         "type": "CallExpression",
-        "signature": "29c2b4d157a4d662803089ed50494b1de5ae8bded787b8f289725efb85c3cdcb"
+        "signature": "d2a001fa4941cda922a00988c865857bf22ad83c4ea15cd0072ad19d4b13bc38"
       },
       {
         "context": "<module>/deckControls",
@@ -198,9 +198,9 @@
   },
   "examples/aide-command-deck/duplex-ui.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c06b40d67c4f0c754c1881dcc48d651db771a860de3cc34cb30f598f4a61fe2c",
-    "callsSignature": "ef83363c9715a5caa3ad4464abe365d6bf5f35f1d190562654a2c1e0e3c802a2",
-    "callCount": 128,
+    "executableSignature": "fb6ef64da2129bd275009a95145051611083f997344c2d1d70be084c020d8f2c",
+    "callsSignature": "16e3f6f5651117997bd68397e3be6e1dd2fa94faf2ac7330234f4f503d241ca0",
+    "callCount": 142,
     "sendSites": [
       {
         "context": "<module>/mountDuplex/post",
@@ -381,9 +381,9 @@
   },
   "examples/aide-command-deck/hud.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "06027aa39cb3af746ad2c0a002cb7bc0c50de3d1eb032dd01a896021158eb43d",
-    "callsSignature": "7e7b114b5d32ef722d218ffff7200c068e507d5b2f12cb3f0c7756a6abea50f1",
-    "callCount": 82,
+    "executableSignature": "ac9c3f236e81c95cb8d21afb94e688bb2bf5508e967c16d0d5a27a4641257e9d",
+    "callsSignature": "c133aea032357d5f607edb956bc9afd564ef7c3f2dc6f68f9298108fbf143fa9",
+    "callCount": 90,
     "sendSites": [
       {
         "context": "<module>/createHudSync/flush",
@@ -395,13 +395,19 @@
         "context": "<module>/createHudSync/flush",
         "callee": "send",
         "type": "CallExpression",
-        "signature": "07dd180a06816acb7d404058709f196c92c6a1250351ed2db49b8839aa40b76f"
+        "signature": "e53ec5b9dcddf10fda0412fa9420976683424a20039a698ca689a0b406178585"
       },
       {
         "context": "<module>/createHudSync/flush",
         "callee": "send",
         "type": "CallExpression",
         "signature": "840dca7e5c8f575e28334253d0c50c5fdb323b391fd6ee43aa9187e0bd3388c9"
+      },
+      {
+        "context": "<module>/createHudSync/switching",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "e18de138636b6fdc5c0538f185855f076620a4889f45fcf1963e0470bb6a77ec"
       },
       {
         "context": "<module>/createHudSync",
@@ -542,9 +548,9 @@
   },
   "examples/aide-command-deck/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c39d6535673d3fa92d924e2321dcdbd025d57ef12cb9862bef93e93fed66cebc",
-    "callsSignature": "00db38f78c6fd7bd682808c36415714f7e8020af47b049fb8dde8458184152b5",
-    "callCount": 150,
+    "executableSignature": "63c753aeb16a68f4c2a174bbbfaab34cf904649b9339c44abbe06a72b1277b27",
+    "callsSignature": "748f5a8dd4fe5afd63cf90d7c47b197550a7afb2c006832cf234b922fef9e825",
+    "callCount": 172,
     "sendSites": [
       {
         "context": "<module>/launch",

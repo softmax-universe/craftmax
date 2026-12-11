@@ -86,6 +86,14 @@ async function setup(t, options = {}) {
 }
 const args = (args = {}, body = bodyId(1)) => ({ body, deadline_s: 10, args });
 const requests = r => r.messages.filter(m => m.method === 'hello');
+for(const bridge of [{chatOwner:'p_19c2b04d'},{chatBody:bodyId(1),chatOwner:undefined}])test(`body removal preserves prior scope ${JSON.stringify(bridge)}`,async t=>{
+  const {e,r,b}=await setup(t,{bridge});
+  await r.request('subscribe',{sensor:'body_gone'});
+  event(e,'body.gone');
+  await until(()=>r.messages.some(m=>m.method==='sense'&&m.params.sensor==='body_gone'));
+  assert.equal(r.messages.find(m=>m.method==='sense'&&m.params.sensor==='body_gone').params.events[0].body,bodyId(1));
+  assert.equal(b.bodies.has(bodyId(1)),false);
+});
 
 test('body-only bridge remains scoped to its pinned body without an owner',async t=>{
   const {e,r,b}=await setup(t,{bridge:{chatBody:bodyId(1),chatOwner:undefined}});
