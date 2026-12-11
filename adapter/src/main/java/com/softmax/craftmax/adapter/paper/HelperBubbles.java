@@ -1,12 +1,13 @@
 package com.softmax.craftmax.adapter.paper;
 
+import com.softmax.craftmax.adapter.core.HelperMood;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
-import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Display;
@@ -44,11 +45,9 @@ final class HelperBubbles implements Listener {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
-    void update(Mob body, Player owner, String status, String externalStatus, boolean enabled) {
+    void update(Mob body, Player owner, String status, HelperMood mood, boolean enabled) {
         if (!body.isValid() || body.isDead()) { remove(body); return; }
-        if (owner != null && owner.isOnline() && owner.getWorld().equals(body.getWorld()))
-            lookAtOwner(body, owner, externalStatus);
-        String text = enabled ? HelperHud.bubbleText(status) : "";
+        String text = enabled && mood != HelperMood.IDLE ? HelperHud.bubbleText(status) : "";
         if (text.isEmpty() || owner == null || !owner.isOnline() || !owner.getWorld().equals(body.getWorld())) {
             remove(body);
             return;
@@ -59,8 +58,6 @@ final class HelperBubbles implements Listener {
             remove(body);
             bubble = null;
         }
-        // Place cleanly above the entity's custom nameplate (~height + 0.5, i.e. eye + 0.74 for Allay)
-        // so 2-line bubbles never occlude "[AI] Pip" even when viewed from above.
         Location at = body.getEyeLocation().add(0, 1.25, 0);
         if (bubble == null) {
             // Privacy and non-persistence must be configured before the spawn packet.
@@ -69,7 +66,7 @@ final class HelperBubbles implements Listener {
                 d.setPersistent(false);
                 d.getPersistentDataContainer().set(key, PersistentDataType.STRING, id.toString());
                 d.setBillboard(Display.Billboard.CENTER);
-                d.setBackgroundColor(Color.fromARGB(160, 15, 23, 42));
+                d.setBackgroundColor(org.bukkit.Color.fromARGB(mood.backgroundArgb()));
                 d.setLineWidth(180);
                 d.setShadowed(false);
                 d.text(Component.text(text));
@@ -80,35 +77,12 @@ final class HelperBubbles implements Listener {
         } else {
             bubble.display().teleport(at);
             bubble.display().text(Component.text(text));
+            bubble.display().setBackgroundColor(org.bukkit.Color.fromARGB(mood.backgroundArgb()));
         }
     }
 
-    static boolean isListening(String status) {
-        return status != null && (status.equals("Listening…") || status.equals("Listening...") || status.startsWith("Listening:"));
-    }
-
-    static boolean isThinking(String externalStatus) {
-        if (externalStatus == null) return false;
-        String trimmed = externalStatus.trim();
-        if (trimmed.isEmpty() || trimmed.equalsIgnoreCase("waiting for orders.") || isListening(trimmed)) return false;
-        return true;
-    }
-
-    static void animateIdle(Mob body, Location anchor, String externalStatus, long ticks) {
-        if (isThinking(externalStatus)) {
-            Location anim = anchor.clone().add(0, Math.sin(ticks * 0.15) * 0.12, 0);
-            var block = anim.getBlock();
-            if (block != null && block.getType() != null && block.getType().isSolid()) anim = anchor.clone();
-            anim.setYaw(body.getLocation().getYaw());
-            anim.setPitch(body.getLocation().getPitch());
-            body.teleport(anim);
-        } else if (body.getLocation().distanceSquared(anchor) > 0.0001) {
-            body.teleport(anchor);
-        }
-    }
-
-    private static void lookAtOwner(Mob body, Player owner, String status) {
-        if (!isListening(status)) return;
+    // Mood-driven HelperPresence owns idle animation; never run a second animation loop here.
+    static void lookAtOwner(Mob body, Player owner) {
         Location eye = body.getEyeLocation();
         Location target = owner.getEyeLocation();
         if (eye.distanceSquared(target) > 64) return;

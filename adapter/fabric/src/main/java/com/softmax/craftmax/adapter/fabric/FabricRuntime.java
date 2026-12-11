@@ -87,7 +87,7 @@ final class FabricRuntime implements ActionHandler {
     static Path resolve(Path base,String value) { Path p=Path.of(value); return p.isAbsolute()?p:base.resolve(p); }
     void ownerLeft(ServerPlayer player) {
         assertThread();villagers.quit(player);
-        for(FabricBody b:bodies.values())if(b.helper.owner().equals(player.getUUID())) {b.presenceEpoch=UUID.randomUUID().toString();b.hud.clear();}
+        for(FabricBody b:bodies.values())if(b.helper.owner().equals(player.getUUID())) {b.presenceEpoch=UUID.randomUUID().toString();b.presence.clear();b.hud.clear();}
     }
     void assertThread() { if(!server.isSameThread()) throw new IllegalStateException("CraftMax native access off server thread"); }
     String dataClass(UUID owner) { return host.ageClasses().dataClass(owner.toString()); }
@@ -189,7 +189,7 @@ final class FabricRuntime implements ActionHandler {
     void visibilityChanged(FabricBody b,boolean before,String reason) {
         boolean after=visible(b); if(before==after) return;
         if(after) { appeared(b); state(b); }
-        else emit("body.gone",b,Map.of("reason",reason));
+        else {b.presence.clear();emit("body.gone",b,Map.of("reason",reason));}
     }
     void opening(StagedOpening next) throws IOException {
         assertThread(); Map<String,Boolean> before=visibility(); state.opening(next);
@@ -204,9 +204,11 @@ final class FabricRuntime implements ActionHandler {
     void emit(String method,FabricBody b,Map<String,Object> data) { if(connection!=null) endpoint.event(method,b.helper.id(),data); }
     void appeared(FabricBody b) {
         if(!visible(b)) return;
-        Map<String,Object> capabilities=new LinkedHashMap<>(Map.of("moves",b.walks()?"walk":"fly","inventory_stacks",b.cargo.capacity(),"ops",operations,"handoff",false,"data_class",true));
-        if(creativeHelper) capabilities.put("creative",true);
-        emit("body.appeared",b,Map.of("kind",b.helper.kind(),"name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work",b.away.setting(),"delegates",List.of(),"delegation_epoch",delegationEpoch,"presence_epoch",b.presenceEpoch,"stop_epoch",b.stopEpoch),"pos",TaskRunner.pos(b.position()),"capabilities",capabilities));
+        Map<String,Object> caps=new LinkedHashMap<>();
+        caps.put("moves",b.walks()?"walk":"fly");caps.put("inventory_stacks",b.cargo.capacity());
+        caps.put("ops",operations);caps.put("handoff",false);caps.put("data_class",true);
+        if(creativeHelper) caps.put("creative",true);
+        emit("body.appeared",b,Map.of("kind",b.helper.kind(),"name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work",b.away.setting(),"delegates",List.of(),"delegation_epoch",delegationEpoch,"presence_epoch",b.presenceEpoch,"stop_epoch",b.stopEpoch),"pos",TaskRunner.pos(b.position()),"capabilities",caps));
     }
     boolean current(FabricBody b) {
         var h=state.helpers.get(b.helper.id());
@@ -220,13 +222,13 @@ final class FabricRuntime implements ActionHandler {
         });
     }
     @Override public void opened(Object c) {
-        assertThread(); menus.closeAll(); villagers.disconnected(); for(FabricBody b:bodies.values()) {b.clearSelection();b.cancel("disconnected");}
+        assertThread(); menus.closeAll(); villagers.disconnected(); for(FabricBody b:bodies.values()) {b.clearSelection();b.presence.clear();b.cancel("disconnected");}
         connection=c; sessionId=UUID.randomUUID().toString(); for(FabricBody b:bodies.values()) { b.cadence.reset(); appeared(b); state(b); }
     }
     @Override public void closed(Object c) {
         assertThread(); if(connection!=c) return; connection=null; menus.disconnected(); villagers.disconnected();
         for(FabricBody b:bodies.values()) {
-            b.clearSelection(); b.cancel("disconnected");
+            b.clearSelection(); b.presence.clear(); b.cancel("disconnected");
             if(visible(b) && b.owner()!=null) b.owner().sendSystemMessage(Component.literal("[AI] "+b.helper.name()+": resting while disconnected."));
         }
     }
