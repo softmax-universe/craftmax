@@ -26,11 +26,10 @@ final class FabricBodyLanguage {
         }
         long elapsed=tick-started;
         // Walking bodies retain solid ground. Flight never accumulates the previous tick's offset.
-        Vec3 next=new Vec3(anchor.x(),anchor.y()+(body.walks()?0:.1*(1-Math.cos(elapsed*Math.PI/20))),anchor.z());
+        Vec3 next=new Vec3(anchor.x(),anchor.y()+(body.walks()?0:.08*(1-Math.cos(elapsed*Math.PI/30))),anchor.z());
         long generation=body.generation();Object session=body.runtime.connection;
         if(!body.blocked(next) && body.custody(generation,session) && body.runner.activeId()==null) {
             body.entity.snapTo(next.x(),next.y(),next.z());last=next;
-            rotate(yaw+(float)(elapsed*6%360),0);
         }
     }
     void restore() {
