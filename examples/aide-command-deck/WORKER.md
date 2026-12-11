@@ -6,6 +6,7 @@ Read before editing Deck modules. These required invariants are relocated verbat
 
 - Terminal adapter `timed_out` partial mutations and `unknown` outcomes break stale zero streaks; repeated deadline failures without mutation evidence count as zero progress. Standalone task inactive transitions reset the window immediately, while unacknowledged retirement remains retryable.
 - Receipt correlation uses the read-only Factory point lookup, not the 1s bounded UI projection: new/terminal jobs can still contribute goal progress. Lookup failures invalidate stale zero streaks; never turn missing evidence into a pause.
+- Include local terminal failures and controller terminal receipts. Controller `placed`/`removed` confirm mutations; `skipped`/`cells_done` do not. Unknown completions break stale zero streaks; running admissions alone never create one.
 - Deck progress: `sidecar.mjs` counts confirmed mutations, not ACKs; regression `test/progress.test.mjs`. UI/drawer separate.
 - Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests.
 - `activity.mjs`: public text/tool names only (8 events); window-scoped builder counts, explicit byte truncation, unknown slow-loop counts. Pair Controller/relay; retain identical consecutive tool starts. Test: `node --test examples/aide-command-deck/test/{activity,ui}.test.mjs`.

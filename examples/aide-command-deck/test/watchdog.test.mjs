@@ -63,14 +63,44 @@ test('failed retirement is never claimed as paused and retries even after DB sta
  for(let i=0;i<15;i++)s.action(i);await s.watchdog.tick();assert.equal(s.sidecar.view.status.watchdog.paused,false);
  s.sidecar.emit('task.update',{tasks:[{...root.tasks[0],status:'blocked'}],goals:[]});await s.watchdog.tick();assert.equal(calls,2);assert.equal(s.sidecar.view.status.watchdog.paused,true);s.watchdog.close();
 });
-test('observer binds publisher task and body to terminal reply before watchdog inspects',async()=>{
+for(const terminal of [receipt(0),{result:{source:'local',result:{status:'cancelled'}}},{result:{source:'controller',job_id:'build',status:'failed',placed:0}}])
+test(`observer binds publisher task and body to ${JSON.stringify(terminal)} before watchdog inspects`,async()=>{
  let calls=0;const s=setup(async()=>{calls++;return {paused:true};}),observe=observeController(s.sidecar);
  for(let i=0;i<15;i++){
   observe({kind:'event',name:'factory/builder/job',event:{id:'act'+i,type:'craftmax.act',params:{body:'h_test',op:'mc.dig',args:{x:1,y:2,z:3}}}});
-  observe({kind:'event',name:'relay',event:{id:'result'+i,type:'answered',params:{request_id:'act'+i,...receipt(0)}}});
+  observe({kind:'event',name:'relay',event:{id:'result'+i,type:'answered',params:{request_id:'act'+i,...terminal}}});
  }
  await s.watchdog.tick();assert.equal(calls,1);s.watchdog.close();
 });
+test('local cancellations and failed typed controller jobs reach the zero-progress window',async()=>{
+ for(const r of [{source:'local',result:{status:'cancelled'}},{source:'controller',job_id:'build',status:'failed',placed:0}]) {
+  let calls=0;const s=setup(async()=>{calls++;return {paused:true};});
+  for(let i=0;i<14;i++)s.action(i,{result:r});
+  await s.watchdog.tick();assert.equal(calls,0);
+  s.action(14,{result:r});await s.watchdog.tick();assert.equal(calls,1);s.watchdog.close();
+ }
+});
+test('controller mutations and uncertain completions break stale zeros without counting skipped cells',async()=>{
+ for(const r of [
+  {source:'controller',job_id:'build',status:'done',done:true,placed:10},
+  {source:'controller',job_id:'clear',status:'failed',removed:1},
+  {source:'controller',job_id:'build',status:'done',done:false,stop_unconfirmed:true},
+  {source:'local',result:{status:'done'}}
+ ]) {
+  let calls=0;const s=setup(async()=>{calls++;return {paused:true};});
+  for(let i=0;i<14;i++)s.action(i);
+  s.action(14,{result:r});s.action(15);await s.watchdog.tick();assert.equal(calls,0);
+  for(let i=16;i<30;i++)s.action(i);await s.watchdog.tick();assert.equal(calls,1);s.watchdog.close();
+ }
+ assert.equal(progressEvidence({source:'controller',status:'failed',skipped:20,cells_done:20}),'zero');
+ assert.equal(progressEvidence({source:'controller',status:'running',placed:0}),'unknown');
+});
+test('controller admissions and observations do not manufacture a failure streak',async()=>{
+ let calls=0;const s=setup(async()=>{calls++;return {paused:true};});
+ for(let i=0;i<30;i++)s.action(i,{source:'controller',status:'running',placed:0});
+ await s.watchdog.tick();assert.equal(calls,0);s.watchdog.close();
+});
+
 test('evidence is transport bounded and observations cannot create zero progress',()=>{
  assert.equal(progressEvidence({source:'observation',status:'started'}),'unknown');
  assert.equal(progressEvidence(receipt(1,'failed')),'progress');

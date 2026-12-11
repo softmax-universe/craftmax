@@ -7,7 +7,12 @@ export function progressEvidence(receipt) {
   for(let depth=0;depth<8 && value && typeof value==='object';depth++) {
     if(value.error)return 'zero';
     if(value.source) {
-      if(value.source!=='adapter')return 'unknown';
+      if(value.source==='controller') {
+        // Only confirmed mutations count: skipped/cells_done can be no-ops.
+        if(['placed','removed'].some(k=>Number.isSafeInteger(value[k]) && value[k]>0))return 'progress';
+        return ['failed','rejected','stuck','cancelled','deadline','timeout'].includes(value.status)?'zero':'unknown';
+      }
+      if(value.source!=='adapter')return unsuccessful(actionOutcome(value).status)?'zero':'unknown';
       const r=value.result, changed=r?.evidence?.changed;
       if(Array.isArray(changed))return changed.length ? 'progress' : 'zero';
       if(typeof changed==='number' && Number.isFinite(changed) && changed>=0)return changed ? 'progress' : 'zero';
@@ -26,7 +31,8 @@ function completedReceipt(receipt) {
   let value=receipt;
   for(let depth=0;depth<8 && value && typeof value==='object';depth++) {
     if(value.error)return true;
-    if(value.source)return value.source==='adapter' && ['done','failed','rejected','stuck','cancelled','timed_out','unknown'].includes(value.result?.status);
+    if(value.source==='controller')return progressEvidence(value)==='progress' || ['done','failed','rejected','stuck','cancelled','deadline','timeout','unknown'].includes(value.status);
+    if(value.source)return value.source!=='observation' && (['done','failed','rejected','stuck','cancelled','timed_out','unknown'].includes(value.result?.status) || unsuccessful(actionOutcome(value).status));
     if(value.result && typeof value.result==='object')value=value.result;
     else if(value.value && typeof value.value==='object')value=value.value;
     else return unsuccessful(actionOutcome(value).status);
