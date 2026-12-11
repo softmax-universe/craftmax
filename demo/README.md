@@ -141,6 +141,24 @@ No snapshot was refreshed to conceal that failure. The held-tailnet probe was
 not run because acceptance never reached server startup; all three owned ports
 were verified closed. Full worker acceptance and landing remain pending.
 
+### Repaired-main worker run, 2026-12-11
+
+The [worker-a3 interrupted run](../docs/evidence/faults/reference-demo-2026-12-11-worker-a3-interrupted.json)
+integrated main `9466eef8` at `c31308fb`. The census preflight passed all 48
+checks, the complete driver suite passed 1,907 checks with zero failures and
+one existing skip, and the adapter build/tests passed. The full Paper catalog
+was interrupted with SIGTERM (wrapper exit 143) before the worker lease ended;
+no observed assertion failed, but this is not complete acceptance. Paper was
+stopped and all three owned ports were verified closed.
+
+A replacement complete `demo/run.sh --hold` is owned by the native worker's
+bounded `craftmax-slice6-run7.service`, with source, logs and result capture
+outside the disposable worker session. On success it runs the independent
+held-tailnet denial/movement probe, always tears down, and publishes a sanitized
+outcome on `evidence/slice6-worker-a3-run7`. A running service or published result
+is not itself acceptance: inspect its actual wrapper/probe exits and stopped-port
+evidence before recording a pass. Full acceptance and landing remain pending.
+
 ## Manual acceptance record
 
 Automated Mineflayer observation is not a vanilla human check. Record the tested commit, host, whitelist name (privately), vanilla version, join result, own helper/body ID, terminal action/result and visible movement/block/reply outcomes, plus whether tick-by-tick movement is smooth. Confirm a non-whitelisted name is refused. Do not mark slice 6 fully accepted until a person has actually joined and driven their own helper. The partner-facing fold-back of wire.md's open points is a separate PR/decision; this implementation does not edit interface.md or integration.md.
