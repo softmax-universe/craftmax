@@ -20,6 +20,7 @@ test('owner-only World-Memory can start before live helper selection',t=>{
   const outcome={body:pip,server:'fixture',generation:1};
   connector.emit('landmark-outcome',outcome);assert.equal(observed.length,0);
   connector.routes.set(pip,{server:'fixture',generation:1});bridge.owners.set(pip,owner);
+  bridge.bodies.set(pip,{body:pip,owner:{player:owner}});
   bridge.ready=true;selectOwnerHelper(bridge,owner,pip);
   connector.emit('landmark-outcome',outcome);assert.deepEqual(observed,[outcome]);
   connector.emit('landmark-outcome',{...outcome,body:foreign});assert.equal(observed.length,1);
