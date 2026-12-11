@@ -922,7 +922,7 @@ class HelperBodiesCommandTest {
     }
 
     @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings = {"dismiss", "unload", "death", "shutdown"})
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"dismiss", "unload", "death", "shutdown", "disconnect", "quit", "kill", "revoke"})
     @SuppressWarnings("unchecked") void headBubbleWiredThroughHudAndBodyRemovalPaths(String removal) throws Exception {
         when(owner.isOnline()).thenReturn(true); when(owner.getWorld()).thenReturn(world);
         bukkit.when(() -> Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
@@ -947,9 +947,21 @@ class HelperBodiesCommandTest {
             case "unload" -> helpers.unloaded(new EntitiesUnloadEvent(chunk, List.of(entity)));
             case "death" -> { when(entity.isDead()).thenReturn(true); helpers.tick(); }
             case "shutdown" -> helpers.shutdown();
+            case "disconnect" -> helpers.closed(null);
+            case "quit" -> helpers.quit(new org.bukkit.event.player.PlayerQuitEvent(owner, net.kyori.adventure.text.Component.empty()));
+            case "kill" -> command(helpers, owner, "kill", id);
+            case "revoke" -> command(helpers, owner, "open", "none");
             default -> fail(removal);
         }
         verify(display).remove();
+        if (Set.of("disconnect", "quit", "kill", "revoke").contains(removal)) {
+            Object body = live.get(id);
+            assertEquals("", field(body, "externalStatus"));
+            assertNull(field(body, "externalMood"));
+            int count = bubbles.size();
+            helpers.tick(); helpers.tick();
+            assertEquals(count, bubbles.size(), "revoked presentation must not respawn");
+        }
     }
 
     @Test void invalidNonPositiveCapsFailBeforeSpawning() {
