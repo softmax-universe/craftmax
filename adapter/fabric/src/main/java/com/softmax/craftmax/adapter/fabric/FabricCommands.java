@@ -85,7 +85,7 @@ final class FabricCommands {
                     }
                     case "spawn" -> {
                         if(p==null || a.length>2 || a.length==2 && !Set.of("allay","golem").contains(a[1])) throw new IllegalArgumentException("spawn [name] [allay|golem]");
-                        if(r.state.helpers.values().stream().anyMatch(h->h.owner().equals(owner))) throw new IllegalArgumentException("helper: already has a helper (limit 1)");
+                        r.checkHelperCapacity(owner);
                         String name=r.state.approvedName(a.length==0?null:a[0]);
                         if(name==null) throw new IllegalArgumentException("helper: name not approved");
                         if(a.length==2 && a[1].equals("golem")) r.spawn(p,name,"golem"); else r.spawn(p,name);
