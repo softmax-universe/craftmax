@@ -1,5 +1,5 @@
 ---
-status: idea
+status: shipped
 priority: high
 issue: 1
 source: MineDojo/Voyager; softmax-universe/coworld-minecraft docs/OSS-SKILLS.md
@@ -29,6 +29,16 @@ coworld-minecraft already ported Voyager's control primitives and its learned sk
 
 ## Acceptance Criteria
 
-- [ ] A table (Voyager part → craftmax piece → adopt / adapt / skip, with reason) in `docs/design.md`, noting what coworld-minecraft already covers.
-- [ ] A self-verification check specified for the allay's `build` and `haul` skills, with the world state each one reads.
-- [ ] A skill-retrieval approach chosen: how skills are described, indexed and filtered by capability.
+- [x] A table (Voyager part → craftmax piece → adopt / adapt / skip, with reason) in `docs/design.md`, noting what coworld-minecraft already covers.
+- [x] A self-verification check specified for the allay's `build` and `haul` skills, with the world state each one reads.
+- [x] A skill-retrieval approach chosen: how skills are described, indexed and filtered by capability.
+
+## Evidence & Outcome
+
+Implemented at the shipped `skills/cogent/` pack boundary: host-owned build and
+haul checks, terminal per-task run evidence, and capability-filtered top-k metadata
+in synthesis context. `node --test skills/cogent/tests/*.test.mjs` covers valid
+world outcomes, lying receipts, incomplete/conflicting observations, preexisting
+chest stock, partial deliveries, lost receipts, read faults and indexed retrieval.
+See `docs/design.md#voyager-style-skill-verification-and-retrieval-1` for scope and
+limitations; this does not claim deployed mappings or physical Paper verification.
