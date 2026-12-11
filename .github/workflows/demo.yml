@@ -28,8 +28,9 @@ jobs:
     timeout-minutes: 90
     env:
       BIND: '127.0.0.1'
-      CRAFTMAX_STATE: ${{ runner.temp }}/full-wrapper-paper
     steps:
+      - name: Select owned fixture state
+        run: echo "CRAFTMAX_STATE=$RUNNER_TEMP/full-wrapper-paper" >> "$GITHUB_ENV"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.sha }}
