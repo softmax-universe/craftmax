@@ -10,7 +10,14 @@ export function request(c) {
   // Replay the historical prompt unchanged. Current profile projection has
   // independent public-bridge tests; do not re-key authored recordings.
   app.guide=app.guide.replace(`${playProfileGuide}\n\n`,'');
-  delete app.sensors.find(s=>s.name==='mc_state').value.properties.bodies.items.properties.play_profile;
+  const body = app.sensors.find(s=>s.name==='mc_state').value.properties.bodies.items;
+  delete body.properties.play_profile;
+  // The saved blocker prompts predate extended owner targeting. Preserve their
+  // exact schema, not a relabelled recording of the current 64-block sensor.
+  const snapshot = body.properties.data.properties.owner.properties.snapshot;
+  for (const target of ['looking_at', 'entity']) {
+    snapshot.properties[target].oneOf[0].properties.distance.maximum = 6;
+  }
   return {purpose:'owner-blocker-regression',schema,prompt:JSON.stringify({
     guide:app.guide,state_sensor:app.sensors.find(s=>s.name==='mc_state'),
     state:c.state,owner_line:c.line,
