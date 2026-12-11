@@ -210,6 +210,36 @@ test('native receipt identity is retained and operation mismatches are rejected'
   assert.equal(snap(t).voxels[0].receipt.action_id,'a');
 });
 
+test('native primitive refusals allow schema-valid empty evidence without claiming placement',()=>{
+  for(const op of ['mc.place','mc.dig']) {
+    const t=createBuildPlanTracker(),args=op==='mc.place'?{...p,block}:p;
+    start(t,op,args);
+    t.consume('action.result',{body,owner,id:'a',op,receipt:{source:'adapter',id:'native-refusal',result:{status:'rejected',code:'not_in_claim',note:'',evidence:{}}}});
+    assert.equal(snap(t).counts.refused,1);assert.equal(snap(t).done,0);
+    assert.equal(snap(t).voxels[0].reason,'not_in_claim');
+  }
+});
+
+test('first controller job retires pre-job direct actions and emits a replica reset',()=>{
+  const t=createBuildPlanTracker();start(t,'mc.place',{...p,block},'pre-job');
+  const d=job(t,[{...p,block,outcome:'pending'}],{job_id:'first'});
+  assert.equal(d.reset,true);assert.equal(snap(t).counts.inflight,0);
+  assert.equal(snap(t).voxels[0].state,'planned');
+  const before=snap(t);
+  result(t,'mc.place',{...p,block},{changed:[changed()]},'done','pre-job');
+  assert.deepEqual(snap(t),before);
+});
+
+test('paired controller replies issued before a structured reset cannot mutate its successor',()=>{
+  for(const op of ['mc_build','mc_build_status']) {
+    const t=createBuildPlanTracker();start(t,op,{},'old-request');
+    t.setParts(body,[{...part('new',p,p),block:'minecraft:oak_planks'}]);
+    const before=snap(t);
+    t.consume('action.result',{body,owner,id:'old-request',op,receipt:{source:'controller',job_id:'old',total:1,cells:[{...p,block,outcome:'placed',receipt:cellReceipt()}]}});
+    assert.deepEqual(snap(t),before);
+  }
+});
+
 test('Host/Origin guards remain enforced at the existing sidecar mount boundary (FD-5 owns new route)',async t=>{
   const store=new Sidecar();let handler;
   const server=createServer((req,res)=>handler(req,res));await once(server.listen(0,'127.0.0.1'),'listening');
