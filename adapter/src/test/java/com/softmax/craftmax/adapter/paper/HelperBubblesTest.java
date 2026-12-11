@@ -105,12 +105,12 @@ class HelperBubblesTest {
         verify(display.getPersistentDataContainer()).set(key, PersistentDataType.STRING, body.getUniqueId().toString());
         var at = ArgumentCaptor.forClass(Location.class);
         verify(world).spawn(at.capture(), eq(TextDisplay.class), any(Consumer.class));
-        assertEquals(70.65, at.getValue().getY(), 1.0e-6);
+        assertEquals(71.25, at.getValue().getY(), 1.0e-6);
         when(body.getEyeLocation()).thenReturn(new Location(world, 7, 72, 9));
         status("Almost done");
         assertEquals(1, displays.size());
         verify(display).text(Component.text("Almost done"));
-        verify(display).teleport(new Location(world, 7, 72.65, 9));
+        verify(display).teleport(new Location(world, 7, 73.25, 9));
     }
 
     @Test void idleAndDisabledAndAbsentOwnerRemoveCompletely() {
@@ -140,6 +140,13 @@ class HelperBubblesTest {
         }
         assertEquals("Listening…", HelperHud.bubbleText("Listening…"));
         assertTrue(HelperHud.bubbleText("x".repeat(200)).endsWith("…"));
+        assertTrue(HelperBubbles.isThinking("Thinking…"));
+        assertTrue(HelperBubbles.isThinking("Build large furnished house"));
+        assertFalse(HelperBubbles.isThinking("Listening…"));
+        assertFalse(HelperBubbles.isThinking("Listening: build a house"));
+        assertFalse(HelperBubbles.isThinking("waiting for orders."));
+        assertFalse(HelperBubbles.isThinking(""));
+        assertFalse(HelperBubbles.isThinking(null));
     }
 
     @Test void dismissDeathAndUnloadLeaveNoDisplayEvenAcrossChunks() {

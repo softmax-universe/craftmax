@@ -42,6 +42,9 @@ final class HelperHud {
             case "mc.harvest" -> "Harvesting";
             case "mc.till_sow" -> "Farming";
             case "mc.explore" -> "Exploring";
+            case "mc.interact" -> Boolean.TRUE.equals(args.get("open")) ? "Opening gate" : "Closing gate";
+            case "mc.ignite" -> "Lighting portal";
+            case "mc.attack" -> "Fighting " + shortItem(args.get("mob"));
             case "mc.view_container" -> "Checking chest";
             // Queries are synchronous observations, not owner-visible tasks. The
             // caller only replaces actionText when the runner accepts an active task.

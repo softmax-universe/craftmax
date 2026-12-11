@@ -73,7 +73,7 @@ export function buildStep(event,memory) {
     const j=m.job, pending=remaining(), next=pending.find(p=>cellKey(p)===cellKey(j.target??{}))
       ?? pending.find(p=>p.y===pending[0]?.y && p.block===j.held?.item) ?? pending[0];
     if(!next) {
-      if(j.held) approachSource();
+      if(!j.creative && j.held) approachSource();
       else {j.status='done';j.phase='done';reply(`Build complete: ${j.completed.length} / ${j.placements.length} cells verified.`);}
       return;
     }
@@ -230,10 +230,14 @@ export function buildStep(event,memory) {
         } else if(phase==='inventory') {
           if(e?.what!=='inventory'||!Array.isArray(e.inventory)||e.inventory.length>(m.buildContext?.inventory_stacks??1)||!e.inventory.every(inventoryStack))stop({code:'invalid_inventory'});
           else if(j.reconcileInventory&&e.inventory.length>1)stop({code:'multiple_recovery_stacks'},false,null);
+          else if(j.creative===true) {
+            j.held=e.inventory.length?heldCopy(e.inventory[0]):null;
+            delete j.reconcileInventory;inspectNext();
+          }
           else if(e.inventory.length) {
             j.held=heldCopy(e.inventory[0]);
-            // Survival returns fresh observed material to the source; creative
-            // must stay empty-handed. Never replay an uncertain take/place.
+            // Survival returns fresh observed material to the source.
+            // Never replay an uncertain take/place.
             if(!j.creative && j.reconcileInventory && j.placements.some(p=>p.block===j.held.item)) {
               delete j.reconcileInventory;approachSource();
             } else stop({code:'preexisting_held'},false,null);
@@ -270,7 +274,8 @@ export function buildStep(event,memory) {
           const n=j.creative?0:j.held.count-1, change=e?.changed;
           if(!Array.isArray(change)||change.length!==1||!point(change[0]?.pos)||cellKey(change[0].pos)!==cellKey(j.target)
             ||change[0].from!=='minecraft:air'||change[0].to!==j.target.block
-            ||(n===0?e.held!==null:(!stack(e.held)||!same(e.held,{item:j.target.block,count:n}))))stop({code:'invalid_place_evidence'});
+            ||(j.creative===true ? (j.held===null?e.held!==null:(!inventoryStack(e.held)||!same(e.held,j.held)))
+              : (n===0?e.held!==null:(!stack(e.held)||!same(e.held,{item:j.target.block,count:n})))))stop({code:'invalid_place_evidence'});
           else {j.held=heldCopy(e.held);j.completed.push(cellKey(j.target));j.explored=[];j.placed++;inspectNext();}
         }
       }
