@@ -44,7 +44,7 @@ async function main() {
   const state=mkdtempSync(join(tmpdir(),'craftmax-live-loop-'));
   // The real router asks for worker status even without a model. Supply only
   // that status protocol fixture; do not fabricate chat admission or actions.
-  const directory=workspace(['message-router'],{worker:{entrypoint:'busy.mjs',mode:'on-demand',
+  const directory=workspace(['message-router'],{worker:{entrypoint:'busy.mjs',mode:'daemon',
     publishes:[],subscribes:['chat.state.get']}});
   const text=`Pip, live-loop ${Date.now()}`;
   const env={...process.env,CRAFTMAX_STATE:state,CRAFTMAX_FABRIC_PROFILE:'creative-sandbox'};
