@@ -169,13 +169,21 @@ was interrupted with SIGTERM (wrapper exit 143) before the worker lease ended;
 no observed assertion failed, but this is not complete acceptance. Paper was
 stopped and all three owned ports were verified closed.
 
-A replacement complete `demo/run.sh --hold` is owned by the native worker's
-bounded `craftmax-slice6-run7.service`, with source, logs and result capture
-outside the disposable worker session. On success it runs the independent
-held-tailnet denial/movement probe, always tears down, and publishes a sanitized
-outcome on `evidence/slice6-worker-a3-run7`. A running service or published result
-is not itself acceptance: inspect its actual wrapper/probe exits and stopped-port
-evidence before recording a pass. Full acceptance and landing remain pending.
+The [native replacement run](../docs/evidence/faults/reference-demo-2026-12-11-worker-a3-run7.json)
+exited 1 before Paper startup: 1,906 driver checks passed, one failed, and one
+existing skip remained. `client-limits.test.mjs:95` expected a 100 ms receive
+window without a coalesced state, but received a state instead. This failed
+attempt is not acceptance; its tailnet probe did not run. Teardown and status
+both exited 0 and all three owned ports were closed. Its raw `baseCommit`
+records the observed advancing main `dc497dc7`, not the integrated base:
+`testedCommit` `c31308fb` actually integrates main `9466eef8`.
+
+A fresh complete wrapper run integrates main `04d07d79` at `6eec8f28` and is
+owned by bounded native `craftmax-slice6-run8.service`. It captures the actual
+merge-base, retains source/logs outside the disposable session, runs the
+independent held-tailnet denial/movement probe only after wrapper success, and
+always tears down. A running service or published outcome is not itself
+acceptance; full acceptance and landing remain pending.
 
 ## Manual acceptance record
 
