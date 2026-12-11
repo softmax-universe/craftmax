@@ -9,7 +9,10 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
   let inventoryQuery=0, submissionGeneration=0;
   const roster=()=>[...bridge.bodies.values()].filter(b=>connector.routes.has(b.body) && b.owner?.player===owner);
   const addressedBody=text=>{
-    const matches=roster().filter(b=>typeof b.name==='string' && text.toLocaleLowerCase().startsWith(b.name.toLocaleLowerCase()) && /^[\s,:!?.-]/u.test(text.slice(b.name.length)));
+    const matches=roster().filter(b=>{
+      const name=typeof b.name==='string' ? b.name.replace(/^\[AI\]\s*/i,'').trim() : '';
+      return name && text.toLocaleLowerCase().startsWith(name.toLocaleLowerCase()) && /^[\s,:!?.-]/u.test(text.slice(name.length));
+    });
     if(matches.length>1)throw Error('Ambiguous helper name; select a helper explicitly');
     return matches[0]?.body ?? getBody();
   };
