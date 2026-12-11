@@ -45,3 +45,18 @@ installation. Elapsed milliseconds in execution order (05 minor/adult,
 Stopped the owned fixture after capture. The exact-source and security provenance
 tests passed 19/19 in 48586.240133 ms. No source hashes were refreshed without
 real execution, and no product acceptance thresholds were changed.
+
+## Current-main integration requalification
+
+Integrated main `6d4d76a7fc2061fa24c1236dcf75dcc559cb6f24` at
+`de93f636213ee9832bc203063f097739eee922a1`, retaining both structure and
+creative-sandbox guidance and the upstream historical blocker-schema projection.
+Rebuilt the pinned Java21 adapter/fixture, then executed all six public CLI
+commands again on owned loopback Paper ports 48665/48675/48680. Each execution
+passed `checkStoryExecution`, exited zero with empty stderr, and had an unchanged
+complete 713-file manifest before/after. Durations in execution order were
+173539, 165624, 14453, 14473, 4064 and 4166 ms. The canonical JSONL contains the
+actual results, timestamps and durations; earlier captures remain in Git history.
+After fetching the 12 historical commit objects absent from the single-branch
+clone, the exact-source and security provenance tests passed 24/24 in 75329 ms.
+No historical evidence, thresholds or assertions were weakened.
