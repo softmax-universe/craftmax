@@ -126,6 +126,7 @@ The order to build these in, and what each depends on, is in [roadmap.md](../roa
 | [Run model-written programs as one act, over the wire](program-act-sandbox.md) | `idea` | low | [#140](https://github.com/softmax-universe/craftmax/issues/140) | [coworld-minecraft](https://github.com/softmax-universe/coworld-minecraft) |
 | [Export server tick health so helper slowness is not confused with server lag](server-tick-health-metric.md) | `idea` | low | [#143](https://github.com/softmax-universe/craftmax/issues/143) | [cocraft-coworld-factory](https://github.com/softmax-universe/cocraft-coworld-factory) |
 | [Keep players connected through restarts, and control game time during evals](zero-disconnect-restarts-and-tick-control.md) | `idea` | low | [#147](https://github.com/softmax-universe/craftmax/issues/147) | [cocraft-coworld-factory](https://github.com/softmax-universe/cocraft-coworld-factory) |
+| [Execution-grounded skill capsules for parameterized `minds/programs/` templates](execution-grounded-skill-capsules.md) | `idea` | high | [#295](https://github.com/softmax-universe/craftmax/issues/295) | SkillCache (Ni et al., NeurIPS 2026 AgenticOS, [arXiv:2611.10022](https://arxiv.org/abs/2611.10022)) |
 
 ## Source catalogs
 
