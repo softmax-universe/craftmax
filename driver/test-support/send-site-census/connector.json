@@ -765,9 +765,9 @@
   },
   "connector/local-relay.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "eb2bb1aabc24d46200a01432670ec7ffae808a94bfd6f4b6925bab8087288d27",
-    "callsSignature": "7d083ee372dfb9ec0170201f09622acae0db9ac526fb95211374db3ef80fea6b",
-    "callCount": 79,
+    "executableSignature": "b85c6c33da193c57190b3ea148b9b53e208de3661e18347c358f5e2559a68a8f",
+    "callsSignature": "3fb8a4f960aa77f65e332b00629bc2bff891fa06ebecaf35e6392012634e388a",
+    "callCount": 107,
     "sendSites": [
       {
         "context": "<module>/localRelay/send",
@@ -792,6 +792,12 @@
         "callee": "send",
         "type": "CallExpression",
         "signature": "8d18add11b156cd711af946bcacf78733e729770442c6664be59bf0d855f0de7"
+      },
+      {
+        "context": "<module>/localRelay",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "103ab05d52439dadf5bb34deb59d1a18145060571d598794371d10e185cced46"
       },
       {
         "context": "<module>/localRelay",
@@ -823,7 +829,7 @@
         "kind": "ImportDeclaration",
         "specifier": "node:crypto",
         "target": null,
-        "signature": "9eee2e63b1ed2dd41d92a5300741af6f1e44aa2be28753c0f9636b571f64ec69"
+        "signature": "3ce30a6433f188fc787975d6581803a6c4f9f826a8b240de762d3919d6b2fac0"
       },
       {
         "kind": "ImportDeclaration",
