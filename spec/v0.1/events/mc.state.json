@@ -88,6 +88,7 @@
               "minLength": 1,
               "maxLength": 36,
               "description": "With owner_snapshot_v1, opaque owner-presence custody epoch. Changes on owner connection loss even if offline/online state frames coalesce. It does not stop authorized away work."
+
             }
           },
           "required": [
@@ -109,12 +110,6 @@
               },
               "block": {
                 "$ref": "../defs.json#/$defs/resource_id"
-              },
-              "state": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 512,
-                "description": "Optional canonical block data including properties."
               }
             }
           },
@@ -135,12 +130,6 @@
               },
               "block": {
                 "$ref": "../defs.json#/$defs/resource_id"
-              },
-              "state": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 512,
-                "description": "Optional canonical block data including properties."
               }
             }
           },
@@ -193,4 +182,3 @@
     }
   }
 }
-

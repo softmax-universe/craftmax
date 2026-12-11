@@ -161,9 +161,11 @@ test('state requires the complete pushed observation with strict nested shapes',
   const event = (d) => ({ seq: 1, at: 1, body: 'h_pip', data: d });
   assert.equal(validateEvent('mc.state', event(data)).ok, true);
   for (const key of ['near', 'scan']) {
-    const block = {pos:point, block:'minecraft:chest', state:'minecraft:chest[facing=east]'};
+    // State properties belong to the explicit nearest_blocks query, not pushed
+    // observations: preserve legacy strict shape and historical prompt identity.
+    const block = {pos:point, block:'minecraft:chest'};
     assert.equal(validateEvent('mc.state', event({...data,[key]:[block]})).ok, true);
-    for (const state of [null, 1, {}, '', 'x'.repeat(513)])
+    for (const state of ['minecraft:chest[facing=east]', null, 1, {}, '', 'x'.repeat(513)])
       assert.equal(validateEvent('mc.state', event({...data,[key]:[{...block,state}]})).ok, false);
     assert.equal(validateEvent('mc.state', event({...data,[key]:[{...block,extra:true}]})).ok, false);
   }
