@@ -8,9 +8,13 @@ const WORLD: &str = "surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 const FAST: &str = "coglet:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
 const SLOW: &str = "coglet:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const PLANNER: &str = "hub:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
-const NAMES: [&str; 4] = ["fast", "slow", "face", "memory"];
+const NAMES: [&str; 5] = ["fast", "slow", "face", "memory", "product"];
 pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
     let (bytes, raw_manifest): (&[u8], &str) = match name {
+        "product" => (
+            include_bytes!("../.build/minecraft-product.wasm"),
+            include_str!("../../../coglets/minecraft-product/manifest.json"),
+        ),
         "fast" => (
             include_bytes!("../.build/fast-loop.wasm"),
             include_str!("../.source/coglet/coglets/fast-loop/manifest.json"),
@@ -52,7 +56,17 @@ pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
             "memory.write"
         ]);
     }
-    let provenance = json!({"version":"2.0","source_tree":include_str!("../.build/source-tree.txt").trim(),"recipe_sha256":digest(b"pinned upstream guest cargo locked wasm32-wasip1 release opt-level=z lto=true codegen-units=1"),"policy_sha256":digest(b"trusted-local bounded execution; no external dispatch"),"original_sha256":digest(bytes),"rewritten_sha256":digest(&code),"transform_sha256":digest(include_bytes!("normalize.rs"))});
+    let source_tree = if name == "product" {
+        include_str!("../.build/product-source-tree.txt").trim()
+    } else {
+        include_str!("../.build/source-tree.txt").trim()
+    };
+    let recipe: &[u8] = if name == "product" {
+        b"CraftMax product; pinned upstream library; locked wasm32-wasip1 release opt-level=z lto=true codegen-units=1"
+    } else {
+        b"pinned upstream guest cargo locked wasm32-wasip1 release opt-level=z lto=true codegen-units=1"
+    };
+    let provenance = json!({"version":"2.0","source_tree":source_tree,"recipe_sha256":digest(recipe),"policy_sha256":digest(b"trusted-local bounded execution; no external dispatch"),"original_sha256":digest(bytes),"rewritten_sha256":digest(&code),"transform_sha256":digest(include_bytes!("normalize.rs"))});
     let mut files = BTreeMap::from([
         ("/code/bin/step.wasm".to_string(), hex::encode(&code)),
         (
@@ -95,7 +109,7 @@ pub(super) struct Host {
 }
 impl Host {
     fn step(&mut self, root: &Path, name: &str, event: Value, fresh: bool) -> Result<Value> {
-        if !matches!(name, "fast" | "slow") {
+        if !matches!(name, "fast" | "slow" | "product") {
             return Err("inbox guest requires authenticated receiver".into());
         }
         if !self.engines.contains_key(name) {
@@ -142,7 +156,7 @@ fn step(
     let now = event["logical_time"]
         .as_u64()
         .ok_or("logical_time required")?;
-    if !matches!(name, "fast" | "slow") {
+    if !matches!(name, "fast" | "slow" | "product") {
         return Err("inbox guest requires authenticated receiver".into());
     }
     runtime.enqueue(event)?;
@@ -181,7 +195,12 @@ pub fn initialize(root: &Path) -> Result<()> {
             inbox.event(&root, name, json!({"source":USER,"kind":kind,"seq":0,"logical_time":0,"payload":payload,"correlation_id":"00000000000000000000000000000000"}))?;
             continue;
         }
-        host.step(&root, name, json!({"source":WORLD,"kind":"world.observation","seq":0,"logical_time":0,"payload":{},"correlation_id":"00000000000000000000000000000000"}), true)?;
+        let event = if name == "product" {
+            json!({"source":USER,"kind":"host.bootstrap","seq":0,"logical_time":0,"payload":{},"correlation_id":"00000000000000000000000000000000"})
+        } else {
+            json!({"source":WORLD,"kind":"world.observation","seq":0,"logical_time":0,"payload":{},"correlation_id":"00000000000000000000000000000000"})
+        };
+        host.step(&root, name, event, true)?;
     }
     Ok(())
 }
@@ -191,6 +210,12 @@ impl Host {
         // This process is a trusted-local router, not a remote authorization API.
         // Payloads never choose authority: pin each admitted guest/kind pair here.
         let expected = match (name, kind) {
+            ("product", "user.request" | "host.cancel") => USER,
+            ("product", "world.observation") => WORLD,
+            ("product", "model.result") => PLANNER,
+            ("product", "body.receipt") => {
+                "surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            }
             ("fast", "user.request") => USER,
             ("fast", "world.observation" | "world.surprise") => WORLD,
             (
