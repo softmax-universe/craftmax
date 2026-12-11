@@ -7486,9 +7486,9 @@
   },
   "evals/creative-build/paper-fixture.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f9289155fc298ce8d504a675b5e3dbfdfe14a0c74f7314008d2cca5acef69ebf",
-    "callsSignature": "444f21b146f6318cffbf35c11c7d916080894050923514072043efe4535985b0",
-    "callCount": 120,
+    "executableSignature": "a39879073ef0db4bc25648815d6c0d8e79e9c946083a9a6a5fa9aac677c102b7",
+    "callsSignature": "7edc96296e72efdee58f3cf03f078845d61dfe2ce2df10428585afd1dd1ed72c",
+    "callCount": 125,
     "sendSites": [
       {
         "context": "<module>/chat",
@@ -7545,6 +7545,12 @@
         "specifier": "node:events",
         "target": null,
         "signature": "8d1832447b17918c4f32bd61a84d217e82ffe3686f4b750c6ae0f79944f60aba"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./paper-evidence.mjs",
+        "target": "evals/creative-build/paper-evidence.mjs",
+        "signature": "71dd6ed3d269af7b348b5924022133b20f0e347f5e4416ead4501ca26e406376"
       },
       {
         "kind": "ImportDeclaration",
@@ -7680,6 +7686,33 @@
         "specifier": "./rubric.mjs",
         "target": "evals/creative-build/rubric.mjs",
         "signature": "7d0f2d371fc94618a807c5e01f2c4462622b15ce8a2324efbec66cf25433a308"
+      }
+    ]
+  },
+  "evals/creative-build/paper-evidence.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "d17b8d418cf7ef135d91a46c87a181ddada3b8ed0d08e7ff994c9502a284e9ed",
+    "callsSignature": "8908ac4728511d349382d44ad3b8dd1b7a21c1e86bee192868a20e9300c9bd2e",
+    "callCount": 35,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "d50c4322d56898ab78c152e9ee2c0d6f113ec2f5c713446f69307c53b405d01d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "d8d7599739025cce7c268d174f2fcdc42a190f1391b3b883a64ecff7f787f6a8"
       }
     ]
   }

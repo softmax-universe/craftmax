@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createServer} from 'node:net';
 import {once} from 'node:events';
+import {hand} from './paper-evidence.mjs';
 import {Connector} from '../../connector/index.mjs';
 import {CreativeBuilds} from '../../connector/creative-build.mjs';
 import {previewApproval} from '../../connector/creative-preview.mjs';
@@ -55,10 +56,10 @@ export async function scan(f){
  // A complete fixed plot plus support layer, wider/taller than every design.
  for(let y=77;y<=86;y++)for(let z=-5;z<=5;z++)for(let x=-5;x<=5;x++){
   const b=f.owner.bot.blockAt(new f.owner.bot.entity.position.constructor(x,y,z));assert.ok(b,`loaded ${x},${y},${z}`);
-  blocks.push({x,y,z,block:`minecraft:${b.name}`});
+  const cell={x,y,z,block:`minecraft:${b.name}`};blocks.push(cell);f.save?.('client-block',cell);
  }
  for(const p of blocks)assert.match(await f.rcon.run(`execute if block ${p.x} ${p.y} ${p.z} ${p.block}`),/Test passed/,`server/client ${JSON.stringify(p)}`);
- return blocks;
+ f.save?.('plot-scan',blocks);return blocks;
 }
 export async function sourceSlots(f){
  const rows=[];
@@ -78,7 +79,9 @@ export async function sourceSlots(f){
 export async function stock(f){
  const rows=await sourceSlots(f),totals={};for(const r of rows)totals[r.item]=(totals[r.item]??0)+r.count;
  const inv=await act(f,'mc.query',{what:'inventory'});assert.equal(inv.result.status,'done');
- for(const i of inv.result.evidence.inventory)totals[i.item]=(totals[i.item]??0)+i.count;
+ const physical=await hand(f,until);
+ assert.deepEqual(inv.result.evidence.inventory,physical,'adapter inventory must agree with server hand and owner equipment');
+ for(const i of physical)totals[i.item]=(totals[i.item]??0)+i.count;
  assert.match(await f.rcon.run('execute if entity @e[type=item]'),/Test failed/,'no unaccounted item entities');
- return {rows,inventory:inv.result.evidence.inventory,totals};
+ const result={rows,inventory:physical,totals};f.save?.('stock',result);return result;
 }

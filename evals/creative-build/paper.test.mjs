@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {journal,observe,pages} from './paper-evidence.mjs';
 import {CASES,artifactFor,requestFor} from './cases.mjs';
 import {gradeGeometry,assertWorld,assertConservation} from './rubric.mjs';
 import {recordedVisual} from './visual.mjs';
@@ -14,15 +15,11 @@ async function populate(f,materials){
  const items=[];for(const [item,total] of Object.entries(materials)){let left=total;while(left){const count=Math.min(64,left);items.push(`{Slot:${items.length}b,id:"${item}",count:${count}}`);left-=count;}}
  assert.ok(items.length<=27);await f.rcon.run('setblock -6 78 7 chest');await f.rcon.run(`data merge block -6 78 7 {Items:[${items.join(',')}]}`);
 }
-async function settle(f,job){return until(()=>{const s=f.jobs.status({body:f.body,job_id:job.job_id});return !f.jobs.active(f.body)&&s;},undefined,180000);}
-function evidence(f,job){
- const cells=[];let cursor=0;
- do{const p=f.jobs.status({body:f.body,job_id:job.job_id,cursor});cells.push(...p.cells);cursor=p.next_cursor;}while(cursor!==null&&cursor!==undefined);
- return cells;
-}
+async function settle(f,job){let previous;return until(()=>{const s=f.jobs.status({body:f.body,job_id:job.job_id});const current=JSON.stringify(s);if(current!==previous){pages(f,job);previous=current;}return !f.jobs.active(f.body)&&s;},undefined,180000);}
+
 for(const id of CASES)test(`CB-7 owned Paper: ${id} request -> critique -> ghost -> owner -> survival world`,{timeout:420000},async t=>{
  const f=await paperFixture(t),report={case:id,provenance:'authored recorded replies on owned survival Paper; not live-model or launch evidence'};
- const out=process.env.CRAFTMAX_CB7_OUT;
+ const out=process.env.CRAFTMAX_CB7_OUT??'evals/out/cb7';observe(f,journal(id));
  try{
   const request=requestFor(id);f.owner.bot.chat(request);await until(()=>f.heard.includes(request));
   const initial=artifactFor(id);
@@ -31,18 +28,18 @@ for(const id of CASES)test(`CB-7 owned Paper: ${id} request -> critique -> ghost
   const a=draft.artifact;report.geometry=gradeGeometry(id,a.cells);const visual=recordedVisual(request,a.cells);
   assert.equal(visual.judgment.pass,true);report.designBinding=visual.binding;
   const placements=a.cells.map(({x,y,z,block})=>({x:x+origin.x,y:y+origin.y,z:z+origin.z,block}));
-  await populate(f,a.materials);const before=await scan(f),stockBefore=await stock(f);report.stockBefore=stockBefore;
+  await populate(f,a.materials);const before=await scan(f),stockBefore=await stock(f);report.stockBefore=stockBefore;report.before=before;
   const p=await preview(f,{op:'show',source:f.source,revision:a.revision,placements});
   await until(()=>f.owner.entities('block_display').length===placements.length);
   // Ghost is not a terrain build and cannot consume survival stock.
   assertWorld(before,await scan(f),[]);assert.deepEqual(await stock(f),stockBefore);
   await chat(f,`/helper preview ${p.id} confirm`,'helper: preview confirmed');const grant=await preview(f,{op:'status'});report.grant=grant;assert.equal(grant.state,'confirmed',JSON.stringify(grant));assert.equal(typeof grant.approval,'string');
-  const job=await f.jobs.start({body:f.body,source:f.source,design:{revision:a.revision,origin,cells:a.cells},approval:grant.approval,deadline_s:300});
+  const job=await f.jobs.start({body:f.body,source:f.source,design:{revision:a.revision,origin,cells:a.cells},approval:grant.approval,deadline_s:300});report.job=job;
   const done=await settle(f,job);report.done=done;assert.equal(done.done,true,JSON.stringify(done));
-  const cells=evidence(f,job);assert.equal(cells.length,a.cells.length);assert.equal(done.placed,a.cells.length);
+  const cells=pages(f,job);report.cellEvidence=cells;assert.equal(cells.length,a.cells.length);assert.equal(done.placed,a.cells.length);
   for(const c of cells){assert.equal(c.receipt?.op,'mc.place');assert.equal(c.receipt.code,'placed');assert.ok(f.receipts.some(r=>r.id===c.receipt.id&&r.result?.code==='placed'));}
   await until(()=>f.owner.entities('block_display').length===0);
-  const after=await scan(f);assertWorld(before,after,placements);report.world={cells:after.length,approved:placements.length,pass:true};
+  const after=await scan(f);report.after=after;assertWorld(before,after,placements);report.world={cells:after.length,approved:placements.length,pass:true};
   const final=after.filter(c=>placements.some(p=>p.x===c.x&&p.y===c.y&&p.z===c.z)).map(c=>({...c,x:c.x-origin.x,y:c.y-origin.y,z:c.z-origin.z}));
   report.finalGeometry=gradeGeometry(id,final);const worldVisual=recordedVisual(request,final);
   assert.deepEqual(worldVisual.binding,visual.binding);assert.equal(worldVisual.judgment.pass,true);report.worldBinding=worldVisual.binding;
@@ -56,7 +53,11 @@ for(const id of CASES)test(`CB-7 owned Paper: ${id} request -> critique -> ghost
   await assert.rejects(()=>f.jobs.start({body:f.body,source:f.source,design:{revision:a.revision,origin,cells:a.cells},approval:grant.approval}),/approval|authority/);
   assertWorld(before,await scan(f),placements);assert.deepEqual((await stock(f)).totals,stockAfter.totals);
  }finally{
+  if(report.job)report.cellEvidence=pages(f,report.job);
   report.receipts=f.receipts;
   if(out){mkdirSync(out,{recursive:true});writeFileSync(join(out,`${id}.json`),JSON.stringify(report,null,2)+'\n');}
  }
 });
+
+// The existing CI Paper entrypoint always includes the required safety controls.
+await import('./safety.test.mjs');
