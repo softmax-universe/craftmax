@@ -214,9 +214,14 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             && level().mayInteract(player, p);
     }
     String access(BlockPos p) {
+        return accessFrom(p,entity.position());
+    }
+    // Candidate feet and actual feet must use identical policy, eye-offset,
+    // distance and first-hit LOS checks. A flight endpoint is not authorization.
+    String accessFrom(BlockPos p,net.minecraft.world.phys.Vec3 feet) {
         String policy = workRefusal(); if (policy != null) return policy;
         if (!claimed(p) || !nativeInteraction(p)) return "not_in_claim";
-        return visible(net.minecraft.world.phys.Vec3.atCenterOf(p), p, 4) ? null : "out_of_reach";
+        return visibleFrom(feet,net.minecraft.world.phys.Vec3.atCenterOf(p), p, 4) ? null : "out_of_reach";
     }
     static boolean simple(BlockState s) { Identifier id = BuiltInRegistries.BLOCK.getKey(s.getBlock()); return id.getNamespace().equals("minecraft") && SIMPLE.contains(id.getPath()); }
     static Block requested(Action a) {
@@ -239,10 +244,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     @Override public String observeCheck(Action a) { return access(at(a)); }
     @Override public String observeCheckFrom(Action a, Vec3 feet) {
-        BlockPos p = at(a);
-        String policy = workRefusal(); if (policy != null) return policy;
-        if (!claimed(p) || !nativeInteraction(p)) return "not_in_claim";
-        return visibleFrom(new net.minecraft.world.phys.Vec3(feet.x(), feet.y(), feet.z()), net.minecraft.world.phys.Vec3.atCenterOf(p), p, 4) ? null : "out_of_reach";
+        return accessFrom(at(a),new net.minecraft.world.phys.Vec3(feet.x(),feet.y(),feet.z()));
     }
     @Override public String block(Action a) { return claimed(at(a)) ? blockId(level().getBlockState(at(a))) : "minecraft:air"; }
     @Override public String snapshot(Action a) { return claimed(at(a)) ? level().getBlockState(at(a)).toString() : "unclaimed"; }

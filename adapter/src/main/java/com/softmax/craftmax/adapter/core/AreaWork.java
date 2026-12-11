@@ -55,6 +55,7 @@ public final class AreaWork {
     private BlockWork block;
     private FlightStepper approach;
     private int approachedCursor = -1;
+    private final Set<Vec3> attemptedSpots = new HashSet<>();
     private Object held;
     private boolean hasHeld;
     public AreaWork(BodyPort body,Action action) {
@@ -117,15 +118,15 @@ public final class AreaWork {
             {2,1,0},{-2,1,0},{0,1,2},{0,1,-2},{1,2,0},{-1,2,0},{0,2,1},{0,2,-1},
             {0,-2,0}
         };
-        // A changing world may invalidate arrival, but never bounce through
-        // speculative offsets for the same cell. Actual observation is rechecked.
-        if (approachedCursor == cursor) return null;
+        // A visible endpoint need not have a traversable route. Try each finite
+        // candidate at most once per cell; never retry the same failed flight.
+        if (approachedCursor != cursor) attemptedSpots.clear();
         approachedCursor = cursor;
         boolean dig=action.op().equals("mc.clear_area") || action.op().equals("mc.collect");
         Vec3 best=null; int bestCount=-1; boolean bestClearOfBox=false; boolean bestElevated=false; double bestDistance=Double.MAX_VALUE;
         for (int[] o : offsets) {
             Vec3 p = new Vec3(cell.x() + 0.5 + o[0], cell.y() + 0.1 + o[1], cell.z() + 0.5 + o[2]);
-            if ((!dig && overlapsCell(p, cell)) || !body.canRoam(p) || body.blocked(p)
+            if (attemptedSpots.contains(p) || (!dig && overlapsCell(p, cell)) || !body.canRoam(p) || body.blocked(p)
                 || body.blocks().observeCheckFrom(probe(cell),p)!=null) continue;
             int count=0; boolean clearOfBox=true;
             for(int i=cursor;i<cells.size();i++) {
@@ -151,6 +152,7 @@ public final class AreaWork {
         if (body.walks()) return false;
         Vec3 spot = findApproachSpot(cell);
         if (spot == null) return false;
+        attemptedSpots.add(spot);
         approach = new FlightStepper(spot, 0.8, 0.001, 40);
         return true;
     }
@@ -189,15 +191,18 @@ public final class AreaWork {
                 if(r!=null) return r;
                 fastSkips++; continue;
             }
+            // The endpoint is only a planning hint. Stop flying as soon as the
+            // actual pose passes reach/LOS (and placement won't overlap us).
+            if (approach != null && body.blocks().observeCheck(primitive)==null
+                && (dig || !selfOverlaps(cell))) approach=null;
             if (approach != null) {
                 Vec3 at = body.position();
                 Vec3 next = approach.step(at, p -> !body.canRoam(p) || body.blocked(p));
                 if (!next.equals(at)) body.move(next);
                 if (approach.phase() == FlightStepper.Phase.MOVING) return null;
-                FlightStepper.Phase donePhase = approach.phase();
                 approach = null;
-                if (donePhase == FlightStepper.Phase.NO_PATH)
-                    return new Result("failed", "interrupted", "out_of_reach", evidence());
+                // NO_PATH is local to that endpoint, not proof the cell is
+                // unreachable. Recheck actual reach and use the next candidate.
             }
             String observationGate=body.blocks().observeCheck(primitive);
             // Preflight hypothetical LOS, then recheck the actual arrival pose.

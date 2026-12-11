@@ -65,16 +65,21 @@ class AreaApproachWorkTest {
         assertTrue(w.moves.isEmpty());assertEquals("interrupted",w.results.getFirst().code());
         assertEquals(0,w.results.getFirst().evidence().get("completed"));
     }
-    @Test void arrivalLosChangeFailsWithoutTryingOtherOffsetsOrReadingTarget() {
+    @Test void arrivalLosChangeExhaustsAlternatesWithoutReadingTarget() {
         Vec3 target=new Vec3(.5,3.1,.5);
         FlyingWorld w=new FlyingWorld(){
             public String observeCheck(Action a){return "out_of_reach";}
             public String observeCheckFrom(Action a,Vec3 feet){return null;}
             public String block(Action a){fail("arrival must recheck actual LOS");return null;}
         };
-        w.submit(new Action("changed","mc.clear_area","h_one",10,box(0,1,0,0,1,0)));w.tick(30);
+        w.submit(new Action("changed","mc.clear_area","h_one",60,box(0,1,0,0,1,0)));w.tick(1000);
+        assertEquals(1,w.results.size());
+        assertEquals("failed",w.results.getFirst().status());
         assertEquals("interrupted",w.results.getFirst().code());
-        assertTrue(target.distance(w.moves.getLast())<.001);assertEquals(0,w.count);
+        assertEquals("out_of_reach",w.results.getFirst().note());
+        assertTrue(w.moves.stream().anyMatch(p->target.distance(p)<.001),"first try the preferred endpoint");
+        assertTrue(target.distance(w.moves.getLast())>.001,"then try alternate endpoints");
+        assertEquals(0,w.count);
     }
     @Test void selfOccupiedFillSidestepsOutOfCellAndCompletes() {
         FlyingWorld w=new FlyingWorld(){

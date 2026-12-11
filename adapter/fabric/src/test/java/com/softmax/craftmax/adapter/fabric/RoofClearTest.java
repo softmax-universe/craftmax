@@ -25,9 +25,14 @@ class RoofClearTest {
     final Map<BlockPos,BlockState> blocks=new HashMap<>();
     final AtomicReference<Vec3> pose=new AtomicReference<>();
     int moves;
+    int refusedMoves;
     @BeforeAll static void bootstrap(){NativePortTest.bootstrap();}
     @BeforeEach void setup() throws Exception {
         f=new FabricSandboxTest();f.dir=dir;f.setup();
+        // Run production body methods directly: spying every nested geometry call
+        // records millions of stack traces and hides the fast regression signal.
+        f.body=new FabricBody(f.runtime,f.body.helper,f.f.entity);
+        f.runtime.bodies.put(f.body.helper.id(),f.body);
         var entity=f.f.entity;var level=f.f.level;
         pose.set(new Vec3(-1.5,69.1,.5));
         when(entity.getX()).thenAnswer(i->pose.get().x());
@@ -36,18 +41,24 @@ class RoofClearTest {
         when(entity.position()).thenAnswer(i->nativePos(pose.get()));
         when(entity.getEyePosition()).thenAnswer(i->nativePos(pose.get()).add(0,.36,0));
         when(entity.getBoundingBox()).thenAnswer(i->{var p=pose.get();return new AABB(p.x()-.175,p.y(),p.z()-.175,p.x()+.175,p.y()+.6,p.z()+.175);});
-        doAnswer(i->{pose.set(new Vec3(i.getArgument(0),i.getArgument(1),i.getArgument(2)));moves++;return null;})
+        doAnswer(i->{
+            moves++;
+            // Controlled native displacement fault: a clear endpoint does not
+            // guarantee progress toward it. Exercise the real NO_PATH branch.
+            if(refusedMoves>0)refusedMoves--;
+            else pose.set(new Vec3(i.getArgument(0),i.getArgument(1),i.getArgument(2)));
+            return null;
+        })
             .when(entity).snapTo(anyDouble(),anyDouble(),anyDouble());
         when(level.getBlockState(any())).thenAnswer(i->blocks.getOrDefault(i.getArgument(0),Blocks.AIR.defaultBlockState()));
         when(level.noCollision(eq(entity),any(AABB.class))).thenAnswer(i->{
             AABB box=i.getArgument(1);
-            return blocks.entrySet().stream().noneMatch(e->e.getValue().getCollisionShape(level,e.getKey()).toAabbs().stream()
-                .anyMatch(a->a.move(e.getKey()).intersects(box)));
+            return blocks.entrySet().stream().noneMatch(e->new AABB(e.getKey()).intersects(box));
         });
         when(level.clip(any())).thenAnswer(i->{
             ClipContext c=i.getArgument(0);BlockHitResult best=null;
             for(var e:blocks.entrySet()) {
-                var hit=e.getValue().getCollisionShape(level,e.getKey()).clip(c.getFrom(),c.getTo(),e.getKey());
+                var hit=net.minecraft.world.phys.shapes.Shapes.block().clip(c.getFrom(),c.getTo(),e.getKey());
                 if(hit!=null && (best==null || c.getFrom().distanceToSqr(hit.getLocation())<c.getFrom().distanceToSqr(best.getLocation())))best=hit;
             }
             return best==null?BlockHitResult.miss(c.getTo(),Direction.UP,BlockPos.containing(c.getTo())):best;
@@ -61,9 +72,26 @@ class RoofClearTest {
     }
     static net.minecraft.world.phys.Vec3 nativePos(Vec3 p){return new net.minecraft.world.phys.Vec3(p.x(),p.y(),p.z());}
     @AfterEach void cleanup() throws Exception {f.cleanup();}
+    @Test void hypotheticalAndActualReachShareEyeHeightAndFirstHitChecks() {
+        blocks.put(new BlockPos(0,68,0),Blocks.SPRUCE_PLANKS.defaultBlockState());
+        var dig=new Action("eye","mc.dig",f.body.helper.id(),60,Map.of("x",0,"y",68,"z",0));
+        // Feet alone are within four blocks; raised eyes are outside reach.
+        pose.set(new Vec3(.5,72.4,.5));
+        assertEquals("out_of_reach",f.body.observeCheckFrom(dig,pose.get()));
+        assertEquals(f.body.observeCheckFrom(dig,pose.get()),f.body.observeCheck(dig));
+        pose.set(new Vec3(.5,70.1,.5));
+        assertNull(f.body.observeCheckFrom(dig,pose.get()));assertNull(f.body.observeCheck(dig));
+        blocks.put(new BlockPos(0,69,0),Blocks.STONE.defaultBlockState());
+        assertEquals("out_of_reach",f.body.observeCheckFrom(dig,pose.get()));
+        assertEquals(f.body.observeCheckFrom(dig,pose.get()),f.body.observeCheck(dig));
+        when(f.f.level.mayInteract(any(),any())).thenReturn(false);
+        assertEquals("not_in_claim",f.body.observeCheckFrom(dig,pose.get()));
+        assertEquals("not_in_claim",f.body.observeCheck(dig));
+    }
     @ParameterizedTest @ValueSource(doubles={65.1,69.1,72.1})
     void clearsTwelveByTwentyTwoSpruceRoofInLegalBatches(double startY) {
         pose.set(new Vec3(-1.5,startY,.5));
+        refusedMoves=42;
         for(int x=0;x<12;x++)for(int z=0;z<22;z++)blocks.put(new BlockPos(x,68,z),Blocks.SPRUCE_PLANKS.defaultBlockState());
         blocks.put(new BlockPos(0,64,0),Blocks.STONE.defaultBlockState());
         int changed=0;
@@ -71,12 +99,17 @@ class RoofClearTest {
             var a=new Action("roof-"+x,"mc.clear_area",f.body.helper.id(),60,
                 Map.of("x",x,"y",68,"z",0,"x2",x+3,"y2",68,"z2",21,"floor_y",64));
             var work=new AreaWork(f.body,a);Result result=null;
-            for(int tick=0;tick<1200 && result==null;tick++)result=work.tick(tick*50L,()->true);
+            for(int tick=0;tick<1200 && result==null;tick++) {
+                result=work.tick(tick*50L,()->true);
+                // Geometry probes are deliberately numerous; retain state, not Mockito call history.
+                clearInvocations(f.f.entity,f.f.level,f.runtime,f.player);
+            }
             assertNotNull(result,"bounded batch must settle");
             assertEquals("area_cleared",result.code(),"after "+changed+" cells: "+result+" pose="+pose.get());
             assertEquals(88,result.evidence().get("completed"));
             changed+=((Number)result.evidence().get("completed")).intValue();
         }
-        assertEquals(264,changed);assertEquals(Set.of(new BlockPos(0,64,0)),blocks.keySet());assertTrue(moves>0);
+        assertEquals(264,changed);assertEquals(Set.of(new BlockPos(0,64,0)),blocks.keySet());
+        assertEquals(0,refusedMoves);assertTrue(moves>42,"must recover after the stalled first flight");
     }
 }
