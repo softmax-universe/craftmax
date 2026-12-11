@@ -18,6 +18,8 @@ function rig(t,pause=async()=>({paused:true})) {
 test('completed unchanged controller status pulls stall, increasing pulls do not',async t=>{
   for(const increasing of [false,true]) {
     const calls=[],s=rig(t,async target=>{calls.push(target);return {paused:true};}),observe=observeController(s.sidecar);
+    observe({kind:'event',name:'factory/builder/a',event:{id:'admit',type:'act',params:{actuator:'mc_build',args:{body:'body'}}}});
+    observe({kind:'event',name:'relay',event:{id:'admitted',type:'answered',params:{request_id:'admit',value:{source:'controller',job_id:'job',status:'running',placed:0}}}});
     for(let i=0;i<40;i++) {
       observe({kind:'event',name:'factory/builder/a',event:{id:'pull'+i,type:'pull',params:{sensor:'mc_build_status',args:{body:'body',job_id:'job'}}}});
       observe({kind:'event',name:'relay',event:{id:'answer'+i,type:'answered',params:{request_id:'pull'+i,value:{source:'controller',job_id:'job',status:'running',placed:increasing?i+1:1,done:false}}}});

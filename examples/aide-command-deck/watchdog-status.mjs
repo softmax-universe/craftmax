@@ -4,7 +4,7 @@ export function projectWatchdog(view,type,data) {
   const sameTarget=(a,b)=>a.body===b.body && (a.goal_id || b.goal_id
     ? a.goal_id===b.goal_id : a.task_id===b.task_id);
   if(type==='watchdog.stall' || type==='watchdog.clear'){
-    const index=stalls.findIndex(stall=>sameTarget(stall,data));
+    const index=stalls.findIndex(stall=>sameTarget(stall,data) && (type==='watchdog.stall' || stall.task_id===data.task_id));
     if(index>=0)stalls.splice(index,1);
     if(type==='watchdog.stall')stalls.push(data);
   } else if(type==='action.start' && data.task_id){

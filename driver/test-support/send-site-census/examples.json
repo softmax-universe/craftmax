@@ -1275,17 +1275,17 @@
   },
   "examples/aide-command-deck/watchdog-status.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "582a1ca56ea0909660d45ae17630e865c7ab8141e3eadc0a35feabbdac37c0b3",
-    "callsSignature": "024000431509e738c89d311b8564f37c45da730c5b6f14d3a04f0172dc1e2dc8",
+    "executableSignature": "82cdf938eb7b2b2a944da0843d874421914b426cb0116d7782314428639ee68a",
+    "callsSignature": "60b9fa8f04e200b827b5411ae9910fb3a3e9228830d902ea28aac3ad02cf1b20",
     "callCount": 9,
     "sendSites": [],
     "imports": []
   },
   "examples/aide-command-deck/watchdog.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "772cb287cb584da89868640f83b5141047cef55d0ef9b216917ab5acb6e18573",
-    "callsSignature": "3913a4605f27593a20f1f9f3bbf3efac8d8bbd410bae18be43a22b941c280dfc",
-    "callCount": 198,
+    "executableSignature": "425e178c51d638c76c1ed5e2730d98ec80da8c0c28b19b7d302f2d61e85f661e",
+    "callsSignature": "981ac4b85d13541031d053f8155267ebdf0baae1d3cbbe6bd76e8e82f5e04738",
+    "callCount": 200,
     "sendSites": [],
     "imports": [
       {

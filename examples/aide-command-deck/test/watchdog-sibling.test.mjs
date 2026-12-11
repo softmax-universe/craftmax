@@ -94,6 +94,21 @@ test('the stalled producer itself recovering still clears the retry',async t=>{
   await r.w.tick();assert.equal(r.calls.length,1);
 });
 
+test('recovery clears the recovered producer while a sibling stall remains visible',async t=>{
+  const r=await rig(t);r.fail(true);
+  r.send('seed','b',receipt(1));
+  for(let i=0;i<15;i++)r.send('a'+i,'a',receipt(0));
+  await r.w.tick();
+  r.send('recovered','a',receipt(1));
+  for(let i=0;i<15;i++)r.send('b'+i,'b',receipt(0));
+  r.sidecar.emit('watchdog.stall',{body:'body',goal_id:'goal',task_id:'b',paused:false});
+  await r.w.tick();
+  const clear=r.sidecar.view.recent_events.findLast(e=>e.type==='watchdog.clear');
+  assert.equal(clear?.data.task_id,'a');
+  assert.equal(r.sidecar.view.status.watchdog?.task_id,'b');
+  assert.deepEqual(r.calls.map(p=>p.task_ids),[['a'],['b']]);
+});
+
 test('blocked producer late progress cannot release unconfirmed retirement',async t=>{
   const r=await rig(t);r.fail(true);
   for(let i=0;i<15;i++)r.send('z'+i,'a',receipt(0));
@@ -190,6 +205,8 @@ test('a sibling status poll never reassigns job ownership; one producer recoveri
   await q.w.tick();assert.deepEqual(q.calls[0].task_ids.sort(),['a','b']);
   q.send('bp','b',receipt(3));await q.w.tick();
   assert.deepEqual(q.calls.at(-1).task_ids,['a']);
+  assert.equal(q.sidecar.view.recent_events.findLast(e=>e.type==='watchdog.clear')?.data.task_id,'b');
+  assert.equal(q.sidecar.view.status.watchdog?.task_id,'a');
 });
 
 test('window eviction by sibling receipts keeps a failed retirement pending; late admissions are Stopped',async t=>{

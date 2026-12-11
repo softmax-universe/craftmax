@@ -12,14 +12,29 @@ function rig(t,tasks,goals=[]) {
   const send=(id,task_id,receipt=zero,op='mc.place')=>s.emit('action.result',{id,task_id,body:'body',op,receipt});
   return {s,w,calls,send,setPause:p=>{pause=p;}};
 }
-test('a foreign task status poll cannot acquire Stop ownership from a separate task window',async t=>{
-  const r=rig(t,[task('sibling'),task('spinner')]);
-  const receipt={value:{source:'controller',job_id:'sibling-job',status:'running',placed:0}};
-  r.send('admit','sibling',receipt,'mc.build');
-  for(let i=0;i<15;i++)r.send('poll'+i,'spinner',receipt,'mc.build_status');
-  await r.w.tick();assert.equal(r.calls.length,1);
-  assert.equal(r.calls[0].id,'spinner');assert.deepEqual(r.calls[0].resolveJobs(),[]);
-});
+for(const [op,counter,controller] of [['mc.build','placed','builds'],['mc.clear','removed','clears']]) {
+  test(`${op} foreign and unowned status polls cannot cause a pause`,async t=>{
+    const r=rig(t,[task('owner'),task('sibling')]);
+    const status=job_id=>({value:{source:'controller',job_id,status:'running',[counter]:0}});
+    r.send('admit','owner',status('owned'),op);
+    for(let i=0;i<15;i++){
+      r.send('foreign'+i,'sibling',status('owned'),op+'_status');
+      r.send('unowned'+i,'owner',status('unowned'),op+'_status');
+    }
+    await r.w.tick();
+    assert.deepEqual(r.calls,[]);
+  });
+
+  test(`${op} foreign status polls cannot poison the goal's owned counter`,async t=>{
+    const r=rig(t,[task('owner','goal'),task('sibling','goal')],[{id:'goal',status:'active'}]);
+    const status=count=>({value:{source:'controller',job_id:'owned',status:'running',[counter]:count}});
+    r.send('admit','owner',status(0),op);
+    r.send('foreign','sibling',status(100),op+'_status');
+    for(let i=0;i<15;i++)r.send('owned'+i,'owner',status(0),op+'_status');
+    await r.w.tick();
+    assert.deepEqual(r.calls,[{kind:'goal',id:'goal',task_ids:['owner'],jobs:[{controller,id:'owned'}]}]);
+  });
+}
 test('standalone blocked producer retains a late admission until Stop confirmation',async t=>{
   const a=task('spinner'),r=rig(t,[a]);let stopped;
   r.setPause(async p=>{
@@ -104,6 +119,10 @@ test('Sidecar projects retained stalls by selected body and clears the exact tar
   assert.deepEqual(s.view.status.watchdog,a);
   select('b');assert.equal(s.view.status.watchdog,undefined);
   select('a');assert.deepEqual(s.snapshot().status.watchdog,a);
+  const sibling={body:'a',task_id:'sibling',goal_id:'goal',paused:false};
+  s.emit('watchdog.stall',sibling);
+  s.emit('watchdog.clear',{body:'a',task_id:'recovered',goal_id:'goal'});
+  assert.deepEqual(s.view.status.watchdog,sibling);
 });
 
 test('a typed request without an admission result keeps retirement unacknowledged',async t=>{
