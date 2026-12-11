@@ -77,7 +77,7 @@
 - Storage replay: require real alias write/readback, clean-session continuity and nested direct receipts; hauling alone is insufficient. Test observer faults before persistence/effects and late receipts.
 
 
-- Creative figures: use `minds/test/creative-design.test.js`; reject one-box/all-one-material cow and deleted legs/head/wings/canopy/back, not just changed render hashes. Draft palette IDs do not imply executor acceptance, stock or approval; verify explicit-origin conversion and revision/bill tamper controls.
+- Figures: `minds/test/creative-design.test.js`; reject box/one-material cow, missing legs/head/wings/canopy/back. Palette≠stock/approval. CB-3 tamper/bounds/SHA-256/receipt/late-Stop tests: `connector/test/creative-build.test.mjs`, `driver/test/creative-build-custody.test.mjs`. Fixtures≠Paper.
 
 ## Required owner delivery
 
