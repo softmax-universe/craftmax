@@ -55,9 +55,9 @@
   },
   "demo/verify-command.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "d6d7c26b73e57c053fe1db8142231890565b91442e7b1fd7d58c8b26754ec205",
-    "callsSignature": "b922056c12e0c16191a64928272fd6a269c16de016c98f3fc05dc3e2457a06c2",
-    "callCount": 22,
+    "executableSignature": "238fc4229b364cd8bacffb0214b65a71e46351f9e02a0be0e026473a3a960cad",
+    "callsSignature": "6757a7e73cc2c7cf20e79452a89da2a39ed800c16a264f34488309e2c9fd8b09",
+    "callCount": 26,
     "sendSites": [],
     "imports": [
       {
