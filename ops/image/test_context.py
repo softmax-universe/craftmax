@@ -70,6 +70,7 @@ class ContextTests(unittest.TestCase):
             for name in ['package.json', 'gap-classifier.mjs', 'synthesizer.mjs',
                          'live-trial.mjs', 'library.mjs', 'adapter.mjs',
                          'sort-chests.js', 'homestead.js',
+                         'skill-index.mjs', 'verification.mjs',
                          'runner.mjs', 'schema.mjs', 'skill-sandbox.mjs',
                          'vendor/acorn.mjs', 'vendor/LICENSE', 'THIRD_PARTY_NOTICES.md']:
                 with self.subTest(name=name):

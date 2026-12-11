@@ -33,6 +33,7 @@ EXACT = {
     'skills/cogent/runner.mjs', 'skills/cogent/schema.mjs',
     'skills/cogent/simulation.mjs', 'skills/cogent/skill-sandbox.mjs',
     'skills/cogent/survival-contract.mjs', 'skills/cogent/synthesizer.mjs',
+    'skills/cogent/skill-index.mjs', 'skills/cogent/verification.mjs',
     'skills/cogent/_toolbox.js', 'skills/cogent/survival-toolbox.js',
     'skills/cogent/build-shelter.js', 'skills/cogent/craft-tools.js',
     'skills/cogent/delve.js', 'skills/cogent/eat-when-hungry.js',
@@ -46,7 +47,6 @@ EXACT = {
     'skills/cogent/sort-chests.js', 'skills/cogent/homestead.js',
     'skills/cogent/skill-recall.js', 'skills/cogent/tech-tree.js',
     'skills/cogent/unstick.js',
-    'skills/cogent/sort-chests.js', 'skills/cogent/homestead.js',
     'skills/cogent/vendor/acorn.mjs', 'skills/cogent/vendor/LICENSE',
     'skills/cogent/THIRD_PARTY_NOTICES.md',
 }
