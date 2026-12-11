@@ -44,3 +44,27 @@ Subsequent integration of main `014ac326` changed no selected source path;
 the focused D1b acceptance validates all source hashes against the final tree.
 The fixture was stopped and all three owned ports verified closed. No historical
 or backfill executions were recaptured; no stdout or source hashes were forged.
+
+## Integration with main dc497dc7
+
+The concrete current-source manifest assertion at
+`evals/test/d1b-product-evidence.test.mjs:164` failed after integration with
+main `dc497dc7a0421f75fd8b05d9b02163a2ea015072`. Neither branch's preceding
+active rows qualify the combined source. Their original bytes remain in Git
+at `543bde92` and `dc497dc7`; no historical record was recaptured or relabeled.
+
+The selected production source was frozen at
+`bc9b580919fb03256a702f1998015d047c78aec2`, and the adapter rebuilt with Java21.
+All six CLI commands listed above actually executed serially on an owned
+loopback Paper1.21.8-60 fixture with fill_area enabled and dedicated
+ports28665/28675/28680. Each exited zero, with empty stderr, one passed story
+and one passed summary. The complete 713-path selected source manifest was
+unchanged before and after every subprocess. Only the six active canonical
+rows were replaced with these real executions; no hash-only refresh.
+
+Focused Java BlockWorld/BlockStates/SurvivalBreak tests and the Paper
+block-state smoke passed. A separate owned creative-mode Paper fixture also
+passed that smoke, including native furniture placement and unchanged stock.
+Both fixtures were stopped; the three owned ports were verified closed.
+These are reference product-story/native Paper proofs, not live-model or
+production deployment evidence.
