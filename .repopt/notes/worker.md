@@ -1,6 +1,6 @@
 # Worker notes
 
-- Deck wake: README, `test/{terminal-wake.integration,trace.test}.mjs`; Node24/named WAL/no custody reset. Stop/pending≠terminal, Node≠Paper, local≠adapter. Routes: `connector/skill-controller.README.md`.
+- Deck wake: README, `test/{terminal-wake.integration,trace.test}.mjs`; Node24/WAL, no custody reset; pending≠terminal, Node≠Paper. Routes: `connector/skill-controller.README.md`.
 - Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles (`HelperBubblesTest`): owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: ActionBar packet, not system-chat overlay.
 - BQ-3: `evals/build-quality/PAPER.md` owns fixture scope/setup.
 - Profiles: strip metadata, latch revocation, cancel with Stop receipts.
@@ -14,7 +14,7 @@
 - FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind before start, preserve opaque JSON floats; epoch fences old turns; fresh chat cancels, never replays. Mutations reserve until terminal/Stop, Follow 60s; reads release. Inventory pins route/epoch/seq; trace follows selection. Paper Face HUD needs exact shown. Validate IDs before bootstrap.
 
 - Usage: `minds/model-port/USAGE.md` + tests, `driver/test/quickstart-usage-package.test.mjs`; preserve metering/replies/replay, Docker allowlist/writable `/usage`.
-- Census: review identities; refresh changed modules only via `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`; tests never refresh.
+- Census: review AST/import/call deltas; refresh changed modules only (`driver/test-support/review-send-site-census.mjs`). Tests never refresh.
 - HUD: Deck `test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, macos-ptt `test/*hud*.test.mjs`; cap48, successful-write events, reconnect/turn fences; Node≠Paper.
 
 
@@ -119,4 +119,4 @@
 - Deck local-auto: opt-in+marker; custody/presence revokes work; original owner/Stop-epoch cancellation survives presence loss only; no model epochs.
 
 - Homestead: `skills/cogent/README.md`; pure Node tests are not Paper qualification.
-- Deck settings: distinct native/legacy IDs/renderers; legacy recovery/shutdown uses run-v4.mjs; native needs no registry. Native drafts survive SSE and in-flight saves; model IDs must roundtrip diagnostic sanitization. Authenticated offline appearance retains only same-route rejoin eligibility, never old work.
+- Deck settings: native drafts survive SSE/saves; IDs roundtrip sanitization; offline appearance retains same-route rejoin, never old work. Legacy recovery: run-v4.mjs.
