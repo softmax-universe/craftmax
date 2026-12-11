@@ -36,32 +36,32 @@ subsystems:
     paths: ["driver/", "demo/", "docs/evidence/faults/", ".github/workflows/demo.yml"]
     fast_check: "npm --prefix driver test"
   skills:
-    paths: ["skills/"]
-    fast_check: "node --test skills/cogent/tests/*.test.mjs"
+    paths: ["skills/", "driver/test-support/send-site-census/skills.json"]
+    fast_check: "node --test skills/cogent/tests/*.test.mjs && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs"
   examples:
-    paths: ["examples/", ".github/workflows/cogent-e2e.yml", ".github/workflows/aide-fast-loop.yml"]
-    fast_check: "node --test examples/cogent-e2e/demo.test.mjs examples/aide-fast-loop/*.test.mjs"
+    paths: ["examples/", ".github/workflows/cogent-e2e.yml", ".github/workflows/aide-fast-loop.yml", "driver/test-support/send-site-census/examples.json"]
+    fast_check: "node --test examples/cogent-e2e/demo.test.mjs examples/aide-fast-loop/*.test.mjs && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs"
   connector:
-    paths: ["connector/"]
-    fast_check: "npm --prefix connector test"
+    paths: ["connector/", "driver/test-support/send-site-census/connector.json"]
+    fast_check: "npm --prefix connector test && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs"
   client_adapter:
-    paths: ["client-adapter/"]
-    fast_check: "node --test driver/test/client-body-bridge.test.mjs driver/test/client-endpoint-order.test.mjs driver/test/client-session.test.mjs driver/test/client-task-port.test.mjs driver/test/capabilities.test.mjs"
+    paths: ["client-adapter/", "driver/test-support/send-site-census/client-adapter.json"]
+    fast_check: "node --test driver/test/client-body-bridge.test.mjs driver/test/client-endpoint-order.test.mjs driver/test/client-session.test.mjs driver/test/client-task-port.test.mjs driver/test/capabilities.test.mjs && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs"
   minds:
-    paths: ["minds/", "evals/recordings/"]
-    fast_check: "npm --prefix minds test && node --test minds/villager/"
+    paths: ["minds/", "evals/recordings/", "driver/test-support/send-site-census/minds.json"]
+    fast_check: "npm --prefix minds test && node --test minds/villager/ && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs"
   packs:
-    paths: ["packs/", ".github/workflows/villager.yml"]
-    fast_check: "node minds/villager/validate-pack.mjs packs/demo-town && node --test minds/villager/"
+    paths: ["packs/", ".github/workflows/villager.yml", "driver/test-support/send-site-census/packs.json"]
+    fast_check: "node minds/villager/validate-pack.mjs packs/demo-town && node --test minds/villager/ && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs"
   evals:
-    paths: ["evals/"]
-    fast_check: "npm --prefix evals test && node --test evals/villager/*.test.mjs && node evals/villager/run.mjs"
+    paths: ["evals/", "driver/test-support/send-site-census/evals.json"]
+    fast_check: "npm --prefix evals test && node --test evals/villager/*.test.mjs && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs && node evals/villager/run.mjs"
   stories:
     paths: ["stories/"]
     fast_check: "node evals/stories/run.mjs --check-coverage && node --test evals/test/stories.test.mjs evals/test/story-status.test.mjs"
   ops:
-    paths: ["ops/", "docs/evidence/aide-scale/"]
-    fast_check: "node --test ops/aide-scale/*.test.mjs"
+    paths: ["ops/", "docs/evidence/aide-scale/", "driver/test-support/send-site-census/ops.json"]
+    fast_check: "node --test ops/aide-scale/*.test.mjs && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs"
 
 verification:
   blind_first: true
