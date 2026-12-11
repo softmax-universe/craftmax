@@ -41,6 +41,25 @@ export function ownerBuildApproval({env,owner,connector,getBridge}) {
   return input=>localBuildApproval({env,body:input.body,owner,connector,getBridge})(input);
 }
 
+export function ownerSkillControllers({create,isOwned}) {
+  const controllers=new Map();
+  return {
+    run:input=>{const body=input?.body;if(!isOwned(body))throw Error('Helper is not live or owned');
+      if(!controllers.has(body))controllers.set(body,create(body));return controllers.get(body).run(input);},
+    active:body=>controllers.get(body)?.active(body)??false,
+    cancel:body=>controllers.get(body)?.cancel(body),
+    close:()=>{for(const c of controllers.values())c.close();controllers.clear();},
+  };
+}
+export function ownerTraceConnector(sidecar,isOwned) {
+  const observers=new Map();sidecar.transportTrace=true;
+  return {
+    log:event=>{const body=event.message?.params?.body;if(!isOwned(body))return;
+      if(!observers.has(body))observers.set(body,observeTraceConnector(sidecar,body));observers.get(body).log(event);},
+    outcome:value=>observers.get(value.body)?.outcome(value),
+  };
+}
+
 export async function launch(env = process.env) {
   const harness = resolve(required(env,'AIDE2_HARNESS_V4'));
   const directory = resolve(required(env,'AIDE_WORKSPACE'));
@@ -53,12 +72,13 @@ export async function launch(env = process.env) {
   const registry = JSON.parse(readFileSync(join(directory,'registry.json'),'utf8'));
   if (registry.craftmax) throw Error('Remove the retired native craftmax registry entry first');
   const sidecar = new Sidecar();
-  const traceConnector=observeTraceConnector(sidecar,body);
   const controllerName = env.AIDE_COGLET_NAME ?? process.env.AIDE_COGLET_NAME ?? 'controller';
   const workspace = workspaceIdentity(directory, controllerName), token = randomUUID();
   const privateDir = mkdtempSync(join(tmpdir(),'craftmax-deck-'));
   let handler, controller, bridge, relay, refreshTimer, hud, settings;
   const beforeBootstrap=process.env.AIDE_BOOTSTRAP;
+  const isOwned=id=>!!bridge?.ready && bridge.connector.routes.has(id) && bridge.bodies.get(id)?.owner?.player===owner;
+  const traceConnector=ownerTraceConnector(sidecar,isOwned);
   const ownerRoster=()=>bridge?.ready ? [...bridge.bodies.values()].filter(b=>bridge.connector.routes.has(b.body) && b.owner?.player===owner) : [];
   const selectHelper=requested=>{
     body=selectOwnerHelper(bridge,owner,requested);hud?.retarget(body);
@@ -130,10 +150,10 @@ export async function launch(env = process.env) {
       buildApproval,...(buildApproval?{buildConsentGuide:localBuildConsentGuide}:{})});
     // Always wired for this launch. Typed route composition needs no separate
     // provider credentials and never substitutes simulation for live proof.
-    bridge.skillController = new SkillController({connector,body,owner,
+    bridge.skillController = ownerSkillControllers({isOwned,create:body=>new SkillController({connector,body,owner,
       synthesizedDir:join(directory,'skill-memory','routes'),approve:bridge.buildApproval,
       registration:()=>registration(connector),
-      isLive:()=>bridge.ready&&bridge.bodies.get(body)?.owner?.player===owner});
+      isLive:()=>isOwned(body)})});
 
     // Observation only: admission is not proof of a model reply or world success.
     bridge.on('job-ended',event=>sidecar.emit('controller.job.ended',event));

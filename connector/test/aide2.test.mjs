@@ -86,6 +86,23 @@ async function setup(t, options = {}) {
 }
 const args = (args = {}, body = bodyId(1)) => ({ body, deadline_s: 10, args });
 const requests = r => r.messages.filter(m => m.method === 'hello');
+test('delayed chat reply keeps admitted helper when Deck lock switches',async t=>{
+  const {e,r,b,c}=await setup(t,{bridge:{chatBody:bodyId(1)}});
+  event(e,'body.appeared',p=>{p.body=bodyId(2);});await until(()=>b.bodies.size===2&&b.ready);
+  assert.equal(b.prepareCommand(null,undefined,()=>true,bodyId(2)).commit(),true);
+  const calls=[];c.act=async(op,body)=>{calls.push({op,body});return {};};
+  b.chatBody=bodyId(1);
+  r.send({jsonrpc:'2.0',method:'chat.message',params:{thread:b.thread,message:{role:'cogent',seq:1,text:'Arrived'}}});
+  await r.request('pull',{sensor:'mc_bodies'});
+  assert.deepEqual(calls,[{op:'mc.reply',body:bodyId(2)}]);
+});
+test('build and clear status cannot disclose a now-foreign helper',async t=>{
+  const {r,b}=await setup(t);let reads=0;
+  b.builds={status:()=>{reads++;return {};},close(){}};b.clears={status:()=>{reads++;return {};},close(){}};
+  b.owners.set(bodyId(1),'p_foreign');
+  for(const sensor of ['mc_build_status','mc_clear_status'])assert.ok((await r.request('pull',{sensor,args:{body:bodyId(1),job:'known'}})).error);
+  assert.equal(reads,0);
+});
 for(const bridge of [{chatOwner:'p_19c2b04d'},{chatBody:bodyId(1),chatOwner:undefined}])test(`body removal preserves prior scope ${JSON.stringify(bridge)}`,async t=>{
   const {e,r,b}=await setup(t,{bridge});
   await r.request('subscribe',{sensor:'body_gone'});
@@ -94,7 +111,6 @@ for(const bridge of [{chatOwner:'p_19c2b04d'},{chatBody:bodyId(1),chatOwner:unde
   assert.equal(r.messages.find(m=>m.method==='sense'&&m.params.sensor==='body_gone').params.events[0].body,bodyId(1));
   assert.equal(b.bodies.has(bodyId(1)),false);
 });
-
 test('body-only bridge remains scoped to its pinned body without an owner',async t=>{
   const {e,r,b}=await setup(t,{bridge:{chatBody:bodyId(1),chatOwner:undefined}});
   event(e,'body.appeared',p=>{p.body=bodyId(2);});
@@ -106,14 +122,12 @@ test('body-only bridge remains scoped to its pinned body without an owner',async
   assert.equal(e.applications.length,before,'sibling must not reach the adapter');
   assert.throws(()=>new Aide2Bridge({connector:b.connector,platformURL:r.platformURL,workspaceId:'fixture',token:'relay-fixture',chatOwner:null}),/pin chatOwner/);
 });
-
 test('unpinned non-chat bridges retain live discovery and actuator compatibility',async t=>{
   const {e,r}=await setup(t,{bridge:{chatOwner:undefined}});
   assert.deepEqual((await r.request('pull',{sensor:'mc_bodies',args:{}})).result.value.bodies.map(b=>b.body),[bodyId(1)]);
   assert.equal((await r.request('act',{actuator:'mc_stop',args:args()})).result.result.result.code,'stopped');
   assert.equal(e.applications.at(-1).method,'mc.stop');
 });
-
 test('owner-wide roster accepts siblings, rejects foreign pulls, acts and notifications',async t=>{
   const {e,r,b}=await setup(t,{bridge:{chatBody:bodyId(1)}});
   event(e,'body.appeared',p=>{p.body=bodyId(2);p.data.name='[AI] Dot';});
@@ -200,7 +214,6 @@ test('App discovery and state project independent profiles without changing adap
   await until(() => b.bodies.get(bodyId(1)).play_profile === 'public-minor');
   assert.equal(b.bodies.get(bodyId(2)).play_profile, 'survival');
 });
-
 test('pinned conversation scopes owner pose across state pull, push, events and fresh query',async t=>{
   const {snapshot}=await import('./owner-grounding-recording.mjs');
   const owner=example('body.appeared').params.data.owner.player;
@@ -258,7 +271,6 @@ test('recorded deictic decisions receive exact command snapshots through game an
     if(sample.name==='nothing')assert.equal(answer.payload.reply.op,null);
   }
 });
-
 test('online owner with away off sees the actual clear task, not an away-mode blocker', async t => {
   const {e,r,b,c} = await setup(t);
   e.hold = true;
@@ -289,7 +301,6 @@ test('online owner with away off sees the actual clear task, not an away-mode bl
   await until(() => b.states.get(bodyId(1))?.data.task === null);
   assert.equal(b.states.get(bodyId(1)).activity,undefined);
 });
-
 test('recorded whole-clear tool reply starts one job, polls real progress and preempts through public bridge', async t => {
   const {r,e,b}=await setup(t);
   // Recorded tool selection, no live model and no intent regex. The discovered
@@ -478,7 +489,6 @@ test('mc_recipe is local, read-only, available without bodies, and uses normal d
   assert.equal((await r.request('pull', { sensor: 'mc_recipe', args: { item: 'oak_door' } })).result.value.recipes[0].output.count, 3);
   assert.equal(e.applications.length, before, 'recipe pulls never reach Connector.act or the adapter');
 });
-
 test('catalog-only hello preserves subscriptions and sequence; presence revokes them', async t => {
   const { r, e, b } = await setup(t);
   await r.request('subscribe', { sensor: 'mc_state' });
@@ -506,7 +516,6 @@ for (const code of [1008, 4001, 4003]) test(`relay refusal ${code} permanently s
   assert.equal(b.pending.size, 0); assert.equal(b.subscriptions.size, 0);
   assert.equal(e.applications.length, 0);
 });
-
 test('duplicate pull/subscribe/unsubscribe IDs retain original result and subscription state', async t => {
   const { r, b, e } = await setup(t);
   for (const [method, params] of [
@@ -523,7 +532,6 @@ test('duplicate pull/subscribe/unsubscribe IDs retain original result and subscr
   assert.equal(failed.error.code, -32000); assert.equal(failed.error.data.code, 'unsupported');
   assert.equal(e.applications.length, 0);
 });
-
 test('discovery pulls expose live metadata and latest filtered state, pruning gone/disconnected/reset bodies', async t => {
   const { r, e, b, c } = await setup(t);
   const pull = async (sensor, args = {}) => (await r.request('pull', { sensor, args })).result.value.bodies;
@@ -556,7 +564,6 @@ test('discovery pulls expose live metadata and latest filtered state, pruning go
   await until(() => b.ready && b.bodies.size === 2);
   assert.deepEqual(await pull('mc_state'), []);
 });
-
 test('pull arguments match published schemas and reject null, arrays, unknown fields and invalid IDs', async t => {
   const { r } = await setup(t);
   for (const sensor of ['mc_bodies', 'mc_state']) {
@@ -570,7 +577,6 @@ test('pull arguments match published schemas and reject null, arrays, unknown fi
     }
   }
 });
-
 test('ergonomic act schemas and dispatch accept canonical/defaulted/flat args without weakening wire validation', async t => {
   const { r, e, c } = await setup(t);
   event(e, 'body.appeared', p => { p.data.capabilities.ops = ['mc.stop', 'mc.goto']; });
@@ -620,7 +626,6 @@ test('ergonomic act schemas and dispatch accept canonical/defaulted/flat args wi
   assert.equal(limited.result.result.result.code, 'limit_exceeded');
   assert.equal(e.applications.length, before);
 });
-
 test('idle ping/pong keeps registration stable; missing pong still enters backoff', async t => {
   // Default is a fast real-socket regression. Set 310000 for a >5 minute run
   // with production Connector ping/silence intervals and no application events.
@@ -645,7 +650,6 @@ test('idle ping/pong keeps registration stable; missing pong still enters backof
   await until(() => status.some(s => s.state === 'backoff'), long ? 45000 : 2000);
   assert.equal(c.routes.size, 0);
 });
-
 test('AIDE 2 constants, TLS URL fence and schema/capability-derived registration', async t => {
   assert.equal(AIDE_VERSION, '2'); assert.equal(AIDE_SUBPROTOCOL, 'aide.2');
   assert.equal(relayURL('https://platform.example', 'abc'), 'wss://platform.example/v2/workspaces/abc/aide/2/frontend');
@@ -668,7 +672,6 @@ test('AIDE 2 constants, TLS URL fence and schema/capability-derived registration
   c.routes.get(bodyId(1)).capabilities.ops = opNames();
   assert.equal(registration(c).actuators.length, opNames().length); // wire minus query, plus mc_clear; grounding needs host authority
 });
-
 test('act/pull preserve adapter receipt, validate args and never replay duplicate IDs', async t => {
   const { r, e } = await setup(t);
   const p = { actuator: 'mc_stop', args: args() };
@@ -700,7 +703,6 @@ test('act/pull preserve adapter receipt, validate args and never replay duplicat
   }
   assert.equal(e.applications.length, 2);
 });
-
 test('subscribe latest state, ordered bounded event batches and unsubscribe', async t => {
   const { r, e } = await setup(t);
   event(e, 'mc.state'); await new Promise(resolve => setTimeout(resolve, 10));
@@ -728,7 +730,6 @@ test('subscribe latest state, ordered bounded event batches and unsubscribe', as
   for (const frame of frames) assert.match(frame.id, uuid);
   assert.equal(new Set(frames.map(m => m.id)).size, frames.length);
 });
-
 test('capability change and endpoint disconnect withdraw stale registration/routes', async t => {
   const { r, e, c, b } = await setup(t);
   const before = requests(r).length;
@@ -741,7 +742,6 @@ test('capability change and endpoint disconnect withdraw stale registration/rout
   assert.deepEqual(requests(r).at(-1).params.actuators, []);
   assert.equal((await r.request('act', { actuator: 'mc_stop', args: args() })).error.data.code, 'not_found');
 });
-
 test('relay loss cancels uncertain work; reconnect registers anew with no replay/subscriptions', async t => {
   const { r, e, b, c } = await setup(t);
   await r.request('subscribe', { sensor: 'mc_state', interval_ms: 50 });
@@ -756,7 +756,6 @@ test('relay loss cancels uncertain work; reconnect registers anew with no replay
   assert.equal(c.running, false); assert.equal(c.routes.size, 0); assert.equal(b.pending.size, 0);
   assert.equal(c.listenerCount('notification'), 0);
 });
-
 test('backend presence replacement fences old actions and registers again', async t => {
   const { r, e, b } = await setup(t);
   await r.request('subscribe', { sensor: 'mc_heard', interval_ms: 50 });
@@ -766,7 +765,6 @@ test('backend presence replacement fences old actions and registers again', asyn
   r.send({ jsonrpc: '2.0', method: 'aide.presence', params: { present: true } });
   await until(() => requests(r).length > before && b.ready && e.connections === 2);
 });
-
 test('bidirectional pinned owner chat uses text gate; no user echo, history or duplicate delivery', async t => {
   const ledger = mkdtempSync(path.join(tmpdir(), 'aide2-text-'));
   t.after(() => rmSync(ledger, { recursive: true, force: true }));
@@ -800,7 +798,6 @@ test('bidirectional pinned owner chat uses text gate; no user echo, history or d
   assert.equal(r.messages.some(m => r.notices.some(n => n.id !== same && n.id === m.id)), false,
     'presence, chat.message and chat.state never receive replies');
 });
-
 test('every event sensor uses its spec-derived value shape', async t => {
   const { r, e } = await setup(t);
   for (const op of ['menu.chosen', 'villager.clicked', 'body.appeared', 'body.gone']) {
@@ -816,7 +813,6 @@ test('every event sensor uses its spec-derived value shape', async t => {
     assert.equal(new Ajv({ strict: false }).compile(schema)(got), true);
   }
 });
-
 test('duplicate in-flight acts dispatch only once; bounded ID cache fails closed', async t => {
   const { r, e } = await setup(t, { bridge: { maxRequests: 2 } });
   e.hold = true;
@@ -836,7 +832,6 @@ test('duplicate in-flight acts dispatch only once; bounded ID cache fails closed
   assert.deepEqual(await r.request('act',request.params,'emergency-stop'),stopped);
   assert.equal(e.applications.length,2);
 });
-
 test('late hello on a lost connection cannot revive it; stop cancels handshake/RPCs', async t => {
   const { r, b, c } = await setup(t, { holdHello: true });
   await until(() => requests(r).length === 1);
@@ -852,14 +847,12 @@ test('late hello on a lost connection cannot revive it; stop cancels handshake/R
   await new Promise(resolve => setTimeout(resolve, 50));
   assert.equal(r.connections, 2); assert.equal(c.running, false); assert.equal(b.pending.size, 0);
 });
-
 test('hostile relay binary input fences the adapter session and reconnects cleanly', async t => {
   const { r, b, e } = await setup(t);
   r.ws.send(Buffer.from('{"jsonrpc":"2.0"}'));
   await until(() => r.connections === 2 && b.ready && e.connections === 2);
   assert.equal(e.applications.length, 0);
 });
-
 test('chat cannot bypass missing OwnerTextGate context or pinned owner', async t => {
   const owner = example('body.appeared').params.data.owner.player;
   const { r, e } = await setup(t, { bridge: { chatBody: bodyId(1), chatOwner: owner } });
@@ -868,7 +861,6 @@ test('chat cannot bypass missing OwnerTextGate context or pinned owner', async t
   await new Promise(resolve => setTimeout(resolve, 65));
   assert.equal(e.applications.length, 0); assert.equal(r.messages.some(m => m.method === 'chat.send'), false);
 });
-
 test('registration digest ignores route/ops/key ordering, retaining schema changes', () => {
   const a = { routes: new Map([['one', { capabilities: { ops: ['mc.stop', 'mc.goto'] } }], ['two', { capabilities: { ops: ['mc.stop'] } }]]) };
   const b = { routes: new Map([...a.routes].reverse().map(([k, v]) => [k, { capabilities: { ops: [...v.capabilities.ops].reverse() } }])) };
@@ -879,7 +871,6 @@ test('registration digest ignores route/ops/key ordering, retaining schema chang
   b.routes.get('one').capabilities.ops = ['mc.stop'];
   assert.notEqual(registrationDigest(reg), registrationDigest(registration(b)));
 });
-
 test('live multi-server union refresh dedupes repeats and preserves another server capabilities', async t => {
   const second = await endpoint(t, { id: 'b', bodies: [bodyId(2)] });
   const { c, r, e, b } = await setup(t);
@@ -911,7 +902,6 @@ test('live multi-server union refresh dedupes repeats and preserves another serv
   assert.deepEqual(requests(r).at(-1).params.actuators.map(a => a.name), ['mc_stop']);
   e.announce = announce;
 });
-
 test('capability changes during in-flight hello converge once; unchanged events do not clear subscriptions', async t => {
   const { r, e, b } = await setup(t);
   await r.request('subscribe', { sensor: 'mc_state' });
@@ -964,7 +954,6 @@ for (const flat of [false, true]) test(`follow start confirmation (${flat ? 'fla
   assert.deepEqual(await r.request('act', params, 'follow-start'), reply, 'late terminal does not rewrite start receipt');
   assert.equal(e.applications.length, 1);
 });
-
 test('follow start refuses a too-short duration deadline and preserves pre-start refusal', async t => {
   const { r, e } = await setup(t);
   const params = { actuator: 'mc_follow', args: { ...args({ player: example('body.appeared').params.data.owner.player, dist: 3, seconds: 60 }), wait_for: 'started' } };

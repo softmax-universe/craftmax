@@ -305,7 +305,10 @@ export class Aide2Bridge extends EventEmitter {
       this.connector.routes.get(body)===route && this.owners.get(body)===owner,custody);
     return {command_id:prepared.command_id,commit:()=>{
       if(!this.commandCurrent(order,body) || !prepared.commit())return false;
-      (this.admittedCommands??=new Map()).set(body,order);return true;
+      (this.admittedCommands??=new Map()).set(body,order);
+      this.replyAmbiguous ||= !!this.replyPending && this.replyCustody?.body!==body;
+      this.replyPending=true;
+      this.replyCustody={...custody,order};return true;
     }};
   }
   cancelGrounding(body=this.chatBody) {(this.admittedCommands??=new Map()).set(body,this.beginCommand());this.grounding.invalidate(body);}
@@ -610,7 +613,7 @@ export class Aide2Bridge extends EventEmitter {
       if (this.epoch !== epoch) return;
       if (typeof result?.chat?.thread !== 'string') throw refusal('invalid');
       const episode = parseHelloEpisode(result.episode);
-      if (this.thread !== result.chat.thread) { this.chatSeq = 0; this.threadGeneration=(this.threadGeneration??0)+1; }
+      if (this.thread !== result.chat.thread) { this.chatSeq = 0; this.threadGeneration=(this.threadGeneration??0)+1; this.replyCustody=undefined;this.replyPending=false;this.replyAmbiguous=false; }
       this.thread = result.chat.thread;
       this.#setEpisode(episode);
       if (Number.isSafeInteger(result.chat.last_seq)) this.chatSeq = Math.max(this.chatSeq, result.chat.last_seq);
@@ -723,6 +726,7 @@ export class Aide2Bridge extends EventEmitter {
       else throw refusal('busy');
     }
     if(method === 'act' && params.actuator === 'mc_remember')return {result:remember(this,this.worldMemory,params.args)};
+    if(method === 'pull' && ['mc_clear_status','mc_build_status'].includes(params.sensor) && !this.#inOwnerScope(params.args?.body))throw refusal('not_found');
     if(method === 'pull' && params.sensor === 'mc_clear_status')return {value:this.clears.status(params.args)};
     if(method === 'act' && params.actuator === 'mc_clear') {
       if(this.builds?.active(params.args?.body))throw refusal('busy');
@@ -866,12 +870,16 @@ export class Aide2Bridge extends EventEmitter {
   }
   #chat(params) {
     const message = params?.message;
-    if (!this.ready || !this.chatBody || params.thread !== this.thread || message?.role !== 'cogent' || !Number.isSafeInteger(message.seq) || message.seq <= this.chatSeq || typeof message.text !== 'string') return;
+    if (!this.ready || params.thread !== this.thread || message?.role !== 'cogent' || !Number.isSafeInteger(message.seq) || message.seq <= this.chatSeq || typeof message.text !== 'string') return;
     this.chatSeq = message.seq;
-    if (this.owners.get(this.chatBody) !== this.chatOwner || this.chatBusy) return;
+    const custody=this.replyCustody,body=custody?.body ?? this.chatBody;
+    if(this.replyAmbiguous)return; // Untagged shared-thread replies cannot identify overlapping helpers.
+    if(custody && (this.admittedCommands?.get(body)!==custody.order || custody.epoch!==this.epoch || custody.thread!==this.thread || custody.threadGeneration!==(this.threadGeneration??0) || custody.route!==this.connector.routes.get(body)))return;
+    if (!body || this.owners.get(body) !== this.chatOwner || this.chatBusy) return;
+    this.replyPending=false;
     this.chatBusy = true;
     // Connector applies schema, live capability, pacing, OwnerTextGate and moderation.
-    this.connector.act('mc.reply', this.chatBody, { text: message.text }).then(result => {
+    this.connector.act('mc.reply', body, { text: message.text }).then(result => {
       this.emit('chat-result', result);
     }).catch(() => this.emit('status', { state: 'chat-not-delivered' })).finally(() => { this.chatBusy = false; });
   }
