@@ -45,6 +45,14 @@ test('a settled CraftMax job enters the real Router and schedules one Speaker sy
   const appeared = JSON.parse(readFileSync(new URL('../../../spec/v0.1/examples/valid/event.body.appeared.json', import.meta.url))).message;
   const owner = appeared.params.data.owner.player;
   const adapter = await endpoint(t, { hold: true });
+  // Fresh owner grounding is read-only; keep physical work held below.
+  adapter.wss.on('connection', ws => ws.on('message', data => {
+    const message = JSON.parse(data);
+    if (message.method !== 'mc.query' || message.params.args.what !== 'owner') return;
+    ws.send(JSON.stringify({ jsonrpc: '2.0', id: message.id, result: {
+      status: 'done', code: 'queried', note: '', evidence: { what: 'owner', owner_snapshot: null }
+    } }));
+  }));
   adapter.announce = (ws, id) => {
     const message = structuredClone(appeared);
     Object.assign(message.params, { body: id, seq: ++ws.seq, at: Date.now() });
