@@ -70,7 +70,9 @@ export async function launch(env = process.env) {
   if (!Number.isSafeInteger(port) || port < 0 || port > 65535) throw Error('Invalid COMMAND_DECK_PORT');
   let closing;
   const close = () => closing ??= (async() => {
-    clearInterval(refreshTimer);settings?.close();await hud?.close();sidecar.close();bridge?.skillController?.close();bridge?.stop();controller?.stop();relay?.close();
+    clearInterval(refreshTimer);
+    try {settings?.close();} catch {console.error('Could not restore pending model settings during shutdown');}
+    await hud?.close();sidecar.close();bridge?.skillController?.close();bridge?.stop();controller?.stop();relay?.close();
     if(beforeBootstrap===undefined)delete process.env.AIDE_BOOTSTRAP;else process.env.AIDE_BOOTSTRAP=beforeBootstrap;
     server.closeAllConnections();await new Promise(resolve => server.close(resolve));
     rmSync(privateDir,{recursive:true,force:true});
