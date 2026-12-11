@@ -28,4 +28,6 @@ Actual roof throughput at 150ms added RTT:
 
 Owned Paper stopped and all three ports were verified closed. No credentials entered Git.
 
+Main `04d07d79313faf227ffb81354170294966196641` subsequently changed only two evidence captures and the historical evidence test (#320), causing an evidence-only merge conflict. Resolution retains this canonical capture byte-for-byte, unions the historical test entries, and preserves main's canonical bytes as `d1b-main-04d07d79-product-stories.jsonl` with their original full source identity. No watched source file or manifest changed; no hashes or execution records were refreshed. The complete current and historical evidence tests pass (26/26). The existing six real executions therefore remain the exact-source proof; a duplicate recapture is unnecessary.
+
 These are scripted Paper product-path executions, not live Fabric roof or live-model acceptance. The Fabric regression uses real native shapes/body methods on controlled server ports. Guidance tests prove the assembled contract, not unconstrained Speaker behavior. Exact-head independent cold review, hygiene and hosted CI remain required before landing; no acceptance is waived.
