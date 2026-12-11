@@ -104,17 +104,21 @@ export async function launch(env = process.env) {
       if(status.state==='ready')controls.history().then(syncHud).catch(e=>sidecar.error({message:e.message}));
     });
     bridge.start();
-    let refreshing = false;
+    let refreshing = false, lastStateJson = '', lastTasksJson = '';
     const refresh = async() => {
       if(refreshing)return;refreshing=true;
       try {
         const live = bridge.ready && connector.routes.has(body);
         const metadata = live ? bridge.bodies.get(body) : undefined;
-        sidecar.emit('state.update',{status:{...sidecar.view.status,body,connected:!!live,mode:'aide2',
+        const nextState = {status:{...sidecar.view.status,body,connected:!!live,mode:'aide2',
           play_profile:metadata ? playProfile(metadata) : null,reply_mode:metadata ? replyModeForBody(metadata) : null,
           adapter:env.ADAPTER_URL ?? 'local Paper',speaker_model:env.AIDE_SPEAKER_MODEL ?? 'workspace configured',factory_model:env.AIDE_PI_MODEL ?? 'workspace configured'},
-          bodies:live?[...bridge.bodies.values()]:[],state:controls.projectState()});
-        sidecar.emit('task.update',existsSync(join(directory,'data/factory/orchestrator/orchestrator.sqlite')) ? await factorySnapshot(directory) : {tasks:[],goals:[]});
+          bodies:live?[...bridge.bodies.values()]:[],state:controls.projectState()};
+        const stateJson = JSON.stringify(nextState);
+        if (stateJson !== lastStateJson) { lastStateJson = stateJson; sidecar.emit('state.update', nextState); }
+        const nextTasks = existsSync(join(directory,'data/factory/orchestrator/orchestrator.sqlite')) ? await factorySnapshot(directory) : {tasks:[],goals:[]};
+        const tasksJson = JSON.stringify(nextTasks);
+        if (tasksJson !== lastTasksJson) { lastTasksJson = tasksJson; sidecar.emit('task.update', nextTasks); }
         syncHud();
       }catch(e){sidecar.error({message:e.message});}finally{refreshing=false;}
     };
