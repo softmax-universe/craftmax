@@ -91,6 +91,13 @@ async function main() {
     const helper=await until('persisted Pip',()=>{
       try{return Object.values(JSON.parse(readFileSync(join(config,'state.json'),'utf8')).helpers??{}).find(h=>h.name==='Pip');}catch{return false;}
     });
+    // Place the fixture before HUD/presence acquires its cosmetic pose anchor.
+    // Teleporting an actively posed body is intentionally undone by that pose.
+    assert.match(await rcon.run(`tp ${helper.entity} -24.5 79 0.5`),/Teleported/);
+    await until('initial distant helper',()=>{
+      const e=owner.entityByUuid(helper.entity);
+      return e && distance(e.position,owner.bot.entity.position)>20;
+    });
     const body=helper.id;
     const ownerId='p_'+createHmac('sha256',readFileSync(join(config,'player-key'))).update(helper.owner).digest('hex').slice(0,32);
     await logout();
@@ -158,12 +165,22 @@ async function main() {
       assert.equal(h.owner,helper.owner);
       return owner.entityByUuid(h.entity)&&h;
     });
-    assert.match(await rcon.run(`tp ${liveHelper.entity} -24.5 79 0.5`),/Teleported/);
-    await sleep(300);
-    const helperPosition=await until('observed distant helper',()=>{
-      const e=owner.entityByUuid(liveHelper.entity);
-      return e && distance(e.position,owner.bot.entity.position)>20 && {...e.position};
-    });
+    let helperPosition;
+    try {
+      helperPosition=await until('observed distant helper',()=>{
+        const e=owner.entityByUuid(liveHelper.entity);
+        return e && distance(e.position,owner.bot.entity.position)>20 && {...e.position};
+      });
+    } catch(error) {
+      console.error('[verify] distant helper diagnostics',JSON.stringify({
+        expected:liveHelper.entity,
+        persisted:JSON.parse(readFileSync(join(config,'state.json'),'utf8')).helpers[body]?.entity,
+        client:owner.entityByUuid(liveHelper.entity)?.position,
+        owner:owner.bot.entity.position,
+        server:await rcon.run(`data get entity ${liveHelper.entity} Pos`),
+      }));
+      throw error;
+    }
     const heard=[];const listener=({message})=>{if(message.method==='mc.heard')heard.push(message);};
     deck.bridge.connector.on('notification',listener);
     owner.bot.chat(text);
