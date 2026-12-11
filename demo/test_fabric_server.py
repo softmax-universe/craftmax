@@ -101,8 +101,8 @@ class FixtureTests(unittest.TestCase):
             self.assertNotIn('--target-version', proxy_command)
             self.assertNotIn('--target-address', proxy_command)
             self.assertNotIn('--proxy-online-mode', proxy_command)
-            self.assertEqual(proxy_command[proxy_command.index('--compression-threshold') + 1], '-1',
-                             'loopback owner bridge must avoid ViaProxy compression/login auto-read race')
+            self.assertIn('--compression-threshold=-1', proxy_command,
+                          'ViaProxy requires equals syntax for negative values; avoid compression/login auto-read race')
             for name in ['adapter.token', 'rcon.secret']:
                 self.assertEqual((state / name).stat().st_mode & 0o777, 0o600)
                 self.assertNotIn((state / name).read_text(), output.getvalue())

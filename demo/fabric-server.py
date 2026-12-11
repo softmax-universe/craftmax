@@ -241,7 +241,7 @@ def up():
         proxy = launch('proxy', [java, '-Xms128M', '-Xmx512M', '-jar', str(artifacts['proxy']), 'cli',
                                 '--bind-address', f'127.0.0.1:{p["MC_PORT"]}', '--backend-address', f'127.0.0.1:{p["FABRIC_MC_PORT"]}',
                                 '--backend-version', '26.4', '--auth-method', 'NONE', '--frontend-online-mode', 'false',
-                                '--chat-signing', 'false', '--compression-threshold', '-1'], PROXY)
+                                '--chat-signing', 'false', '--compression-threshold=-1'], PROXY)
         deadline = time.monotonic() + 45
         while time.monotonic() < deadline:
             if proxy.poll() is not None:
