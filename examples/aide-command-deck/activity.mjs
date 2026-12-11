@@ -62,7 +62,7 @@ const token = value => typeof value==='string' && /^[\w.:/-]{1,120}$/.test(value
 const identifier = value => typeof value==='string' && value.length>0 && value.length<=512 &&
   !/[\u0000-\u001f\u007f-\u009f]/u.test(value) &&
   !/^(?:sk-|ghp_|gho_|github_pat_|AIza|bearer[ :]|password[=:]|secret[=:]|api[_-]?key[=:])/i.test(value) ? value : null;
-const numericArgs=new Set(['x','y','z','x2','y2','z2','count','dist','seconds','radius','limit','floor','floor_y','slot','from_slot','to_slot']);
+const numericArgs=new Set(['x','y','z','x2','y2','z2','count','dist','seconds','radius','r','limit','floor','floor_y','slot','from_slot','to_slot']);
 const namedArgs=new Set(['block','item','expectedBlock','what','player','job_id','task_id','goal_id','direction','face','shape']);
 function publicArgs(value) {
   const args={};

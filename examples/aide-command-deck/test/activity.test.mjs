@@ -128,13 +128,15 @@ test('bus publisher attribution, direct reflex namespace and delta replay dedupe
 });
 test('spatial operation arguments preserve bounded vectors and material lists, never arbitrary nested data',()=>{
  const min={x:1,y:2,z:3,private:'PRIVATE'},max={x:4,y:5,z:6},size={x:4,y:4,z:4,token:'PRIVATE'};
- const records=[innerStart('clear',{actuator:'mc_clear',args:{min,max,floor:1,blocks:['minecraft:dirt','sk-secret'],private:{x:1}}}),
+ const records=[innerStart('goto',{actuator:'mc_goto',args:{x:1,y:2,z:3,r:8,private:'PRIVATE'}}),
+  innerStart('clear',{actuator:'mc_clear',args:{min,max,floor:1,blocks:['minecraft:dirt','sk-secret'],private:{x:1}}}),
   innerStart('blueprint',{actuator:'mc_blueprint',args:{x:1,y:2,z:3,shape:'floor',size,block:'minecraft:stone'}}),
   innerStart('bounded',{actuator:'mc_clear',args:{blocks:Array(100).fill('minecraft:dirt'),min:{x:Infinity,y:'PRIVATE'}}})];
  const rows=correlateToolActivity(records);
- assert.deepEqual(rows[0].args,{min:{x:1,y:2,z:3},max,floor:1,blocks:['minecraft:dirt']});
- assert.deepEqual(rows[1].args,{x:1,y:2,z:3,shape:'floor',size:{x:4,y:4,z:4},block:'minecraft:stone'});
- assert.equal(rows[2].args.blocks.length,64);assert.equal(rows[2].args.min,undefined);
+ assert.deepEqual(rows[0].args,{x:1,y:2,z:3,r:8});
+ assert.deepEqual(rows[1].args,{min:{x:1,y:2,z:3},max,floor:1,blocks:['minecraft:dirt']});
+ assert.deepEqual(rows[2].args,{x:1,y:2,z:3,shape:'floor',size:{x:4,y:4,z:4},block:'minecraft:stone'});
+ assert.equal(rows[3].args.blocks.length,64);assert.equal(rows[3].args.min,undefined);
  assert.doesNotMatch(JSON.stringify(rows),/PRIVATE|private|sk-secret/);
 });
 test('tool and bus windows retain at most 64 entries per worker',()=>{
