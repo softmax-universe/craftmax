@@ -105,9 +105,9 @@
 
 
 - Deck UI ownership/tests: `examples/aide-command-deck/README.md#ui-module-ownership`. Inventory epoch fences live inventory/snapshots/helper ABA, not position-only updates. POST fetch/body timeout65s is uncertain; never auto-retry.
-- PTT: `examples/macos-ptt/README.md` + tests; smoke≠acoustics. Partials display-only; release waits≤1.5s, latest nonempty transcript else same-turn WAV≤1MB; cloud WAV. Fence late callbacks/focus/permission; no retry/server-only keys. Silent reconnect; loss cancels. Signals/EOF+timed SIGKILL; atomic lock/no blind PID kill.
-- Activity: eight public text/tool events; window-scoped builder counts, explicit byte truncation, unknown slow-loop counts. Pair Controller/relay, retain repeated starts. Deck `test/{activity,ui}.test.mjs`.
-- Deck: `connector/paper/command-deck.md`; Node24.12+, `AIDE2_HARNESS_V4`. Pin thread/body/owner; no shadow hello/turn lock. Recorded Pi≠world.
+- PTT: `examples/macos-ptt/README.md` + tests owns transcript, callback, permission, reconnect and process-lifecycle fences; smoke≠acoustics. No retry; server-only keys.
+- Legacy activity: eight events, window-scoped counts/truncation; `test/{activity,ui}.test.mjs`. Pair Controller/relay; retain repeated starts.
+- Legacy Deck: `connector/paper/command-deck.md`, run-v4.mjs; Node24.12+. Recorded Pi≠world.
 - Voice: Deck README; pinned chat/server keys/opt-in/no replay; response-ID/late audio/permission fences, close tracks/context. Mute track `enabled` after late permission, independent TTS/jobs. Pip consumes ignored IDs≠privacy. `outcome.mjs` inner status owns chips; RPC/follow≠completion.
 
 - CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.
