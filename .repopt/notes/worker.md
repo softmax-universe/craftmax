@@ -1,8 +1,6 @@
 # Worker notes
-- Fabric: `adapter/fabric/README.md`. Owner epochs in appeared/state (presence schema-allowed); Stop fence precedes receipts. Normalize snapshot epoch before merge; missing/offline/rotation revoke (`creative-build.test.mjs`).
 - Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles: owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: ActionBar packet, not system-chat overlay.
-- Profiles: strip metadata, latch revocation, cancel with Stop receipts.
-- ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
+- Profiles strip metadata, latch revocation, cancel with Stop receipts. ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
 - Required: `docs/runbooks/build-quality-note-continuity.md`, including `#repaired-main-integration-instructions`: CB-4/builds, HUD, census, SDK hello, clearing, bubbles, FSF; all relocated instructions active.
 
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
