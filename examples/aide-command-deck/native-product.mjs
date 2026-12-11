@@ -25,12 +25,12 @@ export const NATIVE_DECISION_SCHEMA = Object.freeze({
  * no credentials in native prompts, argv or guest state. Custom hosts may supply
  * their existing modelPort instead. Uses the existing bounded SSE + usage port. */
 export async function nativeModelPortFromConfig({ env = process.env, fetchImpl = fetch, usageLogger } = {}) {
-  const [{ createModelPort, modelPortFromConfig }, { streamingModelBackend }] = await Promise.all([
-    import('../../minds/model-port/index.js'), import('../../connector/model-stream.mjs'),
+  const [{ createModelPort }, { streamingModelBackend }] = await Promise.all([
+    import('../../minds/model-port/port.js'), import('../../connector/model-stream.mjs'),
   ]);
-  if (env.CRAFTMAX_MODEL_ADAPTER) {
-    return modelPortFromConfig({ env, config: { backend: 'live', usageLogger } });
-  }
+  // Custom adapters remain host-owned: inject modelPort rather than importing an
+  // arbitrary module into the statically reviewed product closure.
+  if (env.CRAFTMAX_MODEL_ADAPTER) throw Error('Inject a host-configured modelPort for custom adapters');
   const model = env.LLM_MODEL ?? env.OPENAI_MODEL;
   if (!env.OPENAI_API_KEY || !model) throw Error('Native product requires OPENAI_API_KEY and LLM_MODEL (or an explicit live model adapter)');
   const base = (env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, '');

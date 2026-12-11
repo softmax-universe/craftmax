@@ -58,7 +58,7 @@ test('local import closure still includes ignored and out-of-scope modules', t =
   put('.gitignore', 'examples/coglet-companion/.source/\n');
   const imported = 'examples/coglet-companion/.source/owned.mjs';
   put('driver/src/main.mjs', `import '../../${imported}';`);
-  put(imported, "export * from '../../../../shared/capability.mjs';");
+  put(imported, "export * from '../../../shared/capability.mjs';");
   put('shared/capability.mjs', 'export const deliver = socket => socket.send("raw");');
   const sources = collectSources(root);
   assert(!sources.has(imported));
@@ -120,6 +120,46 @@ test('import closure refuses ignored symlink files and ancestors', t => {
     assert(census.errors.some(error => /symlink import/.test(error)), census.errors.join('\n'));
     assert(!census.modules.has('shared/alias/code.mjs'));
   }
+});
+
+test('source analysis cache isolates records, source bytes and repository import resolution', t => {
+  const first = repository(t), second = repository(t);
+  const file = 'driver/src/main.mjs';
+  const source = Buffer.from("import './child.mjs'; socket.send('raw');");
+  first.put(file, source);
+  first.put('driver/src/child.mjs');
+  second.put(file, source);
+  // The same bytes in a second checkout must not reuse the first import target.
+  assert.deepEqual(buildCensus(first.root).errors, []);
+  assert(buildCensus(second.root).errors.some(error => error.includes('missing local import: ./child.mjs')));
+  const sources = collectSources(first.root);
+  const original = buildCensus(first.root, sources);
+  const expected = snapshot(original);
+  original.modules.get(file).calls[0].callee = 'tampered';
+  original.modules.get(file).imports[0].specifier = 'tampered';
+  original.modules.get(file).imports[0].target = 'tampered';
+  assert.deepEqual(snapshot(buildCensus(first.root, sources)), expected, 'returned records must not mutate cached analysis');
+  // Buffer identity alone is insufficient: callers can edit it in place.
+  const bytes = sources.get(file);
+  bytes.write('fetch', bytes.indexOf('socket'));
+  assert.notEqual(buildCensus(first.root, sources).modules.get(file).executableSignature, expected[file].executableSignature);
+  first.put('driver/src/child.mjs', 'import(moduleName);');
+  assert(buildCensus(first.root).errors.some(error => error.includes('product unresolved dynamic import: driver/src/child.mjs:')));
+  fs.unlinkSync(path.join(first.root, 'driver/src/child.mjs'));
+  assert(buildCensus(first.root).errors.some(error => error.includes('missing local import: ./child.mjs')));
+});
+
+test('cached identical source still resolves relative to each importing file', t => {
+  const {root, put} = repository(t);
+  put('driver/src/main.mjs', "import './child.mjs';");
+  put('driver/src/child.mjs');
+  put('connector/main.mjs', "import './child.mjs';");
+  put('connector/child.mjs', "import '../driver/src/rcon.mjs';");
+  put('driver/src/rcon.mjs');
+  const census = buildCensus(root);
+  assert.equal(census.modules.get('driver/src/main.mjs').imports[0].target, 'driver/src/child.mjs');
+  assert.equal(census.modules.get('connector/main.mjs').imports[0].target, 'connector/child.mjs');
+  assert(census.errors.some(error => error.includes('product reaches fixture-only:')));
 });
 
 test('collector fails closed outside a Git checkout instead of falling back to filesystem scanning', t => {
