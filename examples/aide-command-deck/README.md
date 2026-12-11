@@ -126,7 +126,7 @@ it on first start. Existing data without custody, an unreadable/empty/invalid or
 multi-scope custody database fails closed. Do not delete custody or reset history
 to repair startup. Controller mismatch rejection remains authoritative; credentials
 still rotate each launch. Restart regression (Node24, prepared harness checkout):
-`AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/{workspace,restart,terminal-wake}.test.mjs`.
+`AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/{workspace,restart}.test.mjs examples/aide-command-deck/test/terminal-wake.integration.mjs`.
 SIGINT/SIGTERM closes the owned Controller, bridge, SSE clients and relay.
 
 For trusted local creative/Command Deck sessions only, explicitly set

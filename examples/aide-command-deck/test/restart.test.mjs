@@ -8,7 +8,8 @@ import { launch } from '../run.mjs';
 import { workspaceIdentity } from '../workspace.mjs';
 
 const harness = process.env.AIDE2_HARNESS_V4;
-test('real Deck restart retains authenticated scope, thread and owner history', { skip: !harness, timeout: 30_000 }, async t => {
+for (const controllerName of ['controller', 'custom-controller', 'nested/controller']) {
+test(`real Deck restart retains authenticated scope, thread and owner history (${controllerName})`, { skip: !harness, timeout: 30_000 }, async t => {
   const { workspace } = await import(pathToFileURL(join(resolve(harness), 'controller/test/workspace.mjs')));
   const directory = workspace(['message-router']);
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -24,11 +25,13 @@ test('real Deck restart retains authenticated scope, thread and owner history', 
   const tokenFile = join(directory, 'adapter.token');
   writeFileSync(tokenFile, adapter.config.token, { mode: 0o600 });
   const env = { AIDE2_HARNESS_V4: harness, AIDE_WORKSPACE: directory, CRAFTMAX_BODY: bodyId(1), CRAFTMAX_OWNER: owner,
-    ADAPTER_TOKEN_FILE: tokenFile, ADAPTER_URL: adapter.config.url, COMMAND_DECK_PORT: '0' };
+    ADAPTER_TOKEN_FILE: tokenFile, ADAPTER_URL: adapter.config.url, COMMAND_DECK_PORT: '0', AIDE_COGLET_NAME: controllerName };
+  const beforeName = process.env.AIDE_COGLET_NAME;
   const first = await launch(env);
+  assert.equal(process.env.AIDE_COGLET_NAME, beforeName);
   t.after(() => first.close());
   await until(() => first.bridge.ready && first.bridge.bodies.size === 1);
-  const thread = first.bridge.thread, identity = workspaceIdentity(directory);
+  const thread = first.bridge.thread, identity = workspaceIdentity(directory, controllerName);
   const response = await fetch(first.origin + '/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'retained owner history' }) });
   assert.equal((await response.json()).accepted, true);
   await until(() => first.sidecar.snapshot().chat.some(m => m.text === 'retained owner history'));
@@ -36,8 +39,10 @@ test('real Deck restart retains authenticated scope, thread and owner history', 
   const second = await launch(env);
   t.after(() => second.close());
   await until(() => second.bridge.ready && second.bridge.bodies.size === 1);
-  assert.equal(workspaceIdentity(directory), identity);
+  assert.equal(workspaceIdentity(directory, controllerName), identity);
+  assert.equal(process.env.AIDE_COGLET_NAME, beforeName);
   assert.equal(second.bridge.thread, thread);
   const history = await fetch(second.origin + '/api/history').then(r => r.json());
   assert.ok(history.messages.some(m => m.text === 'retained owner history'));
 });
+}

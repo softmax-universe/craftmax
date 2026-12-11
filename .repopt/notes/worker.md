@@ -1,5 +1,5 @@
 # Worker notes
-- Restart: test/{workspace,restart}; WAL, never reset custody.
+- Restart: Controller-named scope; WAL, never reset custody.
 - Terminal wake: Node24, PR36 harness; command in Deck README. Stop intent/cleanup pending≠terminal.
 - Routes: `connector/skill-controller.README.md`; Node≠Paper.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.

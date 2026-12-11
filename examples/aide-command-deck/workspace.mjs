@@ -5,9 +5,13 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-export function workspaceIdentity(directory) {
+export function workspaceIdentity(directory, controllerName = 'controller') {
+  if (typeof controllerName !== 'string' || controllerName.split('/').length > 2 ||
+      !controllerName.split('/').every(part => /^\w[\w.-]*$/.test(part))) {
+    throw Error('Invalid Controller name; refusing a new scope');
+  }
   const data = join(directory, 'data');
-  const path = join(data, 'controller', 'relay.sqlite');
+  const path = join(data, controllerName, 'relay.sqlite');
   if (!existsSync(path)) {
     if (existsSync(data) && readdirSync(data).length) {
       throw Error('Existing workspace has no relay custody identity; refusing a new scope');

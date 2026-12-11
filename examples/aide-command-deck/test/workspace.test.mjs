@@ -22,6 +22,13 @@ function fixture(t, scopes) {
 }
 const id = '11111111-1111-4111-8111-111111111111';
 
+test('invalid Controller names fail closed before reading or creating scope', t => {
+  const { directory } = fixture(t);
+  for (const name of ['', '../controller', '/controller', 'a/b/c', 'a//b', null]) {
+    assert.throws(() => workspaceIdentity(directory, name), /Invalid Controller name/);
+  }
+});
+
 test('fresh workspace gets a UUID; retained custody is reused without changing any bytes', t => {
   const { directory, path } = fixture(t);
   assert.match(workspaceIdentity(directory), /^[0-9a-f-]{36}$/);
