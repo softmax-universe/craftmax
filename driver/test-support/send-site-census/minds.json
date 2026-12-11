@@ -3051,5 +3051,98 @@
         "signature": "d02e1c14849511c5a0baf4a64d6b2c9f32961651d58d0f617c9a455c7a3f6090"
       }
     ]
+  },
+  "minds/text3d/index.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "e581ad89fa4c680486bd708cc77a4d6029e0dbcbb05b557ac06ca8741a43b6bd",
+    "callsSignature": "1ba240bc8a2dcfa5112f63b4ef32afcf3de14b076b76a27b22d3af3beaa91f12",
+    "callCount": 88,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "3ac65ef99313c067c142634bcb489e1b6f743072f6f9704903243e1a65a7b185"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "42dfd520a99294a2853f5f6a53968ae5a28eee1376819ab1bd28ea78d10d1479"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:os",
+        "target": null,
+        "signature": "7feec8828b72129b01f3acc6902a89b084d0594cda59c6e36d59c1c2e2704329"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../reply-filter/index.js",
+        "target": "minds/reply-filter/index.js",
+        "signature": "aab1e650dc675d6731c9f2127b471f1e93ad1389d6c171faa7ba4a19ecea92aa"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../import/index.js",
+        "target": "minds/import/index.js",
+        "signature": "4734a700557c0d781b4eb023df4913345969cca205371d65a863ed4773236211"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./replicate.js",
+        "target": "minds/text3d/replicate.js",
+        "signature": "b4c901f5bf653a1667239ff5c0fe9420852ab15b75da48c4ea8ab64adb186b94"
+      },
+      {
+        "kind": "ExportNamedDeclaration",
+        "specifier": "./replicate.js",
+        "target": "minds/text3d/replicate.js",
+        "signature": "68e6ccb8bfa0810d0910a212decb3f714c92c9499965e6f166079ea2ae345b85"
+      }
+    ]
+  },
+  "minds/text3d/replicate.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "ff2fa8a335898c9b4189a58b6acb8026603b66967d0c3aaa0814adc0849b75c0",
+    "callsSignature": "d0833ca35f0f6d25892790f84f920252bcbda314463fafac4a3424a1ffced649",
+    "callCount": 83,
+    "sendSites": [
+      {
+        "context": "<module>/createReplicateProvider",
+        "callee": "delivery",
+        "type": "CallExpression",
+        "signature": "277663e22eac52ac15a81befe267121f6e08a79406e9ca1e8f94bd496b68fe87"
+      }
+    ],
+    "imports": []
+  },
+  "minds/text3d/tools.js": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "e9cfb29aae147de39312153bf67380c99e91553816e3781e6a04767e498f94c1",
+    "callsSignature": "39b3c539d39587e2c33bceb560c5c50d715f239cdf3e91e38bbe771f758c0126",
+    "callCount": 8,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../design/index.js",
+        "target": "minds/design/index.js",
+        "signature": "d02ef7d16f6c057e3f5047d53e39e69b7374124b1267fa93892bade7a25f6c5a"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./index.js",
+        "target": "minds/text3d/index.js",
+        "signature": "5eb7c6dc940f6e4de3166fde96d69366db59372da46c26f6e07a544c4025fbcb"
+      }
+    ]
   }
 }
