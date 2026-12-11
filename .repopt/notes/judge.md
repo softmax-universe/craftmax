@@ -1,5 +1,5 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
-- Deck `test/watchdog*.test.mjs`: require 15 zeros via Factory lookup. Test steady progress, stale/terminal/foreign rows, lookup errors, boot/selection/body Stop/close, foreign polls, sibling clears, material waits, uncertainty, eviction and late admissions. Completed jobs allow recovery; unresolved jobs retain custody. Count settled needs-help zeros and clear exact task/body. Credit clear `cells_done`, exclude build skips; 15 torch no-ops stall.
+- Deck watchdog acceptance: `examples/aide-command-deck/WORKER.md`; run `test/watchdog*.test.mjs` with native v4. Require steady progress, scoped retirement, late admissions, settled needs-help, Face failure and sibling-resume guards.
 - CB-7: require four exact PNG/request/rubric bindings, independent full-plot server/client equality, chest+hand+drop conservation and consumed-approval rejection. Authored judgments are fixed-case regression only.
 - Fabric upgrades: verify published proxy digest and explicit 26.4 (778), not auto-detect fallback; native full-suite proof remains required.
 - Deck restart: same scope/thread/history, read-only WAL reuse, missing/ambiguous scope rejection; retain mismatch guard.

@@ -1,5 +1,5 @@
 # CraftMax project notes
-- Deck selection preserves per-helper detectors. Established standalone windows use Factory point lookup for liveness. Typed pause requires Factory validation and a final host admission drain. Pending Stop survives eviction and failed Face notification.
+- Deck watchdog invariants: `examples/aide-command-deck/WORKER.md`.
 - CB-7 fixed recorded cow/castle/tree acceptance: `evals/creative-build/README.md`; authored image-bound judgments are not live-model recognition or launch proof.
 - Fabric target: 26.4, API 0.169.3+26.4, published ViaProxy 3.5.0; Loader 0.20.1 remains current stable. Historical FB3 evidence remains labelled 26.3.
 - Preflight: `minds/core/build.README.md` (pins, draft fallback, no authority).
