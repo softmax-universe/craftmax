@@ -2,6 +2,7 @@
 - Restart/wake: Deck README; named WAL scope/no custody reset; pending≠terminal. Node24/private harness: `test/terminal-wake.integration.mjs`.
 - FD-1: per-body replies/skills/traces; owner-scoped status. Overlapping untagged replies mute until fresh thread.
 - FD-1: per-body replies/skills/traces; owner-scoped status. Overlapping untagged replies mute until thread idle.
+- FD-1: body-bound replies/skills/traces; mute overlap until idle. Host notifications use targeted mc_reply.
 - CB-4: `minds/design/critique.README.md` (ordered PNG/custody guards).
 - Terminal wake: Node24, `test/terminal-wake.integration.mjs` in Deck with `AIDE2_HARNESS_V4`; Stop intent≠terminal.
 - Routes: `connector/skill-controller.README.md`; Node≠Paper.

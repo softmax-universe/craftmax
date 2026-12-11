@@ -264,24 +264,17 @@ export async function createLoopback({ connector, body, owner, onOwnerRequest, r
         await sleep(110);
         const rendered = await renderChat(text);
         if (typeof rendered !== 'string') throw failure('invalid', 'renderChat must return a string');
-        // chat-result fires just before Bridge clears chatBusy in its finally.
-        await new Promise(resolve => setImmediate(resolve));
         errorNow();
-        if (bridge.chatBusy) throw failure('busy', 'another bridge chat is in flight');
         const record = { raw: text, rendered };
         chats.push(record);
-        const delivered = new Promise((resolve, reject) => {
-          let timer;
-          const cleanup = () => { clearTimeout(timer); bridge.off('chat-result', done); waiters.delete(check); };
-          const done = envelope => { cleanup(); resolve(envelope); };
-          const check = () => { try { errorNow(); } catch (error) { cleanup(); reject(error); } };
-          timer = setTimeout(() => { cleanup(); reject(failure('timeout', 'chat-result timeout; do not replay')); }, TIMEOUT);
-          bridge.on('chat-result', done); waiters.add(check);
-          try { send({ jsonrpc: '2.0', method: 'chat.message', params: { thread, message: { role: 'cogent', seq: ++chatSeq, text: rendered } } }); }
-          catch (error) { cleanup(); reject(error); }
-        });
         try {
-          const envelope = await delivered;
+          // Trusted host notifications have an explicit pinned target, including
+          // capability-ready updates after registration refresh. Use the normal
+          // bridge actuator rather than impersonating an untagged cogent reply
+          // whose original command custody correctly expires on body replacement.
+          const answer = await request('act', { actuator: 'mc_reply',
+            args: { body, deadline_s: 10, args: { text: rendered } } });
+          const envelope = answer.result;
           record.receipt = structuredClone(envelope);
           const result = receipt(envelope);
           record.shown = result.evidence.shown;

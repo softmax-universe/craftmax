@@ -1913,9 +1913,9 @@
   },
   "examples/cogent-e2e/aide-loopback.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "403993cd793abdb01028ede8e22aad91e6a69c0df7852136f3d5878e42eac36f",
-    "callsSignature": "99732aabd2e62e74ab9b687526ea68063708122adf8ddbc5e722a67073c406f8",
-    "callCount": 254,
+    "executableSignature": "d4a4a58ffa914c39cc40f8227c36732f5ff0d4941a41145fd68923ab891368db",
+    "callsSignature": "414e5a7dff3a65ecd4f3a9b9db71da6b15853fbe1175ae564ea8a21fa72ede56",
+    "callCount": 234,
     "sendSites": [
       {
         "context": "<module>/createLoopback/send",
@@ -1952,12 +1952,6 @@
         "callee": "send",
         "type": "CallExpression",
         "signature": "5ce0397c22137908c66c1c2cfe6ac40fead52939d0ea65da3280a75493f94b16"
-      },
-      {
-        "context": "<module>/createLoopback/io/work/delivered",
-        "callee": "send",
-        "type": "CallExpression",
-        "signature": "bfb1c6b1c8614fcf9fc67e71156cc68cf4b7d3e17e453ded233baeda6b4ba79b"
       }
     ],
     "imports": [
