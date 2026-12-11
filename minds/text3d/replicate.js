@@ -50,18 +50,22 @@ export function createReplicateProvider({ token, fetch: f = globalThis.fetch, sl
     async poll(id, deadlineAt) {
       if (!/^[a-z0-9]{8,40}$/.test(id)) throw ProviderError('bad_args');
       if (!Number.isFinite(deadlineAt)) throw ProviderError('bad_args', 'finite deadline required');
-      for (;;) {
-        const left = deadlineAt - now();
-        if (left <= 0) {
-          const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 1000);
-          try { await call('POST', `${API}/predictions/${id}/cancel`, undefined, ctl.signal).catch(() => {}); }
-          finally { clearTimeout(timer); }
-          throw ProviderError('deadline', 'prediction deadline exceeded');
+      try {
+        for (;;) {
+          const left = deadlineAt - now();
+          if (left <= 0) throw ProviderError('deadline', 'prediction deadline exceeded');
+          const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(left, 15000));
+          let p; try { p = view(await call('GET', `${API}/predictions/${id}`, undefined, ctl.signal)); } finally { clearTimeout(timer); }
+          if (['succeeded', 'failed', 'canceled'].includes(p.status)) return p;
+          await sleep(Math.min(pollMs, Math.max(0, deadlineAt - now())));
         }
-        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(left, 15000));
-        let p; try { p = view(await call('GET', `${API}/predictions/${id}`, undefined, ctl.signal)); } finally { clearTimeout(timer); }
-        if (['succeeded', 'failed', 'canceled'].includes(p.status)) return p;
-        await sleep(Math.min(pollMs, Math.max(0, deadlineAt - now())));
+      } catch (error) {
+        // Any failed observation can leave billed work running, not only expiry.
+        // Cancellation has its own short deadline and cannot mask the cause.
+        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 1000);
+        try { await call('POST', `${API}/predictions/${id}/cancel`, undefined, ctl.signal).catch(() => {}); }
+        finally { clearTimeout(timer); }
+        throw error;
       }
     },
     /** Authorization is deliberately not sent to the delivery host. */

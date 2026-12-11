@@ -22,6 +22,23 @@ test('adapter refuses missing, nonfinite and expired download deadlines without 
   await assert.rejects(provider.download('https://replicate.delivery/cow.glb',{maxBytes:1024,deadlineAt:99}),{code:'deadline'});
   assert.equal(calls,0);
 });
+test('poll failures cancel billed work and preserve the original error',async()=>{
+  for(const failure of ['network','http','abort']) {
+    const calls=[];
+    const provider=createReplicateProvider({token:'recorded-token',fetch:async(url,options)=>{
+      calls.push({url,options});
+      if(url.endsWith('/cancel'))throw Error('cancel unavailable');
+      if(failure==='http')return new Response('',{status:503});
+      if(failure==='abort')return new Promise((_,reject)=>options.signal.addEventListener('abort',()=>reject(Error('aborted')),{once:true}));
+      throw Error('network unavailable');
+    }});
+    await assert.rejects(provider.poll('abcdefgh',Date.now()+(failure==='abort'?20:10000)),{code:failure==='http'?'http_503':failure==='abort'?'deadline':'network'});
+    assert.equal(calls.length,2);
+    assert.equal(calls[1].url,'https://api.replicate.com/v1/predictions/abcdefgh/cancel');
+    assert.equal(calls[1].options.method,'POST');
+    assert.notEqual(calls[1].options.signal,calls[0].options.signal);
+  }
+});
 const args=provider=>({prompt:'a small cow',policy,provider,size:[8,8,8]});
 test('cost cap refuses next submission; failed primary is charged before fallback',async()=>{
   const provider=fixture(true),log=[];
