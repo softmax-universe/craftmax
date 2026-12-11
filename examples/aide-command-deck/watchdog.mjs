@@ -172,7 +172,7 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
         const held=scoped ? remaining.length>0 : custody ? unrecovered(h,custody.id) : streak>=15;
         if(held && scoped && remaining.length!==scoped.length){custody={...custody,task_ids:remaining};pending.set(id,custody);}
         if(!held && active.has(id)){
-          if(pending.delete(id))sidecar.emit('watchdog.clear',{task_id:h.task_id,goal_id:h.target.kind==='goal'?h.target.id:undefined});
+          if(pending.delete(id))sidecar.emit('watchdog.clear',{body,task_id:h.task_id,goal_id:h.target.kind==='goal'?h.target.id:undefined});
           continue;
         }
         if(!held && !custody)continue;

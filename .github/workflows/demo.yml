@@ -981,7 +981,7 @@ jobs:
           if-no-files-found: error
 
   # Separate Fabric job: never add this work to the fast Paper smoke budget.
-  fabric-26-3-smoke:
+  fabric-26-4-smoke:
     needs: changes
     if: needs.changes.outputs.server == 'true'
     runs-on: blacksmith-4vcpu-ubuntu-2404
@@ -1003,7 +1003,7 @@ jobs:
           (cd adapter/fabric && ./gradlew --no-daemon --max-workers=2 check test jar)
           npm --prefix driver ci --no-audit --no-fund
           node --test driver/test/owner-physics.test.mjs
-      - name: Start disposable Fabric 26.3 and pinned owner proxy
+      - name: Start disposable Fabric 26.4 and pinned owner proxy
         run: demo/fabric-server.sh up
       - name: Allay MVP conformance (all thirteen suites, no model)
         run: |
@@ -1015,7 +1015,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: fabric-26-3-evidence
+          name: fabric-26-4-evidence
           path: |
             ${{ env.CRAFTMAX_STATE }}/fabric.log
             ${{ env.CRAFTMAX_STATE }}/proxy.log
@@ -1042,7 +1042,7 @@ jobs:
       - kit-qualification
       - paper-connector-restart
       - paper-connector-mesh
-      - fabric-26-3-smoke
+      - fabric-26-4-smoke
     if: always()
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
@@ -1071,7 +1071,7 @@ jobs:
             "${{ needs.paper-golem.result }}" \
             "${{ needs.paper-connector-restart.result }}" \
             "${{ needs.paper-connector-mesh.result }}" \
-            "${{ needs.fabric-26-3-smoke.result }}" \
+            "${{ needs.fabric-26-4-smoke.result }}" \
             "${{ needs.kit-qualification.result }}"; do
             if [ "$res" != "success" ] && [ "$res" != "skipped" ]; then
               echo "Upstream job failed or cancelled: $res"

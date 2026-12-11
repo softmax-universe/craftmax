@@ -7,9 +7,9 @@ version = '0.1.0'
 repositories { mavenCentral() }
 configurations { bundled }
 dependencies {
-    minecraft 'com.mojang:minecraft:26.3'
+    minecraft 'com.mojang:minecraft:26.4'
     implementation 'net.fabricmc:fabric-loader:0.20.1'
-    implementation 'net.fabricmc.fabric-api:fabric-api:0.169.0+26.3'
+    implementation 'net.fabricmc.fabric-api:fabric-api:0.169.3+26.4'
     implementation 'com.softmax.craftmax:craftmax-adapter-core:0.1.0'
     bundled 'com.softmax.craftmax:craftmax-adapter-core:0.1.0'
     testImplementation platform('org.junit:junit-bom:5.11.4')

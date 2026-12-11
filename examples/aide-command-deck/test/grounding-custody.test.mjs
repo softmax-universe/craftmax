@@ -6,16 +6,16 @@ import {snapshot} from '../../../connector/test/owner-grounding-recording.mjs';
 import {Sidecar} from '../sidecar.mjs';
 import {deckControls} from '../controls.mjs';
 function fixture() {
-  const route={server:'paper'},connector=new EventEmitter();connector.routes=new Map([['h',route]]);
+  const route={server:'paper'},connector=new EventEmitter();connector.routes=new Map([['h_body',route]]);
   let finish;
   connector.act=async op=>op==='mc.query'?{source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:snapshot}}}:new Promise(r=>{finish=r;});
-  const bridge=new Aide2Bridge({connector,platformURL:'http://127.0.0.1:1',workspaceId:'test',token:'fixture',chatBody:'h',chatOwner:'p'});
-  bridge.ready=true;bridge.thread='one';bridge.owners.set('h','p');bridge.bodies.set('h',{owner:{player:'p'}});
+  const bridge=new Aide2Bridge({connector,platformURL:'http://127.0.0.1:1',workspaceId:'test',token:'fixture',chatBody:'h_body',chatOwner:'p_owner'});
+  bridge.ready=true;bridge.thread='one';bridge.owners.set('h_body','p_owner');bridge.bodies.set('h_body',{body:'h_body',owner:{player:'p_owner'}});
   const relay={ready:true,thread:'one',request:()=>Promise.resolve({})};
   const sidecar=new Sidecar();sidecar.pinThread('one');
-  const controls=deckControls({bridge,connector,relay,sidecar,body:'h',owner:'p'});
-  const id=()=>bridge.grounding.latest.get('h')?.command_id;
-  const reply=command_id=>bridge.grounding.reply({body:'h',command_id,selection:'block'},e=>bridge.emit('grounding-result',e));
+  const controls=deckControls({bridge,connector,relay,sidecar,body:'h_body',owner:'p_owner'});
+  const id=()=>bridge.grounding.latest.get('h_body')?.command_id;
+  const reply=command_id=>bridge.grounding.reply({body:'h_body',command_id,selection:'block'},e=>bridge.emit('grounding-result',e));
   const shown={id:'r',source:'adapter',result:{status:'done',code:'shown',evidence:{shown:'Moderator-rewritten target.'}}};
   return {bridge,connector,relay,sidecar,controls,id,reply,shown,finish:()=>finish(shown)};
 }
@@ -30,8 +30,8 @@ for(const change of ['epoch','thread','route','owner','cancel','replacement'])te
   const f=fixture();await f.controls.chat('first');const pending=f.reply(f.id());
   if(change==='epoch')f.bridge.epoch++;
   if(change==='thread'){f.bridge.thread='two';f.relay.thread='two';}
-  if(change==='route')f.connector.routes.set('h',{server:'paper'});
-  if(change==='owner')f.bridge.owners.set('h','other');
+  if(change==='route')f.connector.routes.set('h_body',{server:'paper'});
+  if(change==='owner')f.bridge.owners.set('h_body','other');
   if(change==='cancel')f.controls.cancel();
   if(change==='replacement')await f.controls.chat('new');
   f.finish();assert.equal(await pending,f.shown,'retain the actual receipt as result');

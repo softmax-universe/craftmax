@@ -98,9 +98,9 @@ ${[
   } case 'task.update': for (const key of ['tasks','goals']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; scheduleRender(2 | 8); break; case 'chat.message': {
   const chat = list(overview.chat); const index = chat.findIndex(item => data.id !== undefined && item.id === data.id); if (index < 0) chat.push(data); else chat[index] = data;
   overview.chat = chat.slice(-LIMIT); scheduleRender(4 | 8); voice.reply(data); break; } case 'action.start': case 'action.result':
-  if(entry.type==='action.start' && overview.status?.watchdog?.paused && (overview.status.watchdog.task_id===data.task_id || overview.status.watchdog.goal_id && list(overview.tasks).some(t=>t.id===data.task_id && t.goal_id===overview.status.watchdog.goal_id))) {delete overview.status.watchdog;scheduleRender(8);}
+  if(entry.type==='action.start' && overview.status?.watchdog?.paused && (!overview.status.watchdog.body || overview.status.watchdog.body===data.body) && (overview.status.watchdog.task_id===data.task_id || overview.status.watchdog.goal_id && list(overview.tasks).some(t=>t.id===data.task_id && t.goal_id===overview.status.watchdog.goal_id))) {delete overview.status.watchdog;scheduleRender(8);}
   recordAction(entry); if (data.progress) overview.progress = data.progress; scheduleRender(4 | 8); break;
-  case 'watchdog.clear': delete overview.status.watchdog; scheduleRender(8); break;
+  case 'watchdog.clear': if(!data.body || data.body===overview.status?.watchdog?.body) {delete overview.status.watchdog;scheduleRender(8);} break;
   case 'watchdog.stall': overview.status = {...object(overview.status),watchdog:data}; scheduleRender(8); break;
   case 'presence.update': overview.presence=data; scheduleRender(4 | 8); break;
   case 'hud.update': overview.status = {...object(overview.status),hud:data.text,hud_source:data.source,hud_mood:data.mood}; scheduleRender(4 | 8); break;

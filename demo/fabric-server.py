@@ -27,10 +27,10 @@ PINS = {
                   '61e035bf7bf70153e127440ce34de47c9036f0a2d0c65d1529454bd35ceefe4f'),
     'loader': ('https://maven.fabricmc.net/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar',
                'd0c5a082e07410aaff9de7ab196aa6b4236002870f9ba3ad5c1260fcce5110ad'),
-    'api': ('https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.169.0+26.3/fabric-api-0.169.0+26.3.jar',
-            'd8d7182b2228979ba75efcbcb5610112d95a2035d0f682394b2d5ac0cfccee0b'),
-    'proxy': ('https://github.com/ViaVersion/ViaProxy/releases/download/v3.4.14/ViaProxy-3.4.14.jar',
-              '2894bbfb2f4342f8fde887af6c689313efd5b0e46a8006775eea0e21e2948ab5'),
+    'api': ('https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.169.3+26.4/fabric-api-0.169.3+26.4.jar',
+            '53b9c4db99453483854381d6147f1ae4865aed50c348a38c3108765e04cdf926'),
+    'proxy': ('https://github.com/ViaVersion/ViaProxy/releases/download/v3.5.0/ViaProxy-3.5.0.jar',
+              '41ca52f09358684ba4d32d91cf8e18ff336e0888085f3aac22f453eb17c27ce3'),
 }
 
 
@@ -184,7 +184,7 @@ def up():
     # Installer pins the complete vanilla server and loader library graph. Verify
     # our independently pinned loader even on an already-installed fixture.
     with (STATE / 'install.log').open('wb') as log:
-        subprocess.run([java, '-jar', str(artifacts['installer']), 'server', '-mcversion', '26.3',
+        subprocess.run([java, '-jar', str(artifacts['installer']), 'server', '-mcversion', '26.4',
                         '-loader', '0.20.1', '-downloadMinecraft'], cwd=SERVER,
                        stdout=log, stderr=subprocess.STDOUT, check=True, timeout=180)
     loader = SERVER / 'libraries/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar'
@@ -235,19 +235,19 @@ def up():
             time.sleep(.5)
         else:
             raise RuntimeError('Fabric readiness timed out')
-        # ViaProxy 3.4.14 compression and login callbacks race while restoring
+        # ViaProxy 3.4.14 compression and login callbacks raced while restoring
         # backend auto-read, occasionally stranding owners in CONFIGURATION.
         # This bridge is loopback-only: omit frontend compression, not checks/retries.
         proxy = launch('proxy', [java, '-Xms128M', '-Xmx512M', '-jar', str(artifacts['proxy']), 'cli',
-                                '--bind-address', f'127.0.0.1:{p["MC_PORT"]}', '--target-address', f'127.0.0.1:{p["FABRIC_MC_PORT"]}',
-                                '--target-version', '26.3', '--auth-method', 'NONE', '--proxy-online-mode', 'false',
-                                '--chat-signing', 'false', '--compression-threshold', '-1'], PROXY)
+                                '--bind-address', f'127.0.0.1:{p["MC_PORT"]}', '--backend-address', f'127.0.0.1:{p["FABRIC_MC_PORT"]}',
+                                '--backend-version', '"26.4"', '--auth-method', 'NONE', '--frontend-online-mode', 'false',
+                                '--chat-signing', 'false', '--compression-threshold=-1'], PROXY)
         deadline = time.monotonic() + 45
         while time.monotonic() < deadline:
             if proxy.poll() is not None:
                 raise RuntimeError('ViaProxy exited; see ' + str(STATE / 'proxy.log'))
             if listening(p['MC_PORT']):
-                print(f'up: Fabric 26.3 on 127.0.0.1:{p["FABRIC_MC_PORT"]}; test-owner proxy {p["MC_PORT"]}; state {STATE}')
+                print(f'up: Fabric 26.4 on 127.0.0.1:{p["FABRIC_MC_PORT"]}; test-owner proxy {p["MC_PORT"]}; state {STATE}')
                 return
             time.sleep(.5)
         raise RuntimeError('ViaProxy readiness timed out')
