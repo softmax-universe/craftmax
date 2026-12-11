@@ -12,7 +12,7 @@
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
 - Clear: `connector/area-clear.README.md`, `--suite optional`; floor before reads/flight, cap/fallback parity. `clearAir`: authorized loaded no-op, not dig authority; recheck during flight. Sparse absence≠air; ≤32 exact receipts.
 - Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
-- FSF: `test/fsf-*.test.mjs`, `fsf-body.md`; bind before start; opaque JSON preserves floats. Stop fences admission through receipt + `host.cancel`; `test/native-stop-admission.test.mjs`. Direct movement reserves admission through terminal receipt (Follow `started` remains active until Stop); its final Connector predicate binds product epoch + reservation. Helper/model changes reserve across awaits; `test/native-admission.test.mjs`.
+- FSF: `fsf-body.md`, `test/fsf-*.test.mjs`. Stop fences through receipt + `host.cancel`; direct work reserves until terminal receipt/Stop (`started` is ongoing), pins epoch + reservation at send. Reserve transitions across awaits; `test/native-*admission.test.mjs`.
 
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 - Keep creative hand through completion.
