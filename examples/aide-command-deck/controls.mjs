@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import { companionReplyGuide } from '../../connector/aide2.mjs';
 import { freshOwnerCommand } from '../../connector/owner-grounding.mjs';
-export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
+export function deckControls({sidecar,relay,connector,bridge,body,owner,settings}) {
   let inventory, warming, inventoryQuery=0, submissionGeneration=0;
   bridge?.on?.('grounding-result',event=>{
     const r=event.result, result=r?.result, c=event.custody;
@@ -39,6 +39,8 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
   connector?.on?.('notification',({message})=>{if(message.method==='mc.state' && message.params.body===body)projectState();});
   return {
     projectState,
+    getSettings:()=>settings.get(),
+    applySettings:value=>settings.apply(value),
     async chat(text,{source}={}) {
       const generation=submissionGeneration;
       const command=await freshOwnerCommand({connector,bridge,relay,body,owner,valid:()=>generation===submissionGeneration});

@@ -12,7 +12,7 @@ export const settingsHTML = String.raw`  <button id="drawer-scrim" type="button"
     <div class="quick-actions" aria-label="Direct helper actions"><button id="action-follow" type="button">Follow owner</button><button id="action-goto" type="button">Go to owner</button><button id="action-stop" type="button">Stop</button><button id="action-inventory" type="button">Sync inventory</button></div>
     <div id="action-notice" class="notice" role="status"></div>
     <div id="helper-notice" class="notice" role="status"></div>
-    <details><summary>Settings · Models</summary><form id="model-settings">
+    <details><summary>Settings · Models</summary><form id="native-model-settings">
       <div id="model-pickers"></div><p id="model-note" class="muted"></p>
       <button type="submit">Save models</button><p id="model-notice" role="status"></p>
     </form></details>
@@ -30,9 +30,9 @@ export const identityScript = String.raw`  function renderIdentity() { const sta
   const option = make('option', selected ? 'Current: ' + text(selected) + ' (not in catalog)' : 'Select a live helper'); option.value = ''; helper.append(option); }
   for (const body of bodies) { if (body.body === undefined || body.body === null) continue; const option = make('option', text(body.name ?? body.body) + ' · ' + text(body.body));
   option.value = String(body.body); option.selected = body.body === selected; helper.append(option); }
-  helper.disabled = !bodies.length; renderModels(); }
+  helper.disabled = !bodies.length; renderNativeModels(); }
   let modelStamp;
-  function renderModels() {
+  function renderNativeModels() {
     const config = object(object(overview.status).models), stamp = json(config);
     if (stamp === modelStamp) return; modelStamp = stamp;
     const container = $('model-pickers'); container.replaceChildren();
@@ -61,10 +61,10 @@ export const drawerScript = String.raw`const narrow = window.matchMedia('(max-wi
 export const helperEventsScript = String.raw`$('helper').addEventListener('change', async () => { const selected = $('helper').value;
   if (!selected) return; $('helper').disabled = true; $('helper-notice').textContent = 'Selecting helper…'; try { await post('/api/helper', {body:selected}); $('helper-notice').textContent = 'Selection accepted; identity follows the stream.'; }
   catch (error) { $('helper-notice').textContent = error.message; localError('Helper selection failed', error.message); } finally { renderIdentity(); } });
-  $('model-settings').addEventListener('submit', async event => {
+  $('native-model-settings').addEventListener('submit', async event => {
     event.preventDefault(); const selected = {};
     for (const role of ['fast','slow','face','factory']) selected[role] = $('model-' + role).value;
-    try { const result = await post('/api/models', selected); overview.status.models = result; renderModels();
+    try { const result = await post('/api/models', selected); overview.status.models = result; renderNativeModels();
       $('model-notice').textContent = 'Saved. Applies to the next model call.'; }
     catch (error) { $('model-notice').textContent = error.message; }
   });

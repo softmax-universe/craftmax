@@ -7,7 +7,7 @@
 - Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`.
 
 - CB-4: `minds/design/critique.README.md`; custody abort, four ordered identity-bound PNGs, recorded-only/no drift refresh.
-- Creative: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`; only live creative skips source, never preview/support/reach/receipts. Preserve hand.
+- Creative: live `capabilities.creative === true` skips source/chests only; retain hand/preview/digest/bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
 - Clear: `connector/area-clear.README.md`, `--suite optional`; floor before reads/flight, cap/fallback parity. `clearAir`: authorized loaded no-op, not dig authority; recheck during flight. Sparse absence≠air; ≤32 exact receipts.
 - FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind before start, preserve opaque JSON floats; epoch fences old turns; fresh chat cancels, never replays. Mutations reserve until terminal/Stop, Follow 60s; reads release. Inventory pins route/epoch/seq; trace follows selection. Paper Face HUD needs exact shown. Validate IDs before bootstrap.
@@ -90,7 +90,6 @@
 - Fast-loop: `examples/aide-fast-loop/DAEMON.md`; canonical-spec tests. Reserve owner/body before discovery; concurrent commands (Stop too) refuse/no queue. Idle Stop accepts stale observations. Hash local daemon.
 - Clear: `connector/area-clear.README.md`; authorize reads/check generic+op receipts. Allay preflight: hypothetical feet/eye reach+first-hit LOS, not collision alone; rank remaining coverage/elevation/distance, recheck arrival. Creative clear_area only: ≤8 protected cells/tick, steady hover; keep survival timing/per-cell guards/cap96. Paper20x10x20: radius16; reinstall SDK after schema edits.
 - Scan: rank air with stone; retain support at cap256.
-- Factory build/protocol/smoke: `examples/coglet-companion/README.md`.
 
 ## Deck voice
 
@@ -117,3 +116,6 @@
 
 - Deck/World-Memory integration: fresh command queries≠voice prewarm; strip only flat app `landmark` metadata, never receipt-confirmed mutations.
 - Deck local-auto: opt-in+marker; custody/presence revokes work; original owner/Stop-epoch cancellation survives presence loss only; no model epochs.
+
+- Homestead: `skills/cogent/README.md`; pure Node tests are not Paper qualification.
+- Native/legacy Deck settings use distinct form IDs and renderers. Legacy recovery/shutdown fixtures target run-v4.mjs; native launch has no registry dependency.

@@ -12,6 +12,7 @@ import { Sidecar, createSidecarHandler } from './sidecar.mjs';
 import { sidecarHTML } from './ui.mjs';
 import { configuredVoice } from './voice.mjs';
 import { createHudSync } from './hud.mjs';
+import { modelSettings, recoverModelSettings } from './model-settings.mjs';
 import { Rcon } from '../../driver/src/rcon.mjs';
 import { observeTraceConnector } from './trace.mjs';
 import { redactor } from '../../connector/security.mjs';
