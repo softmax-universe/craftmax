@@ -22,8 +22,11 @@ public final class AdapterPlugin extends JavaPlugin {
         return chunkTickets;
     }
     InteractionPulses pulses() {
-        if(interactionPulses==null) interactionPulses=new InteractionPulses(chunkTickets(),
-            (reset,delay)->getServer().getScheduler().runTaskLater(this,reset,delay));
+        if(interactionPulses==null) {
+            interactionPulses=new InteractionPulses(chunkTickets(),
+                (reset,delay)->getServer().getScheduler().runTaskLater(this,reset,delay));
+            getServer().getPluginManager().registerEvents(interactionPulses,this);
+        }
         return interactionPulses;
     }
 

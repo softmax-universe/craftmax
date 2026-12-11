@@ -83,6 +83,38 @@ class InteractionPulsesTest {
         assertSame(off,current.get());
         verify(chunk).removePluginChunkTicket(plugin);
     }
+    @Test void identicalReplacementAfterBreakCannotBeResetByOldPulse() {
+        pulses.start(block,off,on,20);
+        var event=mock(org.bukkit.event.block.BlockBreakEvent.class);when(event.getBlock()).thenReturn(block);
+        pulses.onBreak(event);
+        current.set(on); // Replacement has byte-identical block data.
+        scheduled.getFirst().run();
+        assertSame(on,current.get());verify(block,never()).setBlockData(off,true);
+        verify(chunk).removePluginChunkTicket(plugin);
+    }
+    @Test void externalRedstoneReactivationSupersedesReleaseEvenWithIdenticalFinalData() {
+        pulses.start(block,off,on,20);
+        pulses.onRedstone(new org.bukkit.event.block.BlockRedstoneEvent(block,15,0));
+        current.set(on);
+        scheduled.getFirst().run();
+        assertSame(on,current.get());verify(block,never()).setBlockData(off,true);
+        verify(chunk).removePluginChunkTicket(plugin);
+    }
+    @Test void identicalPlacedReplacementInvalidatesRelease() {
+        pulses.start(block,off,on,20);
+        var event=mock(org.bukkit.event.block.BlockPlaceEvent.class);when(event.getBlock()).thenReturn(block);
+        pulses.onPlace(event);scheduled.getFirst().run();
+        assertSame(on,current.get());verify(block,never()).setBlockData(off,true);
+        verify(chunk).removePluginChunkTicket(plugin);
+    }
+    @Test void ownPhysicsEdgeDoesNotDiscardReleaseOwnership() {
+        pulses=new InteractionPulses(tickets,(r,t)->scheduled.add(r),(b,d)->{
+            current.set(d);
+            pulses.onRedstone(new org.bukkit.event.block.BlockRedstoneEvent(b,d==on?0:15,d==on?15:0));
+        });
+        pulses.start(block,off,on,20);scheduled.getFirst().run();
+        assertSame(off,current.get());verify(chunk).removePluginChunkTicket(plugin);
+    }
     @Test void schedulerFailureStillResetsAndDropsTicket() {
         pulses=new InteractionPulses(tickets,(r,t)->{throw new IllegalStateException("off");});
         assertThrows(IllegalStateException.class,()->pulses.start(block,off,on,2));

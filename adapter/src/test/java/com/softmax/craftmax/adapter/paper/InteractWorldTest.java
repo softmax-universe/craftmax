@@ -107,11 +107,22 @@ class InteractWorldTest {
     @Test void admittedReleaseSurvivesStopButDoesNotOverwriteReplacement() {
         var off=data(Switch.class,Material.STONE_BUTTON,"button[powered=false]");
         var on=data(Switch.class,Material.STONE_BUTTON,"button[powered=true]");
-        when(off.clone()).thenReturn(on);when(on.clone()).thenReturn(on);install(off);
+        when(off.clone()).thenReturn(on);when(on.clone()).thenReturn(on);when(on.isPowered()).thenReturn(true);install(off);
         Action a=action("pulse");assertEquals("interacted",port.commit(a,()->active).code());
         assertEquals(20,delay);active=false;refusal="not_in_claim";
         current=data(Switch.class,Material.STONE_BUTTON,"changed");
         reset.run();verify(block,never()).setBlockData(off,true);
+    }
+    @Test void repeaterAndComparatorPulseMustConfirmPowerNotJustSetting() {
+        for(Class<? extends Powerable> type:List.of(Repeater.class,org.bukkit.block.data.type.Comparator.class)) {
+            Material material=type==Repeater.class?Material.REPEATER:Material.COMPARATOR;
+            Powerable off=data(type,material,"off"),on=data(type,material,"on");
+            when(off.clone()).thenReturn(on);when(on.isPowered()).thenReturn(true);install(off);
+            doAnswer(i->{current=off;return null;}).when(block).setBlockData(on,true);
+            Result r=port.commit(action("pulse"),()->active);
+            assertEquals("interrupted",r.code());assertEquals(1,r.evidence().get("attempted"));
+            assertFalse(r.evidence().containsKey("after"));
+        }
     }
     @Test void doorPhysicsMaySynchronizePartnerBeforeExplicitWrite() {
         Door bottom=data(Door.class,Material.OAK_DOOR,"door[half=lower,open=false]");

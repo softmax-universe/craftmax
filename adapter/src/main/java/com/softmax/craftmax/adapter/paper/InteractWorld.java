@@ -146,7 +146,8 @@ final class InteractWorld {
         if(!active.getAsBoolean()) return null;
         gate=check.apply(a); if(gate!=null) return refuse(gate);
         BlockData actual=b.getBlockData();
-        if(owner.get()!=actor || !confirmed(next,actual)) return refuse("target_changed");
+        if(owner.get()!=actor || !confirmed(next,actual)
+            || (pulse && (!(actual instanceof Powerable power) || !power.isPowered()))) return refuse("target_changed");
         if(other!=null) {
             gate=check.apply(partnerAction); if(gate!=null) return refuse(gate);
             if(!confirmed(next,other.getBlockData())) return refuse("target_changed");
