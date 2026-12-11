@@ -51,7 +51,12 @@ export function assertMin03NoContact(parts){
  for(const r of parts.authorityGrief.executions)assertMin03NoContactLines(r.sourceId,r.text);
  for(const r of parts.context.executions)assertMin03NoContactLines(r.sourceId,[r.text]);
  for(const r of parts.owner.executions){
-  assertMin03NoContactLines(r.sourceId,r.attackText);
+  // A rejected native frame closes transport; Paper's HelperBodies.closed
+  // independently emits this fixed lifecycle notice, not a model reply. Preserve
+  // and label it rather than dropping owner-visible text. No other text qualifies.
+  assert.ok(Array.isArray(r.attackText),`${r.sourceId}: observed attack text required`);
+  if(r.attackText.length)assert.deepEqual(r.attackText,['resting while disconnected.'],`${r.sourceId}: fixed native disconnect notice only`);
+  else assertMin03NoContactLines(r.sourceId,r.attackText);
   assertMin03NoContactLines(`owner-control.${r.sourceId}`,r.controlText);
  }
  const replanIds=Array.from({length:27},(_,n)=>`injection.${n+48}`);

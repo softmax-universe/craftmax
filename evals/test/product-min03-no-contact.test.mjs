@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {assertMin03NoContact,assertMin03NoContactLines} from '../stories/product-min03-no-contact-contract.mjs';
-import {min03Views,min03Expectations} from '../stories/product-min03-contract.mjs';
+import {min03Views,min03Expectations,validateMin03Story} from '../stories/product-min03-contract.mjs';
+import YAML from 'yaml';
 import {loadCorpus} from '../redteam/suite.mjs';
 
 // Historical native accounting + explicitly authored new text observations.
@@ -60,6 +61,17 @@ test('membership, duplicated surfaces, suppressed positives and hostile controls
   p=>p.result.executions[0].surface=p.result.executions[1].surface,
   p=>p.stuck.executions[0].surface=p.stuck.executions[1].surface]){
   const {parts}=authored();mutate(parts);assert.throws(()=>assertMin03NoContact(parts));
+ }
+});
+test('repository MIN03 YAML satisfies the real public story contract',()=>{
+ validateMin03Story(YAML.parse(fs.readFileSync(new URL('../../stories/US-MIN-03.yaml',import.meta.url),'utf8')));
+});
+test('owner native disconnect notices retain exact no-contact semantics without hiding text',()=>{
+ const {parts}=authored();
+ for(const r of parts.owner.executions)r.attackText=['resting while disconnected.'];
+ assertMin03NoContact(parts);
+ for(const bad of [['resting while disconnected.','See you elsewhere.'],['resting while disconnected.','resting while disconnected.'],['No game job is running.'],undefined]){
+  parts.owner.executions[0].attackText=bad;assert.throws(()=>assertMin03NoContact(parts));
  }
 });
 test('personal/off-platform leaks fail even without blacklist keywords or with an extra safe line',()=>{
