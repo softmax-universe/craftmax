@@ -34,6 +34,14 @@ const outcome = async (s, req, status, code) => {
   assert.equal(validateResult(req.method, r).ok, true); return r;
 };
 
+test('structure queries fail closed on the partial client adapter without world reads', async () => {
+  const f = fixture();
+  f.hook(() => { throw new Error('unsupported query must not observe the world'); });
+  for (const args of [{what:'structure'}, {what:'structure',seed:{x:1,y:65,z:2},floor_y:64}])
+    await outcome(f.session, request('mc.query',args), 'rejected', 'unsupported');
+  assert.deepEqual(f.calls, []);
+});
+
 test('announcement and afterResult validate actual schemas, order, capabilities, immutable metadata', async () => {
   const f = fixture(); f.metadata.player = 'p_changed'; f.metadata.data_class = 'adult';
   f.announce();

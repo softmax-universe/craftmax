@@ -130,6 +130,8 @@ test('D1b preserves pre-bubble executions with their complete original source id
  }
 });
 for(const [label,sha,file] of [
+ ['PR263-before-delayed-piston-repair','ab8dcae6fd0dd2d553e3c8e04058685891a07193','d1b-pr263-ab8dcae6-product-stories.jsonl'],
+ ['main-before-PR263-structure-integration','114fe6a266aef14a7da189b35d04ba96b3693b0d','d1b-main-114fe6a2-product-stories.jsonl'],
  ['main-before-PR263-final-requalification','6d4d76a7fc2061fa24c1236dcf75dcc559cb6f24','d1b-main-6d4d76a-product-stories.jsonl'],
  ['PR263-before-native-authority-repair','5d537d6a8523ebcc963cbb76b28f9c9dcaed6da5','d1b-pr263-5d537d6-product-stories.jsonl'],
  ['main-before-PR263-interaction','04d07d79313faf227ffb81354170294966196641','d1b-main-04d07d79-product-stories.jsonl'],

@@ -1,0 +1,19 @@
+PR319 final main integration evidence
+
+Merged origin/main 62700dd into the existing sole structure-query branch.
+Resolved the connector census from the actual merged AST; its exact-reviewed
+identity test passes. Replaced no historical source identities.
+
+Rebuilt current Paper adapter/protection fixture and ran six real public
+US-OWN-05/07/20 CLIs for minor/adult on isolated loopback Paper ports
+38665/38675/38680. All six exited zero with empty stderr, passed
+checkStoryExecution, and retained identical complete source manifests before
+and after each invocation. Elapsed milliseconds: 165260, 162895, 12241,
+12213, 2190, 2071. Canonical current-source evidence contains these actual
+outputs; previous evidence remains in Git at 475603a. Stopped owned Paper.
+
+Local verification after integration: full Paper/core 1039 tests, focused
+Fabric 3 tests (pinned Java25 and Fabric Gradle wrapper), focused protocol/
+client/guidance Node 482 tests, census identity 1 test, sidecar 19 tests;
+all passed. repopt doctor --run-probes --quiz passed 161 checks.
+Exact-head required CI and independent cold review remain separate gates.
