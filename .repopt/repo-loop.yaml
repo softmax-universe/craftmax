@@ -82,6 +82,10 @@ self_assessment:
       description: "Hand-written source <=1000 physical LOC (minds <=500); base-validated shrink-only allowances; exclude generated/vendor, JSON and locks"
       command: "python3 -m unittest discover -s scripts -p 'test_file_size_ratchet.py' && python3 scripts/file_size_ratchet.py"
       direction: pass_required
+    - id: notes_token_cap
+      description: "Each .repopt/notes/{project,worker,judge}.md stays under notes.max_tokens_per_file (CI estimate ceil(chars/4)) with no duplicate bold subjects"
+      command: "python3 scripts/check_notes_cap.py"
+      direction: pass_required
     - id: active_specs_contract_lint
       description: "Verify active specs in docs/specs/active/ declare all 5 required sections"
       command: "python3 -c 'import pathlib,sys; req=(\"1. Problem\",\"2. Black-Box\",\"3. Executable\",\"4. Subsystem\",\"5. Decomposition\"); bad=[str(p) for p in pathlib.Path(\"docs/specs/active\").glob(\"*.md\") if p.name!=\"README.md\" and any(r not in p.read_text(encoding=\"utf-8\") for r in req)]; sys.exit(\"Missing sections: \"+\",\".join(bad) if bad else 0)'"

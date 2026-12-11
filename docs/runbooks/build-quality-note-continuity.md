@@ -17,18 +17,8 @@ Source: `4e5b72af2f09d6f9208fe298b078074367774b1b` `.repopt/notes/worker.md:2-21
 - HUD: `node --test examples/aide-command-deck/test/hud.test.mjs` (no Paper/model); review census after transport edits.
 - SDK hello: retry bad_args once, plain, same socket; fixtures opt into pose.
 - Clear floors: filter before allocation/approach/read; keep box cap/fallback parity. `--suite optional`: recorded structures/full-depth floor comparison.
-- ExpectedDelta: `connector/README.md`; tests `connector/test/expected-delta*.test.mjs`.
-- Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
-- HUD: `node --test examples/{aide-command-deck,macos-ptt}/test/*hud*.test.mjs`; fence late turns.
 
-- CB-4: `minds/design/critique.README.md`; custody abort, four ordered identity-bound PNGs, recorded-only/no drift refresh.
-- Census: `driver/test-support/send-site-census/`; review identities, then `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`. Tests never refresh.
-- Creative build: live `capabilities.creative === true` alone skips source/chests. Keep preview/digest, bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
-- SDK hello: plain bad_args retry once/same socket; pose opt-in.
-- Clear: `connector/area-clear.README.md`, `--suite optional`; floor before reads/flight, cap/fallback parity. `clearAir`: authorized loaded no-op, not dig authority; recheck during flight. Sparse absence≠air; ≤32 exact receipts.
-- Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
 - FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; opaque wire JSON preserves floats; leases: `fsf-body.md`.
-- HUD tests: `examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, `examples/macos-ptt/test/*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
 
 
 ## Rendered critique
@@ -40,9 +30,7 @@ Source: `4e5b72af2f09d6f9208fe298b078074367774b1b` `.repopt/notes/worker.md:2-21
 Source: the same integration SHA, `.repopt/notes/judge.md:4-8`.
 
 - Deck HUD: verify housekeeping filtering, busy-only Speaker fallback, send dedupe, retry/idle clear and serialized teardown. Voice: exact Host/Origin, 64-char labels, 3s TTL, blur/cancel clear and cross-request/late-listening fencing. Node proof≠Paper HUD delivery.
-- Trace: `examples/aide-command-deck/test/trace.test.mjs`; attempts≠receipts, missing counts≠zero.
 - FSF != native: pin identity/routes, fresh reconnect appearance; no replay/false task claims. Pause needs same-route adapter Stop receipt, never local/refused.
-- Deck HUD: active-task/housekeeping filters, busy-only Speaker fallback, send-success dedupe, retry/idle clear, serialized teardown. Voice: exact Host/Origin, 48-char single-line labels, 3s TTL, blur/cancel clear, cross-request admission/gesture fences (also late listening). Node tests != live Paper HUD proof.
 
 ## Repaired-main integration instructions
 
