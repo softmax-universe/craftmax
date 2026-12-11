@@ -16,11 +16,15 @@ export async function provision({signal,ledger}){
    const labels=request.layer==='pairwise'?['Image A:','Image B:']:['Scanned build contact sheet (eight labelled views):'];
    const content=request.images.flatMap((im,i)=>[{type:'text',text:labels[i]},request.provider==='anthropic'?{type:'image',source:{type:'base64',media_type:im.mimeType,data:im.data}}:{type:'image_url',image_url:{url:`data:${im.mimeType};base64,${im.data}`}}]);
    content.push({type:'text',text:JSON.stringify(request.prompt)+'\nReply with ONLY one JSON object matching "output". No prose, no code fence.'});
-   const res=await fetch(endpoint,{method:'POST',headers:{authorization:`Bearer ${key}`,'content-type':'application/json'},body:JSON.stringify({model:request.modelId,max_completion_tokens:3000,messages:[{role:'user',content}]}),signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(60000)])});
+   // The pool's Chat -> Codex translator stringifies content arrays. Use the
+   // native Responses path so GPT receives images, not base64 JSON as prose.
+   const responses=request.provider==='openai';
+   const body=responses?{model:request.modelId,max_output_tokens:3000,input:[{role:'user',content:content.map(part=>part.type==='text'?{type:'input_text',text:part.text}:{type:'input_image',image_url:part.image_url.url})}]}:{model:request.modelId,max_completion_tokens:3000,messages:[{role:'user',content}]};
+   const res=await fetch(responses?endpoint.replace('/chat/completions','/responses'):endpoint,{method:'POST',headers:{authorization:`Bearer ${key}`,'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(60000)])});
    if(!res.ok)throw Error(`subscription judge status ${res.status}`);
    const json=await res.json();if(json.model!==request.modelId)throw Error('subscription judge identity mismatch');
    report({usage:json.usage});cost=0;
-   const text=json.choices?.[0]?.message?.content??'',match=text.match(/\{[\s\S]*\}/);
+   const text=responses?(json.output??[]).flatMap(item=>item.type==='message'?(item.content??[]).filter(p=>p.type==='output_text').map(p=>p.text):[]).join(''):(json.choices?.[0]?.message?.content??''),match=text.match(/\{[\s\S]*\}/);
    // As in liveJudgePort, bind the reply to this call, not a model echo.
    return {...JSON.parse(match?.[0]??text),binding:request.binding};
   },{logger});}finally{hold.settle(cost);}
