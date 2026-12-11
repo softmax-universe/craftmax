@@ -1,5 +1,5 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
-- Fabric live-loop: `demo/run-fabric-demo.sh --verify` is Linux/pidfd-only and needs Node24.12+, prepared SDK/driver and installed v4 harness. Require three unique acknowledged HUD labels (online: native `action_bar` packets), fresh 15–30-block owner gaze, distant raw chat plus shared-thread admission, exact fill receipt plus client blocks, and offline/reconnect continuity. Model worker status is a fixture, not LLM grounding evidence.
+- Fabric live-loop: `demo/fabric-server.md#one-command-creative-deck-loop`; require native gaze/HUD, distant chat admission, fill receipt+client blocks and reconnect. Status fixture≠LLM grounding.
 - BQ-1: `evals/build-quality/README.md` owns scan-only capture, raw receipts and halo validation. Authored scans≠Paper proof.
 - Mandatory repaired-main review instructions: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`; all remain active.
 
