@@ -118,6 +118,23 @@ test('calibration fixed controls: incomplete recognition succeeds while hard/vis
   assert.equal(half.hardOK,true);assert.equal(half.result.pairwise,0);
   assert.ok(r.results.every(r=>r.recognitionOK&&r.visualOK&&r.pairwiseOK));
 });
+test('negative visual expectation allows strong independent dimensions but rejects an overall pass',async()=>{
+  const base=recordedJudgePort(records);
+  const port={async complete(request){
+    const r=await base.complete(request);
+    if(request.layer==='rubric'&&r.scores.detail.score<3)r.scores.materials.score=5;
+    return r;
+  }};
+  const mixed=await calibrate({...config(),port});
+  assert.equal(mixed.valid,true);
+  const passNegatives={async complete(request){
+    const r=await base.complete(request);
+    if(request.layer==='rubric')for(const d of dimensions)r.scores[d].score=5;
+    return r;
+  }};
+  const invalid=await calibrate({...config(),port:passNegatives});
+  assert.equal(invalid.valid,false);assert.equal(invalid.judgeDrift,true);
+});
 test('judge drift invalidates run, with no candidate calls or quality; hard-control failure alone is not drift',async()=>{
   const base=recordedJudgePort(records);let calls=0;
   const port={mode:'recorded',async complete(r){calls++;const a=await base.complete(r);if(r.layer==='recognition')a.guesses=['something wrong'];return a;}};
