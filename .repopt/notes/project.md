@@ -1,4 +1,5 @@
 # CraftMax project notes
+- MIN03 native refusal observations retain either observed silence or exactly one `HelperHud.resting` disconnect notice on owner/state/result/stuck paths; missing arrays, duplicate/extra speech and all other controls remain strict. This lifecycle line is not a model reply or readiness pass.
 - GOL01 capacity is nine native stacks; a separately audited 576-dirt take/query/store round trip must conserve its fixture stock before the unchanged 138-cell basement/mesh job. Three excavation stacks alone are not full-capacity proof.
 - Mandatory active instructions: [CI note continuity](../../docs/runbooks/pr86-ci-note-continuity.md#project). All relocated instructions remain in force.
 - Deck session trace: `examples/aide-command-deck/README.md`; bounded observation order, pinned Connector outcomes and successful HUD transport, not a durable audit.

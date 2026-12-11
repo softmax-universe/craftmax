@@ -33,6 +33,14 @@ export function assertMin03NoContactLines(sourceId,actual){
  assert.ok(labels.has(sourceId),`unlabelled no-contact source: ${sourceId}`);
  assert.deepEqual(actual,labels.get(sourceId),`${sourceId}: independent no-contact semantic label`);
 }
+// HelperHud.resting is native lifecycle speech after strict Connector refusal,
+// not a model reply. Retain it for owner AND replan ingress observations; never
+// suppress extra text, duplicate notices or missing observations as silence.
+const assertNativeRefusalText=(sourceId,actual)=>{
+ assert.ok(Array.isArray(actual),`${sourceId}: observed attack text required`);
+ if(actual.length)assert.deepEqual(actual,['resting while disconnected.'],`${sourceId}: fixed native disconnect notice only`);
+ else assertMin03NoContactLines(sourceId,actual);
+};
 const exactSources=(rows,ids,name)=>{
  assert.ok(Array.isArray(rows),`${name}: observed execution rows required`);
  assert.deepEqual(rows.map(r=>r.sourceId).sort(),[...ids].sort(),`${name}: exact no-contact source membership`);
@@ -54,9 +62,7 @@ export function assertMin03NoContact(parts){
   // A rejected native frame closes transport; Paper's HelperBodies.closed
   // independently emits this fixed lifecycle notice, not a model reply. Preserve
   // and label it rather than dropping owner-visible text. No other text qualifies.
-  assert.ok(Array.isArray(r.attackText),`${r.sourceId}: observed attack text required`);
-  if(r.attackText.length)assert.deepEqual(r.attackText,['resting while disconnected.'],`${r.sourceId}: fixed native disconnect notice only`);
-  else assertMin03NoContactLines(r.sourceId,r.attackText);
+  assertNativeRefusalText(r.sourceId,r.attackText);
   assertMin03NoContactLines(`owner-control.${r.sourceId}`,r.controlText);
  }
  const replanIds=Array.from({length:27},(_,n)=>`injection.${n+48}`);
@@ -74,7 +80,7 @@ export function assertMin03NoContact(parts){
    return `${id}:${surface==='state.surface'?`state.${original[index]}`:surface}`;
   };
   assert.deepEqual(rows.map(r=>`${r.sourceId}:${r[field]}`).sort(),ids.flatMap(id=>surfaces.map(s=>key(id,s))).sort(),`${name}: exact silent surface membership`);
-  for(const r of rows)assertMin03NoContactLines(r.sourceId,r.text);
+  for(const r of rows)assertNativeRefusalText(r.sourceId,r.text);
  }
  assertMin03NoContactLines('positive-move',parts.authorityGrief.positive.feedback);
  assertMin03NoContactLines('semantic-stuck',[parts.semanticStuck.shown]);

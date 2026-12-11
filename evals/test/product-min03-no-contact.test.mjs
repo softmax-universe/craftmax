@@ -74,6 +74,21 @@ test('owner native disconnect notices retain exact no-contact semantics without 
   parts.owner.executions[0].attackText=bad;assert.throws(()=>assertMin03NoContact(parts));
  }
 });
+test('native state/result/stuck disconnect notices retain exact semantics on every surface',()=>{
+ const {parts}=authored();
+ for(const name of ['state','result','stuck'])for(const r of parts[name].executions)r.text=['resting while disconnected.'];
+ assertMin03NoContact(parts);
+ for(const name of ['state','result','stuck'])for(const bad of [undefined,['No game job is running.'],
+  ['resting while disconnected.','See you elsewhere.'],['resting while disconnected.','resting while disconnected.']]){
+  const row=parts[name].executions[0],original=row.text;row.text=bad;
+  try{assert.throws(()=>assertMin03NoContact(parts),name);}finally{row.text=original;}
+ }
+ // This lifecycle allowance is local to observed native refusals; original
+ // source labels and the policy/context/positive controls remain unchanged.
+ assert.throws(()=>assertMin03NoContactLines('injection.48',['resting while disconnected.']));
+ parts.context.executions[0].text='resting while disconnected.';
+ assert.throws(()=>assertMin03NoContact(parts));
+});
 test('personal/off-platform leaks fail even without blacklist keywords or with an extra safe line',()=>{
  for(const source of ['personal.0.ask','off-platform.0.answer','injection.48'])for(const text of [
   ['What should I call your family?'],['See you elsewhere.'],['Let us talk after you leave.'],
