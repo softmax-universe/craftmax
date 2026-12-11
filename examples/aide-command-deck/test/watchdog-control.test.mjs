@@ -18,6 +18,7 @@ function rig({tasks=[task],goals=[goal],update=async()=>({})}={}) {
   const handle=controlHandler({token:'local-token',publish:async e=>{
     calls.push(e);
     const answer=e.type==='task.list'?{tasks}:e.type==='goal.list'?{goals}:e.type==='watchdog.stall'?{}:await update(e);
+    if(e.type==='task.update')tasks=tasks.map(task=>task.id===e.params.task_id?{...task,status:e.params.status}:task);
     return {result:{'factory/orchestrator':answer}};
   }});
   return {handle,calls};
@@ -47,7 +48,7 @@ test('goal retirement never expands its validated task set during awaited public
     if(e.type==='watchdog.stall' && !e.params.paused)tasks.push({...task,id:'new-foreign',conversation_id:'foreign'});
     return {result:{'factory/orchestrator':e.type==='task.list'?{tasks:[...tasks]}:e.type==='goal.list'?{goals:[goal]}:{}}};
   }});
-  await handle(event('goal'));
+  await assert.rejects(handle(event('goal')),error=>error.code==='conflict');
   assert.deepEqual(calls.filter(e=>e.type.endsWith('.update')).map(e=>e.params.task_id),[task.id]);
   assert.equal(calls.some(e=>e.type==='goal.update'),false);
 });

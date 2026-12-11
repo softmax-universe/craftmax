@@ -67,8 +67,25 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
       if(!Number.isSafeInteger(task.revision) || task.revision<0)refuse('unavailable','Factory did not return a task revision');
       await ask('task.update',{task_id:task.id,status:'blocked',conversation_id:p.thread,revision:task.revision},`${request_id}:${task.id}:${task.revision}`);
     }
+    async function confirmRetired() {
+      // A successor can start while a subscriber publication/stop fence awaits.
+      // Never expand this request's validated authority or acknowledge that race:
+      // leave the detector's history intact for a freshly scoped retry.
+      const current=await ask('task.list',{include_finished:true});
+      if(!Array.isArray(current.tasks))refuse('unavailable','Factory did not return retirement correlation');
+      if(current.tasks.some(task=>(p.kind==='goal'?task.goal_id===p.id:task.id===p.id) && ['pending','in_progress'].includes(task.status)))
+        refuse('conflict','Target has an unretired producer; watchdog must revalidate its scope');
+    }
+    if(p.kind==='goal')await confirmRetired();
     // Bus subscribers (including Face) receive only an acknowledged retirement.
     await publish({id:randomUUID(),type:'watchdog.stall',params:{kind:p.kind,id:p.id,paused:true}});
+    // Final publication is itself an await: do not lose a successor/resume there.
+    // This last read is the retirement acknowledgement's linearization point.
+    try {await confirmRetired();}
+    catch(error) {
+      await publish({id:randomUUID(),type:'watchdog.stall',params:{kind:p.kind,id:p.id,paused:false}});
+      throw error;
+    }
     return {paused:true,kind:p.kind,id:p.id,status:'blocked',request_id};
   };
 }
