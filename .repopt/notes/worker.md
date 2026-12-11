@@ -1,6 +1,4 @@
 # Worker notes
-- Terminal wake: deck `test/terminal-wake.integration.mjs`, pinned v4; Stop pending≠terminal.
-- Restart/wake: Deck README; named WAL scope, no custody reset; pending≠terminal.
 - Restart/wake: Deck README; named WAL scope/no custody reset; pending≠terminal. Node24/private harness: `test/terminal-wake.integration.mjs`.
 - Routes: `connector/skill-controller.README.md`; Node≠Paper.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
@@ -115,4 +113,3 @@
 - Deck local-auto: opt-in+marker; custody/presence revokes work; original owner/Stop-epoch cancellation survives presence loss only; no model epochs.
 
 - Homestead: `skills/cogent/README.md`; pure Node tests are not Paper qualification.
-- Deck local-auto: opt-in+marker; custody/presence revokes work; original owner/Stop-epoch cancellation survives presence loss only; no model epochs.
