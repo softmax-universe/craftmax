@@ -1,4 +1,5 @@
 # Worker notes
+- Owner join teardown: never call protocol `end()` after `client.ended`; it re-arms a graceful-close timer with no remaining end event to clear it. RCON teardown regression owns its disconnect endpoint and strips `NODE_TEST_CONTEXT` from the independent child; preserve natural-exit/watchdog assertions.
 - BQ-3 fixture scope/setup: `evals/build-quality/PAPER.md`. Restart/wake: Deck README; named WAL, no custody reset; pending≠terminal.
 - Terminal wake: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; pending≠terminal.
 - Routes: `connector/skill-controller.README.md`; Node≠Paper. Deck trace: `test/trace.test.mjs`; local≠adapter.
