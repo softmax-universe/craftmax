@@ -707,8 +707,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
     runs-on: blacksmith-4vcpu-ubuntu-2404
-    # Mutation owns three complete catalogs, each with a bounded 10m watchdog.
-    timeout-minutes: ${{ matrix.group == 'mutation' && 35 || 15 }}
+    # Mutation owns three catalogs; stories also owns the separate BQ-3 worlds.
+    timeout-minutes: ${{ matrix.group == 'mutation' && 35 || matrix.group == 'stories' && 25 || 15 }}
     strategy:
       fail-fast: false
       matrix:

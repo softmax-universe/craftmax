@@ -57,7 +57,15 @@ async function shutdownPaper(pid){
 
 export function ownPaperFixture(f,shutdown=shutdownPaper){
  let closing;
- return function close(){
+ const handlers=new Map(['SIGINT','SIGTERM'].map(signal=>[signal,()=>{
+  f.abort?.(new Error(`Paper runner interrupted: ${signal}`));
+  close().then(()=>process.exit(signal==='SIGINT'?130:143),error=>{
+   console.error('Paper interrupt cleanup failed:',error.message);process.exit(1);
+  });
+ }]));
+ for(const [signal,handler] of handlers)process.once(signal,handler);
+ function release(){for(const [signal,handler] of handlers)process.removeListener(signal,handler);}
+ function close(){
   return closing??=(async()=>{
    f.closed=true;
    const clients=await Promise.allSettled([
@@ -66,10 +74,12 @@ export function ownPaperFixture(f,shutdown=shutdownPaper){
    ].map(dispose=>dispose()));
    if(f.launch?.pid)await shutdown(f.launch.pid);
    await rm(f.worldId,{recursive:true,force:true});
+   release();
    const errors=clients.filter(result=>result.status==='rejected').map(result=>result.reason);
    if(errors.length)throw new AggregateError(errors,'Paper client teardown failed');
   })();
- };
+ }
+ return close;
 }
 
 export async function setupPaperFixture(setup,close,signal){

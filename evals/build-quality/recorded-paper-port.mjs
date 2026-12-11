@@ -24,6 +24,8 @@ export function recordedPaperPort({partialDoneControl=false}={}){
  return {
   mode:'authored-recorded-paper',
   async freshFixture({sample,caseSpec,signal}){
+   const interrupt=new AbortController();
+   signal=AbortSignal.any([signal,interrupt.signal]);
    if(!RECORDED_CASES.includes(sample.caseId))throw Error('no authored helper fixture for case');
    const [mc,rcon,adapter]=await freePorts();
    signal.throwIfAborted();
@@ -33,6 +35,7 @@ export function recordedPaperPort({partialDoneControl=false}={}){
     CRAFTMAX_MESH_REGISTRY:'',CRAFTMAX_MESH_SIDE:'',CRAFTMAX_MESH_PEER:'',CRAFTMAX_FIXTURE_TERRAIN:''};
    const region={min:{x:-6,y:78,z:-6},max:{x:5,y:89,z:5}},f={worldId:state,region,groundY:77,env,receipts:[],actionIds:new Set(),events:[],closed:false,caseSpec};
    f.close=ownPaperFixture(f);
+   f.abort=reason=>interrupt.abort(reason);
    await setupPaperFixture(async()=>{
     signal.throwIfAborted();
     f.launch=launchPaper(root,env);

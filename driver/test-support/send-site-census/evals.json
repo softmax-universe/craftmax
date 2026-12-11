@@ -422,9 +422,9 @@
   },
   "evals/build-quality/paper-fixtures.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f1f71916a988bc60c43ea0c0d85f8f9cf31ef1b9b84c7866772a31e5536501c5",
-    "callsSignature": "da40d61f5e1fcdadf91ecf84889345fe3ff001f584745331a43a0fdac6c1ef04",
-    "callCount": 30,
+    "executableSignature": "c022241b7e554951bb75ef3dc0feaebb015b742fcb846a411feb89320c02a7c0",
+    "callsSignature": "5a8b871052b3c96d3f19a7ff8b31173596b975199fd8e56c587f0cfe127b3041",
+    "callCount": 31,
     "sendSites": [],
     "imports": [
       {
@@ -471,11 +471,65 @@
       }
     ]
   },
+  "evals/build-quality/paper-goldens.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "13207da0b2f2aed0e0d11c6e3c229a4769eabc4e49868792990b3f5e016cdb15",
+    "callsSignature": "d851b1ca12bad5c45debd8f80b12339e7fbed420c82ca7459992fa2a58852e9c",
+    "callCount": 2,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      }
+    ]
+  },
+  "evals/build-quality/paper-lifecycle.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "7e346113869f97d65edf25808bf4ff5227aa6736696c01842d7c8693a2da2b3d",
+    "callsSignature": "5b3601af5f18872642f3b43b15de5d659f9f9b5cae3a7d20f7ec3b933aab47ee",
+    "callCount": 65,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "d8003926ff7c46597f6df86158f917d76828fa75d2fa422ae710696f706a7395"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "e5ef6020ad02eefcec727e65c7e5c98825367345b1df92fe83dfca3b38b3d175"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:events",
+        "target": null,
+        "signature": "8d1832447b17918c4f32bd61a84d217e82ffe3686f4b750c6ae0f79944f60aba"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:util",
+        "target": null,
+        "signature": "2c3f3b3168adec90d8414ef86144e6e6af2cc99d2aa76648dbcc14b37dd91871"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:timers/promises",
+        "target": null,
+        "signature": "66382979b37e786f9ffbc3fcae6f46d5591d2ee3d1e7c0a8e3df510385009cc3"
+      }
+    ]
+  },
   "evals/build-quality/paper-runner.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "dc0174d82aaa50822f76c3a607bd5dcb17cbae20e5777ee4d592cf374236985c",
-    "callsSignature": "51b8047cd04cc1eeabb908cc87316dcf936d7307173bc2ae53e6617317bd5daa",
-    "callCount": 117,
+    "executableSignature": "85c1c35b0900244f116936aaccae35b471b05324451463e060b12a5c89451325",
+    "callsSignature": "280b71c6aa508b8f63b86528cdb82cb413fd1f6a87c919dd52ee29c80060c4cc",
+    "callCount": 125,
     "sendSites": [],
     "imports": [
       {
@@ -557,9 +611,9 @@
   },
   "evals/build-quality/recorded-paper-port.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "22969ddc8ea1fb5ddd9464b7e25be44816b1cdb4b127e275b61a85bf05a32161",
-    "callsSignature": "0e66deb6dba8749d554b490eb74b220abf21475c470f32f06c460356c61fa667",
-    "callCount": 148,
+    "executableSignature": "cca2acf47b1a7aad4304a9c0b598f805db178fca13871dba571d53c5c39e6a11",
+    "callsSignature": "80c742883a162dd2b11a8795c86342acef025c0f8ea2030ee6c097cb00639adb",
+    "callCount": 146,
     "sendSites": [
       {
         "context": "<module>/recordedPaperPort",
@@ -625,18 +679,6 @@
       },
       {
         "kind": "ImportDeclaration",
-        "specifier": "node:child_process",
-        "target": null,
-        "signature": "66f0d078ec422f0860d903b7edf3cba76539a33e8d66dc66b9e834e9299a626c"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:util",
-        "target": null,
-        "signature": "2c3f3b3168adec90d8414ef86144e6e6af2cc99d2aa76648dbcc14b37dd91871"
-      },
-      {
-        "kind": "ImportDeclaration",
         "specifier": "node:net",
         "target": null,
         "signature": "b43bb26f29de433f8dbc9fd6cf2175bfdf8c78cb3f6784a2fb3855f4c3074fba"
@@ -687,7 +729,13 @@
         "kind": "ImportDeclaration",
         "specifier": "./paper-fixtures.mjs",
         "target": "evals/build-quality/paper-fixtures.mjs",
-        "signature": "f9e794839c72f7ff65682864ae9bcddb1934d41e91524a4e9ea4e26ed0e90a15"
+        "signature": "d0ccd7ea14edd885c54ddf1e0269188d74d1e60aed2c0dfc9c2abb178673d5ba"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./paper-lifecycle.mjs",
+        "target": "evals/build-quality/paper-lifecycle.mjs",
+        "signature": "d2a407e1dd5d55ded960d998744016816578a38fe6f7e11d2339437762d16697"
       },
       {
         "kind": "ImportDeclaration",

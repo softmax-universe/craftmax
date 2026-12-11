@@ -58,7 +58,10 @@ Required invariants
   independent final world scan is rendered and graded. Setup abort closes the
   fixture's clients and stops its private launcher/JVM process group even if a
   chunk wait is pending. The private state directory is deleted only after
-  shutdown is confirmed. Repeated cleanup shares the same outcome.
+  shutdown is confirmed. Repeated cleanup shares the same outcome. Setup timeout
+  waits for abort cleanup before admitting another world. Unconfirmed cleanup
+  stops further physical admission and marks all remaining slots errored.
+  SIGINT/SIGTERM also drain the owned detached process group before exiting.
 - Calibration precedes physical activity. BQ-2 owns frozen rubric, panel,
   collision rejection, binding, retry, coverage and comparison-cohort semantics.
   A live physical port must supply complete helper/critic model IDs.

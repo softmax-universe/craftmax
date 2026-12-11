@@ -17,13 +17,26 @@ const milliseconds=(n,name)=>{if(!Number.isFinite(n)||n<=0||n>2147483647)throw n
 // Timeout aborts the in-flight call, but an AbortSignal is NOT a writer barrier.
 // quiesce must revoke this fixture's helper admission, cancel/drain every writer
 // (including stale callbacks), then return all ordered adapter mutation receipts.
-async function bounded(call,timeoutMs,controller=new AbortController()) {
+async function bounded(call,timeoutMs,controller=new AbortController(),drain=false) {
   let timer;
+  const pending=Promise.resolve().then(()=>call(controller.signal));
   try {
     return await Promise.race([
-      Promise.resolve().then(()=>call(controller.signal)),
+      pending,
       new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new Deadline());},timeoutMs);})
     ]);
+  } catch(error) {
+    if(drain&&error instanceof Deadline) {
+      // Setup owns partial-fixture teardown. Do not admit another world while
+      // its abort handler is still closing clients or stopping Paper.
+      clearTimeout(timer);
+      const settled=await Promise.race([
+        pending.then(()=>false,error=>!(error instanceof AggregateError)),
+        new Promise(resolve=>{timer=setTimeout(()=>resolve(false),timeoutMs);})
+      ]);
+      error.undrained=!settled;
+    }
+    throw error;
   } finally {clearTimeout(timer);}
 }
 function fixtureGeometry(fixture) {
@@ -99,13 +112,18 @@ export async function runPaperRun({runId,scheduled,physicalPort,port,panel=defau
   try {calibration=await calibrate(config);}
   catch {calibration={valid:false,cohort:cohortId,reason:'calibration-error'};}
   const results=[],worlds=new Set();
+  let unsafeToContinue=false;
   for(const sample of scheduled) {
     const identity={id:sample.id,caseId:sample.caseId,cohort:cohortId};
+    if(unsafeToContinue) {
+      results.push({...identity,status:'errored',passed:false,quality:null,reason:'physical-cleanup-unconfirmed'});continue;
+    }
     if(calibration.valid!==true||calibration.cohort!==cohortId) {
       results.push({...identity,status:'ungraded',passed:false,reason:'invalid-calibration'});continue;
     }
     const caseSpec=cases.get(sample.caseId);
     const physical=await captureCase({physicalPort,sample,caseSpec,worlds,caseTimeoutMs,operationTimeoutMs});
+    unsafeToContinue=physical.unsafeToContinue===true;
     if(physical.status==='errored') {results.push({...physical,...identity});continue;}
     let judged;
     try {
@@ -136,9 +154,10 @@ export async function runPaperRun({runId,scheduled,physicalPort,port,panel=defau
 
 async function captureCase({physicalPort:physical,sample,caseSpec,worlds,caseTimeoutMs,operationTimeoutMs}) {
   let fixture,geometry,before,after,barrier,expected,completion='failed',failureReason=null,errorPhase=null;
-  let targetConfirmed=false,phase='fixture',barrierAttempted=false;
+  let targetConfirmed=false,phase='fixture',barrierAttempted=false,unsafeToContinue=false;
   const controller=new AbortController();
-  const op=(method,args)=>bounded(signal=>physical[method]({...args,signal}),operationTimeoutMs);
+  const op=(method,args)=>bounded(signal=>physical[method]({...args,signal}),operationTimeoutMs,
+    new AbortController(),method==='freshFixture'||method==='cleanup');
   try {
     fixture=await op('freshFixture',{sample:{id:sample.id,caseId:sample.caseId},caseSpec:clone(caseSpec)});
     geometry=fixtureGeometry(fixture);
@@ -174,7 +193,10 @@ async function captureCase({physicalPort:physical,sample,caseSpec,worlds,caseTim
   } catch(error) {
     if(error instanceof Deadline&&['chat','event','confirmation'].includes(phase)) {
       completion='timed_out';failureReason='timed_out';
-    } else {errorPhase=phase;console.error(`BQ physical ${phase}:`,error.message);}
+    } else {
+      errorPhase=phase;unsafeToContinue=error.undrained===true||(phase==='fixture'&&error instanceof AggregateError);
+      console.error(`BQ physical ${phase}:`,error.message);
+    }
   } finally {controller.abort();}
   // Never infer quiescence from a helper's "done", an abort or a socket close.
   if(fixture) {
@@ -196,9 +218,9 @@ async function captureCase({physicalPort:physical,sample,caseSpec,worlds,caseTim
   }
   if(fixture) {
     try {await op('cleanup',{fixture});}
-    catch {errorPhase='cleanup';}
+    catch {errorPhase='cleanup';unsafeToContinue=true;}
   }
   if(errorPhase)return {status:'errored',passed:false,quality:null,reason:`physical-${errorPhase}-error`,
-    completion,worldId:fixture?.worldId??null,barrierAttempted};
+    completion,worldId:fixture?.worldId??null,barrierAttempted,unsafeToContinue};
   return result;
 }

@@ -101,7 +101,6 @@ test('calibrated lifecycle: scan-only grading, timeout, refusal/question, barrie
     crash:{chatError:true},setup:{setupError:true},scan:{scanError:true},
     barrier:{barrierError:true},barrierHang:{barrierHang:true},unfenced:{barrierFalse:true},
     missingReceipts:{receiptsIncomplete:true},missingScope:{scopeMissing:true},
-    cleanup:{cleanupError:true},cleanupHang:{cleanupHang:true},
     confirmTimeout:{capture:partial,confirmHang:true},
     missingTarget:{events:[{type:'completion',status:'done'}]},
     reused:{reuseWorld:'offline-unit-complete'},
@@ -176,7 +175,7 @@ test('calibrated lifecycle: scan-only grading, timeout, refusal/question, barrie
     assert.equal(byId.outside.hard.checks.receipts,true);
   });
   await t.test('physical errors never become scores or suppress subsequent samples',()=>{
-    const errors=['crash','setup','scan','barrier','barrierHang','unfenced','missingReceipts','missingScope','cleanup','cleanupHang','missingTarget','reused'];
+    const errors=['crash','setup','scan','barrier','barrierHang','unfenced','missingReceipts','missingScope','missingTarget','reused'];
     for(const id of errors) {
       assert.equal(byId[id].status,'errored',id);assert.equal(byId[id].passed,false,id);
       assert.equal(byId[id].quality,null,id);assert.equal(byId[id].capture,undefined,id);
@@ -236,6 +235,37 @@ test('invalid calibration is fail-closed; all scheduled cases remain visible wit
   assert.equal(result.results.length,2);assert.ok(result.results.every(r=>r.status==='ungraded'&&r.passed===false));
   assert.equal(result.report.counts.scheduled,2);assert.equal(result.report.counts.ungraded,2);
   assert.equal(result.report.valid,false);assert.equal(result.report.coverage,0);assert.equal(result.report.quality,null);
+});
+
+test('setup timeout drains partial-fixture cleanup before admitting the next sample',async()=>{
+  const physical=physicalDouble({first:{},second:{}}),fresh=physical.freshFixture;
+  const aborted=Promise.withResolvers(),release=Promise.withResolvers();
+  let drained=false;
+  physical.freshFixture=async args=>{
+    if(args.sample.id==='second'){assert.equal(drained,true);return fresh(args);}
+    await new Promise(resolve=>args.signal.addEventListener('abort',resolve,{once:true}));
+    aborted.resolve();await release.promise;drained=true;throw Error('setup aborted and drained');
+  };
+  const running=runPaperRun({...config,scheduled:[{id:'first',caseId:'cow'},{id:'second',caseId:'cow'}],
+    physicalPort:physical,port:recordedJudgePort(records),operationTimeoutMs:200});
+  await aborted.promise;
+  assert.equal(physical.log.length,0,'no second fixture while cleanup is pending');
+  release.resolve();const result=await running;
+  assert.equal(result.results[0].status,'errored');assert.equal(result.results[1].passed,true);
+});
+
+test('unconfirmed setup/cleanup stops physical admission without shrinking scheduled coverage',async()=>{
+  for(const failure of ['setupHang','cleanupError','cleanupHang']){
+    const physical=physicalDouble({first:{[failure]:true},second:{}});
+    if(failure==='setupHang')physical.freshFixture=()=>never();
+    const result=await runPaperRun({...config,scheduled:[{id:'first',caseId:'cow'},{id:'second',caseId:'cow'}],
+      physicalPort:physical,port:recordedJudgePort(records),operationTimeoutMs:50});
+    assert.equal(result.results.length,2);assert.equal(result.report.counts.errored,2);
+    assert.equal(result.results[1].reason,'physical-cleanup-unconfirmed');
+    assert.equal(result.results[1].passed,false);
+    assert.equal(physical.log.some(([id])=>id==='second'),false);
+    assert.equal(result.report.baselineEligible,false);
+  }
 });
 
 test('invalid/duplicate inventory, missing physical boundary and bad timeouts fail before provider/setup',async()=>{
