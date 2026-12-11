@@ -8,6 +8,7 @@
 // imports in product closure must resolve statically; arbitrary hostile JS,
 // monkeypatching or an attacker editing this test/snapshot are not sandboxed.
 import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
@@ -29,7 +30,7 @@ function parser() {
 const acorn = parser();
 export const parserVersion = acorn.version;
 const extensions = /\.(?:mjs|cjs|js)$/;
-const ignored = new Set(['node_modules', '.git', 'coverage', 'dist', 'build']);
+const sourceDirectories = ['driver', 'connector', 'minds', 'evals', 'ops', 'examples', 'sdk/js'];
 const fixtureTools = new Set([
   'driver/src/owner.mjs', 'driver/src/rcon.mjs',
   'driver/src/rawws.mjs', 'driver/src/faultproxy.mjs',
@@ -71,6 +72,7 @@ const fixtureTools = new Set([
   'examples/cogent-e2e/demo-scenarios.mjs', 'examples/cogent-e2e/support.mjs',
   // Actual native guest smoke owns disposable local state, never product ingress.
   'examples/coglet-companion/host_smoke.mjs',
+  'examples/coglet-companion/product_smoke.mjs',
 
 
 ]);
@@ -100,18 +102,30 @@ function entry(file) {
     || /^connector\/(?:runtime|voice|gateway)\//.test(file)
     || file === 'skills/cogent/policy.mjs');
 }
+// Check ancestors too: a tracked directory replaced by a symlink must not turn
+// Git's safe path inventory into a read outside the checkout.
+function refuseSymlinks(root, file) {
+  let current = root;
+  for (const part of file.split('/')) {
+    current = path.join(current, part);
+    if (fs.lstatSync(current).isSymbolicLink()) throw new Error(`census refuses symlink: ${file}`);
+  }
+}
 export function collectSources(root) {
   const sources = new Map();
-  function visit(directory) {
-    for (const item of fs.readdirSync(path.join(root, directory), {withFileTypes: true})) {
-      if (ignored.has(item.name)) continue;
-      const file = path.posix.join(directory, item.name);
-      if (item.isSymbolicLink()) throw new Error(`census refuses symlink: ${file}`);
-      if (item.isDirectory()) visit(file);
-      else if (extensions.test(file)) sources.set(file, fs.readFileSync(path.join(root, file)));
+  // Git owns enumeration: include untracked source and force-tracked ignored
+  // paths, but not ignored local builds/clones (notably native .source trees).
+  // NUL delimiters preserve spaces/newlines in paths. Never fall back to a walk.
+  const names = execFileSync('git', ['-C', root, 'ls-files', '--cached', '--others',
+    '--exclude-standard', '-z', '--', ...sourceDirectories], {maxBuffer: 64 * 1024 * 1024});
+  for (const file of [...new Set(names.toString('utf8').split('\0').filter(Boolean))].sort()) {
+    try { refuseSymlinks(root, file); }
+    catch (error) {
+      if (error.code === 'ENOENT') continue; // unstaged deletion, not a module
+      throw error;
     }
+    if (extensions.test(file)) sources.set(file, fs.readFileSync(path.join(root, file)));
   }
-  for (const directory of ['driver', 'connector', 'minds', 'evals', 'ops', 'examples', 'sdk/js']) visit(directory);
   return sources;
 }
 function canonical(value) {
@@ -168,7 +182,8 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
     if (!sources.has(file)) {
       const full = path.join(root, file);
       if (!fs.existsSync(full)) { errors.push(`${from}: missing local import: ${specifier}`); return null; }
-      if (fs.lstatSync(full).isSymbolicLink()) { errors.push(`${from}: symlink import: ${specifier}`); return null; }
+      try { refuseSymlinks(root, file); }
+      catch (error) { errors.push(`${from}: symlink import or unreadable local import: ${specifier}: ${error.message}`); return null; }
       sources.set(file, fs.readFileSync(full)); pending.push(file);
     }
     return file;
