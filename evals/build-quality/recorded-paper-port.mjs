@@ -50,8 +50,8 @@ export function recordedPaperPort(){
     await until(()=>Math.abs(f.owner.bot.entity.position.y-78)<0.1,signal);
     f.owner.bot.chat('/helper claim');await until(()=>lines.some(x=>/claimed/i.test(x)),signal);
     // Keep the observer outside every authored footprint; player collision is real.
-    await f.rcon.run('tp Owner 5 78 5');
-    await until(()=>Math.abs(f.owner.bot.entity.position.x-5)<0.1&&Math.abs(f.owner.bot.entity.position.z-5)<0.1,signal);
+    await f.rcon.run('tp Owner 5.5 78 5.5');
+    await until(()=>Math.abs(f.owner.bot.entity.position.x-5.5)<0.1&&Math.abs(f.owner.bot.entity.position.z-5.5)<0.1,signal);
     f.connector=new Connector({servers:[{id:'bq-owned',url:`ws://127.0.0.1:${adapter}`,token:readFileSync(join(state,'adapter.token'),'utf8').trim()}],minIntervalMs:1,
      textSafety:{root:join(state,'text-safety'),context:()=>({owner:f.ownerId,available:!f.closed,policy:{data_class:'minor',owner_online:true,reply_allowed:true,reply_chars:{minor:512,adult:512}}})},
      log:row=>{if(row.direction==='to_adapter'&&row.message?.method?.startsWith('mc.'))f.actionIds.add(row.message.id);

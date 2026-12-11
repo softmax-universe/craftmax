@@ -1,4 +1,5 @@
 # Worker notes
+- BQ-3: `evals/build-quality/PAPER.md` owns recorded Paper commands/scope. Authored helper/judge fixtures are protocol qualification, never live model quality or CB-7. Ground fixture floors at the advertised scan support plane and keep the observer clear of the whole footprint; native player collision can refuse survival placements.
 - Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
 - Routes: `connector/skill-controller.README.md`; Node≠Paper.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
