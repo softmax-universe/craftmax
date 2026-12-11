@@ -1,4 +1,5 @@
 # Worker notes
+
 - Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
 - Routes: `connector/skill-controller.README.md`; Node≠Paper.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
@@ -103,7 +104,7 @@
 - Activity: 8 public text/tool events; window-scoped counts, byte truncation, unknown slow-loop counts. Pair Controller/relay; retain repeated tool starts. Tests: deck `test/{activity,ui}.test.mjs`.
 
 
-- Deck: `connector/paper/command-deck.md`; Node24.12+, `AIDE2_HARNESS_V4`. Pin thread/body/owner; no shadow hello/turn lock. Recorded Pi≠world.
+- Native Deck: README, `test/native-*.test.mjs`; release companion, explicit `CRAFTMAX_INIT=1` bootstrap, no harness. Four model choices persist; Slow plans. HUD feeds bubbles; Node≠Paper/acoustics.
 - Voice: deck README; server-only keys, pinned chat, opt-in replies, no replay. Fence response-ID cancel/late audio/permission; close tracks/context. Mic mute sets audio-track `enabled` even after late permission; independent of TTS/jobs. Pip filter gates completed turns (ignored IDs stay consumed), not acoustic privacy. `outcome.mjs` inner status owns stream/boot code/note chips; RPC/follow observations≠completion.
 
 - CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.

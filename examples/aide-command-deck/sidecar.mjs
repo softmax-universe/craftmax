@@ -268,14 +268,14 @@ export class Sidecar {
   }
   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
-export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,history,selectHelper,action,getState,getTasks,voiceHud=()=>{},voice={}}) {
+export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,history,selectHelper,action,getState,getTasks,getModels,setModels,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,...voice});
   const handleRealtime=realtimeRoutes({sidecar,chat,...voice});
   return async (req,res) => {
     const path = req.url;
     const traceRequest=path==='/api/trace' || path==='/api/trace?format=md';
-    if (!traceRequest && path !== '/' && !['/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    if (!traceRequest && path !== '/' && !['/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
@@ -308,12 +308,16 @@ export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,h
         else if (path === '/api/stream') sidecar.stream(req,res);
         else if (path === '/api/state') json(200,await getState());
         else if (path === '/api/tasks') json(200,await getTasks());
+        else if (path === '/api/models' && getModels) json(200,await getModels());
         else throw Error('Method not allowed');
       } else if (req.method === 'POST') {
         if (!(req.headers['content-type'] ?? '').startsWith('application/json')) throw Error('Expected application/json');
         let body = ''; for await(const chunk of req) {body += chunk;if(Buffer.byteLength(body)>16384) throw Error('Request too large');}
         const p = JSON.parse(body);
-        if (path === '/api/chat') {
+        if (path === '/api/models' && setModels) {
+          if (req.headers.origin !== origin) throw Error('Exact settings Origin required');
+          json(200,await setModels(p));
+        } else if (path === '/api/chat') {
           if(typeof p.text !== 'string' || !p.text.trim()) throw Error('Expected nonempty text');
           json(200,await chat(p.text,p.source==='voice'?{source:'voice'}:{},req.headers['x-craftmax-voice-turn']));
         } else if (path === '/api/voice/prewarm') {

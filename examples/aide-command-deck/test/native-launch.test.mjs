@@ -40,7 +40,8 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
   };
   const token = join(root, 'adapter-token'); writeFileSync(token, adapter.config.token);
   const runtime = await launch({ CRAFTMAX_BODY: body, CRAFTMAX_OWNER: 'p_19c2b04d',
-    ADAPTER_TOKEN_FILE: token, ADAPTER_URL: adapter.config.url, COMMAND_DECK_PORT: '0', CRAFTMAX_STATE_ROOT: root },
+    ADAPTER_TOKEN_FILE: token, ADAPTER_URL: adapter.config.url, COMMAND_DECK_PORT: '0', CRAFTMAX_STATE_ROOT: root,
+    LLM_MODEL: 'model-one', CRAFTMAX_MODELS: 'model-one,model-two' },
   { createHost: hostFactory(capture), createHud: target => createHudSync({ body: target, delayMs: 1, minDwellMs: 0,
     send: async command => { hudCommands.push(command); } }), modelPort: { dispatch: async m => ({ kind: 'llm.reply', correlation_id: m.correlation_id,
     payload: { reply: { reply: 'Native Face answer', action: null } } }) } });
@@ -50,6 +51,12 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
   const post = (path, value) => fetch(runtime.origin + path, { method: 'POST', headers: {
     origin: runtime.origin, 'content-type': 'application/json' }, body: JSON.stringify(value) });
   assert.equal((await (await get('/api/overview')).json()).status.mode, 'coglet');
+  const settings = await (await get('/api/models')).json();
+  assert.deepEqual(Object.keys(settings.selected), ['fast','slow','face','factory']);
+  const changed = { ...settings.selected, slow: 'model-two' };
+  assert.equal((await post('/api/models', changed)).status, 200);
+  assert.deepEqual((await (await get('/api/models')).json()).selected, changed);
+  assert.equal((await post('/api/models', { ...changed, face: 'unknown' })).status, 400);
   const abort = new AbortController(); t.after(() => abort.abort());
   const stream = await fetch(runtime.origin + '/api/stream', { signal: abort.signal });
   const reader = stream.body.getReader();
@@ -61,6 +68,7 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
   while (!sse.includes('Native Face answer')) sse += new TextDecoder().decode((await reader.read()).value);
   assert.match(sse, /chat.message/);
   assert.ok(capture.some(e => e.guest === 'face' && e.kind === 'face.say'));
+  await until(() => hudCommands.some(command => command.includes('Native Face answer')));
   const trace = await (await get('/api/trace')).json();
   assert.ok(trace.entries.some(e => JSON.stringify(e).includes('Hello Pip')));
   assert.match(await (await get('/api/trace?format=md')).text(), /Native Face answer/);

@@ -5,16 +5,17 @@ import { existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { NativeProduct, NATIVE_PRODUCT_SOURCES, nativeModelPortFromConfig } from './native-product.mjs';
+import { NativeProduct, NATIVE_PRODUCT_SOURCES } from './native-product.mjs';
+import { nativeModels } from './native-models.mjs';
 import { bindFsfEvents } from './fsf-events.mjs';
 import { actionOutcome } from './outcome.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
 
 export async function nativeDeck({ env, directory, connector, sidecar, body, owner, modelPort,
   createHost, createHud = () => null }) {
-  const port = modelPort ?? await nativeModelPortFromConfig({ env });
+  const port = await nativeModels({ env, directory, modelPort });
   const bodies = new Map(), states = new Map(), products = new Map(), ingresses = new Map();
-  let activeBody = body, hud = createHud(body), closed = false, currentTurn;
+  let activeBody = body, hud = createHud(body), closed = false, currentTurn, faceLabel;
   const fail = error => sidecar.error({ message: error.message });
   const isLive = target => !closed && connector.routes.has(target) && bodies.get(target)?.owner?.player === owner &&
     bodies.get(target)?.owner?.online === true && states.get(target)?.data?.owner?.online !== false;
@@ -29,10 +30,12 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const metadata = bodies.get(activeBody), product = products.get(activeBody);
     sidecar.emit('state.update', { status: { body: activeBody, mode: 'coglet', connected: isLive(activeBody),
       busy: product?.busy === true, adapter: env.ADAPTER_URL ?? 'local Paper',
-      speaker_model: env.LLM_MODEL ?? env.OPENAI_MODEL ?? 'host configured', factory_model: 'native Factory',
+      speaker_model: port.snapshot().selected.slow, factory_model: 'native Factory', models: port.snapshot(),
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
       bodies: [...bodies.values()].filter(b => b.owner?.player === owner), state: states.get(activeBody) ?? null });
     sidecar.projectPresence('tick');
+    if (faceLabel?.body === activeBody && faceLabel.until > Date.now() && isLive(activeBody))
+      sidecar.emit('presence.update', { mood: 'done', label: faceLabel.text, detail: '', milestoneText: null });
     if (isLive(activeBody)) hud?.syncHud(sidecar.view); else hud?.invalidate();
   }
   const output = target => async value => {
@@ -41,8 +44,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const text = value.action.args.text;
       if (typeof text !== 'string') throw Error('Invalid native Face text');
       sidecar.emit('chat.message', { id: value.action.id, thread: sidecar.thread, role: 'cogent', text,
-        body: target, at: Date.now(), message_id: currentTurn });
+        body: target, at: Date.now(), message_id: value.action.correlation_id });
       if (target === activeBody) {
+        faceLabel = { body: target, text, until: Date.now() + 3000 };
         sidecar.emit('presence.update', { mood: 'done', label: text, detail: '', milestoneText: null });
         hud?.syncHud(sidecar.view);
       }
@@ -85,6 +89,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const product = products.get(target);
     if (!product || product.closed || product.busy) throw Error('Native product unavailable or busy');
     currentTurn = correlation;
+    faceLabel = undefined;
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now() });
     const pending = product.chat(text, { correlation_id: correlation });
     hud?.admitTurn(turn);
@@ -108,6 +113,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   connector.on('transport-closed', disconnected);
   await productFor(body);
   const controls = {
+    getModels: () => port.snapshot(),
+    setModels: async value => {
+      if ([...products.values()].some(p => p.busy)) throw Error('Wait for the active turn before changing models');
+      const result = await port.update(value); refresh(); return result;
+    },
     chat: (text, _options, turn) => admit(activeBody, text, undefined, turn),
     history: async () => ({ thread: sidecar.thread, messages: sidecar.snapshot().chat, more: false }),
     selectHelper: async target => {
