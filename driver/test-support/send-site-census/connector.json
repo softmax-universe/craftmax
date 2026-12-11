@@ -453,21 +453,21 @@
   },
   "connector/gateway/cogent.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "35ddde32810c848f6592bf361118bd81298388cd5360e251fe922b6b948a4220",
-    "callsSignature": "6bd1a41706c877c0c7c4eb5e8562a7bfb6546fea62e896f16ddddf95c8be4030",
-    "callCount": 123,
+    "executableSignature": "42541d9c0d3489ed9b206d92527c556824a9b45f69fd5649f15e6b9bcdd72623",
+    "callsSignature": "cd3c84fdf138e14f2e22e2e193153f1408108b13a062f6241d10faab7686d1be",
+    "callCount": 126,
     "sendSites": [
       {
         "context": "<module>/CogentLink/#act",
         "callee": "this.connector.act",
         "type": "CallExpression",
-        "signature": "f74f5272a559a11f55bf1a6ad4bc9278658bbd70d93de21faa47a7b433ad2357"
+        "signature": "c0d9acc36db1195115fb9756ee78d63ecdb3a31cfd9c448ce9d21ae43afd1066"
       },
       {
         "context": "<module>/CogentLink/#act/ended",
         "callee": "this.connector.act",
         "type": "CallExpression",
-        "signature": "5df879d87b40c8e882099700bc36857af1145268a842809892da855e6ab9302a"
+        "signature": "03d32c5e6d2041227dcdb35c458e2299827ea40a5c25c36770849d9c1a7d93ae"
       },
       {
         "context": "<module>/CogentLink/#heard",
@@ -479,7 +479,7 @@
         "context": "<module>/CogentLink/#reply/outcome",
         "callee": "this.connector.act",
         "type": "CallExpression",
-        "signature": "87670170a0218588e2a43acab34bc9c4d38ac2bb9ecadd27e88a24a5f08fb230"
+        "signature": "5883e647c61b50bd38f62ce75596f0c50c68cb2c665cafbaa59501831883722a"
       }
     ],
     "imports": [
@@ -505,9 +505,9 @@
   },
   "connector/gateway/gateway.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "4506bd73b1790750f02ce8cd1373c3434dcce286b54a94ecaf027af1d4c4a85e",
-    "callsSignature": "6b99db25275d04629ed961241017f371fc702e7c3dafcebfec0fbd62194b2f52",
-    "callCount": 282,
+    "executableSignature": "1b4f93cc1453959e2020c8b7078cfef78152fbe87b1752eaf2d509825b9b176e",
+    "callsSignature": "c38f6aba1716b899b119d573df59d9c39cbf0159fc5e4c0ac6c1f9d14e0d78bf",
+    "callCount": 289,
     "sendSites": [
       {
         "context": "<module>/OwnerView/act",
@@ -659,9 +659,9 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1e6304b36e69d3511426d7ecdfa5a1dfb59bc2f553f37be80b1da90fa5bcc700",
-    "callsSignature": "32c1d779ab8c7d7e65bd0efff0233b6e51e5ee5bd5984f2251c3162017d844a3",
-    "callCount": 378,
+    "executableSignature": "abbd7b40d46716b2b3d619512b12fd0a553001f6d9fd6fa722378f7b99f9e09d",
+    "callsSignature": "7913c4cfe5d49def7285eaaa8f47736a98e97b578f0d8a1ac737dfdcddac388c",
+    "callCount": 379,
     "sendSites": [
       {
         "context": "<module>/Connector/#send",
@@ -2493,9 +2493,9 @@
   },
   "connector/traces-shipper.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "183b7283e460c9a924995c157e6dd7e3f3926be605eea04c797748ee1dabf8a9",
-    "callsSignature": "b605f86d3845c104821c6e3ed4bc88fcc8e7a9a9ecfea7b09f125878c54a1b20",
-    "callCount": 156,
+    "executableSignature": "f9012ad9fddfac8a35a3b3430642997d3361c5a0f7339fc190e1bb8ab84ef027",
+    "callsSignature": "7be5ca29a7d0a47c27a67f495b535296c45120524f7ba2e4e6fadda5cc3554c0",
+    "callCount": 157,
     "sendSites": [],
     "imports": [
       {
@@ -2757,9 +2757,9 @@
   },
   "connector/wire-log.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "967f85a66b26d469b7adb8228fb389fe643a3499765a5c64c8ba2125b85e9f4c",
-    "callsSignature": "7395ddb65ac41c18de418e5e86ddbc1266d8995f333e09adb3ee4b3fc99e04c0",
-    "callCount": 213,
+    "executableSignature": "04038b5ac682f7571f82c032a85080072b2b2c0e26eab80c07a61ea72b811e47",
+    "callsSignature": "a515057cad23b898331c46086349c1c1909a6bd93599058b9f1ecbe62ac10ec0",
+    "callCount": 220,
     "sendSites": [],
     "imports": [
       {
@@ -2773,6 +2773,12 @@
         "specifier": "node:crypto",
         "target": null,
         "signature": "7b2286a646d0655730d4ddfef704a4487a4499f518860c574fc32e8350373e27"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "@softmax-universe/traces-sdk",
+        "target": null,
+        "signature": "edf49fce99d28124c6bbe475bac67d359d22dc5b2ef8cc0143dcc74d9ec481f7"
       },
       {
         "kind": "ImportDeclaration",

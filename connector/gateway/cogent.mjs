@@ -102,6 +102,13 @@ export class CogentLink extends EventEmitter {
     this.connector.stop()
   }
 
+  get episode() {
+    const connection = this.aide?.connection
+    const episode = connection?.ready ? connection.episode : undefined
+    if (!episode || (this.token && Object.values(episode).some(value => value.includes(this.token)))) return undefined
+    return episode
+  }
+
   /**
    * How the cogent is, as the SDK has it: `ready` (it has the helper and
    * hears chat), `starting`, `paused` or `gone` (what Softmax said of the
@@ -182,10 +189,11 @@ export class CogentLink extends EventEmitter {
     if (waitFor === 'started' && params.deadline_s < params.args.seconds) throw this.#refuse('invalid')
     if (!this.connector.routes.get(params.body)?.capabilities.ops.includes(op)) throw this.#refuse('not_found')
     try {
-      if (waitFor !== 'started') return await this.connector.act(op, params.body, params.args, { deadline_s: params.deadline_s })
+      const options = { deadline_s: params.deadline_s, wireEpisode: this.episode }
+      if (waitFor !== 'started') return await this.connector.act(op, params.body, params.args, options)
       let started
       const confirmation = new Promise((resolve) => { started = resolve })
-      const ended = this.connector.act(op, params.body, params.args, { deadline_s: params.deadline_s, onStarted: started })
+      const ended = this.connector.act(op, params.body, params.args, { ...options, onStarted: started })
       return await Promise.race([confirmation, ended])
     } catch (error) {
       throw this.#refuse(error?.code)
@@ -239,10 +247,12 @@ export class CogentLink extends EventEmitter {
   #reply(message) {
     if (message.role !== 'cogent' || typeof message.text !== 'string' || !message.text) return
     if (!(this.now() - Date.parse(message.at) <= STALE_REPLY_MS)) return
+    const wireEpisode = this.episode
+    const aide = this.aide
     this.replies = this.replies.then(async () => {
-      if (!this.aide || this.owners.get(this.chatBody) !== this.chatOwner) return
+      if (!aide || this.aide !== aide || this.owners.get(this.chatBody) !== this.chatOwner) return
       // The connector checks the text against the server's filter and rules.
-      const outcome = await this.connector.act('mc.reply', this.chatBody, { text: message.text }).catch((error) => ({ source: 'gateway', result: { status: 'failed', code: error?.code ?? 'failed' } }))
+      const outcome = await this.connector.act('mc.reply', this.chatBody, { text: message.text }, { wireEpisode }).catch((error) => ({ source: 'gateway', result: { status: 'failed', code: error?.code ?? 'failed' } }))
       this.emit('chat-result', outcome)
     })
   }

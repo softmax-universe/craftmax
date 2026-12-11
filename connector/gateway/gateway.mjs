@@ -144,7 +144,7 @@ class OwnerView extends EventEmitter {
     return new Map([...this.hub.connector.routes].filter(([body]) => this.hub.owners.get(body) === this.owner))
   }
   act(op, body, args, options) {
-    if (this.hub.owners.get(body) !== this.owner) return Promise.reject(refusal('not_found'))
+    if (!this.listening || this.hub.owners.get(body) !== this.owner) return Promise.reject(refusal('not_found'))
     return this.hub.connector.act(op, body, args, options)
   }
   start() {
@@ -255,6 +255,7 @@ export class Gateway {
     // How a reply to the player ended, never what it said.
     bridge.on('chat-result', (outcome) => this.log(`${link.player}: reply to the player: ${outcome?.source} ${outcome?.result?.status} ${outcome?.result?.code}`))
     this.views.set(owner, view)
+    view.bridge = bridge
     this.bridges.set(player, { bridge, view, owner, body, token: link.token, workspace: link.workspace, undelivered: 0, undeliveredCode: null })
     this.log(`${link.player}: connecting their helper to workspace ${link.workspace}`)
     bridge.start()
@@ -266,6 +267,15 @@ export class Gateway {
     if (this.views.get(running.owner) === running.view) this.views.delete(running.owner)
     running.bridge.stop()
     this.log(`${player}: disconnected from their workspace`)
+  }
+  notificationEpisode({ method, params }) {
+    // The adapter can reannounce a body under a different owner.
+    if (method === 'body.appeared' || method === 'body.gone') return null
+    const owner = this.owners.get(params.body)
+    const declaredOwner = params.data?.owner?.player
+    if (declaredOwner && declaredOwner !== owner) return null
+    if (method === 'mc.heard' && params.data?.player !== owner) return null
+    return this.views.get(owner)?.bridge.episode
   }
   /** `adult` or `minor`, for the linked player with this owner id. Anyone else is a minor. */
   playerClass(owner) {
@@ -445,6 +455,9 @@ async function main() {
   const wireLogPath = env('CRAFTMAX_WIRE_LOG', '')
   let wireLog
   let tracesShipper = null
+  const reportTracesFailure = (error, phase = 'poll') => {
+    console.error('CraftMax traces shipping failed', { phase, code: error.code, status: error.status, retryable: error.retryable })
+  }
   if (wireLogPath) {
     // WireLog enforces exclusive creation per process. On restart, drain any prior
     // backlog and archive the previous log before opening the fresh session file.
@@ -452,12 +465,18 @@ async function main() {
     try { existing = lstatSync(wireLogPath) } catch (error) { if (error.code !== 'ENOENT') throw error }
     if (existing) {
       if (!existing.isFile()) throw new Error('CRAFTMAX_WIRE_LOG must be a regular file')
-      const recoveryShipper = new WireLogTracesShipper({ wireLogPath, env: process.env })
-      try { await recoveryShipper.shipOnce() } catch { /* preserve archive even if traces endpoint is offline */ }
-      renameSync(wireLogPath, `${wireLogPath}.prev-${Date.now()}-${randomUUID().slice(0, 8)}`)
+      const recovery = new WireLogTracesShipper({ wireLogPath, env: process.env })
+      const archive = `${wireLogPath}.prev-${Date.now()}-${randomUUID().slice(0, 8)}`
+      try { await recovery.shipOnce() } catch (error) { reportTracesFailure(error, 'startup recovery') }
+      renameSync(wireLogPath, archive)
+      try {
+        renameSync(recovery.checkpointPath, `${archive}.traces.cursor.json`)
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error
+      }
     }
-    wireLog = new WireLog(wireLogPath)
-    tracesShipper = new WireLogTracesShipper({ wireLogPath, env: process.env })
+    wireLog = new WireLog(wireLogPath, { recordEpisodes: true })
+    tracesShipper = new WireLogTracesShipper({ wireLogPath, env: process.env, onError: reportTracesFailure })
   }
 
   let gateway
@@ -465,7 +484,7 @@ async function main() {
     // Text for a player (a cogent's chat reply) goes through CraftMax's filter,
     // which keeps a ledger of what it has refused in this folder.
     textSafety: { root: env('CRAFTMAX_TEXT_LEDGER', path.join(here, 'text-ledger')), context: (body) => gateway.textContext(body) },
-    ...(wireLog ? { wireLog } : {}),
+    ...(wireLog ? { wireLog, notificationEpisode: (message) => gateway.notificationEpisode(message) } : {}),
     servers: [serverConfig],
   })
   const links = new Links(env('CRAFTMAX_LINKS', path.join(here, 'links.json')))
@@ -488,7 +507,7 @@ async function main() {
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
     server.close()
     gateway.stop()
-    Promise.resolve(tracesShipper?.stop()).catch(() => {}).finally(() => {
+    Promise.resolve(tracesShipper?.stop()).catch((error) => reportTracesFailure(error, 'shutdown')).finally(() => {
       wireLog?.close()
       process.exit(0)
     })

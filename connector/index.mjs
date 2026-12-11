@@ -69,12 +69,13 @@ export class Connector extends EventEmitter {
   constructor({ servers, minIntervalMs = 100, maxPending = 1000,
     maxRoutes = 10_000, ingressRate = 2000, ingressBurst = 4000,
     handshakeMs = 5000, silenceMs = 30_000, pingMs = 10_000,
-    resultGraceMs = 5000, random = Math.random, log = () => {}, now = () => performance.now(), textSafety, wireLog }) {
+    resultGraceMs = 5000, random = Math.random, log = () => {}, now = () => performance.now(), textSafety, wireLog, notificationEpisode = () => null }) {
     super();
     if (textSafety !== undefined && (typeof textSafety?.root !== 'string' ||
         !textSafety.root.length || typeof textSafety.context !== 'function')) throw new Error('invalid textSafety');
     if (wireLog !== undefined && !(wireLog instanceof WireLog)) throw Error('invalid wireLog');
     this.wireLog = wireLog;
+    this.notificationEpisode = notificationEpisode;
     this.#textSafety = textSafety && { root: textSafety.root, context: textSafety.context };
     if (!Array.isArray(servers)) throw new Error('servers required');
     for (const [name, value] of Object.entries({ minIntervalMs, maxPending, maxRoutes, ingressRate, ingressBurst, handshakeMs, silenceMs, pingMs, resultGraceMs })) {
@@ -219,20 +220,20 @@ export class Connector extends EventEmitter {
     return Object.freeze({task_id:id, operation:task.op});
   }
 
-  #record(s, direction, message, trace) {
+  #record(s, direction, message, trace, episode) {
     try {
       // Endpoint IDs, like helper IDs, are causal scope. Never rewrite them or
       // allow a current/removed credential to escape through envelope metadata.
       const body = trace?.body ?? message.params?.body;
       if (this.wireLog && [...this.credentials].some(token => s.id.includes(token) || body?.includes(token))) throw Error('credential in envelope identity');
-      return this.wireLog?.wire({ server: s.id, generation: s.generation, direction, message }, trace);
+      return this.wireLog?.wire({ server: s.id, generation: s.generation, direction, message, episode }, trace);
     }
     catch { s.disabled = true; this.#disconnect(s, false); throw Error('wire log failed'); }
   }
 
-  #log(s, direction, message, trace) {
+  #log(s, direction, message, trace, episode) {
     const transport = s.ws;
-    const context = direction === 'to_runtime' ? this.#record(s, direction, message, trace) : undefined;
+    const context = direction === 'to_runtime' ? this.#record(s, direction, message, trace, episode) : undefined;
     const scrub = redactor([...this.credentials]);
     try { this.options.log(scrub({ server: s.id, generation: s.generation, direction, message })); }
     catch {
@@ -413,7 +414,8 @@ export class Connector extends EventEmitter {
           const ownsRoute = this.routes.get(body)?.server === s.id;
           if (ownsRoute && msg.method === 'body.gone') this.routes.delete(body);
           // Commit sequence/route fences before any reentrant host log callback.
-          const trace = this.#log(s, 'to_runtime', msg);
+          const episode = this.wireLog && ownsRoute ? this.notificationEpisode(msg) : null;
+          const trace = this.#log(s, 'to_runtime', msg, undefined, episode);
           if (!current()) return;
           if (ownsRoute && msg.method === 'mc.state') {
             const action = s.pending.get(msg.params.data.task);
@@ -559,7 +561,7 @@ export class Connector extends EventEmitter {
     return outcome;
   }
 
-  async #act(op, body, args = {}, { deadline_s = 10, trace, onStarted, delegation, previewLease, landmark, admit = () => true, safetyStop = false, hostGrounding } = {}) {
+  async #act(op, body, args = {}, { deadline_s = 10, trace, wireEpisode, onStarted, delegation, previewLease, landmark, admit = () => true, safetyStop = false, hostGrounding } = {}) {
     const route = this.routes.get(body);
     const s = this.servers.get(route?.server);
     const id = `action-${randomUUID()}`;
@@ -652,7 +654,7 @@ export class Connector extends EventEmitter {
           // No host callback follows final admission. This is a send attempt, not
           // proof of delivery; only a received adapter result confirms it.
           sendAttempted = true;
-          const actionTrace = this.#record(s, 'to_adapter', msg, trace);
+          const actionTrace = this.#record(s, 'to_adapter', msg, trace, wireEpisode);
           s.pending.get(id).trace = actionTrace;
           ws.send(JSON.stringify(msg));
           s.lastSend = this.options.now();

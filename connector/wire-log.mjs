@@ -1,6 +1,7 @@
 // Files first; no shipping, replay, retention policy or authority to execute actions.
 import { openSync, writeSync, fsyncSync, closeSync, fstatSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
+import { parseEpisodeBinding } from '@softmax-universe/traces-sdk';
 import { validateLogRecord as validateRecord, schemas } from '../driver/src/schema.mjs';
 export { validateRecord };
 
@@ -67,7 +68,7 @@ export function privatePayload(value, key = '', path = '') {
 
 export class WireLog {
   #fd; #seq = 0; #failed = false; #contexts = new WeakSet(); #session = randomUUID();
-  #issued = new Set(); #credentials = new Set(); #connector;
+  #issued = new Set(); #credentials = new Set(); #connector; #recordEpisodes;
   bindConnector(connector) {
     if (this.#connector && this.#connector !== connector) throw Error('wire log already belongs to another Connector');
     this.#connector = connector;
@@ -78,7 +79,8 @@ export class WireLog {
       this.#credentials.add(token);
     }
   }
-  constructor(path) {
+  constructor(path, { recordEpisodes = false } = {}) {
+    this.#recordEpisodes = recordEpisodes;
     // Exclusive new file per process. Never append with reset seq/session, follow
     // symlinks, truncate evidence, or inherit an existing permissive file.
     this.#fd = openSync(path, 'wx', 0o600);
@@ -102,7 +104,8 @@ export class WireLog {
     this.#seq = seq;
     const context = Object.freeze({ session: this.#session, seq, kind: row.kind,
       correlation_id: row.correlation_id, server: row.server, body: row.body, generation: row.generation,
-      direction: row.direction, wire_id: row.kind === 'wire' ? row.payload.message.id ?? null : null });
+      direction: row.direction, ...(this.#recordEpisodes ? { episode: row.episode } : {}),
+      wire_id: row.kind === 'wire' ? row.payload.message.id ?? null : null });
     this.#contexts.add(context);
     return context;
   }
@@ -113,7 +116,7 @@ export class WireLog {
     }
     return context;
   }
-  wire({ server, generation, direction, message }, context) {
+  wire({ server, generation, direction, message, episode }, context) {
     const body = context?.body ?? message.params?.body ?? null;
     if ([...this.#credentials].some(token => server?.includes(token) || body?.includes(token))) throw Error('credential in envelope identity');
     const original = JSON.stringify(message);
@@ -131,12 +134,20 @@ export class WireLog {
       if (direction === 'to_runtime' && (context.kind !== 'wire' || context.direction !== 'to_adapter' || context.wire_id !== message.id)) throw Error('invalid receipt cause');
       if (direction === 'to_adapter' && context.kind === 'wire' && context.direction !== 'to_runtime') throw Error('invalid action cause');
     }
-    const written = this.#write({ source: 'connector', kind: 'wire', server, generation,
+    const binding = this.#recordEpisodes ? { episode: context ? context.episode : this.#captureEpisode(episode) } : {};
+    const written = this.#write({ source: 'connector', kind: 'wire', server, generation, ...binding,
       body: context?.body ?? message.params?.body ?? null, direction,
       correlation_id: context?.correlation_id ?? message.id ?? `event-${randomUUID()}`,
       payload: { message: privatePayload(message), cause_seq: context?.seq ?? null, credential_redacted: credentialRedacted } });
     if (direction === 'to_adapter') this.#issued.add(issuedKey);
     return written;
+  }
+  #captureEpisode(episode) {
+    const parsed = parseEpisodeBinding(episode);
+    if (!parsed || Object.values(parsed).some(value => [...this.#credentials].some(token => value.includes(token)))) {
+      return null;
+    }
+    return Object.freeze(parsed);
   }
   decision(trigger, data) {
     this.check(trigger);
@@ -150,7 +161,8 @@ export class WireLog {
   }
   #local(kind, source, cause, data) {
     if ([...this.#credentials].some(token => cause.server?.includes(token) || cause.body?.includes(token))) throw Error('credential in envelope identity');
-    return this.#write({ source, kind, server: cause.server, body: cause.body,
+    const binding = this.#recordEpisodes ? { episode: cause.episode } : {};
+    return this.#write({ source, kind, server: cause.server, body: cause.body, ...binding,
       generation: cause.generation, direction: 'local', correlation_id: cause.correlation_id,
       payload: { cause_seq: cause.seq, data: digest(redactCredentials(data, [...this.#credentials], { preserveFraming: false })) } });
   }
@@ -170,7 +182,9 @@ export function validateSession(rows) {
     if (cause !== null) {
       const parent = prior.get(cause);
       if (!parent || parent.correlation_id !== row.correlation_id || parent.server !== row.server ||
-          parent.generation !== row.generation || parent.body !== row.body) throw Error('invalid causal link');
+          parent.generation !== row.generation || parent.body !== row.body ||
+          parent.episode?.appId !== row.episode?.appId || parent.episode?.traceId !== row.episode?.traceId ||
+          parent.episode?.otelTraceId !== row.episode?.otelTraceId) throw Error('invalid causal link');
       if (row.kind === 'decision' && (parent.kind !== 'wire' || parent.direction !== 'to_runtime')) throw Error('invalid decision cause');
       if (row.kind === 'model_call' && parent.kind !== 'decision') throw Error('invalid model cause');
       if (row.kind === 'wire' && row.direction === 'to_runtime' &&
