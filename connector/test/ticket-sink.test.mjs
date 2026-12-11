@@ -81,6 +81,8 @@ test('file duplicate retries failed file sync without requiring directory reads'
       assert.equal(String(name), filename, 'must not require directory-read permission');
       const fd = await realOpen(name, ...args), sync = fd.sync.bind(fd);
       fd.sync = async () => {
+        // POSIX permits fsync to reject descriptors not open for writing.
+        if (args[0] === 'r') throw Object.assign(Error('read-only sync'), {code:'EBADF'});
         synced.push(String(name));
         if (fail) throw Object.assign(Error('file sync failed'), {code:'EIO'});
         return sync();

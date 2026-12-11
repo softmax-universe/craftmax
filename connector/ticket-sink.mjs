@@ -96,7 +96,7 @@ async function fileSubmit(filename, ticket, factoryRecord, resolvedTicketIds = [
           && !resolvedTicketIds.includes(String(row.id ?? row.ticket_id))) {
         // A previous append may have failed its file sync. Confirm it before
         // returning a duplicate; no directory-read permission is required.
-        const fd = await open(filename, 'r');
+        const fd = await open(filename, 'r+');
         try { await fd.sync(); } finally { await fd.close(); }
         // Pre-consolidation file journals used id/missingOps/request. Preserve
         // their identity without rewriting the journal or dispatching again.
