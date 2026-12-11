@@ -88,7 +88,7 @@ test('AST census admits only exact reviewed module, invocation and import identi
 });
 
 test('cogent pack and exact vendored parser bytes stay inventoried without admitting new senders', () => {
-  for (const file of ['skills/cogent/policy.mjs', 'skills/cogent/runner.mjs', 'skills/cogent/schema.mjs']) {
+  for (const file of ['skills/cogent/policy.mjs', 'skills/cogent/runner.mjs', 'skills/cogent/schema.mjs', 'skills/cogent/homestead.js', 'skills/cogent/sort-chests.js']) {
     assert(reviewed[file], `missing in-repo pack inventory: ${file}`);
     assert(census.reachable.has(file), 'standalone policy CLI must root its runtime closure');
   }
@@ -101,6 +101,10 @@ test('cogent pack and exact vendored parser bytes stay inventoried without admit
 test('standalone cogent policy rejects privileged fixtures even after snapshot refresh', () => {
   const fake = mutate({ 'skills/cogent/policy.mjs': "import './tests/fake-aide.mjs';" });
   assert(audit(fake, snapshot(fake)).some(e => e.includes('product reaches fixture-only:')));
+  for (const file of ['skills/cogent/homestead.js', 'skills/cogent/sort-chests.js']) {
+    const changed = mutate({ [file]: "import './tests/sort-chests-fixture.mjs';" });
+    assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
+  }
   // The alternate survival dialect has been removed; keep the same fence
   // exercised against the existing privileged fake instead of dead imports.
   assert.equal(classification('skills/cogent/tests/fake-aide.mjs'), 'fixture-only');
