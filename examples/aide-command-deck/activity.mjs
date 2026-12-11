@@ -54,14 +54,19 @@ export function builderActivity(records, {phase,started_at,truncated=false,publi
 const object = value => value && typeof value==='object' && !Array.isArray(value);
 const token = value => typeof value==='string' && /^[\w.:/-]{1,120}$/.test(value) &&
   !/(?:sk-|ghp_|gho_|github_pat_|AIza|bearer|password|secret|api[_-]?key)/i.test(value) ? value : null;
-const numericArgs=new Set(['x','y','z','x2','y2','z2','count','dist','seconds','radius','limit','floor_y','slot','from_slot','to_slot']);
-const namedArgs=new Set(['block','item','expectedBlock','what','player','job_id','task_id','goal_id','direction','face']);
+const numericArgs=new Set(['x','y','z','x2','y2','z2','count','dist','seconds','radius','limit','floor','floor_y','slot','from_slot','to_slot']);
+const namedArgs=new Set(['block','item','expectedBlock','what','player','job_id','task_id','goal_id','direction','face','shape']);
 function publicArgs(value) {
   const args={};
   if(!object(value))return args;
   for(const [key,v] of Object.entries(value)) {
     if(numericArgs.has(key) && typeof v==='number' && Number.isFinite(v))args[key]=v;
     else if(namedArgs.has(key) && token(v))args[key]=token(v);
+    else if(['min','max','size'].includes(key) && object(v)) {
+      const xyz={};
+      for(const axis of ['x','y','z'])if(typeof v[axis]==='number' && Number.isFinite(v[axis]))xyz[axis]=v[axis];
+      if(Object.keys(xyz).length)args[key]=xyz;
+    } else if(key==='blocks' && Array.isArray(v))args.blocks=v.slice(0,64).filter(v=>token(v));
   }
   return args;
 }
@@ -89,7 +94,8 @@ function requestFields(params) {
 }
 // Unwrap only known protocol wrappers; arbitrary content/evidence is never searched.
 function receiptFields(value) {
-  const outcome=actionOutcome(value), result={status:token(outcome.status) ?? 'unknown',code:token(outcome.code)};
+  const outcome=actionOutcome(value), result={status:token(outcome.status) ?? 'unknown',
+    code:Number.isSafeInteger(outcome.code)?outcome.code:token(outcome.code)};
   for(let depth=0;depth<8 && object(value);depth++) {
     if(value.error)break;
     if(value.source) {
@@ -163,8 +169,11 @@ export function correlateBusActivity(items) {
       }
     } else if(['action.start','action.result'].includes(item.type)) {
       const p=item.data ?? {},id=token(p.id);if(!id)continue;
-      // Action IDs have their own namespace; a bus ID cannot steal a direct reflex.
-      const key='action\0'+id;let entry=calls.get(key);
+      // Sidecar mirrors bus requests into action.* with a numeric `started` stamp.
+      // Reuse that causal row, but retain the namespace for independent deck reflexes.
+      const busEntry=calls.get(id),derived=Number.isFinite(p.started) && busEntry &&
+        busEntry.op===requestFields(p).op && busEntry.body===requestFields(p).body;
+      const key=derived?id:'action\0'+id;let entry=calls.get(key);
       if(!entry) {
         entry={...attributePublisher(p.publisher ?? 'deck'),id,correlation_id:token(p.correlation_id) ?? id,
           at:timestamp(item.time),...requestFields(p),status:'admitted',code:null,latency_ms:null};
