@@ -63,7 +63,7 @@ public final class TaskRunner {
         boolean blockAction = a.op().equals("mc.dig") || a.op().equals("mc.place");
         boolean areaAction = AreaWork.supports(a.op()) && body.blocks() != null;
         boolean containerAction = ContainerWork.supports(a.op()) && body.containers() != null;
-        boolean survivalAction = SurvivalWork.OPS.contains(a.op()) && body.survival() != null;
+        boolean survivalAction = SurvivalWork.supports(a.op()) && body.survival() != null;
         boolean recipeAction = RecipeWork.OPS.contains(a.op()) && body.recipes() != null;
         if (!a.op().equals("mc.goto") && !a.op().equals("mc.follow") && !(blockAction && body.blocks() != null) && !containerAction && !areaAction && !survivalAction && !recipeAction) {
             done.accept(Result.rejected("unsupported", "operation not advertised")); return;

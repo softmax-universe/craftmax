@@ -642,6 +642,7 @@ export function createWireSession({ bridge, bodyId, name, owner, authorize, repl
         const data = what === 'inventory' ? inventory(o) : what === 'entities' ? entities(o, owner) : nearest(o);
         return Promise.resolve(result(op, 'done', 'queried', { what, [key]: data }));
       }
+      if (op === 'mc.stop' && args.owner_stop_epoch !== undefined) return Promise.resolve(result(op, 'rejected', 'authority_revoked'));
       if (op === 'mc.stop') return (async () => {
         const o = observe();
         if (closed) return result(op, 'cancelled', 'disconnected');

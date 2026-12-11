@@ -41,6 +41,9 @@ export class Connector extends EventEmitter {
   #expectedDelta = new ExpectedDelta();
   #textBusy = new Set();
   #actionObservations = new WeakMap();
+  #receiptSequences = new WeakMap();
+  /** Last event sequence before this exact terminal Adapter frame arrived. */
+  receiptSequence(result) { return this.#receiptSequences.get(result); }
   /** Immutable admitted snapshot metadata, bound to the actual result object. */
   actionObservation(result) { return this.#actionObservations.get(result); }
   constructor({ servers, minIntervalMs = 100, maxPending = 1000,
@@ -272,6 +275,7 @@ export class Connector extends EventEmitter {
           }
           if (ownsRoute) this.emit('notification', { server: s.id, message: msg, ...(trace ? { trace } : {}) });
         } else {
+          const receiptSequence = s.seq; // Capture before reentrant log hooks.
           const trace = this.#log(s, 'to_runtime', msg, p?.trace);
           if (!current()) return;
           if (p) {
@@ -279,7 +283,7 @@ export class Connector extends EventEmitter {
             if (msg.error) {
               this.#finish(s, msg.id, { source: 'protocol', error: msg.error, ...context });
             } else {
-              this.#finish(s, msg.id, { source: 'adapter', result: msg.result, ...context });
+              this.#finish(s, msg.id, { source: 'adapter', result: msg.result, ...context }, receiptSequence);
             }
           } else {
             // A duplicate completed response is harmless; never deliver a second outcome.
@@ -309,12 +313,13 @@ export class Connector extends EventEmitter {
     });
   }
 
-  #finish(s, id, outcome) {
+  #finish(s, id, outcome, receiptSequence) {
     const p = s.pending.get(id);
     if (!p) return;
     s.pending.delete(id);
     clearTimeout(p.timer);
     const result = { id, ...outcome };
+    if (outcome.source === 'adapter') this.#receiptSequences.set(result, receiptSequence);
     if (outcome.source === 'adapter') this.#actionObservations.set(result, p.observation);
     if (p.spatial) this.emit('landmark-outcome', {...p.spatial, id, body:p.body,
       server:s.id, generation:p.route.generation, ...structuredClone(outcome)});
@@ -328,10 +333,10 @@ export class Connector extends EventEmitter {
     // longer owns native work, even when preview replacement kept the route.
     // Preserve its unconfirmed result without clearing a successor's ghost;
     // other refusals and bare emergency Stop retain fail-closed behavior.
-    const revokedScope = p.previewLease !== undefined && outcome.source === 'adapter' &&
+    const revokedScope = p.scopedStop && outcome.source === 'adapter' &&
       outcome.result?.status === 'rejected' && outcome.result.code === 'authority_revoked';
     if (p.safetyStop && outcome.source !== 'local' && !revokedScope &&
-        (p.previewLease === undefined || this.routes.get(p.body) === p.route) &&
+        (!p.scopedStop || this.routes.get(p.body) === p.route) &&
         !(outcome.result?.status === 'done' && outcome.result.code === 'stopped')) {
       this.#disconnect(s, true, s.ws, { cause: 'safety-stop-refused' });
     }
@@ -441,7 +446,7 @@ export class Connector extends EventEmitter {
       for (const [key, next] of s.bodyNext) if (at >= next) s.bodyNext.delete(key);
       // At most one scoped barrier plus one bare emergency Stop per body.
       // A held scoped receipt must not consume the bare emergency reserve.
-      if (safetyStop && op === 'mc.stop') return [...s.pending.values()].some(p=>p.op==='mc.stop' && p.observation?.body===body && (msg.params.preview_lease!==undefined || p.previewLease===undefined));
+      if (safetyStop && op === 'mc.stop') return [...s.pending.values()].some(p=>p.op==='mc.stop' && p.observation?.body===body && (msg.params.preview_lease!==undefined || args.owner_stop_epoch!==undefined || !p.scopedStop));
       return s.pending.size >= this.options.maxPending ||
         at - s.lastSend < s.connectionGap || at < (s.bodyNext.get(body) ?? -Infinity);
     };
@@ -483,7 +488,7 @@ export class Connector extends EventEmitter {
       return new Promise((resolve) => {
         const deadlineMs = deadline_s * 1000;
         const timer = setTimeout(() => this.#disconnect(s, true, ws, { cause: 'result-timeout', actionId: id }), deadlineMs + this.options.resultGraceMs);
-        s.pending.set(id, { op, expectedDelta, safetyStop, previewLease:msg.params.preview_lease, body, route, startedAt: performance.now(), deadlineMs, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
+        s.pending.set(id, { op, expectedDelta, safetyStop, previewLease:msg.params.preview_lease, scopedStop:msg.params.preview_lease!==undefined || args.owner_stop_epoch!==undefined, body, route, startedAt: performance.now(), deadlineMs, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
         if (['mc.blueprint','mc.fill_area','mc.clear_area'].includes(op))
           s.pending.get(id).spatial = {op,args:structuredClone(msg.params.args),landmark:structuredClone(landmark)};
         try {

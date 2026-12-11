@@ -25,7 +25,10 @@ try {
     await import('craftmax-connector');
     const {registration} = await import('craftmax-connector/aide2');
     await import('@softmax-universe/aide');
-    const hello = registration({routes:new Map()});
+    const hello = registration({routes:new Map()}, undefined, {liveSkills:true, factoryTickets:true});
+    for (const name of ['mc_learn_route','mc_learn_composition','factory_ticket']) {
+      if (!hello.actuators.some(actuator => actuator.name === name)) throw Error('missing skill actuator: '+name);
+    }
     if (!gateway.Gateway || !hello.guide) throw Error('missing exports');
     if (!hello.sensors.some(sensor => sensor.name === 'mc_recipe')) throw Error('missing recipe sensor');
     if (!hello.guide.includes('Pull mc_recipe')) throw Error('missing recipe guide');

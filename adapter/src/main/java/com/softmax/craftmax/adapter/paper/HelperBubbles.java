@@ -59,7 +59,9 @@ final class HelperBubbles implements Listener {
             remove(body);
             bubble = null;
         }
-        Location at = body.getEyeLocation().add(0, 0.65, 0);
+        // Place cleanly above the entity's custom nameplate (~height + 0.5, i.e. eye + 0.74 for Allay)
+        // so 2-line bubbles never occlude "[AI] Pip" even when viewed from above.
+        Location at = body.getEyeLocation().add(0, 1.25, 0);
         if (bubble == null) {
             // Privacy and non-persistence must be configured before the spawn packet.
             TextDisplay display = body.getWorld().spawn(at, TextDisplay.class, d -> {
@@ -81,8 +83,32 @@ final class HelperBubbles implements Listener {
         }
     }
 
+    static boolean isListening(String status) {
+        return status != null && (status.equals("Listening…") || status.equals("Listening...") || status.startsWith("Listening:"));
+    }
+
+    static boolean isThinking(String externalStatus) {
+        if (externalStatus == null) return false;
+        String trimmed = externalStatus.trim();
+        if (trimmed.isEmpty() || trimmed.equalsIgnoreCase("waiting for orders.") || isListening(trimmed)) return false;
+        return true;
+    }
+
+    static void animateIdle(Mob body, Location anchor, String externalStatus, long ticks) {
+        if (isThinking(externalStatus)) {
+            Location anim = anchor.clone().add(0, Math.sin(ticks * 0.15) * 0.12, 0);
+            var block = anim.getBlock();
+            if (block != null && block.getType() != null && block.getType().isSolid()) anim = anchor.clone();
+            anim.setYaw(body.getLocation().getYaw());
+            anim.setPitch(body.getLocation().getPitch());
+            body.teleport(anim);
+        } else if (body.getLocation().distanceSquared(anchor) > 0.0001) {
+            body.teleport(anchor);
+        }
+    }
+
     private static void lookAtOwner(Mob body, Player owner, String status) {
-        if (!(status.equals("Listening…") || status.equals("Listening...") || status.startsWith("Listening:"))) return;
+        if (!isListening(status)) return;
         Location eye = body.getEyeLocation();
         Location target = owner.getEyeLocation();
         if (eye.distanceSquared(target) > 64) return;

@@ -7,7 +7,8 @@ clock, network, model or provider is accessed inside a step.
 Two parameter forms (no extra fields). Trusted host build.context may include a
 boolean creative field, derived from the live body capability. Only literal true
 allows source omission (or internal null); creative uses no chest actions and
-requires empty-hand placement receipts. Survival still requires a source chest.
+requires placement receipts to preserve the initially observed hand (empty or
+preexisting stack) unchanged. Survival still requires a source chest.
 Both modes preserve support, navigation and exact changed-cell verification:
 
 
@@ -68,7 +69,7 @@ terrain (including bedrock, sandstone and obsidian), not just the construction
 palette. Unknown/non-solid blocks are not inferred to support a placement and
 can need owner help; `mc.place` remains the atomic authority.
 
-Observed preconditions (occupied initial hand/destination or no supported
+Observed preconditions (occupied initial survival hand/destination or no supported
 frontier) stop safely without banning the successful observation query. After
 owner intervention and a successful stop receipt, a new job can re-observe.
 Actual failed actions and malformed receipts retain their semantic bans.
@@ -76,7 +77,9 @@ Actual failed actions and malformed receipts retain their semantic bans.
 Only required `mc.query`, `mc.goto`, `mc.view_container`, `mc.take`, `mc.store`,
 `mc.place`, `mc.stop`, `mc.reply` are used. One stack is loaded at a time, receipts
 must report exact count/held/change evidence, and leftover stock is returned to
-the source. An occupied initial hand requests help without discarding anything.
+the source in survival. An occupied initial survival hand requests help without
+discarding anything. Creative leaves preexisting held items untouched, including
+at completion, and never unloads them into a source chest.
 Completion/progress is `completed.length / placements.length`, with separate
 `placed` and `skipped` counts. This is confirmed progress, not a queued-action
 count. Repeating a design under a new job ID re-observes and skips correct cells.

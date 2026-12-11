@@ -23,15 +23,19 @@ only 127.0.0.1:25680. Transport/auth values match the shared endpoint: ws/wss/tl
 token/mtls. TLS paths use tls.key-store, tls.password-file and tls.trust-store.
 Never expose an offline-mode disposable development server publicly.
 
+Claims are OFF by default (`enforce-claims=false`): helpers may work throughout
+the loaded world without `/helper claim`, subject to native world bounds, border,
+protection callbacks and any registered host claim policy. Only explicit
+`enforce-claims=true` enables the reference plot restriction. In that mode,
 /helper claim creates a non-overlapping 16x16 full-height reference plot centered
 on the player; repeating the exact claim is idempotent and never moves it.
 The disposable fixture may opt into `demo-overlapping-claims=true` for its
 two-owner opening scene; this is false by default and is not an exclusive
-production claim policy. Online movement has a 16-block roam margin; block and
+production claim policy. With enforcement enabled, online movement has a 16-block roam margin; block and
 container mutations remain restricted to the plot itself.
 /helper spawn [name] [allay|golem] creates one helper per owner; dismiss [name] removes
 it. /helper status and help describe availability. Administrative open/class/
-kill/release require native gamemaster permission. Minor is the persisted default
+kill/release/hud require native gamemaster permission. Minor is the persisted default
 data class. Allay vanilla AI, interaction/duplication and pickup are fenced only
 for tagged CraftMax helpers; wild Allays remain vanilla. Tagged bodies enforce
 [AI] names and hold one stack. Away work is off by default; see the opt-in policy below.
@@ -73,6 +77,27 @@ Containers with stacks above the wire's 64-item cap are refused without disclosu
 stores never grow a slot above 64. Native chest obstruction includes sitting cats.
 Other protection mods must subscribe to these standard Fabric events or the
 FabricContainerEvents veto phases; the adapter cannot emulate every mod's custom mixins.
+
+## Creative sandbox and Face projection
+
+`creative-helper=true` advertises `capabilities.creative=true`: block placement
+uses valid non-air block IDs without consuming stock or requiring solid support,
+and digging completes on the next task tick without generating drops. Bedrock,
+air and block entities remain refused; native protections and callback custody
+still apply. Survival inventory/timing remains the default.
+`require-owner-online=false` removes the online/away-budget work gate; it does not
+fabricate a native protection actor after a cold offline start, bypass kill/opening/
+transport policy, or deliver replies to absent owners.
+
+Staff may project volatile status with
+`/helper hud <bodyId> [--mood idle|listening|thinking|revising|working|snag|done] <text>`,
+or clear it with `clear`. External Face status wins over action status, then idle.
+The owner receives full text in the ActionBar and a private, non-persistent,
+Unicode-safe head TextDisplay (at eye +1.25, at most 28 code points/two lines).
+Idle hides the bubble. Listening faces nearby owner eyes; thinking/revising bounce
+and spin only while idle, around a fixed collision-safe anchor. Active tasks never
+share cosmetic motion. Stop, disconnect, absence and retirement clear the projection.
+Display entities do not obstruct placement; real bodies still do.
 
 ## Conformance remediation
 

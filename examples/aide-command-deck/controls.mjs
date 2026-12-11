@@ -79,6 +79,11 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner,settings
     action(op,args={}) {
       live();
       if(!['mc.follow','mc.goto','mc.stop','mc.query'].includes(op))throw Error('Unknown direct action');
+      if(bridge.skillController?.active(body)) {
+        if(op==='mc.stop')bridge.skillController.cancel(body);
+        else if(op!=='mc.query')throw Error('Live skill trial owns this body; Stop before replacing it');
+      }
+      if(op!=='mc.stop' && bridge.builds?.active(body))throw Error('Build is active; Stop it before direct actions');
       if(op==='mc.follow' && args.player!==owner)throw Error('Follow is pinned to the owner');
       if(op==='mc.goto') {
         const pos = bridge.states.get(body)?.data?.owner?.pos;
@@ -89,7 +94,8 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner,settings
       sidecar.emit('action.start',{id,op,body,args,wait_for:op==='mc.follow'?'started':'completed',direction:'-> Paper',status:'admitted'});
       let confirmation;
       const observed = new Promise(resolve=>{confirmation=resolve;});
-      const terminal = connector.act(op,body,args,{deadline_s:op==='mc.follow'?60:10,
+      const terminal = op==='mc.stop' && bridge.builds ? bridge.builds.stop(body) : connector.act(op,body,args,{deadline_s:op==='mc.follow'?60:10,
+        ...(op==='mc.stop'?{safetyStop:true}:{}),
         ...(op==='mc.follow'?{onStarted:confirmation}:{})});
       const report = (receipt,phase) => {
         const outcome=actionOutcome(receipt);
