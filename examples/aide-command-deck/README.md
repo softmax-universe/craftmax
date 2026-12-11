@@ -112,7 +112,22 @@ substituted with a global Controller stop. `watchdog.stall` reaches the bus,
 retained Deck stream and helper HUD; explicit resumed action clears its HUD flag.
 Run `node --test examples/aide-command-deck/test/watchdog.test.mjs` for fast offline
 policy tests; set `AIDE2_HARNESS_V4` with Node24.12+ to run native control-route
-tests in `test/watchdog-control.test.mjs` as well.
+tests in `test/watchdog-control.test.mjs` as well. A fresh source-only harness
+checkout must also resolve its runtime dependencies (`ws` and
+`@softmax-universe/traces-sdk`); setting the harness path alone does not install
+them. For a fresh checkout without `node_modules`, reuse the locked Connector
+installation from the CraftMax root:
+
+    npm --prefix connector ci
+    export AIDE2_HARNESS_V4=/absolute/path/to/aide-harness-v4
+    test ! -e "$AIDE2_HARNESS_V4/node_modules"
+    ln -s "$PWD/connector/node_modules" "$AIDE2_HARNESS_V4/node_modules"
+    node --test examples/aide-command-deck/test/watchdog-control.test.mjs
+
+Use Node >=24.12 for that command. Preserve an existing harness dependency
+installation rather than replacing it. `ERR_MODULE_NOT_FOUND` naming `ws` or
+`@softmax-universe/traces-sdk` from `controller/relay.ts` indicates missing
+harness dependencies, not a watchdog import failure.
 
 Use Node >=24.12 (required by the v4 Controller), a checkout of
 `softmax-universe/aide-harness-v4`, and an already prepared workspace with
