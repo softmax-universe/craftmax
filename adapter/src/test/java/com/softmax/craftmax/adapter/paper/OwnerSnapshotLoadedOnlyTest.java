@@ -41,7 +41,8 @@ class OwnerSnapshotLoadedOnlyTest {
 
     @Test void nativeViewPrefixKeepsLoadedTargetBesideUnknownNeighbour() {
         var f = new Fixture(15.5,8.5,0);
-        assertEquals(6,OwnerSnapshot.loadedRayDistance(f.world,f.player.getEyeLocation(),
+        for (int cz = 1; cz <= 5; cz++) f.loaded.add("0," + cz);
+        assertEquals(OwnerSnapshot.MAX_RAY,OwnerSnapshot.loadedRayDistance(f.world,f.player.getEyeLocation(),
             f.player.getEyeLocation().getDirection(),0));
         assertFalse(f.world.isChunkLoaded(1,0));
         verify(f.world,never()).getBlockAt(anyInt(),anyInt(),anyInt());
@@ -104,10 +105,11 @@ class OwnerSnapshotLoadedOnlyTest {
 
     @Test void selectableNonCollidingBlockKeepsNativeOutlineFaceAndOcclusion() {
         var f = new Fixture(8.5,8.5,0);
+        for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 5; cz++) f.loaded.add(cx + "," + cz);
         Block flower = mock(Block.class);
         when(flower.getType()).thenReturn(Material.DANDELION);
         when(flower.getX()).thenReturn(8); when(flower.getY()).thenReturn(78); when(flower.getZ()).thenReturn(10);
-        when(f.world.rayTraceBlocks(any(Location.class),any(Vector.class),eq(6.0),eq(FluidCollisionMode.NEVER),eq(false)))
+        when(f.world.rayTraceBlocks(any(Location.class),any(Vector.class),eq(OwnerSnapshot.MAX_RAY),eq(FluidCollisionMode.NEVER),eq(false)))
             .thenReturn(new RayTraceResult(new Vector(8.5,78.62,10),flower,BlockFace.NORTH));
         var snapshot = f.capture();
         var target = (Map<?,?>)snapshot.get("looking_at");
@@ -115,7 +117,7 @@ class OwnerSnapshotLoadedOnlyTest {
         assertEquals("north",target.get("face"));
         assertEquals(1.5,((Number)target.get("distance")).doubleValue(),1e-10);
         assertEquals(1.5,f.entityRange,1e-10);
-        verify(f.world).rayTraceBlocks(any(Location.class),any(Vector.class),eq(6.0),eq(FluidCollisionMode.NEVER),eq(false));
+        verify(f.world).rayTraceBlocks(any(Location.class),any(Vector.class),eq(OwnerSnapshot.MAX_RAY),eq(FluidCollisionMode.NEVER),eq(false));
         verify(flower,never()).getCollisionShape();
         verify(flower,never()).isPassable();
         verify(flower,never()).getBoundingBox();
