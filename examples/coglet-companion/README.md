@@ -18,7 +18,10 @@ rustup target add --toolchain 1.100.0 wasm32-wasip1
 # Optional offline/local source mirror; cloned, never edited or used in place:
 COGLET_SOURCE=/absolute/path/to/coglet bash build.sh
 cargo +1.100.0 check --locked
-python3 smoke.py
+bash build.sh --release
+python3 smoke.py --binary target/release/craftmax-coglet-companion
+python3 guest_smoke.py
+node host_smoke.mjs
 # Deployable build: only copy this binary; guest bytes are embedded in it.
 bash build.sh --release
 # target/release/craftmax-coglet-companion
@@ -27,6 +30,20 @@ bash build.sh --release
 `build.sh` checks the exact source revision and refuses a dirty checkout. It
 builds the upstream locked guest, then the separately locked native executable.
 Generated source/builds stay in ignored `.source/`, `.build/`, and `target/`.
+Guest release builds use size optimization (`opt-level=z`), cross-crate LTO and
+one codegen unit to reduce native
+load/execution work without increasing any pinned guest budget. Fast's 50ms
+wall gate still applies to cold admission and execution; a passing trial does
+not waive intermittent deadline failures or qualify a product cutover.
+For bounded setup-only timing after a release build, run
+`python3 profile_native.py`. It compiles an isolated probe against the built,
+pinned WAMR library and includes the clean upstream bridge unchanged. JSONL
+separates runtime initialization, bytecode loading, fresh instance and exec-env
+creation for cold, same-lease and A→B→A loads. The remainder includes byte copies,
+allocation and eviction. The probe loads raw guest bytes but never executes guest
+code, certifies policy admission, or changes the product timer/budgets. Run the
+native smokes separately; setup timings are not product acceptance.
+
 No generated fixture or conformance file participates in production. No external
 Wasm or daemon path can be supplied at runtime. A rebuilt guest can have a new
 code-derived owner; deployment code pins must agree on reopen.
@@ -92,6 +109,83 @@ identity and the original receipt; `result` observes current committed state.
 Upstream bounds apply (including 1,024 inbox messages and 32 bounded DB steps per
 command); there is no silent compaction or rollover.
 
+## Bounded additional guest embedding (increment, not a five-way router)
+
+`build.sh` now also builds and embeds actual upstream Fast (`fast-loop-reference`),
+Slow (`fast-loop-work`), Face, and Memory Wasm. Fresh initialization commits one
+real WAMR step for each; Memory uses the public immutable inbox boundary and an
+empty-corpus query. Existing Factory command/deployment semantics are unchanged.
+No external action, LLM request, timer, or provider is dispatched.
+
+After boot, normalized FSF input can be submitted to the **Fast** guest:
+
+```json
+{"id":6,"op":"event","guest":"fast","event":{"source":"hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","kind":"user.request","seq":1,"logical_time":1,"payload":{"intent":"new task"},"correlation_id":"11111111111111111111111111111111"}}
+```
+
+World observations/surprises require source
+`surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`.
+These are the upstream reference bindings, not authenticated remote identities.
+The reply contains only committed journal effects, usage, status, and record hash.
+The Fast WAL is reopened per operation, preserving its guest replay/custody state;
+missing WALs fail closed. Errors latch the enclosing session closed until reopen.
+Old Factory-only installations are not implicitly upgraded: event requires a guest
+WAL created during fresh approved initialization.
+
+`python3 guest_smoke.py` uses the release executable and verifies five real
+initial guest commits, actual `slow.route` emission, typed Slow `slow.intent`
+producing `intent.report` / `slow.start`, and both replay fences after process
+reopen. The pinned guest budgets are retained (Fast has a 50ms wall budget);
+debug-native execution can exceed that budget and is not a reason to raise it.
+
+`node host_smoke.mjs` exercises the real Node facade through Fast routing,
+an explicitly authored Slow intent, Fast lease acquisition, Slow step and the
+committed reference `body.advance` output. It does not dispatch it to Minecraft,
+claim the authored plan came from an LLM, or claim Face/Memory event integration.
+The bounded Node facade in `../aide-command-deck/coglet-host.mjs` selects the
+release companion (override with `COGLET_BIN`), checks the revision and committed
+journals before publishing structured outputs, retains a bounded trace, and
+never retries uncertain operations. Its fast offline test is separate from
+native evidence. It does not yet replace the Command Deck runtime.
+
+Only trusted-local source/kind pairs are accepted. Slow permits `slow.intent`
+and `slow.serving` from the pinned user hub and `slow.control` from Fast;
+Fast permits the pinned Slow's `slow.start/step/release/resume/cancel`.
+The operator authors plans; raw owner text is never treated as a typed plan.
+
+This is **not yet connected five-guest product routing**: Fast's
+`slow.route` carries the original event, whereas Slow accepts planner-authored
+`slow.intent` with a typed mission/task reconciliation contract. No reviewed
+Minecraft planner/skill binding supplies that translation. The host must not
+invent Slow missions or pretend an emitted route was consumed. Face/Memory also
+have separate inbox contracts; normalized FSF input to those targets is refused.
+Upstream Fast still contains the reference counter policy and fixed body skill
+bindings, not a qualified CraftMax policy. No body capability is dispatched.
+
+## Minecraft product composition (separate from reference Fast/Slow)
+
+`coglets/minecraft-product` is CraftMax-owned Rust policy embedded by `build.sh`.
+`../aide-command-deck/native-product.mjs` pumps its committed `llm.complete`
+requests through an injected host model port, then delivers completions back to
+Wasm. Only installed `minecraft.act` outputs obtain an FSF body lease; the exact
+Connector outcome returns to the guest before further inference. Owner-facing
+text passes through the real Face guest. There is no canned success reply,
+reference `body.advance` dispatch, or model-to-Connector shortcut. Model selection
+and credentials remain host-only (`modelPort` injection or the existing live
+model adapter/SSE helper); this does not replace Fast/Slow/Face/Factory settings.
+
+```sh
+cargo +1.100.0 test --locked --manifest-path ../../coglets/minecraft-product/Cargo.toml
+node --test ../aide-command-deck/test/native-product*.test.mjs
+node --test product_smoke.mjs
+```
+
+The first two are offline policy/transport checks. The optional smoke uses real
+Wasm with an authored model port and fake adapter, not live inference or Paper.
+It deliberately retains all guest wall gates: cold Fast bootstrap (and product
+admission) can exceed 50ms on this host and fail closed. Such a failure is a
+native acceptance blocker, not permission to raise budgets or retry effects.
+
 ## Scope and evidence
 
 `python3 smoke.py` executes real init/submit/duplicate/building/trial/result,
@@ -107,3 +201,27 @@ make LLM requests, sign completion certificates, promote code, or provide the
 five-guest bridge. `queued`/`building`/`gate_running` are Factory ticket states,
 not evidence that a build, gate, Minecraft action, or human approval happened.
 Never expose this process to untrusted input as an authenticated ticket service.
+## Authenticated recurring inbox increment
+
+Face and Memory now use the pinned runtime's existing DeviceHandler receiver,
+not fabricated `runtime.inbox` events or per-message trace segmentation. The
+trusted-local bootstrap provisions private random instance identities, exact
+method grants and signed delegation (24-hour expiry, no automatic renewal),
+a signed root code patch, and the explicit per-guest kill switch. The receiver
+validates source/event equality, materializes inbox rows/wakes, pauses, and runs
+one managed native step while preserving the guest step counter and WAL. It
+rechecks the retained code patch, ABI, provenance, manifest grants and kill
+switch at execution. No socket, peer listener or public daemon API is added.
+
+The build records the complete pinned tracked source tree using ADR-0035 tree
+identity and provenance 2.0. Receiver restarts refuse missing WAL/authority and
+unexecuted retained inbox work rather than attributing it to a fresh event.
+Same-event managed-step receipt replay returns no redispatchable outputs,
+including after restart. The original receipt remains in native custody.
+
+`node host_smoke.mjs` additionally proves real recurring Face
+`speech.speak_chunk`, recurring Memory query commits, and same-session/restarted
+speech replay fences through Node. `cargo test --release --locked` tests the
+native kill gate and admitted-before-executed inbox crash fence. These are still
+bounded component proofs, not Minecraft planner/body-dispatch/product-cutover
+acceptance. The original Factory DB/WAL composition is unchanged.

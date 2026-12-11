@@ -69,8 +69,8 @@ Offline:
 
 Owned disposable Paper (no live model): enable `CRAFTMAX_CLEAR_AREA=true`,
 `CRAFTMAX_CREATIVE_HELPER=true` and `CRAFTMAX_CLAIM_RADIUS=16` when starting `demo/server.sh`, load its environment,
-then run `node --test connector/paper/area-clear.test.mjs`. The reference claim
-radius defaults to 8 (the unchanged 16x16 plot); the host can configure 8..64.
+then run `node --test connector/paper/area-clear.test.mjs`. `demo/server.sh` writes
+claim radius 8 (the 16x16 plot); the adapter's own default is the whole world.
 A larger region is not permission to exceed a smaller configured claim.
 
 The physical test explicitly uses creative helpers (not survival stock capacity
