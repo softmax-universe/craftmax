@@ -1,0 +1,12 @@
+{
+  "version": "1.0.0",
+  "rubricVersion": "1.0.0",
+  "panelVersion": "claude-gpt-v1",
+  "recognition": {"rule": "unanimous", "maxGuesses": 3, "matching": "exact-trim-casefold"},
+  "rubric": {"aggregation": "median", "cutoffs": {"recognizability": 3, "proportions": 3, "consistency": 3, "detail": 3, "materials": 3, "appeal": 3}},
+  "samples": {"aggregation": "median", "passRule": "all"},
+  "elo": {"initial": 1000, "k": 32, "scale": 400, "tie": 0.5, "orders": "both", "aggregation": "median", "aggregateWeight": "equal-case", "sampleWeight": "equal-within-case"},
+  "baseline": {"selection": "explicit-complete-same-cohort", "identity": "run-id-and-content-digest"},
+  "regression": {"aggregateEloDrop": 30, "comparison": "strict-greater"},
+  "coverage": {"required": 1, "errors": "count-not-pass", "partial": "diagnostic-only"}
+}

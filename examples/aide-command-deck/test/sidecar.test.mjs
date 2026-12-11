@@ -168,6 +168,19 @@ test('controller action receipts override successful RPC acknowledgements',()=>{
     }
   }
 });
+test('controller action publisher survives correlated results from another controller',()=>{
+  for(const publisher of ['factory/builder/task-1','speaker','minecraft-fast-loop']) {
+    const store=new Sidecar(),observe=observeController(store);
+    observe({kind:'event',name:publisher,event:{id:'request',type:'act',params:{actuator:'mc_place',args:{x:1,y:64,z:2}}}});
+    observe({kind:'event',name:'adapter-bridge',event:{id:'answer',type:'answered',params:{request_id:'request',result:{source:'adapter',result:{status:'done'}}}}});
+    const actions=store.snapshot().recent_events.filter(e=>e.type.startsWith('action.'));
+    assert.deepEqual(actions.map(e=>e.type),['action.start','action.result']);
+    for(const {data} of actions) {
+      assert.equal(data.publisher,publisher);
+      assert.equal(data.op,'mc.place');assert.equal(data.id,'request');
+    }
+  }
+});
 test('direct actions admit first, then expose adapter rejection, failure and stuck receipts',async()=>{
   for(const status of ['done','rejected','failed','stuck']) {
     const store=new Sidecar();let finish;

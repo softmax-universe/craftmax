@@ -36,7 +36,8 @@ final class ContainerWorld implements ContainerWork.Port {
         if (!eye.getWorld().equals(to.getWorld()) || body.getLocation().distanceSquared(to)>radius*radius || eye.distanceSquared(to)>radius*radius) return false;
         Vector delta=to.toVector().subtract(eye.toVector()); double length=delta.length();
         if (length<.001) return true;
-        RayTraceResult hit=eye.getWorld().rayTraceBlocks(eye,delta.normalize(),length,FluidCollisionMode.ALWAYS,false);
+        // Grass, flowers and other blocks a body passes through do not hide a chest or a dropped item.
+        RayTraceResult hit=eye.getWorld().rayTraceBlocks(eye,delta.normalize(),length,FluidCollisionMode.ALWAYS,true);
         return hit==null || target!=null && target.equals(hit.getHitBlock());
     }
     private static boolean supported(BlockState s) { return s instanceof Chest || s instanceof Barrel || s instanceof ShulkerBox; }

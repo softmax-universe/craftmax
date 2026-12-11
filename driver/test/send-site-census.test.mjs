@@ -241,7 +241,7 @@ test('Command Deck stays inventoried and product-unreachable even after snapshot
 });
 
 test('native PTT companion stays fixture-only and product-unreachable after snapshot refresh',()=>{
-  for(const name of ['client','companion','process','state']) {
+  for(const name of ['client','companion','process','state','instance','reconnect']) {
     const file=`examples/macos-ptt/${name}.mjs`;
     assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
     assert(!census.reachable.has(file),file);
@@ -262,6 +262,34 @@ test('Cogent demo files stay inventoried and product-unreachable even after snap
   assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
   const changedSender=mutate({'examples/cogent-e2e/aide-loopback.mjs':'export const escaped = socket => socket.send("unreviewed");'});
   rejected(changedSender,/unreviewed calls: examples\/cogent-e2e\/aide-loopback.mjs/);
+});
+
+test('build-quality judge modules remain exact reviewed fixtures, never product capabilities', () => {
+  const names = ['calibration.mjs', 'calibration/generate-judge.mjs', 'judge-policy.mjs', 'judge.mjs', 'scoring.mjs'];
+  for (const name of names) {
+    const file = `evals/build-quality/${name}`;
+    assert.equal(census.modules.get(file)?.classification, 'fixture-only', file);
+    assert(!census.reachable.has(file), file);
+    assert(reviewed[file], `missing judge fixture inventory: ${file}`);
+  }
+  const changed = mutate({[host]: "import '../../evals/build-quality/calibration.mjs';"});
+  assert(audit(changed, snapshot(changed)).some(error => error.includes('product reaches fixture-only:')));
+  rejected(mutate({'evals/build-quality/judge.mjs': 'export const escapedJudge = send => send("raw");'}), /unreviewed calls: evals\/build-quality\/judge.mjs/);
+});
+
+test('native host and router remain inventoried while native smoke is product-unreachable', () => {
+  for (const file of ['examples/aide-command-deck/coglet-host.mjs', 'examples/aide-command-deck/coglet-router.mjs']) {
+    assert.equal(census.modules.get(file)?.classification, 'reviewed-runtime', file);
+    assert(census.reachable.has(file), file);
+    assert(reviewed[file], `missing native inventory: ${file}`);
+    rejected(mutate({[file]: 'export const escapedNative = socket => socket.send("raw");'}), /unreviewed calls:/);
+  }
+  const file = 'examples/coglet-companion/host_smoke.mjs';
+  assert.equal(census.modules.get(file)?.classification, 'fixture-only');
+  assert(!census.reachable.has(file));
+  assert(reviewed[file], 'missing native smoke inventory');
+  const changed = mutate({[host]: `import '../../${file}';`});
+  assert(audit(changed, snapshot(changed)).some(error => error.includes('product reaches fixture-only:')));
 });
 
 test('fast-loop daemon and bridge verifier stay fixture-only even after snapshot refresh', () => {

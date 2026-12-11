@@ -77,6 +77,11 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
     action(op,args={}) {
       live();
       if(!['mc.follow','mc.goto','mc.stop','mc.query'].includes(op))throw Error('Unknown direct action');
+      if(bridge.skillController?.active(body)) {
+        if(op==='mc.stop')bridge.skillController.cancel(body);
+        else if(op!=='mc.query')throw Error('Live skill trial owns this body; Stop before replacing it');
+      }
+      if(op!=='mc.stop' && bridge.builds?.active(body))throw Error('Build is active; Stop it before direct actions');
       if(op==='mc.follow' && args.player!==owner)throw Error('Follow is pinned to the owner');
       if(op==='mc.goto') {
         const pos = bridge.states.get(body)?.data?.owner?.pos;
@@ -84,14 +89,15 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
       }
       const route = connector.routes.get(body), epoch = bridge.epoch;
       const id = randomUUID(), started = performance.now();
-      sidecar.emit('action.start',{id,op,args,wait_for:op==='mc.follow'?'started':'completed',direction:'-> Paper',status:'admitted'});
+      sidecar.emit('action.start',{id,op,body,args,wait_for:op==='mc.follow'?'started':'completed',direction:'-> Paper',status:'admitted'});
       let confirmation;
       const observed = new Promise(resolve=>{confirmation=resolve;});
-      const terminal = connector.act(op,body,args,{deadline_s:op==='mc.follow'?60:10,
+      const terminal = op==='mc.stop' && bridge.builds ? bridge.builds.stop(body) : connector.act(op,body,args,{deadline_s:op==='mc.follow'?60:10,
+        ...(op==='mc.stop'?{safetyStop:true}:{}),
         ...(op==='mc.follow'?{onStarted:confirmation}:{})});
       const report = (receipt,phase) => {
         const outcome=actionOutcome(receipt);
-        sidecar.emit('action.result',{id,op,receipt,phase,...outcome,latency_ms:performance.now()-started,direction:'<- Paper'});
+        sidecar.emit('action.result',{id,op,body,receipt,phase,...outcome,latency_ms:performance.now()-started,direction:'<- Paper'});
         if(unsuccessful(outcome.status))sidecar.error({op,receipt});
         if(op==='mc.query' && args.what==='inventory' && receipt.source==='adapter' && receipt.result?.status==='done' &&
             bridge.ready && connector.routes.get(body) === route && bridge.epoch === epoch) {
