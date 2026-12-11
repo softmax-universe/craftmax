@@ -1,3 +1,4 @@
+import {companionReplyGuide} from '../aide2.mjs';
 // One player's helper, offered to that player's cogent.
 //
 // The AIDE SDK (@softmax-universe/aide) holds the connection to the cogent's
@@ -228,7 +229,7 @@ export class CogentLink extends EventEmitter {
     // The SDK sends it again while the workspace starts, which also wakes one
     // that sleeps. What it gives up on is dropped: an old request is not
     // carried out later.
-    chat.send(params.data.text, { body: params.body, server, at: params.at }).catch((error) => {
+    chat.send(params.data.text, { body: params.body, server, at: params.at, reply_guidance:companionReplyGuide }).catch((error) => {
       for (const pending of chat.pending) if (pending.error) chat.discard(pending.id)
       this.emit('status', { state: 'chat-not-delivered', code: error?.kind ?? 'failed' })
     })

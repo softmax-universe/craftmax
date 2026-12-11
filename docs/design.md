@@ -90,6 +90,58 @@ The [Mineflayer ecosystem survey](ideas/mineflayer-ecosystem-survey.md) checked 
 
 What is new in craftmax: server-side mob bodies (the allay's flying control, the display-entity golem), a direct network link to a partner's endpoint, mesh handoff, players' data classes and contact rules for minors, and the host server's moderation of every line.
 
+## Voyager-style skill verification and retrieval (#1)
+
+The in-repo `skills/cogent/` library adds the loop around the already-ported
+control primitives, rather than re-porting Voyager's 133 learned skills.
+
+| Voyager pattern | CraftMax piece | Decision and reason |
+|---|---|---|
+| Reusable control primitives and learned strategies | coworld-minecraft's existing OSS port; the shipped cogent strategies | Adopt the existing port; do not duplicate it |
+| Self-verification after execution | Host-owned `skills/cogent/verification.mjs` postconditions | Adapt to authorized `mc.state`, `mc.query` and `mc.view_container` observations, not model opinion or receipts alone |
+| Description-indexed skill recall | `skills/cogent/skill-index.mjs`, synthesis provider context | Adapt to deterministic token ranking and capability filtering; no embedding service, model call or full-library prompt |
+| Skill accumulation | Existing sandbox, bounded simulator and atomic synthesized-library reload | Adapt; simulator qualification is not a verified physical run |
+| Open-ended automatic curriculum | Owner-given jobs inside claims | Skip; helpers do not invent work or roam freely |
+| Unrestricted generated JavaScript / bot access | Existing sandbox and gated `mc.*` dispatch | Skip; retrieved metadata never grants execution authority |
+
+Required invariant: a build/haul run is marked `verified` only after an independent
+post-action observation matches its host-owned expectation. For `build-shelter`,
+the runner retains the dispatched blueprint's exact cells and material, then
+checks every cell against fresh state scan/near and query blocks after the policy
+finishes. Missing, conflicting, occluded or incorrect cells fail verification;
+omission is never air. No x-ray or automatic repair is added.
+
+For `haul`, ordinary state/query do not expose chest contents. The existing
+authorized `mc.view_container` read is therefore required via an explicit
+`config.container` sensor mapping. Immediately before the first store the host
+records destination item stock. Before later stores it checks the cumulative
+delta; after completion a fresh read must equal baseline plus the entire requested
+count. Preexisting stock cannot satisfy the job, partial receipts are accounted
+for, and duplicate slots/read failure/revocation fail closed. This proves the
+observed end state, not exclusive causal attribution against concurrent writers;
+the adapter still owns reach, claim and owner permissions. Lost action receipts
+remain `outcome_unknown` without replay, even if the world appears complete.
+
+Suggested mechanism: use the existing atomic per-task checkpoint as run evidence
+(`evidence.outcome`: `verified`, `failed`, `unknown`, or `unverified`, with skill,
+task and optional synthesized digest). Failed runs retain their reason; unsupported
+postconditions never silently promote other skills to verified. Reopening or
+polling a finished task does not manufacture another run. This is the cogent pack
+boundary, not a claim that legacy `minds/core` jobs or deployed AIDE mappings have
+acquired new verification. Unit fixtures are synthetic, not Paper acceptance.
+
+All 20 shipped strategies and the current atomic synthesized snapshot are indexed
+by one-line description and parameter-sensitive required `mc.*` operations (haul
+also requires its container read; hunger monitoring requires its survival sensor).
+Food, stash/fetch and follow/guard stop variants have separate descriptions and
+requirements; retrieval returns the compatible variant's parameters without
+claiming that its other strategies are available. Retrieval ranks instruction tokens,
+breaks ties by skill ID, returns no irrelevant fallback, and defaults to three
+results (explicit cap eight). The synthesis slow path passes only those metadata
+rows to its provider; no policy source, unrelated skills or world contents enter
+that context. Exact owner phrase dispatch, schema validation and live capability
+rechecks remain independent gates. No new regex execution router is introduced.
+
 ## What Softmax builds
 
 the host server's side and the shared decisions are in [integration.md](integration.md#who-commits-to-what). Softmax's side:

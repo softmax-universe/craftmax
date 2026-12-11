@@ -20,6 +20,59 @@ processes/ports without credentials. `wipe` stops both owned processes before
 deleting only marked fixture server/proxy directories. Downloads and secrets are
 retained; use `wipe` before `up` when a fresh world is required.
 
+## One-command creative Deck loop
+
+Use Node 24.12+ and an authorized local v4 harness checkout (including its
+controller dependencies and test workspace helpers):
+
+```sh
+export AIDE2_HARNESS_V4=/path/to/aide-harness-v4
+npm --prefix "$AIDE2_HARNESS_V4/controller" ci
+npm --prefix sdk/js run prepare
+npm --prefix driver ci
+npm --prefix connector ci
+npm --prefix minds ci --ignore-scripts
+export JAVA_HOME="$(demo/jdk.sh --major 25 home)"
+(cd adapter/fabric && ./gradlew --no-daemon check test jar)
+./demo/run-fabric-demo.sh --verify
+node --test driver/test/verify-live-loop.test.mjs  # fast, no server/dependencies
+```
+
+The SDK preparation and reinstall are important after schema changes: the
+installed driver's schema must match the adapter, including the 64-block ray.
+The verifier does not silently repair schema skew; it fails on disconnect or
+invalid long-range state. It uses the real v4 Controller and Message Router;
+only the model worker's status response is a protocol fixture. Chat admission
+and world actions are real, but this is not evidence of LLM intent grounding.
+
+This is a separate **headless, creative-only** path. It dispatches directly to
+`node demo/verify-live-loop.mjs` from the repository root and returns that
+process's exit status. `--verify --mode survival` is rejected before startup.
+No installed Minecraft world or client is required; it never reaches the
+interactive launcher's Docker/token-broker, Minecraft GUI, or macOS PTT code.
+`--no-client` and `--no-ptt` are unnecessary in verification mode.
+
+The verifier owns setup and cleanup of the complete disposable stack: the
+packaged Fabric 26.3 adapter, the existing `fabric-server.sh` fixture and its
+pinned ViaProxy, a connected 1.21.8 test owner, and the real Command Deck. The
+owner connects through ViaProxy (`MC_PORT`), not directly to the 26.3 server
+(`FABRIC_MC_PORT`). The fixture's conformance defaults are survival/claims-on;
+creative verification must explicitly select creative player **and helper**
+behavior before exercising the loop. A listening server or an HTTP admission
+ACK alone is not a passing live-loop result.
+
+Use the same Linux/Python pidfd, JDK 25, and dependency prerequisites as the
+fixture below. This mode is portable across supported headless Linux hosts,
+not a claim of macOS fixture support: the existing process-custody implementation
+requires Linux pidfds. Keep disposable state outside the checkout and never
+publish credentials or whole state directories. The verifier must stop its
+owned Deck, owner, ViaProxy, and Fabric processes on failure as well as success;
+stop failures must not be reported as a pass.
+
+The non-`--verify` command remains the separate interactive, installed-world
+macOS launcher. Its `--rebuild` flag belongs to that path; verification setup is
+owned by the verifier rather than that launcher's build/cache logic.
+
 ## Isolation and custody
 
 The default state is `$XDG_CACHE_HOME/craftmax/fabric-server` (or
@@ -88,3 +141,14 @@ These checks cover cache/PID custody and packet framing, not physical acceptance
 Earlier FB-4 runs failed on native prerequisites; the merged adapter remediation
 supplies pickup, repeatable claims, command compatibility and genuine protection
 callbacks. Do not use those failed prefixes or unit tests as a physical pass.
+
+The headless verifier supervises its entire worker process group with an eight-minute
+work deadline. A private IPC-connected teardown child survives CLI disappearance;
+SIGINT/SIGTERM or CLI SIGKILL aborts work, terminates its group (ten-second grace),
+and stops only the exact owned fixture. Shutdown has a 120-second command budget,
+covering both sequential 45-second graceful waits and ten-second escalations; the
+worker cleanup deadline is 125 seconds. This remains bounded when Deck startup or
+an observation never settles. Nested launch commands remain in the supervised group.
+Optional area acts are enabled only in the creative profile. Addressed owner chat
+and whispers admit distances through 64 blocks inclusive, not beyond; owner,
+same-world, visibility and lifecycle guards remain mandatory.

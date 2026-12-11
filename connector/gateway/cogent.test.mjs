@@ -1,3 +1,4 @@
+import {companionReplyGuide} from '../aide2.mjs';
 // CogentLink against stand-ins for the AIDE SDK's client, craftmax's
 // definitions and its Connector: what is registered, what an act and a
 // reading do, and which chat goes which way.
@@ -172,7 +173,7 @@ test('the owner\'s words go to the cogent, and the cogent\'s recent words to the
   connector.hear('h_1', 'p_ada', 'Pip, build a hut')
   connector.hear('h_1', 'p_eve', 'Pip, dig')
   connector.hear('h_2', 'p_ada', 'other helper')
-  assert.deepEqual(aide.sent, [{ text: 'Pip, build a hut', context: { body: 'h_1', server: 'mc', at: 't1' } }])
+  assert.deepEqual(aide.sent, [{ text: 'Pip, build a hut', context: { body: 'h_1', server: 'mc', at: 't1', reply_guidance:companionReplyGuide } }])
 
   aide.say({ seq: 1, role: 'user', text: 'Pip, build a hut', at: '2026-12-08T11:59:59Z' })
   aide.say({ seq: 2, role: 'cogent', text: 'An old answer', at: '2026-12-08T11:00:00Z' })
