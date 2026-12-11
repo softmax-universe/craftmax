@@ -1,0 +1,151 @@
+{
+  "test_source": "e0eed1b8de97a5b80ff4a60cbabdb5201a442c9b:connector/runtime/test_host_turn.py",
+  "runtime_base": "d7628b8037dcacdda2565535cac7defa0da93915",
+  "environment": "Linux, Node v22.23.5, Python 3.14.9; locked runtime dependencies",
+  "intervention": "Retain full SDK payloads. Coalesce only the first two outbound act IPC frames into one pipe write; leases, clocks, real child, Connector, SDK and WebSocket endpoint remain unchanged. This models delayed child scheduling; not an unmodified CI capture.",
+  "repetitions": 10,
+  "captured_batches": 10,
+  "failed_batches": 10,
+  "failed_outcomes_per_batch": 1,
+  "sample_complete_outcomes": {
+    "e3d6ddc39fc84d91bc9e0eacdaa40e26": {
+      "id": "e3d6ddc39fc84d91bc9e0eacdaa40e26",
+      "error": {
+        "code": "unavailable",
+        "details": {
+          "id": "action-c38e2d09-19ba-4651-a3bf-d438519e79de",
+          "result": {
+            "code": "paced",
+            "note": "",
+            "status": "cancelled",
+            "evidence": {}
+          },
+          "source": "local"
+        },
+        "message": "endpoint did not confirm completion",
+        "retryable": false
+      },
+      "status": "failed",
+      "correlation_id": "e3d6ddc39fc84d91bc9e0eacdaa40e26"
+    },
+    "f75683efb7a94b059abc5fa97d3e0fa0": {
+      "id": "f75683efb7a94b059abc5fa97d3e0fa0",
+      "result": {
+        "id": "action-cf9d006e-b786-4fae-9fed-d8dee792ee19",
+        "result": {
+          "code": "stopped",
+          "note": "",
+          "status": "done",
+          "evidence": {
+            "cancelled": null
+          }
+        },
+        "source": "adapter"
+      },
+      "status": "succeeded",
+      "correlation_id": "f75683efb7a94b059abc5fa97d3e0fa0"
+    },
+    "f3155005cf044b8e811ecfbe5b419411": {
+      "id": "f3155005cf044b8e811ecfbe5b419411",
+      "result": {
+        "id": "action-c5ddcefd-90c7-4b88-aa8c-74fcd93c5c51",
+        "result": {
+          "code": "stopped",
+          "note": "",
+          "status": "done",
+          "evidence": {
+            "cancelled": null
+          }
+        },
+        "source": "adapter"
+      },
+      "status": "succeeded",
+      "correlation_id": "f3155005cf044b8e811ecfbe5b419411"
+    },
+    "ccbf2208004c4ccd8df1b4e1912e72c2": {
+      "id": "ccbf2208004c4ccd8df1b4e1912e72c2",
+      "result": {
+        "id": "action-0bd07d58-4b1b-4a95-a780-c99c67f38482",
+        "result": {
+          "code": "stopped",
+          "note": "",
+          "status": "done",
+          "evidence": {
+            "cancelled": null
+          }
+        },
+        "source": "adapter"
+      },
+      "status": "succeeded",
+      "correlation_id": "ccbf2208004c4ccd8df1b4e1912e72c2"
+    },
+    "4412015755a54469a0dc577f76979dc3": {
+      "id": "4412015755a54469a0dc577f76979dc3",
+      "result": {
+        "id": "action-0963bb4c-43fc-42fa-84ec-a6ffdef3b223",
+        "result": {
+          "code": "stopped",
+          "note": "",
+          "status": "done",
+          "evidence": {
+            "cancelled": null
+          }
+        },
+        "source": "adapter"
+      },
+      "status": "succeeded",
+      "correlation_id": "4412015755a54469a0dc577f76979dc3"
+    },
+    "97aaf6e76871419db6b5a6fc0604de27": {
+      "id": "97aaf6e76871419db6b5a6fc0604de27",
+      "result": {
+        "id": "action-ae00cbf5-a755-4b82-9855-e3c73fc8a8c3",
+        "result": {
+          "code": "stopped",
+          "note": "",
+          "status": "done",
+          "evidence": {
+            "cancelled": null
+          }
+        },
+        "source": "adapter"
+      },
+      "status": "succeeded",
+      "correlation_id": "97aaf6e76871419db6b5a6fc0604de27"
+    },
+    "be65b3ff39f24c8c9c16c8a21f5eadb5": {
+      "id": "be65b3ff39f24c8c9c16c8a21f5eadb5",
+      "result": {
+        "id": "action-824c2467-008b-4d9a-b3b6-7dd4f52db71b",
+        "result": {
+          "code": "stopped",
+          "note": "",
+          "status": "done",
+          "evidence": {
+            "cancelled": null
+          }
+        },
+        "source": "adapter"
+      },
+      "status": "succeeded",
+      "correlation_id": "be65b3ff39f24c8c9c16c8a21f5eadb5"
+    },
+    "578c9ad07bf2494f91e959dba75324bc": {
+      "id": "578c9ad07bf2494f91e959dba75324bc",
+      "result": {
+        "id": "action-4a0c40d7-87a7-4441-abd8-a8f8e48610fd",
+        "result": {
+          "code": "stopped",
+          "note": "",
+          "status": "done",
+          "evidence": {
+            "cancelled": null
+          }
+        },
+        "source": "adapter"
+      },
+      "status": "succeeded",
+      "correlation_id": "578c9ad07bf2494f91e959dba75324bc"
+    }
+  }
+}
