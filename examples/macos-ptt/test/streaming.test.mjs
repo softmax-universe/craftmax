@@ -19,6 +19,7 @@ async function server(t,handler) {
 }
 test('partials update Listening only: never submit; final posts once to real /api/chat, no WAV',async t=>{
   const calls=[];const origin=await server(t,async(req,res)=>{
+
     const chunks=[];for await(const chunk of req)chunks.push(chunk);
     calls.push({url:req.url,method:req.method,origin:req.headers.origin,type:req.headers['content-type'],body:JSON.parse(Buffer.concat(chunks))});
     res.setHeader('content-type','application/json');res.end(JSON.stringify({accepted:true}));

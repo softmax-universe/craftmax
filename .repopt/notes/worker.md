@@ -1,6 +1,9 @@
 # Worker notes
 
 - Terminal wake: Node24, Deck `test/terminal-wake.integration.mjs`; Stop intent≠terminal. Routes: `connector/skill-controller.README.md`; Node≠Paper. Trace: Deck `test/trace.test.mjs`; local≠adapter.
+- Restart/wake: Deck README; named WAL scope, no custody reset; pending≠terminal.
+- Routes: `connector/skill-controller.README.md`; Node≠Paper.
+- Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
 - Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles: owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: ActionBar packet, not system-chat overlay.
 - Profiles: strip metadata, latch revocation, cancel with Stop receipts.
 - ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
@@ -113,3 +116,5 @@
 
 - Deck/World-Memory integration: fresh command queries≠voice prewarm; strip only flat app `landmark` metadata, never receipt-confirmed mutations.
 - Deck local-auto: opt-in+marker; custody/presence revokes work; original owner/Stop-epoch cancellation survives presence loss only; no model epochs.
+
+- PCM: `examples/macos-ptt/README.md`.

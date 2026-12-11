@@ -53,6 +53,31 @@ test('removing negative fixture directives really produces wire-contract errors'
   }
 });
 
+test('strict mc.query variants reject structure-only arguments and mixed evidence in both declarations', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'query-types-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const fixture = readFileSync(join(driver, 'test/types/query.mts'), 'utf8');
+  const errorLines = fixture.split('\n').flatMap((line, i) => line.includes('@ts-expect-error') ? [i + 2] : []);
+  for (const declaration of ['src/protocol.d.ts', '../sdk/js/src/protocol.d.ts']) {
+    const source = fixture.replace('../../src/protocol.d.ts', resolve(driver, declaration));
+    const file = join(dir, 'query.mts');
+    const config = join(dir, 'tsconfig.json');
+    writeFileSync(config, JSON.stringify({compilerOptions: {
+      strict: true, noEmit: true, module: 'NodeNext', target: 'ES2023', types: [],
+    }, files: [file]}));
+    writeFileSync(file, source);
+    const good = compile(['-p', config]);
+    assert.equal(good.status, 0, `${declaration}:\n${good.stdout}${good.stderr}`);
+    // Keep line numbers so every negative case must produce its own diagnostic.
+    writeFileSync(file, source.replace(/^.*@ts-expect-error.*$/gm, ''));
+    const bad = compile(['-p', config]);
+    assert.notEqual(bad.status, 0, `${declaration}: negative cases unexpectedly compiled`);
+    for (const line of errorLines) {
+      assert.ok(bad.stdout.includes(`query.mts(${line},`), `${declaration}: missing error on line ${line}:\n${bad.stdout}${bad.stderr}`);
+    }
+  }
+});
+
 test('generation follows schema and label changes and rejects unsupported constructs', t => {
   const dir = mkdtempSync(join(tmpdir(), 'protocol-types-'));
   t.after(() => rmSync(dir, {recursive: true, force: true}));
