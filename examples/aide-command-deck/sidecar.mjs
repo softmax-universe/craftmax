@@ -101,9 +101,15 @@ export function hint(value) {
 }
 // Do not expose provider keys or bootstrap credentials through diagnostics.
 export function sanitize(value) {
-  const secrets=Object.entries(process.env).filter(([key,val])=>/KEY|TOKEN|PASSWORD|CREDENTIAL|SECRET/.test(key) && val?.length>=8).map(([,val])=>val);
+  // Read only credential values; materializing every environment value on each
+  // refresh is expensive. Re-scan keys each call so rotations are not cached.
+  const secrets=Object.keys(process.env).filter(key=>/KEY|TOKEN|PASSWORD|CREDENTIAL|SECRET/.test(key))
+    .map(key=>process.env[key]).filter(val=>val?.length>=8);
   const redact=text=>{
-    for(const secret of secrets)text=text.split(secret).join('[redacted]');
+    for(const secret of secrets)if(text.includes(secret))text=text.split(secret).join('[redacted]');
+    // Most observation strings contain no credential marker. This deliberately
+    // over-inclusive prefilter only skips the three replacements when none can match.
+    if(!/sk-|ghp_|gho_|github_pat_|AIza|Bearer|api[_-]?key|token|password|credential|secret|authorization/i.test(text))return text;
     return text.replace(/\b(?:sk-|ghp_|gho_|github_pat_|AIza)[A-Za-z0-9_-]+/g,'[redacted]')
       .replace(/(Bearer\s+)[^\s"',;}]+/gi,'$1[redacted]')
       .replace(/(["']?(?:api[_-]?key|token|password|credential|secret|authorization)["']?\s*[=:]\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;}]+)/gi,'$1[redacted]');
@@ -210,8 +216,12 @@ export class Sidecar {
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
     if (type !== 'state.update' && type !== 'task.update' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,event].slice(-this.limit);
-    const frame = `id: ${event.id}\nevent: ${type}\ndata: ${JSON.stringify(event)}\n\n`;
-    for (const res of this.clients) this.write(res,frame);
+    // No subscriber needs a wire frame yet; the sanitized projection above is
+    // still retained for reconnect snapshots.
+    if (this.clients.size) {
+      const frame = `id: ${event.id}\nevent: ${type}\ndata: ${JSON.stringify(event)}\n\n`;
+      for (const res of this.clients) this.write(res,frame);
+    }
     this.projectPresence(type,d);
     return event;
   }

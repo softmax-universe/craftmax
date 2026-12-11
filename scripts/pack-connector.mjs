@@ -41,7 +41,14 @@ try {
     name: 'craftmax-connector', version, type: 'module', license: 'MIT',
     description: 'CraftMax Connector and multi-owner AIDE gateway',
     engines: { node: '>=24' },
-    exports: { '.': './connector/index.mjs', './gateway': './connector/gateway/gateway.mjs', './cogent': './connector/gateway/cogent.mjs', './aide2': './connector/aide2.mjs' },
+    exports: {
+      '.': './connector/index.mjs',
+      './gateway': './connector/gateway/gateway.mjs',
+      './cogent': './connector/gateway/cogent.mjs',
+      './aide2': './connector/aide2.mjs',
+      './traces-shipper': './connector/traces-shipper.mjs',
+      './adapter-transport': './connector/adapter-transport.mjs',
+    },
     bin: { 'craftmax-gateway': './connector/gateway/gateway.mjs' },
     dependencies: { ...connector.dependencies, '@softmax/craftmax-client': 'file:./sdk/js' },
     // Materialize and bundle the local SDK. Consumers need neither symlinks nor prepare scripts.
