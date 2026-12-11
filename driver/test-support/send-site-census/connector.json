@@ -77,8 +77,8 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "20ad0f330fead491341285122d20a966c4170b109e54135db1022aa2d6d26eaa",
-    "callsSignature": "acdad65f9b46222ebda2a76dab0ebbf97977d7b950c761b8ab406ee5dbfd72a0",
+    "executableSignature": "f9620234dde18d0d3542592b98b3ca1737556a4b2bc821b5ab72d7c7c35414fb",
+    "callsSignature": "71165be91719f7d094b028fa263443e69ef20c07535d3490731967fa97b963fe",
     "callCount": 612,
     "sendSites": [
       {
@@ -447,8 +447,8 @@
   },
   "connector/gateway/cogent.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "6e51e2442996cdeccbde918ae7b79ee9625315b50fd7f605cd255739c8a67082",
-    "callsSignature": "69b7e6b4b06d7b67002805da80ec696b1eecfceb7d32b26fafc8e952f69687f4",
+    "executableSignature": "35ddde32810c848f6592bf361118bd81298388cd5360e251fe922b6b948a4220",
+    "callsSignature": "6bd1a41706c877c0c7c4eb5e8562a7bfb6546fea62e896f16ddddf95c8be4030",
     "callCount": 123,
     "sendSites": [
       {
@@ -467,7 +467,7 @@
         "context": "<module>/CogentLink/#heard",
         "callee": "chat.send",
         "type": "CallExpression",
-        "signature": "28f1066062927656fadd8512cb668272dd099ae5e1105a0374ddeab31ea63b17"
+        "signature": "9499e9f006b3a199c60a389abc8495d101ff1a2fa591177d3ea1a42333337acf"
       },
       {
         "context": "<module>/CogentLink/#reply/outcome",
@@ -477,6 +477,12 @@
       }
     ],
     "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../aide2.mjs",
+        "target": "connector/aide2.mjs",
+        "signature": "b669e7624f6a92d9a0e6eb2f471a236816d4f14ed6518e2b130797ad8e6622ff"
+      },
       {
         "kind": "ImportDeclaration",
         "specifier": "node:events",
@@ -2481,9 +2487,9 @@
   },
   "connector/traces-shipper.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "a82bf11733fe4a7fc6a98de1bb8e720b105e0f4677bc7e3ddc519c5a7d9f0d05",
-    "callsSignature": "16ae1710b27bf71f8ca443f0dbd90449c0c2a36cecd22fa8c98df60217443397",
-    "callCount": 157,
+    "executableSignature": "183b7283e460c9a924995c157e6dd7e3f3926be605eea04c797748ee1dabf8a9",
+    "callsSignature": "b605f86d3845c104821c6e3ed4bc88fcc8e7a9a9ecfea7b09f125878c54a1b20",
+    "callCount": 156,
     "sendSites": [],
     "imports": [
       {

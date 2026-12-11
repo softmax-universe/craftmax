@@ -1,7 +1,7 @@
 // Trusted host-pinned controls. Admission is not world success; receipts stream separately.
 import { randomUUID } from 'node:crypto';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
-import { voiceReplyGuide } from '../../connector/aide2.mjs';
+import { companionReplyGuide } from '../../connector/aide2.mjs';
 import { freshOwnerCommand } from '../../connector/owner-grounding.mjs';
 export function deckControls({sidecar,relay,connector,bridge,body,owner,settings}) {
   let inventory, warming, submissionGeneration=0;
@@ -42,7 +42,7 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner,settings
       const generation=submissionGeneration;
       const command=await freshOwnerCommand({connector,bridge,relay,body,owner,valid:()=>generation===submissionGeneration});
       if(!command.current())throw Error('Owner context changed during command; not delivered');
-      return command.send(context=>admit('chat.send',{text,context:{...context,...(source==='voice'?{source:'voice',reply_guidance:voiceReplyGuide}:{})}}));
+      return command.send(context=>admit('chat.send',{text,context:{...context,reply_guidance:companionReplyGuide,...(source==='voice'?{source:'voice'}:{})}}));
     },
     cancel:()=>{
       const admission=admit('chat.cancel',{});

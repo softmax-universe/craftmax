@@ -73,8 +73,8 @@ function validateHttpEndpoint(rawUrl, label) {
 /**
  * Resolve traces shipping auth from canonical environment variables.
  * - Fails closed on partial or conflicting `TRACES_SERVICE_*` configuration.
- * - Falls back to static `TRACES_INGEST_TOKEN` when no `TRACES_SERVICE_*` vars are present.
- * - Returns `{ enabled: false, authMode: 'none' }` when `TRACES_BASE_URL` or creds are unset.
+ * - Fails closed when legacy `TRACES_INGEST_TOKEN` is set without service-JWT authentication.
+ * - Returns `{ enabled: false, authMode: 'none' }` when `TRACES_BASE_URL` or service-JWT creds are unset.
  */
 export function resolveTracesConfig(env = process.env, { fetch: fetchImpl } = {}) {
   for (const key of REMOVED_TRACES_ENV_KEYS) {
@@ -107,19 +107,11 @@ export function resolveTracesConfig(env = process.env, { fetch: fetchImpl } = {}
     };
   }
 
-  const staticToken = trimEnv(env, 'TRACES_INGEST_TOKEN');
-  if (!baseUrl || !staticToken) {
-    return { enabled: false, authMode: 'none' };
+  if (trimEnv(env, 'TRACES_INGEST_TOKEN')) {
+    throw new Error('TRACES_INGEST_TOKEN is unsupported; use canonical IDENTITY_ISSUER and TRACES_SERVICE_* env vars');
   }
-  if (/[\s\u0000-\u001f\u007f]/.test(staticToken)) {
-    throw new Error('invalid TRACES_INGEST_TOKEN');
-  }
-  return {
-    enabled: true,
-    authMode: 'static-token',
-    baseUrl,
-    token: staticToken,
-  };
+
+  return { enabled: false, authMode: 'none' };
 }
 
 export function normalizeEpisodeBinding(episode) {
