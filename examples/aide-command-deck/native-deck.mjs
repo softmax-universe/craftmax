@@ -15,7 +15,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   createHost, createHud = () => null }) {
   const port = await nativeModels({ env, directory, modelPort });
   const bodies = new Map(), states = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
-  let activeBody = body, hud = createHud(body), closed = false, currentTurn, faceLabel;
+  let activeBody = body, hud = createHud(body), closed = false, currentTurn, faceLabel, transitioning = false;
+  const directWork = new Map();
+  const occupied = () => directWork.size > 0 || [...products.values()].some(p => p.busy || p.pausing);
+  const stop = target => {
+    directWork.delete(target); // Retire queued direct admission before awaiting Paper.
+    return products.get(target).pause();
+  };
   const fail = error => sidecar.error({ message: error.message });
   const isLive = target => !closed && connector.routes.has(target) && bodies.get(target)?.owner?.player === owner &&
     bodies.get(target)?.owner?.online === true && states.get(target)?.data?.owner?.online !== false;
@@ -29,7 +35,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (closed) return;
     const metadata = bodies.get(activeBody), product = products.get(activeBody);
     sidecar.emit('state.update', { status: { body: activeBody, mode: 'coglet', connected: isLive(activeBody),
-      busy: product?.busy === true || !!product?.pausing, adapter: env.ADAPTER_URL ?? 'local Paper',
+      busy: product?.busy === true || !!product?.pausing || directWork.has(activeBody) || transitioning, adapter: env.ADAPTER_URL ?? 'local Paper',
       speaker_model: port.snapshot().selected.slow, factory_model: 'native Factory', models: port.snapshot(),
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
       bodies: [...bodies.values()].filter(b => b.owner?.player === owner), state: states.get(activeBody) ?? null });
@@ -88,7 +94,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   async function admit(target, text, correlation = randomBytes(16).toString('hex'), turn) {
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
     const product = products.get(target);
-    if (!product || !product.current(product.epoch) || product.busy || product.pausing) throw Error('Native product unavailable or busy');
+    if (transitioning || directWork.size || !product || !product.current(product.epoch) || product.busy || product.pausing) throw Error('Native product unavailable or busy');
     if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 4096) throw Error('Invalid native owner chat');
     currentTurn = correlation;
     faceLabel = undefined;
@@ -120,20 +126,29 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const controls = {
     getModels: () => port.snapshot(),
     setModels: async value => {
-      if ([...products.values()].some(p => p.busy || p.pausing)) throw Error('Wait for the active turn before changing models');
-      const result = await port.update(value); refresh(); return result;
+      if (transitioning || occupied()) throw Error('Wait for the active turn before changing models');
+      transitioning = true;
+      try { return await port.update(value); }
+      finally { transitioning = false; refresh(); }
     },
     chat: (text, _options, turn) => admit(activeBody, text, undefined, turn),
     history: async () => ({ thread: sidecar.thread, messages: sidecar.snapshot().chat, more: false }),
     selectHelper: async target => {
       if (!isLive(target)) throw Error('Helper/owner is not live');
-      if ([...products.values()].some(p => p.busy || p.pausing)) throw Error('Stop active work before switching helper');
-      await productFor(target); await hud?.close(); activeBody = target; hud = createHud(target); refresh();
-      return { body: target };
+      if (transitioning || occupied()) throw Error('Stop active work before switching helper');
+      transitioning = true;
+      try {
+        const selected = await productFor(target);
+        await selected.idle; // Initial retained observation is read-only boot work.
+        if (!isLive(target) || occupied()) throw Error('Helper unavailable or Stop active work before switching helper');
+        await hud?.close();
+        if (!isLive(target) || occupied()) throw Error('Helper unavailable or Stop active work before switching helper');
+        activeBody = target; hud = createHud(target);
+        return { body: target };
+      } finally { transitioning = false; refresh(); }
     },
     cancel: async () => {
-      const product = products.get(activeBody);
-      const result = await product.pause();
+      const result = await stop(activeBody);
       refresh(); return { accepted: true, ...result };
     },
     prewarm: () => {
@@ -145,22 +160,30 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const target = activeBody, product = products.get(target);
       if (!isLive(target)) throw Error('Helper/owner is not live');
       if (!['mc.follow', 'mc.goto', 'mc.stop', 'mc.query'].includes(op)) throw Error('Unknown direct action');
-      if (op !== 'mc.stop' && (product.closed || product.busy || product.pausing)) throw Error('Native product owns this body; Stop before replacing work');
+      if (op !== 'mc.stop' && (transitioning || directWork.size || product.closed || product.busy || product.pausing)) throw Error('Native product owns this body; Stop before replacing work');
       if (op === 'mc.follow' && args.player !== owner) throw Error('Follow is pinned to owner');
       if (op === 'mc.goto') {
         const pos = states.get(target)?.data?.owner?.pos;
         if (!pos || ['x','y','z'].some(k => !Number.isFinite(pos[k]) || pos[k] !== args[k])) throw Error('Goto requires observed owner XYZ');
       }
-      const id = randomUUID(), route = connector.routes.get(target);
+      const id = randomUUID(), route = connector.routes.get(target), epoch = product.epoch;
+      if (op !== 'mc.stop') directWork.set(target, id);
       sidecar.emit('action.start', { id, op, args, body: target, message_id: currentTurn, status: 'admitted', direction: '-> Paper' });
       const run = async () => {
-        const receipt = op === 'mc.stop' ? (await product.pause()).outcome
+        const receipt = op === 'mc.stop' ? (await stop(target)).outcome
           : await connector.act(op, target, args, { deadline_s: 10,
-            admit: () => isLive(target) && connector.routes.get(target) === route });
+            admit: () => directWork.get(target) === id && product.current(epoch) && !product.pausing &&
+              isLive(target) && connector.routes.get(target) === route });
+        // Follow's `started` receipt acknowledges an ongoing adapter task, not
+        // completion. Keep it reserved until explicit Stop; uncertainty also
+        // stays reserved. Terminal reads/goto may release only their own slot.
+        if (directWork.get(target) === id && receipt?.source === 'adapter' &&
+          receipt.result?.status === 'done' && receipt.result?.code !== 'started') directWork.delete(target);
         sidecar.emit('action.result', { id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Paper' });
         refresh();
       };
       run().catch(fail);
+      refresh();
       return { accepted: true, id };
     },
   };
