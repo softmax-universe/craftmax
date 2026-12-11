@@ -45,11 +45,11 @@ export async function nativeModelPortFromConfig({ env = process.env, fetchImpl =
  * direct model-to-Connector path, action retry, or reference body.advance. */
 export class NativeProduct {
   constructor({ connector, server, body, owner, modelPort, onOutput = () => {},
-    createHost = options => new CogletHost(options), ...hostOptions }) {
+    createHost = options => new CogletHost(options), onAction = () => {}, ...hostOptions }) {
     if (!connector?.routes || typeof connector.act !== 'function' || typeof server !== 'string' || !server ||
       !/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner) ||
       typeof modelPort?.dispatch !== 'function' || typeof onOutput !== 'function') throw Error('invalid native product configuration');
-    Object.assign(this, { connector, server, body, owner, modelPort, onOutput });
+    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction });
     // FSF owns its lease/route fence. Add the narrower product presence/epoch
     // fence to its final callback: mc.state can revoke custody after Connector
     // hooks ran but before the wire send, without replacing the route object.
@@ -176,7 +176,11 @@ export class NativeProduct {
           const { op, args_json } = output.action.args;
           const args = JSON.parse(args_json);
           if (!object(args)) throw Error('invalid native action arguments');
+          this.onAction('action.start', { id: output.action.id, op, args, body: this.body,
+            message_id: output.action.correlation_id, status: 'running', direction: '-> Paper' });
           const outcome = await this.bodyBinding.act(this.lease, op, args, { deadline_s: 10 });
+          this.onAction('action.result', { id: output.action.id, op, args, body: this.body,
+            message_id: output.action.correlation_id, receipt: outcome, direction: '<- Paper' });
           this.check(epoch);
           await this.flushObservation(output.action.correlation_id);
           await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {

@@ -1,0 +1,149 @@
+// Command Deck's native product edge: observations, controls and Face projection.
+import { randomBytes, randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import { NativeProduct, NATIVE_PRODUCT_SOURCES, nativeModelPortFromConfig } from './native-product.mjs';
+import { bindFsfEvents } from './fsf-events.mjs';
+import { actionOutcome } from './outcome.mjs';
+import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
+
+export async function nativeDeck({ env, directory, connector, sidecar, body, owner, modelPort,
+  createHost, createHud = () => null }) {
+  const port = modelPort ?? await nativeModelPortFromConfig({ env });
+  const bodies = new Map(), states = new Map(), products = new Map(), ingresses = new Map();
+  let activeBody = body, hud = createHud(body), closed = false, currentTurn;
+  const fail = error => sidecar.error({ message: error.message });
+  const isLive = target => !closed && connector.routes.has(target) && bodies.get(target)?.owner?.player === owner &&
+    bodies.get(target)?.owner?.online === true && states.get(target)?.data?.owner?.online !== false;
+  function textContext(target) {
+    const metadata = bodies.get(target), route = connector.routes.get(target);
+    return { owner, available: isLive(target), custody: `coglet:${sidecar.thread}:${target}:${route?.generation}`,
+      policy: { data_class: metadata?.owner?.data_class, owner_online: isLive(target),
+        reply_allowed: isLive(target), mode: replyModeForBody(metadata) } };
+  }
+  function refresh() {
+    if (closed) return;
+    const metadata = bodies.get(activeBody), product = products.get(activeBody);
+    sidecar.emit('state.update', { status: { body: activeBody, mode: 'coglet', connected: isLive(activeBody),
+      busy: product?.busy === true, adapter: env.ADAPTER_URL ?? 'local Paper',
+      speaker_model: env.LLM_MODEL ?? env.OPENAI_MODEL ?? 'host configured', factory_model: 'native Factory',
+      play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
+      bodies: [...bodies.values()].filter(b => b.owner?.player === owner), state: states.get(activeBody) ?? null });
+    sidecar.projectPresence('tick');
+    if (isLive(activeBody)) hud?.syncHud(sidecar.view); else hud?.invalidate();
+  }
+  const output = target => async value => {
+    if (!isLive(target)) throw Error('Face helper custody lost');
+    if (value.type === 'speech.speak_chunk') {
+      const text = value.action.args.text;
+      if (typeof text !== 'string') throw Error('Invalid native Face text');
+      sidecar.emit('chat.message', { id: value.action.id, thread: sidecar.thread, role: 'cogent', text,
+        body: target, at: Date.now(), message_id: currentTurn });
+      if (target === activeBody) {
+        sidecar.emit('presence.update', { mood: 'done', label: text, detail: '', milestoneText: null });
+        hud?.syncHud(sidecar.view);
+      }
+    } else if (value.type === 'product.report') {
+      sidecar.emit('bus', { publisher: 'native/product', event: value.action, direction: '<- Coglet' });
+    }
+  };
+  async function productFor(target) {
+    if (products.has(target)) return products.get(target);
+    const product = new NativeProduct({ connector, server: 'paper', body: target, owner, modelPort: port,
+      stateRoot: join(directory, target), ...(createHost ? { createHost } : {}), onOutput: output(target),
+      onAction: (type, value) => { sidecar.emit(type, { ...value,
+        ...(value.receipt ? actionOutcome(value.receipt) : {}) }); refresh(); } });
+    products.set(target, product);
+    try { await product.boot(); }
+    catch (error) { products.delete(target); product.close(); throw error; }
+    // A helper selected after startup inherits only its retained authenticated
+    // announcement, never another helper's lease, pending request or journal.
+    if (bodies.has(target)) product.notification({ server: 'paper', message: {
+      method: 'body.appeared', params: { body: target, data: bodies.get(target) } } });
+    ingresses.set(target, bindFsfEvents({ connector, server: 'paper', body: target, owner,
+      userSource: NATIVE_PRODUCT_SOURCES.user, worldSource: NATIVE_PRODUCT_SOURCES.world,
+      deliver: event => {
+        if (event.kind === 'user.request') {
+          admit(target, event.payload.intent, event.correlation_id).catch(fail);
+        } else product.deliver(event).catch(fail);
+      } }));
+    return product;
+  }
+  async function admit(target, text, correlation = randomBytes(16).toString('hex'), turn) {
+    if (!isLive(target)) throw Error('Pinned helper/owner is not live');
+    const product = products.get(target);
+    if (!product || product.closed || product.busy) throw Error('Native product unavailable or busy');
+    currentTurn = correlation;
+    sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now() });
+    const pending = product.chat(text, { correlation_id: correlation });
+    hud?.admitTurn(turn);
+    refresh();
+    pending.catch(fail).finally(refresh);
+    return { accepted: true, id: correlation, thread: sidecar.thread };
+  }
+  const notification = ({ server, message }) => {
+    if (closed || server !== 'paper') return;
+    const target = message?.params?.body, data = message?.params?.data;
+    if (message.method === 'body.appeared') bodies.set(target, { ...data, body: target });
+    if (message.method === 'mc.state' && bodies.has(target)) {
+      states.set(target, structuredClone(message.params));
+      if (data.owner) bodies.set(target, { ...bodies.get(target), owner: { ...bodies.get(target).owner, ...data.owner } });
+    }
+    if (['body.gone', 'body.stopped'].includes(message.method)) { bodies.delete(target); states.delete(target); }
+    refresh();
+  };
+  connector.on('notification', notification);
+  const disconnected = () => refresh();
+  connector.on('transport-closed', disconnected);
+  await productFor(body);
+  const controls = {
+    chat: (text, _options, turn) => admit(activeBody, text, undefined, turn),
+    history: async () => ({ thread: sidecar.thread, messages: sidecar.snapshot().chat, more: false }),
+    selectHelper: async target => {
+      if (!isLive(target)) throw Error('Helper/owner is not live');
+      if ([...products.values()].some(p => p.busy)) throw Error('Stop active work before switching helper');
+      await productFor(target); await hud?.close(); activeBody = target; hud = createHud(target); refresh();
+      return { body: target };
+    },
+    cancel: async () => {
+      const product = products.get(activeBody);
+      const result = await product.pause();
+      refresh(); return { accepted: true, ...result };
+    },
+    prewarm: () => {
+      if (!isLive(activeBody)) throw Error('Helper/owner is not live');
+      connector.act('mc.query', activeBody, { what: 'owner' }, { deadline_s: 2 }).catch(fail);
+      return { accepted: true };
+    },
+    action: (op, args = {}) => {
+      const target = activeBody, product = products.get(target);
+      if (!isLive(target)) throw Error('Helper/owner is not live');
+      if (!['mc.follow', 'mc.goto', 'mc.stop', 'mc.query'].includes(op)) throw Error('Unknown direct action');
+      if (op !== 'mc.stop' && product.busy) throw Error('Native product owns this body; Stop before replacing work');
+      if (op === 'mc.follow' && args.player !== owner) throw Error('Follow is pinned to owner');
+      if (op === 'mc.goto') {
+        const pos = states.get(target)?.data?.owner?.pos;
+        if (!pos || ['x','y','z'].some(k => !Number.isFinite(pos[k]) || pos[k] !== args[k])) throw Error('Goto requires observed owner XYZ');
+      }
+      const id = randomUUID(), route = connector.routes.get(target);
+      sidecar.emit('action.start', { id, op, args, body: target, message_id: currentTurn, status: 'admitted', direction: '-> Paper' });
+      const run = async () => {
+        if (op === 'mc.stop') await product.pause();
+        const receipt = await connector.act(op, target, args, { deadline_s: 10,
+          ...(op === 'mc.stop' ? { safetyStop: true } : { admit: () => isLive(target) && connector.routes.get(target) === route }) });
+        sidecar.emit('action.result', { id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Paper' });
+        refresh();
+      };
+      run().catch(fail);
+      return { accepted: true, id };
+    },
+  };
+  return { controls, refresh, isLive, textContext, products,
+    voiceHud: value => hud?.voiceHud(value),
+    async close() {
+      if (closed) return;
+      await hud?.close(); closed = true;
+      for (const binding of ingresses.values()) binding.close();
+      for (const product of products.values()) product.close();
+      connector.off('notification', notification); connector.off('transport-closed', disconnected);
+    } };
+}
