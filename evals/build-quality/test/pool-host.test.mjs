@@ -16,7 +16,10 @@ test('subscription endpoint uses native vendor vision parts and transport-bound 
    const request={...judge,images:[{mimeType:'image/png',data:'AAAA'}],prompt:{output:{guesses:[]}},binding:{modelId:judge.modelId,imageDigests:['exact-image']}};
    const reply=await port.complete(request);
    assert.deepEqual(reply.binding,request.binding);
-   assert.deepEqual(calls.at(-1).messages[0].content[0],judge.provider==='anthropic'
+   const content=calls.at(-1).messages[0].content;
+   assert.equal(content[0].text,'Scanned build contact sheet (eight labelled views):');
+   assert.match(content.at(-1).text,/matching "output"/);
+   assert.deepEqual(content[1],judge.provider==='anthropic'
     ?{type:'image',source:{type:'base64',media_type:'image/png',data:'AAAA'}}
     :{type:'image_url',image_url:{url:'data:image/png;base64,AAAA'}});
   }
