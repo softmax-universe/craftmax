@@ -7,6 +7,33 @@
     "sendSites": [],
     "imports": []
   },
+  "examples/aide-command-deck/build-plan.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "73d54a92e9ddfc2fa541ecf470fda16c4c2d7155efd93c41ff1c089fb66f9ad6",
+    "callsSignature": "d3b21ad8e1d10f69fa6b0587c9a52497e78d1c377fad88b4a2cb5ca853fa736a",
+    "callCount": 197,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "990f54858601050e8baca3788451698ccac9a60125f1dfdbd16a972a77f89f69"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/optional-acts.mjs",
+        "target": "driver/src/optional-acts.mjs",
+        "signature": "8fd682ed20e1efb38519efbad3d6e7306e64d0f1bba3ed12713889f711e8fb3f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/schema.mjs",
+        "target": "driver/src/schema.mjs",
+        "signature": "f17f581d67d094c8b78a6ad2d3042d203f6e871f49773726bd75cc06290249e6"
+      }
+    ]
+  },
   "examples/aide-command-deck/controls.mjs": {
     "classification": "fixture-only",
     "executableSignature": "766f172f759ecd50db9841366624a402e3ff6a0f3f81f52c196e56a78d30b10c",
