@@ -30,6 +30,14 @@ test('repeated failures trigger, but positive partial changes prevent false stal
  for(let i=0;i<30;i++)s.action(i,receipt(1,'failed'));await s.watchdog.tick();assert.equal(calls,0);
  for(let i=30;i<45;i++)s.action(i,{error:{message:'rejected',code:500}});await s.watchdog.tick();assert.equal(calls,1);s.watchdog.close();
 });
+test('repeated deadline failures without mutation evidence trigger scoped retirement',async()=>{
+ let calls=0;const s=setup(async()=>{calls++;return {paused:true};});
+ const timedOut={result:{source:'adapter',result:{status:'timed_out',code:'deadline',evidence:{position:{x:1,y:2,z:3}}}}};
+ for(let i=0;i<14;i++)s.action(i,timedOut);
+ await s.watchdog.tick();assert.equal(calls,0);
+ s.action(14,timedOut);await s.watchdog.tick();assert.equal(calls,1);
+ assert.equal(s.sidecar.view.status.watchdog.paused,true);s.watchdog.close();
+});
 test('timed-out partial changes and unknown adapter results break stale zero streaks',async()=>{
  for(const middle of [receipt(1,'timed_out'),{result:{source:'adapter',result:{status:'unknown'}}}]) {
   let calls=0;const s=setup(async()=>{calls++;return {paused:true};});

@@ -11,7 +11,7 @@ export function progressEvidence(receipt) {
       const r=value.result, changed=r?.evidence?.changed;
       if(Array.isArray(changed))return changed.length ? 'progress' : 'zero';
       if(typeof changed==='number' && Number.isFinite(changed) && changed>=0)return changed ? 'progress' : 'zero';
-      return unsuccessful(actionOutcome(value).status)?'zero':'unknown';
+      return r?.status==='timed_out' || unsuccessful(actionOutcome(value).status)?'zero':'unknown';
     }
     if(value.result && typeof value.result==='object')value=value.result;
     else if(value.value && typeof value.value==='object')value=value.value;

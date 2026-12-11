@@ -4,7 +4,7 @@ Read before editing Deck modules. These required invariants are relocated verbat
 
 - Deck watchdog: 20s/15 zero-progress receipts per pinned task/goal (retain goal history between jobs). Publish detection before awaiting retirement. Scoped registered publisher blocks only validated task IDs with revision CAS (never a global goal pause) and must await orchestrator producer retirement; chat.cancel/mc.stop alone are not retirement. Prepared registry/config stays unchanged; unfinished Factory rows precede terminal turnover in bounded projections. Tests `test/watchdog*.test.mjs`.
 
-- Terminal adapter `timed_out` partial mutations and `unknown` outcomes break stale zero streaks; standalone task inactive transitions reset the window immediately, while unacknowledged retirement remains retryable.
+- Terminal adapter `timed_out` partial mutations and `unknown` outcomes break stale zero streaks; repeated deadline failures without mutation evidence count as zero progress. Standalone task inactive transitions reset the window immediately, while unacknowledged retirement remains retryable.
 - Receipt correlation uses the read-only Factory point lookup, not the 1s bounded UI projection: new/terminal jobs can still contribute goal progress. Lookup failures invalidate stale zero streaks; never turn missing evidence into a pause.
 - Deck progress: `sidecar.mjs` counts confirmed mutations, not ACKs; regression `test/progress.test.mjs`. UI/drawer separate.
 - Deck UI: `examples/aide-command-deck/README.md#ui-module-ownership`; self-contained HTML/IDs/ARIA/shared state; `ui-*.mjs`; deck tests.
