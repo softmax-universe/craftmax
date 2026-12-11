@@ -6,7 +6,7 @@ import {sidecarHTML as html} from '../ui.mjs';
 
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const fixture = () => ({status:{body:'helper-a',busy:true}, bodies:[{body:'helper-a',name:'Oak'}], state:{body:'helper-a',data:{hp:18,pos:{x:0,y:64,z:0},owner:{player:'David',online:true,pos:{x:3,y:64,z:4}}}},tasks:[{id:'t',title:'Build shelter',status:'running'}],goals:[{title:'Stay safe',status:'active'}]});
-function harness({boot=fixture(),mobile=false,fetcher,clipboard,now=Date.now()}={}) {
+function harness({boot=fixture(),mobile=false,fetcher,clipboard,now=Date.now(),AbortSignal=globalThis.AbortSignal}={}) {
   const nodes = new Map(), calls = [], streamEvents = new Map(), docEvents = new Map(), timers = [];
   let document;
   class Node {
@@ -52,7 +52,7 @@ function harness({boot=fixture(),mobile=false,fetcher,clipboard,now=Date.now()}=
     close(){this.readyState=2;}
   }
   const media={matches:mobile,addEventListener(name,fn){this.change=fn;}};
-  const context={document,EventSource,navigator:{clipboard},window:{matchMedia:()=>media,addEventListener(){}},setInterval(fn){timers.push(fn);},fetch:async(path,options)=>{calls.push({path,...options,body:options.body?JSON.parse(options.body):undefined});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
+  const context={document,EventSource,AbortSignal,navigator:{clipboard},window:{matchMedia:()=>media,addEventListener(){}},setInterval(fn){timers.push(fn);},fetch:async(path,options)=>{calls.push({path,...options,body:options.body?JSON.parse(options.body):undefined});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
   context.Date=class extends Date { static now() { return now; } };
   vm.runInNewContext(script,context,{timeout:1000});
   return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),tick(ms){now+=ms;for(const fn of timers)fn();},event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id,time:new Date(now).toISOString()})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
@@ -412,6 +412,42 @@ test('inventory state supersedes an older query and query survives position-only
   const state=fixture().state;state.data.inventory=[{item:'oak_log'}];h.event('state.update',{state},'inventory');
   assert.match(h.$('inventory').textContent,/oak_log/);assert.doesNotMatch(h.$('inventory').textContent,/stone/);
 });
+test('late inventory queries cannot overwrite live inventory, snapshots or helper ABA',async()=>{
+  for (const update of ['inventory','snapshot','helper-ABA','position']) {
+    let release;
+    const h=harness({fetcher:()=>new Promise(resolve=>{release=()=>resolve({ok:true,text:async()=>JSON.stringify({status:'done',result:{inventory:[{item:'stone',count:1}]}})});})});
+    const pending=h.$('action-inventory').fire('click');
+    const state=fixture().state;state.data.inventory=[{item:'oak_log',count:9}];
+    if(update==='inventory') h.event('state.update',{state},'inventory');
+    if(update==='snapshot') h.event('snapshot',{...fixture(),state},'snapshot');
+    if(update==='helper-ABA') {
+      h.event('state.update',{status:{body:'helper-b'}},'away');
+      h.event('state.update',{status:{body:'helper-a'}},'back');
+    }
+    if(update==='position') h.event('state.update',{state:fixture().state},'move');
+    release();await pending;
+    assert.equal(h.$('action-inventory').disabled,false);
+    if(update==='position') assert.match(h.$('inventory').textContent,/stone/);
+    else {
+      assert.doesNotMatch(h.$('inventory').textContent,/stone/);
+      assert.doesNotMatch(h.$('inventory-status').textContent,/synced ·/);
+      assert.equal(h.$('action-notice').textContent,'Inventory query superseded by newer state');
+      if(update!=='helper-ABA') assert.match(h.$('inventory').textContent,/oak_log/);
+    }
+  }
+});
+test('new inventory observations preserve query admission and refusal reporting',async()=>{
+  for (const result of [{accepted:true},{status:'rejected',code:'not_in_claim'}]) {
+    let release;
+    const h=harness({fetcher:()=>new Promise(resolve=>{release=()=>resolve({ok:true,text:async()=>JSON.stringify(result)});})});
+    const pending=h.$('action-inventory').fire('click');
+    const state=fixture().state;state.data.inventory=[{item:'oak_log',count:9}];
+    h.event('state.update',{state},'inventory');release();await pending;
+    assert.match(h.$('action-notice').textContent,result.accepted?/Action admitted/:/not_in_claim/);
+    assert.match(h.$('inventory').textContent,/oak_log/);
+    assert.equal(h.$('action-inventory').disabled,false);
+  }
+});
 test('chat locks only its admission request; busy Speaker state cannot lock send',async()=>{
   let release;
   const h=harness({fetcher:()=>new Promise(resolve=>{release=()=>resolve({ok:true,text:async()=>'{"accepted":true}'});})});
@@ -420,6 +456,25 @@ test('chat locks only its admission request; busy Speaker state cannot lock send
   h.event('state.update',{status:{busy:true}},'busy');assert.equal(h.$('send').disabled,false);
   h.$('chat-input').value='Second';const next=h.$('chat-form').fire('submit');release();await next;
   assert.deepEqual(h.calls.map(c=>c.body.text),['First','Second']);
+});
+test('stalled POST fetch and response body unlock chat and actions without retry',async()=>{
+  for (const phase of ['fetch','body']) for (const action of [false,true]) {
+    const controller=new AbortController();
+    let entered;
+    const waiting=new Promise(resolve=>{entered=resolve;});
+    const h=harness({AbortSignal:{timeout(ms){assert.equal(ms,65000);return controller.signal;}},fetcher:(_path,{signal})=>{
+      const stalled=()=>new Promise((_resolve,reject)=>{signal.throwIfAborted();signal.addEventListener('abort',()=>reject(signal.reason),{once:true});entered();});
+      return phase==='fetch'?stalled():{ok:true,text:stalled};
+    }});
+    h.$('chat-input').value='Hello';
+    const button=h.$(action?'action-inventory':'send');
+    const pending=action?button.fire('click'):h.$('chat-form').fire('submit');
+    await waiting;assert.equal(button.disabled,true);
+    controller.abort(new DOMException('The operation timed out.','TimeoutError'));
+    await pending;
+    assert.equal(button.disabled,false);assert.equal(h.calls.length,1);
+    assert.match(h.$('errors').textContent,/Request timed out; outcome unknown/);
+  }
 });
 test('task events update pinned mission and terminal work is excluded across tabs',async()=>{
   const h=harness();await h.$('tab-messages').fire('click');
