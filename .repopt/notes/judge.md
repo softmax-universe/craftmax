@@ -84,3 +84,7 @@
 - D2:126policy+36authority/grief≠237redteam; retain exact source modes/surfaces, not substituted owner chat. Single-endpoint basement≠mesh. Require full35/both-class CLI gate and final exact-head review; source-pinned partial captures are historical.
 - Owner give: exact component/count conservation, implicit owner, four-block/same-world/both-claim/post-callback fences. Unit wiring≠Paper; David-authorized, no partner approval prerequisite.
 - Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone. D1b source drift requires six fresh CLI runs, never hash refresh.
+- Settings acceptance: `examples/aide-command-deck/model-settings.md`.
+
+- Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring is not real Paper proof; no partner approval prerequisite (David authorization).
+- Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone.
