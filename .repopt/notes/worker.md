@@ -1,7 +1,8 @@
 # Worker notes
-- Terminal wake: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; PR36 harness, cleanup pending≠terminal.
+- Restart/wake: Deck README; named WAL scope/no custody reset; pending≠terminal. Node24/private harness: `test/terminal-wake.integration.mjs`.
 - Routes: `connector/skill-controller.README.md`; Node≠Paper.
-- Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles: owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: ActionBar packet, not system-chat overlay.
+- Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
+- Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles (`HelperBubblesTest`): owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: ActionBar packet, not system-chat overlay.
 - Profiles: strip metadata, latch revocation, cancel with Stop receipts.
 - ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
 - Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`.
@@ -10,7 +11,6 @@
 - Creative: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`; only live creative skips source, never preview/support/reach/receipts. Preserve hand.
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
 - Clear: `connector/area-clear.README.md`, `--suite optional`; floor before reads/flight, cap/fallback parity. `clearAir`: authorized loaded no-op, not dig authority; recheck during flight. Sparse absence≠air; ≤32 exact receipts.
-
 
 - Usage: `minds/model-port/USAGE.md` + tests, `driver/test/quickstart-usage-package.test.mjs`; preserve metering/replies/replay, Docker allowlist/writable `/usage`.
 - Census: review identities; refresh changed modules only via `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`; tests never refresh.
@@ -100,7 +100,6 @@
 
 
 
-- Deck progress/inspector: counts≠ACKs; select tab before expanding; only visible Errors read. Tests: `test/{progress,inspector,ui}.test.mjs`.
 - Deck UI ownership/tests: `examples/aide-command-deck/README.md#ui-module-ownership`. Inventory epoch fences live inventory/snapshots/helper ABA, not position-only updates. POST fetch/body timeout65s is uncertain; never auto-retry.
 - PTT: `examples/macos-ptt/README.md`, tests; smoke≠acoustics. Partials display-only until release: ≤1.5s final wait, latest nonempty transcript else same-turn WAV≤1MB; cloud uses WAV. Fence late callbacks/focus/permission. No retry; server-only keys. Silent reconnect snapshots; loss cancels turns. Signals/EOF + timed SIGKILL; atomic lock, no blind PID kill.
 - Activity: eight public text/tool events; window-scoped builder counts, explicit byte truncation, unknown slow-loop counts. Pair Controller/relay, retain repeated starts. Deck `test/{activity,ui}.test.mjs`.

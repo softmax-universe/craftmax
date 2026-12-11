@@ -405,7 +405,24 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             }
         });
     }
+    @Override public Map<String,Object> query(String what, Map<String,Object> args) {
+        if (!what.equals("structure")) return query(what);
+        Location feet=entity.getLocation(); World world=entity.getWorld();
+        return StructureQuery.observe(new StructureQuery.Cell(feet.getBlockX(),feet.getBlockY(),feet.getBlockZ()), args,
+            new StructureQuery.Port() {
+                public boolean available(int x,int y,int z) {
+                    return y>=world.getMinHeight() && y<world.getMaxHeight()
+                        && world.isChunkLoaded(x>>4,z>>4) && claimed.test(new Location(world,x,y,z))
+                        && world.isChunkLoaded(x>>4,z>>4);
+                }
+                public String solidBlock(int x,int y,int z) {
+                    Material material=world.getBlockAt(x,y,z).getType();
+                    return material.isSolid()?material.getKey().toString():null;
+                }
+            });
+    }
     public Map<String,Object> query(String what) {
+        if (what.equals("structure")) return query(what,Map.of());
         return switch(what) {
             case "ground" -> ground();
             case "nearest_blocks" -> Map.of("what",what,"blocks",blocks(false, QUERY_LIMIT, true));

@@ -117,12 +117,21 @@ test('120 synchronous refresh ticks keep real HTTP SSE snapshot small and chat l
   assert.ok(bytes(tasks)>12_000 && bytes(tasks)<16_000,`task fixture: ${bytes(tasks)} bytes`);
   // Simulate two minutes of refreshes before a browser joins, without waiting
   // for wall-clock ticks. The real socket, not a fake res.write, must accept it.
+  // Assert the no-subscriber fast path directly: wall time also charges other
+  // concurrently running test files and is not a stable CI performance oracle.
+  const stringify=JSON.stringify;let wireFrames=0;
+  const serialization=t.mock.method(JSON,'stringify',function(value,...args) {
+    if(value?.type==='state.update' || value?.type==='task.update')wireFrames++;
+    return Reflect.apply(stringify,this,[value,...args]);
+  });
   const started=performance.now();
-  for(let tick=0;tick<120;tick++) {
-    state.state.seq=tick;store.emit('state.update',state);store.emit('task.update',tasks);
-  }
+  try {
+    for(let tick=0;tick<120;tick++) {
+      state.state.seq=tick;store.emit('state.update',state);store.emit('task.update',tasks);
+    }
+  } finally {serialization.mock.restore();}
   const elapsed=performance.now()-started;
-  assert.ok(elapsed<200,`120 synchronous refresh ticks took ${elapsed.toFixed(1)}ms (budget: <200ms)`);
+  assert.equal(wireFrames,0,'refreshes without SSE subscribers must not serialize wire frames');
   const abort=new AbortController();t.after(()=>abort.abort());
   const response=await fetch(origin+'/api/stream',{signal:AbortSignal.any([abort.signal,AbortSignal.timeout(1500)])});
   assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/^text\/event-stream/);
