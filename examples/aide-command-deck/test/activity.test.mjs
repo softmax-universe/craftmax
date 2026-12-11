@@ -94,12 +94,14 @@ test('bus publisher attribution, direct reflex namespace and delta replay dedupe
  assert.equal(correlated.length,1);assert.equal(correlated[0].origin,'builder');
  assert.equal(correlated[0].changed_count,1);assert.equal(correlated[0].code,'busy');
  const tail=correlateBusActivity(frames.filter(frame=>frame.type==='action.result'));
- assert.equal(tail.length,1);assert.equal(tail[0].origin,'unknown');
+ // #200 preserves publisher custody on action mirrors even without their bus start.
+ assert.equal(tail.length,1);assert.equal(tail[0].origin,'builder');
+ assert.equal(tail[0].task_id,'t1');
  assert.equal(tail[0].status,'rejected');assert.equal(tail[0].body,'h_pip');
- // FD-5 will add explicit publisher custody to mirrors; prefer it when present.
- const attributed=correlateBusActivity(frames.filter(frame=>frame.type==='action.result')
-  .map(frame=>({...frame,data:{...frame.data,publisher:'factory/builder/t1'}})));
- assert.equal(attributed[0].origin,'builder');
+ // Legacy mirrors without explicit custody must remain unknown, not Deck reflexes.
+ const unattributed=correlateBusActivity(frames.filter(frame=>frame.type==='action.result')
+  .map(frame=>({...frame,data:{...frame.data,publisher:undefined}})));
+ assert.equal(unattributed[0].origin,'unknown');
  assert.ok(rows.every(row=>!('message_id' in row)));
 });
 test('spatial operation arguments preserve bounded vectors and material lists, never arbitrary nested data',()=>{

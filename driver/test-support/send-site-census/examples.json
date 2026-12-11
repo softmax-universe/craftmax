@@ -243,8 +243,8 @@
   },
   "examples/aide-command-deck/factory.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "81e132fb33b2225d083e5eebd67c3a7f93cbdfb428c6f57e078970332160fc47",
-    "callsSignature": "fc21c46e095d31e1367e5d89b6c497e2b256097ef1657940dcee5a269e524427",
+    "executableSignature": "04921a78df526145cc290825ce29d0c4048c251f5603b441c6b5c14638061922",
+    "callsSignature": "17b72e01034c6f0c657f9be948c47d86a16b3742aaffeb1a3aaa489d1c04b4c3",
     "callCount": 90,
     "sendSites": [],
     "imports": [

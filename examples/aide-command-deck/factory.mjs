@@ -21,7 +21,8 @@ export function cachedBuilderDetail(root,task) {
   return structuredClone(detail);
 }
 export async function factorySnapshot(root) {
-  const tickets = capabilityTickets(root).map(t=>({...t,depends_on:[],housekeeping:housekeeping(t)}));
+  // Local capability requests are not orchestrator tasks; preserve their existing shape.
+  const tickets = capabilityTickets(root);
   const path = join(root,'data/factory/orchestrator/orchestrator.sqlite');
   if(!existsSync(path))return {tasks:tickets,goals:[]};
   const db = new DatabaseSync(path,{readOnly:true});
@@ -30,9 +31,11 @@ export async function factorySnapshot(root) {
     db.exec('BEGIN');
     const tasks=db.prepare('SELECT * FROM tasks ORDER BY rowid DESC LIMIT 200').all();
     const dependencies=new Map();
-    for(const {task_id,depends_on} of db.prepare(`SELECT task_id, depends_on FROM task_dependencies
+    // Older read-only snapshots may predate the dependency table.
+    const hasDependencies=db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='task_dependencies'").get();
+    for(const {task_id,depends_on} of hasDependencies?db.prepare(`SELECT task_id, depends_on FROM task_dependencies
       WHERE task_id IN (SELECT id FROM tasks ORDER BY rowid DESC LIMIT 200)
-      ORDER BY task_id, depends_on`).all()) {
+      ORDER BY task_id, depends_on`).all():[]) {
       const edges=dependencies.get(task_id) ?? new Set();edges.add(depends_on);dependencies.set(task_id,edges);
     }
     const goals=db.prepare('SELECT * FROM goals ORDER BY rowid DESC LIMIT 200').all();
