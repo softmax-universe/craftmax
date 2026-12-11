@@ -352,7 +352,7 @@ export function observeController(sidecar) {
       const envelope = p.args ?? {};
       const {body,deadline_s,wait_for,landmark,...flatArgs} = envelope;
       const args = ['act','pull'].includes(event.type) ? envelope.args ?? flatArgs : p.args;
-      actions.set(id,{id,op,body:p.body ?? body,args,message_id,started:Date.now()});
+      actions.set(id,{id,op,body:p.body ?? body,args,publisher:name,message_id,started:Date.now()});
       if(actions.size>500)actions.delete(actions.keys().next().value);
       sidecar.emit('action.start',{...actions.get(id),direction:'-> Paper',status:'running'});
     }

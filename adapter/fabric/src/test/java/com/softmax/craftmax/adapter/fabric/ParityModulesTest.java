@@ -243,6 +243,17 @@ class ParityModulesTest {
         assertEquals(b.stopEpoch,((Map<?,?>)b.state().get("owner")).get("stop_epoch"));
         verifyNoInteractions(r.endpoint);
     }
+    @Test void staleScopedStopPreservesSuccessorAndMenuButBareStopStillCancels() {
+        String epoch=b.stopEpoch;
+        var old=menu();old.clicked(26,0,ContainerInput.PICKUP,p);
+        var successorMenu=menu();
+        b.runner.submit(new Action("successor","mc.goto",b.helper.id(),30,Map.of("x",4,"y",77,"z",0)),result->{});
+        assertEquals("successor",b.runner.activeId());
+        assertEquals("authority_revoked",act("mc.stop",Map.of("owner_stop_epoch",epoch)).code());
+        assertEquals("successor",b.runner.activeId());assertFalse(successorMenu.consumed);assertFalse(r.menus.views.isEmpty());
+        assertEquals("stopped",act("mc.stop",Map.of("owner_stop_epoch",b.stopEpoch)).code());assertNull(b.runner.activeId());
+        assertEquals("stopped",act("mc.stop",Map.of()).code());
+    }
     @Test void reloadCannotRenewAnOldStopFenceAlone() {
         String epoch=b.stopEpoch;r.state.helpers.put(b.helper.id(),b.helper);
         when(f.entity.getUUID()).thenReturn(b.helper.entity());
