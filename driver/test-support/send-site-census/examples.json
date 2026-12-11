@@ -1217,9 +1217,9 @@
   },
   "examples/aide-command-deck/watchdog-control.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "24b395517cb7fec425629b40dfc94644350cfaf9c3fa2706cea3032583120380",
-    "callsSignature": "a9982052236d7867e3f8e2ab9ba95185038aff2e47316d5398cfed15fe1297de",
-    "callCount": 40,
+    "executableSignature": "82b29892afe7079f695a020a9d4a551cd14f1f9c87c07ff28072578d195d105c",
+    "callsSignature": "ee2880339313ddb96d196febf01f1970aa27c466a82587c06af64fb0ed80f073",
+    "callCount": 42,
     "sendSites": [
       {
         "context": "<module>/watchdogPause/ask/reply",

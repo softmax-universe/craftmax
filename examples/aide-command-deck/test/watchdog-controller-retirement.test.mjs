@@ -68,3 +68,14 @@ test('settled-cleanup status is not a live producer to Stop',async()=>{
   await watchdogJobRetirement({builds:{status:()=>({status:'settling'}),stop:async()=>{stopped=true;}}},'body')([{controller:'builds',id:'old'}]);
   assert.equal(stopped,false);
 });
+
+test('refused Stop under a cancelled-looking status stays unretired; released body never Stops a successor',async()=>{
+  let stops=0;
+  const refused={status:()=>({status:'cancelled',stop_unconfirmed:true}),active:()=>true,
+    stop:async()=>{stops++;return {source:'adapter',result:{status:'rejected',code:'not_in_claim'}};}};
+  await assert.rejects(watchdogJobRetirement({clears:refused},'body')([{controller:'clears',id:'j'}]),/not acknowledged/);
+  assert.equal(stops,1);
+  let stopped=false;
+  await watchdogJobRetirement({builds:{status:()=>({status:'cancelled',stop_unconfirmed:true}),active:()=>false,stop:async()=>{stopped=true;}}},'body')([{controller:'builds',id:'old'}]);
+  assert.equal(stopped,false);
+});

@@ -72,12 +72,16 @@ export function watchdogJobRetirement(bridge,body) {
     for(const {controller,id} of jobs) {
       if(!['builds','clears'].includes(controller))throw Error('Unknown watchdog controller');
       const owner=bridge[controller], current=owner.status({body,job_id:id});
-      if(!LIVE.includes(current.status))continue;
+      // An unconfirmed Stop (even under a terminal-looking status such as 'cancelled') still
+      // owns the body, but only while the controller itself reports the body active: a
+      // historical flag on a job that released the body must not Stop a successor.
+      const unconfirmed=current.stop_unconfirmed===true && typeof owner.active==='function' && owner.active(body);
+      if(!LIVE.includes(current.status) && !unconfirmed)continue;
       const receipt=await owner.stop(body);
       if(receipt?.source!=='adapter' || receipt.result?.status!=='done' || receipt.result.code!=='stopped')
         throw Error('Typed watchdog job Stop was not acknowledged');
       const after=owner.status({body,job_id:id});
-      if(LIVE.includes(after.status))throw Error('Typed watchdog job remains active');
+      if(LIVE.includes(after.status) || after.stop_unconfirmed===true && owner.active?.(body))throw Error('Typed watchdog job remains active');
     }
   };
 }
