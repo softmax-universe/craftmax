@@ -41,6 +41,9 @@ export class Connector extends EventEmitter {
   #expectedDelta = new ExpectedDelta();
   #textBusy = new Set();
   #actionObservations = new WeakMap();
+  #receiptSequences = new WeakMap();
+  /** Last event sequence before this exact terminal Adapter frame arrived. */
+  receiptSequence(result) { return this.#receiptSequences.get(result); }
   /** Immutable admitted snapshot metadata, bound to the actual result object. */
   actionObservation(result) { return this.#actionObservations.get(result); }
   constructor({ servers, minIntervalMs = 100, maxPending = 1000,
@@ -272,6 +275,7 @@ export class Connector extends EventEmitter {
           }
           if (ownsRoute) this.emit('notification', { server: s.id, message: msg, ...(trace ? { trace } : {}) });
         } else {
+          const receiptSequence = s.seq; // Capture before reentrant log hooks.
           const trace = this.#log(s, 'to_runtime', msg, p?.trace);
           if (!current()) return;
           if (p) {
@@ -279,7 +283,7 @@ export class Connector extends EventEmitter {
             if (msg.error) {
               this.#finish(s, msg.id, { source: 'protocol', error: msg.error, ...context });
             } else {
-              this.#finish(s, msg.id, { source: 'adapter', result: msg.result, ...context });
+              this.#finish(s, msg.id, { source: 'adapter', result: msg.result, ...context }, receiptSequence);
             }
           } else {
             // A duplicate completed response is harmless; never deliver a second outcome.
@@ -309,12 +313,13 @@ export class Connector extends EventEmitter {
     });
   }
 
-  #finish(s, id, outcome) {
+  #finish(s, id, outcome, receiptSequence) {
     const p = s.pending.get(id);
     if (!p) return;
     s.pending.delete(id);
     clearTimeout(p.timer);
     const result = { id, ...outcome };
+    if (outcome.source === 'adapter') this.#receiptSequences.set(result, receiptSequence);
     if (outcome.source === 'adapter') this.#actionObservations.set(result, p.observation);
     if (p.spatial) this.emit('landmark-outcome', {...p.spatial, id, body:p.body,
       server:s.id, generation:p.route.generation, ...structuredClone(outcome)});

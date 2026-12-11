@@ -22,11 +22,79 @@
       }
     ]
   },
+  "examples/aide-command-deck/coglet-host.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "c941c3fe9ee83d6832e9e877602c69287e2198d22ce72fd7016e1f61216373fb",
+    "callsSignature": "f594882fc0e9d2f2b3a1ba310681d8c585c175336e2e15c80b2c97f70919ee55",
+    "callCount": 111,
+    "sendSites": [
+      {
+        "context": "<module>/CogletProcess/request",
+        "callee": "this.child.stdin.write",
+        "type": "CallExpression",
+        "signature": "93bd1cc4ab03720b04dec1c827689046a50af8ee264c50332ab0935817d80cd7"
+      },
+      {
+        "context": "<module>/CogletHost/boot/result",
+        "callee": "this.process.request",
+        "type": "CallExpression",
+        "signature": "65fe236739ec4b98c2d1028d297e30c096915bcdae5b131b4c7d686dea1fd6ae"
+      },
+      {
+        "context": "<module>/CogletHost/event",
+        "callee": "this.process.request",
+        "type": "CallExpression",
+        "signature": "a68ca84843edccdbcf7b813674ed31bebe3c92d3ffe9d0f524b9644b0c32123c"
+      },
+      {
+        "context": "<module>/CogletHost/command/record",
+        "callee": "this.process.request",
+        "type": "CallExpression",
+        "signature": "070f6294e5be90fe28d99e3a61927dbe0dffa70f3318e88d062c9f66f7c82e0b"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "0f6428e3233a4d688832c4aff3dc860dbf395b92435b063054bd9d28c657da2b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      }
+    ]
+  },
+  "examples/aide-command-deck/coglet-router.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "26858cf7cf8d54fb0de4111298eef13f7b7a6e83ba8b38c047a938b0933eb55c",
+    "callsSignature": "18cf13adbcd8d5c17b81978a04c31c5c6afe5476fba6ad0aa15073e805bd8926",
+    "callCount": 95,
+    "sendSites": [
+      {
+        "context": "<module>/CogletRouter/deliver",
+        "callee": "this.host.deliver",
+        "type": "CallExpression",
+        "signature": "620ee6b46370de082cdfb8431d65dceebb0bb319aeeb11e14cd7ae6adf79a913"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./coglet-host.mjs",
+        "target": "examples/aide-command-deck/coglet-host.mjs",
+        "signature": "ca7ce8c905adc6127735d3e463336c93a25f13e15017b448bab0f6b12af2b2c8"
+      }
+    ]
+  },
   "examples/aide-command-deck/controls.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "e60b7bf43ab8e64daaf75e04a7e8163408405414c8d7367f841897babb2a6b8b",
-    "callsSignature": "44dca8c8e6249b8fca19dffa6291777484fdbc4fb6030e90788022bbeb771ebd",
-    "callCount": 78,
+    "executableSignature": "789698d9207561a1a99a044beafa0daa21618602f5d6dfdced88dbc80c713e02",
+    "callsSignature": "f87b2490783b73248a8101fc8d189a091e20d22b3bb3c0aa0d5ab06f392c4fbd",
+    "callCount": 81,
     "sendSites": [
       {
         "context": "<module>/deckControls/admit",
@@ -56,7 +124,7 @@
         "context": "<module>/deckControls/terminal",
         "callee": "connector.act",
         "type": "CallExpression",
-        "signature": "6e1ba3d22a97d8ada316e54213583c278235364d79edd8326798a6f3c1336087"
+        "signature": "94e15647d797ef31e3b4229ad99296ea2ce4e7b298db8aebd9375bdb08a5d32e"
       }
     ],
     "imports": [
@@ -139,18 +207,45 @@
     "sendSites": [],
     "imports": []
   },
+  "examples/aide-command-deck/factory-tickets.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "14f4574c681577c6ff805db57e4c0d99e4848ff937eebbbb231e37995b1ed208",
+    "callsSignature": "af7398500d8013bb2a639d9d03bc7dec03d0cf47e8378fe788bb586cb2a6ba26",
+    "callCount": 78,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "7b2286a646d0655730d4ddfef704a4487a4499f518860c574fc32e8350373e27"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "9c98f8b14facb78a7f7647735bfa47f360f329745cc5d922b4caf3f9dd30098f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "8aa1978264bdcc42ad894321da905865878101ea7aa07de825a1346b397fb087"
+      }
+    ]
+  },
   "examples/aide-command-deck/factory.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "0cfb4e1131839ac9f5bf27a9d0c004885e4b3dac802fe3cbbf6bbe938902398c",
-    "callsSignature": "0cfbc58e999d1c55f070e81ebea91a012ce68f7dd112f41fec40e4abb729b6db",
-    "callCount": 72,
+    "executableSignature": "340a3a34db1fdc9a8fc838b36ee084b75da374fceea2779261a42db0fc0691e4",
+    "callsSignature": "2196032624bda9b15eabd09203c25276c3bfc325489953d869d55cadae77adec",
+    "callCount": 78,
     "sendSites": [],
     "imports": [
       {
         "kind": "ImportDeclaration",
         "specifier": "node:fs",
         "target": null,
-        "signature": "4bb03db7db3470d12c1bfdd1d0418fb2981989bcbf4daa59d4fb8baf31959427"
+        "signature": "2767f945950847da114efbbd7e0f4b42ee82986a3790ffe7c389df96364405f9"
       },
       {
         "kind": "ImportDeclaration",
@@ -169,6 +264,12 @@
         "specifier": "./activity.mjs",
         "target": "examples/aide-command-deck/activity.mjs",
         "signature": "06d40476f3ecf40e94e5da04e825e65ef1642db7de67536fbb6dbf8471b8730d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./factory-tickets.mjs",
+        "target": "examples/aide-command-deck/factory-tickets.mjs",
+        "signature": "ccc1281e5fe407d620990216197aeafea73bacb5371354f4207d8924ef040582"
       }
     ]
   },
@@ -296,9 +397,9 @@
   },
   "examples/aide-command-deck/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "38d54bf1fc046aaf48725de92e27be652b290bf2c19492996faf44d5fac9d8d1",
-    "callsSignature": "04ea6b3ed5a47fcf91b5098eb47a694fa2801596978a757d4b632ad372371edd",
-    "callCount": 139,
+    "executableSignature": "b759306ee1c6b853d3d3a87950b2c3c0eb0a310a274a79f9e654b6bcb10e25a9",
+    "callsSignature": "d7dc7a30f72e09e452551a73ff73e13fff8d7723d09d0385a9587d193b797767",
+    "callCount": 143,
     "sendSites": [
       {
         "context": "<module>/launch",
@@ -336,7 +437,7 @@
         "kind": "ImportDeclaration",
         "specifier": "node:fs",
         "target": null,
-        "signature": "68b849a2f404831034333535c866e12d88fcb1325796b8af6a3824e89f9a0891"
+        "signature": "ea4b75cece33a9acf6fc906a451c1f9503264600267edb564c5b74ca96dff9a5"
       },
       {
         "kind": "ImportDeclaration",
@@ -366,7 +467,13 @@
         "kind": "ImportDeclaration",
         "specifier": "../../connector/aide2.mjs",
         "target": "connector/aide2.mjs",
-        "signature": "6b8860be147755c734aef932bddda883e2cfefc9bdd39c2d8c723a56a35712df"
+        "signature": "cf14f913ff736a828f5bf7d695b44b006d19183ca7e8562306d5132d85183680"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../connector/skill-controller.mjs",
+        "target": "connector/skill-controller.mjs",
+        "signature": "f163479f34272bcc8895c6c2da8f320b436dfc2445fb5cef8ff0fd891a5081f0"
       },
       {
         "kind": "ImportDeclaration",
@@ -397,6 +504,12 @@
         "specifier": "./factory.mjs",
         "target": "examples/aide-command-deck/factory.mjs",
         "signature": "851baca46050c139c728debe5db2abbc39b67f43efd71e87925d16183d1415d8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./factory-tickets.mjs",
+        "target": "examples/aide-command-deck/factory-tickets.mjs",
+        "signature": "53a954d62cb69ed9f7f0d466353074b166685146949fa9019bf7badf099799b8"
       },
       {
         "kind": "ImportDeclaration",
@@ -1988,6 +2101,94 @@
         "specifier": "node:timers/promises",
         "target": null,
         "signature": "77a0cedff628f6a452c054435365aa890332a885e22ff1bb1206414bfca77703"
+      }
+    ]
+  },
+  "examples/coglet-companion/host_smoke.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "3834d6011a3b3011ea7123a87f4cb71fba9f28c14cb3f109b78bc806eb6a03a0",
+    "callsSignature": "f3823810ac120b86793b03722697d7aa731c1b39d99144d54201228474200306",
+    "callCount": 120,
+    "sendSites": [
+      {
+        "context": "<module>",
+        "callee": "host.deliver",
+        "type": "CallExpression",
+        "signature": "33b637ad85dfab0b62dcf13047b4fe02c31c29e4a0c3c3fcf30f99086b93628e"
+      },
+      {
+        "context": "<module>/trace",
+        "callee": "router.deliver",
+        "type": "CallExpression",
+        "signature": "7474094ec4f45640037e0aaf336d404fedbce2347a4294803c215aca96957e31"
+      },
+      {
+        "context": "<module>/continued",
+        "callee": "router.deliver",
+        "type": "CallExpression",
+        "signature": "3a535eeae8bf576954ab55f21dab48cf96f8fb25e5f587a3476f1e1e1d563f9c"
+      },
+      {
+        "context": "<module>",
+        "callee": "router.deliver",
+        "type": "CallExpression",
+        "signature": "3a535eeae8bf576954ab55f21dab48cf96f8fb25e5f587a3476f1e1e1d563f9c"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:test",
+        "target": null,
+        "signature": "b792dea745cea486ecc984608c624d33580efef57fac2e0e853938fa099b8f0f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "aaca3e4026a49647ab20117732d6c39be5269e72d2735bab46fc6360a210cccb"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "df9d6311d596c7eb6a40c54e68cd14b876e081249e00c648c053f9d22ead75ed"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:os",
+        "target": null,
+        "signature": "7feec8828b72129b01f3acc6902a89b084d0594cda59c6e36d59c1c2e2704329"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "d8d7599739025cce7c268d174f2fcdc42a190f1391b3b883a64ecff7f787f6a8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../aide-command-deck/coglet-host.mjs",
+        "target": "examples/aide-command-deck/coglet-host.mjs",
+        "signature": "75888c09e703fa3b2960a7be5bb8d67fcde662288b798d1183f6320932c6771e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../aide-command-deck/coglet-router.mjs",
+        "target": "examples/aide-command-deck/coglet-router.mjs",
+        "signature": "ed81c5648e5579ecf4519c93e6df4e096d59758e948d4aae0a18e20910e1b48e"
       }
     ]
   },
