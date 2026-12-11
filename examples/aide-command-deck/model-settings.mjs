@@ -18,7 +18,7 @@ export function validateSettings(value) {
 export function modelSettings({directory,env=process.env,sidecar,controller}) {
   const path=join(directory,'registry.json'), pending=new Set(), builders=new Set(), busyThreads=new Set(), admissions=new Map(), speakerSequences=new Map();
   const covered=receipt=>typeof receipt?.thread==='string' && Number.isSafeInteger(receipt.seq) && receipt.seq>0 && receipt.seq<=(speakerSequences.get(receipt.thread) ?? 0);
-  let reloading=false, speakerStarted=false, startup, unavailable;
+  let reloading=false, speakerStarted=false, startup, unavailable, closed=false, pendingSource;
   const startupEvent=event=>event?.params?.coglet==='speaker' && event?.params?.instance===undefined;
   const read=()=>JSON.parse(readFileSync(path,'utf8'));
   const registry=read();
@@ -33,6 +33,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
   return {
     get:()=>({...current}),
     admit(id) {
+      if(closed)throw Error('Model settings are closed');
       if(unavailable)throw Error(unavailable);
       if(reloading)throw Error('Model settings are being applied; send chat after completion');
       // Each transport attempt owns its reservation, even when its routed ID is
@@ -44,6 +45,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
       };
     },
     observe({kind,name,call_id,health,event}) {
+      if(closed)return;
       if(name==='speaker' && kind==='event' && event?.type==='chat.state') {
         const {thread,busy}=event.params ?? {};
         if(typeof thread==='string' && busy===true)busyThreads.add(thread);
@@ -77,6 +79,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
       }
     },
     async apply(value) {
+      if(closed)throw Error('Model settings are closed');
       const next=validateSettings(value);
       if(unavailable)throw Error(unavailable);
       if(reloading)throw Error('Model settings are already being applied');
@@ -105,6 +108,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
       setEnv({...next,factory_model:current.factory_model});
       // A spawn attempt is synchronous; readiness is a separate Controller event.
       reloading=true;speakerStarted=false;
+      pendingSource=source;
       // Other producers (e.g. housekeeping) may call Speaker during startup.
       // Keep these calls admitted but undispatched until commit or rollback.
       const originalCall=runtime.call;
@@ -115,7 +119,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         if(name==='speaker')return settled.then(()=>{
           // Controller.call resolves a Reply even when delivery is unavailable;
           // publication consumers do not install rejection handlers.
-          if(rollbackFailure)return {error:{code:-32000,message:'Speaker is unavailable after model settings rollback',data:{code:'unavailable'}}};
+          if(closed || rollbackFailure)return {error:{code:-32000,message:'Speaker is unavailable after model settings rollback',data:{code:'unavailable'}}};
           return originalCall.call(this,name,...args);
         });
         return originalCall.call(this,name,...args);
@@ -127,8 +131,10 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         if(!speakerStarted)throw Error('Controller did not restart Speaker with the selected models');
         timer=setTimeout(()=>startup?.reject(Error('Timed out waiting for replacement Speaker')),8000);
         await ready;
+        if(closed)throw Error('Model settings are closed');
       }
       catch(error) {
+        if(closed)throw Error('Model settings are closed');
         // Builders may have been admitted while Speaker readiness was pending.
         // Keep their registration identity: rolling it back would kill that work.
         // The marker is only a reload identity; restored env owns future models.
@@ -145,17 +151,25 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         } catch(failure) {rollbackFailure=failure;}
         throw error;
       } finally {
-        clearTimeout(timer);startup=undefined;reloading=false;
+        clearTimeout(timer);startup=undefined;reloading=false;pendingSource=undefined;
         // Failed restoration leaves the qualified runtime unknown. Keep the
         // delivery fence for future calls too, not only calls already waiting.
-        if(rollbackFailure) {
+        if(rollbackFailure && !closed) {
           unavailable='Speaker unavailable after settings rollback; restart the Command Deck to recover';
           sidecar.emit('state.update',{status:{...sidecar.view.status,settings_error:unavailable}});
-        } else if(originalCall)runtime.call=originalCall;
+        } else if(originalCall && !closed)runtime.call=originalCall;
         release();
       }
       setEnv(next);current=next;publish();return {...current};
     },
-    close() {for(const [key,value] of Object.entries(before)) {if(value===undefined)delete process.env[key];else process.env[key]=value;}}
+    close() {
+      if(closed)return;closed=true;
+      startup?.reject(Error('Model settings are closed'));
+      try {
+        if(pendingSource)writeFileSync(path,JSON.stringify(pendingSource,null,2)+'\n');
+      } finally {
+        for(const [key,value] of Object.entries(before)) {if(value===undefined)delete process.env[key];else process.env[key]=value;}
+      }
+    }
   };
 }

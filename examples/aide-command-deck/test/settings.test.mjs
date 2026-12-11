@@ -178,6 +178,29 @@ test('builders admitted during Speaker startup consume only accepted models thro
     if(fails)assert.deepEqual(f.registrations[1].factory.members.builder,f.registrations[0].factory.members.builder);
   }
 });
+test('close fences pending Apply, deferred delivery and late startup success or failure',async t=>{
+  for(const type of ['coglet.started','coglet.failing']) {
+    const before=Object.fromEntries(['AIDE_SPEAKER_MODEL','AIDE_PI_MODEL','AIDE_SPEAKER_THINKING'].map(key=>[key,process.env[key]]));
+    const f=fixture(t),calls=[];
+    f.runtime.call=(...args)=>{calls.push(args);return Promise.resolve({result:'done'});};
+    f.mode('starting');
+    const applying=f.settings.apply(next),rejected=assert.rejects(applying,/closed/i);
+    const delivery=f.runtime.call('speaker',{id:'waiting'});
+    f.settings.close();
+    f.settings.observe({kind:'event',name:'controller',event:{type,params:{coglet:'speaker'}}});
+    await rejected;
+    assert.equal((await delivery).error?.data?.code,'unavailable');
+    assert.deepEqual(calls,[]);assert.equal(f.reloads(),1);
+    assert.deepEqual(f.settings.get(),initial);
+    assert.deepEqual(JSON.parse(readFileSync(f.path,'utf8')),f.registry);
+    assert.deepEqual(Object.fromEntries(Object.keys(before).map(key=>[key,process.env[key]])),before);
+    assert.equal(f.sidecar.view.status.speaker_model,initial.speaker_model);
+    assert.equal(f.sidecar.view.status.settings_error,undefined);
+    assert.throws(()=>f.settings.admit('after-close'),/closed/i);
+    await assert.rejects(f.settings.apply(next),/closed/i);
+    f.settings.close();
+  }
+});
 async function serve(t,f) {
   let handler;const server=createServer((req,res)=>handler(req,res));
   await once(server.listen(0,'127.0.0.1'),'listening');const origin=`http://127.0.0.1:${server.address().port}`;
