@@ -86,13 +86,11 @@
 
 ## Deck voice
 
-- PTT lifecycle invariant: reconnect observations only, never uncertain chat/STT. Fresh snapshots seed speech dedupe before readiness; stream loss cancels active turn/upload/speech. `examples/macos-ptt/test/{reconnect,process,instance,native}.test.mjs` covers recovery, escalation and single-instance takeover. `craftmax-ptt.pid` is an atomic private owner directory, not a bare PID to kill; `--check` bypasses it. Native dispatch signals/parent EOF are installed before permission prompts; main run loop remains responsive.
-
 - Required: PCM TTS forwards pre-EOF, ≤2MB, cancels reads on disconnect/deadline, hides provider errors; MP3 buffered. Suggested: Web stream/bounded Node pipeline. `node --test examples/aide-command-deck/test/voice-pcm.test.mjs`: offline≠acoustic latency.
 
 
 - Deck: `test/{progress,inspector,ui}.test.mjs`; counts≠ACKs. Select tab before expanding; only visible Errors read. Self-contained UI/ARIA: README#ui-module-ownership.
-- PTT: `examples/macos-ptt/README.md`, `test/*.test.mjs`; `launch.sh --check`≠acoustics. Speech partials display-only; release-bound `/api/chat`, ≤400ms final wait, identity-fenced callbacks. Foreground hold/focus discard/no retry. Denied Speech or `CRAFTMAX_PTT_STT=cloud`: WAV≤1MB; server-only credentials.
+- PTT: `examples/macos-ptt/README.md`, `test/*.test.mjs`; smoke≠acoustics. Display-only partials, release-bound `/api/chat`, ≤400ms final wait; identity/foreground/focus fences, no retry. Denied Speech/cloud: WAV≤1MB; server-only keys. Reconnect seeds silent snapshot; loss cancels turns. Signals/EOF + bounded SIGKILL; atomic `craftmax-ptt.pid` directory, no blind PID kill; `--check` bypass.
 - Activity: 8 public text/tool events; window-scoped counts, byte truncation, unknown slow-loop counts. Pair Controller/relay; retain repeated tool starts. Tests: deck `test/{activity,ui}.test.mjs`.
 
 
