@@ -24,9 +24,9 @@
   },
   "examples/aide-command-deck/build-plan.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "4446babc28375c7cfbfac5c4f837c53a614cf8e01bbbbe29ae95a58b0d66634d",
-    "callsSignature": "d3b21ad8e1d10f69fa6b0587c9a52497e78d1c377fad88b4a2cb5ca853fa736a",
-    "callCount": 197,
+    "executableSignature": "96a1879070b7e37de435dcc1617d7cfb563d527156afb0149fe0815e977e963c",
+    "callsSignature": "6f59698dcf4066d8124bd5d508df14a4abd766262c10c22bedb61b0322628ab5",
+    "callCount": 199,
     "sendSites": [],
     "imports": [
       {
