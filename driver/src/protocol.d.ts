@@ -55,7 +55,7 @@ export interface OpArgsMap {
   "mc.reply": { "owner_presence_epoch"?: string; "owner_stop_epoch"?: string; "text": string; };
   "mc.sleep": ({ "x": number; "y": number; "z": number; } | { "x"?: never; "y"?: never; "z"?: never; });
   "mc.smelt": { "count": number; "item": string; };
-  "mc.stop": Record<string, never>;
+  "mc.stop": { "owner_stop_epoch"?: string; };
   "mc.store": { "count": number; "item": string; "x": number; "y": number; "z": number; };
   "mc.take": { "count": number; "item": string; "x": number; "y": number; "z": number; };
   "mc.till_sow": { "seed": string; "x": number; "y": number; "z": number; };

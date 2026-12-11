@@ -362,7 +362,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             } else if (persistedOwner != null && !opening.allows(UUID.fromString(persistedOwner))) {
                 audited.accept(Result.rejected("switched_off", "owner outside staged opening"));
             } else if (persistedOwner != null && a.op().equals("mc.stop")) {
-                audited.accept(a.previewLease().isEmpty() ? new Result("done", "stopped", "", Collections.singletonMap("cancelled", null)) : Result.rejected("authority_revoked","unloaded helper has no current preview lease"));
+                audited.accept(a.previewLease().isEmpty() && !a.args().containsKey("owner_stop_epoch") ? new Result("done", "stopped", "", Collections.singletonMap("cancelled", null)) : Result.rejected("authority_revoked","unloaded helper has no current Stop scope"));
             } else if (persistedOwner != null && Bukkit.getPlayer(UUID.fromString(persistedOwner)) == null) {
                 if (Set.of("mc.reply", "menu.open").contains(a.op())) {
                     audited.accept(Result.rejected("no_owner_online", "owner offline")); return;
@@ -394,6 +394,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (gate == null && reqOwner) gate = a.op().equals("mc.query") && "owner".equals(a.args().get("what")) ? b.away.admitObservation() : b.away.admit();
             if (gate != null) { audited.accept(Result.rejected(gate, "away work or task admission refused")); return; }
         }
+        if (a.op().equals("mc.stop") && a.args().containsKey("owner_stop_epoch") && !b.stopEpoch.equals(a.args().get("owner_stop_epoch"))) { audited.accept(Result.rejected("authority_revoked","owner Stop epoch changed")); return; }
         if (a.op().equals("mc.preview")) { previews.track(b.id); audited.accept(previews.act(a)); return; }
         if (previews!=null&&!previews.permits(a)) { audited.accept(Result.rejected("authority_revoked","preview lease revoked or different cells")); return; }
         if (a.op().equals("mc.stop")&&!a.previewLease().isEmpty()&&b.runner.activeId()!=null&&!a.previewLease().equals(b.previewLease)) { audited.accept(Result.rejected("authority_revoked","Stop belongs to a different task lease")); return; }
