@@ -92,8 +92,8 @@
   },
   "examples/aide-command-deck/controls.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "789698d9207561a1a99a044beafa0daa21618602f5d6dfdced88dbc80c713e02",
-    "callsSignature": "f87b2490783b73248a8101fc8d189a091e20d22b3bb3c0aa0d5ab06f392c4fbd",
+    "executableSignature": "074d1d4d30e0daad2effc94c3718b3e288bd7314da100aa514c7629f0430fc20",
+    "callsSignature": "0d175fe48f2728725faded2d0b2c4813c4e203237b50d2ef49c7fd5f95d319e6",
     "callCount": 81,
     "sendSites": [
       {
@@ -106,7 +106,7 @@
         "context": "<module>/deckControls",
         "callee": "command.send",
         "type": "CallExpression",
-        "signature": "6d29325dd4c9699033a2c15971a7faabddd5597d1de75011a50057aa9769acb8"
+        "signature": "29c2b4d157a4d662803089ed50494b1de5ae8bded787b8f289725efb85c3cdcb"
       },
       {
         "context": "<module>/deckControls",
@@ -144,7 +144,7 @@
         "kind": "ImportDeclaration",
         "specifier": "../../connector/aide2.mjs",
         "target": "connector/aide2.mjs",
-        "signature": "b3cf7cafaa7c5ecc5f2d48ede16cee931c495ffbe9b56e52ba4966a351bcd397"
+        "signature": "8ce842e4ae78962af8f26e2881af7b3ffa96031fae14b97a4501d18bcb4ebd65"
       },
       {
         "kind": "ImportDeclaration",
