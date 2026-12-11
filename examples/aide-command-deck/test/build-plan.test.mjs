@@ -175,6 +175,41 @@ test('delta is incremental, replay-idempotent, detached and reconstructs the sna
   apply(t.setParts(body,[]));assert.equal(replica.size,0);
 });
 
+test('structure boundaries fence delayed results and reset truncation metadata',()=>{
+  for(const boundary of ['parts','job']) {
+    const t=createBuildPlanTracker();job(t,[]);
+    start(t,'mc.place',{...p,block},'old');
+    if(boundary==='parts')t.setParts(body,[{...part('new',p,p),block:'minecraft:oak_planks'}]);
+    else job(t,[{...p,block:'minecraft:oak_planks',outcome:'pending'}],{job_id:'new'});
+    const before=snap(t);
+    assert.equal(result(t,'mc.place',{...p,block},{changed:[changed()]},'done','old'),null);
+    assert.deepEqual(snap(t),before);
+  }
+  const t=createBuildPlanTracker();job(t,[]);
+  t.setParts(body,[part('full',p,{...p,x:4095})]);job(t,[],{job_id:'second'});
+  start(t,'mc.place',{...at(4096),block});assert.equal(snap(t).truncated,true);
+  job(t,[{...p,block,outcome:'pending'}],{job_id:'third'});
+  assert.equal(snap(t).truncated,false);assert.equal(snap(t).total,1);
+});
+
+test('historical controller confirmations cannot erase later direct attempts or receipts',()=>{
+  const t=createBuildPlanTracker(),historical={...p,block,outcome:'placed',receipt:cellReceipt()};
+  job(t,[historical]);start(t,'mc.dig',p,'dig');
+  job(t,[historical]);assert.equal(snap(t).voxels[0].state,'inflight');
+  result(t,'mc.dig',p,{changed:[changed(p,'minecraft:air',block)]},'done','dig');
+  const before=snap(t);assert.equal(job(t,[historical]),null);assert.deepEqual(snap(t),before);
+  assert.equal(snap(t).voxels[0].block,'minecraft:air');
+});
+
+test('native receipt identity is retained and operation mismatches are rejected',()=>{
+  const t=createBuildPlanTracker();start(t,'mc.place',{...p,block});const before=snap(t);
+  t.consume('action.result',{body,owner,id:'a',op:'mc.dig',receipt:receipt('mc.place',{changed:[changed()]})});
+  assert.deepEqual(snap(t),before);
+  result(t,'mc.place',{...p,block},{changed:[changed()]});
+  assert.equal(snap(t).voxels[0].receipt.id,'wire');
+  assert.equal(snap(t).voxels[0].receipt.action_id,'a');
+});
+
 test('Host/Origin guards remain enforced at the existing sidecar mount boundary (FD-5 owns new route)',async t=>{
   const store=new Sidecar();let handler;
   const server=createServer((req,res)=>handler(req,res));await once(server.listen(0,'127.0.0.1'),'listening');
