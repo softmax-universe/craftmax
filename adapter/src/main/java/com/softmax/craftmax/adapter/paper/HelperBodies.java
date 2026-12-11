@@ -457,17 +457,11 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 && b.player() != null && b.player().isOnline() && b.player().getWorld().equals(b.entity.getWorld());
             if (!presentable) b.clearPresence();
             boolean hudEnabled = presentable && plugin.getConfig().getBoolean("status-hud", true);
-            HelperMood mood = b.presence.tick(b.entity, b.player(), b.anchor,
-                b.externalMood != null ? b.externalMood : HelperMood.infer(HelperHud.status(b.runner.activeId() != null, b.statusText, b.externalStatus)),
-                b.walker(), b.runner.activeId() != null, hudEnabled, ticks);
+            b.lastHud = b.presence.present(b.entity, b.player(), b.anchor, b.externalMood,
+                b.walker(), b.runner.activeId() != null, hudEnabled, ticks, bubbles, b.name,
+                HelperHud.status(b.runner.activeId() != null, b.statusText, b.externalStatus), b.lastHud);
             b.entity.setVelocity(new Vector());
             b.trackChunk();
-            bubbles.update(b.entity, b.player(), HelperHud.status(b.runner.activeId() != null, b.statusText, b.externalStatus),
-                mood, hudEnabled);
-            if (hudEnabled) {
-                b.lastHud = HelperHud.renderStatus(b.player(), b.name, b.runner.activeId() != null,
-                    b.statusText, b.externalStatus, b.lastHud, ticks);
-            }
             if (connection != null && endpoint.connected(connection) && ticks % 20 == 0 && !OwnerSnapshot.sameState(b.state(),b.lastState)) state(b);
             else if (b.statePending) state(b, false);
         }

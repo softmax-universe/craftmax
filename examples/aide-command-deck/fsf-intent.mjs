@@ -1,4 +1,5 @@
 // Read-only native FSF-3 mission projection. Not ADR-0051 Work or v4 tasks.
+import {createFacePresence} from './face-presence.mjs';
 const source = /^(surface|coglet|hub):[0-9a-f]{64}$/;
 const statuses = new Set(['working', 'needs_help', 'done', 'failed']);
 const terminal = new Set(['done', 'failed']);
@@ -34,10 +35,11 @@ function validReport(r) {
  * identity, owns grants and calls close on custody loss. No world/task API, chat,
  * retries, callbacks or execution authority is provided by this projection.
  */
-export function createFsfIntentProjection({ missionSource, routerSource } = {}) {
+export function createFsfIntentProjection({ missionSource, routerSource, now=()=>performance.now() } = {}) {
   if (!source.test(missionSource) || !source.test(routerSource) || missionSource === routerSource) {
     throw Error('Invalid FSF intent configuration');
   }
+  const face=createFacePresence({now});
   let closed = false, focus, report, routerSeq = 0, missionSeq = 0;
   const missions = new Set(); // Native Slow bounds lifetime mission IDs at 128.
   function accept(event) {
@@ -62,11 +64,14 @@ export function createFsfIntentProjection({ missionSource, routerSource } = {}) 
       missions.add(value.mission);
       focus = { mission: value.mission, intent };
       report = undefined;
+      face.consume('reset');
+      face.consume('objective',{id:value.mission});
     } else {
       if (!validReport(value) || !focus || value.mission !== focus.mission ||
           terminal.has(report?.status)) return false;
       report = { status: value.status, progress: { done: value.progress.done, total: value.progress.total,
         unit: prose(value.progress.unit, 48) ?? 'items', phase: prose(value.progress.phase, 64) ?? 'working' } };
+      face.consume('intent.report',{mission:focus.mission,status:report.status,progress:report.progress});
     }
     return true;
   }
@@ -74,13 +79,14 @@ export function createFsfIntentProjection({ missionSource, routerSource } = {}) 
     const fast = focus ? 'ready' : 'idle', slow = report?.status ?? 'idle';
     // 'ready' describes routing, not physical execution. IntentReport has no
     // Factory task/run proof: never synthesize a running builder from it.
-    return { strip: `Fast: ${fast} | Slow: ${slow} | Factory: idle`, inspectors: [
+    face.consume('tick');
+    return { presence:face.snapshot(), strip: `Fast: ${fast} | Slow: ${slow} | Factory: idle`, inspectors: [
       { id: 'fast', title: 'Fast', status: fast },
       { id: 'slow', title: 'Slow', status: slow, intent: focus?.intent ?? '',
         progress: report ? { ...report.progress } : null },
       { id: 'factory', title: 'Factory', status: 'idle' },
     ], chat: null };
   }
-  function close() { closed = true; focus = undefined; report = undefined; }
+  function close() { closed = true; focus = undefined; report = undefined; face.consume('reset'); }
   return Object.freeze({ accept, snapshot, close });
 }

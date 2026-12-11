@@ -37,6 +37,11 @@ routing removed. The harness remains coworld-neutral.
   match the loopback URL. Never expose the port through a tunnel or proxy.
   Event/error/chat/notice buffers and terminal-builder transcript cache are bounded.
 
+## Face presence
+
+[Face presence & narrator](face-presence.md) projects live phases and bounded
+milestones into the HUD pill, optional head bubble and Deck chat.
+
 ## Session trace
 
 GET `/api/trace` returns `{thread,body,entries}` for the pinned session. GET

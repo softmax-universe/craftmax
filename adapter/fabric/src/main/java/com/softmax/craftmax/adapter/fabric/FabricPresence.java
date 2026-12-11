@@ -57,6 +57,9 @@ final class FabricPresence {
         if (owner == null || !body.runtime.current(body) || !body.runtime.visible(body)) {
             clear(); anchor(); return;
         }
+        // With no explicit Face status, upstream action/idle HUD owns presentation.
+        // Do not rotate or move the same body through two cosmetic controllers.
+        if (text.isEmpty()) { anchor(); return; }
         displayed = state.mood(requested, clock);
         boolean idle = !body.walks() && body.runner.activeId() == null && !body.admitting();
         if (anchor == null || !idle) anchor();

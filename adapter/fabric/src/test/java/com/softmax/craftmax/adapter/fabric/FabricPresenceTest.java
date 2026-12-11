@@ -56,6 +56,41 @@ class FabricPresenceTest {
     @AfterEach void cleanup() throws Exception { bubbles.close(); fixture.cleanup(); }
     void ticks(int n) {for(int i=0;i<n;i++) presence.tick();}
 
+    @Test void explicitPresenceSuppressesDuplicateHudAndClearRestoresActionFallback() throws Exception {
+        CommandSourceStack source=mock(CommandSourceStack.class);when(source.getServer()).thenReturn(runtime.server);
+        PermissionSet permissions=mock(PermissionSet.class);when(source.permissions()).thenReturn(permissions);
+        when(permissions.hasPermission(any())).thenReturn(true);
+        CommandDispatcher<CommandSourceStack> dispatcher=new CommandDispatcher<>();FabricCommands.register(dispatcher,()->runtime);
+        var follow=new Action("follow","mc.follow",body.helper.id(),10,Map.of("distance",2));
+        body.submit(follow,r->{});body.hud.action(follow);
+        assertEquals("follow",body.runner.activeId());
+        assertEquals(1,dispatcher.execute("helper hud h_native --mood revising Full status text",source));
+        presence.tick();body.hud.tick(1);
+        assertEquals(HelperMood.REVISING,presence.displayed);
+        verify(presence.bubble).show(owner,"Full status text",HelperMood.REVISING);
+        verify(owner.connection,times(1)).send(argThat(p->p instanceof ClientboundSetActionBarTextPacket));
+        verify(fixture.level,never()).addFreshEntity(any());
+        verify(fixture.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
+        assertEquals(1,dispatcher.execute("helper hud h_native clear",source));
+        assertEquals("",presence.text);assertEquals("",body.hud.external);
+        assertEquals("Following you",body.hud.status());
+        body.hud.factory=()->null;
+        clearInvocations(owner.connection);
+        presence.tick();body.hud.tick(2);
+        verify(owner.connection).send(argThat(p->p instanceof ClientboundSetActionBarTextPacket bar
+            && bar.text().getString().equals("[AI] Pip: Following you")));
+        assertEquals("follow",body.runner.activeId());
+    }
+
+    @Test void stopClearsBothPresenceAndUpstreamHudProjection() {
+        presence.status("Thinking",HelperMood.THINKING);
+        body.hud.set(new FabricHud.Request(body.helper.id(),"thinking","Thinking"));
+        body.submit(new Action("stop","mc.stop",body.helper.id(),10,Map.of()),r->{});
+        assertEquals("",presence.text);assertEquals("",body.hud.external);
+        assertEquals(FabricHud.IDLE,body.hud.status());
+        verify(presence.bubble,atLeastOnce()).close();
+    }
+
     @Test void idleThinkingRevisingStayAnchoredWithoutVerticalDrift() {
         presence.status("Thinking...",HelperMood.THINKING); ticks(40);
         assertEquals(64,position.get().y(),1e-9); assertEquals(new Vec3(0,64,0),presence.anchor);

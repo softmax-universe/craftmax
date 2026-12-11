@@ -81,6 +81,7 @@ final class HelperBubbles implements Listener {
         }
     }
 
+    // Mood-driven HelperPresence owns idle animation; never run a second animation loop here.
     static void lookAtOwner(Mob body, Player owner) {
         Location eye = body.getEyeLocation();
         Location target = owner.getEyeLocation();

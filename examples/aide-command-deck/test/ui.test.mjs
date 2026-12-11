@@ -272,6 +272,27 @@ test('HUD telemetry and subtle feed chips hydrate, stream, dedupe, clear and ren
   assert.match(html,/\.hud-chip \{[^}]*font-size:11px/);
 });
 
+test('Face presence hydrates and streams moods, voice overlays and milestone-only chat',()=>{
+  const boot=fixture();boot.presence={mood:'thinking',label:'Planning layout…',detail:'',milestoneText:null};
+  const h=harness({boot}), chips=()=>walk(h.$('chat-list')).filter(n=>n.className==='hud-chip');
+  assert.equal(h.$('hud-status').textContent,'HUD · Planning layout…');
+  assert.equal(h.$('hud-status').dataset.mood,'thinking');
+  const update=(mood,label,milestoneText=null)=>({mood,label,detail:'',milestoneText});
+  h.event('presence.update',update('working','Clearing site · 20 blocks','Clearing site · 20 blocks'),'p1');
+  h.event('presence.update',update('working','Clearing site · 21 blocks'),'p2');
+  h.event('hud.update',{text:'Clearing site · 21 blocks',source:'task',mood:'working'},'h1');
+  assert.equal(chips().length,1);
+  h.event('hud.update',{text:'Listening…',source:'voice',mood:'listening'},'v1');
+  assert.equal(h.$('hud-status').textContent,'HUD · Listening…');assert.equal(h.$('hud-status').dataset.mood,'listening');
+  h.event('hud.update',{text:'Clearing site · 21 blocks',source:'task',mood:'working'},'v2');
+  h.event('presence.update',update('snag','Hit a snag — adapting…','Hit a snag — adapting…'),'p3');
+  h.event('presence.update',update('snag','Hit a snag — adapting…','Hit a snag — adapting…'),'p3');
+  assert.equal(chips().length,2);
+  h.event('presence.update',update('idle',''),'p4');
+  assert.equal(h.$('hud-status').textContent,'HUD · clear');
+  assert.equal(chips().length,2);
+});
+
 test('Copy trace fetches Markdown once and writes clipboard; denied clipboard safely displays text',async()=>{
   const trace='# Trace\n<img src=x onerror=bad()>', copied=[];
   const h=harness({clipboard:{writeText:async value=>copied.push(value)},fetcher:async()=>({ok:true,text:async()=>trace})});

@@ -75,13 +75,6 @@ final class FabricCommands {
                 ServerPlayer p=source.getPlayer(); UUID owner=p==null?null:p.getUUID();
                 String message;
                 switch(op) {
-                    case "hud" -> {
-                        HudStatus status=parseHud(args);
-                        FabricBody body=r.bodies.get(status.body());
-                        if(body==null || !r.current(body)) throw new IllegalArgumentException("unknown body");
-                        body.presence.status(status.text(),status.mood());
-                        message="helper: hud updated";
-                    }
                     case "help" -> message="/helper claim | spawn [name] [allay] | dismiss [name] | status | away off"+(staff(source)?" | open all|none|share <percent>|list <player|uuid...>|status | class <player|uuid> minor|adult | kill|release <name|id|all> | hud <bodyId> [--mood idle|listening|thinking|revising|working|snag|done] <text|clear>":"");
                     case "claim" -> {
                         if(p==null) throw new IllegalArgumentException("player required");
@@ -107,6 +100,13 @@ final class FabricCommands {
                         message="helper: dismissed";
                     }
 
+                    case "hud" -> {
+                        var request=FabricHud.parse(args);var body=r.bodies.get(request.body());
+                        if(body==null || !r.current(body) || !r.visible(body) || body.owner()==null)throw new IllegalArgumentException("helper: HUD body unavailable");
+                        body.hud.set(request);
+                        body.presence.status(request.text(),request.mood().isEmpty()?HelperMood.infer(request.text()):HelperMood.parse(request.mood()));
+                        message="helper: HUD updated";
+                    }
                     case "status" -> message="CraftMax: "+(r.endpoint.connected()?"connected":"disconnected")+", safety="+(r.healthy && r.audit.healthy()?"healthy":"locked")+", helpers="+r.state.helpers.values().stream().filter(h->staff(source) || h.owner().equals(owner)).map(h->h.name()+" ("+h.id()+")"+(r.state.kills.killed(h.id())?" killed":"")).toList();
                     case "away" -> {if(p==null || a.length!=1 || !Set.of("on","off").contains(a[0])) throw new IllegalArgumentException("away on|off");r.away(owner,a[0].equals("on"));message="Away work "+a[0];}
                     case "kill", "release" -> {
@@ -132,16 +132,8 @@ final class FabricCommands {
     }
     record HudStatus(String body,String text,HelperMood mood) {}
     static HudStatus parseHud(String raw) {
-        String[] parts=raw.strip().split("\\s+",2);
-        if(parts.length!=2 || parts[1].isBlank()) throw new IllegalArgumentException("hud <bodyId> [--mood idle|listening|thinking|revising|working|snag|done] <text|clear>");
-        String text=parts[1]; HelperMood mood=null;
-        if(text.startsWith("--mood")) {
-            String[] explicit=text.split("\\s+",3);
-            if(explicit.length!=3 || !explicit[0].equals("--mood") || explicit[2].isBlank()) throw new IllegalArgumentException("hud requires --mood <mood> <text|clear>");
-            mood=HelperMood.parse(explicit[1]);text=explicit[2];
-        }
-        if(text.equalsIgnoreCase("clear")) {text="";mood=HelperMood.IDLE;}
-        return new HudStatus(parts[0],text,mood==null?HelperMood.infer(text):mood);
+        var request=FabricHud.parse(raw);
+        return new HudStatus(request.body(),request.text(),request.mood().isEmpty()?HelperMood.infer(request.text()):HelperMood.parse(request.mood()));
     }
     static UUID playerId(CommandSourceStack source,String value) {
         ServerPlayer online=source.getServer().getPlayerList().getPlayerByName(value);
