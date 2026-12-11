@@ -54,3 +54,42 @@ test('read-only query refusals are not zero-progress evidence',async t=>{
   for(let i=0;i<30;i++)sidecar.emit('action.result',{id:'q'+i,task_id:'t',body:'body',op:'mc.query',receipt:{source:'adapter',result:{status:'rejected'}}});
   await w.tick();assert.equal(pauses,0);
 });
+
+const rig=async t=>{
+  const sidecar=new Sidecar();sidecar.pinThread('thread');const calls=[];let fail=false;
+  const w=startWatchdog({sidecar,body:'body',schedule:()=>0,unschedule:()=>{},pause:async p=>{calls.push(p);if(fail)throw Error('stop failed');return {paused:true};}});
+  t.after(()=>{w.close();sidecar.close();});
+  sidecar.emit('task.update',{tasks:[task('a'),task('b')],goals:[{id:'goal',status:'active'}]});
+  const send=(id,task_id,receipt,op)=>sidecar.emit('action.result',{id,task_id,body:'body',op,receipt});
+  return {w,calls,send,fail:v=>{fail=v;}};
+};
+const job=(job_id,status,placed=0)=>({value:{source:'controller',job_id,status,placed}});
+
+test('Stop is limited to the stalled task jobs and includes zero-placement waiting-material builds',async t=>{
+  const r=await rig(t);
+  r.send('bj','b',job('job-b','running',3),'mc.build_status');
+  r.send('a0','a',job('job-a','running'),'mc.build');
+  r.send('a1','a',job('job-a','waiting-material'),'mc.build_status');
+  r.send('a2','a',job('job-a','settling'),'mc.build_status');
+  for(let i=0;i<15;i++)r.send('z'+i,'a',receipt(0));
+  await r.w.tick();
+  assert.deepEqual(r.calls,[{kind:'goal',id:'goal',task_ids:['a'],jobs:[{controller:'builds',id:'job-a'}]}]);
+});
+
+test('sibling progress does not cancel an outstanding retirement retry',async t=>{
+  const r=await rig(t);r.fail(true);
+  for(let i=0;i<15;i++)r.send('z'+i,'a',receipt(0));
+  await r.w.tick();assert.equal(r.calls.length,1);
+  r.send('bp','b',receipt(2));
+  await r.w.tick();assert.equal(r.calls.length,2);
+  assert.deepEqual(r.calls[1].task_ids,['a']);
+  r.fail(false);r.send('bp2','b',receipt(2));await r.w.tick();assert.equal(r.calls.length,3);
+  await r.w.tick();assert.equal(r.calls.length,3);
+});
+
+test('the stalled producer itself recovering still clears the retry',async t=>{
+  const r=await rig(t);r.fail(true);
+  for(let i=0;i<15;i++)r.send('z'+i,'a',receipt(0));
+  await r.w.tick();r.send('ap','a',receipt(1));
+  await r.w.tick();assert.equal(r.calls.length,1);
+});
