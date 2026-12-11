@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {buildBlock,buildPosition,expandBuild} from '../core/build-shapes.js';
+import {billOfMaterials} from '../core/build-plan.js';
 import {interpret,fields,blockName,bounded,key,order,LIMITS} from './geometry.js';
 export {LIMITS};
 const digest = v => createHash('sha256').update(JSON.stringify(v)).digest('hex');
@@ -23,8 +24,7 @@ export function createArtifact(input) {
     dimensions[axis]=max[axis]-min[axis]+1;
     if(dimensions[axis]>LIMITS.dimension)throw new RangeError('design dimension cap exceeded');
   }
-  const counts=new Map();for(const c of cells)counts.set(c.block,(counts.get(c.block)||0)+1);
-  const materials=Object.fromEntries([...counts].sort(([a],[b])=>a<b?-1:a>b?1:0));
+  const materials=billOfMaterials(cells).needs;
   return {version:1,revision:`sha256:${digest({version:1,cells})}`,cells,bounds:{min,max},dimensions,materials};
 }
 export const compileDesign = program => createArtifact(interpret(program));

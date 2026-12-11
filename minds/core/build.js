@@ -2,6 +2,7 @@
 import { expandBuild, buildPosition, buildBlock, cellKey, cell } from './build-shapes.js';
 import {inClaim,walkAccess,validBuildContext} from './build-access.js';
 import {validSurvey,prepareSurveyBuild} from './build-survey.js';
+import {supported,checkPreflight} from './build-plan.js';
 const copy = v => JSON.parse(JSON.stringify(v));
 const canonical = v => Array.isArray(v) ? `[${v.map(canonical).join(',')}]` : v && typeof v==='object'
   ? `{${Object.keys(v).sort().map(k=>`${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}` : JSON.stringify(v);
@@ -11,11 +12,7 @@ const positive = n => Number.isSafeInteger(n)&&n>0&&n<=64;
 const inventoryStack = h => h && typeof h==='object' && !Array.isArray(h) && Object.keys(h).sort().join(',')==='count,item' && typeof h.item==='string' && /^minecraft:[a-z0-9_]{1,128}$/.test(h.item) && positive(h.count);
 const stack = h => inventoryStack(h) && buildBlock(h.item);
 const heldCopy = h => h ? {item:h.item,count:h.count} : null;
-// Existing terrain need not be in the intentionally narrow placement palette.
-// Conservative known solid supports; unknown blocks need owner help. The
-// adapter remains authoritative and atomically validates support at mc.place.
-const terrainSupport = b => buildBlock(b) || ['bedrock','sandstone','red_sandstone','obsidian','crying_obsidian','granite','diorite','andesite','tuff','calcite','end_stone','basalt','blackstone','sand','red_sand','gravel','terracotta','clay','snow_block','packed_ice','blue_ice'].some(n=>b===`minecraft:${n}`);
-const supported = (p,blocks) => blocks.some(b=>terrainSupport(b.block) && Math.abs(b.pos.x-p.x)+Math.abs(b.pos.y-p.y)+Math.abs(b.pos.z-p.z)===1);
+// Snapshot planner and runtime frontier share the conservative support rule.
 const arrived = (p,g,r) => {
   if(!point(p)||!Object.values(p).every(Number.isSafeInteger))return false;
   const d=['x','y','z'].map(k=>Math.max(p[k]-g[k],g[k]-(p[k]+1),0));
@@ -179,6 +176,10 @@ export function buildStep(event,memory) {
     const source=p.params.source??null;
     if(m.buildContext && ((source && !inClaim(source,m.buildContext.claim))
       || placements.some(q=>!inClaim(q,m.buildContext.claim)||!m.buildContext.reserved.some(r=>cellKey(r)===cellKey(q)))))return {actions,memory:m};
+    if(p.preflight) {
+      const refusal=checkPreflight(surveyed?{source:p.params.source,placements}:p.params,p.preflight.report,p.preflight.current);
+      if(refusal.code)return {actions,memory:m,code:refusal.code,diagnostics:refusal.cells??[]};
+    }
     m.seenJobs.push(p.id);
     m.job={id:p.id,kind:'build',source:copy(source),placements,cruiseY:Math.max(...(source?[source.y+2]:[]),...placements.map(p=>p.y+2)),completed:[],placed:0,skipped:0,held:null,pos:copy(m.buildPos??m.buildContext?.pos??source),status:'running',phase:'inventory',missingReported:false};
     if(creative)m.job.creative=true;

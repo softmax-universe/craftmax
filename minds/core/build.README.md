@@ -123,6 +123,55 @@ visible-cell survey contract, full-volume site selection, finite default-size
 announcement/receipt barrier, stepped pyramids and additive grade-aware roads.
 The explicit-size/explicit-origin and block-list APIs above are unchanged.
 
+## Snapshot preflight (#127)
+
+`build-plan.js` shares the executor's conservative support classifier and CB-1 /
+typed-build material projection. It is pure: no clock, scans, network or actions.
+`preflightBuild(params, snapshots)` expands the ordinary build params. Snapshots:
+
+```js
+{design:{revision:'design-1',origin:{x:0,y:78,z:0}},
+ survey:{revision:'survey-1',fresh:true,cells:[{x:0,y:78,z:0,block:'minecraft:air'}]},
+ claim:{revision:'claim-1',fresh:true},
+ stock:{revision:'stock-1',fresh:true,items:[{item:'minecraft:stone',count:12}]}}
+```
+
+This abbreviated survey is incomplete: complete support evidence requires every
+target and outside face neighbour, explicitly observed and conservatively
+classified. Missing/stale/unclassified survey data stays `draft`, not air, support
+or unsupported proof. No stock snapshot means unknown stock, never an implicit
+scan. The trusted host owns freshness and revisions; `fresh` is supplied evidence,
+not a timestamp the pure reducer can authenticate. A complete report binds design
+revision/origin, source, exact expanded cells and survey/claim/stock revisions.
+
+`simulateOrder` returns a geometric support witness (`orderKind: geometric-support`),
+not the runtime schedule: held-material batching, fresh observations and routes
+can change actual order. Reachability always remains `unavailable`; even a
+`supported` report is not ready/permission/approval or execution authority.
+Explicit cave/void-air destinations are conflicts, matching controller occupancy.
+`validateSupport` returns every proven unsupported cell, not only its root.
+
+`billOfMaterials` separates desired `needs`, `alreadyCorrect`, `remaining`,
+`fromStock`, `missing`, `stockKnown` and `unknownCells`; unknown stock gives null
+stock/shortage counts. No clearing or dig credit. `verifyBuild` separates total,
+correct, missing, wrong, unknown and percent correct; absent/stale observations
+are unknown, never missing/correct.
+
+For plain builds the trusted host may supply `job.start.payload.preflight` as
+`{report,current}`; for CB-3 it may return `lease.preflight` from the approval
+port. Current snapshots must be supplied independently of the earlier report.
+Complete mismatches return `preflight_mismatch`; matching unsupported/conflicting
+reports return `unsupported_design` / `occupied_design`, zero actions and at most
+16 diagnostic cells. Absent/incomplete reports preserve legacy admission.
+Fresh runtime claim, reach, support, stock, approval and receipt checks remain.
+
+Connector `mc_build` accepts `dry:true` with optional `snapshots` and no approval;
+it returns the same report with `source: planner`, `dry:true`, no job ID and zero
+`mc.*` requests, including no scans. Design identity is derived from the request
+(typed revision/raw origin, or normalized placements digest/bounding origin).
+Model-supplied snapshots are planning data only: non-dry requests reject them.
+No new wire operation, preview/ghost, model route or creative pipeline is added.
+
 ## Verification
 
 - Offline: `node --test minds/test/build*.test.js`; full guarded suite:

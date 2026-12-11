@@ -345,9 +345,9 @@
   },
   "connector/creative-build.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "3cbe34c806618969b3b3afac559fe81d194f3c052b3fd67f197b7325bc93f90d",
-    "callsSignature": "2543948d1fce29a17176b33d886f6ca3f53f3db0f9866911905cdd928b5f2bf1",
-    "callCount": 157,
+    "executableSignature": "f8c6507a3e92dfce7e0f2d70616412f6cba2e19bd47d8a2ba8a5bd2e82c8624b",
+    "callsSignature": "af7dc9251f64a789b12294e5ebdb335ffef7a6e7704675c1124e1a98b08d457b",
+    "callCount": 159,
     "sendSites": [
       {
         "context": "<module>/CreativeBuilds/start/deliver",
@@ -368,6 +368,12 @@
         "specifier": "../driver/src/creative-build-job.mjs",
         "target": "driver/src/creative-build-job.mjs",
         "signature": "d155abe0fca3f445750cb476a90bc1f4ad7475221c5877b9186e3097fca99e81"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../minds/core/build-plan.js",
+        "target": "minds/core/build-plan.js",
+        "signature": "f63c062e48147891db21fa67807f61c925e066fac98dbb4a68698ecdfca86367"
       },
       {
         "kind": "ImportDeclaration",
