@@ -8,6 +8,7 @@
 // imports in product closure must resolve statically; arbitrary hostile JS,
 // monkeypatching or an attacker editing this test/snapshot are not sandboxed.
 import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
@@ -29,7 +30,7 @@ function parser() {
 const acorn = parser();
 export const parserVersion = acorn.version;
 const extensions = /\.(?:mjs|cjs|js)$/;
-const ignored = new Set(['node_modules', '.git', 'coverage', 'dist', 'build']);
+const sourceDirectories = ['driver', 'connector', 'minds', 'evals', 'ops', 'examples', 'sdk/js'];
 const fixtureTools = new Set([
   'driver/src/owner.mjs', 'driver/src/rcon.mjs',
   'driver/src/rawws.mjs', 'driver/src/faultproxy.mjs',
@@ -72,6 +73,7 @@ const fixtureTools = new Set([
   'examples/cogent-e2e/demo-scenarios.mjs', 'examples/cogent-e2e/support.mjs',
   // Actual native guest smoke owns disposable local state, never product ingress.
   'examples/coglet-companion/host_smoke.mjs',
+  'examples/coglet-companion/product_smoke.mjs',
 
 
 ]);
@@ -101,18 +103,30 @@ function entry(file) {
     || /^connector\/(?:runtime|voice|gateway)\//.test(file)
     || file === 'skills/cogent/policy.mjs');
 }
+// Check ancestors too: a tracked directory replaced by a symlink must not turn
+// Git's safe path inventory into a read outside the checkout.
+function refuseSymlinks(root, file) {
+  let current = root;
+  for (const part of file.split('/')) {
+    current = path.join(current, part);
+    if (fs.lstatSync(current).isSymbolicLink()) throw new Error(`census refuses symlink: ${file}`);
+  }
+}
 export function collectSources(root) {
   const sources = new Map();
-  function visit(directory) {
-    for (const item of fs.readdirSync(path.join(root, directory), {withFileTypes: true})) {
-      if (ignored.has(item.name)) continue;
-      const file = path.posix.join(directory, item.name);
-      if (item.isSymbolicLink()) throw new Error(`census refuses symlink: ${file}`);
-      if (item.isDirectory()) visit(file);
-      else if (extensions.test(file)) sources.set(file, fs.readFileSync(path.join(root, file)));
+  // Git owns enumeration: include untracked source and force-tracked ignored
+  // paths, but not ignored local builds/clones (notably native .source trees).
+  // NUL delimiters preserve spaces/newlines in paths. Never fall back to a walk.
+  const names = execFileSync('git', ['-C', root, 'ls-files', '--cached', '--others',
+    '--exclude-standard', '-z', '--', ...sourceDirectories], {maxBuffer: 64 * 1024 * 1024});
+  for (const file of [...new Set(names.toString('utf8').split('\0').filter(Boolean))].sort()) {
+    try { refuseSymlinks(root, file); }
+    catch (error) {
+      if (error.code === 'ENOENT') continue; // unstaged deletion, not a module
+      throw error;
     }
+    if (extensions.test(file)) sources.set(file, fs.readFileSync(path.join(root, file)));
   }
-  for (const directory of ['driver', 'connector', 'minds', 'evals', 'ops', 'examples', 'sdk/js']) visit(directory);
   return sources;
 }
 function canonical(value) {
@@ -140,6 +154,45 @@ function literal(node) {
     const a = literal(node.left), b = literal(node.right);
     if (a !== undefined && b !== undefined) return a + b;
   }
+}
+// Cache only source-derived analysis, never resolved targets, classifications or
+// reachability. Every build must resolve imports against its own root/sources.
+// Exact byte keys notice in-place Buffer edits and preserve dependency digests;
+// bounded storage and cloned records prevent callers retaining mutable authority.
+const analysisCache = new Map();
+const analysisCacheLimit = 2048;
+function analyzeSource(bytes, dependency) {
+  const digest = createHash('sha256').update(bytes).digest('hex');
+  const key = `${dependency}:${digest}`;
+  if (analysisCache.has(key)) return structuredClone(analysisCache.get(key));
+  let analysis;
+  try {
+    const ast = acorn.parse(bytes.toString('utf8'), {ecmaVersion: 'latest', sourceType: 'module', locations: true, allowHashBang: true});
+    analysis = {executableSignature: dependency ? digest : hash(ast), calls: [], imports: []};
+    function walk(node, context = '<module>') {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray(node)) { for (const child of node) walk(child, context); return; }
+      if (['FunctionDeclaration', 'ClassDeclaration'].includes(node.type) && node.id) context += '/' + node.id.name;
+      if (['MethodDefinition', 'PropertyDefinition'].includes(node.type)) context += '/' + label(node.key);
+      if (node.type === 'VariableDeclarator' && node.id?.type === 'Identifier') context += '/' + node.id.name;
+      if (!dependency && ['CallExpression', 'NewExpression', 'TaggedTemplateExpression'].includes(node.type)) {
+        analysis.calls.push({context, callee: label(node.callee ?? node.tag), type: node.type, signature: hash(node), line: node.loc.start.line});
+      }
+      let source, kind;
+      if (['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration'].includes(node.type) && node.source) {
+        source = node.source; kind = node.type;
+      } else if (node.type === 'ImportExpression') { source = node.source; kind = node.type; }
+      else if (node.type === 'CallExpression' && ['require', 'require.resolve', 'import.meta.resolve'].includes(label(node.callee))) {
+        source = node.arguments[0]; kind = 'require';
+      }
+      if (kind) analysis.imports.push({kind, specifier: literal(source) ?? '<unresolved-dynamic>', signature: hash(node), line: node.loc.start.line});
+      for (const [name, child] of Object.entries(node)) if (!['loc', 'start', 'end'].includes(name) && child && typeof child === 'object') walk(child, context);
+    }
+    walk(ast);
+  } catch (error) { analysis = {error: error.message}; }
+  if (analysisCache.size >= analysisCacheLimit) analysisCache.delete(analysisCache.keys().next().value);
+  analysisCache.set(key, structuredClone(analysis));
+  return analysis;
 }
 export function buildCensus(root, suppliedSources = collectSources(root)) {
   const sources = new Map(suppliedSources), modules = new Map(), errors = [];
@@ -169,7 +222,8 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
     if (!sources.has(file)) {
       const full = path.join(root, file);
       if (!fs.existsSync(full)) { errors.push(`${from}: missing local import: ${specifier}`); return null; }
-      if (fs.lstatSync(full).isSymbolicLink()) { errors.push(`${from}: symlink import: ${specifier}`); return null; }
+      try { refuseSymlinks(root, file); }
+      catch (error) { errors.push(`${from}: symlink import or unreadable local import: ${specifier}: ${error.message}`); return null; }
       sources.set(file, fs.readFileSync(full)); pending.push(file);
     }
     return file;
@@ -183,35 +237,13 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
     // Parse every dependency edge even here: refreshed snapshots must never hide
     // a product -> dependency -> fixture route behind an opaque byte hash.
     const dependency = file === 'skills/cogent/vendor/acorn.mjs';
-    let ast;
-    try { ast = acorn.parse(sources.get(file).toString('utf8'), {ecmaVersion: 'latest', sourceType: 'module', locations: true, allowHashBang: true}); }
-    catch (error) { errors.push(`${file}: AST parse failed: ${error.message}`); continue; }
+    const analysis = analyzeSource(sources.get(file), dependency);
+    if (analysis.error) { errors.push(`${file}: AST parse failed: ${analysis.error}`); continue; }
     const record = {file, classification: dependency ? 'reviewed-dependency' : classification(file), entry: entry(file),
-      executableSignature: dependency ? createHash('sha256').update(sources.get(file)).digest('hex') : hash(ast), calls: [], imports: []};
+      executableSignature: analysis.executableSignature, calls: analysis.calls,
+      imports: analysis.imports.map(({kind, specifier, signature, line}) => ({kind, specifier,
+        target: specifier === '<unresolved-dynamic>' ? null : resolve(file, specifier), signature, line}))};
     modules.set(file, record);
-    function walk(node, context = '<module>') {
-      if (!node || typeof node !== 'object') return;
-      if (Array.isArray(node)) { for (const child of node) walk(child, context); return; }
-      if (['FunctionDeclaration', 'ClassDeclaration'].includes(node.type) && node.id) context += '/' + node.id.name;
-      if (['MethodDefinition', 'PropertyDefinition'].includes(node.type)) context += '/' + label(node.key);
-      if (node.type === 'VariableDeclarator' && node.id?.type === 'Identifier') context += '/' + node.id.name;
-      if (!dependency && ['CallExpression', 'NewExpression', 'TaggedTemplateExpression'].includes(node.type)) {
-        record.calls.push({context, callee: label(node.callee ?? node.tag), type: node.type, signature: hash(node), line: node.loc.start.line});
-      }
-      let source, kind;
-      if (['ImportDeclaration', 'ExportNamedDeclaration', 'ExportAllDeclaration'].includes(node.type) && node.source) {
-        source = node.source; kind = node.type;
-      } else if (node.type === 'ImportExpression') { source = node.source; kind = node.type; }
-      else if (node.type === 'CallExpression' && ['require', 'require.resolve', 'import.meta.resolve'].includes(label(node.callee))) {
-        source = node.arguments[0]; kind = 'require';
-      }
-      if (kind) {
-        const specifier = literal(source);
-        record.imports.push({kind, specifier: specifier ?? '<unresolved-dynamic>', target: specifier === undefined ? null : resolve(file, specifier), signature: hash(node), line: node.loc.start.line});
-      }
-      for (const [key, child] of Object.entries(node)) if (!['loc', 'start', 'end'].includes(key) && child && typeof child === 'object') walk(child, context);
-    }
-    walk(ast);
   }
   // Conservative module-level reachability: imports inside dead branches count;
   // both export-from forms and dynamic literal imports are ordinary graph edges.
