@@ -140,6 +140,7 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 
 | Idea | Status | Priority | Subsystem | Summary |
 | --- | --- | --- | --- | --- |
+| [flightdeck-redesign](../specs/active/2026-12-11-flightdeck-redesign.md) | in-progress | high | examples, connector, adapter, minds | 2-column multi-helper Flightdeck: persistent Chat + `[Ops][Tools][HUD]` filter pills, live PTT target lock, and 5 minimizable single-line-summary panels (3D/2D Build Plan, Workers What/Why/How, Factory DAG, Slow Prompt X-Ray, Coglet Mesh & Bus); five FD slices |
 | [creative-build](../specs/active/2026-12-09-creative-build.md) | in-progress | high | minds, adapter, connector, driver, evals | Creative voxel design → render/critique → owner-confirmed ghost → typed build; seven scheduled CB slices, recorded replies only |
 | [build-quality-evals](../specs/active/2026-12-09-build-quality-evals.md) | in-progress | high | evals, driver | Ask → build on Paper → scan → eight-view render → hard checks + blind vision recognition/rubric/pairwise (Claude+GPT, calibrated); recorded per PR, live nightly with spend cap; four BQ slices |
 | [coglet-duplex-village](coglet-duplex-village.md) | in-progress | high | adapter, connector, minds, examples | Full-duplex laptop voice + multi-Coglet Living Village |
