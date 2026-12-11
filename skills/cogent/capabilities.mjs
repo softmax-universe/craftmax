@@ -53,6 +53,10 @@ export function skillAvailability(skill, { registry, config, params = {} } = {})
     try { capability(app, 'act', config.operations[op], { body: config.body, deadline_s: 60, args }); }
     catch { missing.push(op); }
   }
+  if (skill === 'farm-and-replant' && !missing.includes('mc.view_container')) {
+    try { capability(app,'act',config.operations['mc.view_container'],{body:config.body,deadline_s:20,args:{x:0,y:64,z:0}}); }
+    catch { missing.push('mc.view_container'); }
+  }
   if (skill === 'farm-and-replant' && !missing.includes('mc.harvest')) {
     const crop = (params.crop ?? 'minecraft:wheat').slice(10);
     try { capability(app, 'act', config.operations['mc.harvest'], {body:config.body,deadline_s:60,args:{crop,count:params.count ?? 64,replant:true}}); }
@@ -75,7 +79,13 @@ export function advertisedOperations(registry, config) {
   if (new Set(Object.values(mappings)).size !== Object.keys(mappings).length) throw new Error('ambiguous capability mappings');
   for (const [op, name] of Object.entries(mappings)) {
     const matches = app.actuators?.filter(a => a.name === name) ?? [];
-    if (matches.length === 1 && matches[0].args) ops.push(op);
+    if (matches.length === 1 && matches[0].args) {
+      if (op === 'mc.view_container') {
+        try { capability(app,'act',name,{body:config.body,deadline_s:20,args:{x:0,y:64,z:0}}); }
+        catch { continue; }
+      }
+      ops.push(op);
+    }
   }
   const sensors = app.sensors?.filter(s => s.name === config.survival) ?? [];
   if (config.survival && sensors.length === 1 && sensors[0].pull?.args) ops.push('mc.survival');

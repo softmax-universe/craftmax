@@ -12,7 +12,7 @@ export function policy(o, m) {
     for (const base of bases) {
       const name = species.exec(base.name)[1], logs = [base], seen = new Set([key(base.pos)]);
       for (let i = 0; i < logs.length; i++) for (const b of visible) {
-        if (b.name === base.name && !seen.has(key(b.pos)) && distance(b.pos,logs[i].pos) === 1) { logs.push(b); seen.add(key(b.pos)); }
+        if (b.name === base.name && !seen.has(key(b.pos)) && distance(b.pos,logs[i].pos) <= Math.sqrt(3)) { logs.push(b); seen.add(key(b.pos)); }
       }
       // A leaf witness distinguishes a tree candidate from an isolated stored
       // log. No discovery of hidden blocks and no partial budget felling.

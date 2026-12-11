@@ -51,3 +51,23 @@ test('farm discovery validates replant=true against narrowed actuator schema',()
  const context={registry:io.reg,config:fullConfig};assert.equal(skillAvailability('farm-and-replant',context).supported,false);
  assert.equal(skillRequest('farm and replant',{...context,owner:fullConfig.owner,requester:fullConfig.owner}),null);
 });
+test('first post-harvest observation cannot credit implausible unrelated wheat',()=>{
+ const w=new Homestead().block(1,63,0,'farmland').block(1,64,0,'wheat').chest(1,64,2,{'minecraft:bread':3});w.mature.add('1,64,0');
+ w.after=a=>{if(a.kind==='harvest')w.items['minecraft:wheat']+=23;};
+ assert.equal(w.run('farm-and-replant').done,true);assert.equal(w.calls.some(a=>a.kind==='store'),false);
+});
+test('confirmed zero-effect sow reach refusal skips only that soil and tries a distinct cell',()=>{
+ const w=new Homestead().block(2,63,0,'farmland').block(2,64,0,'air').block(1,63,0,'farmland').block(1,64,0,'air');w.items['minecraft:wheat_seeds']=1;
+ w.receipt=a=>a.kind==='till_sow' && a.x===2?{status:'rejected',code:'out_of_reach',note:'',evidence:{}}:null;
+ assert.equal(w.run('farm-and-replant').done,true);assert.equal(w.blocks.get('1,64,0'),'minecraft:wheat');
+ assert.equal(w.calls.filter(a=>a.kind==='till_sow' && a.x===2).length,1);
+});
+test('single-root diagonal acacia continuation is cleared before replant success',()=>{
+ const w=new Homestead().block(2,63,0,'dirt').block(2,64,0,'acacia_log').block(2,65,0,'acacia_log').block(3,66,0,'acacia_log').block(4,66,0,'acacia_leaves');w.items['minecraft:acacia_sapling']=1;
+ assert.equal(w.run('fell-and-replant').done,true);assert.equal(w.blocks.get('3,66,0'),'minecraft:air');
+});
+test('farm container read shape is checked before harvesting',()=>{
+ const io=new SurvivalAide(),a=io.reg.apps[0].actuators.find(a=>a.name===fullConfig.operations['mc.view_container']);
+ a.args={type:'object',properties:{args:{type:'object',required:['pos'],properties:{pos:{type:'object'}}}}};
+ assert.equal(skillAvailability('farm-and-replant',{registry:io.reg,config:fullConfig}).supported,false);
+});

@@ -83,7 +83,7 @@ test('farm stops if planned surplus changes before storing, including new same-m
 test('farm partial stores drain only confirmed surplus and preserve a seed',()=>{
   const w=farm(); w.items={}; w.limit=1;
   assert.equal(w.run('farm-and-replant',{radius:4}).done,true);
-  assert.equal(w.chests.get('0,64,4')[id('wheat')],2);
+  assert.equal(w.chests.get('0,64,4')[id('wheat')],1);
   assert.equal(w.items[id('wheat')],0);
 });
 test('farm ignores occupied soil and reports missing seeds without speculative sow',()=>{

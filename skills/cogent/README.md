@@ -41,11 +41,16 @@ whole phrases do not authorize compound or negative instructions.
   no coordinates or radius. Require every replant in the receipt. Then sow only
   observed empty farmland within the requested radius and four-block current
   reach, up to count cells, using
-  matching carried seeds. Missing seeds, reach and protection refusals stop work.
+  matching carried seeds.  Missing seeds and protection refusals stop work. Only confirmed zero-effect
+  out-of-reach sow rejections skip that cell; uncertain/partial failures never retry.
 - Farming surveys at most eight visible nearby containers via `mc.view_container`,
-  infers food storage from existing contents and deposits only harvest surplus,
+  infers food storage from existing contents and deposits only fixed-yield vanilla
+  wheat/beetroot surplus whose inventory increase equals the confirmed harvest count,
   retaining a seed if available. The budget is captured at the harvest receipt
   and debited for sowing; unrelated inventory arriving during survey is not harvest.
+  Variable-yield roots/seeds, modified loot mismatches and ambiguous gains stay carried.
+  This assumes standard vanilla staple yields; canonical harvest receipts do not
+  identify arbitrary custom loot or concurrent writers, so those are not certified.
   Since material-only `mc.store` cannot distinguish
   preexisting named stacks, retain all material classes carried at task start;
   refuse if planned stock changes before store. No food chest means keep produce.

@@ -20,14 +20,18 @@ export function policy(o, m) {
     if (!r.ok && r.code !== 'none_found') return failure(r);
     if (r.ok && r.evidence.changed !== r.evidence.replanted) return { failed: 'shortfall: harvest did not confirm every replant' };
     m.stock = { ...o.items };
-    m.gains = r.ok ? Object.fromEntries(Object.entries(o.items).map(([item,n])=>[item,Math.max(0,n-(m.base[item]||0))])) : {};
+    // Only fixed-yield staple produce has an unambiguous vanilla budget.
+    // Variable seed/root drops and mismatched gains are retained, not credited.
+    const produce = {'minecraft:wheat':'minecraft:wheat','minecraft:beetroots':'minecraft:beetroot'}[crop];
+    const gain = produce ? (o.items[produce]||0)-(m.base[produce]||0) : 0;
+    m.gains = r.ok && produce && gain === r.evidence.changed ? {[produce]:gain} : {};
     m.stage = 'sow'; m.sown = []; return {};
   }
   if (m.stage === 'sow') {
     const visible = blocks(o);
     const soil = visible.find(b => b.name === 'minecraft:farmland' && distance(b.pos, m.origin) <= (p.radius ?? 8)
       && distance({x:b.pos.x+.5,y:b.pos.y+.5,z:b.pos.z+.5},o.own.pos) <= 4
-      && !m.sown.includes(key(b.pos)) && !visible.some(a => a.pos.x === b.pos.x && a.pos.z === b.pos.z && a.pos.y === b.pos.y + 1 && !air(a)));
+      && !m.sown.includes(key(b.pos)) && !(m.skipped || []).includes(key(b.pos)) && !visible.some(a => a.pos.x === b.pos.x && a.pos.z === b.pos.z && a.pos.y === b.pos.y + 1 && !air(a)));
     if (!m.soil && soil) m.soil = soil.pos;
     if (!m.soil) { m.stage = 'survey'; return {}; }
     if (!m.action?._tag && !(o.items[seed] > 0)) return { failed: 'missing_materials: empty farmland needs matching seed' };
@@ -35,7 +39,12 @@ export function policy(o, m) {
     // refusals terminate normally; no guessed retry or destructive fallback.
     const r = action(o, m, { kind: 'till_sow', ...m.soil, seed, timeout: 40 });
     if (r.pending) return r.output;
-    if (!r.ok) return failure(r);
+    if (!r.ok) {
+      if (r.code === 'out_of_reach' && o.act?.status === 'rejected' && Object.keys(r.evidence).length === 0) {
+        (m.skipped ??= []).push(key(m.soil)); m.soil = null; return {};
+      }
+      return failure(r);
+    }
     m.stock[seed] = (m.stock[seed] || 0)-1; m.gains[seed] = Math.max(0,(m.gains[seed] || 0)-1);
     m.sown.push(key(m.soil)); m.soil = null;
     if (m.sown.length >= (p.count ?? 64)) m.stage = 'survey';

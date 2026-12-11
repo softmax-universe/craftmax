@@ -48,7 +48,7 @@ export class Homestead {
         const [x,y,z]=k.split(',').map(Number);
         if (this.blocks.get(k)!==crop || Math.hypot(x-this.pos.x,y-this.pos.y,z-this.pos.z)>4 || n>=a.count) continue;
         this.mature.delete(k); n++;
-        this.items[`minecraft:${produce}`] = (this.items[`minecraft:${produce}`] || 0)+2;
+        this.items[`minecraft:${produce}`] = (this.items[`minecraft:${produce}`] || 0)+(produce==='wheat' || produce==='beetroot'?1:2);
         if (seed !== produce) this.items[`minecraft:${seed}`] = (this.items[`minecraft:${seed}`] || 0)+1;
       }
       if (!n) return { status:'rejected',code:'none_found',note:'',evidence:{} };
