@@ -36,6 +36,20 @@ locked driver and connector dependencies, the same test command passed:
 `regression_fast_tier` probe in this fresh checkout; that is not a full
 hygiene pass. No independent final-head review is claimed by this checkpoint.
 
+## Driver fixture cleanup follow-up
+
+Exact-head run `48806912723`, driver job `150060138063`, failed test 829
+(`driver/test/kit.test.mjs`, tracked-source builder) in its cleanup hook:
+`ENOTEMPTY` removing `source/.git`. The intermittent race was not reproduced
+locally. A plausible writer is Git's commit-triggered detached maintenance.
+
+Disable `maintenance.auto` and `gc.auto` only for the disposable fixture
+commit; keep cleanup strict, with no retries or weakened archive assertions.
+This prevents that writer without claiming the CI stack identifies the
+historical writer. The patched suite passed 18/18 on Node 24 with inherited
+`gc.auto=1` and `maintenance.auto=true`, zero skips. CI must verify the new
+head; a local pass does not prove every possible teardown race eliminated.
+
 ## Required invariant
 
 Keep the PR unmerged until main health, exact-head required CI, affected
