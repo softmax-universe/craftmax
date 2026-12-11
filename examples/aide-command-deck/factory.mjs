@@ -3,6 +3,7 @@ import {openSync,closeSync,fstatSync,readSync,readdirSync,readFileSync,statSync}
 import {join} from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import {builderActivity} from './activity.mjs';
+import {housekeeping} from './hud.mjs';
 const terminal = new Set(['done','completed','failed','cancelled','canceled','rejected']);
 // Cache only terminal immutable projections, bounded per workspace/task.
 const cache = new Map();
@@ -20,10 +21,20 @@ export function cachedBuilderDetail(root,task) {
 }
 export async function factorySnapshot(root) {
   const db = new DatabaseSync(join(root,'data/factory/orchestrator/orchestrator.sqlite'),{readOnly:true});
-  try {return {
-    tasks:db.prepare('SELECT * FROM tasks ORDER BY rowid DESC LIMIT 200').all().map(t=>cachedBuilderDetail(root,t)),
-    goals:db.prepare('SELECT * FROM goals ORDER BY rowid DESC LIMIT 200').all(),
-  };}finally{db.close();}
+  // One read transaction prevents edges/tasks/goals from spanning different commits.
+  try {
+    db.exec('BEGIN');
+    const tasks=db.prepare('SELECT * FROM tasks ORDER BY rowid DESC LIMIT 200').all();
+    const dependencies=new Map();
+    for(const {task_id,depends_on} of db.prepare(`SELECT task_id, depends_on FROM task_dependencies
+      WHERE task_id IN (SELECT id FROM tasks ORDER BY rowid DESC LIMIT 200)
+      ORDER BY task_id, depends_on`).all()) {
+      const edges=dependencies.get(task_id) ?? new Set();edges.add(depends_on);dependencies.set(task_id,edges);
+    }
+    const goals=db.prepare('SELECT * FROM goals ORDER BY rowid DESC LIMIT 200').all();
+    return {tasks:tasks.map(t=>({...cachedBuilderDetail(root,t),
+      depends_on:[...(dependencies.get(t.id) ?? [])],housekeeping:housekeeping(t)})),goals};
+  }finally{db.close();}
 }
 export function tail(path, bytes=32768) {
   const fd=openSync(path,'r');
@@ -62,6 +73,6 @@ export function builderDetail(root,task) {
       }
     }catch { /* partial live line */ }}
   }
-  return {...task,live_activity:builderActivity(records,{phase:task.loop?.phase,started_at,truncated}),log_tail:logs.slice(-12),verification:verification ?? null,
+  return {...task,live_activity:builderActivity(records,{phase:task.loop?.phase,started_at,truncated,publisher:`factory/builder/${task.id}`}),log_tail:logs.slice(-12),verification:verification ?? null,
     links:(String(task.description ?? '')+' '+String(task.summary ?? '')).match(/https?:\/\/[^\s<>"']+/g) ?? []};
 }

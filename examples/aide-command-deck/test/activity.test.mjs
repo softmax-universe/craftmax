@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {builderActivity,slowActivity} from '../activity.mjs';
+import {builderActivity,slowActivity,correlateToolActivity,correlateBusActivity,attributePublisher,classifyStreamItem} from '../activity.mjs';
 import {builderDetail} from '../factory.mjs';
 import {Sidecar,observeController} from '../sidecar.mjs';
 const at='2026-12-09T00:00:00.000Z';
