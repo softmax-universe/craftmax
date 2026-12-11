@@ -9,7 +9,7 @@ export function deckSessionConfig() {
   config.audio.input.turn_detection.create_response=false;
   return config;
 }
-export function realtimeRoutes({sidecar,chat,realtime,now=Date.now,sessionMs=900_000,timeoutMs=15000}) {
+export function realtimeRoutes({sidecar,chat,captureVoiceChat,realtime,now=Date.now,sessionMs=900_000,timeoutMs=15000}) {
   const sessions=new Map();let minting=false;
   return async(req,res,json)=>{
     if(req.method!=='POST')throw Error('Method not allowed');
@@ -32,6 +32,7 @@ export function realtimeRoutes({sidecar,chat,realtime,now=Date.now,sessionMs=900
         if(minting || sessions.size>=8){json(429,{error:'Voice session capacity'});return;}
         minting=true;const thread=sidecar.thread;
         try {
+          const admit=captureVoiceChat?.() ?? chat;
           let credential;
           try {credential=await realtime.mint();}catch{throw Error('Realtime session unavailable; check server configuration');}
           signal.throwIfAborted();
@@ -39,7 +40,7 @@ export function realtimeRoutes({sidecar,chat,realtime,now=Date.now,sessionMs=900
           if(typeof credential?.value!=='string' || !credential.value || !Number.isFinite(credential.expires_at) ||
               credential.expires_at*1000<=now() || credential.expires_at*1000>now()+65_000)throw Error('Invalid ephemeral session');
           const id=randomUUID(),expiresAt=now()+sessionMs;
-          sessions.set(id,{thread,expiresAt,turns:new Set()});
+          sessions.set(id,{thread,expiresAt,turns:new Set(),admit});
           // Deliberate allowlist: provider responses and permanent keys never leave here.
           json(200,{realtime:{value:credential.value,expires_at:credential.expires_at},id,expiresAt});
         } finally {minting=false;}
@@ -53,7 +54,7 @@ export function realtimeRoutes({sidecar,chat,realtime,now=Date.now,sessionMs=900
       if(s.turns.size>=256)throw Error('Voice turn capacity; select Duplex again');
       // Burn before async admission, including uncertain failure. Never retry chat.
       s.turns.add(p.id);signal.throwIfAborted();
-      json(200,await chat(p.text.trim(),{source:'voice'}));
+      json(200,await s.admit(p.text.trim(),{source:'voice'}));
     } finally {clearTimeout(timer);res.off('close',disconnected);}
   };
 }

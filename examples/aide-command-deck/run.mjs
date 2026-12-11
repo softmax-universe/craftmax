@@ -2,7 +2,6 @@
 // Native Coglet product composition. No external harness/workspace/controller.
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import { randomUUID } from 'node:crypto';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -16,18 +15,19 @@ import { Rcon } from '../../driver/src/rcon.mjs';
 import { observeTraceConnector } from './trace.mjs';
 import { redactor } from '../../connector/security.mjs';
 import { nativeDeck } from './native-deck.mjs';
+import { restoreNativeConversation } from './native-conversation.mjs';
 
 export async function launch(env = process.env, dependencies = {}) {
   const body = required(env, 'CRAFTMAX_BODY'), owner = required(env, 'CRAFTMAX_OWNER');
   const directory = resolve(env.CRAFTMAX_STATE_ROOT ?? '.craftmax-deck');
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   const adapterToken = readFileSync(required(env, 'ADAPTER_TOKEN_FILE'), 'utf8').trim();
+  const adapter = env.ADAPTER_URL ?? `ws://127.0.0.1:${env.ADAPTER_PORT ?? 25680}`;
   const sidecar = new Sidecar();
-  sidecar.pinThread(randomUUID());
   const trace = observeTraceConnector(sidecar, () => sidecar.view.status?.body ?? body);
   let deck, handler, refreshTimer, closing;
   const connector = new Connector({ log: trace.log,
-    servers: [{ id: 'paper', url: env.ADAPTER_URL ?? `ws://127.0.0.1:${env.ADAPTER_PORT ?? 25680}`, token: adapterToken }],
+    servers: [{ id: 'paper', url: adapter, token: adapterToken }],
     textSafety: { root: join(directory, 'owner-text'), context: id => deck?.textContext(id) ?? { available: false } } });
   connector.on('action-outcome', value => trace.outcome(redactor([...connector.credentials])(value)));
   const server = createServer(async (req, res) => {
@@ -44,6 +44,7 @@ export async function launch(env = process.env, dependencies = {}) {
     await new Promise(resolve => server.close(resolve));
   })();
   try {
+    restoreNativeConversation(sidecar, directory, { body, owner, adapter });
     deck = await nativeDeck({ env, directory, connector, sidecar, body, owner, ...dependencies,
       createHud: dependencies.createHud ?? ((target, capture) => {
         if (!env.RCON_PORT || !env.RCON_PASSWORD) return null;

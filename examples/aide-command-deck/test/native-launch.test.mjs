@@ -111,6 +111,51 @@ async function launchWithAdapter(t, adapter, createHost, { env = {}, ...dependen
   return { ...runtime, post };
 }
 
+test('native HTTP restart restores scoped public history without delivering it again', async t => {
+  const adapter = await endpoint(t);
+  adapter.respond = (ws, frame) => ws.send(JSON.stringify({ jsonrpc: '2.0', id: frame.id,
+    result: { status: 'done', code: 'shown', note: '', evidence: { shown: frame.params.args.text, moderation: 'passed' } } }));
+  const root = mkdtempSync(join(tmpdir(), 'native-conversation-')), token = join(root, 'token');
+  writeFileSync(token, adapter.config.token);
+  const env = { CRAFTMAX_BODY: bodyId(1), CRAFTMAX_OWNER: 'p_19c2b04d',
+    ADAPTER_TOKEN_FILE: token, ADAPTER_URL: adapter.config.url, COMMAND_DECK_PORT: '0', CRAFTMAX_STATE_ROOT: root };
+  const events = [], calls = [];
+  const dependencies = { createHost: hostFactory(events), modelPort: { async dispatch(message) {
+    calls.push(message);
+    return { kind: 'llm.reply', correlation_id: message.correlation_id,
+      payload: { reply: { reply: 'Public answer', action: null } } };
+  } } };
+  let runtime;
+  t.after(async () => { await runtime?.close(); rmSync(root, { recursive: true, force: true }); });
+  const history = async () => (await fetch(runtime.origin + '/api/history')).json();
+  runtime = await launch(env, dependencies);
+  await until(() => runtime.sidecar.view.status.connected);
+  const response = await fetch(runtime.origin + '/api/chat', { method: 'POST',
+    headers: { origin: runtime.origin, 'content-type': 'application/json' },
+    body: JSON.stringify({ text: 'Public question' }) });
+  assert.equal(response.status, 200);
+  const { thread } = await response.json();
+  await until(() => runtime.sidecar.view.chat.length === 2);
+  const before = await history();
+  assert.equal(before.thread, thread);
+  assert.deepEqual(before.messages.map(message => message.text), ['Public question', 'Public answer']);
+  assert.equal(before.messages[1].receipt, true);
+  await runtime.close();
+
+  for (const changed of [{ CRAFTMAX_OWNER: 'p_other' }, { CRAFTMAX_BODY: bodyId(2) },
+    { ADAPTER_URL: 'ws://127.0.0.1:1' }]) {
+    await assert.rejects(launch({ ...env, ...changed }, dependencies), /scope mismatch/);
+  }
+  events.length = 0;
+  runtime = await launch(env, dependencies);
+  await until(() => runtime.sidecar.view.status.connected);
+  await runtime.deck.products.get(bodyId(1)).idle;
+  assert.deepEqual(await history(), before);
+  assert.equal(calls.length, 1);
+  assert.equal(events.some(event => event.kind === 'user.request' || event.guest === 'face'), false);
+  assert.deepEqual(adapter.applications.map(frame => frame.method), ['mc.reply']);
+});
+
 for (const expected of ['arrived', 'stopped', 'paced']) test('real Connector first dispatch after Face: ' + expected, async t => {
   const adapter = await endpoint(t, { limits: { actions_per_s_body: 2 } });
   const outcomes = [];
@@ -193,6 +238,65 @@ test('real Connector releases bad_args before reconnect but retains an uncertain
   assert.ok(result('disconnected'));
   assert.equal((await runtime.post('/api/chat', { text: 'Still reserved' })).status, 400);
   assert.deepEqual(adapter.applications.map(frame => frame.method), ['mc.follow']);
+});
+
+test('real Connector body.gone releases a pending direct Follow for helper selection', async t => {
+  const first = bodyId(1), second = bodyId(2);
+  const adapter = await endpoint(t, { bodies: [first, second], hold: true });
+  const runtime = await launchWithAdapter(t, adapter, () => ({
+    boot: async () => {}, close() {}, trace: () => [], event: async () => {},
+  }));
+  const follow = () => runtime.post('/api/action', {
+    op: 'mc.follow', args: { player: 'p_19c2b04d', dist: 3, seconds: 5 },
+  });
+  assert.equal((await follow()).status, 200);
+  await until(() => adapter.applications.length === 1 && runtime.deck.isLive(second));
+  assert.match((await runtime.post('/api/helper', { body: second })).data.error, /Stop active work/);
+  adapter.gone(adapter.latest, first);
+  await until(() => !runtime.deck.isLive(first));
+  adapter.bodies.shift();
+  const route = runtime.connector.routes.get(second);
+  adapter.latest.terminate();
+  await until(() => runtime.deck.isLive(second) && runtime.connector.routes.get(second) !== route);
+  assert.equal((await runtime.post('/api/helper', { body: second })).status, 200);
+  assert.equal((await follow()).status, 200);
+  await until(() => adapter.applications.length === 2);
+  assert.deepEqual(adapter.applications.map(frame => [frame.method, frame.params.body]),
+    [['mc.follow', first], ['mc.follow', second]]);
+});
+
+for (const change of ['selection', 'route']) test('HTTP Duplex discards a transcript after a change of ' + change, async t => {
+  const first = bodyId(1), second = bodyId(2), events = [];
+  const adapter = await endpoint(t, { bodies: [first, second] });
+  const mint = Promise.withResolvers();
+  let started = false;
+  const runtime = await launchWithAdapter(t, adapter, () => ({
+    boot: async () => {}, close() {}, trace: () => events,
+    async event(_guest, event) { events.push(event); },
+  }), { voice: { realtime: { mint: () => { started = true; return mint.promise; } } } });
+  const pending = runtime.post('/api/voice/session', { consent: true });
+  await until(() => started && runtime.deck.isLive(second));
+  if (change === 'selection') {
+    assert.equal((await runtime.post('/api/helper', { body: second })).status, 200);
+  } else {
+    const route = runtime.connector.routes.get(first);
+    adapter.latest.terminate();
+    await until(() => runtime.deck.isLive(first) && runtime.connector.routes.get(first) !== route);
+  }
+  mint.resolve({ value: 'ephemeral-fixture', expires_at: Date.now() / 1000 + 60 });
+  const stale = await pending;
+  assert.equal(stale.status, 200);
+  const submit = (session, text) => runtime.post('/api/voice/turn', { session, id: 'turn-1', text });
+  const result = await submit(stale.data.id, 'Old transcript');
+  assert.equal(result.status, 400);
+  assert.match(result.data.error, /discarded transcript/);
+  assert.equal(runtime.sidecar.view.chat.length, 0);
+  assert.equal(events.some(event => event.kind === 'user.request'), false);
+  const fresh = await runtime.post('/api/voice/session', { consent: true });
+  assert.equal(fresh.status, 200);
+  assert.equal((await submit(fresh.data.id, 'Fresh transcript')).status, 200);
+  await until(() => events.some(event => event.kind === 'user.request' && event.payload.intent === 'Fresh transcript'));
+  assert.equal(runtime.sidecar.view.chat[0].body, change === 'selection' ? second : first);
 });
 
 for (const change of ['selection', 'route']) test('HTTP STT discards a transcript after a change of ' + change, async t => {

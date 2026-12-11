@@ -150,9 +150,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (!paused || selection !== selected || connector.routes.get(target) !== route) throw Error('Native recovery Stop unconfirmed or helper changed');
       check();
     }
+    sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now() });
     currentTurn = correlation;
     faceLabel = undefined;
-    sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now() });
     const pending = product.chat(text, { correlation_id: correlation });
     hud?.admitTurn(turn);
     refresh();
@@ -175,6 +175,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         states.set(target, structuredClone(message.params)); stateRoutes.set(target, connector.routes.get(target));
         if (data.owner) bodies.set(target, { ...bodies.get(target), owner: { ...bodies.get(target).owner, ...data.owner } });
       } else { states.delete(target); stateRoutes.delete(target); bodies.delete(target); appearances.delete(target); }
+    }
+    if (message.method === 'body.gone' && directWork.get(target)?.route.server === server) {
+      // Connector only forwards removal from the current authority for this body.
+      directWork.delete(target);
     }
     if (['body.gone', 'body.stopped'].includes(message.method)) { bodies.delete(target); states.delete(target); appearances.delete(target); }
     refresh();
@@ -251,8 +255,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
             } } : {}),
             admit: () => live() ? live : false });
         // Follow's `started` receipt acknowledges an ongoing adapter task, not
-        // completion. Keep it reserved until explicit Stop; uncertainty also
-        // stays reserved. Terminal receipts and definitive refusals release only their own slot.
+        // completion. Keep it reserved until Stop or authoritative removal.
+        // Terminal receipts and definitive refusals release only their own slot.
         if (ownsReservation() && (op === 'mc.query' || connector.definitelyNotSent?.(receipt) ||
           (receipt?.source === 'adapter' &&
           ['done', 'rejected', 'failed', 'stuck', 'cancelled', 'timed_out'].includes(receipt.result?.status) &&

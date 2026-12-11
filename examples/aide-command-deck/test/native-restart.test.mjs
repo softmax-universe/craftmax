@@ -31,14 +31,18 @@ for (const interrupt of ['model', 'action']) test('real Wasm restarts with a ret
   } };
   const start = async () => {
     runtime = await launch(env, { modelPort });
-    await until(() => runtime.deck.isLive(body));
+    await until(() => {
+      const product = runtime.deck.products.get(body);
+      return runtime.deck.isLive(body) && product?.current(product.epoch) && !product.busy;
+    });
     return runtime.deck.products.get(body);
   };
   const send = text => fetch(runtime.origin + '/api/chat', { method: 'POST',
     headers: { origin: runtime.origin, 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
 
   const old = await start();
-  assert.equal((await send('Interrupted turn')).status, 200);
+  const initial = await send('Interrupted turn');
+  assert.equal(initial.status, 200, await initial.clone().text());
   await until(() => interrupt === 'model' ? modelCalls.length === 1 : adapter.applications.length === 1);
   assert.ok(old.trace().some(entry => entry.kind === 'user.request'));
   const exit = once(old.host.process.child, 'exit');
@@ -50,7 +54,7 @@ for (const interrupt of ['model', 'action']) test('real Wasm restarts with a ret
   const pending = send('Fresh turn');
   await until(() => adapter.applications.some(frame => frame.method === 'mc.stop'));
   assert.deepEqual(modelCalls, ['Interrupted turn']);
-  assert.equal(runtime.sidecar.view.chat.length, 0);
+  assert.deepEqual(runtime.sidecar.view.chat.map(message => message.text), ['Interrupted turn']);
   assert.equal((await send('Competing turn')).status, 400);
   adapter.respond(adapter.latest, adapter.applications.at(-1));
   assert.equal((await pending).status, 200);

@@ -1,7 +1,7 @@
 # Worker notes
 
-- Deck wake: README, `test/{terminal-wake.integration,trace.test}.mjs`; Node24/WAL, no custody reset; pending≠terminal, Node≠Paper. Routes: `connector/skill-controller.README.md`.
-- Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles (`HelperBubblesTest`): owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: ActionBar packet, not system-chat overlay.
+- Deck wake: README, `test/{terminal-wake.integration,trace.test}.mjs`; Node24/WAL, no reset; pending≠terminal≠Paper. Routes: `connector/skill-controller.README.md`.
+- Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles (`HelperBubblesTest`): owner-only before spawn, nonpersistent; mocks≠visual. HUD: ActionBar packet, not system-chat overlay.
 - BQ-3: `evals/build-quality/PAPER.md` owns fixture scope/setup.
 - Profiles: strip metadata, latch revocation, cancel with Stop receipts.
 - Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`.
@@ -11,10 +11,10 @@
 - Creative: live `capabilities.creative === true` skips source/chests only; retain hand/preview/digest/bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
 - Clear: `connector/area-clear.README.md`, `--suite optional`; floor before reads/flight, cap/fallback parity. `clearAir`: authorized loaded no-op, not dig authority; recheck during flight. Sparse absence≠air; ≤32 exact receipts.
-- FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind before start, preserve opaque JSON floats; epoch fences old turns; fresh chat cancels, never replays. Mutations reserve until terminal/Stop, Follow 60s; reads release. Inventory pins route/epoch/seq; trace follows selection. Paper Face HUD needs exact shown. Validate IDs before bootstrap.
+- FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind pre-start; preserve JSON floats; epoch fences old turns; fresh chat cancels, never replays. Mutations reserve until terminal/Stop/body.gone; Follow60s. Transport loss keeps uncertainty; reads release. Inventory pins route/epoch/seq; trace follows selection. Paper HUD needs exact shown. Validate IDs early.
 
 - Usage: `minds/model-port/USAGE.md` + tests, `driver/test/quickstart-usage-package.test.mjs`; preserve metering/replies/replay, Docker allowlist/writable `/usage`.
-- Census: review AST/import/call deltas; refresh changed modules only (`driver/test-support/review-send-site-census.mjs`). Tests never refresh.
+- Census: review AST/import/call deltas; refresh changed modules only (`driver/test-support/review-send-site-census.mjs`). Tests don't refresh.
 - HUD: Deck `test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, macos-ptt `test/*hud*.test.mjs`; cap48, successful-write events, reconnect/turn fences; Node≠Paper.
 
 

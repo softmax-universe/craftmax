@@ -181,9 +181,17 @@ export class Sidecar {
       data={...ordinary,...(String(ordinary.id).startsWith('shown:')?{id:`conversation:${ordinary.id}`}:{})};
     }
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
-    const event = {id:++this.sequence,type,time:new Date().toISOString(),data:sanitize(data)};
-    this.recordTrace(type,event.data,event.time);
-    const v = this.view, d = event.data;
+    const v = this.view, d = sanitize(data);
+    if (type === 'chat.message') {
+      const messages = [...v.chat];
+      const at = messages.findIndex(m => m.id === d.id);
+      if (at < 0) messages.push(d); else messages[at] = d;
+      const next = messages.slice(-this.limit);
+      this.persistChat?.(next);
+      v.chat = next;
+    }
+    const event = {id:++this.sequence,type,time:new Date().toISOString(),data:d};
+    this.recordTrace(type,d,event.time);
     if (type === 'action.start' || type === 'action.result') {
       v.progress = this.progress.update(type,d); d.progress ??= v.progress;
     }
@@ -193,11 +201,6 @@ export class Sidecar {
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
-    }
-    if (type === 'chat.message') {
-      const at = v.chat.findIndex(m => m.id === d.id);
-      if (at < 0) v.chat.push(d); else v.chat[at] = d;
-      v.chat = v.chat.slice(-this.limit);
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
     if (type !== 'state.update' && type !== 'task.update' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,event].slice(-this.limit);
@@ -258,7 +261,7 @@ export class Sidecar {
 export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat,prewarm,cancel,history,selectHelper,action,getState,getTasks,getSettings,applySettings,getModels,setModels,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,captureVoiceChat,...voice});
-  const handleRealtime=realtimeRoutes({sidecar,chat,...voice});
+  const handleRealtime=realtimeRoutes({sidecar,chat,captureVoiceChat,...voice});
   return async (req,res) => {
     const path = req.url;
     const traceRequest=path==='/api/trace' || path==='/api/trace?format=md';
