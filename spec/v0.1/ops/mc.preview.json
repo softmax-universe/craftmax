@@ -98,7 +98,7 @@
         },
         "revision": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+          "pattern": "^(?:[A-Za-z0-9_-]{1,128}|sha256:[0-9a-f]{64})$"
         },
         "approval": {
           "type": "string",
@@ -305,7 +305,7 @@
                 },
                 "revision": {
                   "type": "string",
-                  "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  "pattern": "^(?:[A-Za-z0-9_-]{1,128}|sha256:[0-9a-f]{64})$"
                 },
                 "source": {
                   "type": ["object", "null"],

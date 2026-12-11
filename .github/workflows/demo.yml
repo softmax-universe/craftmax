@@ -269,7 +269,7 @@ jobs:
         run: node --test ops/aide-scale/*.test.mjs
       - name: Metrics and scripted alert load fixture (virtual time, no Paper/model)
         if: github.event_name != 'pull_request'
-        run: npm --prefix minds ci --ignore-scripts --no-audit --no-fund && ops/load/run.sh --scenario alerts
+        run: ops/load/run.sh --scenario alerts
       - name: Bounded wire load harness checks (no physical capacity claim)
         if: github.event_name != 'pull_request'
         run: node --test ops/load/*.test.mjs
@@ -422,7 +422,6 @@ jobs:
         run: demo/server.sh up
       - name: Owner replies against Paper (fixed model-port replies, no live model)
         run: |
-          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
           eval "$(demo/server.sh env)"
           CRAFTMAX_REPLY_PAPER=1 node --test evals/replies/paper.test.mjs
       - name: Core wire and menu smoke suites (connection, bodies, kill, menu)
@@ -770,8 +769,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
     runs-on: blacksmith-4vcpu-ubuntu-2404
-    # Mutation owns three complete catalogs, each with a bounded 10m watchdog.
-    timeout-minutes: ${{ matrix.group == 'mutation' && 35 || 15 }}
+    # Mutation owns three catalogs; stories also owns the separate BQ-3 worlds.
+    timeout-minutes: ${{ matrix.group == 'mutation' && 35 || matrix.group == 'stories' && 25 || 15 }}
     strategy:
       fail-fast: false
       matrix:
@@ -855,7 +854,6 @@ jobs:
       - name: Twenty hand-written programs against Paper (no model)
         if: matrix.group == 'programs'
         run: |
-          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
           eval "$(demo/server.sh env)"
           CRAFTMAX_PROGRAM_PAPER=1 node --test evals/programs/paper.test.mjs
       - name: Grounded owner program preemption (recorded replies, held real place receipt)
@@ -866,9 +864,20 @@ jobs:
       - name: Small-job pure minds against real Paper (follow and collect; give pending)
         if: matrix.group == 'programs'
         run: |
-          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
           eval "$(demo/server.sh env)"
           node evals/jobs/run.mjs --only small-jobs
+      - name: Build-quality recorded Paper suite (additional to CB-7)
+        if: matrix.group == 'stories'
+        timeout-minutes: 15
+        run: |
+          npm --prefix connector ci --no-audit --no-fund
+          CRAFTMAX_BQ_PAPER=1 CRAFTMAX_BQ_OUT=evals/out/build-quality node --test evals/build-quality/paper.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.group == 'stories'
+        with:
+          name: build-quality-recorded-paper
+          path: evals/out/build-quality/
+          if-no-files-found: error
       - name: Three-view stories
         if: matrix.group == 'stories'
         run: |

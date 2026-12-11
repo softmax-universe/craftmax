@@ -22,6 +22,8 @@ export const wave2Requirements = Object.freeze({
   seal_lava: ['mc.place'],
 });
 export const homesteadRequirements = Object.freeze({
+  'farm-and-replant': ['mc.harvest', 'mc.till_sow', 'mc.goto', 'mc.view_container', 'mc.store'],
+  'fell-and-replant': ['mc.goto', 'mc.dig', 'mc.place'],
   'sort-chests': ['mc.goto', 'mc.view_container', 'mc.take', 'mc.store'],
 });
 export function skillRequirements(skill, params = {}, library = skills) {
@@ -51,6 +53,22 @@ export function skillAvailability(skill, { registry, config, params = {} } = {})
     try { capability(app, 'act', config.operations[op], { body: config.body, deadline_s: 60, args }); }
     catch { missing.push(op); }
   }
+  if (skill === 'farm-and-replant' && !missing.includes('mc.view_container')) {
+    try { capability(app,'act',config.operations['mc.view_container'],{body:config.body,deadline_s:20,args:{x:0,y:64,z:0}}); }
+    catch { missing.push('mc.view_container'); }
+  }
+  if (skill === 'farm-and-replant' && !missing.includes('mc.harvest')) {
+    const crop = (params.crop ?? 'minecraft:wheat').slice(10);
+    try { capability(app, 'act', config.operations['mc.harvest'], {body:config.body,deadline_s:60,args:{crop,count:params.count ?? 64,replant:true}}); }
+    catch { missing.push('mc.harvest'); }
+  }
+  if (skill === 'fell-and-replant') {
+    for (const [op,args] of [['mc.goto',{x:0,y:64,z:0,r:1}],['mc.dig',{x:0,y:64,z:0,expectedBlock:'minecraft:oak_log'}],['mc.place',{x:0,y:64,z:0,block:'minecraft:oak_sapling',face:'top'}]]) {
+      if (missing.includes(op)) continue;
+      try { capability(app,'act',config.operations[op],{body:config.body,deadline_s:40,args}); }
+      catch { missing.push(op); }
+    }
+  }
   if (skill === 'eat-when-hungry' && (!config.survival || app.sensors?.filter(s => s.name === config.survival && s.pull?.args).length !== 1)) missing.push('survival food sensor');
   return { supported: !missing.length, ...(missing.length ? { reason: `unsupported skill ${skill}: missing ${missing.join(', ')}`, missing } : {}) };
 }
@@ -68,9 +86,20 @@ export function advertisedOperations(registry, config) {
   if (new Set(Object.values(mappings)).size !== Object.keys(mappings).length) throw new Error('ambiguous capability mappings');
   for (const [op, name] of Object.entries(mappings)) {
     const matches = app.actuators?.filter(a => a.name === name) ?? [];
-    if (matches.length === 1 && matches[0].args) ops.push(op);
+    if (matches.length === 1 && matches[0].args) {
+      if (op === 'mc.view_container') {
+        try { capability(app,'act',name,{body:config.body,deadline_s:20,args:{x:0,y:64,z:0}}); }
+        catch { continue; }
+      }
+      ops.push(op);
+    }
   }
   const sensors = app.sensors?.filter(s => s.name === config.survival) ?? [];
   if (config.survival && sensors.length === 1 && sensors[0].pull?.args) ops.push('mc.survival');
   return ops.sort();
+}
+export function advertisedReadOperations(registry, config) {
+  const app = registration(registry, config);
+  const containers = app.sensors?.filter(s => s.name === config.container) ?? [];
+  return config.container && containers.length === 1 && containers[0].pull?.args ? ['mc.view_container'] : [];
 }
