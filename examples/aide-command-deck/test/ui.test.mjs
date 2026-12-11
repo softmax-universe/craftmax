@@ -6,7 +6,7 @@ import {sidecarHTML as html} from '../ui.mjs';
 
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const fixture = () => ({status:{body:'helper-a',busy:true}, bodies:[{body:'helper-a',name:'Oak'}], state:{body:'helper-a',data:{hp:18,pos:{x:0,y:64,z:0},owner:{player:'David',online:true,pos:{x:3,y:64,z:4}}}},tasks:[{id:'t',title:'Build shelter',status:'running'}],goals:[{title:'Stay safe',status:'active'}]});
-function harness({boot=fixture(),mobile=false,fetcher,clipboard,now=Date.now()}={}) {
+function harness({boot=fixture(),mobile=false,fetcher,clipboard,requestAnimationFrame,now=Date.now()}={}) {
   const nodes = new Map(), calls = [], streamEvents = new Map(), docEvents = new Map(), timers = [];
   let document;
   class Node {
@@ -54,6 +54,7 @@ function harness({boot=fixture(),mobile=false,fetcher,clipboard,now=Date.now()}=
   const media={matches:mobile,addEventListener(name,fn){this.change=fn;}};
   const context={document,EventSource,navigator:{clipboard},window:{matchMedia:()=>media,addEventListener(){}},setInterval(fn){timers.push(fn);},fetch:async(path,options={})=>{calls.push({path,...options,body:options.body?JSON.parse(options.body):undefined});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
   context.Date=class extends Date { static now() { return now; } };
+  if(requestAnimationFrame)context.requestAnimationFrame=requestAnimationFrame;
   vm.runInNewContext(script,context,{timeout:1000});
   return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),tick(ms){now+=ms;for(const fn of timers)fn();},event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id,time:new Date(now).toISOString()})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
 }
@@ -820,6 +821,20 @@ for(const lateFailure of [false,true])test('Settings ignores a stale GET after n
   assert.doesNotMatch(h.$('settings-status').textContent,/stale error/);
   await h.$('model-settings').fire('submit');
   assert.deepEqual(h.calls.at(-1).body,updated);
+});
+for(const lateFailure of [false,true])test('Settings invalidates GET at SSE ingestion before held animation frame: '+lateFailure,async()=>{
+  const initial={speaker_model:'initial/speaker',factory_model:'initial/factory',speaker_thinking:'off'};
+  const updated={speaker_model:'updated/speaker',factory_model:'updated/factory',speaker_thinking:'medium'};
+  const boot=fixture();boot.status={...boot.status,...initial};let finish,frame;
+  const h=harness({boot,requestAnimationFrame:fn=>{frame=fn;return 1;},fetcher:async()=>new Promise(resolve=>{finish=()=>resolve({ok:!lateFailure,text:async()=>JSON.stringify(lateFailure?{error:'stale error'}:initial)});})});
+  await h.$('tab-settings').fire('click');
+  h.event('state.update',{status:updated},'held-frame');
+  finish();await new Promise(resolve=>setImmediate(resolve));
+  assert.doesNotMatch(h.$('settings-status').textContent,/stale error|Current workspace models loaded/);
+  frame();
+  assert.equal(h.$('speaker-model-custom').value,updated.speaker_model);
+  assert.equal(h.$('factory-model-custom').value,updated.factory_model);
+  assert.equal(h.$('speaker-thinking').value,'medium');
 });
 test('Settings loads, applies custom models and synchronizes telemetry without clobbering edits',async()=>{
   const initial={speaker_model:'openrouter/anthropic/claude-haiku-4.5',factory_model:'local/custom',speaker_thinking:'low'};

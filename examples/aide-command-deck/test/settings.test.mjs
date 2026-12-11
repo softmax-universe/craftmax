@@ -161,7 +161,7 @@ test('failed rollback retains accepted selection for restart and recovery fails 
   f.settings.observe({kind:'event',name:'controller',event:{type:'coglet.failing',params:{coglet:'speaker'}}});
   await rejected;
   const reopen=()=>modelSettings({directory,env:{},sidecar:f.sidecar,controller:()=>({})});
-  assert.throws(reopen,/EISDIR/,'cannot trust rejected registry when recovery is unwritable');
+  assert.throws(reopen,/EISDIR|ENOTEMPTY/,'cannot trust rejected registry when recovery is unwritable');
   rmSync(f.path,{recursive:true});writeFileSync(f.path,candidate);f.settings.close();
   const recovered=reopen();
   assert.deepEqual(recovered.get(),initial,'restart must restore accepted models, not rejected candidate');
@@ -177,6 +177,22 @@ test('uncertain chat preserves custody with actionable Deck-only recovery and re
   f.settings.observe({kind:'call.start',name:'speaker',call_id:'actual',event:{id:'lost-chat'}});
   await assert.rejects(f.settings.apply(next),/Wait for/);
   f.settings.observe({kind:'call.result',name:'speaker',call_id:'actual'});
+  assert.deepEqual(await f.settings.apply(next),next);
+});
+for(const alreadyCovered of [false,true])test('uncertain chat ignores late receipts and unrelated watermarks: '+alreadyCovered,async t=>{
+  const f=fixture(t),settle=f.settings.admit('uncertain');settle.uncertain();
+  const unrelated=seq=>{
+    f.settings.observe({kind:'call.start',name:'speaker',call_id:'other',event:{type:'message',id:'other',sequences:{shared:seq}}});
+    f.settings.observe({kind:'call.result',name:'speaker',call_id:'other'});
+  };
+  if(alreadyCovered)unrelated(2);
+  settle({thread:'shared',seq:1});
+  await assert.rejects(f.settings.apply(next),/Chat outcome unknown/);
+  unrelated(3);settle();
+  await assert.rejects(f.settings.apply(next),/Chat outcome unknown/);
+  f.settings.observe({kind:'call.start',name:'speaker',call_id:'exact',event:{id:'uncertain'}});
+  await assert.rejects(f.settings.apply(next),/Wait for/);
+  f.settings.observe({kind:'call.result',name:'speaker',call_id:'exact'});
   assert.deepEqual(await f.settings.apply(next),next);
 });
 test('builders admitted during Speaker startup consume only accepted models through commit or rollback',async t=>{

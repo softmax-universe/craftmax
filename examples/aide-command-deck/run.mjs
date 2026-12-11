@@ -19,7 +19,7 @@ import {createCapabilityTicketStore} from './factory-tickets.mjs';
 import { deckControls } from './controls.mjs';
 import { configuredVoice } from './voice.mjs';
 import { createHudSync } from './hud.mjs';
-import { modelSettings } from './model-settings.mjs';
+import { modelSettings, recoverModelSettings } from './model-settings.mjs';
 import { Rcon } from '../../driver/src/rcon.mjs';
 import { localBuildApproval, localBuildConsentGuide } from './build-approval.mjs';
 import {configuredWorldMemory} from './world-memory.mjs';
@@ -32,6 +32,7 @@ export async function launch(env = process.env) {
   const body = required(env,'CRAFTMAX_BODY'), owner = required(env,'CRAFTMAX_OWNER');
   const worldMemory=configuredWorldMemory(env,directory,owner);
   const adapterToken = readFileSync(required(env,'ADAPTER_TOKEN_FILE'),'utf8').trim();
+  recoverModelSettings(directory);
   const registry = JSON.parse(readFileSync(join(directory,'registry.json'),'utf8'));
   if (registry.craftmax) throw Error('Remove the retired native craftmax registry entry first');
   const sidecar = new Sidecar();

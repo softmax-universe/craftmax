@@ -1,6 +1,21 @@
 // Model selection is a workspace setting, not an inference credential.
 import {readFileSync,writeFileSync,renameSync,unlinkSync} from 'node:fs';
 import {join} from 'node:path';
+import {randomUUID} from 'node:crypto';
+
+function replaceRegistry(path,source) {
+  const temporary=path+'.command-deck-'+randomUUID()+'.tmp';
+  try {
+    writeFileSync(temporary,source,{flag:'wx',mode:0o600});
+    renameSync(temporary,path);
+  } finally {try{unlinkSync(temporary);}catch(error){if(error.code!=='ENOENT')throw error;}}
+}
+export function recoverModelSettings(directory) {
+  const path=join(directory,'registry.json'),recovery=path+'.command-deck-accepted.json';
+  let accepted;
+  try {accepted=readFileSync(recovery,'utf8');}catch(error){if(error.code!=='ENOENT')throw error;}
+  if(accepted!==undefined) {JSON.parse(accepted);replaceRegistry(path,accepted);unlinkSync(recovery);}
+}
 
 const fallback = 'openrouter/anthropic/claude-sonnet-5.5';
 const keys = {speaker_model:'AIDE_SPEAKER_MODEL',speaker_thinking:'AIDE_SPEAKER_THINKING',factory_model:'AIDE_PI_MODEL'};
@@ -24,9 +39,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
   const recovery=path+'.command-deck-accepted.json';
   // The write-ahead copy is removed only after qualification commits. Recovery
   // must precede Controller startup; unreadable/unwritable recovery fails closed.
-  let accepted;
-  try {accepted=readFileSync(recovery,'utf8');}catch(error){if(error.code!=='ENOENT')throw error;}
-  if(accepted!==undefined) {JSON.parse(accepted);writeFileSync(path,accepted);unlinkSync(recovery);}
+  recoverModelSettings(directory);
   const registry=read();
   let current=validateSettings(registry.speaker?.command_deck_models ?? {
     speaker_model:env.AIDE_SPEAKER_MODEL ?? env.AIDE_PI_MODEL ?? fallback,
@@ -46,7 +59,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
       // duplicated. A refusal must not retire an earlier uncertain attempt.
       const token=Symbol(),reservation={id};admissions.set(token,reservation);
       const settle=receipt=>{
-        if(receipt===undefined || covered(receipt))admissions.delete(token);
+        if(!reservation.uncertain && (receipt===undefined || covered(receipt)))admissions.delete(token);
         else reservation.receipt=receipt; // ACK alone can precede Router outbox publication.
       };
       // A lost reply is not a refusal: preserve custody until the matching
@@ -77,7 +90,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
             if(event?.type==='message')for(const [thread,seq] of Object.entries(event.sequences ?? {})) {
               if(Number.isSafeInteger(seq) && seq>0)speakerSequences.set(thread,Math.max(seq,speakerSequences.get(thread) ?? 0));
             }
-            for(const [token,reservation] of admissions)if(reservation.id===event?.id || covered(reservation.receipt))admissions.delete(token);
+            for(const [token,reservation] of admissions)if(reservation.id===event?.id || (!reservation.uncertain && covered(reservation.receipt)))admissions.delete(token);
           }
         }
         if(kind==='call.result')pending.delete(call_id);
@@ -156,7 +169,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
         source.factory.members.builder=updated.factory.members.builder;
         setEnv(current);clearTimeout(timer);speakerStarted=false;
         try {
-          writeFileSync(path,JSON.stringify(source,null,2)+'\n');
+          replaceRegistry(path,JSON.stringify(source,null,2)+'\n');
           unlinkSync(recovery);
           const restored=new Promise((resolve,reject)=>{startup={resolve,reject};});
           runtime.reload();
@@ -183,7 +196,7 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
       startup?.reject(Error('Model settings are closed'));
       try {
         if(pendingSource) {
-          writeFileSync(path,JSON.stringify(pendingSource,null,2)+'\n');
+          replaceRegistry(path,JSON.stringify(pendingSource,null,2)+'\n');
           try{unlinkSync(recovery);}catch(error){if(error.code!=='ENOENT')throw error;}
         }
       } finally {
