@@ -133,7 +133,7 @@ for(const [label,sha,file] of [
  ['pre-roof-approach-repair','64e08e4f8fffe6f1c9ad91aeed4b79b936d30b91','d1b-64e08e4f-product-stories.jsonl'],
  ['pre-creative-held','64e08e4f8fffe6f1c9ad91aeed4b79b936d30b91','d1b-pre-creative-held-product-stories.jsonl'],
  ['roof-before-creative-held-integration','6cba453d10926ba92c36f5c4463f82b41bcfb8cd','d1b-6cba453d-product-stories.jsonl'],
- ['creative-held-before-roof-integration','e7facd4d','d1b-pre-roof-integration-product-stories.jsonl'],
+ ['creative-held-before-roof-integration','e7facd4dcb81baebf0dbdf4c363eaf3a8c9b7471','d1b-pre-roof-integration-product-stories.jsonl'],
  ['pre-survival-break-main-repair','731a78156b8a2f3069a63e791e312f65012f1e1d','d1b-731a7815-product-stories.jsonl'],
  ['pre-claim-radius-main-repair','a6c6ba91c037fda38796a9ca2b89644d1f782d79','d1b-a6c6ba91-product-stories.jsonl'],
  ['PR182-before-main','000722abb770332f1ca9276b35d197b7c1c0ea40','d1b-pr182-pre-main-product-stories.jsonl'],
