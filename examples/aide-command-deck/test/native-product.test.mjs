@@ -266,6 +266,42 @@ for (const type of ['body.advance', 'mc.goto', 'speech.speak_chunk']) {
   });
 }
 
+test('idle owner rejoin reacquires only the original route and never revives owner Stop', async t => {
+  const f = fixture(t, { dispatch: () => ({ reply: 'Welcome back', action: null }) });
+  f.notify('mc.state', { owner: { player: 'p_owner', online: false } });
+  await assert.rejects(f.product.chat('Offline'), /custody revoked/);
+  f.notify('mc.state', { owner: { player: 'p_owner', online: true } });
+  await f.product.chat('Rejoined');
+  assert.equal(f.outputs[0].action.args.text, 'Welcome back');
+  f.notify('body.stopped', {});
+  f.notify('mc.state', { owner: { player: 'p_owner', online: true } });
+  await assert.rejects(f.product.chat('Stopped'), /custody revoked/);
+});
+
+test('state cannot reacquire custody on a replacement route', async t => {
+  const f = fixture(t);
+  f.notify('mc.state', { owner: { player: 'p_owner', online: false } });
+  f.connector.routes.set('h_pip', { server: 'paper', generation: 2 });
+  f.notify('mc.state', { owner: { player: 'p_owner', online: true } });
+  await assert.rejects(f.product.chat('Do not adopt'), /custody revoked/);
+  assert.equal(f.calls.length, 0);
+});
+
+test('failed guest remains closed but operator Stop still requires the exact adapter receipt', async t => {
+  let confirmed = true;
+  const f = fixture(t, { dispatch: () => { throw Error('provider failed'); },
+    act: () => ({ source: confirmed ? 'adapter' : 'local', result: { status: 'done', code: 'stopped' } }) });
+  await assert.rejects(f.product.chat('Fail'), /provider failed/);
+  assert.equal(f.isClosed(), true);
+  assert.equal((await f.product.pause()).paused, true);
+  assert.equal(f.calls[0].op, 'mc.stop');
+  assert.equal(f.calls[0].options.safetyStop, true);
+  assert.equal(f.connector.listenerCount('notification'), 0, 'temporary Stop binding is closed');
+  confirmed = false;
+  assert.equal((await f.product.pause()).paused, false);
+  await assert.rejects(f.product.chat('Must not reopen'), /custody revoked/);
+});
+
 test('close removes listeners and refuses any further input', async t => {
   const f = fixture(t);
   assert.equal(f.connector.listenerCount('notification'), 2);

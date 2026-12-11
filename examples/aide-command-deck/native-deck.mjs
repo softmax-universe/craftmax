@@ -14,7 +14,7 @@ import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs'
 export async function nativeDeck({ env, directory, connector, sidecar, body, owner, modelPort,
   createHost, createHud = () => null }) {
   const port = await nativeModels({ env, directory, modelPort });
-  const bodies = new Map(), states = new Map(), products = new Map(), ingresses = new Map();
+  const bodies = new Map(), states = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, hud = createHud(body), closed = false, currentTurn, faceLabel;
   const fail = error => sidecar.error({ message: error.message });
   const isLive = target => !closed && connector.routes.has(target) && bodies.get(target)?.owner?.player === owner &&
@@ -29,7 +29,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (closed) return;
     const metadata = bodies.get(activeBody), product = products.get(activeBody);
     sidecar.emit('state.update', { status: { body: activeBody, mode: 'coglet', connected: isLive(activeBody),
-      busy: product?.busy === true, adapter: env.ADAPTER_URL ?? 'local Paper',
+      busy: product?.busy === true || !!product?.pausing, adapter: env.ADAPTER_URL ?? 'local Paper',
       speaker_model: port.snapshot().selected.slow, factory_model: 'native Factory', models: port.snapshot(),
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
       bodies: [...bodies.values()].filter(b => b.owner?.player === owner), state: states.get(activeBody) ?? null });
@@ -73,10 +73,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     catch (error) { products.delete(target); product.close(); throw error; }
     // A helper selected after startup inherits only its retained authenticated
     // announcement, never another helper's lease, pending request or journal.
-    if (bodies.has(target)) product.notification({ server: 'paper', message: {
+    if (appearances.get(target)?.route === connector.routes.get(target) && bodies.has(target)) product.notification({ server: 'paper', message: {
       method: 'body.appeared', params: { body: target, data: bodies.get(target) } } });
     ingresses.set(target, bindFsfEvents({ connector, server: 'paper', body: target, owner,
       userSource: NATIVE_PRODUCT_SOURCES.user, worldSource: NATIVE_PRODUCT_SOURCES.world,
+      initialAppearance: appearances.get(target),
       deliver: event => {
         if (event.kind === 'user.request') {
           admit(target, event.payload.intent, event.correlation_id).catch(fail);
@@ -101,12 +102,15 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const notification = ({ server, message }) => {
     if (closed || server !== 'paper') return;
     const target = message?.params?.body, data = message?.params?.data;
-    if (message.method === 'body.appeared') bodies.set(target, { ...data, body: target });
+    if (message.method === 'body.appeared') {
+      bodies.set(target, { ...data, body: target });
+      appearances.set(target, { server, message: structuredClone(message), route: connector.routes.get(target) });
+    }
     if (message.method === 'mc.state' && bodies.has(target)) {
       states.set(target, structuredClone(message.params));
       if (data.owner) bodies.set(target, { ...bodies.get(target), owner: { ...bodies.get(target).owner, ...data.owner } });
     }
-    if (['body.gone', 'body.stopped'].includes(message.method)) { bodies.delete(target); states.delete(target); }
+    if (['body.gone', 'body.stopped'].includes(message.method)) { bodies.delete(target); states.delete(target); appearances.delete(target); }
     refresh();
   };
   connector.on('notification', notification);
@@ -141,7 +145,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const target = activeBody, product = products.get(target);
       if (!isLive(target)) throw Error('Helper/owner is not live');
       if (!['mc.follow', 'mc.goto', 'mc.stop', 'mc.query'].includes(op)) throw Error('Unknown direct action');
-      if (op !== 'mc.stop' && (product.busy || product.pausing)) throw Error('Native product owns this body; Stop before replacing work');
+      if (op !== 'mc.stop' && (product.closed || product.busy || product.pausing)) throw Error('Native product owns this body; Stop before replacing work');
       if (op === 'mc.follow' && args.player !== owner) throw Error('Follow is pinned to owner');
       if (op === 'mc.goto') {
         const pos = states.get(target)?.data?.owner?.pos;

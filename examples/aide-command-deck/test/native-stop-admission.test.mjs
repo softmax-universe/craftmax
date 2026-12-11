@@ -59,4 +59,8 @@ test('pending Stop fences helper selection, models, chat and direct work until h
   assert.equal(controls.action('mc.follow', { player: 'p_owner' }).accepted, true);
   await new Promise(setImmediate);
   assert.deepEqual(calls, ['mc.stop', 'mc.follow']);
+  product.close();
+  assert.throws(() => controls.action('mc.follow', { player: 'p_owner' }), /Stop before replacing/);
+  assert.equal((await controls.cancel()).paused, true);
+  assert.deepEqual(calls, ['mc.stop', 'mc.follow', 'mc.stop']);
 });

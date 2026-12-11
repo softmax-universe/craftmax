@@ -79,6 +79,7 @@ export class NativeProduct {
       if (from !== server || message?.params?.body !== body) return;
       const data = message.params.data;
       if (message.method === 'body.appeared') {
+        this.presenceRevoked = false;
         const route = connector.routes.get(body);
         // Reannouncement can replace the transport generation while retaining
         // the same public owner/body IDs. It never adopts a pending old plan.
@@ -89,6 +90,13 @@ export class NativeProduct {
       } else if (['body.gone', 'body.stopped'].includes(message.method) ||
         (message.method === 'mc.state' && data?.owner && (data.owner.player !== owner || data.owner.online !== true))) {
         this.revoke();
+        this.presenceRevoked = message.method === 'mc.state' && data.owner.player === owner && data.owner.online === false;
+      } else if (message.method === 'mc.state' && data?.owner?.player === owner && data.owner.online === true &&
+        this.presenceRevoked && !this.closed && connector.routes.get(body) === this.route) {
+        // Owner rejoin emits state, not another appearance. Restore only the
+        // original authenticated route; the epoch still fences all old work.
+        this.live = true;
+        this.presenceRevoked = false;
       }
     };
     this.disconnected = ({ server: from, generation }) => {
@@ -98,6 +106,7 @@ export class NativeProduct {
     connector.on('transport-closed', this.disconnected);
   }
   revoke() {
+    this.presenceRevoked = false;
     this.live = false;
     this.epoch++;
     this.abort?.abort();
@@ -230,6 +239,14 @@ export class NativeProduct {
     // Revocation/abort is synchronous, before a pending model can publish. Stop
     // is a separate safety transport and only its exact adapter receipt confirms.
     if (this.pausing) return this.pausing;
+    if (this.closed) {
+      // A failed guest cannot resume, but operator Stop must still reach Paper.
+      // Reuse FSF's existing receipt and route fencing, not a second stop path.
+      const binding = bindFsfBody({ connector: this.connector, body: this.body });
+      this.pausing = Promise.resolve().then(() => binding.pause(binding.acquire('slow')))
+        .finally(() => { binding.close(); this.pausing = undefined; });
+      return this.pausing;
+    }
     this.check();
     const route = this.route, idle = this.idle;
     this.epoch++;
