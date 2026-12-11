@@ -94,7 +94,8 @@ test('presence epoch is required and coalesced online notifications permanently 
   assert.equal(lease.valid(),false);lease.release();
 });
 
-test('material-wait build cannot resume after coalesced owner quit/join and restock',async()=>{
+test('material-wait build cannot resume after coalesced owner quit/join and restock',{timeout:2500},async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
   const f=fixture(),w=world(f.request.placements);
   w.stock['minecraft:stone']=0;
   f.connector.servers=new Map([['paper',{lastSend:0,connectionGap:0,bodyNext:new Map()}]]);
@@ -106,7 +107,7 @@ test('material-wait build cannot resume after coalesced owner quit/join and rest
     const status=()=>builds.status({body:f.body,job_id:started.job_id});
     const until=async(predicate)=>{
       const deadline=performance.now()+2500;
-      while(!predicate()&&performance.now()<deadline)await new Promise(r=>setTimeout(r,10));
+      while(!predicate()&&performance.now()<deadline)await new Promise(r=>setImmediate(r));
       assert.ok(predicate(),JSON.stringify(status()));
     };
     await until(()=>status().status==='waiting-material');
@@ -116,6 +117,7 @@ test('material-wait build cannot resume after coalesced owner quit/join and rest
     data.owner.presence_epoch='presence-2';
     f.connector.emit('notification',{server:'paper',message:{method:'mc.state',params:{body:f.body,data}}});
     w.stock['minecraft:stone']=1;
+    t.mock.timers.tick(1001);
     await until(()=>status().status==='authority_revoked');
     const result=status();
     assert.equal(result.done,false);assert.equal(result.placed,0);
@@ -240,7 +242,8 @@ test('already-admitted automatic Stop carries native epoch scope across owner St
   builds.close();
 });
 
-test('revoked presence still permits scoped cancellation, never more work',async()=>{
+test('revoked presence still permits scoped cancellation, never more work',{timeout:2500},async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
   for(const deadline of [false,true]) {
     const f=fixture(),sent=[];let releaseQuery,seenQuery,seenStop;
     const queried=new Promise(r=>{seenQuery=r;}),stopped=new Promise(r=>{seenStop=r;});
@@ -260,8 +263,8 @@ test('revoked presence still permits scoped cancellation, never more work',async
       const data=f.bridge.states.get(f.body).data;
       data.owner.online=false;data.owner.presence_epoch='presence-2';
       f.connector.emit('notification',{server:'paper',message:{method:'mc.state',params:{body:f.body,data}}});
-      if(!deadline)releaseQuery();
-      await Promise.race([stopped,new Promise((_,reject)=>setTimeout(()=>reject(Error('scoped cancellation suppressed')),1800))]);
+      if(!deadline)releaseQuery();else t.mock.timers.tick(1001);
+      await stopped;
       releaseQuery();await new Promise(r=>setImmediate(r));
       assert.deepEqual(sent.map(a=>a.op),['mc.query','mc.stop']);
       const status=builds.status({body:f.body,job_id:old.job_id});
