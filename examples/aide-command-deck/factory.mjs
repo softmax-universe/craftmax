@@ -1,8 +1,9 @@
 // Read-only, bounded projection of builder transcripts; never inspect provider configuration.
-import {openSync,closeSync,fstatSync,readSync,readdirSync,readFileSync,statSync} from 'node:fs';
+import {openSync,closeSync,fstatSync,readSync,readdirSync,readFileSync,statSync,existsSync} from 'node:fs';
 import {join} from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import {builderActivity} from './activity.mjs';
+import {capabilityTickets} from './factory-tickets.mjs';
 const terminal = new Set(['done','completed','failed','cancelled','canceled','rejected']);
 // Cache only terminal immutable projections, bounded per workspace/task.
 const cache = new Map();
@@ -19,9 +20,14 @@ export function cachedBuilderDetail(root,task) {
   return structuredClone(detail);
 }
 export async function factorySnapshot(root) {
-  const db = new DatabaseSync(join(root,'data/factory/orchestrator/orchestrator.sqlite'),{readOnly:true});
+  const tickets = capabilityTickets(root);
+  const path = join(root,'data/factory/orchestrator/orchestrator.sqlite');
+  if(!existsSync(path))return {tasks:tickets,goals:[]};
+  const db = new DatabaseSync(path,{readOnly:true});
   try {return {
-    tasks:db.prepare('SELECT * FROM tasks ORDER BY rowid DESC LIMIT 200').all().map(t=>cachedBuilderDetail(root,t)),
+    // Local requests are distinct from builder jobs and never acquire a loop phase.
+    tasks:[...tickets,...db.prepare('SELECT * FROM tasks ORDER BY rowid DESC LIMIT 200').all().map(t=>cachedBuilderDetail(root,t))]
+      .sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0)).slice(0,200),
     goals:db.prepare('SELECT * FROM goals ORDER BY rowid DESC LIMIT 200').all(),
   };}finally{db.close();}
 }

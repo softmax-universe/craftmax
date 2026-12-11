@@ -6,11 +6,32 @@ import {CreativeBuilds,buildActuator,buildSensor,supportsBuild} from './creative
 import {previewApproval} from './creative-preview.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
+import { deriveOtelTraceId } from '@softmax-universe/traces-sdk/otel';
 import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../driver/src/schema.mjs';
 import { parseFrame, IngressBudget } from './security.mjs';
 import { recipeArgs, queryRecipe } from './recipes.mjs';
 import {GroundingCommands,groundingActuator} from './owner-grounding.mjs';
 import { ownerPreemptionGuide } from './owner-preemption.mjs';
+import {classifyRequest} from '../skills/cogent/gap-classifier.mjs';
+import {skillActuator} from './skill-controller.mjs';
+import {skillBuildActuator} from './skill-build-profile.mjs';
+
+export const factoryTicketActuator = {name:'factory_ticket',
+  description:'When a requested task needs a missing Adapter primitive, call this instead of refusing or listing limitations. Supply the required mc.* operations (not guesses about tools). The host checks live capabilities and persists missing primitives in Factory. Reply concisely with the returned face_text only; never claim filing if this call fails. This does not implement or admit a builder.',
+  args:{type:'object',additionalProperties:false,required:['body','required_ops'],properties:{
+    body:{type:'string'},required_ops:{type:'array',minItems:1,maxItems:16,uniqueItems:true,items:{type:'string',pattern:'^mc\\.[a-z][a-z0-9_]{0,79}$'}}}}};
+export function fileCapabilityGap({connector,bodies,body,owner,store}, input) {
+  if(!object(input)||Object.keys(input).some(k=>!['body','required_ops'].includes(k))||input.body!==body||
+    !Array.isArray(input.required_ops)||input.required_ops.length<1||input.required_ops.length>16||
+    input.required_ops.some(op=>typeof op!=='string'||!/^mc\.[a-z][a-z0-9_]{0,79}$/.test(op))) throw refusal('invalid');
+  const route=connector.routes.get(body);
+  if(!route||bodies.get(body)?.owner?.player!==owner)throw refusal('closed');
+  const gap=classifyRequest({request:{requiredOps:input.required_ops},advertisedOps:route.capabilities.ops});
+  if(gap.kind!=='missing_capability')return {kind:gap.kind,filed:false,face_text:'Those operations are available; I need a verified strategy, not a new Adapter capability.'};
+  const receipts=gap.missingOps.map(op=>store.record({owner,body,op,code:'not_advertised'}));
+  return {kind:gap.kind,filed:true,tickets:receipts.map(r=>r.ticket),
+    face_text:`I don't have ${gap.missingOps.join(', ')} yet — I filed a Factory ticket to add it.`};
+}
 import { playProfile, playProfiles, playProfileGuide } from './play-profile.mjs';
 import {bindWorldMemory,buildLandmarkOutcome,remember,rememberActuator,memoryGuide,blackboardSchema,namedActionSchema,takeLandmark} from './world-memory-bridge.mjs';
 
@@ -102,7 +123,7 @@ function normalizeAct(p) {
   return Object.hasOwn(p, 'args') ? { ...p, deadline_s }
     : { body, deadline_s, args: rest };
 }
-export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false, buildConsentGuide, grounding = false, worldMemory = false} = {}) {
+export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false, buildConsentGuide, grounding = false, factoryTickets = false, liveSkills = false, worldMemory = false} = {}) {
   const supported = new Set([...connector.routes.values()].flatMap(r => r.capabilities.ops));
   const sensors = ['mc.state', ...events].map(op => {
     const schema = eventSchema(op);
@@ -149,9 +170,10 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   sensors.push({ name: 'mc_recipe', description: recipeGuide, pull: { args: structuredClone(recipeArgs) } });
   return { app: structuredClone(app),
     guide: [...cogentGuides.slice(0, -1),
+      ...(liveSkills ? ['For a missing fixed movement composition, use mc_learn_route with explicit discovered waypoints; it synthesizes or reuses Skill-Memory and verifies live Adapter receipts plus fresh state. For non-route creative goto/place skills use mc_learn_composition after exact owner preview approval; only bounded typed objectives qualify, never arbitrary prose/craft goals. Missing Adapter primitives use factory_ticket. Report the returned face_text, never label a failed trial learned.'] : []),
       ...(localClear.length ? [typedClearGuide] : []),
       ...(builds ? [buildConsentGuide ?? typedBuildGuide] : []), ...(worldMemory ? [memoryGuide] : []), cogentGuides.at(-1)].join('\n\n'),
-    sensors, actuators: [...(grounding && connector.canGround?.(grounding.body,grounding.owner)?[structuredClone(groundingActuator)]:[]), ...localClear, ...localBuild, ...(worldMemory ? [structuredClone(rememberActuator)] : []), ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
+    sensors, actuators: [...(liveSkills ? [structuredClone(skillActuator),structuredClone(skillBuildActuator)] : []), ...(factoryTickets ? [structuredClone(factoryTicketActuator)] : []), ...(grounding && connector.canGround?.(grounding.body,grounding.owner)?[structuredClone(groundingActuator)]:[]), ...localClear, ...localBuild, ...(worldMemory ? [structuredClone(rememberActuator)] : []), ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
       const s = ['mc.preview','mc.stop'].includes(op) ? structuredClone(actionSchema(op)) : actionSchema(op);
       // Cancellation scope is trusted host custody, not a model-selectable tool
       // argument. Owner-requested Stop remains bare and unconditional.
@@ -181,30 +203,83 @@ export function relayURL(platformURL, workspaceId) {
   return url.href;
 }
 
+const VALID_OTEL_TRACE_ID = /^[0-9a-f]{32}$/;
+const ZERO_OTEL_TRACE_ID = /^0{32}$/;
+
+function assertValidRelayToken(value) {
+  if (typeof value !== 'string' || !value || /[\s\u0000-\u001f\u007f]/.test(value)) {
+    throw Error('invalid relay credential');
+  }
+  return value;
+}
+
+export function parseHelloEpisode(raw) {
+  if (raw === undefined || raw === null) return null;
+  if (!object(raw)) throw refusal('invalid');
+  const { appId, traceId, otelTraceId } = raw;
+  if (typeof appId !== 'string' || appId.length < 1 || appId.length > 128 || /[\s\u0000-\u001f\u007f]/.test(appId)) {
+    throw refusal('invalid');
+  }
+  if (typeof traceId !== 'string' || traceId.length < 1 || traceId.length > 256 || /[\s\u0000-\u001f\u007f]/.test(traceId)) {
+    throw refusal('invalid');
+  }
+  let resolvedOtelTraceId;
+  if (otelTraceId !== undefined) {
+    if (typeof otelTraceId !== 'string' || !VALID_OTEL_TRACE_ID.test(otelTraceId) || ZERO_OTEL_TRACE_ID.test(otelTraceId)) {
+      throw refusal('invalid');
+    }
+    resolvedOtelTraceId = otelTraceId;
+  } else {
+    resolvedOtelTraceId = deriveOtelTraceId(traceId);
+  }
+  return Object.freeze({ appId, traceId, otelTraceId: resolvedOtelTraceId });
+}
+
 /** Exclusive lifecycle owner of a Connector authorized for this workspace.
  * No offline action/chat queue, no history replay, no synthesized endpoint receipts.
  * chatBody + chatOwner must both be pinned by the trusted host, or chat is disabled.
  */
 export class Aide2Bridge extends EventEmitter {
   #token;
+  #credential;
+  #dynamicCredential = false;
+  #dialing = false;
+  #dialSeq = 0;
+  #authForceRefresh = false;
+  #authFailures = 0;
   #terminalOutbox = new Map();
   #terminalTimer;
   #terminalFlight;
   #terminalRun = 0;
   #terminalRegistration;
-  constructor({ connector, platformURL, workspaceId, token, app, chatBody, chatOwner,
-    reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024,
-    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval, buildConsentGuide, ownerChat, worldMemory }) {
+  constructor({ connector, platformURL, workspaceId, token, credential, app, chatBody, chatOwner,
+    reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024, maxAuthRetries = 3,
+    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval, buildConsentGuide, factoryTicketStore, ownerChat, worldMemory, onEpisode }) {
     super();
     this.url = relayURL(platformURL, workspaceId);
-    if (typeof token !== 'string' || !token || /\s/.test(token)) throw Error('invalid relay credential');
+    if (credential !== undefined && token !== undefined) throw Error('supply either token or credential, not both');
+    if (typeof credential === 'function') {
+      this.#credential = credential;
+      this.#dynamicCredential = true;
+    } else if (typeof token === 'function') {
+      this.#credential = token;
+      this.#dynamicCredential = true;
+    } else if (credential === undefined && typeof token === 'string') {
+      this.#token = assertValidRelayToken(token);
+      this.#dynamicCredential = false;
+    } else {
+      throw Error('invalid relay credential');
+    }
     if (!connector?.routes || typeof connector.act !== 'function') throw Error('Connector required');
     if ((chatBody !== undefined || chatOwner !== undefined) &&
         (typeof chatBody !== 'string' || !chatBody || typeof chatOwner !== 'string' || !chatOwner)) throw Error('pin both chatBody and chatOwner');
     for (const n of [reconnectMs, timeoutMs, maxRequests]) if (!Number.isSafeInteger(n) || n < 1) throw Error('invalid bridge limit');
     if (!Number.isSafeInteger(emptyCatalogGraceMs) || emptyCatalogGraceMs < 0) throw Error('invalid bridge limit');
-    Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, emptyCatalogGraceMs });
+    if (!Number.isSafeInteger(maxAuthRetries) || maxAuthRetries < 0) throw Error('invalid bridge limit');
+    if (onEpisode !== undefined && typeof onEpisode !== 'function') throw Error('invalid episode listener');
+    Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, maxAuthRetries, emptyCatalogGraceMs, onEpisode });
     if(buildApproval !== undefined && typeof buildApproval !== 'function')throw Error('invalid build approval port');
+    this.factoryTicketStore=factoryTicketStore;
     if(buildConsentGuide !== undefined && (typeof buildApproval !== 'function' || typeof buildConsentGuide !== 'string' || !buildConsentGuide))throw Error('invalid build consent guide');
     this.buildConsentGuide=buildConsentGuide;
     if(ownerChat!==undefined && (typeof ownerChat?.send!=='function' || typeof ownerChat?.live!=='function'))throw Error('invalid owner chat port');
@@ -216,9 +291,8 @@ export class Aide2Bridge extends EventEmitter {
     this.buildApproval=buildApproval??previewApproval(connector);
     this.builds=this.#newBuilds();
     this.grounding=new GroundingCommands(connector);
-    this.#token = token;
-    this.running = false; this.epoch = 0; this.bound = false; this.present = null;
-    this.registered = null; this.registering = false; this.emptyCatalogTimer = null;
+    this.running = false; this.ws = null; this.epoch = 0; this.bound = false; this.present = null;
+    this.registered = null; this.registering = false; this.emptyCatalogTimer = null; this.episode = null;
     this.pending = new Map(); this.answered = new Map(); this.emergency=new Map();
     this.subscriptions = new Map(); this.states = new Map(); this.owners = new Map(); this.bodies = new Map();
     this.ownerPresence=new Map();
@@ -265,6 +339,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   stop() {
     this.#terminalRun++; this.#terminalOutbox.clear();
+    this.#dialSeq++; this.#dialing = false; this.#authForceRefresh = false; this.#authFailures = 0;
     this.running = false; clearTimeout(this.retry); clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     this.unbindMemory?.();this.unbindMemory=null;
     this.connector.off('notification', this.onNotification);
@@ -275,11 +350,27 @@ export class Aide2Bridge extends EventEmitter {
     for (const held of this.subscriptions.values()) clearTimeout(held.timer);
     this.subscriptions.clear();
   }
+  #setEpisode(episode) {
+    const prev = this.episode;
+    const same = prev === episode || (
+      prev !== null && episode !== null
+      && prev.appId === episode.appId
+      && prev.traceId === episode.traceId
+      && prev.otelTraceId === episode.otelTraceId
+    );
+    this.episode = episode;
+    if (!same) {
+      this.emit('episode', episode);
+      try { this.onEpisode?.(episode); } catch { /* listener errors must not break lifecycle */ }
+    }
+  }
   #reset() {
+    this.skillController?.cancel();
     this.grounding.latest.clear();
     clearTimeout(this.#terminalTimer); this.#terminalTimer = undefined;
     this.#terminalRegistration = undefined;
     this.epoch++; this.ready = false; this.thread = null; this.chatSeq = 0;
+    this.#setEpisode(null);
     this.#clearSubscriptions();
     for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(refusal('closed')); }
     this.pending.clear(); this.answered.clear(); this.emergency=new Map();
@@ -293,6 +384,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #disconnect(expected = this.ws) {
     if (expected !== this.ws) return;
+    this.#dialSeq++; this.#dialing = false;
     const ws = this.ws; this.ws = null; clearTimeout(this.handshake);
     this.bound = false; this.present = null; this.registered = null; this.registering = false;
     this.#reset(); ws?.terminate();
@@ -365,12 +457,72 @@ export class Aide2Bridge extends EventEmitter {
       catch (e) { clearTimeout(timer); this.pending.delete(id); reject(e); }
     });
   }
+  #handleAuthFailure(code, ws = this.ws) {
+    if (this.#dynamicCredential && this.#authFailures < this.maxAuthRetries) {
+      this.#authFailures += 1;
+      this.#authForceRefresh = true;
+      this.emit('status', { state: 'auth-refresh', code, attempt: this.#authFailures });
+      this.#disconnect(ws);
+      return;
+    }
+    this.stop();
+    this.emit('status', { state: 'refused' });
+  }
   #dial() {
+    if (!this.running || this.ws || this.#dialing) return;
+    if (!this.#dynamicCredential) {
+      this.#openSocket(this.#token);
+      return;
+    }
+    const dialSeq = ++this.#dialSeq;
+    const forceRefresh = this.#authForceRefresh;
+    this.#dialing = true;
+    let resolved;
+    try {
+      resolved = this.#credential({ forceRefresh });
+    } catch {
+      this.#dialing = false;
+      this.#handleAuthFailure(1008, null);
+      return;
+    }
+    if (typeof resolved?.then === 'function') {
+      resolved.then(token => {
+        if (!this.running || this.#dialSeq !== dialSeq) return;
+        this.#dialing = false;
+        const valid = assertValidRelayToken(token);
+        this.#openSocket(valid);
+      }).catch(() => {
+        if (!this.running || this.#dialSeq !== dialSeq) return;
+        this.#dialing = false;
+        this.#handleAuthFailure(1008, null);
+      });
+      return;
+    }
+    this.#dialing = false;
+    try {
+      this.#openSocket(assertValidRelayToken(resolved));
+    } catch {
+      this.#handleAuthFailure(1008, null);
+    }
+  }
+  #openSocket(authToken) {
     if (!this.running || this.ws) return;
     const ws = this.ws = new WebSocket(this.url, AIDE_SUBPROTOCOL, { maxPayload: 65_536, perMessageDeflate: false, handshakeTimeout: this.timeoutMs, autoPong: false });
     const budget = new IngressBudget(100, 200);
     this.handshake = setTimeout(() => this.#disconnect(ws), this.timeoutMs);
-    ws.on('open', () => { if (this.ws === ws) { this.connector.start(); this.#send({ auth: { token: this.#token } }); } });
+    ws.on('open', () => { if (this.ws === ws) { this.connector.start(); this.#send({ auth: { token: authToken } }); } });
+    ws.on('unexpected-response', (_req, res) => {
+      if (this.ws !== ws) return;
+      res?.resume?.();
+      if (res?.statusCode === 401) {
+        this.#handleAuthFailure(1008, ws);
+      } else if (res?.statusCode === 403) {
+        this.stop();
+        this.emit('status', { state: 'refused' });
+      } else {
+        this.#disconnect(ws);
+      }
+    });
     ws.on('message', (data, binary) => {
       if (this.ws !== ws) return;
       try {
@@ -385,15 +537,23 @@ export class Aide2Bridge extends EventEmitter {
     ws.on('error', () => this.#disconnect(ws));
     ws.on('close', code => {
       if (this.ws !== ws) return;
-      // Credential/protocol refusals need host repair, not an endless auth retry.
-      if ([1008, 4001, 4003].includes(code)) { this.stop(); this.emit('status', { state: 'refused' }); }
-      else this.#disconnect(ws);
+      // Dynamic credentials refresh on 1008/4001 with bounded retries; static tokens
+      // or forbidden protocol codes fail closed for host repair.
+      if ([1008, 4001].includes(code)) {
+        this.#handleAuthFailure(code, ws);
+      } else if (code === 4003) {
+        this.stop();
+        this.emit('status', { state: 'refused' });
+      } else {
+        this.#disconnect(ws);
+      }
     });
   }
   #receive(m) {
     if (m.binding) {
       if (this.bound || m.binding.version !== AIDE_VERSION || !Number.isSafeInteger(m.binding.max_message_bytes) || m.binding.max_message_bytes < 1) throw Error('binding');
       this.bound = true; this.maxBytes = m.binding.max_message_bytes;
+      this.#authFailures = 0; this.#authForceRefresh = false;
       clearTimeout(this.handshake); this.#register(); return;
     }
     if (!this.bound || m.jsonrpc !== '2.0') throw Error('unbound');
@@ -422,8 +582,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #register(forceEmpty = false) {
     if (!this.bound || this.present === false || this.registering) return;
-    const params = registration(this.connector, this.app, {buildConsentGuide:this.buildConsentGuide,worldMemory:!!this.worldMemory,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.entries()].some(([body,r])=>supportsBuild(r)&&(r.capabilities.ops.includes("mc.preview")||playProfile(this.bodies.get(body))==='creative-sandbox'))),grounding:{body:this.chatBody,owner:this.chatOwner}}), encoded = registrationDigest(params);
-
+    const params = registration(this.connector, this.app, {liveSkills:!!this.skillController,factoryTickets:!!this.factoryTicketStore,buildConsentGuide:this.buildConsentGuide,worldMemory:!!this.worldMemory,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.entries()].some(([body,r])=>supportsBuild(r)&&(r.capabilities.ops.includes("mc.preview")||playProfile(this.bodies.get(body))==='creative-sandbox'))),grounding:{body:this.chatBody,owner:this.chatOwner}}), encoded = registrationDigest(params);
     if (params.actuators.length > 0 && this.emptyCatalogTimer) {
       clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     }
@@ -448,14 +607,16 @@ export class Aide2Bridge extends EventEmitter {
     this.#request('hello', params).then(result => {
       if (this.epoch !== epoch) return;
       if (typeof result?.chat?.thread !== 'string') throw refusal('invalid');
+      const episode = parseHelloEpisode(result.episode);
       if (this.thread !== result.chat.thread) { this.chatSeq = 0; this.threadGeneration=(this.threadGeneration??0)+1; }
       this.thread = result.chat.thread;
+      this.#setEpisode(episode);
       if (Number.isSafeInteger(result.chat.last_seq)) this.chatSeq = Math.max(this.chatSeq, result.chat.last_seq);
       this.#terminalRegistration = { thread: this.thread, appId: params.app.id,
         actuators: new Set(params.actuators.map(a => a.name)) };
       this.ready = true; this.registered = encoded;
       for (const sensor of this.subscriptions.keys()) this.#push(sensor);
-      this.emit('status', { state: 'ready' });
+      this.emit('status', { state: 'ready', ...(episode ? { episode } : {}) });
     }).catch(e => {
       if (this.epoch !== epoch) return;
       this.emit('status', { state: e.code === 'starting' ? 'starting' : 'registration-failed' });
@@ -541,6 +702,22 @@ export class Aide2Bridge extends EventEmitter {
         return { value: { bodies: st && this.#inOwnerScope(p.body) ? [st] : [] } };
       }
       return { value: { bodies: [...this.states.values()].filter(b=>this.#inOwnerScope(b.body)) } };
+    }
+    if(method === 'act' && params.actuator === 'factory_ticket') {
+      if(!this.factoryTicketStore)throw refusal('not_found');
+      return {result:fileCapabilityGap({connector:this.connector,bodies:this.bodies,body:this.chatBody,owner:this.chatOwner,store:this.factoryTicketStore},params.args)};
+    }
+    if(method === 'act' && ['mc_learn_route','mc_learn_composition'].includes(params.actuator)) {
+      if(!this.skillController)throw refusal('not_found');
+      if(this.clears.active(params.args?.body)||this.builds?.active(params.args?.body))throw refusal('busy');
+      const result=await this.skillController.run(params.args);
+      if(result.kind==='missing_capability'&&this.factoryTicketStore)
+        return {result:fileCapabilityGap({connector:this.connector,bodies:this.bodies,body:this.chatBody,owner:this.chatOwner,store:this.factoryTicketStore},{body:params.args.body,required_ops:result.missingOps})};
+      return {result};
+    }
+    if(method === 'act' && this.skillController?.active(params.args?.body)) {
+      if(params.actuator==='mc_stop')this.skillController.cancel(params.args.body);
+      else throw refusal('busy');
     }
     if(method === 'act' && params.actuator === 'mc_remember')return {result:remember(this,this.worldMemory,params.args)};
     if(method === 'pull' && params.sensor === 'mc_clear_status')return {value:this.clears.status(params.args)};

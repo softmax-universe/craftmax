@@ -213,6 +213,7 @@ pub fn initialize(root: &Path) -> Result<Value> {
     fs::File::open(&root)
         .and_then(|f| f.sync_all())
         .map_err(|e| e.to_string())?;
+    guests::initialize(&root)?;
     Ok(
         json!({"state":"initialized","revision":REVISION,"owner":owner,"migration_digest":approval,"wasm_sha256":digest(&code),"initial_step":"committed"}),
     )

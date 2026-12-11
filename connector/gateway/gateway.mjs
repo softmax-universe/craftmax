@@ -25,12 +25,15 @@
 // anything is kept. See README.md.
 
 import { EventEmitter } from 'node:events'
-import { createHash, createHmac } from 'node:crypto'
+import { createHash, createHmac, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
-import { chmodSync, realpathSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { chmodSync, lstatSync, realpathSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { CogentLink } from './cogent.mjs'
+import { createAdapterServiceTokenProvider, readLegacyTokenFile } from '../adapter-transport.mjs'
+import { WireLog } from '../wire-log.mjs'
+import { WireLogTracesShipper } from '../traces-shipper.mjs'
 
 const PLAYER_NAME = /^[A-Za-z0-9_]{3,16}$/
 const WORKSPACE_ID = /^[A-Za-z0-9_-]{1,128}$/
@@ -422,16 +425,48 @@ async function main() {
   const sdk = await import('@softmax-universe/aide')
   const craftmax = { registration, aideName, opNames, validateParams }
 
+  const adapterSocket = env('CRAFTMAX_ADAPTER_SOCKET', '')
+  const adapterUrl = env('CRAFTMAX_ADAPTER_URL', 'ws://127.0.0.1:25680')
+  const serverName = env('CRAFTMAX_SERVER_NAME', 'minecraft-api')
+  let serverConfig
+  if (adapterSocket) {
+    serverConfig = { id: serverName, socketPath: adapterSocket }
+  } else {
+    const serviceCredential = createAdapterServiceTokenProvider(process.env, {
+      resource: env('ADAPTER_SERVICE_RESOURCE', new URL(adapterUrl.replace(/^ws/, 'http')).origin),
+    })
+    if (serviceCredential) {
+      serverConfig = { id: serverName, url: adapterUrl, credential: serviceCredential }
+    } else {
+      const legacyToken = await readLegacyTokenFile(path.join(adapterDir, 'adapter.token'), { label: 'craftmax-gateway adapter.token' })
+      serverConfig = { id: serverName, url: adapterUrl, token: legacyToken }
+    }
+  }
+  const wireLogPath = env('CRAFTMAX_WIRE_LOG', '')
+  let wireLog
+  let tracesShipper = null
+  if (wireLogPath) {
+    // WireLog enforces exclusive creation per process. On restart, drain any prior
+    // backlog and archive the previous log before opening the fresh session file.
+    let existing = null
+    try { existing = lstatSync(wireLogPath) } catch (error) { if (error.code !== 'ENOENT') throw error }
+    if (existing) {
+      if (!existing.isFile()) throw new Error('CRAFTMAX_WIRE_LOG must be a regular file')
+      const recoveryShipper = new WireLogTracesShipper({ wireLogPath, env: process.env })
+      try { await recoveryShipper.shipOnce() } catch { /* preserve archive even if traces endpoint is offline */ }
+      renameSync(wireLogPath, `${wireLogPath}.prev-${Date.now()}-${randomUUID().slice(0, 8)}`)
+    }
+    wireLog = new WireLog(wireLogPath)
+    tracesShipper = new WireLogTracesShipper({ wireLogPath, env: process.env })
+  }
+
   let gateway
   const connector = new Connector({
     // Text for a player (a cogent's chat reply) goes through CraftMax's filter,
     // which keeps a ledger of what it has refused in this folder.
     textSafety: { root: env('CRAFTMAX_TEXT_LEDGER', path.join(here, 'text-ledger')), context: (body) => gateway.textContext(body) },
-    servers: [{
-      id: env('CRAFTMAX_SERVER_NAME', 'minecraft-api'),
-      url: env('CRAFTMAX_ADAPTER_URL', 'ws://127.0.0.1:25680'),
-      token: readFileSync(path.join(adapterDir, 'adapter.token'), 'utf8').split('\n')[0].trim(),
-    }],
+    ...(wireLog ? { wireLog } : {}),
+    servers: [serverConfig],
   })
   const links = new Links(env('CRAFTMAX_LINKS', path.join(here, 'links.json')))
   gateway = new Gateway({
@@ -445,11 +480,19 @@ async function main() {
       new CogentLink({ sdk, craftmax, connector, url: relayUrl(api, workspace), token, chatBody, chatOwner }),
   })
   gateway.start()
+  tracesShipper?.start()
 
   const [host, port] = env('CRAFTMAX_LISTEN', '0.0.0.0:25681').split(':')
   const server = httpServer({ gateway, links, account: (token) => softmaxAccount(api, token) })
   server.listen(Number(port), host, () => console.log(`Linking on http://${host}:${port}; Softmax API ${api}`))
-  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { server.close(); gateway.stop(); process.exit(0) })
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
+    server.close()
+    gateway.stop()
+    Promise.resolve(tracesShipper?.stop()).catch(() => {}).finally(() => {
+      wireLog?.close()
+      process.exit(0)
+    })
+  })
 }
 
 // npm bin entry points are symlinks; stdin/eval entry points need not be files.
