@@ -2,14 +2,13 @@
 // 1. Co-located default: Unix domain socket (0600 inside 0700 dir, rejecting symlinks) + peer UID check.
 // 2. Remote option: HTTPS/WSS TLS + identity.softmax.com RS256 service JWT verification (JWKS).
 // 3. Legacy TokenFile transition: opt-in fallback with one-time deprecation notice (sunset in Phase 5B).
-import { constants } from 'node:fs';
-import { chmod, lstat, open, unlink } from 'node:fs/promises';
+import { chmod, lstat, unlink } from 'node:fs/promises';
 import http from 'node:http';
 import https from 'node:https';
 import { dirname } from 'node:path';
 import { WebSocketServer } from 'ws';
 import { remoteIdentityConfiguration, verifyAccessToken } from '@softmax-universe/identity';
-import { createServiceTokenProvider } from '@softmax-universe/identity/service';
+import { createServiceTokenProviderFromEnv } from '@softmax-universe/identity/service';
 import {
   assertRemoteTlsUrl,
   assertSafeUnixSocketDir,
@@ -38,19 +37,11 @@ export {
 
 const DEFAULT_IDENTITY_ISSUER = 'https://identity.softmax.com';
 const DEFAULT_ADAPTER_SCOPES = Object.freeze(['craftmax:adapter']);
-const MAX_SECRET_BYTES = 65_536;
-const VALID_ALGS = new Set(['RS256', 'EdDSA']);
-
-const ADAPTER_JWT_ENV_KEYS = Object.freeze([
-  'ADAPTER_SERVICE_CLIENT_ID',
-  'ADAPTER_SERVICE_PRIVATE_JWK',
+const REMOVED_ADAPTER_ENV_KEYS = Object.freeze([
+  'ADAPTER_IDENTITY_ISSUER',
   'ADAPTER_SERVICE_PRIVATE_JWK_PATH',
-  'ADAPTER_SERVICE_PRIVATE_KEY_PEM',
   'ADAPTER_SERVICE_PRIVATE_KEY_PEM_PATH',
-  'ADAPTER_SERVICE_KEY_ID',
   'ADAPTER_SERVICE_KEY_ALG',
-  'ADAPTER_SERVICE_RESOURCE',
-  'ADAPTER_SERVICE_SCOPES',
 ]);
 
 export async function verifyUnixPeer(socket, {
@@ -290,92 +281,19 @@ export async function createRemoteTlsAdapterServer({
   };
 }
 
-function trimEnv(env, key) {
-  const raw = env?.[key];
-  return typeof raw === 'string' ? raw.trim() : '';
-}
-
-async function readPrivateKeyFile(filePath) {
-  const handle = await open(filePath, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
-  try {
-    const stat = await handle.stat();
-    if (!stat.isFile() || stat.size > MAX_SECRET_BYTES || (stat.mode & 0o077) !== 0) {
-      throw new Error('private 0600 regular key file required');
-    }
-    return await handle.readFile('utf8');
-  } finally {
-    await handle.close();
-  }
-}
-
 export function createAdapterServiceTokenProvider(env = process.env, { resource, fetch: fetchImpl } = {}) {
-  const hasAny = ADAPTER_JWT_ENV_KEYS.some(key => trimEnv(env, key).length > 0);
-  if (!hasAny) return null;
-
-  const clientId = trimEnv(env, 'ADAPTER_SERVICE_CLIENT_ID');
-  if (!clientId || /[\s\u0000-\u001f\u007f]/.test(clientId)) {
-    throw new Error('ADAPTER_SERVICE_CLIENT_ID is required for adapter service JWT auth');
-  }
-  const jwkInline = trimEnv(env, 'ADAPTER_SERVICE_PRIVATE_JWK');
-  const jwkPath = trimEnv(env, 'ADAPTER_SERVICE_PRIVATE_JWK_PATH');
-  const pemInline = trimEnv(env, 'ADAPTER_SERVICE_PRIVATE_KEY_PEM');
-  const pemPath = trimEnv(env, 'ADAPTER_SERVICE_PRIVATE_KEY_PEM_PATH');
-  const sources = [
-    jwkInline ? 'jwk' : null,
-    jwkPath ? 'jwk_path' : null,
-    pemInline ? 'pem' : null,
-    pemPath ? 'pem_path' : null,
-  ].filter(Boolean);
-  if (sources.length !== 1) {
-    throw new Error('configure exactly one adapter service signing key source');
-  }
-  const explicitKid = trimEnv(env, 'ADAPTER_SERVICE_KEY_ID');
-  const explicitAlg = trimEnv(env, 'ADAPTER_SERVICE_KEY_ALG');
-  if (explicitAlg && !VALID_ALGS.has(explicitAlg)) {
-    throw new Error('ADAPTER_SERVICE_KEY_ALG must be RS256 or EdDSA');
-  }
-
-  const issuerRaw = trimEnv(env, 'ADAPTER_IDENTITY_ISSUER') || trimEnv(env, 'IDENTITY_ISSUER') || DEFAULT_IDENTITY_ISSUER;
-  const issuer = assertRemoteTlsUrl(issuerRaw, 'ADAPTER_IDENTITY_ISSUER').href.replace(/\/+$/, '');
-  const resolvedResource = resource || trimEnv(env, 'ADAPTER_SERVICE_RESOURCE');
-  if (!resolvedResource) throw new Error('ADAPTER_SERVICE_RESOURCE is required for adapter service JWT auth');
-  const scopesRaw = trimEnv(env, 'ADAPTER_SERVICE_SCOPES');
-  const scopes = scopesRaw ? scopesRaw.split(/[\s,]+/).filter(Boolean) : [...DEFAULT_ADAPTER_SCOPES];
-
-  const parseJwk = raw => {
-    let jwk;
-    try { jwk = JSON.parse(raw); } catch { throw new Error('invalid adapter service JWK'); }
-    const kid = explicitKid || (typeof jwk?.kid === 'string' ? jwk.kid.trim() : '');
-    if (!jwk || typeof jwk !== 'object' || Array.isArray(jwk) || !kid) {
-      throw new Error('adapter service JWK requires kid');
+  for (const key of REMOVED_ADAPTER_ENV_KEYS) {
+    if (env?.[key] !== undefined) {
+      throw new Error(`${key} is unsupported; use canonical IDENTITY_ISSUER and ADAPTER_SERVICE_* env vars`);
     }
-    const alg = explicitAlg || (typeof jwk.alg === 'string' ? jwk.alg.trim() : '') || (jwk.kty === 'OKP' ? 'EdDSA' : 'RS256');
-    if (!VALID_ALGS.has(alg)) throw new Error('unsupported adapter service signing algorithm');
-    return { kid, alg, privateJwk: jwk };
-  };
-
-  let loadSigningKey;
-  if (sources[0] === 'jwk') {
-    const parsed = parseJwk(jwkInline);
-    loadSigningKey = () => parsed;
-  } else if (sources[0] === 'jwk_path') {
-    loadSigningKey = async () => parseJwk(await readPrivateKeyFile(jwkPath));
-  } else if (sources[0] === 'pem') {
-    if (!explicitKid) throw new Error('ADAPTER_SERVICE_KEY_ID is required with PEM key');
-    const alg = explicitAlg || 'RS256';
-    loadSigningKey = () => ({ kid: explicitKid, alg, privateKeyPem: pemInline });
-  } else {
-    if (!explicitKid) throw new Error('ADAPTER_SERVICE_KEY_ID is required with PEM key path');
-    const alg = explicitAlg || 'RS256';
-    loadSigningKey = async () => ({ kid: explicitKid, alg, privateKeyPem: await readPrivateKeyFile(pemPath) });
   }
-
-  return createServiceTokenProvider({
-    issuer,
-    clientId,
-    resource: resolvedResource,
-    scopes,
-    loadSigningKey,
+  const provider = createServiceTokenProviderFromEnv({
+    prefix: 'ADAPTER_SERVICE',
+    env,
+    defaultIssuer: DEFAULT_IDENTITY_ISSUER,
+    ...(resource ? { defaultResource: resource } : {}),
+    defaultScopes: DEFAULT_ADAPTER_SCOPES,
     ...(fetchImpl ? { fetch: fetchImpl } : {}),
   });
+  return provider ?? null;
 }
