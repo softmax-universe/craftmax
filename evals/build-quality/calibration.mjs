@@ -34,7 +34,9 @@ export async function calibrate({port,panel=defaultPanel,helperModelIds,criticMo
       baselineIdentity:baseline?{runId:`calibration-${manifest.version}`,runContentDigest:digest(manifest),caseId:c.id,cohort:cohort(panel),imageDigest:baseline.imageDigest,complete:true}:null});
     const graded=result.status==='graded';
     const recognitionOK=graded&&(e.recognition===null||result.judges.every(j=>recognitionMatch(j.recognition.guesses,c)===e.recognition));
-    const visualOK=graded&&dimensions.every(d=>(result.medians[d]>=policy.rubric.cutoffs[d])===e.rubricPass);
+    // The frozen expectation is the overall visual verdict, not a demand
+    // that a negative control score poorly in every independent dimension.
+    const visualOK=graded&&(dimensions.every(d=>result.medians[d]>=policy.rubric.cutoffs[d])===e.rubricPass);
     const pairwiseOK=graded&&(e.pairwise===null||result.judges.every(j=>j.pairwise.every(p=>
       (p.winner==='tie'?.5:p.winner===['A','B'][p.candidateIndex]?1:0)===e.pairwise)));
     hardDrift ||= !hardOK;ungraded ||= !graded;
