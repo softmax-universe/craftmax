@@ -7435,5 +7435,38 @@
         "signature": "55b7bf078a51a2ade699a0f40809778047bca130bb09c20189c36012096ab133"
       }
     ]
+  },
+  "evals/creative-text3d/live-smoke.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "293df6a3dec3b0020be038eb25962ac781bcd918b19b43c373849eb40e5ca2a7",
+    "callsSignature": "ad9d0fab0df32920da6c6d7dc254ad0d465a0cf98f66b9d5096403c3b6075a18",
+    "callCount": 28,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "012c6b819db0ddac6618dcb5bf2cb6719ba3ab70877c96e9e7320923b91ede4c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "67642ff3ccba23b7d441a3b7ea28f9261e5490c6b5d72254b5c3c11de9eeee8b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/text3d/index.js",
+        "target": "minds/text3d/index.js",
+        "signature": "1d9e627d20109c0afc85ea7174f7e1659576c868d8b993598ecf9f2a2e8c4dd9"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/design/render.js",
+        "target": "minds/design/render.js",
+        "signature": "55b7bf078a51a2ade699a0f40809778047bca130bb09c20189c36012096ab133"
+      }
+    ]
   }
 }
