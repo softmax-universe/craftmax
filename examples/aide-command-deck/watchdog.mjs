@@ -91,26 +91,47 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     const active=Object.hasOwn(task,'goal_status') ? task.goal_status==='active' : sidecar.view.goals.some(g=>g.id===task.goal_id && g.status==='active');
     return active ? {kind:'goal',id:task.goal_id} : {kind:'task',id:task.id};
   }
-  function activeTargets() {
-    const active=new Set(sidecar.view.tasks.filter(t=>t.status==='in_progress' && t.conversation_id===sidecar.thread).map(t=>key(targetFor(t))));
-    // Receipt histories already establish thread correlation. Task projections
-    // are bounded: an active goal must survive even after its last job rolls out.
-    for(const goal of sidecar.view.goals)if(goal.status==='active')active.add(key({kind:'goal',id:goal.id}));
-    for(const [id,h] of histories)if(h.target.kind==='goal' && !sidecar.view.goals.some(g=>g.id===h.target.id && g.status!=='active'))active.add(id);
-    return active;
+  const lookupTask=id=>resolveTask ? resolveTask(id) : sidecar.view.tasks.find(t=>t.id===id);
+  function clearWindow(h) {
+    h.receipts=[];h.owners=[];h.last.clear();
   }
-  function reconcileTargets() {
-    for(const [id,h] of histories)if(h.target.kind==='goal' ? sidecar.view.goals.some(g=>g.id===h.target.id && g.status!=='active') : sidecar.view.tasks.some(t=>t.id===h.target.id && (t.status!=='in_progress' || t.conversation_id!==sidecar.thread))) {
+  function reconcileTargets(inspect=false) {
+    const active=new Set();
+    for(const [id,h] of histories) {
+      if(h.target.kind==='goal') {
+        // A goal survives turnover in the bounded projection.
+        if(!sidecar.view.goals.some(g=>g.id===h.target.id && g.status!=='active')){
+          active.add(id);continue;
+        }
+      } else {
+        let task;
+        try {task=lookupTask(h.target.id);}
+        catch {
+          clearWindow(h);
+          sidecar.error({code:'watchdog.correlation_failed',message:'Watchdog could not verify task liveness.'});
+          continue;
+        }
+        // Established standalone windows use the same authority as receipts.
+        if(task?.id===h.target.id && task.conversation_id===sidecar.thread && task.status==='in_progress'){
+          if(key(targetFor(task))===id)active.add(id);
+          else if(inspect && !pending.has(id))histories.delete(id);
+          continue;
+        }
+        if(!resolveTask && !task){
+          if(inspect && !pending.has(id))histories.delete(id);
+          continue;
+        }
+      }
       // Observe inactive transitions immediately, not only on the 20s tick:
       // pause/resume between ticks must start a new receipt window. Keep only
       // unacknowledged retirement custody so inactive producers still retry.
       if(pending.has(id)){
-        h.receipts=[];h.owners=[];
-        if(h.target.kind==='task')h.last.clear();
-        else h.seen.clear();
+        if(h.target.kind==='task')clearWindow(h);
+        else {h.receipts=[];h.owners=[];h.seen.clear();}
       }
       else histories.delete(id);
     }
+    return active;
   }
   // Aggregate a goal across its correlated jobs; never guess unattributed work.
   function observe(type,data) {
@@ -126,10 +147,10 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     // Publisher receipts can precede the 1s projection or follow task completion.
     // Production resolves identity directly from the read-only Factory store.
     let task;
-    try {task=resolveTask ? resolveTask(data.task_id) : sidecar.view.tasks.find(t=>t.id===data.task_id);}
+    try {task=lookupTask(data.task_id);}
     catch {
       // A missing observation may have been progress: never pause on stale zeros.
-      for(const h of histories.values()){h.receipts=[];h.owners=[];h.last.clear();}
+      for(const h of histories.values())clearWindow(h);
       sidecar.error({code:'watchdog.correlation_failed',message:'Watchdog could not correlate an action receipt.'});return;
     }
     if(!task || task.id!==data.task_id || task.conversation_id!==sidecar.thread)return;
@@ -185,15 +206,13 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
   const unrecovered=(h,owner)=>{
     // Only an explicitly running producer can recover. A late receipt from a
     // blocked producer cannot release an unacknowledged physical Stop fence.
-    let task;try{task=resolveTask ? resolveTask(owner) : sidecar.view.tasks.find(t=>t.id===owner);}catch{return true;}
+    let task;try{task=lookupTask(owner);}catch{return true;}
     if([...admissions.values()].includes(owner) || [...h.jobs.values()].some(job=>job.task_id===owner && !job.completed))return true;
     return task?.status!=='in_progress' || task.conversation_id!==sidecar.thread || h.last.get(owner)!=='progress';
   };
   async function tick() {
     if(closed)return;
-      reconcileTargets();
-      const active=activeTargets();
-      for(const id of histories.keys())if(!active.has(id) && !pending.has(id))histories.delete(id);
+      const active=reconcileTargets(true);
       const inspections=[];
       for(const [id,h] of histories) {
         if(flights.has(id))continue;

@@ -1,5 +1,5 @@
 # CraftMax project notes
-- Deck selection preserves per-helper detectors. Typed pause requires Factory validation and a final host admission drain. History eviction preserves pending Stop custody.
+- Deck selection preserves per-helper detectors. Established standalone windows use Factory point lookup for liveness. Typed pause requires Factory validation and a final host admission drain. History eviction preserves pending Stop custody.
 - Fabric target: 26.4, API 0.169.3+26.4, published ViaProxy 3.5.0; Loader 0.20.1 remains current stable. Historical FB3 evidence remains labelled 26.3.
 - Preflight: `minds/core/build.README.md` (pins, draft fallback, no authority).
 - Deck restarts preserve Controller custody; rotate credentials. Ambiguous persisted custody fails closed.

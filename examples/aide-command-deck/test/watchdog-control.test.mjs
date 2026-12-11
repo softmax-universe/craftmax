@@ -9,6 +9,9 @@ import {pathToFileURL,fileURLToPath} from 'node:url';
 import {setImmediate as turn,setTimeout as delay} from 'node:timers/promises';
 import {controlHandler} from '../watchdog-control-coglet.mjs';
 import {prepareWatchdogControl,watchdogControllerClass,watchdogPause} from '../watchdog-control.mjs';
+import {factoryTask} from '../factory.mjs';
+import {Sidecar} from '../sidecar.mjs';
+import {startWatchdog} from '../watchdog.mjs';
 
 const task={revision:1,id:'task-one',status:'in_progress',goal_id:'goal-one',conversation_id:'deck-thread'};
 const goal={id:'goal-one',status:'active'};
@@ -109,6 +112,69 @@ test('host pause rejects missing thread, wrong target echoes and failed replies'
 
 const harness=resolve(process.env.AIDE2_HARNESS_V4 ?? fileURLToPath(new URL('../../../../harness',import.meta.url)));
 const harnessPresent=existsSync(join(harness,'controller/controller.ts'));
+for(const scenario of ['before first snapshot','steady progress','stale blocked projection','terminal','wrong thread','missing row','lookup error']) {
+  test(`real standalone task watchdog: ${scenario}`,{skip:!harnessPresent},async t=>{
+    const {Orchestrator}=await import(pathToFileURL(join(harness,'orchestrator/orchestrator.ts')));
+    const {OrchestratorStore}=await import(pathToFileURL(join(harness,'orchestrator/store.ts')));
+    const directory=mkdtempSync(join(tmpdir(),'deck-watchdog-liveness-'));
+    const dbDirectory=join(directory,'data/factory/orchestrator');
+    mkdirSync(dbDirectory,{recursive:true});
+    const store=new OrchestratorStore(join(dbDirectory,'orchestrator.sqlite'));
+    const orchestrator=new Orchestrator(store);
+    const sidecar=new Sidecar(64);sidecar.pinThread('deck-thread');
+    const stops=[],pauses=[];
+    orchestrator.publishNow=(e,answered)=>{
+      if(e.type==='coglet.stop')stops.push(e.params.instance);
+      answered({result:e.type==='coglet.start'?{started:true}:{stopped:true}});
+    };
+    const task_id=store.handle('task.create',randomUUID(),{title:'Standalone',conversation_id:'deck-thread',status:'in_progress'},'speaker').task_id;
+    let lookupFails=false;
+    const handle=controlHandler({token:'local-token',publish:async e=>e.type==='watchdog.stall'?{result:{}}:
+      {result:{'factory/orchestrator':await orchestrator.handle(e,'local-watchdog')}}});
+    const watchdog=startWatchdog({sidecar,body:'helper',schedule:()=>1,unschedule:()=>{},
+      resolveTask:id=>{
+        if(lookupFails)throw Error('Store unavailable');
+        return factoryTask(directory,id);
+      },
+      pause:target=>{
+        pauses.push(target.id);
+        return handle({...event('task',target.id),id:randomUUID()});
+      }});
+    t.after(()=>{watchdog.close();sidecar.close();orchestrator.closed();rmSync(directory,{recursive:true,force:true});});
+    await orchestrator.staff();
+    const running=factoryTask(directory,task_id);
+    assert.equal(running.status,'in_progress');
+    assert.equal(running.goal_id,null);
+    for(let i=0;i<15;i++)sidecar.emit('action.result',{id:`receipt-${i}`,task_id,body:'helper',op:'mc.fill',
+      receipt:{source:'adapter',result:{status:'done',evidence:{changed:scenario==='steady progress'?1:0}}}});
+
+    if(scenario!=='before first snapshot' && scenario!=='steady progress') {
+      const projected=scenario==='stale blocked projection'?{...running,status:'blocked'}:running;
+      sidecar.emit('task.update',{tasks:[projected],goals:[]});
+    } else assert.deepEqual(sidecar.view.tasks,[]);
+    if(scenario==='terminal')store.handle('task.update',randomUUID(),{task_id,status:'done'},'speaker');
+    if(scenario==='wrong thread')store.db.prepare('UPDATE tasks SET conversation_id=? WHERE id=?').run('foreign-thread',task_id);
+    if(scenario==='missing row')store.db.prepare('DELETE FROM tasks WHERE id=?').run(task_id);
+    const readStalls=()=>sidecar.view.recent_events.filter(e=>e.type==='watchdog.stall').map(e=>[e.data.task_id,e.data.consecutive,e.data.paused]);
+    lookupFails=scenario==='lookup error';
+    await watchdog.tick();
+    const stalls=readStalls();
+    if(scenario==='before first snapshot' || scenario==='stale blocked projection') {
+      assert.deepEqual(stalls,[[task_id,15,false],[task_id,15,true]]);
+      assert.deepEqual(pauses,[task_id]);
+      assert.deepEqual(stops,[task_id]);
+      assert.equal(factoryTask(directory,task_id).status,'blocked');
+    } else {
+      assert.deepEqual(stalls,[]);
+      assert.deepEqual(pauses,[]);
+      assert.deepEqual(stops,[]);
+    }
+    lookupFails=false;
+    await watchdog.tick();
+    assert.deepEqual(readStalls(),stalls);
+  });
+}
+
 test('real v4 Orchestrator update cannot resolve before its retirement fence', {skip:!harnessPresent},async t=>{
   const {Orchestrator}=await import(pathToFileURL(join(harness,'orchestrator/orchestrator.ts')));
   const {OrchestratorStore}=await import(pathToFileURL(join(harness,'orchestrator/store.ts')));
