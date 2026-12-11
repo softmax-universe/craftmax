@@ -16,7 +16,7 @@ for (const [skill, phrase] of [['farm-and-replant','farm and replant'],['fell-an
   });
   test(`${skill}: real policy authorizes the whole command, executes and never replays completed ID`,async t=>{
     const dir=await mkdtemp(join(tmpdir(),'homestead-policy-'));t.after(()=>rm(dir,{recursive:true,force:true}));
-    const taskFile=join(dir,'task.json'), io=new SurvivalAide();io.blocks.clear();
+    const taskFile=join(dir,'task.json'), io=new SurvivalAide();io.blocks.clear();io.items['minecraft:wooden_hoe']=1;
     if(skill==='fell-and-replant') {
       for(const [key,name] of [['2,63,0','dirt'],['2,64,0','oak_log'],['2,65,0','oak_log'],['3,65,0','oak_leaves']]) io.blocks.set(key,`minecraft:${name}`);
       io.items['minecraft:oak_sapling']=1;

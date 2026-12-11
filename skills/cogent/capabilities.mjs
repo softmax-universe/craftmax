@@ -62,6 +62,13 @@ export function skillAvailability(skill, { registry, config, params = {} } = {})
     try { capability(app, 'act', config.operations['mc.harvest'], {body:config.body,deadline_s:60,args:{crop,count:params.count ?? 64,replant:true}}); }
     catch { missing.push('mc.harvest'); }
   }
+  if (skill === 'fell-and-replant') {
+    for (const [op,args] of [['mc.goto',{x:0,y:64,z:0,r:1}],['mc.dig',{x:0,y:64,z:0,expectedBlock:'minecraft:oak_log'}],['mc.place',{x:0,y:64,z:0,block:'minecraft:oak_sapling',face:'top'}]]) {
+      if (missing.includes(op)) continue;
+      try { capability(app,'act',config.operations[op],{body:config.body,deadline_s:40,args}); }
+      catch { missing.push(op); }
+    }
+  }
   if (skill === 'eat-when-hungry' && (!config.survival || app.sensors?.filter(s => s.name === config.survival && s.pull?.args).length !== 1)) missing.push('survival food sensor');
   return { supported: !missing.length, ...(missing.length ? { reason: `unsupported skill ${skill}: missing ${missing.join(', ')}`, missing } : {}) };
 }

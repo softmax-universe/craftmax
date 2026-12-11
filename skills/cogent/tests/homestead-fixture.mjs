@@ -8,7 +8,7 @@ import { fullConfig } from './survival-fixture.mjs';
 export const key = p => `${p.x},${p.y},${p.z}`;
 export class Homestead {
   constructor() {
-    this.blocks = new Map(); this.chests = new Map(); this.items = {}; this.mature = new Set();
+    this.blocks = new Map(); this.chests = new Map(); this.items = {'minecraft:wooden_hoe':1}; this.mature = new Set();
     this.pos = { x: 0, y: 64, z: 0 }; this.calls = []; this.limit = 64;
   }
   block(x,y,z,name) { this.blocks.set(`${x},${y},${z}`, `minecraft:${name}`); return this; }
@@ -56,6 +56,7 @@ export class Homestead {
     } else if (a.kind === 'till_sow') {
       assert.ok(Math.hypot(a.x+.5-this.pos.x,a.y+.5-this.pos.y,a.z+.5-this.pos.z)<=4,'native four-block sow reach');
       assert.equal(before,'minecraft:farmland'); assert.equal(this.blocks.get(`${a.x},${a.y+1},${a.z}`),'minecraft:air');
+      assert.ok(Object.entries(this.items).some(([item,n])=>item.endsWith('_hoe') && n>0),'native carried hoe prerequisite');
       assert.ok(this.items[a.seed]>0); this.items[a.seed]--;
       const crop={ 'minecraft:wheat_seeds':'wheat','minecraft:carrot':'carrots','minecraft:potato':'potatoes','minecraft:beetroot_seeds':'beetroots' }[a.seed];
       this.block(a.x,a.y+1,a.z,crop); Object.assign(e,{ seed:a.seed,pos:{ x:a.x,y:a.y,z:a.z } }); code='sown';

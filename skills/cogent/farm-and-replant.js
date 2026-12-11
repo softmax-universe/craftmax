@@ -34,7 +34,7 @@ export function policy(o, m) {
       && !m.sown.includes(key(b.pos)) && !(m.skipped || []).includes(key(b.pos)) && !visible.some(a => a.pos.x === b.pos.x && a.pos.z === b.pos.z && a.pos.y === b.pos.y + 1 && !air(a)));
     if (!m.soil && soil) m.soil = soil.pos;
     if (!m.soil) { m.stage = 'survey'; return {}; }
-    if (!m.action?._tag && !(o.items[seed] > 0)) return { failed: 'missing_materials: empty farmland needs matching seed' };
+    if (!m.action?._tag && (!(o.items[seed] > 0) || !Object.entries(o.items).some(([item,n]) => /^minecraft:(wooden|stone|iron|golden|diamond|netherite)_hoe$/.test(item) && n > 0))) return { failed: 'missing_materials: empty farmland needs matching seed and carried hoe' };
     // Do not till arbitrary dirt or approach through planted farmland. Reach
     // refusals terminate normally; no guessed retry or destructive fallback.
     const r = action(o, m, { kind: 'till_sow', ...m.soil, seed, timeout: 40 });

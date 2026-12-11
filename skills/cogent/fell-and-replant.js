@@ -43,6 +43,7 @@ export function policy(o, m) {
   if (!r.ok) return failure(r);
   if (m.stage === 'approach') {
     if (!visible.some(b => same(b.pos,log.pos) && b.name === log.name)) return { failed: 'target_changed: tree changed during approach' };
+    if (m.logs.slice(m.index).some(b => distance({x:b.pos.x+.5,y:b.pos.y+.5,z:b.pos.z+.5},o.own.pos)>4)) return { failed: 'out_of_reach: arrival cannot reach the remaining tree' };
     m.stage = 'dig';
   } else {
     if (same(log.pos,m.stump) && r.evidence.changed?.some(c=>same(c.pos,m.stump) && c.from===log.name && c.to==='minecraft:air')) m.clearedStump=true;
