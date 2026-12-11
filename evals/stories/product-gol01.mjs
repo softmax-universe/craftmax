@@ -87,8 +87,12 @@ export async function collectProductGol01({dataClass='minor',signal=AbortSignal.
   for(const [side,r] of Object.entries(f.rcons)){
    const exact=await r.run('execute if blocks -6 73 -8 9 85 7 -6 110 -8 all');assert.match(exact,/Test passed/);
    const drops=await r.run('execute if entity @e[type=item]');assert.match(drops,/Test failed/);
-   const body=await r.run('execute if entity @e[type=iron_golem]');assert.match(body,side===f.side?/Test passed/:/Test failed/);
-   worlds.push({server:`demo-${side}`,exactWorld:/Test passed/.test(exact),noDrops:/Test failed/.test(drops),bodies:/Test passed/.test(body)?1:0});
+   const entities=await r.run('execute as @e[type=iron_golem] run data get entity @s UUID');
+   const identities=await r.run('execute as @e[type=iron_golem] run data get entity @s BukkitValues."craftmaxadapter:helper_id"');
+   const entityUuids=[...entities.matchAll(/\[I;[^\]]+\]/g)].map(m=>m[0]);
+   const bodyIds=[...identities.matchAll(/"(h_[^"]+)"/g)].map(m=>m[1]);
+   assert.equal(bodyIds.length,entityUuids.length,'every physical golem has a native helper ID');
+   worlds.push({server:`demo-${side}`,exactWorld:/Test passed/.test(exact),noDrops:/Test failed/.test(drops),bodies:entityUuids.length,entityUuids,bodyIds});
   }
   let ownerAirCells=0;
   for(const p of gol01Cells){await until(()=>{signal.throwIfAborted();return f.o.blockAt(p.x,p.y,p.z)==='air';});ownerAirCells++;}

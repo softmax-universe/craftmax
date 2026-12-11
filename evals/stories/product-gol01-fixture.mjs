@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {tmpdir} from 'node:os';
 import {randomUUID} from 'node:crypto';
-import {spawn} from 'node:child_process';
+import {runProductLauncher} from './product-launcher.mjs';
 import {once} from 'node:events';
 import {AgentSession} from '../../driver/src/agent-session.mjs';
 import {Rcon} from '../../driver/src/rcon.mjs';
@@ -15,17 +15,7 @@ import {fixtureStep} from './product-fixture-control.mjs';
 const root=new URL('../../',import.meta.url);
 const read=file=>fs.readFileSync(file,'utf8').trim();
 export function meshCommand(command,env,{signal,timeout=540000}={}){
- return new Promise((resolve,reject)=>{
-  const child=spawn('bash',['demo/server.sh',command,'--mesh'],{cwd:root,env,stdio:['ignore','pipe','pipe']});
-  let output='',failure;
-  const collect=data=>{output+=data.toString();if(output.length>1024*1024){failure??=Error('mesh launcher output budget');child.kill('SIGTERM');}};
-  child.stdout.on('data',collect);child.stderr.on('data',collect);
-  const abort=()=>{failure??=signal.reason??Error('mesh launch aborted');child.kill('SIGTERM');};
-  const timer=setTimeout(()=>{failure??=Error('mesh launcher deadline');child.kill('SIGTERM');},timeout);
-  signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort();
-  child.once('error',e=>{failure??=e;});
-  child.once('close',code=>{clearTimeout(timer);signal?.removeEventListener('abort',abort);if(failure||code!==0)reject(failure??Error(`mesh ${command}: ${code}\n${output}`));else resolve(output);});
- });
+ return runProductLauncher('bash',['demo/server.sh',command,'--mesh'],{cwd:root,env,signal,timeout});
 }
 export async function productGol01Fixture(t,{dataClass,cells,signal}){
  assert.ok(['minor','adult'].includes(dataClass));

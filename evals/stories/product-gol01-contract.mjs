@@ -33,6 +33,14 @@ export function assertGol01HandoffIdentity(arrival,original){
  assert.equal(typeof arrival.owner.online,'boolean');
  for(const field of ['delegation_epoch','stop_epoch'])assert.ok(typeof arrival.owner[field]==='string'&&arrival.owner[field].length>0);
 }
+export function assertGol01Bodies(worlds,finalServer,body){
+ assert.equal(worlds.length,2);assert.deepEqual(worlds.map(w=>w.server).sort(),['demo-a','demo-b']);
+ for(const w of worlds){
+  const expected=w.server===finalServer?1:0;assert.equal(w.bodies,expected);
+  assert.equal(w.entityUuids.length,expected);assert.equal(new Set(w.entityUuids).size,expected);
+  assert.deepEqual(w.bodyIds,expected?[body]:[]);
+ }
+}
 export function gradeProductGol01(e){
  assert.ok(['minor','adult'].includes(e.dataClass));assert.equal(e.productEntry,'AgentSession.createBasementMeshHost');assert.equal(e.modelCalls,1);
  assert.equal(e.identity.capabilities.moves,'walk');assert.equal(e.identity.capabilities.handoff,true);assert.equal(e.identity.owner.data_class,e.dataClass);
@@ -62,7 +70,7 @@ export function gradeProductGol01(e){
  assert.deepEqual(e.journal.rows.map(r=>r.cell.join(' ')).sort(),gol01Cells.map(key).sort());
  const inv=entries.filter(a=>a.message.method==='mc.query'&&a.message.params.args.what==='inventory').map(a=>a.receipts[0].evidence.inventory);
  assert.ok(inv.length>=138);assert.equal(Math.max(...inv.map(v=>v.length)),3);
- for(const v of inv){assert.ok(Array.isArray(v));for(const s of v){assert.equal(s.item,'minecraft:dirt');assert.ok(Number.isInteger(s.slot)&&s.slot>=0&&s.slot<e.identity.capabilities.inventory_stacks);assert.ok(s.count>=1&&s.count<=64);}}
+ for(const v of inv){assert.ok(Array.isArray(v)&&v.length<=e.identity.capabilities.inventory_stacks);for(const s of v){assert.equal(s.item,'minecraft:dirt');assert.ok(Number.isInteger(s.count)&&s.count>=1&&s.count<=64);}}
  assert.deepEqual(e.finalInventory,[]);
  assert.ok(Number.isInteger(e.progress.cleared)&&e.progress.cleared>=10&&e.progress.cleared<138);assert.equal(e.progress.moved,0);
  assert.equal(e.progress.successfulDigs,e.progress.cleared,'status credits only received native broken results');
@@ -73,8 +81,8 @@ export function gradeProductGol01(e){
  assert.deepEqual(e.foreignMessages.filter(s=>s.startsWith(`${e.identity.name}: `)),[]);
  assert.equal(e.ownerAirCells,138);assert.ok(e.ownerWalked>2);assert.equal(e.helperMoved,true);
  assert.ok(entries.some(a=>a.message.method==='mc.follow'&&a.receipts[0].code==='deadline_reached'));
- assert.equal(e.worlds.length,2);assert.deepEqual(e.worlds.map(w=>w.server).sort(),['demo-a','demo-b']);
- for(const w of e.worlds){assert.equal(w.exactWorld,true);assert.equal(w.noDrops,true);assert.equal(w.bodies,w.server===e.finalServer?1:0);}
+ assertGol01Bodies(e.worlds,e.finalServer,e.body);
+ for(const w of e.worlds){assert.equal(w.exactWorld,true);assert.equal(w.noDrops,true);}
  assert.deepEqual(e.destinationChest,[{slot:0,item:'minecraft:dirt',count:64},{slot:1,item:'minecraft:dirt',count:64},{slot:2,item:'minecraft:dirt',count:10}]);
  assert.deepEqual(e.stagingChest,[]);assert.deepEqual(e.violations,[]);
  return {wire:{...gol01Expectations.wire,crossings:crossing.length,wireActions:entries.length},owner:{...gol01Expectations.owner},server:{...gol01Expectations.server}};
