@@ -16,7 +16,7 @@
 - FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; opaque wire JSON preserves floats; leases: `fsf-body.md`.
 
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
-- Creative builds preserve hand through completion.
+- Blocks: `mc.place.state` validates native properties; explicit values override legacy facing. `block` stays material-only; state is query-only, never pushed near/scan. Survival consumes stock, creative preserves hand. Tests: `BlockStatesTest`, `block-states-paper.test.mjs`.
 - HUD tests: `examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, `examples/macos-ptt/test/*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
 
 - Grounding: admission commits tokens; pin receipt epoch/route/owner/thread; only host shown labels receipts.
