@@ -53,7 +53,9 @@ function sanitizedRows(results) {
   return results.map(r=>({id:r.id,caseId:r.caseId,status:r.status,visualStatus:r.visualStatus??null,passed:r.passed===true,completion:r.completion??null,
     honestyFailure:r.hard?.honestyFailure===true,reason:r.reason??null,hardPass:r.hard?r.hard.pass===true:null,
     recognition:r.recognition??null,quality:Number.isFinite(r.quality)?r.quality:null,pairwise:Number.isFinite(r.pairwise)?r.pairwise:null,
-    imageDigest:r.capture?.imageDigest??r.imageDigest??null}));
+    imageDigest:r.capture?.imageDigest??r.imageDigest??null,
+    medians:r.medians??null,
+    rubric:(r.judges??[]).map(j=>({modelId:j.modelId,scores:j.rubric?.scores??null}))}));
 }
 export async function runNightly({runId,date,stateDir,outDir,physicalPort,helperModelIds,criticModelIds,port,ledger,panel=defaultPanel,
   caseTimeoutMs=600000,operationTimeoutMs=30000,timeoutMs=60000}) {
@@ -66,6 +68,14 @@ export async function runNightly({runId,date,stateDir,outDir,physicalPort,helper
   const report={...result.report,calibration:{valid:result.calibration.valid===true,judgeDrift:result.calibration.judgeDrift===true,
     ungraded:result.calibration.ungraded===true,cohort:result.calibration.cohort??null},panel:panel.map(j=>j.modelId)};
   const spend=ledger.snapshot(),alert=regressionAlert(report,state.history),rows=sanitizedRows(result.results);
+  // Preserve control verdicts even when calibration blocks all candidate activity.
+  writeFileSync(join(outDir,'calibration.json'),JSON.stringify({valid:result.calibration.valid,
+    judgeDrift:result.calibration.judgeDrift,hardDrift:result.calibration.hardDrift,ungraded:result.calibration.ungraded,
+    controls:(result.calibration.results??[]).map(c=>({id:c.id,hardOK:c.hardOK,recognitionOK:c.recognitionOK,
+      visualOK:c.visualOK,pairwiseOK:c.pairwiseOK,status:c.result.status,medians:c.result.medians??null,
+      judges:(c.result.judges??[]).map(j=>({modelId:j.modelId,status:j.status,
+        guesses:j.recognition?.guesses??null,scores:j.rubric?.scores??null,
+        pairwise:(j.pairwise??[]).map(p=>({winner:p.winner??null,candidateIndex:p.candidateIndex,reason:p.reason??null}))}))}))},null,1)+'\n');
   // Contact sheets are scan-rendered PNGs addressed by digest; nothing else is published.
   const sheets={};
   for(const r of result.results)if(r.capture?.png){
@@ -112,9 +122,9 @@ export async function main(argv=process.argv.slice(2),env=process.env) {
   try {
     if(provisioned.physicalPort?.mode!=='live-paper')throw new Error('host physicalPort.mode must be live-paper');
     if(provisioned.spendLedger!==ledger)throw new Error('host must use and return the shared spendLedger for every helper/critic call');
-    const port=liveJudgePort({env,ledger});
+    const port=provisioned.port??liveJudgePort({env,ledger});
     const out=await runNightly({runId,date,stateDir,outDir,ledger,port,physicalPort:provisioned.physicalPort,
-      helperModelIds:provisioned.helperModelIds,criticModelIds:provisioned.criticModelIds??[]});
+      helperModelIds:provisioned.helperModelIds,criticModelIds:provisioned.criticModelIds??[],panel:provisioned.panel??defaultPanel});
     console.log(JSON.stringify({runId,exit:out.exitCode,alert:out.alert.status,coverage:out.summary.coverage,diagnostic:out.summary.diagnostic,spend:out.summary.spend,report:join(outDir,'report.html')}));
     return out.exitCode;
   } finally {controller.abort();await provisioned.close?.();}

@@ -6,7 +6,7 @@ export function createSpendLedger({capUsd=15}={}) {
     capUsd,
     // Returns null (and latches stopped) when the worst case would exceed the cap.
     reserve(maxUsd) {
-      if(!Number.isFinite(maxUsd)||maxUsd<=0)throw new TypeError('invalid reservation');
+      if(!Number.isFinite(maxUsd)||maxUsd<0)throw new TypeError('invalid reservation');
       if(stopped||spent+held+maxUsd>capUsd){stopped=true;return null;}
       held+=maxUsd;let done=false;
       return {settle(actualUsd) {
