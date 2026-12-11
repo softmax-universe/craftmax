@@ -130,6 +130,7 @@ test('D1b preserves pre-bubble executions with their complete original source id
  }
 });
 for(const [label,sha,file] of [
+ ['roof-before-transport-integration','6df1b2401008e413a192c9debedab935a2283770','d1b-6df1b240-product-stories.jsonl'],
  ['roof-before-live-skill-integration','0d8f59e515f1d4a50bce480598abb691254d91c4','d1b-0d8f59e5-product-stories.jsonl'],
  ['live-skill-before-roof-integration','039843ad868bb2235ed61c40574d1300e1728808','d1b-039843ad-product-stories.jsonl'],
  ['pre-roof-approach-repair','64e08e4f8fffe6f1c9ad91aeed4b79b936d30b91','d1b-64e08e4f-product-stories.jsonl'],
