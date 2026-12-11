@@ -335,7 +335,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         menus.disconnected();
         for (Body b : bodies.values()) {
             CloseDiagnostic.record("paper-cancel", c, "session=" + sessionId + " helper=" + b.id + " task=" + b.runner.activeId());
-            b.clearSelection(); b.runner.cancel("disconnected");
+            b.clearSelection(); b.runner.cancel("disconnected"); b.clearPresence();
             if (!kills.killed(b.id) && b.player() != null) b.player().sendMessage(Component.text("[AI] " + b.name + ": resting while disconnected."));
         }
     }
@@ -453,14 +453,18 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             else b.runner.tick();
             if (b.visual != null && bodies.containsKey(b.id)) b.visual.tick(working && b.workRefusal() == null && !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy());
             if (!bodies.containsKey(b.id)) continue;
+            boolean presentable = !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy()
+                && b.player() != null && b.player().isOnline() && b.player().getWorld().equals(b.entity.getWorld());
+            if (!presentable) b.clearPresence();
+            boolean hudEnabled = presentable && plugin.getConfig().getBoolean("status-hud", true);
             HelperMood mood = b.presence.tick(b.entity, b.player(), b.anchor,
                 b.externalMood != null ? b.externalMood : HelperMood.infer(HelperHud.status(b.runner.activeId() != null, b.statusText, b.externalStatus)),
-                b.walker(), b.runner.activeId() != null, plugin.getConfig().getBoolean("status-hud", true), ticks);
+                b.walker(), b.runner.activeId() != null, hudEnabled, ticks);
             b.entity.setVelocity(new Vector());
             b.trackChunk();
             bubbles.update(b.entity, b.player(), HelperHud.status(b.runner.activeId() != null, b.statusText, b.externalStatus),
-                mood, plugin.getConfig().getBoolean("status-hud", true));
-            if (plugin.getConfig().getBoolean("status-hud", true)) {
+                mood, hudEnabled);
+            if (hudEnabled) {
                 b.lastHud = HelperHud.renderStatus(b.player(), b.name, b.runner.activeId() != null,
                     b.statusText, b.externalStatus, b.lastHud, ticks);
             }
@@ -693,7 +697,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         for (Body b : selected) {
             boolean now = kills.killed(b.id);
             if (now && !before.get(b.id)) {
-                menus.closeBody(b.id); b.clearSelection(); b.runner.cancel("killed"); if (opening.allows(b.owner)) emit("body.gone", b, Map.of("reason", "killed"));
+                menus.closeBody(b.id); b.clearSelection(); b.runner.cancel("killed"); b.clearPresence(); if (opening.allows(b.owner)) emit("body.gone", b, Map.of("reason", "killed"));
             } else if (!now && before.get(b.id)) { appeared(b); state(b); }
         }
         sender.sendMessage("helper: " + (kill ? "killed " : "released ") + args[1]); return true;
@@ -711,7 +715,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         opening = next; // All transitions and cancellation run on the Paper server thread.
         for (Body b : bodies.values()) {
             if (before.allows(b.owner) && !next.allows(b.owner)) {
-                if (previews != null) previews.cancel(b.id); menus.closeBody(b.id); b.clearSelection(); b.runner.cancel("switched_off");
+                if (previews != null) previews.cancel(b.id); menus.closeBody(b.id); b.clearSelection(); b.runner.cancel("switched_off"); b.clearPresence();
                 if (!kills.killed(b.id) && audit.healthy()) emit("body.gone", b, Map.of("reason", "switched_off"));
             } else if (!before.allows(b.owner) && next.allows(b.owner)) { appeared(b); state(b); }
         }
@@ -747,6 +751,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (voice != null) voice.unpair(event.getPlayer().getUniqueId());
         clearSelection(event.getPlayer());
         for (Body b : bodies.values()) if (b.owner.equals(event.getPlayer().getUniqueId())) {
+            b.clearPresence();
             String refusal = b.workRefusal();
             if (refusal != null) b.runner.cancel(refusal);
             b.trackChunk(); state(b);
@@ -831,7 +836,12 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         HelperMood externalMood;
         final HelperPresence presence = new HelperPresence();
         String lastHud = "";
-        void closeVisual() { bubbles.remove(entity); if (visual != null) visual.close(); }
+        void clearPresence() {
+            externalStatus = ""; externalMood = null; lastHud = "";
+            presence.mood(HelperMood.IDLE, ticks);
+            bubbles.remove(entity);
+        }
+        void closeVisual() { clearPresence(); if (visual != null) visual.close(); }
         final GroundNavigation ground;
         boolean walker() { return entity instanceof IronGolem; }
         String kind() { return walker()?"golem":"allay"; }

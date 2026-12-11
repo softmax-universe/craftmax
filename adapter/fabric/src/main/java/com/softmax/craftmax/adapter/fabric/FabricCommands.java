@@ -140,7 +140,7 @@ final class FabricCommands {
             if(explicit.length!=3 || !explicit[0].equals("--mood") || explicit[2].isBlank()) throw new IllegalArgumentException("hud requires --mood <mood> <text|clear>");
             mood=HelperMood.parse(explicit[1]);text=explicit[2];
         }
-        if(text.equals("clear")) {text="";mood=HelperMood.IDLE;}
+        if(text.equalsIgnoreCase("clear")) {text="";mood=HelperMood.IDLE;}
         return new HudStatus(parts[0],text,mood==null?HelperMood.infer(text):mood);
     }
     static UUID playerId(CommandSourceStack source,String value) {

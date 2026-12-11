@@ -30,7 +30,7 @@ final class FabricPresence {
 
     void status(String value, HelperMood mood) {
         body.runtime.assertThread();
-        if (value == null || value.isBlank() || value.equals("clear")) { clear(); return; }
+        if (value == null || value.isBlank() || value.equalsIgnoreCase("clear")) { clear(); return; }
         text = value;
         if (mood != requested) { requested = mood; since = clock; celebrated = false; }
         state.mood(requested, clock);

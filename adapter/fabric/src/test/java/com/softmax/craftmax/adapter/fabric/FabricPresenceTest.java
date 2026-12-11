@@ -172,6 +172,11 @@ class FabricPresenceTest {
         assertEquals(HelperMood.REVISING,presence.requested);assertEquals("Full status text",presence.text);
         assertEquals(1,dispatcher.execute("helper hud h_native Listening to owner",source));assertEquals(HelperMood.LISTENING,presence.requested);
         assertEquals(1,dispatcher.execute("helper hud h_native clear",source));assertEquals("",presence.text);
+        for (String token : List.of("CLEAR", "Clear", "clear")) {
+            presence.status("Thinking", HelperMood.THINKING);
+            assertEquals(1, dispatcher.execute("helper hud h_native " + token, source));
+            assertEquals("", presence.text);
+        }
         for(String bad:List.of("h_native","h_native --mood","h_native --mood thinking","h_native --mood bogus status","h_missing status"))
             assertEquals(0,dispatcher.execute("helper hud "+bad,source),bad);
         assertEquals("",presence.text);
