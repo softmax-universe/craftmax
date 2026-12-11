@@ -42,6 +42,7 @@ class FabricChatReachTest {
     void addressedChatAndWhisperHaveFiniteSixtyFourBlockReach(double distance) {
         when(f.f.entity.distanceToSqr(f.player)).thenReturn(distance*distance);
         f.runtime.heard(f.player,"Pip, come back here");
+        doAnswer(i->{((Runnable)i.getArgument(0)).run();return null;}).when(f.runtime.server).execute(any(Runnable.class));
         assertTrue(f.runtime.whisper(f.player,"Pip","come back here"));
         verify(f.runtime,times(distance<=64?2:0)).emit(eq("mc.heard"),eq(f.body),anyMap());
     }
