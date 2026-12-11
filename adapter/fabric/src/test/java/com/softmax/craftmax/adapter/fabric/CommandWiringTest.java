@@ -13,9 +13,9 @@ class CommandWiringTest {
         CommandDispatcher<CommandSourceStack> dispatcher=new CommandDispatcher<>();
         FabricCommands.register(dispatcher,()->null);
         var node=dispatcher.getRoot().getChild("helper"); assertNotNull(node);
-        Set<String> expected=Set.of("claim","spawn","dismiss","status","away","open","class","kill","release","help");
+        Set<String> expected=Set.of("claim","spawn","dismiss","status","away","open","class","kill","release","hud","help");
         assertEquals(expected,node.getChildren().stream().map(n->n.getName()).collect(java.util.stream.Collectors.toSet()));
-        assertEquals(Set.of("open","class","kill","release"),FabricCommands.STAFF);
+        assertEquals(Set.of("open","class","kill","release","hud"),FabricCommands.STAFF);
         assertEquals(Set.of("mc.goto","mc.follow","mc.stop","mc.dig","mc.place","mc.take","mc.store","mc.view_container","mc.pickup","mc.query","mc.reply"),Set.copyOf(FabricRuntime.OPS));
     }
 }
