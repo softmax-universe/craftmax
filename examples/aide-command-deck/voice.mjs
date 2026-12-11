@@ -9,12 +9,13 @@ export function configuredVoice(env=process.env) {
     speak:providerTTS({key:env.OPENAI_API_KEY,endpoint:env.VOICE_TTS_ENDPOINT,model:env.VOICE_TTS_MODEL,voice:env.VOICE_TTS_VOICE,speed:env.VOICE_TTS_SPEED}),
     realtime:openAIProvider({key:env.OPENAI_API_KEY,config:deckSessionConfig}),
   }; }
-export function voiceRoutes({sidecar,chat,transcribe,speak,timeoutMs=15000}) {
+export function voiceRoutes({sidecar,chat,captureVoiceChat,transcribe,speak,timeoutMs=15000}) {
   const busy=new Set(); return async (req,res,json) => {
     const stt=req.url === '/api/voice/stt', kind=stt?'STT':'TTS'; if (req.method !== 'POST') throw Error('Method not allowed'); const provider=stt?transcribe:speak;     if (!provider) {json(503,{error:`${kind} not configured on this server`});return;} if (busy.has(kind)) {json(429,{error:`${kind} busy; do not replay`});return;}
     busy.add(kind); const abort=new AbortController(), signal=AbortSignal.any([abort.signal,AbortSignal.timeout(timeoutMs)]); const disconnected=()=>abort.abort();res.once('close',disconnected);
     // Bound slow uploads too, not only provider inference. A closed socket cannot admit chat.
     const uploadTimer=setTimeout(()=>req.destroy(),5000); try {
+      const admit = stt ? (captureVoiceChat?.() ?? chat) : undefined;
       const type=(req.headers['content-type']??'').toLowerCase(); if (stt ? !/^audio\/(?:wav|webm(?:\s*;\s*codecs=opus)?)$/.test(type) : type.split(';')[0] !== 'application/json')
         throw Error(stt?'Expected audio/webm (Opus) or audio/wav':'Expected application/json');
       const limit=stt?1_000_000:4096;       if (Number(req.headers['content-length'])>limit) throw Error('Request too large');
@@ -30,7 +31,7 @@ export function voiceRoutes({sidecar,chat,transcribe,speak,timeoutMs=15000}) {
         signal.throwIfAborted(); if (sidecar.thread !== thread)throw Error('Conversation changed; discarded transcript');
         if (typeof text !== 'string' || !text.trim() || text.length>4096)throw Error('Invalid or empty transcript');
         text=text.trim(); // chat() rechecks live helper/owner and relay custody at actual admission.
-        const receipt=await chat(text,{source:'voice'},req.headers['x-craftmax-voice-turn']); json(200,{text,...receipt});
+        const receipt=await admit(text,{source:'voice'},req.headers['x-craftmax-voice-turn']); json(200,{text,...receipt});
       } else {
         const p=JSON.parse(body); // Speak only already-projected helper replies, not caller-supplied prose,
         // owner messages, diagnostics or foreign history.

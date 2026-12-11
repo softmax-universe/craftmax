@@ -45,11 +45,11 @@ export async function nativeModelPortFromConfig({ env = process.env, fetchImpl =
  * direct model-to-Connector path, action retry, or reference body.advance. */
 export class NativeProduct {
   constructor({ connector, server, body, owner, modelPort, onOutput = () => {},
-    createHost = options => new CogletHost(options), onAction = () => {}, ...hostOptions }) {
+    createHost = options => new CogletHost(options), onAction = () => {}, needsRecovery = false, ...hostOptions }) {
     if (!connector?.routes || typeof connector.act !== 'function' || typeof server !== 'string' || !server ||
       !/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner) ||
       typeof modelPort?.dispatch !== 'function' || typeof onOutput !== 'function') throw Error('invalid native product configuration');
-    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction });
+    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, needsRecovery });
     // FSF owns its lease/route fence. Add the narrower product presence/epoch
     // fence to its final callback: mc.state can revoke custody after Connector
     // hooks ran but before the wire send, without replacing the route object.
@@ -253,7 +253,7 @@ export class NativeProduct {
   }
   async chat(text, { correlation_id = id() } = {}) {
     this.check();
-    if (this.busy || this.pausing) throw Error('native product busy');
+    if (this.busy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');
     if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 4096 ||
       !/^[a-f0-9]{32}$/.test(correlation_id)) throw Error('invalid native owner chat');
     if (this.needsCancel && this.lease) {
@@ -298,14 +298,16 @@ export class NativeProduct {
     this.dispatchAbort.abort();
     this.dispatchAbort = new AbortController();
     this.abort?.abort();
+    const epoch = this.epoch;
     const operation = async () => {
       // Stop also covers direct-control work, before any wait for native I/O.
       const result = await this.bodyBinding.pause(lease);
       if (!result.paused) { this.close(); return result; } // uncertainty never grants a new lease
       this.lease = undefined;
       await idle;
-      if (this.closed || !this.live || this.connector.routes.get(this.body) !== route) throw Error('native product custody revoked');
-      await this.run(() => this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id()));
+      this.check(epoch);
+      await this.run(() => this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id()), epoch);
+      this.needsRecovery = false;
       return result;
     };
     this.pausing = Promise.resolve().then(operation).finally(() => { this.pausing = undefined; this.stopFence = undefined; });

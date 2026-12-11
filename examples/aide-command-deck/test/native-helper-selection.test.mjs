@@ -32,6 +32,9 @@ for (const replace of [false, true]) test(`late helper selection seeds only its 
   }
   await deck.controls.selectHelper('h_dot');
   await new Promise(setImmediate);
+  send('h_pip', 'mc.heard', 11, { player: 'p_owner', text: 'Unselected helper owner chat' });
+  await new Promise(setImmediate);
+  assert.equal(events.filter(e => e.kind === 'user.request').length, 0);
   send('h_dot', 'mc.heard', 11, { player: 'p_owner', text: 'Selected helper owner chat' });
   await new Promise(setImmediate);
   const requests = events.filter(e => e.kind === 'user.request');

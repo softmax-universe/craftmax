@@ -1,5 +1,5 @@
 # CraftMax project notes
-- Deck restarts preserve Controller custody; rotate credentials. Ambiguous persisted custody fails closed.
+- Deck restarts preserve Controller custody; rotate credentials. Ambiguous persisted custody fails closed. Native retained helpers require confirmed Paper Stop and committed guest cancellation before fresh chat. Delayed HUD writes and STT completions carry selection and route custody.
 - Structure extent: shared `core/StructureQuery`, args-aware `BlockWork.Port.query`; TaskRunner resolves fresh owner pointing only without delegation. Required invariant: loaded+claimed before material reads, fixed floor exclusion, bounded six-face summary (64 offset/8192 candidates), no block mutations or action-authority grant. Suggested mechanism: gaze seed + confirmed floor; omitted floor is heuristic, `roof_y` max solid Y.
 - Face presence: `examples/aide-command-deck/face-presence.md`; pure observation reducer, authenticated FSF projection + Loop/Connector edge, bounded phase milestones. HUD moods require explicit supported-adapter opt-in; plain text remains compatible.
 - AIDE2 typed jobs bind terminal outbox records to the app ID and hello thread at job start. Reconnect can deliver settled observations after the matching actuator registers again. Router admission carries only job ID/status/kind/code and grants no physical replay.

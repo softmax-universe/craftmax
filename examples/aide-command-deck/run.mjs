@@ -45,26 +45,26 @@ export async function launch(env = process.env, dependencies = {}) {
   })();
   try {
     deck = await nativeDeck({ env, directory, connector, sidecar, body, owner, ...dependencies,
-      createHud: dependencies.createHud ?? (target => {
+      createHud: dependencies.createHud ?? ((target, capture) => {
         if (!env.RCON_PORT || !env.RCON_PASSWORD) return null;
         const rconPort = Number(env.RCON_PORT);
         if (!Number.isSafeInteger(rconPort) || rconPort < 1 || rconPort > 65535) throw Error('Invalid RCON_PORT');
-        return createHudSync({ body: target, supportsMood: env.CRAFTMAX_HUD_MOODS === '1',
+        return createHudSync({ body: target, capture, supportsMood: env.CRAFTMAX_HUD_MOODS === '1',
           onUpdate: update => sidecar.emit('hud.update', update),
           onError: () => sidecar.error({ message: 'HUD sync failed; check RCON and helper ownership' }),
-          send: async command => {
-            if (!deck?.isLive(target)) throw Error('HUD helper not live');
+          send: async (command, admit) => {
+            if (!admit()) throw Error('HUD helper not live');
             const rcon = await Rcon.connect({ host: env.MC_HOST ?? '127.0.0.1', port: rconPort, password: env.RCON_PASSWORD, timeoutMs: 1000 });
             try {
-              const response = (await rcon.run(command)).trim();
-              if (response && !['helper: HUD updated', 'helper: HUD body unavailable'].includes(response)) throw Error('HUD command rejected');
+              const response = (await rcon.run(command, admit)).trim();
+              if (response && response !== 'helper: HUD updated') throw Error('HUD command rejected');
             } finally { rcon.close(); }
           } });
       }) });
     await once(server.listen(port, '127.0.0.1'), 'listening');
     const origin = `http://127.0.0.1:${server.address().port}`;
     handler = createSidecarHandler(sidecar, { html: nativeSidecarHTML, origin, ...deck.controls,
-      voice: configuredVoice(env), voiceHud: value => deck.voiceHud(value),
+      voice: dependencies.voice ?? configuredVoice(env), voiceHud: value => deck.voiceHud(value),
       getState: () => sidecar.snapshot().state, getTasks: () => sidecar.snapshot().tasks });
     connector.start();
     refreshTimer = setInterval(() => deck.refresh(), 1000);

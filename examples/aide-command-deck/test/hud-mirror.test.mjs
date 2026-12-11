@@ -11,15 +11,14 @@ test('launcher RCON wiring publishes only normalized successful changes, includi
   const end=source.indexOf('\n      }) });',start);
   assert.ok(start>=0 && end>start);
   const sidecar=new Sidecar(), commands=[], body='h_pip';
-  const deck={isLive:target=>target===body};
-  const context={sidecar,target:body,deck,env:{RCON_PORT:'25575',RCON_PASSWORD:'fixture'},
+  const context={sidecar,target:body,capture:()=>()=>true,env:{RCON_PORT:'25575',RCON_PASSWORD:'fixture'},
     createHudSync:options=>createHudSync({...options,debounceMs:0}),
     Rcon:{connect:async()=>({run:async command=>{commands.push(command);return '';},close(){}})}};
   const hud=vm.runInNewContext('(function(){\n'+source.slice(start,end)+'\n})()',context);
   try {
     hud.voiceHud({state:'listening',turn:'v'});await tick();await tick();
-    hud.invalidate();hud.voiceHud({state:'listening',turn:'v'});await tick();await tick();
-    hud.voiceHud({state:'clear',turn:'v'});await tick();await tick();
+    hud.invalidate();hud.voiceHud({state:'listening',turn:'fresh'});await tick();await tick();
+    hud.voiceHud({state:'clear',turn:'fresh'});await tick();await tick();
     await hud.close();
     const updates=sidecar.view.recent_events.filter(e=>e.type==='hud.update').map(e=>e.data);
     assert.deepEqual(updates.map(({text,source})=>({text,source})),[

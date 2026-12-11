@@ -328,7 +328,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 || !receipt["result"].is_object()
                 || !matches!(
                     receipt["result"]["status"].as_str(),
-                    Some("done" | "rejected" | "cancelled" | "error" | "timeout")
+                    Some("done" | "rejected" | "cancelled" | "failed" | "stuck" | "timed_out" | "error" | "timeout")
                 )
             {
                 say(

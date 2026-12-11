@@ -55,3 +55,18 @@ test('unsafe identifiers are refused before creating a port or changing persiste
   assert.equal(ports, 1);
   assert.deepEqual((await open()).snapshot(), models.snapshot());
 });
+
+test('live models require a configured Slow identifier while injected ports can use the placeholder', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'deck-models-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const env = { OPENAI_API_KEY: 'fixture-key' }, calls = [];
+  const createPort = async ({ env }) => { calls.push(env.LLM_MODEL); return {}; };
+  await assert.rejects(nativeModels({ env, directory, createPort }), /Configure a Slow model/);
+  await assert.rejects(nativeModels({ env: { ...env, LLM_MODEL: 'host configured' }, directory, createPort }), /real model identifier/);
+  assert.deepEqual(calls, []);
+  const live = await nativeModels({ env: { ...env, CRAFTMAX_SLOW_MODEL: 'real-slow' }, directory, createPort });
+  assert.equal(live.snapshot().selected.slow, 'real-slow');
+  assert.deepEqual(calls, ['real-slow']);
+  const injected = await nativeModels({ env, directory, modelPort: { dispatch() {} } });
+  assert.equal(injected.snapshot().selected.slow, 'host configured');
+});

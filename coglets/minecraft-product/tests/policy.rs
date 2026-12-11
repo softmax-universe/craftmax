@@ -119,3 +119,22 @@ fn rolling_dedupe_accepts_more_than_128_turns_without_replaying_old_sequences() 
     wake(&mut Context::new(&mut h, 1, 1, 7), &[e]).unwrap();
     assert_eq!(h.models.len(), 260);
 }
+
+#[test]
+fn confirmed_failure_statuses_preserve_adapter_reasons() {
+    for (status, reason) in [("failed", "no_path"), ("stuck", "navigation_stuck"), ("timed_out", "deadline")] {
+        let mut h = MemoryHost::default();
+        let req = h.request();
+        h.plan(&req, json!({"skill":"come","args_json":"{}"}));
+        let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        let outcome = json!({"source":"adapter","result":{"status":status,"code":reason,"note":"adapter detail"}});
+        h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":outcome.to_string()}), &"1".repeat(32)).unwrap();
+
+        assert_eq!(h.models.len(), 2);
+        let prompt: Value = serde_json::from_str(h.models[1].input["prompt"].as_text().unwrap()).unwrap();
+        let receipt: Value = serde_json::from_str(prompt["adapter_receipts_json"][0].as_str().unwrap()).unwrap();
+        assert_eq!(receipt["outcome"], outcome);
+        assert!(!h.actions.iter().any(|a| a.args.get("status").and_then(|v| v.as_text()) == Some("uncertain")));
+        assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 1);
+    }
+}

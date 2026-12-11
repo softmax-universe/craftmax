@@ -17,7 +17,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     throw Error('Invalid native body/owner identity');
   const port = await nativeModels({ env, directory, modelPort });
   const bodies = new Map(), states = new Map(), stateRoutes = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
-  let activeBody = body, hud = createHud(body), closed = false, currentTurn, faceLabel, transitioning = false;
+  let activeBody = body, selection = {}, closed = false, currentTurn, faceLabel, transitioning = false;
+  let hud = createHud(body, () => pinSelected(body)), hudCustody;
   const directWork = new Map(), inventories = new Map();
   const occupied = () => directWork.size > 0 || [...products.values()].some(p => p.busy || p.pausing);
   const stop = target => {
@@ -30,6 +31,12 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const isLive = target => !closed && connector.routes.has(target) && bodies.get(target)?.owner?.player === owner &&
     appearances.get(target)?.route === connector.routes.get(target) &&
     bodies.get(target)?.owner?.online === true && states.get(target)?.data?.owner?.online !== false;
+  function pinSelected(target) {
+    const selected = selection, route = connector.routes.get(target), product = products.get(target), epoch = product?.epoch;
+    const available = target === activeBody && isLive(target);
+    return () => available && selection === selected && isLive(target) &&
+      connector.routes.get(target) === route && product?.epoch === epoch;
+  }
   function textContext(target) {
     const metadata = bodies.get(target), route = connector.routes.get(target);
     return { owner, available: isLive(target), custody: `coglet:${sidecar.thread}:${target}:${route?.generation}`,
@@ -52,9 +59,17 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
       bodies: [...bodies.values()].filter(b => b.owner?.player === owner), state: projected ?? null });
     sidecar.projectPresence('tick');
+    if (hudCustody && !hudCustody()) {
+      hud?.invalidate();
+      faceLabel = undefined;
+      hudCustody = undefined;
+    }
     if (faceLabel?.body === activeBody && faceLabel.until > Date.now() && isLive(activeBody))
       sidecar.emit('presence.update', { mood: 'done', label: faceLabel.text, detail: '', milestoneText: null });
-    if (isLive(activeBody)) hud?.syncHud(sidecar.view); else hud?.invalidate();
+    if (isLive(activeBody)) {
+      hudCustody ??= pinSelected(activeBody);
+      hud?.syncHud(sidecar.view);
+    }
   }
   const output = target => async value => {
     if (!isLive(target)) throw Error('Face helper custody lost');
@@ -90,14 +105,15 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (products.has(target)) return products.get(target);
     const stateRoot = join(directory, target);
     const bin = env.COGLET_BIN ?? fileURLToPath(new URL('../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url));
-    if (!createHost && !existsSync(stateRoot)) {
+    const retained = existsSync(stateRoot);
+    if (!createHost && !retained) {
       if (env.CRAFTMAX_INIT !== '1') throw Error('Native state missing; initialize once with CRAFTMAX_INIT=1');
       // Explicit fresh-only bootstrap. Partial state is retained on failure and
       // never deleted, retried or treated as approved recovered history.
       await promisify(execFile)(bin, ['--init', '--approve-bootstrap', stateRoot], { timeout: 30000, maxBuffer: 32768 });
     }
     const product = new NativeProduct({ connector, server: 'paper', body: target, owner, modelPort: port,
-      stateRoot, bin, ...(createHost ? { createHost } : {}), onOutput: output(target),
+      stateRoot, bin, needsRecovery: retained, ...(createHost ? { createHost } : {}), onOutput: output(target),
       onAction: (type, value) => { sidecar.emit(type, { ...value,
         ...(value.receipt ? actionOutcome(value.receipt) : {}) }); refresh(); } });
     products.set(target, product);
@@ -112,16 +128,28 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       initialAppearance: appearances.get(target),
       deliver: event => {
         if (event.kind === 'user.request') {
-          admit(target, event.payload.intent, event.correlation_id).catch(fail);
+          if (target === activeBody) admit(target, event.payload.intent, event.correlation_id).catch(fail);
         } else product.deliver(event).catch(fail);
       } }));
     return product;
   }
   async function admit(target, text, correlation = randomBytes(16).toString('hex'), turn) {
-    if (!isLive(target)) throw Error('Pinned helper/owner is not live');
     const product = products.get(target);
-    if (transitioning || directWork.size || !product || !product.current(product.epoch) || product.busy || product.pausing) throw Error('Native product unavailable or busy');
+    const check = () => {
+      if (target !== activeBody || !isLive(target)) throw Error('Pinned helper/owner is not live or selected');
+      if (transitioning || directWork.size || !product || !product.current(product.epoch) || product.busy || product.pausing)
+        throw Error('Native product unavailable or busy');
+    };
+    check();
     if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 4096) throw Error('Invalid native owner chat');
+    if (product.needsRecovery) {
+      // A retained guest may have committed an action before the host died.
+      // Stop the pinned body before clearing the guest, without reading its outbox.
+      const selected = selection, route = connector.routes.get(target);
+      const { paused } = await stop(target);
+      if (!paused || selection !== selected || connector.routes.get(target) !== route) throw Error('Native recovery Stop unconfirmed or helper changed');
+      check();
+    }
     currentTurn = correlation;
     faceLabel = undefined;
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now() });
@@ -164,6 +192,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       finally { transitioning = false; refresh(); }
     },
     chat: (text, _options, turn) => admit(activeBody, text, undefined, turn),
+    captureVoiceChat: () => {
+      const target = activeBody, live = pinSelected(target);
+      if (!live() || transitioning) throw Error('Selected helper unavailable');
+      return (text, _options, turn) => {
+        if (!live()) throw Error('Helper selection or route changed; discarded transcript');
+        return admit(target, text, undefined, turn);
+      };
+    },
     history: async () => ({ thread: sidecar.thread, messages: sidecar.snapshot().chat, more: false }),
     selectHelper: async target => {
       if (!isLive(target)) throw Error('Helper/owner is not live');
@@ -175,7 +211,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         if (!isLive(target) || occupied()) throw Error('Helper unavailable or Stop active work before switching helper');
         await hud?.close();
         if (!isLive(target) || occupied()) throw Error('Helper unavailable or Stop active work before switching helper');
-        activeBody = target; hud = createHud(target);
+        activeBody = target; selection = {}; hudCustody = undefined; faceLabel = undefined;
+        hud = createHud(target, () => pinSelected(target));
         return { body: target };
       } finally { transitioning = false; refresh(); }
     },
@@ -192,7 +229,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const target = activeBody, product = products.get(target);
       if (!isLive(target)) throw Error('Helper/owner is not live');
       if (!['mc.follow', 'mc.goto', 'mc.stop', 'mc.query'].includes(op)) throw Error('Unknown direct action');
-      if (op !== 'mc.stop' && (transitioning || directWork.size || product.closed || product.busy || product.pausing)) throw Error('Native product owns this body; Stop before replacing work');
+      if (op !== 'mc.stop' && (transitioning || directWork.size || product.closed || product.needsRecovery || product.busy || product.pausing)) throw Error('Native product owns this body; Stop before replacing work');
       if (op === 'mc.follow' && args.player !== owner) throw Error('Follow is pinned to owner');
       if (op === 'mc.goto') {
         const pos = states.get(target)?.data?.owner?.pos;

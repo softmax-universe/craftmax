@@ -5,9 +5,15 @@ import { nativeModelPortFromConfig } from './native-product.mjs';
 import { validateModelIdentifier } from './model-settings.mjs';
 export const MODEL_ROLES = ['fast', 'slow', 'face', 'factory'];
 export async function nativeModels({ env, directory, modelPort, createPort = nativeModelPortFromConfig }) {
-  const fallback = env.LLM_MODEL ?? env.OPENAI_MODEL;
-  const defaults = Object.fromEntries(MODEL_ROLES.map(role => [role, env[`CRAFTMAX_${role.toUpperCase()}_MODEL`] ?? fallback ?? 'host configured']));
-  const identifier = value => validateModelIdentifier(value, 'model identifier', 200, env);
+  const placeholder = 'host configured';
+  const slow = env.CRAFTMAX_SLOW_MODEL ?? env.LLM_MODEL ?? env.OPENAI_MODEL;
+  if (!modelPort && !slow) throw Error('Configure a Slow model with CRAFTMAX_SLOW_MODEL, LLM_MODEL or OPENAI_MODEL');
+  const fallback = env.LLM_MODEL ?? env.OPENAI_MODEL ?? slow ?? placeholder;
+  const defaults = Object.fromEntries(MODEL_ROLES.map(role => [role, env[`CRAFTMAX_${role.toUpperCase()}_MODEL`] ?? fallback]));
+  const identifier = value => {
+    if (!modelPort && value === placeholder) throw Error('Configure a real model identifier for the live provider');
+    return validateModelIdentifier(value, 'model identifier', 200, env);
+  };
   for (const value of Object.values(defaults)) identifier(value);
   const choices = [...new Set(env.CRAFTMAX_MODELS === undefined
     ? Object.values(defaults).map(identifier)

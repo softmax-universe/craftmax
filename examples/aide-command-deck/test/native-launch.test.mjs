@@ -2,6 +2,8 @@
 // The separate companion product_smoke runs the actual Wasm policy.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { once } from 'node:events';
+import { createServer } from 'node:net';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -90,14 +92,14 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
   abort.abort();
 });
 
-async function launchWithAdapter(t, adapter, createHost) {
+async function launchWithAdapter(t, adapter, createHost, { env = {}, ...dependencies } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'native-connector-'));
   const token = join(root, 'adapter-token');
   writeFileSync(token, adapter.config.token);
   const runtime = await launch({ CRAFTMAX_BODY: bodyId(1), CRAFTMAX_OWNER: 'p_19c2b04d',
     ADAPTER_TOKEN_FILE: token, ADAPTER_URL: adapter.config.url, COMMAND_DECK_PORT: '0',
-    CRAFTMAX_STATE_ROOT: root, LLM_MODEL: 'one' }, {
-    createHost, modelPort: { dispatch() { throw Error('unexpected inference'); } },
+    CRAFTMAX_STATE_ROOT: root, LLM_MODEL: 'one', ...env }, {
+    createHost, modelPort: { dispatch() { throw Error('unexpected inference'); } }, ...dependencies,
   });
   t.after(async () => { await runtime.close(); rmSync(root, { recursive: true, force: true }); });
   await until(() => runtime.sidecar.view.status.connected);
@@ -191,4 +193,88 @@ test('real Connector releases bad_args before reconnect but retains an uncertain
   assert.ok(result('disconnected'));
   assert.equal((await runtime.post('/api/chat', { text: 'Still reserved' })).status, 400);
   assert.deepEqual(adapter.applications.map(frame => frame.method), ['mc.follow']);
+});
+
+for (const change of ['selection', 'route']) test('HTTP STT discards a transcript after a change of ' + change, async t => {
+  const first = bodyId(1), second = bodyId(2), events = [];
+  const adapter = await endpoint(t, { bodies: [first, second] });
+  const transcription = Promise.withResolvers();
+  let started = false;
+  const runtime = await launchWithAdapter(t, adapter, () => ({
+    boot: async () => {}, close() {}, trace: () => events,
+    async event(_guest, event) { events.push(event); },
+  }), { voice: { transcribe: () => { started = true; return transcription.promise; } } });
+  const pending = fetch(runtime.origin + '/api/voice/stt', {
+    method: 'POST', headers: { origin: runtime.origin, 'content-type': 'audio/wav' }, body: Buffer.from('fixture'),
+  });
+  await until(() => started);
+  if (change === 'selection') {
+    assert.equal((await runtime.post('/api/helper', { body: second })).status, 200);
+    assert.equal((await runtime.post('/api/helper', { body: first })).status, 200);
+  } else {
+    const route = runtime.connector.routes.get(first);
+    adapter.latest.terminate();
+    await until(() => runtime.deck.isLive(first) && runtime.connector.routes.get(first) !== route);
+  }
+  transcription.resolve('Old transcript');
+  const response = await pending;
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /discarded transcript/);
+  assert.equal(runtime.sidecar.view.chat.length, 0);
+  assert.equal(events.filter(e => e.kind === 'user.request').length, 0);
+  assert.equal((await runtime.post('/api/chat', { text: 'Fresh chat' })).status, 200);
+  await until(() => events.some(e => e.kind === 'user.request' && e.payload.intent === 'Fresh chat'));
+});
+
+async function hudEndpoint(t) {
+  const commands = [], sockets = new Set(), fixture = { commands, response: 'helper: HUD updated' };
+  const server = createServer(socket => {
+    sockets.add(socket);
+    socket.once('close', () => sockets.delete(socket));
+    let buffer = Buffer.alloc(0);
+    const send = (id, text = '') => {
+      const bytes = Buffer.from(text), packet = Buffer.alloc(14 + bytes.length);
+      packet.writeInt32LE(10 + bytes.length); packet.writeInt32LE(id, 4); bytes.copy(packet, 12);
+      socket.write(packet);
+    };
+    socket.on('data', data => {
+      buffer = Buffer.concat([buffer, data]);
+      while (buffer.length >= 4 && buffer.length >= 4 + buffer.readInt32LE()) {
+        const end = 4 + buffer.readInt32LE(), id = buffer.readInt32LE(4), type = buffer.readInt32LE(8);
+        const text = buffer.toString('utf8', 12, end - 2);
+        buffer = buffer.subarray(end);
+        if (type === 3 && fixture.holdAuth) {
+          fixture.holdAuth = false;
+          fixture.releaseAuth = () => send(id);
+        } else if (type === 2) {
+          commands.push(text); send(id, fixture.response);
+        } else send(id);
+      }
+    });
+  });
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(async () => {
+    for (const socket of sockets) socket.destroy();
+    await new Promise(resolve => server.close(resolve));
+  });
+  return { fixture, env: { RCON_PORT: String(server.address().port), RCON_PASSWORD: 'fixture' } };
+}
+
+for (const revoke of [false, true]) test('native HUD fences delayed RCON and publishes confirmed writes only (revoke=' + revoke + ')', async t => {
+  const adapter = await endpoint(t), { fixture, env } = await hudEndpoint(t);
+  const runtime = await launchWithAdapter(t, adapter, hostFactory([]), { env });
+  const hud = () => runtime.sidecar.view.recent_events.filter(event => event.type === 'hud.update');
+  await until(() => hud().some(event => event.data.source === 'clear'));
+  if (revoke) fixture.holdAuth = true;
+  else fixture.response = 'helper: HUD body unavailable';
+  assert.equal((await runtime.post('/api/voice/hud', { state: 'listening', turn: 'voice' })).status, 200);
+  if (revoke) {
+    await until(() => fixture.releaseAuth);
+    adapter.gone(adapter.latest, bodyId(1));
+    await until(() => !runtime.deck.isLive(bodyId(1)));
+    fixture.releaseAuth();
+  }
+  await until(() => runtime.sidecar.view.errors.some(e => e.data?.message?.includes('HUD sync failed')));
+  assert.equal(fixture.commands.some(command => command.endsWith('Listening…')), !revoke);
+  assert.ok(hud().every(event => event.data.source !== 'voice'));
 });
