@@ -99,23 +99,8 @@ export function hint(value) {
   ]) if (pattern.test(text)) return advice;
   return 'Inspect the authoritative receipt and service logs before retrying.';
 }
-// Do not expose provider keys or bootstrap credentials through diagnostics.
-export function sanitize(value) {
-  // Read only credential values; materializing every environment value on each
-  // refresh is expensive. Re-scan keys each call so rotations are not cached.
-  const secrets=Object.keys(process.env).filter(key=>/KEY|TOKEN|PASSWORD|CREDENTIAL|SECRET/.test(key))
-    .map(key=>process.env[key]).filter(val=>val?.length>=8);
-  const redact=text=>{
-    for(const secret of secrets)if(text.includes(secret))text=text.split(secret).join('[redacted]');
-    // Most observation strings contain no credential marker. This deliberately
-    // over-inclusive prefilter only skips the three replacements when none can match.
-    if(!/sk-|ghp_|gho_|github_pat_|AIza|Bearer|api[_-]?key|token|password|credential|secret|authorization/i.test(text))return text;
-    return text.replace(/\b(?:sk-|ghp_|gho_|github_pat_|AIza)[A-Za-z0-9_-]+/g,'[redacted]')
-      .replace(/(Bearer\s+)[^\s"',;}]+/gi,'$1[redacted]')
-      .replace(/(["']?(?:api[_-]?key|token|password|credential|secret|authorization)["']?\s*[=:]\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;}]+)/gi,'$1[redacted]');
-  };
-  return JSON.parse(JSON.stringify(value,(key,item)=>/secret|token|password|credential|authorization|api.?key/i.test(key)?'[redacted]':typeof item==='string'?redact(item):item));
-}
+import {sanitize} from './diagnostic-sanitize.mjs';
+export {sanitize} from './diagnostic-sanitize.mjs';
 export class Sidecar {
   constructor(limit = 500, {now=()=>performance.now()}={}) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 2000) throw Error('Invalid buffer limit');
@@ -315,8 +300,9 @@ export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,h
         else throw Error('Method not allowed');
       } else if (req.method === 'POST') {
         if (!(req.headers['content-type'] ?? '').startsWith('application/json')) throw Error('Expected application/json');
-        let body = ''; for await(const chunk of req) {body += chunk;if(Buffer.byteLength(body)>16384) throw Error('Request too large');}
-        const p = JSON.parse(body);
+        const chunks=[];let bytes=0;
+        for await(const chunk of req) {const buffer=Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk);bytes+=buffer.length;if(bytes>16384)throw Error('Request too large');chunks.push(buffer);}
+        const p = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));
         if (path === '/api/chat') {
           if(typeof p.text !== 'string' || !p.text.trim()) throw Error('Expected nonempty text');
           json(200,await chat(p.text,p.source==='voice'?{source:'voice'}:{},req.headers['x-craftmax-voice-turn']));

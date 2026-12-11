@@ -261,7 +261,7 @@ test('GET/POST settings validate at the HTTP boundary and publish live status',a
   const f=fixture(t),origin=await serve(t,f);
   const get=await fetch(origin+'/api/settings');assert.equal(get.status,200);assert.equal(get.headers.get('cache-control'),'no-store');assert.deepEqual(await get.json(),initial);
   const post=value=>fetch(origin+'/api/settings',{method:'POST',headers:{'content-type':'application/json',origin},body:JSON.stringify(value)});
-  for(const bad of [null,{},[],{...next,speaker_model:''},{...next,factory_model:4},{...next,speaker_thinking:'high'}])assert.equal((await post(bad)).status,400);
+  for(const bad of [null,{},[],{...next,speaker_model:''},{...next,factory_model:4},{...next,speaker_thinking:'high'},{...next,speaker_model:'custom/sk-model'},{...next,factory_model:'custom/ghp_model'}])assert.equal((await post(bad)).status,400);
   assert.deepEqual(f.settings.get(),initial);const response=await post(next);assert.equal(response.status,200);assert.deepEqual(await response.json(),next);
   assert.deepEqual(await fetch(origin+'/api/settings').then(r=>r.json()),next);assert.equal(f.sidecar.view.status.factory_model,next.factory_model);
   assert.equal((await fetch(origin+'/api/settings',{method:'POST',headers:{'content-type':'text/plain'},body:'{}'})).status,400);
@@ -276,6 +276,30 @@ test('settings GET and POST reject foreign Host and Origin before invoking contr
     }
   }
   assert.equal(f.reloads(),0);assert.deepEqual(f.settings.get(),initial);
+});
+test('settings JSON decodes split UTF-8 exactly and rejects malformed bytes before Apply',async t=>{
+  const f=fixture(t),origin='http://127.0.0.1:25800';
+  const handler=createSidecarHandler(f.sidecar,{html:'',origin,...deckControls({settings:f.settings})});
+  const selected={...next,speaker_model:'custom/café'};
+  const bytes=Buffer.from(JSON.stringify(selected)),split=bytes.indexOf(Buffer.from('é'))+1;
+  const call=async chunks=>{
+    let status,body;
+    const req={url:'/api/settings',method:'POST',headers:{host:'127.0.0.1:25800',origin,'content-type':'application/json'},async *[Symbol.asyncIterator](){for(const chunk of chunks)yield chunk;}};
+    const res={headersSent:false,writeHead(code){status=code;this.headersSent=true;},end(value){body=JSON.parse(value);}};
+    await handler(req,res);return {status,body};
+  };
+  assert.deepEqual(await call([bytes.subarray(0,split),bytes.subarray(split)]),{status:200,body:selected});
+  assert.deepEqual(f.settings.get(),selected);
+  const before=f.reloads();
+  assert.equal((await call([Buffer.from('{"speaker_model":"'),Buffer.from([0xc3]),Buffer.from('"}')])).status,400);
+  assert.equal(f.reloads(),before);assert.deepEqual(f.settings.get(),selected);
+});
+test('model IDs containing configured credentials are rejected before registry or env changes',async t=>{
+  const f=fixture(t),key='CRAFTMAX_TEST_SETTINGS_SECRET',before=process.env[key];
+  process.env[key]='fixture-private-marker';t.after(()=>{if(before===undefined)delete process.env[key];else process.env[key]=before;});
+  const original=readFileSync(f.path,'utf8');
+  await assert.rejects(f.settings.apply({...next,speaker_model:'custom/fixture-private-marker'}),/must not contain credentials/);
+  assert.equal(readFileSync(f.path,'utf8'),original);assert.equal(f.reloads(),0);assert.deepEqual(f.settings.get(),initial);
 });
 test('cached chat receipts retire only after Speaker sequence custody, including duplicates',async t=>{
   const f=fixture(t),receipt={thread:'shared',seq:1};

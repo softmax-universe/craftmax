@@ -2,6 +2,7 @@
 import {readFileSync,writeFileSync,renameSync,unlinkSync} from 'node:fs';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
+import {sanitize} from './diagnostic-sanitize.mjs';
 
 function replaceRegistry(path,source) {
   const temporary=path+'.command-deck-'+randomUUID()+'.tmp';
@@ -25,6 +26,7 @@ export function validateSettings(value) {
   for(const key of ['speaker_model','factory_model']) {
     if(typeof value[key] !== 'string' || !value[key].trim() || value[key].length>512 || /[\x00-\x1f\x7f]/.test(value[key]))throw Error('Expected nonempty '+key+' (at most 512 characters)');
     result[key] = value[key].trim();
+    if(sanitize(result[key])!==result[key])throw Error('Model identifiers must not contain credentials or credential-like text');
   }
   if(!['off','low','medium'].includes(value.speaker_thinking))throw Error('Expected speaker_thinking: off, low or medium');
   result.speaker_thinking = value.speaker_thinking;
