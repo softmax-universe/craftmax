@@ -16,16 +16,19 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   if (!/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   const port = await nativeModels({ env, directory, modelPort });
-  const bodies = new Map(), states = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
+  const bodies = new Map(), states = new Map(), stateRoutes = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, hud = createHud(body), closed = false, currentTurn, faceLabel, transitioning = false;
   const directWork = new Map(), inventories = new Map();
   const occupied = () => directWork.size > 0 || [...products.values()].some(p => p.busy || p.pausing);
   const stop = target => {
+    if (!isLive(target)) throw Error('Pinned helper/owner is not live');
+    const route = connector.routes.get(target);
     directWork.delete(target); // Retire queued direct admission before awaiting Paper.
-    return products.get(target).pause();
+    return products.get(target).pause({ route, admit: () => isLive(target) && connector.routes.get(target) === route });
   };
   const fail = error => sidecar.error({ message: error.message });
   const isLive = target => !closed && connector.routes.has(target) && bodies.get(target)?.owner?.player === owner &&
+    appearances.get(target)?.route === connector.routes.get(target) &&
     bodies.get(target)?.owner?.online === true && states.get(target)?.data?.owner?.online !== false;
   function textContext(target) {
     const metadata = bodies.get(target), route = connector.routes.get(target);
@@ -36,7 +39,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   function refresh() {
     if (closed) return;
     const metadata = bodies.get(activeBody), product = products.get(activeBody);
-    const current = states.get(activeBody), inventory = inventories.get(activeBody);
+    const current = metadata?.owner?.player === owner && stateRoutes.get(activeBody) === connector.routes.get(activeBody)
+      ? states.get(activeBody) : undefined, inventory = inventories.get(activeBody);
     if (inventory && (!isLive(activeBody) || inventory.route !== connector.routes.get(activeBody) ||
       inventory.epoch !== product?.epoch || (current?.data?.inventory !== undefined && current.seq > inventory.seq)))
       inventories.delete(activeBody);
@@ -130,12 +134,18 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (closed || server !== 'paper') return;
     const target = message?.params?.body, data = message?.params?.data;
     if (message.method === 'body.appeared') {
+      if (appearances.get(target)?.route !== connector.routes.get(target) || data?.owner?.player !== owner) {
+        states.delete(target); stateRoutes.delete(target);
+      }
       bodies.set(target, { ...data, body: target });
       appearances.set(target, { server, message: structuredClone(message), route: connector.routes.get(target) });
     }
     if (message.method === 'mc.state' && bodies.has(target)) {
-      states.set(target, structuredClone(message.params));
-      if (data.owner) bodies.set(target, { ...bodies.get(target), owner: { ...bodies.get(target).owner, ...data.owner } });
+      if (appearances.get(target)?.route === connector.routes.get(target) && bodies.get(target)?.owner?.player === owner &&
+        (!data.owner || data.owner.player === owner)) {
+        states.set(target, structuredClone(message.params)); stateRoutes.set(target, connector.routes.get(target));
+        if (data.owner) bodies.set(target, { ...bodies.get(target), owner: { ...bodies.get(target).owner, ...data.owner } });
+      } else { states.delete(target); stateRoutes.delete(target); bodies.delete(target); appearances.delete(target); }
     }
     if (['body.gone', 'body.stopped'].includes(message.method)) { bodies.delete(target); states.delete(target); appearances.delete(target); }
     refresh();

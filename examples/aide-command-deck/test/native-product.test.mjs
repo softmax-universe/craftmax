@@ -318,12 +318,13 @@ test('failed guest remains closed but operator Stop still requires the exact ada
     act: () => ({ source: confirmed ? 'adapter' : 'local', result: { status: 'done', code: 'stopped' } }) });
   await assert.rejects(f.product.chat('Fail'), /provider failed/);
   assert.equal(f.isClosed(), true);
-  assert.equal((await f.product.pause()).paused, true);
+  const authority = { route: f.connector.routes.get('h_pip'), admit: () => true };
+  assert.equal((await f.product.pause(authority)).paused, true);
   assert.equal(f.calls[0].op, 'mc.stop');
   assert.equal(f.calls[0].options.safetyStop, true);
   assert.equal(f.connector.listenerCount('notification'), 0, 'temporary Stop binding is closed');
   confirmed = false;
-  assert.equal((await f.product.pause()).paused, false);
+  assert.equal((await f.product.pause(authority)).paused, false);
   await assert.rejects(f.product.chat('Must not reopen'), /custody revoked/);
 });
 

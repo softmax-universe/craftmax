@@ -130,6 +130,10 @@ These offline proofs do not claim live inference, acoustic or rendered Paper pro
 
 ## Historical v4 integration reference (not used by run.mjs)
 
+`run-v4.mjs` is the explicit compatibility entry point for the pre-cutover Fabric
+demo and v4-only verification fixtures, pending their separate cutover. It is
+never imported by native `run.mjs`.
+
 The following legacy modules/tests remain for existing embedders; their v4 build,
 World-Memory and Controller behavior is not a native-launch feature claim.
 

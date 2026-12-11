@@ -110,6 +110,22 @@ test('helper boot owns admission across awaits', async t => {
   assert.equal(events.find(e => e.type === 'chat.message').data.body, 'h_dot');
 });
 
+test('foreign replacement state is cleared and cannot authorize Stop, including a closed product', async t => {
+  const calls = [];
+  const { deck, connector, events } = await setup(t, { act: async op => { calls.push(op); return done('stopped'); } });
+  const pending = deck.controls.cancel();
+  connector.routes.set('h_pip', { server: 'paper', generation: 2 });
+  const notify = (method, data) => connector.emit('notification', { server: 'paper', message: {
+    method, params: { body: 'h_pip', data } } });
+  notify('body.appeared', { owner: { player: 'p_foreign', online: true } });
+  notify('mc.state', { owner: { player: 'p_foreign', online: true, pos: { x: 99 } }, inventory: ['private'] });
+  await assert.rejects(pending, /revoked/);
+  assert.equal(events.filter(e => e.type === 'state.update').at(-1).data.state, null);
+  deck.products.get('h_pip').close();
+  await assert.rejects(deck.controls.cancel(), /not live/);
+  assert.deepEqual(calls, []);
+});
+
 test('locally refused inventory read releases only its read reservation', async t => {
   const { deck } = await setup(t, { act: async () => ({ source: 'local', result: { status: 'failed', code: 'paced' } }) });
   deck.controls.action('mc.query', { what: 'inventory' });
@@ -134,5 +150,5 @@ test('inventory query projects exact receipt until newer authoritative inventory
   deck.controls.action('mc.query', { what: 'inventory' });
   await new Promise(setImmediate); assert.deepEqual(projected(), inventory);
   connector.routes.set('h_pip', { server: 'paper', generation: 2 });
-  deck.refresh(); assert.deepEqual(projected(), []);
+  deck.refresh(); assert.equal(events.filter(e => e.type === 'state.update').at(-1).data.state, null);
 });

@@ -53,17 +53,18 @@ export class NativeProduct {
     // FSF owns its lease/route fence. Add the narrower product presence/epoch
     // fence to its final callback: mc.state can revoke custody after Connector
     // hooks ran but before the wire send, without replacing the route object.
-    this.bodyBinding = bindFsfBody({ body, connector: {
+    this.fencedConnector = {
       routes: connector.routes,
       on: connector.on.bind(connector), off: connector.off.bind(connector),
       act: (op, target, args, options) => {
         const epoch = this.epoch;
         return connector.act(op, target, args, { ...options, admit: () => {
           const final = options.admit();
-          return () => final() === true && (options.safetyStop === true || this.current(epoch));
+          return () => final() === true && (options.safetyStop === true ? this.stopFence?.() === true : this.current(epoch));
         } });
       },
-    } });
+    };
+    this.bodyBinding = bindFsfBody({ body, connector: this.fencedConnector });
     this.outputs = [];
     this.seq = Date.now() * 1000;
     this.ingressSeq = 0;
@@ -254,26 +255,33 @@ export class NativeProduct {
       await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request', { intent: text }, correlation_id);
     }, epoch);
   }
-  pause() {
+  pause(authority) {
     // Revocation/abort is synchronous, before a pending model can publish. Stop
     // is a separate safety transport and only its exact adapter receipt confirms.
     if (this.pausing) return this.pausing;
+    const route = authority?.route ?? this.route;
+    const permitted = authority?.admit ?? (() => this.live && this.route === route);
+    if (!route || this.connector.routes.get(this.body) !== route || !permitted()) throw Error('native Stop custody revoked');
+    this.stopFence = () => this.connector.routes.get(this.body) === route && permitted();
     if (this.closed) {
       // A failed guest cannot resume, but operator Stop must still reach Paper.
       // Reuse FSF's existing receipt and route fencing, not a second stop path.
-      const binding = bindFsfBody({ connector: this.connector, body: this.body });
-      this.pausing = Promise.resolve().then(() => binding.pause(binding.acquire('slow')))
-        .finally(() => { binding.close(); this.pausing = undefined; });
+      if (!authority) throw Error('closed native Stop requires fresh owner authority');
+      const binding = bindFsfBody({ connector: this.fencedConnector, body: this.body });
+      const lease = binding.acquire('slow');
+      this.pausing = Promise.resolve().then(() => binding.pause(lease))
+        .finally(() => { binding.close(); this.pausing = undefined; this.stopFence = undefined; });
       return this.pausing;
     }
     this.check();
-    const route = this.route, idle = this.idle;
+    const idle = this.idle;
+    this.lease ??= this.bodyBinding.acquire('slow');
+    const lease = this.lease;
     this.epoch++;
     this.abort?.abort();
     const operation = async () => {
       // Stop also covers direct-control work, before any wait for native I/O.
-      this.lease ??= this.bodyBinding.acquire('slow');
-      const result = await this.bodyBinding.pause(this.lease);
+      const result = await this.bodyBinding.pause(lease);
       if (!result.paused) { this.close(); return result; } // uncertainty never grants a new lease
       this.lease = undefined;
       await idle;
@@ -281,7 +289,7 @@ export class NativeProduct {
       await this.run(() => this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id()));
       return result;
     };
-    this.pausing = Promise.resolve().then(operation).finally(() => { this.pausing = undefined; });
+    this.pausing = Promise.resolve().then(operation).finally(() => { this.pausing = undefined; this.stopFence = undefined; });
     return this.pausing;
   }
   trace() { return this.host.trace(); }

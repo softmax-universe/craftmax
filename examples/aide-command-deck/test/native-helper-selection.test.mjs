@@ -25,6 +25,11 @@ for (const replace of [false, true]) test(`late helper selection seeds only its 
   for (const body of ['h_pip', 'h_dot']) send(body, 'body.appeared', 10, { owner: { player: 'p_owner', online: true } });
   await new Promise(setImmediate);
   if (replace) connector.routes.set('h_dot', { server: 'paper', generation: 2 });
+  if (replace) {
+    await assert.rejects(deck.controls.selectHelper('h_dot'), /not live/);
+    assert.equal(events.filter(e => e.kind === 'user.request').length, 0);
+    return;
+  }
   await deck.controls.selectHelper('h_dot');
   await new Promise(setImmediate);
   send('h_dot', 'mc.heard', 11, { player: 'p_owner', text: 'Selected helper owner chat' });
