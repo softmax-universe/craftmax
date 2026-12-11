@@ -1,0 +1,299 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { localIdentityConfiguration } from '@softmax-universe/identity';
+import { validateMessage } from '../../driver/src/schema.mjs';
+import { Connector } from '../index.mjs';
+import { MeshDiscovery } from '../mesh.mjs';
+import {
+  assertRemoteTlsUrl,
+  assertSafeUnixSocketPath,
+  createAdapterServiceTokenProvider,
+  createRemoteTlsAdapterServer,
+  createServiceJwtVerifier,
+  createUnixAdapterServer,
+  readLegacyTokenFile,
+  resetLegacyTokenFileWarnings,
+} from '../adapter-transport.mjs';
+import { bodyId, until } from './endpoint.mjs';
+
+const helloResult = JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/hello.result.json', import.meta.url))).message.result;
+const appearedTemplate = JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/event.body.appeared.json', import.meta.url))).message;
+
+function attachFixtureAdapterProtocol(ws) {
+  let seq = 0;
+  ws.on('message', raw => {
+    const msg = JSON.parse(raw.toString('utf8'));
+    assert.equal(validateMessage('to_adapter', msg).ok, true, `invalid wire message: ${msg.method}`);
+    if (msg.method === 'hello') {
+      ws.send(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: structuredClone(helloResult) }));
+      const ev = structuredClone(appearedTemplate);
+      ev.params.body = bodyId(1);
+      ev.params.seq = ++seq;
+      ev.params.at = Date.now();
+      ws.send(JSON.stringify(ev));
+      return;
+    }
+    ws.send(JSON.stringify({
+      jsonrpc: '2.0',
+      id: msg.id,
+      result: { status: 'done', code: 'stopped', note: '', evidence: { cancelled: null } },
+    }));
+  });
+}
+
+function makeSelfSignedCert(dir) {
+  const keyPath = path.join(dir, 'server.key');
+  const certPath = path.join(dir, 'server.crt');
+  execFileSync('openssl', [
+    'req', '-x509', '-newkey', 'rsa:2048', '-nodes',
+    '-keyout', keyPath, '-out', certPath,
+    '-days', '1', '-subj', '/CN=127.0.0.1',
+    '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost',
+  ], { stdio: 'ignore' });
+  return { key: readFileSync(keyPath), cert: readFileSync(certPath) };
+}
+
+test('Co-located Unix domain socket enforces 0700/0600, peer UID check, and completes full Connector round-trip', async t => {
+  const base = mkdtempSync(path.join(tmpdir(), 'cm-u-'));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const sockDir = path.join(base, 'run');
+  const socketPath = path.join(sockDir, 'a.sock');
+
+  const peers = [];
+  const server = await createUnixAdapterServer({
+    socketPath,
+    getPeerCredentials: () => ({ uid: process.getuid(), pid: process.pid }),
+    onConnection: (ws, info) => {
+      peers.push(info.peer);
+      attachFixtureAdapterProtocol(ws);
+    },
+  });
+  t.after(() => server.close());
+
+  assert.equal(statSync(sockDir).mode & 0o777, 0o700);
+  assert.equal(statSync(socketPath).mode & 0o777, 0o600);
+
+  const c = new Connector({ servers: [{ id: 'local-unix', socketPath }], minIntervalMs: 1 });
+  t.after(() => c.stop());
+  c.start();
+  await until(() => c.routes.has(bodyId(1)));
+
+  const outcome = await c.act('mc.stop', bodyId(1));
+  assert.equal(outcome.source, 'adapter');
+  assert.equal(outcome.result.code, 'stopped');
+  assert.equal(peers.length, 1);
+  assert.equal(peers[0].uid, process.getuid());
+  assert.equal(peers[0].verifiedBy, 'peer-credentials');
+});
+
+test('Unix domain socket rejects symlinks, permissive modes, and mismatched peer UID', async t => {
+  const base = mkdtempSync(path.join(tmpdir(), 'cm-ub-'));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+
+  // Permissive 0755 dir rejected.
+  const badDir = path.join(base, 'open');
+  mkdirSync(badDir, { mode: 0o755 });
+  chmodSync(badDir, 0o755);
+  await assert.rejects(() => createUnixAdapterServer({
+    socketPath: path.join(badDir, 'a.sock'),
+    onConnection: () => {},
+  }), /0700/);
+
+  // Symlink parent dir rejected.
+  const goodDir = path.join(base, 'priv');
+  mkdirSync(goodDir, { mode: 0o700 });
+  const linkDir = path.join(base, 'linkdir');
+  symlinkSync(goodDir, linkDir);
+  await assert.rejects(() => createUnixAdapterServer({
+    socketPath: path.join(linkDir, 'a.sock'),
+    onConnection: () => {},
+  }), /symlink/);
+
+  // Symlink socket path rejected.
+  const validSock = path.join(goodDir, 's.sock');
+  const srv = await createUnixAdapterServer({
+    socketPath: validSock,
+    getPeerCredentials: () => ({ uid: process.getuid() + 1, pid: process.pid }),
+    onConnection: () => { throw new Error('must never accept mismatched UID'); },
+  });
+  t.after(() => srv.close());
+
+  const linkSock = path.join(goodDir, 's-link.sock');
+  symlinkSync(validSock, linkSock);
+  await assert.rejects(() => assertSafeUnixSocketPath(linkSock), /symlink/);
+
+  // Mismatched peer UID is refused with 403 before WebSocket upgrade.
+  const statuses = [];
+  const c = new Connector({ servers: [{ id: 'wrong-uid', socketPath: validSock }], minIntervalMs: 1 });
+  c.on('status', s => statuses.push(s));
+  t.after(() => c.stop());
+  c.start();
+  await until(() => statuses.some(s => s.state === 'refused'));
+  assert.equal(c.routes.size, 0);
+
+  // Permissive 0644 socket file rejected client-side before dialing.
+  chmodSync(validSock, 0o644);
+  await assert.rejects(() => assertSafeUnixSocketPath(validSock), /0600/);
+});
+
+test('Remote TLS + RS256 service JWT rejects plaintext non-loopback, verifies JWKS, and refreshes on 401', async t => {
+  assert.throws(() => assertRemoteTlsUrl('http://adapter.example.com'), /requires TLS/);
+  assert.throws(() => assertRemoteTlsUrl('ws://adapter.example.com'), /requires TLS/);
+  assert.equal(assertRemoteTlsUrl('https://adapter.example.com').protocol, 'https:');
+
+  const dir = mkdtempSync(path.join(tmpdir(), 'cm-tls-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const tls = makeSelfSignedCert(dir);
+
+  const { privateKey, publicKey } = await generateKeyPair('RS256', { extractable: true });
+  const publicJwk = { ...(await exportJWK(publicKey)), kid: 'idp-k1', alg: 'RS256', use: 'sig' };
+  const issuer = 'https://identity.softmax.com';
+  const audience = 'https://adapter.craftmax.test';
+  const identityConfiguration = localIdentityConfiguration(issuer, audience, { keys: [publicJwk] });
+
+  const signToken = ({
+    subjectType = 'service',
+    scope = 'craftmax:adapter',
+    aud = audience,
+    expSeconds = 300,
+    clientId = 'svc-craftmax-connector',
+  } = {}) => new SignJWT({
+    subject_type: subjectType,
+    client_id: clientId,
+    scope,
+    ...(subjectType === 'service' ? { workload_generation: 1 } : { sid: 'sess-1', grant_id: 'g-1' }),
+  })
+    .setProtectedHeader({ alg: 'RS256', kid: 'idp-k1', typ: 'at+jwt' })
+    .setIssuer(issuer)
+    .setSubject(subjectType === 'service' ? `service:${clientId}` : 'user:alice')
+    .setAudience(aud)
+    .setIssuedAt()
+    .setExpirationTime(Math.floor(Date.now() / 1000) + expSeconds)
+    .sign(privateKey);
+
+  const verifier = createServiceJwtVerifier({
+    identityConfiguration,
+    requiredScopes: ['craftmax:adapter'],
+    allowedClientIds: ['svc-craftmax-connector'],
+  });
+
+  // Reject non-service, wrong-scope, wrong-audience, and expired tokens.
+  assert.equal(await verifier.verifyBearerToken(await signToken({ subjectType: 'person' })), null);
+  assert.equal(await verifier.verifyBearerToken(await signToken({ scope: 'traces:write' })), null);
+  assert.equal(await verifier.verifyBearerToken(await signToken({ aud: 'https://other.test' })), null);
+  assert.equal(await verifier.verifyBearerToken(await signToken({ expSeconds: -60 })), null);
+
+  const principals = [];
+  const remoteServer = await createRemoteTlsAdapterServer({
+    tlsOptions: tls,
+    verifier,
+    onConnection: (ws, info) => {
+      principals.push(info.principal);
+      attachFixtureAdapterProtocol(ws);
+    },
+  });
+  t.after(() => remoteServer.close());
+
+  const expiredJwt = await signToken({ expSeconds: -30 });
+  const validJwt = await signToken({ expSeconds: 300 });
+  const credentialCalls = [];
+  const c = new Connector({
+    servers: [{
+      id: 'remote-tls',
+      url: remoteServer.url,
+      tls: { ca: tls.cert },
+      credential: async ({ forceRefresh }) => {
+        credentialCalls.push({ forceRefresh });
+        return forceRefresh ? validJwt : expiredJwt;
+      },
+    }],
+    minIntervalMs: 1,
+    random: () => 0,
+  });
+  t.after(() => c.stop());
+
+  c.start();
+  await until(() => c.routes.has(bodyId(1)));
+  assert.deepEqual(credentialCalls, [{ forceRefresh: false }, { forceRefresh: true }]);
+  assert.equal(principals.length, 1);
+  assert.equal(principals[0].subject_type, 'service');
+  assert.equal(principals[0].client_id, 'svc-craftmax-connector');
+
+  const outcome = await c.act('mc.stop', bodyId(1));
+  assert.equal(outcome.source, 'adapter');
+  assert.equal(outcome.result.code, 'stopped');
+
+  // Partial adapter service JWT config fails closed (never silently falls back to TokenFile).
+  assert.throws(() => createAdapterServiceTokenProvider({ ADAPTER_SERVICE_RESOURCE: 'https://adapter.example' }));
+  assert.throws(() => createAdapterServiceTokenProvider({ ADAPTER_SERVICE_SCOPES: 'craftmax:adapter' }));
+
+  // Reconciling updated maxAuthRetries / TLS rotates server entry instead of ignoring changes.
+  const beforeGen = c.health()[0].generation;
+  c.reconcileServers([{
+    id: 'remote-tls',
+    url: remoteServer.url,
+    tls: { ca: tls.cert },
+    maxAuthRetries: 5,
+    credential: async () => validJwt,
+  }]);
+  await until(() => c.health()[0].generation > beforeGen && c.routes.has(bodyId(1)));
+  assert.equal(c.servers.get('remote-tls').maxAuthRetries, 5);
+});
+
+test('Legacy TokenFile emits a one-time deprecation warning without leaking secrets and enforces 0600/no-symlink', async t => {
+  resetLegacyTokenFileWarnings();
+  const dir = mkdtempSync(path.join(tmpdir(), 'cm-legacy-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+
+  const secret = 'legacy-secret-token-never-log';
+  const tokenPath = path.join(dir, 'adapter.token');
+  writeFileSync(tokenPath, `${secret}\n`, { mode: 0o600 });
+
+  const warnings = [];
+  const t1 = await readLegacyTokenFile(tokenPath, { warn: msg => warnings.push(msg), label: 'test-legacy' });
+  const t2 = await readLegacyTokenFile(tokenPath, { warn: msg => warnings.push(msg), label: 'test-legacy' });
+  assert.equal(t1, secret);
+  assert.equal(t2, secret);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /DEPRECATED.*Unix domain socket.*service JWT/i);
+  assert.equal(warnings[0].includes(secret), false);
+
+  // Reject symlink and permissive permissions.
+  const link = path.join(dir, 'link.token');
+  symlinkSync(tokenPath, link);
+  await assert.rejects(() => readLegacyTokenFile(link, { warn: () => {}, label: 'test-legacy' }));
+  chmodSync(tokenPath, 0o644);
+  await assert.rejects(() => readLegacyTokenFile(tokenPath, { warn: () => {}, label: 'test-legacy' }), /unsafe/);
+
+  // MeshDiscovery accepts socketPath entries cleanly.
+  const sockDir = path.join(dir, 'run');
+  const sockPath = path.join(sockDir, 'm.sock');
+  const server = await createUnixAdapterServer({
+    socketPath: sockPath,
+    onConnection: ws => attachFixtureAdapterProtocol(ws),
+  });
+  t.after(() => server.close());
+
+  const snapshotFile = path.join(dir, 'mesh.json');
+  writeFileSync(snapshotFile, JSON.stringify({ version: 1, servers: [{ id: 'mesh-u', socketPath: 'run/m.sock' }] }));
+  const c = new Connector({ servers: [], minIntervalMs: 1 });
+  const mesh = new MeshDiscovery(c, { source: snapshotFile, secretRoot: dir, pollMs: 50 });
+  t.after(() => { mesh.stop(); c.stop(); });
+  c.start();
+  assert.equal(await mesh.poll(), true);
+  await until(() => c.routes.has(bodyId(1)));
+});

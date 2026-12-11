@@ -1,8 +1,9 @@
 package com.softmax.craftmax.adapter.paper;
 
+import com.softmax.craftmax.adapter.core.HelperMood;
+
 import com.softmax.craftmax.adapter.core.Action;
 import com.softmax.craftmax.adapter.core.TaskRunner;
-import java.util.Arrays;
 import java.util.Map;
 import net.kyori.adventure.text.Component;
 import org.bukkit.command.CommandSender;
@@ -82,18 +83,18 @@ final class HelperHud {
         return lastHud;
     }
 
-    static boolean handleCommand(CommandSender sender, String[] args, java.util.function.Function<String, String> setStatus) {
+    static boolean handleCommand(CommandSender sender, String[] args, java.util.function.BiFunction<String, HelperMood, String> setStatus) {
         if (!sender.hasPermission("craftmax.staff") && !sender.isOp()) {
             sender.sendMessage("helper: permission denied");
             return true;
         }
-        if (args.length < 2) {
-            sender.sendMessage("helper: use hud <bodyId> <text|clear>");
+        HelperCommand.HudStatus status;
+        try { status = HelperCommand.parseHud(args); }
+        catch (IllegalArgumentException e) {
+            sender.sendMessage("helper: use hud <bodyId> [--mood idle|listening|thinking|revising|working|snag|done] <text|clear>");
             return true;
         }
-        String msg = args.length == 2 ? "" : String.join(" ", Arrays.copyOfRange(args, 2, args.length)).trim();
-        String normalized = msg.equalsIgnoreCase("clear") ? "" : msg.substring(0, Math.min(msg.length(), 100));
-        String err = setStatus.apply(normalized);
+        String err = setStatus.apply(status.text(), status.mood());
         if (err != null) sender.sendMessage(err);
         return true;
     }

@@ -31,7 +31,7 @@ export function gradeProductGol01(e){
   assert.ok(['demo-a','demo-b'].includes(a.server));assert.equal(a.message.params.body,e.body);
   assert.equal(a.receipts.length,1,'one actual wire terminal');assert.equal(a.audit.length,1,'one independent server audit');
   assert.deepEqual(a.audit[0],a.receipts[0]);assert.ok(a.receipts[0]&&!a.receipts[0].error);
-  assert.ok(['mc.query','mc.goto','mc.dig','mc.take','mc.store','mc.reply','mc.follow','mc.stop'].includes(a.message.method));
+  assert.ok(['mc.query','mc.goto','mc.dig','mc.take','mc.view_container','mc.store','mc.reply','mc.follow','mc.stop'].includes(a.message.method));
   assert.equal(a.receipts[0].status,a.receipts[0].code==='crossing'?'cancelled':'done',JSON.stringify(a));
  }
  const digs=entries.filter(a=>a.message.method==='mc.dig');assert.equal(digs.length,138);

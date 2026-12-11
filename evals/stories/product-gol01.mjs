@@ -80,6 +80,8 @@ export async function collectProductGol01({dataClass='minor',signal=AbortSignal.
   await host.flush();await sleep(500);signal.throwIfAborted();
   const final=host.snapshot();assert.equal(final.inner.core.job.cleared,138);assert.equal(final.inner.core.haul.job.moved,138);assert.ok(progress);assert.ok(followStarted);
   const ownerWalked=f.o.bot.entity.position.x-ownerStart.x,helperMoved=(await f.r.run('data get entity @e[type=iron_golem,limit=1] Pos'))!==helperStart;
+  const stopped=await f.sessions[final.server].request('mc.stop',f.body,{});
+  assert.equal(stopped.result?.code,'stopped');
   host.close();await host.flush();
   const worlds=[];
   for(const [side,r] of Object.entries(f.rcons)){
