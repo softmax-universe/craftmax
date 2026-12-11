@@ -42,22 +42,31 @@ export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{}
     const thread=getThread();
     if(!['goal','task'].includes(kind) || typeof id!=='string' || !id)throw Error('Expected a watchdog goal/task target');
     if(typeof thread!=='string' || !thread)throw Error('Watchdog cannot pause without a pinned conversation');
-    const reply=await controller.request({type:'deck.watchdog.pause',id:randomUUID(),params:{kind,id,thread,token,...(Array.isArray(task_ids)?{task_ids}:{})}});
-    if(reply?.error) {
-      const error=Error(reply.error.message);error.code=reply.error.data?.code ?? 'unavailable';throw error;
-    }
-    const result=reply?.result;
-    if(result?.paused!==true || result.kind!==kind || result.id!==id || typeof result.request_id!=='string')
-      throw Error('Watchdog retirement was not acknowledged');
+    const ask=async confirm=>{
+      const reply=await controller.request({type:'deck.watchdog.pause',id:randomUUID(),params:{kind,id,thread,token,...(Array.isArray(task_ids)?{task_ids}:{}),...(confirm===undefined?{}:{confirm})}});
+      if(reply?.error) {
+        const error=Error(reply.error.message);error.code=reply.error.data?.code ?? 'unavailable';throw error;
+      }
+      const result=reply?.result;
+      if(result?.paused!==true || result.kind!==kind || result.id!==id || typeof result.request_id!=='string')
+        throw Error('Watchdog retirement was not acknowledged');
+      return result;
+    };
+    if(!jobs.length)return ask();
+    // Subscribers must not see paused:true until typed jobs are actually stopped:
+    // block producers, Stop the receipt-correlated jobs, then publish the confirmation.
+    await ask(false);
     await retireJobs(jobs);
-    return result;
+    return ask(true);
   };
 }
 
 // An old terminal job cannot authorize Stop of a successor. Inspect and invoke
 // stop synchronously, before any await, only for the receipt-correlated live job.
 // Every non-terminal typed build/clear state still owns a live producer.
-const LIVE=['running','settling','suspended','waiting-material','stopping-material'];
+// 'settling' is post-job host cleanup: the job no longer owns the body, so a Stop there could
+// only reach a successor. Active states block a successor, so Stop targets the retained job.
+const LIVE=['running','suspended','waiting-material','stopping-material'];
 export function watchdogJobRetirement(bridge,body) {
   return async jobs => {
     for(const {controller,id} of jobs) {

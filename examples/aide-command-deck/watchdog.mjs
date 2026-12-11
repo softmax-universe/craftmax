@@ -110,7 +110,8 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     for(let depth=0;depth<8 && receipt && typeof receipt==='object';depth++) {
       if(receipt.source==='controller' && typeof receipt.job_id==='string') {
         const controller=data.op?.startsWith('mc.build')?'builds':data.op?.startsWith('mc.clear')?'clears':null;
-        if(controller)history.jobs.set(receipt.job_id,{controller,id:receipt.job_id,task_id:task.id});
+        // The task that admitted a job owns it; a sibling's later status poll never reassigns it.
+        if(controller && !history.jobs.has(receipt.job_id))history.jobs.set(receipt.job_id,{controller,id:receipt.job_id,task_id:task.id});
         break;
       }
       receipt=receipt.result ?? receipt.value;
@@ -125,11 +126,12 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     observe(type,data);return result;
   };
   const scopedJobs=(h,scope)=>[...h.jobs.values()].filter(j=>!scope || scope.includes(j.task_id)).map(({controller,id})=>({controller,id}));
-  // Newest-first run of zero receipts produced by the scoped owners only.
-  function recovered(h,scope) {
-    for(let i=h.receipts.length-1;i>=0;i--)if(scope.includes(h.owners[i]))return h.receipts[i]!=='zero';
+  // Scoped owners whose own newest receipt is still a zero; recovered owners drop out
+  // individually, so one producer's recovery never cancels another's retirement.
+  const unrecovered=(h,scope)=>scope.filter(owner=>{
+    for(let i=h.receipts.length-1;i>=0;i--)if(h.owners[i]===owner)return h.receipts[i]==='zero';
     return false;
-  }
+  });
   async function tick() {
     if(closed)return;
       reconcileTargets();
@@ -147,15 +149,17 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
         // Inactive pending work must still retry its unacknowledged retirement.
         // Pending goal custody is scoped to the stalled producers: a healthy sibling's
         // progress must neither clear nor spend their outstanding retirement.
-        const custody=pending.get(id), scoped=custody?.task_ids;
-        const held=scoped ? !recovered(h,scoped) : streak>=15;
+        let custody=pending.get(id);const scoped=custody?.task_ids;
+        const remaining=scoped ? unrecovered(h,scoped) : null;
+        const held=scoped ? remaining.length>0 : streak>=15;
+        if(held && scoped && remaining.length!==scoped.length){custody={...custody,task_ids:remaining};pending.set(id,custody);}
         if(!held && active.has(id)){
           if(pending.delete(id))sidecar.emit('watchdog.clear',{task_id:h.task_id,goal_id:h.target.kind==='goal'?h.target.id:undefined});
           continue;
         }
         if(!held && !custody)continue;
         // Pending custody remembers the stalled producers so an inactive retry stays scoped.
-        const target=pending.get(id) ?? {...h.target,...(h.target.kind==='goal' && stalled.length?{task_ids:stalled}:{})};pending.set(id,target);
+        const target=custody ?? {...h.target,...(h.target.kind==='goal' && stalled.length?{task_ids:stalled}:{})};pending.set(id,target);
         // Detection is visible even while retirement is pending or refused.
         sidecar.emit('watchdog.stall',{task_id:h.task_id,...(target.kind==='goal'?{goal_id:target.id}:{}),body,consecutive:streak,window:h.receipts.length,paused:false,message:'Stalled: pause not yet acknowledged'});
         const inspection=(async()=>{

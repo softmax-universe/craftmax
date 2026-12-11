@@ -55,11 +55,16 @@ test('watchdog passes receipt-correlated typed jobs to retirement',async t=>{
   assert.deepEqual(calls,[{kind:'task',id:'task',jobs:[{controller:'clears',id:'job'}]}]);
 });
 
-test('waiting-material and settling builds receive a scoped Stop',async()=>{
-  for(const live of ['waiting-material','settling','stopping-material']) {
+test('waiting-material and stopping-material builds receive a scoped Stop; settling cleanup never Stops a successor',async()=>{
+  for(const live of ['waiting-material','stopping-material']) {
     let status=live;const calls=[];
     const builds={status:()=>({status}),stop:async body=>{calls.push(body);status='cancelled';return {source:'adapter',result:{status:'done',code:'stopped'}};}};
     await watchdogJobRetirement({builds},'body')([{controller:'builds',id:'job'}]);
     assert.deepEqual(calls,['body']);
   }
+});
+test('settled-cleanup status is not a live producer to Stop',async()=>{
+  let stopped=false;
+  await watchdogJobRetirement({builds:{status:()=>({status:'settling'}),stop:async()=>{stopped=true;}}},'body')([{controller:'builds',id:'old'}]);
+  assert.equal(stopped,false);
 });

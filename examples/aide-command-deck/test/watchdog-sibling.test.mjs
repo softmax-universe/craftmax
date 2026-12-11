@@ -93,3 +93,36 @@ test('the stalled producer itself recovering still clears the retry',async t=>{
   await r.w.tick();r.send('ap','a',receipt(1));
   await r.w.tick();assert.equal(r.calls.length,1);
 });
+
+test('typed Stop failure never publishes a confirmed pause; success confirms after Stop',async()=>{
+  const {watchdogPause}=await import('../watchdog-control.mjs');
+  for(const stops of [true,false]) {
+    const c=control([task('spinner')]);const published=[];
+    const requests=[];
+    const controller={request:async e=>{
+      requests.push(e.params.confirm);
+      try {return {result:await c.handle({...e,params:{...e.params}})};}
+      catch(error) {return {error:{message:error.message,data:{code:error.code}}};}
+    }};
+    const order=[];
+    const pause=watchdogPause(controller,{token:'token',getThread:()=>'thread',retireJobs:async()=>{order.push('stop');if(!stops)throw Error('Stop failed');}});
+    const call=pause({kind:'goal',id:'goal',task_ids:['spinner'],jobs:[{controller:'builds',id:'j'}]});
+    if(stops){assert.equal((await call).paused,true);assert.deepEqual(requests,[false,true]);}
+    else{await assert.rejects(call,/Stop failed/);assert.deepEqual(requests,[false]);}
+    assert.deepEqual(order,['stop']);
+  }
+});
+
+test('a sibling status poll never reassigns job ownership; one producer recovering keeps the other retry',async t=>{
+  const r=await rig(t);
+  r.send('b0','b',job('job-b','running'),'mc.build');
+  r.send('a0','a',job('job-b','running'),'mc.build_status');
+  for(let i=0;i<15;i++)r.send('z'+i,'a',receipt(0));
+  await r.w.tick();
+  assert.deepEqual(r.calls[0].jobs??[],[]);
+  const q=await rig(t);q.fail(true);
+  for(let i=0;i<8;i++){q.send('qa'+i,'a',receipt(0));q.send('qb'+i,'b',receipt(0));}
+  await q.w.tick();assert.deepEqual(q.calls[0].task_ids.sort(),['a','b']);
+  q.send('bp','b',receipt(3));await q.w.tick();
+  assert.deepEqual(q.calls.at(-1).task_ids,['a']);
+});
