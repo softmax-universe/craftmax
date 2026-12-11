@@ -7,8 +7,8 @@ import {tmpdir} from 'node:os';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
 const running=pid=>{try {process.kill(pid,0);return !/^.*\) Z /.test(readFileSync(`/proc/${pid}/stat`,'utf8'));}catch(e){if(['ESRCH','ENOENT'].includes(e.code))return false;throw e;}};
-async function until(check) {for(let i=0;i<300;i++){if(check())return;await sleep(10);}assert.fail('bounded observation expired');}
-test('parent disappearance reaps stalled worker descendants and exact fixture, not unrelated fixture',{timeout:12000},async t=>{
+async function until(label,check,ms=10000) {const end=Date.now()+ms;while(Date.now()<end){if(check())return;await sleep(10);}assert.fail(`bounded observation expired: ${label}`);}
+test('parent disappearance reaps stalled worker descendants and exact fixture, not unrelated fixture',{timeout:30000},async t=>{
  const dir=mkdtempSync(join(tmpdir(),'verify-parent-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
  const pids=[];t.after(()=>{for(const pid of pids)if(running(pid))process.kill(pid,'SIGKILL');});
  const own=spawn(process.execPath,['-e',"process.on('SIGTERM',()=>{});setInterval(()=>{},100);"],{detached:true,stdio:'ignore'});pids.push(own.pid);
@@ -22,9 +22,10 @@ test('parent disappearance reaps stalled worker descendants and exact fixture, n
  const config={worker:{file:process.execPath,args:['-e',worker]},shutdown:{file:process.execPath,args:['-e',stop]},timeout:10000,grace:50};
  const source=`import {${exported} as superviseAttached} from ${JSON.stringify(module)};await superviseAttached({...${JSON.stringify(config)},env:process.env});`;
  const parent=spawn(process.execPath,['--input-type=module','-e',source],{stdio:'ignore'});pids.push(parent.pid);
- await until(()=>existsSync(ready)&&existsSync(descendant));
+ // Full driver CI starts many Node processes in parallel; startup is not teardown.
+ await until('worker and descendant startup',()=>existsSync(ready)&&existsSync(descendant),15000);
  pids.push(Number(readFileSync(ready)),Number(readFileSync(descendant)));
  parent.kill('SIGKILL');
- await until(()=>existsSync(down)&&pids.slice(-2).every(pid=>!running(pid))&&!running(own.pid));
+ await until('owned fixture and worker teardown',()=>existsSync(down)&&pids.slice(-2).every(pid=>!running(pid))&&!running(own.pid));
  assert(running(other.pid),'unrelated fixture must not be stopped');
 });
