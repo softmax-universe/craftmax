@@ -1,4 +1,5 @@
 # CraftMax project notes
+- GOL01 capacity is nine native stacks; a separately audited 576-dirt take/query/store round trip must conserve its fixture stock before the unchanged 138-cell basement/mesh job. Three excavation stacks alone are not full-capacity proof.
 - Mandatory active instructions: [CI note continuity](../../docs/runbooks/pr86-ci-note-continuity.md#project). All relocated instructions remain in force.
 - Deck session trace: `examples/aide-command-deck/README.md`; bounded observation order, pinned Connector outcomes and successful HUD transport, not a durable audit.
 - FSF ingress: `examples/aide-command-deck/fsf-events.md`; opt-in Connector normalization only, no launcher cutover/native effects. Parent integration retains leases/IntentReport/Factory.
