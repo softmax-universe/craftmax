@@ -1,0 +1,203 @@
+# Trusted-local native Factory companion
+
+This executable embeds Coglet's public Rust libraries and runs the **actual
+Factory Wasm** through WAMR and `RuntimeService::run_next_database` /
+`LocalFactoryGuest::command`. Source is pinned to
+`ec14f14f32c92c58e2412e94c305baea4963e6d8`. It does not launch `cogletd`, widen its
+JSON protocol, import upstream test support, use fixture features, or select AIDE.
+
+## Build and package
+
+Prerequisites: Git, Rust **1.100.0** with `wasm32-wasip1`, a C compiler, CMake,
+`curl`, `tar`, and Python 3 for the smoke. First build needs crates.io/GitHub:
+WAMR's upstream build script fetches a pinned, checksum-verified source archive.
+
+```sh
+cd examples/coglet-companion
+rustup target add --toolchain 1.100.0 wasm32-wasip1
+# Optional offline/local source mirror; cloned, never edited or used in place:
+COGLET_SOURCE=/absolute/path/to/coglet bash build.sh
+cargo +1.100.0 check --locked
+bash build.sh --release
+python3 smoke.py --binary target/release/craftmax-coglet-companion
+python3 guest_smoke.py
+node host_smoke.mjs
+# Deployable build: only copy this binary; guest bytes are embedded in it.
+bash build.sh --release
+# target/release/craftmax-coglet-companion
+```
+
+`build.sh` checks the exact source revision and refuses a dirty checkout. It
+builds the upstream locked guest, then the separately locked native executable.
+Generated source/builds stay in ignored `.source/`, `.build/`, and `target/`.
+Guest release builds use size optimization (`opt-level=z`), cross-crate LTO and
+one codegen unit to reduce native
+load/execution work without increasing any pinned guest budget. Fast's 50ms
+wall gate still applies to cold admission and execution; a passing trial does
+not waive intermittent deadline failures or qualify a product cutover.
+For bounded setup-only timing after a release build, run
+`python3 profile_native.py`. It compiles an isolated probe against the built,
+pinned WAMR library and includes the clean upstream bridge unchanged. JSONL
+separates runtime initialization, bytecode loading, fresh instance and exec-env
+creation for cold, same-lease and A→B→A loads. The remainder includes byte copies,
+allocation and eviction. The probe loads raw guest bytes but never executes guest
+code, certifies policy admission, or changes the product timer/budgets. Run the
+native smokes separately; setup timings are not product acceptance.
+
+No generated fixture or conformance file participates in production. No external
+Wasm or daemon path can be supplied at runtime. A rebuilt guest can have a new
+code-derived owner; deployment code pins must agree on reopen.
+
+The public `coglet-transform::rewrite` profile at this revision does not admit
+`coglet_v0.db`. `src/normalize.rs` therefore adapts the pinned **production**
+transform's private NaN canonicalizer (not the test helper). It only normalizes
+floating-point producers and preserves imports. Actual Wasm/DB import admission
+remains WAMR's responsibility. This does not claim upstream transform/publication
+qualification or promotion authority.
+
+## Initialize once
+
+```sh
+./target/debug/craftmax-coglet-companion \
+  --init --approve-bootstrap /absolute/path/to/NEW-state
+```
+
+The explicit flag authorizes only fresh local bootstrap, not an upgrade or
+restoration. The state directory **must not exist**. Initialization uses the
+Factory library's schema and typed catalog, the public approved-migration API,
+and an empty-history-only restore verifier. It installs one trusted-local ticket
+source policy before creating the runtime, and commits a real Wasm inspect step.
+The output includes the exact migration digest, code hash and owner. Backups and
+trial state are retained. A partial initialization fails closed; it is not
+silently reset. There is no default-success replay or migration verifier.
+
+The ticket source has a separate identity from the running Factory owner; using
+the same source for initial inspection and runtime inbox wakes causes the pinned
+runtime to reject reopen with `recovered source reservation reused`.
+
+## JSONL protocol (private trusted-local process boundary)
+
+Launch `craftmax-coglet-companion STATE_ROOT`. Stdin/stdout are one JSON object
+per line, maximum 32,768 input bytes including newline. Only these envelope fields
+are accepted; unknown operations/fields are errors. The caller chooses `id`,
+which is echoed. Commands are serialized, with no network listener or signing
+key. Diagnostics are stderr only. EOF exits. Oversized framing exits nonzero.
+
+```json
+{"id":1,"op":"boot"}
+{"id":2,"op":"command","ticket":"f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1","command":{"op":"submit","request":{"target":"coglet:1111111111111111111111111111111111111111111111111111111111111111","base":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","goal":"bounded local change","expires_at":1000}}}
+{"id":3,"op":"command","ticket":"f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1","command":{"op":"building"}}
+{"id":4,"op":"reopen"}
+{"id":5,"op":"command","ticket":"f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1","command":{"op":"result"}}
+```
+
+Success: `{"id":1,"ok":true,"result":...}`. Failure:
+`{"id":1,"ok":false,"error":"..."}`. `boot` opens existing approved state;
+`reopen` releases the original owner, reopens DB/WAL and reconciles publication
+before checking the application pins. Restart requires an existing DB and WAL and
+compares all published DB marker hashes to the public runtime history after
+recovery; a missing or valid-but-older WAL is refused, never silently recreated.
+This read-only audit is tied to the pinned upstream private marker schema.
+A command error drops the owner; subsequent
+commands refuse until explicit successful `boot`/`reopen`. An error is never
+converted into a success or a new ticket. Boot/reopen failures also remain closed.
+
+The command payload belongs to the upstream Factory application. Ticket IDs are
+32 lowercase hex. Replies are **post-COMMIT records**, not provisional guest
+returns or inferred work results. Identical mutations reuse immutable inbox
+identity and the original receipt; `result` observes current committed state.
+Upstream bounds apply (including 1,024 inbox messages and 32 bounded DB steps per
+command); there is no silent compaction or rollover.
+
+## Bounded additional guest embedding (increment, not a five-way router)
+
+`build.sh` now also builds and embeds actual upstream Fast (`fast-loop-reference`),
+Slow (`fast-loop-work`), Face, and Memory Wasm. Fresh initialization commits one
+real WAMR step for each; Memory uses the public immutable inbox boundary and an
+empty-corpus query. Existing Factory command/deployment semantics are unchanged.
+No external action, LLM request, timer, or provider is dispatched.
+
+After boot, normalized FSF input can be submitted to the **Fast** guest:
+
+```json
+{"id":6,"op":"event","guest":"fast","event":{"source":"hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","kind":"user.request","seq":1,"logical_time":1,"payload":{"intent":"new task"},"correlation_id":"11111111111111111111111111111111"}}
+```
+
+World observations/surprises require source
+`surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`.
+These are the upstream reference bindings, not authenticated remote identities.
+The reply contains only committed journal effects, usage, status, and record hash.
+The Fast WAL is reopened per operation, preserving its guest replay/custody state;
+missing WALs fail closed. Errors latch the enclosing session closed until reopen.
+Old Factory-only installations are not implicitly upgraded: event requires a guest
+WAL created during fresh approved initialization.
+
+`python3 guest_smoke.py` uses the release executable and verifies five real
+initial guest commits, actual `slow.route` emission, typed Slow `slow.intent`
+producing `intent.report` / `slow.start`, and both replay fences after process
+reopen. The pinned guest budgets are retained (Fast has a 50ms wall budget);
+debug-native execution can exceed that budget and is not a reason to raise it.
+
+`node host_smoke.mjs` exercises the real Node facade through Fast routing,
+an explicitly authored Slow intent, Fast lease acquisition, Slow step and the
+committed reference `body.advance` output. It does not dispatch it to Minecraft,
+claim the authored plan came from an LLM, or claim Face/Memory event integration.
+The bounded Node facade in `../aide-command-deck/coglet-host.mjs` selects the
+release companion (override with `COGLET_BIN`), checks the revision and committed
+journals before publishing structured outputs, retains a bounded trace, and
+never retries uncertain operations. Its fast offline test is separate from
+native evidence. It does not yet replace the Command Deck runtime.
+
+Only trusted-local source/kind pairs are accepted. Slow permits `slow.intent`
+and `slow.serving` from the pinned user hub and `slow.control` from Fast;
+Fast permits the pinned Slow's `slow.start/step/release/resume/cancel`.
+The operator authors plans; raw owner text is never treated as a typed plan.
+
+This is **not yet connected five-guest product routing**: Fast's
+`slow.route` carries the original event, whereas Slow accepts planner-authored
+`slow.intent` with a typed mission/task reconciliation contract. No reviewed
+Minecraft planner/skill binding supplies that translation. The host must not
+invent Slow missions or pretend an emitted route was consumed. Face/Memory also
+have separate inbox contracts; normalized FSF input to those targets is refused.
+Upstream Fast still contains the reference counter policy and fixed body skill
+bindings, not a qualified CraftMax policy. No body capability is dispatched.
+
+## Scope and evidence
+
+`python3 smoke.py` executes real init/submit/duplicate/building/trial/result,
+DB/WAL reopen, process kill after a committed reply, and exact retained-state
+readback. It also checks pre-boot rejection, unknown envelope fields, malformed
+tickets, error latching, reinitialization refusal, configuration grant tampering,
+and oversized input. It does **not** fabricate a completed task or a `done`
+transition. The native host does not dispatch external actions.
+
+This is a bounded embedding, not a production scheduler: bootstrap logical time
+is 0 and this interface does not advance it, dispatch timers, run remote workers,
+make LLM requests, sign completion certificates, promote code, or provide the
+five-guest bridge. `queued`/`building`/`gate_running` are Factory ticket states,
+not evidence that a build, gate, Minecraft action, or human approval happened.
+Never expose this process to untrusted input as an authenticated ticket service.
+## Authenticated recurring inbox increment
+
+Face and Memory now use the pinned runtime's existing DeviceHandler receiver,
+not fabricated `runtime.inbox` events or per-message trace segmentation. The
+trusted-local bootstrap provisions private random instance identities, exact
+method grants and signed delegation (24-hour expiry, no automatic renewal),
+a signed root code patch, and the explicit per-guest kill switch. The receiver
+validates source/event equality, materializes inbox rows/wakes, pauses, and runs
+one managed native step while preserving the guest step counter and WAL. It
+rechecks the retained code patch, ABI, provenance, manifest grants and kill
+switch at execution. No socket, peer listener or public daemon API is added.
+
+The build records the complete pinned tracked source tree using ADR-0035 tree
+identity and provenance 2.0. Receiver restarts refuse missing WAL/authority and
+unexecuted retained inbox work rather than attributing it to a fresh event.
+Same-event managed-step receipt replay returns no redispatchable outputs,
+including after restart. The original receipt remains in native custody.
+
+`node host_smoke.mjs` additionally proves real recurring Face
+`speech.speak_chunk`, recurring Memory query commits, and same-session/restarted
+speech replay fences through Node. `cargo test --release --locked` tests the
+native kill gate and admitted-before-executed inbox crash fence. These are still
+bounded component proofs, not Minecraft planner/body-dispatch/product-cutover
+acceptance. The original Factory DB/WAL composition is unchanged.

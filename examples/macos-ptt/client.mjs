@@ -1,4 +1,4 @@
-// Loopback-only client: no credentials, redirects, automatic retries or history replay.
+// Loopback-only client: no credentials, redirects, admission retries or history replay.
 export function deckOrigin(value='http://127.0.0.1:25800') {
   const u=new URL(value);
   if(u.protocol!=='http:' || !['127.0.0.1','localhost','[::1]'].includes(u.hostname) ||
@@ -18,19 +18,31 @@ export class DeckClient {
     return this.transport(this.origin+path,{...options,headers:{Origin:this.origin,...options.headers},
       redirect:'error',signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(20000)])});
   }
-  async transcribe(audio,signal) {
+  async prewarm(signal) {
+    const r=await this.request('/api/voice/prewarm',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal});
+    return JSON.parse((await bounded(r,4096)).toString());
+  }
+  async hud(value) {
+    // Short, bounded and independent of recording/admission. No retries or response retention.
+    try {
+      const r=await this.request('/api/voice/hud',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(value),signal:AbortSignal.timeout(750)});
+      await r.body?.cancel();
+    } catch {} // Older decks and unavailable optional HUDs are harmless.
+  }
+  async transcribe(audio,signal,turn) {
     if(!Buffer.isBuffer(audio) || audio.length<=44 || audio.length>1_000_000 ||
        audio.toString('ascii',0,4)!=='RIFF' || audio.toString('ascii',8,12)!=='WAVE')throw Error('Invalid/oversized WAV');
-    const r=await this.request('/api/voice/stt',{method:'POST',headers:{'Content-Type':'audio/wav'},body:audio,signal});
+    const r=await this.request('/api/voice/stt',{method:'POST',headers:{'Content-Type':'audio/wav',...(turn?{'X-Craftmax-Voice-Turn':turn}:{})},body:audio,signal});
     const value=JSON.parse((await bounded(r,16384)).toString());
     if(value.error || value.accepted!==true || typeof value.text!=='string')throw Error('Deck did not confirm chat admission; do not replay');
     return value;
   }
-  async chat(text,signal) {
+  async chat(text,signal,turn) {
     if(typeof text!=='string' || !text.trim() || text.length>4096)throw Error('Invalid transcript');
-    const body=JSON.stringify({text});
+    const body=JSON.stringify({text,source:'voice'});
     if(Buffer.byteLength(body)>16384)throw Error('Transcript too large');
-    const r=await this.request('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body,signal});
+    const r=await this.request('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',...(turn?{'X-Craftmax-Voice-Turn':turn}:{})},body,signal});
     const value=JSON.parse((await bounded(r,16384)).toString());
     if(value.error || value.accepted!==true)throw Error('Deck did not confirm chat admission; do not replay');
     return {...value,text};
@@ -58,6 +70,6 @@ export class DeckClient {
         if(type && data)onEvent(type,JSON.parse(data));
       }
     }} finally {await r.body?.cancel().catch(()=>{});}
-    if(!signal.aborted)throw Error('Deck stream closed; relaunch to reconnect (no replay)');
+    if(!signal.aborted)throw Error('Deck stream closed');
   }
 }

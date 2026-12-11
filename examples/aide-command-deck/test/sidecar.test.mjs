@@ -100,9 +100,9 @@ test('history advances every page, retains recent window and refuses foreign/non
 });
 test('local chat refusal reaches HTTP without claiming admission; noninventory query cannot overwrite inventory',async t=>{
   const store=new Sidecar();store.pinThread('one');let finish;
-  const old={body:'h',seq:1,data:{inventory:['dirt']}};
+  const old={body:'h',seq:1,data:{owner:{player:'p'},inventory:['dirt']}};
   const bridge={ready:true,bodies:new Map([['h',{owner:{player:'p'}}]]),states:new Map([['h',old]])};
-  const connector={routes:new Map([['h',{}]]),act:()=>new Promise(r=>{finish=r;})};
+  const connector={routes:new Map([['h',{}]]),act:(op,body,args)=>args.what==='owner'?Promise.resolve({source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:null}}}):new Promise(r=>{finish=r;})};
   const relay={ready:true,request:()=>{throw Error('Chat request capacity reached');}};
   const controls=deckControls({sidecar:store,relay,connector,bridge,body:'h',owner:'p'});
   const origin=await serve(t,store,controls);
@@ -111,16 +111,16 @@ test('local chat refusal reaches HTTP without claiming admission; noninventory q
   controls.action('mc.query',{what:'nearby'});finish({source:'adapter',result:{status:'done',evidence:{nearby:['stone']}}});
   await new Promise(r=>setImmediate(r));assert.deepEqual(controls.projectState().data.inventory,['dirt']);
 });
-test('chat admission <15ms and direct action admission <50ms with pending turns/receipts',async t=>{
+test('chat awaits fresh pose but not pending turns; direct action admission stays nonblocking',async t=>{
   const store=new Sidecar();store.pinThread('thread');
   const calls=[],chat=[];
   const bridge={ready:true,bodies:new Map([['h_body',{owner:{player:'p_owner'}}]]),states:new Map([['h_body',{data:{owner:{pos:{x:1,y:2,z:3}}}}]])};
   let finish;
-  const connector={routes:new Map([['h_body',{}]]),act:(...args)=>{calls.push(args);return new Promise(resolve=>{finish=resolve;});}};
+  const connector={routes:new Map([['h_body',{}]]),act:(...args)=>{if(args[2].what==='owner')return Promise.resolve({source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:null}}});calls.push(args);return new Promise(resolve=>{finish=resolve;});}};
   const relay={ready:true,thread:'thread',request:(...args)=>{chat.push(args);return new Promise(()=>{});}};
   const controls=deckControls({sidecar:store,relay,connector,bridge,body:'h_body',owner:'p_owner'});
-  let start=performance.now();assert.equal(controls.chat('first').accepted,true);assert.ok(performance.now()-start<15);
-  controls.chat('steer now');controls.cancel();assert.deepEqual(chat.map(c=>c[0]),['chat.send','chat.send','chat.cancel']);
+  let start=performance.now();assert.equal((await controls.chat('first')).accepted,true);
+  await controls.chat('steer now');controls.cancel();assert.deepEqual(chat.map(c=>c[0]),['chat.send','chat.send','chat.cancel']);
   const origin=await serve(t,store,controls);
   // Warm HTTP connection before timing the handler+loopback path.
   await fetch(origin+'/api/overview');
@@ -136,7 +136,7 @@ test('chat admission <15ms and direct action admission <50ms with pending turns/
   assert.throws(()=>controls.action('mc.follow',{player:'p_foreign'}),/pinned/);
 });
 test('query inventory survives unchanged refreshes, yields only to newer state/custody',async()=>{
-  const store=new Sidecar(), old={body:'h',seq:10,data:{inventory:[{item:'dirt',count:1}]}};
+  const store=new Sidecar(), old={body:'h',seq:10,data:{owner:{player:'p'},inventory:[{item:'dirt',count:1}]}};
   let finish;
   const bridge={ready:true,epoch:1,bodies:new Map([['h',{owner:{player:'p'}}]]),states:new Map([['h',old]])};
   const connector={routes:new Map([['h',{}]]),act:()=>new Promise(r=>{finish=r;})};
@@ -146,7 +146,7 @@ test('query inventory survives unchanged refreshes, yields only to newer state/c
   finish({source:'adapter',result:{status:'done',evidence:{inventory:[{item:'stone',count:3}]}}});
   await new Promise(r=>setImmediate(r));
   refresh();refresh();assert.deepEqual(store.snapshot().state.data.inventory,[{item:'stone',count:3}]);
-  bridge.states.set('h',{...old,seq:11,data:{pos:{x:1,y:2,z:3}}});refresh();
+  bridge.states.set('h',{...old,seq:11,data:{owner:{player:'p'},pos:{x:1,y:2,z:3}}});refresh();
   assert.deepEqual(store.snapshot().state.data.inventory,[{item:'stone',count:3}]);
   bridge.states.set('h',{...old,seq:12});refresh();assert.deepEqual(store.snapshot().state.data.inventory,old.data.inventory);
   controls.action('mc.query',{what:'inventory'});connector.routes.set('h',{});
@@ -165,6 +165,19 @@ test('controller action receipts override successful RPC acknowledgements',()=>{
       const action=store.snapshot().recent_events.find(e=>e.type==='action.result').data;
       assert.equal(action.status,status);assert.equal(action.code,receipt.result.code);assert.equal(action.note,receipt.result.note);
       assert.equal(store.snapshot().errors.length,status==='done'?0:1);
+    }
+  }
+});
+test('controller action publisher survives correlated results from another controller',()=>{
+  for(const publisher of ['factory/builder/task-1','speaker','minecraft-fast-loop']) {
+    const store=new Sidecar(),observe=observeController(store);
+    observe({kind:'event',name:publisher,event:{id:'request',type:'act',params:{actuator:'mc_place',args:{x:1,y:64,z:2}}}});
+    observe({kind:'event',name:'adapter-bridge',event:{id:'answer',type:'answered',params:{request_id:'request',result:{source:'adapter',result:{status:'done'}}}}});
+    const actions=store.snapshot().recent_events.filter(e=>e.type.startsWith('action.'));
+    assert.deepEqual(actions.map(e=>e.type),['action.start','action.result']);
+    for(const {data} of actions) {
+      assert.equal(data.publisher,publisher);
+      assert.equal(data.op,'mc.place');assert.equal(data.id,'request');
     }
   }
 });

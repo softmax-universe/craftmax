@@ -189,6 +189,13 @@ test('synchronously reserved slot denies reentrant mutations but permits query w
   assert.equal((await pending).code, 'stopped');
 });
 
+test('client without native owner Stop epochs refuses scoped Stop without calling stop', async () => {
+  const f=fixture();let stops=0;f.bridge.port.stop=async()=>{stops++;};
+  await outcome(f.session,request('mc.stop',{owner_stop_epoch:'old-epoch'}),'rejected','authority_revoked');
+  assert.equal(stops,0);
+  await outcome(f.session,request('mc.stop',{}),'done','stopped');assert.equal(stops,1);
+});
+
 test('reentrant stop from authorize cancels before body submission', async () => {
   let f, stop;
   f = fixture({ authorize(req) { if (req.method === 'mc.goto') stop = f.session.act(request('mc.stop', {}, 'stop')); return true; } });

@@ -37,6 +37,7 @@ class HelperBodiesCommandTest {
     private MockedStatic<Bukkit> bukkit;
     private final List<Mob> spawned = new ArrayList<>();
     private final List<BlockDisplay> displays = new ArrayList<>();
+    private final List<TextDisplay> bubbles = new ArrayList<>();
 
     @BeforeEach @SuppressWarnings({"unchecked", "rawtypes"}) void setup() throws Exception {
         PaperAttributes.initialize();
@@ -74,6 +75,8 @@ class HelperBodiesCommandTest {
                 .when(data).set(any(NamespacedKey.class), eq(PersistentDataType.STRING), anyString());
             when(body.getPersistentDataContainer()).thenReturn(data);
             when(body.getWorld()).thenReturn(world);
+            when(body.getUniqueId()).thenReturn(UUID.randomUUID());
+            if (body instanceof Mob mob) when(mob.getEyeLocation()).thenAnswer(get -> body.getLocation().add(0, 0.5, 0));
             Location at = call.getArgument(0);
             when(body.getLocation()).thenAnswer(get -> at.clone());
             when(body.isValid()).thenReturn(true);
@@ -81,6 +84,7 @@ class HelperBodiesCommandTest {
             Consumer configure = call.getArgument(2);
             configure.accept(body);
             if (body instanceof Mob mob) spawned.add(mob);
+            else if (body instanceof TextDisplay text) bubbles.add(text);
             else displays.add((BlockDisplay)body);
             return body;
         }).when(world).spawn(any(Location.class), any(Class.class), any(Consumer.class));
@@ -872,10 +876,36 @@ class HelperBodiesCommandTest {
         assertNotSame(body, replacement); assertNotEquals(offlineEpoch, field(replacement, "stopEpoch"));
     }
 
+    @Test @SuppressWarnings("unchecked")
+    void lateEpochScopedStopCannotCancelSuccessorAfterOwnerMenuStop() throws Exception {
+        HelperBodies helpers = new HelperBodies(plugin); command(helpers, owner, "spawn", "Pip");
+        Object body = ((Map<String,Object>)field(helpers, "bodies")).values().iterator().next();
+        String id = (String)field(body, "id"), oldEpoch = (String)field(body, "stopEpoch");
+        when(spawned.getFirst().getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
+        var endpoint = mock(Endpoint.class); when(endpoint.connected(any())).thenReturn(true);
+        field(helpers, "endpoint", endpoint); field(helpers, "connection", new Object());
+        var port = mock(com.softmax.craftmax.adapter.core.BodyPort.class);
+        when(port.canRoam(any())).thenReturn(true);
+        when(port.position()).thenReturn(new com.softmax.craftmax.adapter.core.Vec3(0, 77, 0));
+        var runner = new com.softmax.craftmax.adapter.core.TaskRunner(port, () -> 0L, (task, pos) -> {});
+        field(body, "runner", runner);
+        when(endpoint.statePerSMax()).thenReturn(10);
+        var held = new Action("old-admitted-stop", "mc.stop", id, 5, Map.of("owner_stop_epoch", oldEpoch));
+        clickStop(helpers, id, false);
+        runner.submit(new Action("successor", "mc.goto", id, 30, Map.of("x", 4, "y", 77, "z", 0)), r -> {});
+        var result = new AtomicReference<Result>(); helpers.handle(held, result::set);
+        assertEquals("authority_revoked", result.get().code()); assertEquals("successor", runner.activeId());
+        helpers.handle(new Action("current-scoped-stop", "mc.stop", id, 5, Map.of("owner_stop_epoch", field(body,"stopEpoch"))), result::set);
+        assertEquals("stopped", result.get().code()); assertNull(runner.activeId());
+        runner.submit(new Action("next", "mc.goto", id, 30, Map.of("x", 4, "y", 77, "z", 0)), r -> {});
+        helpers.handle(new Action("explicit-stop", "mc.stop", id, 5, Map.of()), result::set);
+        assertEquals("stopped", result.get().code()); assertNull(runner.activeId());
+    }
+
     @Test void gotoHudUsesOwnerDescriptionForOmittedTarget() {
         assertEquals("Coming to you",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of())));
         assertEquals("Coming to you",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("player","p_owner"))));
-        assertEquals("Moving to (1, 80, 2)",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("x",1,"y",80,"z",2))));
+        assertEquals("Moving",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("x",1,"y",80,"z",2))));
     }
 
     @Test void externalFaceHudStatusTakesPrecedenceOverMicroActions() {
@@ -888,6 +918,37 @@ class HelperBodiesCommandTest {
             HelperHud.renderStatus(owner, "Pip", true, "Moving to (1, 80, 2)", "", "", 3));
         assertEquals("waiting for orders.",
             HelperHud.renderStatus(owner, "Pip", false, "Moving to (1, 80, 2)", "", "", 4));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"dismiss", "unload", "death", "shutdown"})
+    @SuppressWarnings("unchecked") void headBubbleWiredThroughHudAndBodyRemovalPaths(String removal) throws Exception {
+        when(owner.isOnline()).thenReturn(true); when(owner.getWorld()).thenReturn(world);
+        bukkit.when(() -> Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
+        Chunk chunk = mock(Chunk.class); when(chunk.getWorld()).thenReturn(world);
+        when(world.getChunkAt(any(Location.class))).thenReturn(chunk);
+        when(owner.hasPermission("craftmax.staff")).thenReturn(true);
+        HelperBodies helpers = new HelperBodies(plugin);
+        command(helpers, owner, "spawn", "Pip");
+        var live = (Map<String, Object>)field(helpers, "bodies");
+        String id = live.keySet().iterator().next();
+        Mob entity = spawned.getLast();
+        command(helpers, owner, "hud", id, "Listening…");
+        helpers.tick();
+        TextDisplay display = bubbles.getLast();
+        verify(owner).showEntity(plugin, display);
+        command(helpers, owner, "hud", id, "clear"); helpers.tick();
+        verify(display).remove();
+        command(helpers, owner, "hud", id, "Working"); helpers.tick();
+        display = bubbles.getLast();
+        switch (removal) {
+            case "dismiss" -> command(helpers, owner, "dismiss");
+            case "unload" -> helpers.unloaded(new EntitiesUnloadEvent(chunk, List.of(entity)));
+            case "death" -> { when(entity.isDead()).thenReturn(true); helpers.tick(); }
+            case "shutdown" -> helpers.shutdown();
+            default -> fail(removal);
+        }
+        verify(display).remove();
     }
 
     @Test void invalidNonPositiveCapsFailBeforeSpawning() {

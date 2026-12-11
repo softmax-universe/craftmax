@@ -15,8 +15,9 @@ export const errorsScript = String.raw`function errorKey(entry) {
   return text(entry.id ?? (text(entry.time) + '|' + json(entry.data ?? entry))); } function updateBadge() {
   const unread = errors.filter(entry => !readErrors.has(errorKey(entry))).length; $('error-badge').textContent = unread ? String(unread) : ''; $('unread-errors').textContent = 'Errors · ' + unread + ' unread';
   $('unread-errors').className = unread ? 'unread' : ''; $('tab-errors').setAttribute('aria-label', 'Errors' + (unread ? ', ' + unread + ' unread' : '')); }
+  function markVisibleErrors() { if (activeTab === 'errors' && !$('inspector-dock').hidden) for (const entry of errors) readErrors.add(errorKey(entry)); updateBadge(); }
   function addError(entry) { const key = errorKey(entry); if (!errors.some(item => errorKey(item) === key)) errors.push(entry);
-  errors = errors.slice(-LIMIT); if (activeTab === 'errors') readErrors.add(key); renderErrors(); updateBadge();
+  errors = errors.slice(-LIMIT); markVisibleErrors(); renderErrors(); updateBadge();
   } function localError(message, hint) { addError({id:'local-' + Date.now() + '-' + Math.random(), time:Date.now(), type:'error', data:{message, hint}});
   } function renderErrors() { const target = $('errors'); rememberDetails(target); target.replaceChildren();
   if (!errors.length) return empty(target, 'No errors reported in this snapshot.'); for (const entry of [...errors].reverse()) { const data = object(entry.data ?? entry);

@@ -243,9 +243,9 @@
   },
   "minds/core/build.js": {
     "classification": "pure-reducer",
-    "executableSignature": "56fd60329b23cb32e9dd02de3cd76efe19baa431b0b48f32770dab6407a3c6b7",
-    "callsSignature": "5d0d43185f683da6d279e5a17d0697e60feff6b55eca266efc40c79fc202313c",
-    "callCount": 238,
+    "executableSignature": "4142c36f8a37184f33a1168eab9bded3a5e6c9c5063fb44982d7482d61fac00d",
+    "callsSignature": "3c8687492ef541cbc50ebd7883a3e14279aefc8939257ea936a0f3eab8c1b701",
+    "callCount": 242,
     "sendSites": [
       {
         "context": "<module>/buildStep/approach",
@@ -1224,9 +1224,9 @@
   },
   "minds/design/render.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "c152897843550d2965165340de78023165979ca6bc6c411e13a76b2bcddecbb5",
-    "callsSignature": "24eb4183be4af14cfe447d01e5950a8bf6646d784df1d625e616d3674ad8e647",
-    "callCount": 71,
+    "executableSignature": "e7e6889cd60f9d7140285d6af9326fb98d33de66a699083e24c67d784b81e29e",
+    "callsSignature": "ba619e1cd8a0deb05ad6e7ce69762f399d63b8288148a58f541fce0159a89321",
+    "callCount": 106,
     "sendSites": [],
     "imports": [
       {
@@ -1914,9 +1914,9 @@
   },
   "minds/reply-filter/owner.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "f20499dca413d96a0f7f7b203c2af4d4600af715fc5a5c77ab8f69e4b64fecc2",
-    "callsSignature": "bcaaaba6cca4afae064c6b437765dc6ca1c29cff679edc4736490a46da83f88c",
-    "callCount": 99,
+    "executableSignature": "b1a3d9798ae76e1e8ce7edd25c3cfd2db8b286c63ab7c8e924aa684151a8a4f4",
+    "callsSignature": "94dfc7127e537eef3c908cce33dabc24e6dc8ed0e4ceca43aa72628eda4705bf",
+    "callCount": 101,
     "sendSites": [
       {
         "context": "<module>/DurableTextGate/send/run",

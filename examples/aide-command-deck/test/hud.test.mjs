@@ -20,7 +20,7 @@ test('HUD formats active intent and explicit percentage without inventing progre
   for(const progress of [NaN,Infinity,-1,101,'42',{phase:'building'}])
     assert.equal(hudLabel({tasks:[task({progress})]}),'Plan and build Eiffel Tower');
   const long=hudLabel({tasks:[task({title:'X'.repeat(150),progress:100})]});
-  assert.equal(long.length,100);assert.ok(long.endsWith(' (100%)'));
+  assert.equal(long.length,48);assert.ok(long.endsWith(' (100%)'));
   assert.equal(hudLabel({tasks:[task({title:'Build\n\0 a\t tower'})]}),'Build a tower');
   assert.equal(hudLabel({tasks:[task({title:'CLEAR'})]}),'Task: CLEAR');
 });
@@ -37,10 +37,19 @@ test('HUD ignores housekeeping and inactive work, prefers world task over Speake
   for(const status of ['done','failed','cancelled','blocked','paused','pending','queued','ended'])
     assert.equal(hudLabel({tasks:[task({status,loop:{phase:'working'}})]}),'');
   assert.equal(hudLabel({tasks:[task({loop:{phase:'ended'}})]}),'');
-  assert.equal(hudLabel({tasks:[memory],status:{busy:true,activity:'Thinking'},chat:view.chat}),'Planning: Build a cabin');
-  assert.equal(hudLabel({status:{busy:true,activity:'Thinking'}}),'Thinking');
-  assert.equal(hudLabel({status:{busy:true}}),'Planning');
+  assert.equal(hudLabel({tasks:[memory],status:{busy:true,activity:'Thinking'},chat:view.chat}),'Thinking…');
+  assert.equal(hudLabel({status:{busy:true,activity:'Thinking'}}),'Thinking…');
+  assert.equal(hudLabel({status:{busy:true}}),'Thinking…');
   assert.equal(hudLabel({status:{busy:false,activity:'Thinking'},chat:view.chat}),'');
+});
+
+test('HUD never displays internal Using tool labels, preferring a human-friendly goal',()=>{
+  for(const title of ['Using task_list','Using task_create','  USING\nmc_query  ']) {
+    assert.equal(hudLabel({tasks:[task({title})]}),'Thinking…');
+    assert.equal(hudLabel({tasks:[task({title,name:'Using task_update',goal:'Build a tower'})]}),'Build a tower');
+    assert.equal(hudLabel({tasks:[task({title,progress:42})]}),'Thinking… (42%)');
+  }
+  assert.equal(hudLabel({tasks:[task({title:'Build using stone'})]}),'Build using stone');
 });
 
 test('HUD debounces changes, deduplicates successful sends and clears idle once',async()=>{
@@ -72,4 +81,19 @@ test('HUD retries failed sends instead of deduplicating an unconfirmed write',as
   for(let i=0;i<3;i++){hud.syncHud({tasks:[task()]});timers.shift()?.();await tick();}
   assert.equal(attempts,2);assert.equal(errors.length,1);
   assert.throws(()=>createHudSync({body:'h_pip\nstop',send:()=>{}}),/Invalid HUD body/);
+});
+
+test('HUD holds each task label for minDwellMs while keeping voice overlays immediate',async()=>{
+  let t=1000;const delays=[],timers=[],commands=[];
+  const hud=createHudSync({body:'h_pip',delayMs:150,minDwellMs:2000,now:()=>t,
+    schedule:(fn,ms)=>{delays.push(ms);timers.push(fn);return timers.length;},unschedule:()=>{},
+    send:async c=>commands.push(c)});
+  hud.syncHud({presence:{label:'Checking roof…',mood:'thinking'}});
+  assert.equal(delays.at(-1),150);
+  timers.pop()();await tick();assert.equal(commands.at(-1),'helper hud h_pip Checking roof…');
+  t=1200;
+  hud.syncHud({presence:{label:'Revising plan…',mood:'revising'}});
+  assert.equal(delays.at(-1),1800);
+  hud.voiceHud({state:'listening',turn:'v1'});await tick();
+  assert.equal(commands.at(-1),'helper hud h_pip Listening…');
 });

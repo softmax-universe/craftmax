@@ -15,6 +15,15 @@ test('foreign focus, orphan releases, repeats, duplicate audio and stale IDs nev
   assert.equal(uploads.length,1);assert.deepEqual(uploads[0][0],audio);
   start(s,1);release(s,1);assert.equal(uploads.length,1);
 });
+test('native key-down prewarms once while recording; a slow/failed refresh never gates upload',async()=>{
+  let warms=0,uploads=0;
+  const {s}=harness({client:{prewarm:()=>{warms++;return Promise.reject(Error('offline'));},transcribe:async()=>{uploads++;return {accepted:true};}}});
+  start(s);assert.equal(warms,0);focus(s);start(s,2);start(s,2);
+  assert.equal(warms,1);assert.equal(uploads,0);assert.equal(s.recording,2);
+  release(s,2);await s.pending;assert.equal(uploads,1);assert.equal(warms,1);
+  s.client.prewarm=()=>{warms++;return new Promise(()=>{});};start(s,3);release(s,3);
+  await s.pending;assert.equal(uploads,2);assert.equal(warms,2);s.close();
+});
 test('blur/cancel/exit discard audio and abort pending STT; late success is silent',async()=>{
   const pending=deferred(),calls=[],logs=[];
   const {s}=harness({client:{transcribe:(...a)=>{calls.push(a);return pending.promise;}},log:m=>logs.push(m)});

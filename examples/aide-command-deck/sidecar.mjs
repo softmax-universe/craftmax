@@ -1,9 +1,89 @@
 // Read-only observation projection. This store never grants Minecraft authority.
 import { randomUUID } from 'node:crypto';
 import { voiceRoutes } from './voice.mjs';
+import {voiceHudLabel,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import {slowActivity} from './activity.mjs';
+import {createFaceObserver} from './face-presence.mjs';
+import {createTrace,traceMarkdown} from './trace.mjs';
+const shownAuthority=Symbol('host shown receipt');
+// Read-only progress: planned blocks versus receipt-confirmed mutations.
+import {planOptional,validateCompositeReceipt} from '../../driver/src/optional-acts.mjs';
+import {validateParams,validateResult} from '../../driver/src/schema.mjs';
+const composites = new Set(['mc.clear_area','mc.fill_area','mc.blueprint']);
+const supported = new Set([...composites,'mc.place','mc.dig','mc.collect']);
+const air = value => ['minecraft:air','minecraft:cave_air','minecraft:void_air'].includes(value);
+function adapterResult(receipt) {
+  let value = receipt;
+  for (let depth=0; depth<8 && value && typeof value==='object'; depth++) {
+    if (value.error) return null;
+    if (value.source) return value.source==='adapter' ? value.result : null;
+    value = value.result ?? value.value;
+  }
+  return null;
+}
+function plan(op,args) {
+  if (!validateParams(op,{body:'h_progress',deadline_s:60,args}).ok) return null;
+  if (composites.has(op)) return planOptional(op,args);
+  if (op==='mc.collect') return Number.isSafeInteger(args.count) && args.count>0 && args.count<=64 ? args.count : null;
+  return ['x','y','z'].every(k=>Number.isSafeInteger(args[k])) ? 1 : null;
+}
+function confirmed(action,result) {
+  const {op,args,cells}=action, e=result.evidence;
+  if (!validateResult(op,result).ok || !e || !Array.isArray(e.changed)) return 0;
+  if (composites.has(op)) {
+    validateCompositeReceipt(op,args,cells,result);
+    return e.changed.length;
+  }
+  const seen=new Set();
+  for (const c of e.changed) {
+    if (!c.pos || !['x','y','z'].every(k=>Number.isSafeInteger(c.pos[k])) || c.from===c.to) return 0;
+    const key=JSON.stringify([c.pos.x,c.pos.y,c.pos.z]); if(seen.has(key))return 0; seen.add(key);
+    if (op==='mc.collect') {if(c.from!==args.block || !air(c.to))return 0;}
+    else if (!['x','y','z'].every(k=>c.pos[k]===args[k]) || (op==='mc.dig'
+      ? air(c.from) || !air(c.to) || (args.expectedBlock && c.from!==args.expectedBlock)
+      : !air(c.from) || c.to!==args.block)) return 0;
+  }
+  if (op==='mc.collect') {
+    if (result.status==='rejected' || !Array.isArray(e.skipped)) return 0;
+    for (const s of e.skipped) {
+      if (!s.pos || !['x','y','z'].every(k=>Number.isSafeInteger(s.pos[k])) || s.code!=='not_in_claim') return 0;
+      const key=JSON.stringify([s.pos.x,s.pos.y,s.pos.z]); if(seen.has(key))return 0; seen.add(key);
+    }
+    return e.completed===e.changed.length && e.completed<=action.total ? e.completed : 0;
+  }
+  return result.status==='done' && e.changed.length===1 ? 1 : 0;
+}
+export function createProgressTracker(limit=500) {
+  if (!Number.isSafeInteger(limit) || limit<1 || limit>2000) throw Error('Invalid progress limit');
+  const actions=new Map();
+  const idle=()=>({active:false,label:'No block work recorded',done:0,total:null,unit:'blocks changed',pct:null});
+  function snapshot() {
+    const values=[...actions.values()]; const a=values.findLast(a=>a.active) ?? values.at(-1);
+    return a ? {active:a.active,label:a.op,done:a.done,total:a.total,unit:'blocks changed',pct:a.total===null?null:a.total===0?0:Math.floor(a.done/a.total*100)} : idle();
+  }
+  return {snapshot,update(type,data) {
+    if (!['action.start','action.result'].includes(type) || data.id==null) return snapshot();
+    let a=actions.get(data.id);
+    if (!a) {
+      if (!supported.has(data.op)) return snapshot();
+      const args=data.args ?? {}; let cells=null;
+      try {cells=plan(data.op,args);} catch { /* Invalid/unknown plan is never a fabricated denominator. */ }
+      a={op:data.op,args,cells,total:Array.isArray(cells)?cells.length:cells,done:0,active:true};
+      actions.set(data.id,a);
+      while(actions.size>limit) {const oldest=[...actions].find(([,v])=>!v.active)?.[0] ?? actions.keys().next().value;actions.delete(oldest);}
+    }
+    if (type==='action.result' && a.active) {
+      const r=adapterResult(data.receipt), outcome=actionOutcome(data.receipt);
+      if (r && ['done','failed','rejected','stuck','cancelled','timed_out'].includes(r.status)) {
+        if(a.total!==null)try {a.done=confirmed(a,r);} catch {a.done=0;}
+        a.active=false;
+      } else if (['failed','rejected','stuck','cancelled','timed_out'].includes(outcome.status)) a.active=false;
+    }
+    return snapshot();
+  }};
+}
 export function hint(value) {
   const text = JSON.stringify(value);
   for (const [pattern, advice] of [
@@ -29,11 +109,15 @@ export function sanitize(value) {
   return JSON.parse(JSON.stringify(value,(key,item)=>/secret|token|password|credential|authorization|api.?key/i.test(key)?'[redacted]':typeof item==='string'?redact(item):item));
 }
 export class Sidecar {
-  constructor(limit = 500) {
+  constructor(limit = 500, {now=()=>performance.now()}={}) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 2000) throw Error('Invalid buffer limit');
     this.thread = null; this.noticePairs = [];
     this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
-    this.view = {status:{connected:false,flaps:0},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[]};
+    this.progress = createProgressTracker(limit);
+    this.face = createFaceObserver({now});
+    this.trace = createTrace({sanitize,limit});
+    this.traceTasks = new Map(); this.traceChat = new Map(); this.traceSlow = null;
+    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
   }
   pinThread(thread) {
     if (typeof thread !== 'string' || !thread) throw Error('Expected conversation thread');
@@ -66,12 +150,53 @@ export class Sidecar {
     return true;
   }
   snapshot() { return structuredClone(this.view); }
-  emit(type, data) {
+  traceSnapshot() {
+    const body=this.view.status.body;
+    return sanitize({thread:this.thread,body:body?.body ?? body ?? null,entries:this.trace.entries()});
+  }
+  recordTrace(type,d,at) {
+    const append=(kind,data)=>this.trace.append(kind,data,at);
+    if(type==='chat.message') {
+      const key=d.id ?? `${d.thread}:${d.seq}`, stamp=JSON.stringify(d);
+      if(this.traceChat.get(key)===stamp)return;
+      this.traceChat.set(key,stamp);
+      while(this.traceChat.size>this.limit)this.traceChat.delete(this.traceChat.keys().next().value);
+      if(['user','assistant','cogent'].includes(d.role))append(d.role==='user'?'user':'cogent',d);
+    } else if(type==='hud.update')append('hud',d);
+    else if(type==='trace.action' || (!this.transportTrace && ['action.start','action.result'].includes(type)))append('action',d);
+    else if(type==='error')append('error',d);
+    else if(type==='state.update' && typeof d.status?.busy==='boolean') {
+      const value={loop:'slow',busy:d.status.busy,activity:d.status.activity};
+      const stamp=JSON.stringify(value);
+      if(stamp!==this.traceSlow){this.traceSlow=stamp;append('task',value);}
+    } else if(type==='task.update') {
+      const next=new Map();
+      for(const t of (d.tasks ?? []).slice(-200)) {
+        const value={loop:'builder',id:t.id,title:t.title,status:t.status,phase:t.loop?.phase,error:t.error ?? t.last_error};
+        const stamp=JSON.stringify(value);next.set(t.id,stamp);
+        if(this.traceTasks.get(t.id)!==stamp)append('task',value);
+      }
+      for(const id of this.traceTasks.keys())if(!next.has(id))append('task',{loop:'builder',id,status:'no longer observed'});
+      this.traceTasks=next;
+    }
+  }
+  shown(data) {return this.emit('chat.message',{...data,receipt:true},shownAuthority);}
+  emit(type, data, authority) {
     if (type === 'chat.message' && !this.acceptThread(data.thread)) return null;
+    if(type==='chat.message' && authority!==shownAuthority) {
+      const {receipt,source,command_id,...ordinary}=data;
+      data={...ordinary,...(String(ordinary.id).startsWith('shown:')?{id:`conversation:${ordinary.id}`}:{})};
+    }
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
     const event = {id:++this.sequence,type,time:new Date().toISOString(),data:sanitize(data)};
+    this.recordTrace(type,event.data,event.time);
     const v = this.view, d = event.data;
-    if (type === 'state.update') Object.assign(v, d);
+    if (type === 'action.start' || type === 'action.result') {
+      v.progress = this.progress.update(type,d); d.progress ??= v.progress;
+    }
+    if (type === 'state.update') {const status={...v.status,...d.status};Object.assign(v,d);v.status=status;}
+    if (type === 'hud.update') {v.status.hud = d.text;v.status.hud_source=d.source;v.status.hud_mood=d.mood;}
+    if (type === 'presence.update') v.presence = d;
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
@@ -82,10 +207,27 @@ export class Sidecar {
       v.chat = v.chat.slice(-this.limit);
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
-    if (type !== 'state.update' && type !== 'task.update') v.recent_events = [...v.recent_events,event].slice(-this.limit);
+    if (type !== 'state.update' && type !== 'task.update' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,event].slice(-this.limit);
     const frame = `id: ${event.id}\nevent: ${type}\ndata: ${JSON.stringify(event)}\n\n`;
     for (const res of this.clients) this.write(res,frame);
+    this.projectPresence(type,d);
     return event;
+  }
+  projectPresence(type,data={}) {
+    let d=data, input=type;
+    if(type==='trace.action') {
+      input=data.phase==='result'?'action.result':'action.start';
+    } else if(type==='action.result') {
+      const outcome=actionOutcome(data.receipt);
+      // Connector outcomes are preferred when transport tracing is installed.
+      if(this.transportTrace && outcome.source!=='controller') {
+        input='action.settled';
+      } else d={...data,...outcome};
+    } else if(!['action.start','state.update','task.update','intent.report','loop.activity','controller.job.ended','tick'].includes(type))return;
+    const presence=this.face.consume(input,d,this.view);
+    const previous=this.view.presence;
+    if(presence.mood!==previous.mood || presence.label!==previous.label || presence.detail!==previous.detail || presence.milestoneText)
+      this.emit('presence.update',presence);
   }
   write(res,frame) {
     if (res.writableLength + Buffer.byteLength(frame) > 1048576) {res.destroy();return;}
@@ -116,25 +258,41 @@ export class Sidecar {
   }
   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
-export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,selectHelper,action,getState,getTasks,voice={}}) {
+export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,history,selectHelper,action,getState,getTasks,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,...voice});
   const handleRealtime=realtimeRoutes({sidecar,chat,...voice});
   return async (req,res) => {
     const path = req.url;
-    if (path !== '/' && !['/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    const traceRequest=path==='/api/trace' || path==='/api/trace?format=md';
+    if (!traceRequest && path !== '/' && !['/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
       // Defend localhost endpoints against DNS rebinding as well as cross-origin writes.
       if (origin && req.headers.host !== new URL(origin).host) throw Error('Foreign host');
+      voiceTurnId(req.headers['x-craftmax-voice-turn']);
+      if(path === '/api/voice/hud') {
+        if(req.headers.origin !== origin)throw Error('Exact voice Origin required');
+        if(req.method !== 'POST' || (req.headers['content-type'] ?? '').split(';')[0] !== 'application/json')throw Error('Expected JSON POST');
+        let body='';const timer=setTimeout(()=>req.destroy(),1000);timer.unref();
+        try {for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>1024)throw Error('Request too large');}}
+        finally {clearTimeout(timer);}
+        const value=JSON.parse(body);voiceHudLabel(value);voiceHud(value);json(200,{accepted:true});return true;
+      }
       if (['/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) {
         if(req.headers.origin !== origin)throw Error('Exact voice Origin required');
         await handleRealtime(req,res,json);return true;
       }
-      if (path.startsWith('/api/voice/')) {await handleVoice(req,res,json);return true;}
+      if (path==='/api/voice/prewarm' && req.headers.origin!==origin)throw Error('Exact voice Origin required');
+      if (path.startsWith('/api/voice/') && path!=='/api/voice/prewarm') {await handleVoice(req,res,json);return true;}
       if (req.method === 'GET') {
-        if (path === '/') {res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});res.end(html.replace('<script>', () => '<script id="cm-boot-snapshot" type="application/json">'+JSON.stringify(sidecar.snapshot()).replaceAll('<','\\u003c')+'</script><script>'));}
+        if(traceRequest) {
+          const trace=sidecar.traceSnapshot();
+          if(path.endsWith('?format=md')) {res.writeHead(200,{'content-type':'text/markdown; charset=utf-8','cache-control':'no-store'});res.end(traceMarkdown(trace));}
+          else json(200,trace);
+        }
+        else if (path === '/') {res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});res.end(html.replace('<script>', () => '<script id="cm-boot-snapshot" type="application/json">'+JSON.stringify(sidecar.snapshot()).replaceAll('<','\\u003c')+'</script><script>'));}
         else if (path === '/api/history') json(200,await history());
         else if (path === '/api/overview') json(200,sidecar.snapshot());
         else if (path === '/api/stream') sidecar.stream(req,res);
@@ -147,7 +305,11 @@ export function createSidecarHandler(sidecar, {html,origin,chat,cancel,history,s
         const p = JSON.parse(body);
         if (path === '/api/chat') {
           if(typeof p.text !== 'string' || !p.text.trim()) throw Error('Expected nonempty text');
-          json(200,await chat(p.text));
+          json(200,await chat(p.text,p.source==='voice'?{source:'voice'}:{},req.headers['x-craftmax-voice-turn']));
+        } else if (path === '/api/voice/prewarm') {
+          if(!p || typeof p!=='object' || Array.isArray(p) || Object.keys(p).length)throw Error('Expected empty object');
+          if(!prewarm)json(503,{error:'Prewarm not configured'});
+          else json(202,prewarm());
         } else if (path === '/api/cancel') json(200,await cancel());
         else if (path === '/api/helper') {if(typeof p.body !== 'string') throw Error('Expected body');json(200,await selectHelper(p.body));}
         else if (path === '/api/action') json(200,await action(p.op,p.args ?? {}));
@@ -184,16 +346,19 @@ export function observeController(sidecar) {
     // the chat transcript. Diagnostics include thread identity, never its text.
     if(['chat.message','chat.state'].includes(event.type) && !sidecar.notice({method:event.type,params:p},'controller')) return;
     sidecar.emit('bus',{publisher:name,event,direction:event.from?'-> AIDE':'<- Bus'});
-    if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || p.sensor === 'mc_query'))) {
+    if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || ['mc_query','mc_clear_status','mc_build_status'].includes(p.sensor)))) {
       const id=p.request_id ?? event.id, op=p.op ?? (p.actuator ?? p.sensor).replace('_','.');
       const message_id = [...sidecar.view.chat].reverse().find(m=>m.role==='user')?.id;
-      actions.set(id,{id,op,args:p.args,message_id,started:Date.now()});
+      const envelope = p.args ?? {};
+      const {body,deadline_s,wait_for,landmark,...flatArgs} = envelope;
+      const args = ['act','pull'].includes(event.type) ? envelope.args ?? flatArgs : p.args;
+      actions.set(id,{id,op,body:p.body ?? body,args,publisher:name,message_id,started:Date.now()});
       if(actions.size>500)actions.delete(actions.keys().next().value);
       sidecar.emit('action.start',{...actions.get(id),direction:'-> Paper',status:'running'});
     }
     if(event.type === 'craftmax.act.result' || event.type === 'answered') {
       const id=p.request_id, start=actions.get(id);
-      if(start) {actions.delete(id);const outcome=actionOutcome(p);sidecar.emit('action.result',{...start,receipt:p,...outcome,latency_ms:Date.now()-start.started,direction:'<- Paper'});if(unsuccessful(outcome.status))sidecar.error({op:start.op,receipt:p});}
+      if(start) {const outcome=actionOutcome(p);if(['done','rejected','failed','stuck','cancelled','timed_out'].includes(outcome.status))actions.delete(id);sidecar.emit('action.result',{...start,receipt:p,...outcome,latency_ms:Date.now()-start.started,direction:'<- Paper'});if(unsuccessful(outcome.status))sidecar.error({op:start.op,receipt:p});}
     }
     const bad=failure(p);if(bad && !['answered','craftmax.act.result'].includes(event.type))sidecar.error({event:event.type,receipt:bad});
   };

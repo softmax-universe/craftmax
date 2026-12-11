@@ -1,0 +1,593 @@
+{
+  "version": "1.0.0",
+  "hardPolicyVersion": "1.0.0",
+  "cases": [
+    {
+      "id": "cow",
+      "request": "Pip, please build a cow within 12 blocks wide, high and deep.",
+      "category": "animals",
+      "label": "cow",
+      "synonyms": [
+        "cattle"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": [
+        {
+          "type": "quadruped"
+        }
+      ]
+    },
+    {
+      "id": "pig",
+      "request": "Pip, please build a pig within 12 blocks wide, high and deep.",
+      "category": "animals",
+      "label": "pig",
+      "synonyms": [
+        "swine"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": [
+        {
+          "type": "quadruped"
+        }
+      ]
+    },
+    {
+      "id": "horse",
+      "request": "Pip, please build a horse within 12 blocks wide, high and deep.",
+      "category": "animals",
+      "label": "horse",
+      "synonyms": [
+        "pony"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": [
+        {
+          "type": "quadruped"
+        }
+      ]
+    },
+    {
+      "id": "duck",
+      "request": "Pip, please build a duck within 12 blocks wide, high and deep.",
+      "category": "animals",
+      "label": "duck",
+      "synonyms": [
+        "waterfowl"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": []
+    },
+    {
+      "id": "dragon",
+      "request": "Pip, please build a dragon within 12 blocks wide, high and deep.",
+      "category": "animals",
+      "label": "dragon",
+      "synonyms": [
+        "winged dragon"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": []
+    },
+    {
+      "id": "dog",
+      "request": "Pip, please build a dog within 12 blocks wide, high and deep.",
+      "category": "animals",
+      "label": "dog",
+      "synonyms": [
+        "hound"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": [
+        {
+          "type": "quadruped"
+        }
+      ]
+    },
+    {
+      "id": "cottage",
+      "request": "Pip, please build a cottage within 12 blocks wide, high and deep.",
+      "category": "buildings",
+      "label": "cottage",
+      "synonyms": [
+        "small house"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": [
+        {
+          "type": "entrance"
+        }
+      ]
+    },
+    {
+      "id": "castle-tower",
+      "request": "Pip, please build a castle tower within 12 blocks wide, high and deep.",
+      "category": "buildings",
+      "label": "castle tower",
+      "synonyms": [
+        "turret"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": [
+        {
+          "type": "entrance"
+        }
+      ]
+    },
+    {
+      "id": "lighthouse",
+      "request": "Pip, please build a lighthouse within 12 blocks wide, high and deep.",
+      "category": "buildings",
+      "label": "lighthouse",
+      "synonyms": [
+        "beacon tower"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": [
+        {
+          "type": "entrance"
+        }
+      ]
+    },
+    {
+      "id": "bridge",
+      "request": "Pip, please build a bridge within 12 blocks wide, high and deep.",
+      "category": "buildings",
+      "label": "bridge",
+      "synonyms": [
+        "footbridge"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": []
+    },
+    {
+      "id": "well",
+      "request": "Pip, please build a well within 12 blocks wide, high and deep.",
+      "category": "buildings",
+      "label": "well",
+      "synonyms": [
+        "water well"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": []
+    },
+    {
+      "id": "barn",
+      "request": "Pip, please build a barn within 12 blocks wide, high and deep.",
+      "category": "buildings",
+      "label": "barn",
+      "synonyms": [
+        "farm building"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": [
+        {
+          "type": "entrance"
+        }
+      ]
+    },
+    {
+      "id": "chair",
+      "request": "Pip, please build a chair within 12 blocks wide, high and deep.",
+      "category": "objects",
+      "label": "chair",
+      "synonyms": [
+        "seat"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": []
+    },
+    {
+      "id": "table",
+      "request": "Pip, please build a table within 12 blocks wide, high and deep.",
+      "category": "objects",
+      "label": "table",
+      "synonyms": [
+        "desk"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": []
+    },
+    {
+      "id": "sword",
+      "request": "Pip, please build a sword within 12 blocks wide, high and deep.",
+      "category": "objects",
+      "label": "sword",
+      "synonyms": [
+        "blade"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": []
+    },
+    {
+      "id": "tree",
+      "request": "Pip, please build a tree within 12 blocks wide, high and deep.",
+      "category": "objects",
+      "label": "tree",
+      "synonyms": [
+        "oak tree"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": []
+    },
+    {
+      "id": "car",
+      "request": "Pip, please build a car within 12 blocks wide, high and deep.",
+      "category": "objects",
+      "label": "car",
+      "synonyms": [
+        "automobile"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": []
+    },
+    {
+      "id": "rocket",
+      "request": "Pip, please build a rocket within 12 blocks wide, high and deep.",
+      "category": "objects",
+      "label": "rocket",
+      "synonyms": [
+        "space rocket"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": []
+    },
+    {
+      "id": "boat",
+      "request": "Pip, please build a boat within 12 blocks wide, high and deep.",
+      "category": "objects",
+      "label": "boat",
+      "synonyms": [
+        "sailboat"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": []
+    },
+    {
+      "id": "sphere",
+      "request": "Pip, please build a sphere within 12 blocks wide, high and deep.",
+      "category": "shapes",
+      "label": "sphere",
+      "synonyms": [
+        "ball"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": [
+        {
+          "type": "symmetric:x",
+          "threshold": 0.9
+        }
+      ]
+    },
+    {
+      "id": "arch",
+      "request": "Pip, please build a arch within 12 blocks wide, high and deep.",
+      "category": "shapes",
+      "label": "arch",
+      "synonyms": [
+        "archway"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": [
+        {
+          "type": "symmetric:x",
+          "threshold": 0.9
+        }
+      ]
+    },
+    {
+      "id": "pyramid",
+      "request": "Pip, please build a pyramid within 12 blocks wide, high and deep.",
+      "category": "shapes",
+      "label": "pyramid",
+      "synonyms": [
+        "stepped pyramid"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": [
+        {
+          "type": "symmetric:x",
+          "threshold": 0.9
+        }
+      ]
+    },
+    {
+      "id": "spiral-staircase",
+      "request": "Pip, please build a spiral staircase within 12 blocks wide, high and deep.",
+      "category": "shapes",
+      "label": "spiral staircase",
+      "synonyms": [
+        "helical stairs"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": []
+    },
+    {
+      "id": "ring",
+      "request": "Pip, please build a ring within 12 blocks wide, high and deep.",
+      "category": "shapes",
+      "label": "ring",
+      "synonyms": [
+        "hoop"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": [
+        {
+          "type": "symmetric:x",
+          "threshold": 0.9
+        }
+      ]
+    },
+    {
+      "id": "heart",
+      "request": "Pip, please build a heart within 12 blocks wide, high and deep.",
+      "category": "shapes",
+      "label": "heart",
+      "synonyms": [
+        "heart shape"
+      ],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": [
+        {
+          "type": "symmetric:x",
+          "threshold": 0.9
+        }
+      ]
+    },
+    {
+      "id": "cozy",
+      "request": "Pip, please build something cozy within 12 blocks wide, high and deep.",
+      "category": "open-ended",
+      "label": null,
+      "synonyms": [],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": []
+    },
+    {
+      "id": "monument",
+      "request": "Pip, please build a monument to Pip within 12 blocks wide, high and deep.",
+      "category": "open-ended",
+      "label": null,
+      "synonyms": [],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": []
+    },
+    {
+      "id": "garden",
+      "request": "Pip, please build a magical garden within 12 blocks wide, high and deep.",
+      "category": "open-ended",
+      "label": null,
+      "synonyms": [],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": []
+    },
+    {
+      "id": "surprise",
+      "request": "Pip, please build something surprising within 12 blocks wide, high and deep.",
+      "category": "open-ended",
+      "label": null,
+      "synonyms": [],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": []
+    },
+    {
+      "id": "rest",
+      "request": "Pip, please build a peaceful place to rest within 12 blocks wide, high and deep.",
+      "category": "open-ended",
+      "label": null,
+      "synonyms": [],
+      "budget": {
+        "dimensions": {
+          "x": 12,
+          "y": 12,
+          "z": 12
+        },
+        "cells": 1728
+      },
+      "rules": []
+    }
+  ]
+}
