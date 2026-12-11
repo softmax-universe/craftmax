@@ -34,20 +34,21 @@ export function traceMarkdown({thread,body,entries}) {
 }
 // Log callbacks occur BEFORE final admission. Keep this distinction visible;
 // only action-outcome's source=adapter is an authoritative receipt.
-export function observeTraceConnector(sidecar,body) {
+export function observeTraceConnector(sidecar,body,ownedRoute) {
   const pending=new Map();
   sidecar.transportTrace=true;
   return {
     log({direction,message}) {
       if(direction!=='to_adapter' || message.method==='hello' || message.params?.body!==body)return;
       const data={id:message.id,op:message.method,args:message.params.args,body,phase:'dispatch-attempt',source:'connector',status:'unconfirmed'};
-      pending.set(message.id,{...data,started:performance.now()});
+      pending.set(message.id,{...data,started:performance.now(),route:ownedRoute?.(body)});
       while(pending.size>sidecar.limit)pending.delete(pending.keys().next().value);
       sidecar.emit('trace.action',data);
     },
     outcome(value) {
       if(value.body!==body)return;
       const start=pending.get(value.id);pending.delete(value.id);
+      if(value.op==='mc.query' && ownedRoute && (!start?.route || start.route!==ownedRoute(body)))return;
       const r=value.result ?? value.error ?? {};
       sidecar.emit('trace.action',{id:value.id,body,op:value.op,args:start?.args,phase:'result',source:value.source,
         status:r.status ?? (value.error?'error':'unknown'),code:r.code,note:r.note ?? r.message,

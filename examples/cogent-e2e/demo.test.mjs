@@ -69,6 +69,20 @@ test('fresh state before terminal reply is accepted without a heartbeat; repeate
   assert.equal((await call()).code,'arrived');
   assert.ok(performance.now()-start>=200,'two actions must not burst through adapter quotas');
 });
+test('host-targeted notification survives refresh without reviving stale command reply custody',async t=>{
+  const {loop,fixture}=await peer(t);
+  const bridge=loop.bridge;
+  assert.equal(bridge.prepareCommand(null).commit(),true);
+  const custody=bridge.replyCustody;
+  await fixture.refresh();
+  await loop.ready();
+  await until(()=>bridge.connector.routes.get(fixture.body)!==custody.route && bridge.ready);
+  const seq=bridge.chatSeq;
+  await loop.io.chat('Minecraft go-to: done');
+  assert.equal(loop.chats.at(-1).shown,'The Minecraft demo task is done.');
+  assert.equal(bridge.replyCustody,custody,'host notification must not manufacture command admission');
+  assert.equal(bridge.chatSeq,seq,'host notification is an explicitly targeted actuator, not untagged cogent chat');
+});
 test('registration refresh resets state epoch without replaying work', {timeout:10000},async t=>{
   const {loop,fixture}=await peer(t);
   await loop.io.act('mc_goto',{body:fixture.body,args:{x:2,y:78,z:0,r:1},deadline_s:10},'craftmax');
