@@ -293,19 +293,10 @@ jobs:
                   if missing_sec:
                       errors.append(f"docs/specs/active/{sp.name}: missing sections {missing_sec}")
 
-          # 4. .repopt/notes/*.md <= 4,000 token cap
-          max_tok = int((manifest.get("notes") or {}).get("max_tokens_per_file") or 4000)
-          for note_rel in (".repopt/notes/project.md", ".repopt/notes/worker.md", ".repopt/notes/judge.md"):
-              txt = (ROOT / note_rel).read_text(encoding="utf-8")
-              est_tok = max(1, (len(txt) + 3) // 4) if txt else 0
-              if est_tok > max_tok:
-                  errors.append(f"{note_rel}: {est_tok} est. tokens exceeds cap {max_tok}")
-              subjects = set()
-              for subject in re.findall(r"^- \*\*([^*]+)\*\*", txt, re.MULTILINE):
-                  key = " ".join(subject.casefold().split()).rstrip(":")
-                  if key in subjects:
-                      errors.append(f"{note_rel}: duplicate note subject `{subject}`; consolidate superseded entries")
-                  subjects.add(key)
+          # 4. .repopt/notes/*.md <= 4,000 token cap (shared with the local probe)
+          r = subprocess.run([sys.executable, "scripts/check_notes_cap.py"], capture_output=True, text=True)
+          if r.returncode:
+              errors.extend(r.stderr.strip().splitlines())
 
           # 5. .repopt/pop-quiz.jsonl JSONL schema
           quiz_rows = 0
