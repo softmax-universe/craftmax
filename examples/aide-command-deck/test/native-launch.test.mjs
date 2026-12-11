@@ -4,12 +4,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
+import { createServer as createHttpServer } from 'node:http';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { endpoint, until, bodyId } from '../../../connector/test/endpoint.mjs';
 import { launch } from '../run.mjs';
 import { createHudSync } from '../hud.mjs';
+import { rules as replyRules } from '../../../minds/reply-filter/index.js';
+import appeared from '../../../spec/v0.1/examples/valid/event.body.appeared.json' with { type: 'json' };
+const appearance = appeared.message;
 
 function hostFactory(capture) {
   return options => ({
@@ -30,8 +34,43 @@ function hostFactory(capture) {
   });
 }
 
-test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace export, without harness env', async t => {
+async function readEvent(reader, matches) {
+  const decoder = new TextDecoder();
+  let sse = '';
+  while (!matches(sse)) {
+    const { done, value } = await reader.read();
+    assert.equal(done, false, 'SSE ended before the expected event');
+    sse += decoder.decode(value, { stream: true });
+  }
+  return sse;
+}
+
+test('native HTTP/SSE oracle rejects premature EOF', async () => {
+  const reader = new ReadableStream({ start(controller) { controller.close(); } }).getReader();
+  await assert.rejects(readEvent(reader, text => text.includes('chat.message')), /SSE ended/);
+});
+
+test('native HTTP/SSE oracle aborts a stream that never publishes its reply', { timeout: 3000 }, async t => {
+  const server = createHttpServer((_request, response) => {
+    response.writeHead(200, { 'content-type': 'text/event-stream' });
+    response.write('event: snapshot\ndata: {}\n\n');
+  });
+  await once(server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); });
+  const signal = AbortSignal.timeout(500);
+  const response = await fetch(`http://127.0.0.1:${server.address().port}`, { signal });
+  const reader = response.body.getReader();
+  await readEvent(reader, text => text.includes('event: snapshot'));
+  await assert.rejects(readEvent(reader, text => text.includes('chat.message')), { name: 'TimeoutError' });
+});
+
+test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace export, without harness env', { timeout: 3000 }, async t => {
   const start = performance.now(), root = mkdtempSync(join(tmpdir(), 'native-deck-test-'));
+  const abort = new AbortController();
+  const signal = AbortSignal.any([t.signal, abort.signal]);
+  const wait = predicate => until(() => { signal.throwIfAborted(); return predicate(); },
+    Math.max(0, 3000 - (performance.now() - start)));
+  t.after(() => abort.abort());
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const adapter = await endpoint(t), body = bodyId(1), capture = [], hudCommands = [];
   adapter.respond = (ws, m) => ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id,
@@ -50,9 +89,9 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
     send: async command => { hudCommands.push(command); } }), modelPort: { dispatch: async m => ({ kind: 'llm.reply', correlation_id: m.correlation_id,
     payload: { reply: { reply: 'Native Face answer', action: null } } }) } });
   t.after(() => runtime.close());
-  await until(() => runtime.sidecar.view.status.connected);
-  const get = path => fetch(runtime.origin + path);
-  const post = (path, value) => fetch(runtime.origin + path, { method: 'POST', headers: {
+  await wait(() => runtime.sidecar.view.status.connected);
+  const get = path => fetch(runtime.origin + path, { signal });
+  const post = (path, value) => fetch(runtime.origin + path, { signal, method: 'POST', headers: {
     origin: runtime.origin, 'content-type': 'application/json' }, body: JSON.stringify(value) });
   assert.equal((await (await get('/api/overview')).json()).status.mode, 'coglet');
   const page = await (await get('/')).text();
@@ -67,25 +106,21 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
   assert.equal((await post('/api/models', changed)).status, 200);
   assert.deepEqual((await (await get('/api/models')).json()).selected, changed);
   assert.equal((await post('/api/models', { ...changed, face: 'unknown' })).status, 400);
-  const abort = new AbortController(); t.after(() => abort.abort());
-  const stream = await fetch(runtime.origin + '/api/stream', { signal: abort.signal });
+  const stream = await fetch(runtime.origin + '/api/stream', { signal });
   const reader = stream.body.getReader();
-  assert.match(new TextDecoder().decode((await reader.read()).value), /event: snapshot/);
+  await readEvent(reader, text => text.includes('event: snapshot'));
   const response = await post('/api/chat', { text: 'Hello Pip' });
   assert.equal(response.status, 200); assert.equal((await response.json()).accepted, true);
-  await until(() => runtime.sidecar.view.chat.some(m => m.text === 'Native Face answer'));
+  await readEvent(reader, text => /^event: chat\.message\ndata: .*"text":"Native Face answer".*\n\n/m.test(text));
   assert.equal(runtime.sidecar.view.chat.find(m => m.text === 'Native Face answer').receipt, true);
   assert.equal(adapter.applications.find(m => m.method === 'mc.reply').params.args.text, 'Native Face answer');
-  let sse = '';
-  while (!sse.includes('Native Face answer')) sse += new TextDecoder().decode((await reader.read()).value);
-  assert.match(sse, /chat.message/);
   assert.ok(capture.some(e => e.guest === 'face' && e.kind === 'face.say'));
-  await until(() => hudCommands.some(command => command.includes('Native Face answer')));
+  await wait(() => hudCommands.some(command => command.includes('Native Face answer')));
   const trace = await (await get('/api/trace')).json();
   assert.ok(trace.entries.some(e => JSON.stringify(e).includes('Hello Pip')));
   assert.match(await (await get('/api/trace?format=md')).text(), /Native Face answer/);
   assert.equal((await post('/api/voice/hud', { state: 'listening', turn: 'turn1' })).status, 200);
-  await until(() => hudCommands.some(command => command.includes('Listening')));
+  await wait(() => hudCommands.some(command => command.includes('Listening')));
   assert.ok(hudCommands.every(command => command.startsWith(`helper hud ${body} `)));
   assert.equal((await post('/api/helper', { body: 'h_foreign' })).status, 400);
   assert.ok(performance.now() - start < 3000, 'HTTP/SSE native composition must remain under 3s');
@@ -110,6 +145,50 @@ async function launchWithAdapter(t, adapter, createHost, { env = {}, ...dependen
   };
   return { ...runtime, post };
 }
+
+for (const dataClass of ['adult', 'minor']) test('native Face caps Minecraft replies for ' + dataClass, async t => {
+  const limits = { minor: 120, adult: 300 };
+  const adapter = await endpoint(t, { limits: { reply_chars: limits } });
+  if (dataClass === 'minor') {
+    adapter.announce = (ws, body) => {
+      const message = structuredClone(appearance);
+      Object.assign(message.params, { body, at: Date.now(), seq: ++ws.seq });
+      message.params.data.owner.data_class = 'minor';
+      ws.send(JSON.stringify(message));
+    };
+  }
+  const limit = limits[dataClass], original = 'a'.repeat(limit - 1) + '😀' + 'b'.repeat(80 + 300 - limit);
+  const shown = 'Exact text from the shown receipt';
+  adapter.respond = (ws, frame) => ws.send(JSON.stringify({ jsonrpc: '2.0', id: frame.id,
+    result: { status: 'done', code: 'shown', note: '', evidence: { shown, moderation: 'passed' } } }));
+  const labels = [];
+  const runtime = await launchWithAdapter(t, adapter, hostFactory([]), {
+    createHud: body => createHudSync({ body, delayMs: 1, minDwellMs: 0,
+      send: async command => { labels.push(command); } }),
+    modelPort: { dispatch: async message => ({ kind: 'llm.reply', correlation_id: message.correlation_id,
+      payload: { reply: { reply: original, action: null } } }) },
+  });
+  const proposals = [], act = runtime.connector.act.bind(runtime.connector);
+  runtime.connector.act = (op, target, args, options) => {
+    if (op === 'mc.reply') proposals.push(args.text);
+    return act(op, target, args, options);
+  };
+  const response = await runtime.post('/api/chat', { text: 'Hello' });
+  assert.equal(response.status, 200);
+  await until(() => labels.some(label => label.includes(shown)));
+  await runtime.deck.products.get(bodyId(1)).idle;
+  assert.equal(adapter.applications.length, 1);
+  const frame = adapter.applications[0];
+  assert.equal(frame.method, 'mc.reply');
+  assert.deepEqual(proposals, ['a'.repeat(limit - 1)]);
+  assert.equal(frame.params.args.text, dataClass === 'adult' ? proposals[0] : replyRules.fallback);
+  const replies = runtime.sidecar.view.chat.filter(message => message.role === 'cogent');
+  assert.deepEqual(replies.map(message => [message.text, message.receipt, message.message_id]),
+    [[original, undefined, response.data.id], [shown, true, response.data.id]]);
+  assert.equal(replies[1].source, 'adapter');
+  assert.equal(replies[1].body, bodyId(1));
+  assert.notEqual(replies[0].id, replies[1].id);
+});
 
 test('native HTTP restart restores scoped public history without delivering it again', async t => {
   const adapter = await endpoint(t);

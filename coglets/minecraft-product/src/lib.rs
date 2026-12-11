@@ -276,15 +276,24 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
                 return report(ctx, &job, "failed");
             }
-            let decision: Decision =
-                serde_json::from_str(text(e, "decision_json")?).map_err(|_| bad())?;
-            if decision.reply.len() > 1024
-                || decision.reply.chars().any(|c| c.is_control() && c != '\n')
-            {
-                return Err(bad());
-            }
-            // Validate the complete installed call before emitting even its status.
-            let call = decision.action.as_ref().map(skill).transpose()?;
+            let decision = serde_json::from_str::<Decision>(text(e, "decision_json")?);
+            let validated = decision.map_err(|_| bad()).and_then(|decision| {
+                if decision.reply.len() > 1024
+                    || decision.reply.chars().any(|c| c.is_control() && c != '\n')
+                {
+                    return Err(bad());
+                }
+                let call = decision.action.as_ref().map(skill).transpose()?;
+                Ok((decision, call))
+            });
+            let Ok((decision, call)) = validated else {
+                say(
+                    ctx,
+                    "I couldn't use that plan. No further actions were sent.",
+                    &job.correlation,
+                )?;
+                return report(ctx, &job, "refused");
+            };
             say(ctx, &decision.reply, &job.correlation)?;
             if let Some((op, args)) = call {
                 let args_json = args.to_string();

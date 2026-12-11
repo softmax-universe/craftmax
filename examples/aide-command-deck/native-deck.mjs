@@ -20,7 +20,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   let activeBody = body, selection = {}, closed = false, currentTurn, faceLabel, transitioning = false;
   let hud = createHud(body, () => pinSelected(body)), hudCustody;
   const directWork = new Map(), inventories = new Map();
-  const occupied = () => directWork.size > 0 || [...products.values()].some(p => p.busy || p.pausing);
+  const occupied = () => directWork.size > 0 || [...products.values()].some(p => p.turnBusy || p.pausing);
   const stop = target => {
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
     const route = connector.routes.get(target);
@@ -54,7 +54,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const projected = inventories.has(activeBody) && current
       ? { ...current, data: { ...current.data, inventory: inventory.value } } : current;
     sidecar.emit('state.update', { status: { body: activeBody, mode: 'coglet', connected: isLive(activeBody),
-      busy: product?.busy === true || !!product?.pausing || directWork.has(activeBody) || transitioning, adapter: env.ADAPTER_URL ?? 'local Paper',
+      busy: product?.turnBusy === true || !!product?.pausing || directWork.has(activeBody) || transitioning, adapter: env.ADAPTER_URL ?? 'local Paper',
       speaker_model: port.snapshot().selected.slow, factory_model: 'native Factory', models: port.snapshot(),
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
       bodies: [...bodies.values()].filter(b => b.owner?.player === owner), state: projected ?? null });
@@ -80,21 +80,25 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const live = () => isLive(target) && product.current(epoch) && connector.routes.get(target) === route && !product.pausing;
       // Use the existing owner text gate, with no host-grounding bypass and no
       // retry. Only the adapter's exact shown evidence gets a shown badge.
-      const receipt = await connector.act('mc.reply', target, { text }, { deadline_s: 10, waitForPacing: true,
+      const limit = connector.replyLimit?.(target, bodies.get(target)?.owner?.data_class);
+      const capped = limit !== undefined && text.length > limit;
+      // The wire and text gate count UTF-16 units. Keep surrogate pairs intact.
+      const paperText = capped ? text.slice(0, text.codePointAt(limit - 1) > 0xffff ? limit - 1 : limit) : text;
+      const receipt = await connector.act('mc.reply', target, { text: paperText }, { deadline_s: 10, waitForPacing: true,
         dispatchSignal: product.dispatchAbort.signal, admit: () => live() ? live : false });
       if (!live()) return;
       const message = { id: value.action.id, thread: sidecar.thread, role: 'cogent', text,
         body: target, at: Date.now(), message_id: value.action.correlation_id };
       const shown = receipt?.source === 'adapter' && receipt.result?.status === 'done' && receipt.result.code === 'shown' &&
         typeof receipt.result.evidence?.shown === 'string';
-      if (shown) {
-        message.text = receipt.result.evidence.shown;
-        sidecar.shown({ ...message, source: 'adapter' });
-      } else sidecar.emit('chat.message', message);
+      if (!shown || capped) sidecar.emit('chat.message', message);
+      const shownText = receipt?.result?.evidence?.shown;
+      if (shown) sidecar.shown({ ...message, text: shownText, source: 'adapter',
+        ...(capped ? { id: `shown:${message.id}` } : {}) });
       sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Paper' });
       if (shown && target === activeBody) {
-        faceLabel = { body: target, text: message.text, until: Date.now() + 3000 };
-        sidecar.emit('presence.update', { mood: 'done', label: message.text, detail: '', milestoneText: null });
+        faceLabel = { body: target, text: shownText, until: Date.now() + 3000 };
+        sidecar.emit('presence.update', { mood: 'done', label: shownText, detail: '', milestoneText: null });
         hud?.syncHud(sidecar.view);
       }
     } else if (value.type === 'product.report') {
@@ -137,7 +141,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const product = products.get(target);
     const check = () => {
       if (target !== activeBody || !isLive(target)) throw Error('Pinned helper/owner is not live or selected');
-      if (transitioning || directWork.size || !product || !product.current(product.epoch) || product.busy || product.pausing)
+      if (transitioning || directWork.size || !product || !product.current(product.epoch) || product.turnBusy || product.pausing)
         throw Error('Native product unavailable or busy');
     };
     check();
@@ -233,7 +237,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const target = activeBody, product = products.get(target);
       if (!isLive(target)) throw Error('Helper/owner is not live');
       if (!['mc.follow', 'mc.goto', 'mc.stop', 'mc.query'].includes(op)) throw Error('Unknown direct action');
-      if (op !== 'mc.stop' && (transitioning || directWork.size || product.closed || product.needsRecovery || product.busy || product.pausing)) throw Error('Native product owns this body; Stop before replacing work');
+      if (op !== 'mc.stop' && (transitioning || directWork.size || product.closed || product.needsRecovery || product.turnBusy || product.pausing)) throw Error('Native product owns this body; Stop before replacing work');
       if (op === 'mc.follow' && args.player !== owner) throw Error('Follow is pinned to owner');
       if (op === 'mc.goto') {
         const pos = states.get(target)?.data?.owner?.pos;

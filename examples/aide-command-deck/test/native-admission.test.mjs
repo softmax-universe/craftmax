@@ -9,7 +9,7 @@ import { nativeDeck } from '../native-deck.mjs';
 
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
 const done = code => ({ source: 'adapter', result: { status: 'done', code } });
-async function setup(t, { act, boot = async () => {} } = {}) {
+async function setup(t, { act, boot = async () => {}, event = async () => {} } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'native-admission-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const connector = new EventEmitter(), events = [];
@@ -17,9 +17,9 @@ async function setup(t, { act, boot = async () => {} } = {}) {
   connector.act = act ?? (async () => done('stopped'));
   const deck = await nativeDeck({ env: { LLM_MODEL: 'one', CRAFTMAX_MODELS: 'one,two' }, directory,
     connector, body: 'h_pip', owner: 'p_owner',
-    sidecar: { thread: 'admission', view: {}, emit(type, data) { events.push({ type, data }); }, projectPresence() {}, error(e) { throw Error(e.message); } },
+    sidecar: { thread: 'admission', view: {}, emit(type, data) { events.push({ type, data }); }, projectPresence() {}, error(e) { events.push({ type: 'error', data: e }); } },
     modelPort: { dispatch() { throw Error('unexpected model'); } },
-    createHost: () => ({ boot, close() {}, trace: () => [], event: async () => {} }),
+    createHost: () => ({ boot, close() {}, trace: () => [], event }),
   });
   t.after(() => deck.close());
   for (const body of connector.routes.keys()) connector.emit('notification', { server: 'paper', message: {
@@ -27,6 +27,60 @@ async function setup(t, { act, boot = async () => {} } = {}) {
   } });
   return { deck, connector, events };
 }
+
+for (const stopQueued of [false, true]) test('idle observation admits settings and reserves chat (Stop=' + stopQueued + ')', async t => {
+  const entered = deferred(), commit = deferred(), delivered = [], ops = [];
+  const { deck, connector, events } = await setup(t, {
+    async event(_guest, event) {
+      delivered.push(event);
+      if (delivered.length === 1) { entered.resolve(); await commit.promise; }
+    },
+    async act(op) { ops.push(op); return done('stopped'); },
+  });
+  const state = seq => connector.emit('notification', { server: 'paper', message: {
+    method: 'mc.state', params: { body: 'h_pip', seq, data: {
+      pos: { x: seq, y: 64, z: 0 }, owner: { player: 'p_owner', online: true } } } } });
+  connector.emit('notification', { server: 'paper', message: {
+    method: 'body.appeared', params: { body: 'h_pip', seq: 1,
+      data: { owner: { player: 'p_owner', online: true } } },
+  } });
+  await entered.promise;
+  state(2);
+  state(3);
+  deck.refresh();
+  assert.equal(events.filter(e => e.type === 'state.update').at(-1).data.status.busy, false);
+  const c = deck.controls, models = { ...c.getModels().selected, slow: 'two' };
+  await c.setModels(models);
+  assert.deepEqual(c.getModels().selected, models);
+  const voiceChat = c.captureVoiceChat();
+  if (stopQueued) {
+    assert.equal((await voiceChat('Queued transcript')).accepted, true);
+    await assert.rejects(c.chat('Competing owner chat'), /busy/);
+  } else {
+    assert.equal((await c.chat('Queued owner turn')).accepted, true);
+    await assert.rejects(voiceChat('Competing transcript'), /busy/);
+  }
+  await assert.rejects(c.setModels(models), /active turn/);
+  assert.throws(() => c.action('mc.query', { what: 'owner' }), /Stop before replacing/);
+  assert.deepEqual(delivered.map(e => e.kind), ['world.observation']);
+  let stopped;
+  if (stopQueued) {
+    stopped = c.cancel();
+    await new Promise(setImmediate);
+    assert.deepEqual(ops, ['mc.stop']);
+  }
+  commit.resolve();
+  if (stopped) assert.equal((await stopped).paused, true);
+  await new Promise(setImmediate);
+  assert.deepEqual(delivered.map(e => e.kind), stopQueued
+    ? ['world.observation', 'host.cancel'] : ['world.observation', 'world.observation', 'user.request']);
+  const errors = events.filter(e => e.type === 'error').map(e => e.data.message);
+  if (stopQueued) assert.deepEqual(errors, ['native product custody revoked']);
+  else {
+    assert.deepEqual(errors, []);
+    assert.equal(JSON.parse(delivered[1].payload.wire_json).params.data.pos.x, 3);
+  }
+});
 
 test('direct Follow reserves admission before receipt and until Stop, which retires its queued fence', async t => {
   const pending = deferred(), calls = []; let admit;

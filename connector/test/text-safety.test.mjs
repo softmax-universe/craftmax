@@ -213,6 +213,6 @@ test('boolean admission is prepared once before final text verification',async t
 });
 
 test('public Connector send API inventory has no request/raw/filter-bypass method',()=>{
-  // Receipt, refusal and pending task lookups are read-only.
-  assert.deepEqual(Object.getOwnPropertyNames(Connector.prototype).sort(),['act','actionObservation','canGround','constructor','definitelyNotSent','groundingEnabled','health','pendingTask','receiptSequence','reconcileServers','start','stop']);
+  // Receipt, refusal, pending task and reply limit lookups are read-only.
+  assert.deepEqual(Object.getOwnPropertyNames(Connector.prototype).sort(),['act','actionObservation','canGround','constructor','definitelyNotSent','groundingEnabled','health','pendingTask','receiptSequence','reconcileServers','replyLimit','start','stop']);
 });

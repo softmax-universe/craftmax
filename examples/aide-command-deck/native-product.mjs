@@ -71,6 +71,7 @@ export class NativeProduct {
     this.ingressSeq = 0;
     this.closed = false;
     this.busy = false;
+    this.turnBusy = false;
     this.live = false;
     this.epoch = 0;
     this.dispatchAbort = new AbortController();
@@ -153,12 +154,12 @@ export class NativeProduct {
       if (typeof wire !== 'string' || Buffer.byteLength(wire) > 16384) throw Error('invalid native product observation');
       this.ingressSeq = input.seq;
       this.observation = wire;
-      if (this.busy || this.pausing) return { observation: 'coalesced' };
+      if (this.busy || this.turnBusy || this.pausing) return { observation: 'coalesced' };
       return this.run(async () => this.flushObservation(input.correlation_id));
     }
     if (input.kind !== 'user.request' || input.source !== NATIVE_PRODUCT_SOURCES.user ||
       typeof input.payload?.intent !== 'string') throw Error('unbound native product ingress');
-    if (this.busy) throw Error('native product busy');
+    if (this.turnBusy || this.pausing) throw Error('native product busy');
     this.ingressSeq = input.seq;
     return this.chat(input.payload.intent, { correlation_id: input.correlation_id });
   }
@@ -195,7 +196,7 @@ export class NativeProduct {
           if (reply?.kind !== 'llm.reply' || reply.correlation_id !== request.id) throw Error('unmatched native model completion');
           await this.flushObservation(request.correlation_id);
           const payload = { request_id: request.id, ...(reply.payload?.error
-            ? { error: 'model_failure' } : { decision_json: JSON.stringify(reply.payload?.reply) }) };
+            ? { error: 'model_failure' } : { decision_json: JSON.stringify(reply.payload?.reply ?? null) }) };
           await this.native('product', NATIVE_PRODUCT_SOURCES.planner, 'model.result', payload, request.correlation_id);
         } else if (output.type === 'minecraft.act') {
           if (output.guest !== 'product' || !ops.has(output.action.args?.op) ||
@@ -253,24 +254,33 @@ export class NativeProduct {
   }
   async chat(text, { correlation_id = id() } = {}) {
     this.check();
-    if (this.busy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');
+    if (this.turnBusy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');
     if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 4096 ||
       !/^[a-f0-9]{32}$/.test(correlation_id)) throw Error('invalid native owner chat');
-    if (this.needsCancel && this.lease) {
-      const stopped = await this.pause();
-      if (!stopped.paused) throw Error('native recovery Stop unconfirmed');
-    }
-    const epoch = this.epoch;
-    this.check(epoch);
-    return this.run(async () => {
-      if (this.needsCancel) {
-        await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id());
-        this.check(epoch);
-        this.needsCancel = false;
+    // Reserve the turn before waiting for an observation commit. Stop still
+    // waits only for the current guest pump and can fence this queued turn.
+    this.turnBusy = true;
+    try {
+      let epoch = this.epoch;
+      if (this.busy) await this.idle;
+      this.check(epoch);
+      if (this.needsCancel && this.lease) {
+        const stopped = await this.pause();
+        if (!stopped.paused) throw Error('native recovery Stop unconfirmed');
+        epoch = this.epoch;
       }
-      await this.flushObservation(correlation_id);
-      await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request', { intent: text }, correlation_id);
-    }, epoch);
+      this.check(epoch);
+      return await this.run(async () => {
+        if (this.needsCancel) {
+          await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id());
+          this.check(epoch);
+          this.needsCancel = false;
+        }
+        await this.flushObservation(correlation_id);
+        this.check(epoch);
+        await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request', { intent: text }, correlation_id);
+      }, epoch);
+    } finally { this.turnBusy = false; }
   }
   pause(authority) {
     // Revocation/abort is synchronous, before a pending model can publish. Stop

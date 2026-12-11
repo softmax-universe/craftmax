@@ -482,15 +482,15 @@
   },
   "examples/aide-command-deck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "fe89e9d42228af9bd191cd6856b22afc1c9ccd1bb144cadb153a7ebfa61d232c",
-    "callsSignature": "16b44b748b84726c0ebb47e34cad0259bceb0cbe9206b89415c68f1fa9c59143",
-    "callCount": 264,
+    "executableSignature": "848a1649b9c3652a153373b401df02327f67c6962484dbfaaf4957f52a189000",
+    "callsSignature": "6c82d8e316b1fe643d1280a36fd37759e2bb8053c84b4a4d51514acf3536d7ab",
+    "callCount": 268,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/output/receipt",
         "callee": "connector.act",
         "type": "CallExpression",
-        "signature": "9de986254c150f4a147632e72ae5564ad5ce1ddc913a8f668ab6989f1227d142"
+        "signature": "13a229739b8bfb9bfbfa2eab04129766c2bc68b615dd5f307b08d27b15adfbed"
       },
       {
         "context": "<module>/nativeDeck/productFor",
@@ -628,9 +628,9 @@
   },
   "examples/aide-command-deck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "f595980d5da356a32933dbe1df1c4fa6fccbc9c41501b427c528b06ab0eb202a",
-    "callsSignature": "a0440a2b81fe53ed63c172bd74d61c653c78fe23beef79a4c9a5dab664ca27e2",
-    "callCount": 169,
+    "executableSignature": "de34acb5725461906df23640d61626d6713f6e5864f9799ebef6bdafc590a9e4",
+    "callsSignature": "67c54c7aaaa5102a203e96375285f55d96267ec3f53af0e59730367867572662",
+    "callCount": 171,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/constructor",
@@ -2751,9 +2751,9 @@
   },
   "examples/coglet-companion/product_smoke.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "aab313a745daac498473055fc72fe740417cf6de94a809b7125e0419d4fd91bf",
-    "callsSignature": "341c1c7eedb0a74e20b06b5f2cfdba1c160dd3258dc27818f4354ecddb463194",
-    "callCount": 70,
+    "executableSignature": "c6127881dea8962934dd9bc1ed00d8a29c4f4643679e69c6d778c4e87e0032ae",
+    "callsSignature": "ffb2e76ec691e7be7ff90054b3116e45aaa7b5e217f2378c31a230e635957f33",
+    "callCount": 90,
     "sendSites": [
       {
         "context": "<module>/trial",
@@ -2766,6 +2766,12 @@
         "callee": "product.chat",
         "type": "CallExpression",
         "signature": "deefc2a05b65178765a627b1f11273b41b3f909972fe68a7c95fc4e85d3b077b"
+      },
+      {
+        "context": "<module>",
+        "callee": "product.chat",
+        "type": "CallExpression",
+        "signature": "899f907c23abae1f1c5872ace2899152e4b5e58fe980930c0497bbfe20d7fc39"
       }
     ],
     "imports": [

@@ -70,6 +70,12 @@ export class Connector extends EventEmitter {
   receiptSequence(result) { return this.#receiptSequences.get(result); }
   /** Immutable admitted snapshot metadata, bound to the actual result object. */
   actionObservation(result) { return this.#actionObservations.get(result); }
+  /** Reply budget from the current authenticated handshake for this body. */
+  replyLimit(body, dataClass) {
+    const route = this.routes.get(body), server = this.servers.get(route?.server);
+    if (!server?.ready || server.draining || route.generation !== server.generation) return;
+    if (dataClass === 'minor' || dataClass === 'adult') return server.hello.limits.reply_chars[dataClass];
+  }
   constructor({ servers, minIntervalMs = 100, maxPending = 1000,
     maxRoutes = 10_000, ingressRate = 2000, ingressBurst = 4000,
     handshakeMs = 5000, silenceMs = 30_000, pingMs = 10_000,
