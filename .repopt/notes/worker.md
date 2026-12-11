@@ -1,5 +1,6 @@
 # Worker notes
 - Restart: Deck `test/{workspace,restart}.test.mjs`; read WAL scope; never reset custody.
+- Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
 - Routes: `connector/skill-controller.README.md`; Node≠Paper.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
 - Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles: owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: ActionBar packet, not system-chat overlay.
@@ -20,7 +21,6 @@
 - HUD tests: `examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, `examples/macos-ptt/test/*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
 
 - Grounding: admission commits tokens; pin receipt epoch/route/owner/thread; only host shown labels receipts.
-- Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.test.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
 - Required: [active fixture notes](../../docs/worker-fixture-notes.md); all safety instructions apply.
 
 - Pose: fresh owner-only/OUTLINE, loaded entity index. Pin queued chat socket+Player/menu-view identity through callbacks; release view tokens by identity. Presence epoch retains coalesced quit/return, separate from Stop. Restrictive reply presence+Stop epochs reach native post-moderation display.
@@ -94,7 +94,9 @@
 
 ## Deck voice
 
-- Required: PCM TTS forwards pre-EOF, ≤2MB, cancels reads on disconnect/deadline, hides provider errors; MP3 buffered. Suggested: Web stream/bounded Node pipeline. `node --test examples/aide-command-deck/test/voice-pcm.test.mjs`: offline≠acoustic latency.
+- Deck offline: `*.test.mjs`; private v4: `v4.integration.mjs`.
+
+- PCM: forward pre-EOF, ≤2MB, cancel on disconnect/deadline, hide provider errors; buffer MP3. `node --test examples/aide-command-deck/test/voice-pcm.test.mjs`: lifecycle≠acoustics.
 
 
 - Deck: `test/{progress,inspector,ui}.test.mjs`; counts≠ACKs. Select tab before expanding; only visible Errors read. Self-contained UI/ARIA: README#ui-module-ownership.
