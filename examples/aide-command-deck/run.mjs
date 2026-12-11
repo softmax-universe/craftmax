@@ -24,7 +24,7 @@ import { localBuildApproval, localBuildConsentGuide } from './build-approval.mjs
 import {configuredWorldMemory} from './world-memory.mjs';
 import {observeTraceConnector} from './trace.mjs';
 import {redactor} from '../../connector/security.mjs';
-import {prepareWatchdogControl,watchdogControllerClass,watchdogPause} from './watchdog-control.mjs';
+import {prepareWatchdogControl,watchdogControllerClass,watchdogPause,watchdogJobRetirement} from './watchdog-control.mjs';
 
 export async function launch(env = process.env, {startWatchdog} = {}) {
   const harness = resolve(required(env,'AIDE2_HARNESS_V4'));
@@ -117,7 +117,7 @@ export async function launch(env = process.env, {startWatchdog} = {}) {
     const observe = observeController(sidecar);
     try {process.env.AIDE_BOOTSTRAP = bootstrap;controller = new DeckController(directory,event=>{observe(event);syncHud();});}
     finally {if(before===undefined)delete process.env.AIDE_BOOTSTRAP;else process.env.AIDE_BOOTSTRAP=before;}
-    const pause = watchdogPause(controller,{token:watchdogControl.token,getThread:()=>sidecar.thread});
+    const pause = watchdogPause(controller,{token:watchdogControl.token,getThread:()=>sidecar.thread,retireJobs:watchdogJobRetirement(bridge,body)});
     // The detector owns evidence/thresholds; its only producer-control authority
     // is this scoped, acknowledged request to our registered local coglet.
     startWatchdog ??= (await import('./watchdog.mjs')).startWatchdog;

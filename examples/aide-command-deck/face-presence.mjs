@@ -121,6 +121,8 @@ export function createFaceObserver({now=()=>0}={}) {
     ?face.consume('loop.activity',{phase:'idle'}):result;
   function reset() {slowBusy=false;taskStamps.clear();activeTask=undefined;activeJob=undefined;jobs.clear();pending.clear();outstanding.clear();retired.clear();retiredTasks.clear();stopped=false;return face.consume('reset');}
   return {snapshot:face.snapshot,consume(type,d={},view={}) {
+    if(type==='watchdog.stall')return face.consume('loop.activity',{status:'stuck'});
+    if(type==='watchdog.clear')return face.consume('loop.activity',{phase:'thinking'});
     if(type==='state.update' && d.status?.connected===false)return reset();
     if(type==='state.update' && typeof d.status?.busy==='boolean') {
       const started=d.status.busy && !slowBusy, ended=!d.status.busy && slowBusy;slowBusy=d.status.busy;

@@ -131,7 +131,7 @@ test('detected stall is visible before pending retirement resolves',async()=>{
  let resolve;const s=setup(()=>new Promise(r=>{resolve=r;}));
  for(let i=0;i<15;i++)s.action(i);
  const pending=s.watchdog.tick();assert.equal(s.sidecar.view.status.watchdog.paused,false);
- assert.equal(s.sidecar.view.recent_events.at(-1).type,'watchdog.stall');
+ assert.equal(s.sidecar.view.recent_events.findLast(e=>e.type==='watchdog.stall').data.paused,false);
  resolve({paused:true});await pending;assert.equal(s.sidecar.view.status.watchdog.paused,true);s.watchdog.close();
 });
 test('recovered active work is not paused and another job can break a goal streak',async()=>{

@@ -236,7 +236,7 @@ export class Sidecar {
       if(this.transportTrace && outcome.source!=='controller') {
         input='action.settled';
       } else d={...data,...outcome};
-    } else if(!['action.start','state.update','task.update','intent.report','loop.activity','controller.job.ended','tick'].includes(type))return;
+    } else if(!['action.start','state.update','task.update','intent.report','loop.activity','controller.job.ended','tick','watchdog.stall','watchdog.clear'].includes(type))return;
     const presence=this.face.consume(input,d,this.view);
     const previous=this.view.presence;
     if(presence.mood!==previous.mood || presence.label!==previous.label || presence.detail!==previous.detail || presence.milestoneText)

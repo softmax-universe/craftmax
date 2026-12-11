@@ -37,8 +37,8 @@ export function watchdogControllerClass(Controller,control) {
 }
 
 /** `getThread` must return the launcher's pinned relay conversation, never input from HTTP. */
-export function watchdogPause(controller,{token,getThread}) {
-  return async ({kind,id}) => {
+export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{}}) {
+  return async ({kind,id,jobs=[]}) => {
     const thread=getThread();
     if(!['goal','task'].includes(kind) || typeof id!=='string' || !id)throw Error('Expected a watchdog goal/task target');
     if(typeof thread!=='string' || !thread)throw Error('Watchdog cannot pause without a pinned conversation');
@@ -49,6 +49,24 @@ export function watchdogPause(controller,{token,getThread}) {
     const result=reply?.result;
     if(result?.paused!==true || result.kind!==kind || result.id!==id || typeof result.request_id!=='string')
       throw Error('Watchdog retirement was not acknowledged');
+    await retireJobs(jobs);
     return result;
+  };
+}
+
+// An old terminal job cannot authorize Stop of a successor. Inspect and invoke
+// stop synchronously, before any await, only for the receipt-correlated live job.
+export function watchdogJobRetirement(bridge,body) {
+  return async jobs => {
+    for(const {controller,id} of jobs) {
+      if(!['builds','clears'].includes(controller))throw Error('Unknown watchdog controller');
+      const owner=bridge[controller], current=owner.status({body,job_id:id});
+      if(!['running','suspended'].includes(current.status) && !current.stop_unconfirmed)continue;
+      const receipt=await owner.stop(body);
+      if(receipt?.source!=='adapter' || receipt.result?.status!=='done' || receipt.result.code!=='stopped')
+        throw Error('Typed watchdog job Stop was not acknowledged');
+      const after=owner.status({body,job_id:id});
+      if(['running','suspended'].includes(after.status) || after.stop_unconfirmed)throw Error('Typed watchdog job remains active');
+    }
   };
 }

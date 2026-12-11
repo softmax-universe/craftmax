@@ -15,7 +15,7 @@ export function progressEvidence(receipt, totals, jobKey='', op='') {
         // Keep the baseline within the correlated task/goal history.
         const counts=Object.fromEntries(['placed','removed'].filter(k=>Number.isSafeInteger(value[k]) && value[k]>=0).map(k=>[k,value[k]]));
         if(totals && typeof value.job_id==='string' && Object.keys(counts).length) {
-          const id=jobKey+'\0'+value.job_id, previous=totals.get(id) ?? {};
+          const id=value.job_id, previous=totals.get(id) ?? {};
           totals.set(id,{...previous,...counts});
           if(totals.size>500)totals.delete(totals.keys().next().value);
           if(Object.keys(counts).some(k=>counts[k]<(previous[k] ?? 0)))return 'unknown';
@@ -96,10 +96,19 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     const target=targetFor(task), id=key(target);
     if(target.kind==='task' && task.status!=='in_progress')return;
     let history=histories.get(id);
-    if(!history)histories.set(id,history={target,task_id:task.id,seen:new Set(),totals:new Map(),receipts:[]});
+    if(!history)histories.set(id,history={target,task_id:task.id,seen:new Set(),totals:new Map(),receipts:[],jobs:new Map()});
     if(history.seen.has(data.id))return;
     history.seen.add(data.id);if(history.seen.size>500)history.seen.delete(history.seen.values().next().value);
     const evidence=progressEvidence(data.receipt,history.totals,task.id,data.op);
+    let receipt=data.receipt;
+    for(let depth=0;depth<8 && receipt && typeof receipt==='object';depth++) {
+      if(receipt.source==='controller' && typeof receipt.job_id==='string') {
+        const controller=data.op?.startsWith('mc.build')?'builds':data.op?.startsWith('mc.clear')?'clears':null;
+        if(controller)history.jobs.set(receipt.job_id,{controller,id:receipt.job_id});
+        break;
+      }
+      receipt=receipt.result ?? receipt.value;
+    }
     if(evidence==='admission')return;
     history.receipts.push(evidence);history.receipts=history.receipts.slice(-30);
     while(histories.size>200)histories.delete(histories.keys().next().value);
@@ -131,7 +140,7 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
         sidecar.emit('watchdog.stall',{task_id:h.task_id,...(target.kind==='goal'?{goal_id:target.id}:{}),body,consecutive:streak,window:h.receipts.length,paused:false,message:'Stalled: pause not yet acknowledged'});
         const inspection=(async()=>{
           let paused=false;
-          try {const ack=await pause(target);if(ack?.paused!==true)throw Error('Watchdog retirement was not acknowledged');paused=true;}
+          try {const ack=await pause(h.jobs.size?{...target,jobs:[...h.jobs.values()]}:target);if(ack?.paused!==true)throw Error('Watchdog retirement was not acknowledged');paused=true;}
           catch {if(!closed)sidecar.error({code:'watchdog.pause_failed',task_id:h.task_id,message:'Watchdog could not confirm producer retirement; retrying scoped pause.'});}
           if(closed || histories.get(id)!==h)return;
           sidecar.emit('watchdog.stall',{task_id:h.task_id,...(target.kind==='goal'?{goal_id:target.id}:{}),body,consecutive:streak,window:h.receipts.length,paused,

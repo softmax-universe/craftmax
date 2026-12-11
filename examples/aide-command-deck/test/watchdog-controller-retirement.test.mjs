@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Sidecar} from '../sidecar.mjs';
+import {startWatchdog,progressEvidence} from '../watchdog.mjs';
+import {watchdogPause,watchdogJobRetirement} from '../watchdog-control.mjs';
+
+test('goal controller totals survive producer task turnover',()=>{
+  const totals=new Map();
+  const receipt={source:'controller',job_id:'same-job',status:'running',placed:1};
+  assert.equal(progressEvidence(receipt,totals,'old-task','mc.build_status'),'progress');
+  for(let i=0;i<56;i++)assert.equal(progressEvidence(receipt,totals,'task'+i,'mc.build_status'),'zero');
+});
+
+test('Face consumes detected watchdog stalls and clears them',()=>{
+  const sidecar=new Sidecar();
+  sidecar.emit('action.start',{id:'work',body:'body',op:'mc.build'});
+  assert.equal(sidecar.view.presence.mood,'working');
+  sidecar.emit('watchdog.stall',{paused:false,body:'body'});
+  assert.equal(sidecar.view.presence.mood,'snag');
+  sidecar.emit('watchdog.clear',{});
+  assert.notEqual(sidecar.view.presence.mood,'working');
+  sidecar.close();
+});
+
+test('pause waits for typed controller retirement and refuses failed Stop',async()=>{
+  for(const succeeds of [true,false]) {
+    const calls=[];let status='running';
+    const clears={status:()=>({status}),stop:async body=>{
+      calls.push(body);if(succeeds)status='cancelled';
+      return {source:'adapter',result:{status:succeeds?'done':'rejected',code:succeeds?'stopped':'not_in_claim'}};
+    }};
+    const pause=watchdogPause({request:async()=>({result:{paused:true,kind:'task',id:'task',request_id:'ack'}})},
+      {token:'token',getThread:()=> 'thread',retireJobs:watchdogJobRetirement({clears},'body')});
+    const request={kind:'task',id:'task',jobs:[{controller:'clears',id:'job'}]};
+    if(succeeds)assert.equal((await pause(request)).paused,true);
+    else await assert.rejects(pause(request),/not acknowledged/);
+    assert.deepEqual(calls,['body']);
+  }
+});
+
+test('old completed job never authorizes stopping unrelated work',async()=>{
+  let stopped=false;
+  await watchdogJobRetirement({clears:{status:()=>({status:'done'}),stop:()=>{stopped=true;}}},'body')([{controller:'clears',id:'old'}]);
+  assert.equal(stopped,false);
+});
+
+test('watchdog passes receipt-correlated typed jobs to retirement',async t=>{
+  const sidecar=new Sidecar();sidecar.pinThread('thread');
+  sidecar.emit('task.update',{tasks:[{id:'task',status:'in_progress',conversation_id:'thread'}],goals:[]});
+  const calls=[];
+  const w=startWatchdog({sidecar,body:'body',schedule:()=>0,unschedule:()=>{},pause:async p=>{calls.push(p);return {paused:true};}});
+  t.after(()=>{w.close();sidecar.close();});
+  for(let i=0;i<20;i++)sidecar.emit('action.result',{id:'poll'+i,task_id:'task',body:'body',op:'mc.clear_status',receipt:{value:{source:'controller',job_id:'job',status:'running',removed:0}}});
+  await w.tick();
+  assert.deepEqual(calls,[{kind:'task',id:'task',jobs:[{controller:'clears',id:'job'}]}]);
+});
