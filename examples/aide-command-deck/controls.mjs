@@ -4,7 +4,7 @@ import { actionOutcome, unsuccessful } from './outcome.mjs';
 import { companionReplyGuide } from '../../connector/aide2.mjs';
 import { freshOwnerCommand } from '../../connector/owner-grounding.mjs';
 export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
-  let inventory, warming, submissionGeneration=0;
+  let inventory, warming, inventoryQuery=0, submissionGeneration=0;
   bridge?.on?.('grounding-result',event=>{
     const r=event.result, result=r?.result, c=event.custody;
     if(event.body!==body || !c || c.body!==body || c.owner!==owner || c.epoch!==bridge.epoch ||
@@ -30,10 +30,13 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
     const current = bridge.states.get(body);
     if(!bridge.ready || !connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player!==owner ||
         current?.data?.owner?.player!==owner) {inventory = undefined;return null;}
-    if(inventory && (inventory.route !== connector.routes.get(body) || inventory.epoch !== bridge.epoch ||
-        (current?.data?.inventory !== undefined && Number.isSafeInteger(current.seq) && current.seq > inventory.seq))) inventory = undefined;
+    const route=connector.routes.get(body), epoch=bridge.epoch;
+    if(inventory && (inventory.route !== route || inventory.epoch !== epoch)) inventory = undefined;
+    if(current?.data?.inventory !== undefined && Number.isSafeInteger(current.seq) && (!inventory || current.seq > inventory.seq))
+      inventory = {route,epoch,seq:current.seq,value:current.data.inventory};
     return inventory && current ? {...current,data:{...current.data,inventory:inventory.value}} : current ?? null;
   };
+  connector?.on?.('notification',({message})=>{if(message.method==='mc.state' && message.params.body===body)projectState();});
   return {
     projectState,
     async chat(text,{source}={}) {
@@ -87,8 +90,8 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
         const pos = bridge.states.get(body)?.data?.owner?.pos;
         if(!pos || ['x','y','z'].some(k=>!Number.isFinite(pos[k]) || pos[k]!==args[k]))throw Error('Goto requires the observed owner XYZ');
       }
-      const route = connector.routes.get(body), epoch = bridge.epoch;
-      const id = randomUUID(), started = performance.now();
+      const route = connector.routes.get(body), epoch = bridge.epoch, seq = bridge.states.get(body)?.seq ?? -1;
+      const id = randomUUID(), started = performance.now(), query = op==='mc.query' && args.what==='inventory' ? ++inventoryQuery : null;
       sidecar.emit('action.start',{id,op,body,args,wait_for:op==='mc.follow'?'started':'completed',direction:'-> Paper',status:'admitted'});
       let confirmation;
       const observed = new Promise(resolve=>{confirmation=resolve;});
@@ -99,9 +102,10 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
         const outcome=actionOutcome(receipt);
         sidecar.emit('action.result',{id,op,body,receipt,phase,...outcome,latency_ms:performance.now()-started,direction:'<- Paper'});
         if(unsuccessful(outcome.status))sidecar.error({op,receipt});
-        if(op==='mc.query' && args.what==='inventory' && receipt.source==='adapter' && receipt.result?.status==='done' &&
+        if(query !== null)projectState();
+        if(query !== null && query === inventoryQuery && (inventory?.seq ?? -1) <= seq && receipt.source==='adapter' && receipt.result?.status==='done' &&
             bridge.ready && connector.routes.get(body) === route && bridge.epoch === epoch) {
-          inventory = {route,epoch,seq:bridge.states.get(body)?.seq ?? -1,value:receipt.result.evidence.inventory ?? receipt.result.evidence};
+          inventory = {route,epoch,seq,value:receipt.result.evidence.inventory ?? receipt.result.evidence};
           sidecar.emit('state.update',{state:projectState(),inventory_at:new Date().toISOString()});
         }
       };
