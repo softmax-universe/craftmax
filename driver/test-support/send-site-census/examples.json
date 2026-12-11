@@ -29,6 +29,33 @@
       }
     ]
   },
+  "examples/aide-command-deck/build-plan.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "96a1879070b7e37de435dcc1617d7cfb563d527156afb0149fe0815e977e963c",
+    "callsSignature": "6f59698dcf4066d8124bd5d508df14a4abd766262c10c22bedb61b0322628ab5",
+    "callCount": 199,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "990f54858601050e8baca3788451698ccac9a60125f1dfdbd16a972a77f89f69"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/optional-acts.mjs",
+        "target": "driver/src/optional-acts.mjs",
+        "signature": "8fd682ed20e1efb38519efbad3d6e7306e64d0f1bba3ed12713889f711e8fb3f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/schema.mjs",
+        "target": "driver/src/schema.mjs",
+        "signature": "f17f581d67d094c8b78a6ad2d3042d203f6e871f49773726bd75cc06290249e6"
+      }
+    ]
+  },
   "examples/aide-command-deck/coglet-host.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "2c0368d4ee3889cd658b6e09b64b06a125ee1d82f68c42859d30482e69fe864a",
