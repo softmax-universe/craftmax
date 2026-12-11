@@ -77,8 +77,8 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "41bf0f99373ae72e6d97fffa8d79d696a35ac534f1b215188acf82dca217cbc6",
-    "callsSignature": "84daf2eb8223bbb24cd0bdd6d66f2c38496bce482360dcf99359845c0b3686c8",
+    "executableSignature": "82b3e3562c750e2dd2b5859a7ba83fc6be1633b4174f71a000834b104a0bc8bb",
+    "callsSignature": "ce1217dd4a171ae3477715aa796ba32b13a75e2649667195c7265402e526db3a",
     "callCount": 614,
     "sendSites": [
       {

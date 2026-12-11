@@ -243,6 +243,15 @@ column beside the structure. Its nullable `ground:{pos,block}` is the first visi
 solid cell within 16 blocks below the helper feet voxel, in the same X/Z column,
 loaded and claimed only. A roof sample is not natural ground. Confirm the surface
 against neighbouring floor observations, or ask the owner if null/ambiguous/uneven.
+For "remove the roof", "demolish this building" or "make it bigger", first query
+`mc.query {what: "structure", seed: {x,y,z}, floor_y}` using the owner gaze and
+confirmed surface. It returns the loaded, claimed connected component beyond the
+16-block scan: `found`, `bounds`, `block_count`, `materials`, `roof_y`, `truncated`.
+A truncated result is partial, and `roof_y` is only the highest solid layer, not
+a semantic roof classifier. The aggregate includes occluded connected blocks but
+never grants action sight/reach or permission to clear every cell in its box.
+Omitted floor uses a terrain-material heuristic; always confirm it for demolition.
+
 Set `mc_clear_area` box bottom to surface+1 AND `floor_y` to the surface block Y.
 Keep that floor fixed through all chunks; never lower it as the helper descends.
 The adapter excludes cells `y <= floor_y` before reads, approaches or dig creation.
