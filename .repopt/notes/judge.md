@@ -6,6 +6,7 @@
 ## Rendered critique
 
 - CB-4: guarded `node --test minds/test/creative-critique.test.js minds/test/model-images.test.js`; four exact PNGs/hostile replies/capped revisions/late-reply cancellation. Reviewed/exhausted outputs stay drafts; recorded geometry≠live vision/owner approval/Paper.
+- Fabric live-loop: `demo/fabric-server.md#one-command-creative-deck-loop`; require native gaze/HUD, distant chat admission, fill receipt+client blocks and reconnect. Status fixture≠LLM grounding.
 - BQ-1: `evals/build-quality/README.md` owns scan-only capture, raw receipts and halo validation. Authored scans≠Paper proof.
 - Mandatory repaired-main review instructions: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`; all remain active.
 
@@ -17,7 +18,7 @@
 
 ## Review gotchas
 
-- Ground-clear proof must distinguish roofs/null from confirmed surface, test reversed overlapping boxes, and compare full-depth stone terrain plus owner-visible floor. Authored tool recordings are not live-model generalization.
+- Clear: distinguish roofs/null from confirmed surface; test reversed overlaps/full-depth stone. Recordings are not live-model proof. Skills: test state-near/query conflicts and harvest/smelt/sow-only production retrieval.
 - Neutral-harness acceptance: run CraftMax-owned forbidden-identifier mutants and recorded-Pi Paper follow/goto/stop/build; admission or scripted decisions alone are not physical success or model-grounding proof.
 - Product AIDE2 proof: distinguish admission ACK from frontend.answered terminal receipt; compare original journal SDK envelope and exercise kill/EOF. Public relay/session tests are not private-backend/Paper acceptance.
 
@@ -57,6 +58,7 @@
   1. Reject any change that leaks internal architecture into `docs/integration.md`, `docs/interface.md`, or `docs/demo/wire.md`, re-adds the host server-facing duplicates to `docs/design.md`, or copies partner-confidential text without authorization.
   2. Reject designs that place Softmax runtime state inside the host server's server process, bypass `mc.*` capability advertisement (`body.appeared`), allow x-ray / unseen-block cheating, or introduce GPL/LGPL dependencies.
   3. Doctor --run-probes --quiz: zero errors/warnings, synced idea index/valid YAML, notes<=4,000 tokens, dead ends retained passed/weak-evidence/rejected with rationale. One PR/leaf (max_runs6–10), unavoidable thin rollup16–20, never sequential PR/review/deploy bundles. Native merge_queue waits>=3h, not 30–60m timer polls; main merge completes leaf independently of daemon/release deploys.
+  3. Require `repopt doctor . --run-probes --quiz`: zero errors/warnings (`docs/ideas/README.md` in sync, valid YAML frontmatter, `.repopt/notes/*.md <= 4,000` tokens, dead ends preserved as `passed`, `weak-evidence`, or `rejected` with rationale). Require 1-PR leaves (never 3–6 sequential PRs/reviews/deploys per card; leaf `max_runs = 6–10`, thin rollup/cutover `max_runs = 16–20` only when unavoidable), native `merge_queue` waits with `>= 3h` backstop when queued (never 30–60m `timer` polls), and leaf completion on `main` merge, uncoupled from live daemon/release deploys.
 
 
 ## Packaging and replay

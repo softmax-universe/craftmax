@@ -29,27 +29,45 @@ function makeTempDir(t) {
   return dir;
 }
 
-test('resolveTracesConfig is a clean no-op when unconfigured and fails closed on partial service-JWT', t => {
+const sharedRsaKey = await generateKeyPair('RS256', { extractable: true });
+const sharedRsaJwk = { ...(await exportJWK(sharedRsaKey.privateKey)), kid: 'craftmax-test-k1', alg: 'RS256' };
+
+function makeServiceJwtEnv(tracesBaseUrl, identityIssuer = 'http://127.0.0.1:9443') {
+  return {
+    TRACES_BASE_URL: tracesBaseUrl,
+    IDENTITY_ISSUER: identityIssuer,
+    TRACES_SERVICE_CLIENT_ID: 'svc-craftmax-test',
+    TRACES_SERVICE_PRIVATE_JWK: JSON.stringify(sharedRsaJwk),
+  };
+}
+
+function withTokenExchange(identityIssuer, accessToken, onIngest) {
+  return async (input, init) => {
+    const url = typeof input === 'string' ? input : input.url;
+    if (url === `${identityIssuer}/token`) {
+      return new Response(JSON.stringify({
+        access_token: accessToken,
+        token_type: 'Bearer',
+        expires_in: 300,
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    return onIngest(url, init);
+  };
+}
+
+test('resolveTracesConfig is a clean no-op when unconfigured and fails closed on partial service-JWT or legacy TRACES_INGEST_TOKEN', t => {
   assert.deepEqual(resolveTracesConfig({}), { enabled: false, authMode: 'none' });
   assert.deepEqual(resolveTracesConfig({ TRACES_BASE_URL: 'https://traces.softmax.com' }), { enabled: false, authMode: 'none' });
-  assert.deepEqual(resolveTracesConfig({ TRACES_INGEST_TOKEN: 'tok' }), { enabled: false, authMode: 'none' });
-
-  const staticCfg = resolveTracesConfig({
-    TRACES_BASE_URL: 'https://traces.softmax.com',
-    TRACES_INGEST_TOKEN: 'static-ingest-token',
-  });
-  assert.equal(staticCfg.enabled, true);
-  assert.equal(staticCfg.authMode, 'static-token');
-  assert.equal(staticCfg.baseUrl, 'https://traces.softmax.com');
 
   // Plaintext HTTP rejected outside loopback.
   assert.throws(() => resolveTracesConfig({
     TRACES_BASE_URL: 'http://traces.example.com',
-    TRACES_INGEST_TOKEN: 'tok',
   }), /HTTPS/);
 
-  // Partial service-JWT configs must fail closed even if TRACES_INGEST_TOKEN is also set.
+  // Legacy static TRACES_INGEST_TOKEN without service JWT and partial service-JWT configs must fail closed.
   for (const partial of [
+    { TRACES_INGEST_TOKEN: 'tok' },
+    { TRACES_BASE_URL: 'https://traces.softmax.com', TRACES_INGEST_TOKEN: 'static-ingest-token' },
     { TRACES_SERVICE_CLIENT_ID: 'svc-1' },
     { TRACES_BASE_URL: 'https://traces.softmax.com', TRACES_SERVICE_RESOURCE: 'https://traces.softmax.com', TRACES_INGEST_TOKEN: 'fallback-must-not-mask' },
     { TRACES_BASE_URL: 'https://traces.softmax.com', TRACES_SERVICE_SCOPES: 'traces:ingest', TRACES_INGEST_TOKEN: 'fallback-must-not-mask' },
@@ -116,9 +134,9 @@ test('WireLogTracesShipper ships real wire-log records, resumes across restarts,
 
   const ingested = [];
   let failNextIngest = false;
-  const fakeFetch = async (url, init) => {
+  const fakeFetch = withTokenExchange('http://127.0.0.1:9443', 'test-service-access-token', async (url, init) => {
     assert.equal(url, 'http://127.0.0.1:9999/v1/ingest');
-    assert.equal(init.headers.authorization, 'Bearer test-static-token');
+    assert.equal(init.headers.authorization, 'Bearer test-service-access-token');
     if (failNextIngest) {
       failNextIngest = false;
       return new Response(JSON.stringify({ code: 'unavailable', message: 'down' }), { status: 500 });
@@ -131,9 +149,9 @@ test('WireLogTracesShipper ships real wire-log records, resumes across restarts,
       traceIds: [...new Set(body.events.map(ev => ev.traceId))],
       objectKeys: ['k1'],
     }), { status: 200, headers: { 'content-type': 'application/json' } });
-  };
+  });
 
-  const env = { TRACES_BASE_URL: 'http://127.0.0.1:9999', TRACES_INGEST_TOKEN: 'test-static-token' };
+  const env = makeServiceJwtEnv('http://127.0.0.1:9999');
   const shipper1 = new WireLogTracesShipper({ wireLogPath, checkpointPath, env, fetch: fakeFetch, batchSize: 2 });
   const r1 = await shipper1.shipOnce();
   assert.equal(r1.enabled, true);
@@ -238,9 +256,9 @@ test('WireLogTracesShipper flushes incrementally under tight sink capacity and s
   let reflectFailure = true;
   const shipper = new WireLogTracesShipper({
     wireLogPath,
-    env: { TRACES_BASE_URL: 'http://127.0.0.1:9998', TRACES_INGEST_TOKEN: secretToken },
+    env: makeServiceJwtEnv('http://127.0.0.1:9998'),
     sinkOptions: { maxPendingEvents: 1, maxRetries: 0 },
-    fetch: async (_url, init) => {
+    fetch: withTokenExchange('http://127.0.0.1:9443', secretToken, async (_url, init) => {
       if (reflectFailure) {
         reflectFailure = false;
         return new Response(JSON.stringify({ code: 'rejected', message: `bad token ${secretToken}` }), {
@@ -256,7 +274,7 @@ test('WireLogTracesShipper flushes incrementally under tight sink capacity and s
         traceIds: [body.events[0].traceId],
         objectKeys: ['k'],
       }), { status: 200, headers: { 'content-type': 'application/json' } });
-    },
+    }),
   });
 
   // Reflected secret in HTTP error body must be scrubbed before escaping shipOnce.

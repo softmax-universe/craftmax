@@ -5,6 +5,7 @@ import { sandboxSkill } from './skill-sandbox.mjs';
 import { verifyInSimulator } from './simulation.mjs';
 import { skills, reloadSynthesizedSkills, defaultSynthesizedDir } from './library.mjs';
 import { ALL_OPERATIONS } from './adapter.mjs';
+import { retrieveSkills } from './skill-index.mjs';
 export { validateSkillSource } from './skill-sandbox.mjs';
 
 export const generationContract = `Return only ESM exporting default { id, description, requiredOps, phrases, step(obs, mem) { ... } }.
@@ -20,10 +21,10 @@ Every action kind must be a literal and its mc.* op declared in requiredOps. Max
 // Credentials, transport and spend policy never enter generated skill code.
 export function createLLMProvider({ generate }) {
   if (typeof generate !== 'function') throw new Error('LLM generate hook required');
-  return async ({ request, advertisedOps, attempt, feedback, signal }) => {
+  return async ({ request, advertisedOps, attempt, feedback, relevantSkills = [], signal }) => {
     const response = await generate({ signal, messages: [
       { role: 'system', content: generationContract },
-      { role: 'user', content: JSON.stringify({ request, advertisedOps, attempt, feedback }) },
+      { role: 'user', content: JSON.stringify({ request, advertisedOps, attempt, feedback, relevantSkills }) },
     ] });
     return typeof response === 'string' ? response : response?.source;
   };
@@ -42,7 +43,7 @@ async function deadline(fn, ms) {
 // not model output. When supplied, simulation is never a fallback for failure.
 // Its nonfatal rejection must mean cleanup has already completed and read back;
 // fatal rejection stops generation. No file is created before completed proof.
-export async function synthesizeSkill({ request, advertisedOps = [], provider, simulator, verifyCandidate, synthesizedDir = defaultSynthesizedDir, maxAttempts = 2, maxTicks = 200, providerTimeoutMs = 30000 }) {
+export async function synthesizeSkill({ request, advertisedOps = [], advertisedReads = [], provider, simulator, verifyCandidate, synthesizedDir = defaultSynthesizedDir, maxAttempts = 2, maxTicks = 200, providerTimeoutMs = 30000 }) {
   const failures = [];
   let attempts = 0;
   if (typeof provider !== 'function' || (verifyCandidate !== undefined && typeof verifyCandidate !== 'function') || !Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 3 || !Number.isInteger(maxTicks) || maxTicks < 1 || maxTicks > 200 || !Number.isInteger(providerTimeoutMs) || providerTimeoutMs < 1 || providerTimeoutMs > 30000) return { kind: 'synthesis_failed', gap_kind: 'synthesis_failed', attempts: 0, failures: [{ stage: 'configuration', reason: 'provider, optional trusted verifyCandidate and bounds (attempts 1..3, ticks 1..200, provider timeout 1..30000ms) required' }] };
@@ -52,7 +53,8 @@ export async function synthesizeSkill({ request, advertisedOps = [], provider, s
     attempts = attempt;
     let stage = 'generation', temp, target, published = false;
     try {
-      const source = await deadline(signal => provider({ request: structuredClone(request), advertisedOps: ops, attempt, feedback: structuredClone(failures), signal }), providerTimeoutMs);
+      const relevantSkills = retrieveSkills(typeof request === 'string' ? request : request?.text ?? '', { advertisedOps: ops, advertisedReads });
+      const source = await deadline(signal => provider({ request: structuredClone(request), advertisedOps: ops, attempt, feedback: structuredClone(failures), relevantSkills, signal }), providerTimeoutMs);
       stage = 'static_safety';
       const skill = sandboxSkill(source, ops);
       if (request?.requiredOps?.some(op => !skill.requiredOps.includes(op))) throw new Error('candidate drops request requiredOps');
