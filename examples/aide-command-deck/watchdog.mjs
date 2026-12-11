@@ -134,7 +134,12 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
   const scopedJobs=(h,scope)=>[...h.jobs.values()].filter(j=>!scope || scope.includes(j.task_id)).map(({controller,id})=>({controller,id}));
   // Scoped owners whose own newest receipt is still a zero; recovered owners drop out
   // individually, so one producer's recovery never cancels another's retirement.
-  const unrecovered=(h,scope)=>scope.filter(owner=>h.last.get(owner)==='zero');
+  const unrecovered=(h,scope)=>scope.filter(owner=>{
+    // Only an explicitly running producer can recover. A late receipt from a
+    // blocked producer cannot release an unacknowledged physical Stop fence.
+    let task;try{task=resolveTask ? resolveTask(owner) : sidecar.view.tasks.find(t=>t.id===owner);}catch{return true;}
+    return task?.status!=='in_progress' || task.conversation_id!==sidecar.thread || h.last.get(owner)!=='progress';
+  });
   async function tick() {
     if(closed)return;
       reconcileTargets();
@@ -175,7 +180,19 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
           if(closed || histories.get(id)!==h)return;
           sidecar.emit('watchdog.stall',{task_id:h.task_id,...(target.kind==='goal'?{goal_id:target.id}:{}),body,consecutive:streak,window:h.receipts.length,paused,
             message:paused?'Paused: no net progress':'Stalled: pause not yet acknowledged'});
-          if(paused){pending.delete(id);histories.delete(id);}
+          if(paused){
+            pending.delete(id);
+            if(target.kind!=='goal')histories.delete(id);
+            else {
+              const retired=new Set(target.task_ids);
+              // Keep sibling evidence and all progress/unknown separators; an
+              // acknowledged scope must not erase another producer's stall.
+              const keep=h.receipts.map((e,i)=>!retired.has(h.owners[i]) || e!=='zero');
+              h.receipts=h.receipts.filter((_,i)=>keep[i]);h.owners=h.owners.filter((_,i)=>keep[i]);
+              for(const [job,j] of h.jobs)if(retired.has(j.task_id))h.jobs.delete(job);
+              for(const owner of retired)h.last.delete(owner);
+            }
+          }
         })().finally(()=>flights.delete(id));
         flights.set(id,inspection);inspections.push(inspection);
       }

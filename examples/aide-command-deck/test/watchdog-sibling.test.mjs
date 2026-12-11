@@ -61,7 +61,7 @@ const rig=async t=>{
   t.after(()=>{w.close();sidecar.close();});
   sidecar.emit('task.update',{tasks:[task('a'),task('b')],goals:[{id:'goal',status:'active'}]});
   const send=(id,task_id,receipt,op)=>sidecar.emit('action.result',{id,task_id,body:'body',op,receipt});
-  return {w,calls,send,fail:v=>{fail=v;}};
+  return {w,calls,send,sidecar,fail:v=>{fail=v;}};
 };
 const job=(job_id,status,placed=0)=>({value:{source:'controller',job_id,status,placed}});
 
@@ -92,6 +92,25 @@ test('the stalled producer itself recovering still clears the retry',async t=>{
   for(let i=0;i<15;i++)r.send('z'+i,'a',receipt(0));
   await r.w.tick();r.send('ap','a',receipt(1));
   await r.w.tick();assert.equal(r.calls.length,1);
+});
+
+test('blocked producer late progress cannot release unconfirmed retirement',async t=>{
+  const r=await rig(t);r.fail(true);
+  for(let i=0;i<15;i++)r.send('z'+i,'a',receipt(0));
+  await r.w.tick();
+  r.sidecar.emit('task.update',{tasks:[{...task('a'),status:'blocked'},task('b')],goals:[{id:'goal',status:'active'}]});
+  r.send('late','a',receipt(1));await r.w.tick();
+  assert.equal(r.calls.length,2);assert.deepEqual(r.calls.at(-1).task_ids,['a']);
+  r.fail(false);await r.w.tick();assert.equal(r.calls.length,3);
+});
+
+test('acknowledging one producer preserves a sibling zero streak',async t=>{
+  const r=await rig(t);r.fail(true);
+  for(let i=0;i<15;i++)r.send('a'+i,'a',receipt(0));
+  await r.w.tick();
+  for(let i=0;i<30;i++)r.send('b'+i,'b',receipt(0));
+  r.fail(false);await r.w.tick();await r.w.tick();
+  assert.deepEqual(r.calls.map(p=>p.task_ids),[['a'],['a'],['b']]);
 });
 
 test('typed Stop failure never publishes a confirmed pause; success confirms after Stop',async()=>{
