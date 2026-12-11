@@ -35,6 +35,27 @@ test('unpacked aide_act and aide_pull preserve public args, inner receipt and co
  const projected=builderActivity(records,{publisher:'factory/builder/task-1'});
  assert.deepEqual(projected.tool_activity,rows);
 });
+test('opaque provider call IDs preserve pipe-separated response item IDs and correlate receipts',()=>{
+ for(const id of ['call_provider123|fc_response456','task-123','call_'+ 'x'.repeat(200)]) {
+  const records=[innerStart(id,{actuator:'mc_place'}),innerResult(id,adapter('rejected','not_in_claim'))];
+  const rows=correlateToolActivity(records,{publisher:'speaker'});
+  assert.equal(rows.length,1);assert.equal(rows[0].id,id);
+  assert.equal(rows[0].correlation_id,id);assert.equal(rows[0].status,'rejected');
+  assert.equal(rows[0].code,'not_in_claim');assert.equal(rows[0].latency_ms,125);
+  const wire=correlateBusActivity([bus('speaker','start','act',{request_id:id,actuator:'mc_place',correlation_id:id}),
+   bus('adapter','end','answered',{request_id:id,result:adapter('rejected','not_in_claim')},later)]);
+  assert.equal(wire.length,1);assert.equal(wire[0].id,id);assert.equal(wire[0].correlation_id,id);
+  assert.equal(wire[0].status,'rejected');assert.equal(wire[0].code,'not_in_claim');
+  const direct=correlateBusActivity([{type:'action.start',time:at,data:{id,correlation_id:id,op:'mc.place'}},
+   {type:'action.result',time:later,data:{id,receipt:adapter()}}]);
+  assert.equal(direct[0].id,id);assert.equal(direct[0].status,'done');
+ }
+ for(const id of ['sk-private','ghp_private','a\ncontrol','x'.repeat(513)]) {
+  assert.deepEqual(correlateToolActivity([innerStart(id)]),[]);
+  assert.deepEqual(correlateBusActivity([bus('speaker','start','act',{request_id:id})]),[]);
+ }
+});
+
 test('receipt failures, session reuse, duplicate results and incomplete windows stay honest',()=>{
  const rows=correlateToolActivity([innerResult('orphan'),
   innerStart('same',{actuator:'mc_place'},'a'),innerStart('same',{actuator:'mc_dig'},'b'),

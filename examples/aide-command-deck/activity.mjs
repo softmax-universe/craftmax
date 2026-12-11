@@ -52,8 +52,13 @@ export function builderActivity(records, {phase,started_at,truncated=false,publi
 // (Sidecar events or Controller observations), attributePublisher, classifyStreamItem.
 // Every returned worker window is <=64 entries. Inputs are never mutated.
 const object = value => value && typeof value==='object' && !Array.isArray(value);
+const credential = /(?:^sk-|ghp_|gho_|github_pat_|AIza|bearer|password|secret|api[_-]?key)/i;
 const token = value => typeof value==='string' && /^[\w.:/-]{1,120}$/.test(value) &&
-  !/(?:sk-|ghp_|gho_|github_pat_|AIza|bearer|password|secret|api[_-]?key)/i.test(value) ? value : null;
+  !credential.test(value) ? value : null;
+// Provider call IDs are opaque protocol keys, not operation/argument names.
+// In particular Responses call IDs may include a pipe-separated item ID.
+const identifier = value => typeof value==='string' && /^[\w.:/|+-]{1,512}$/.test(value) &&
+  !credential.test(value) ? value : null;
 const numericArgs=new Set(['x','y','z','x2','y2','z2','count','dist','seconds','radius','limit','floor','floor_y','slot','from_slot','to_slot']);
 const namedArgs=new Set(['block','item','expectedBlock','what','player','job_id','task_id','goal_id','direction','face','shape']);
 function publicArgs(value) {
@@ -137,7 +142,7 @@ export function correlateToolActivity(records, {publisher='unknown'}={}) {
     const m=record?.message,at=timestamp(record?.timestamp);
     if(m?.role==='assistant')for(const part of Array.isArray(m.content)?m.content:[]) {
       if(part.type!=='toolCall' || !['aide_act','aide_pull'].includes(part.name))continue;
-      const id=token(part.id);if(!id)continue;
+      const id=identifier(part.id);if(!id)continue;
       const key=String(session)+'\0'+id;if(calls.has(key))continue;
       const entry={...attributePublisher(publisher),tool:part.name,id,correlation_id:id,at,
         ...requestFields(object(part.arguments)?part.arguments:{}),status:'pending',code:null,latency_ms:null};
@@ -148,7 +153,7 @@ export function correlateToolActivity(records, {publisher='unknown'}={}) {
       const value=parsedResult(m);
       Object.assign(entry,receiptFields(value),{result_at:at,latency_ms:latency(entry.at,at)});
       if(m.isError===true)entry.status='failed';
-      entry.correlation_id=token(value?.request_id) ?? entry.correlation_id;
+      entry.correlation_id=identifier(value?.request_id) ?? entry.correlation_id;
     }
   }
   return bounded(entries);
@@ -163,8 +168,8 @@ export function correlateBusActivity(items) {
       if(event.id!=null)seen.add(event.id);
       const p=event.params ?? {},at=timestamp(item.time ?? event.at ?? event.timestamp);
       if(['act','pull','craftmax.act'].includes(event.type)) {
-        const id=token(p.request_id ?? event.id);if(!id || calls.has(id))continue;
-        const entry={...attributePublisher(wrapped.publisher ?? wrapped.name),id,correlation_id:token(p.correlation_id ?? event.correlation_id) ?? id,
+        const id=identifier(p.request_id ?? event.id);if(!id || calls.has(id))continue;
+        const entry={...attributePublisher(wrapped.publisher ?? wrapped.name),id,correlation_id:identifier(p.correlation_id ?? event.correlation_id) ?? id,
           at,...requestFields(p),status:'pending',code:null,latency_ms:null};
         entry.kind=classifyStreamItem(entry);calls.set(id,entry);entries.push(entry);
       } else if(['answered','craftmax.act.result'].includes(event.type)) {
@@ -172,7 +177,7 @@ export function correlateBusActivity(items) {
         Object.assign(entry,receiptFields(p),{result_at:at,latency_ms:latency(entry.at,at)});
       }
     } else if(['action.start','action.result'].includes(item.type)) {
-      const p=item.data ?? {},id=token(p.id);if(!id)continue;
+      const p=item.data ?? {},id=identifier(p.id);if(!id)continue;
       // Sidecar mirrors bus requests into action.* with a numeric `started` stamp.
       // Reuse that causal row, but retain the namespace for independent deck reflexes.
       const busEntry=calls.get(id),derived=Number.isFinite(p.started) && busEntry &&
@@ -181,7 +186,7 @@ export function correlateBusActivity(items) {
       if(!entry) {
         // A retained mirror without its bus start has lost publisher custody.
         // Never re-label that background worker as a direct Deck reflex.
-        entry={...attributePublisher(p.publisher ?? (Number.isFinite(p.started)?'unknown':'deck')),id,correlation_id:token(p.correlation_id) ?? id,
+        entry={...attributePublisher(p.publisher ?? (Number.isFinite(p.started)?'unknown':'deck')),id,correlation_id:identifier(p.correlation_id) ?? id,
           at:timestamp(item.time),...requestFields(p),status:'admitted',code:null,latency_ms:null};
         entry.kind=classifyStreamItem(entry);calls.set(key,entry);entries.push(entry);
       }
