@@ -1,4 +1,4 @@
-// Loopback-only client: no credentials, redirects, automatic retries or history replay.
+// Loopback-only client: no credentials, redirects, admission retries or history replay.
 export function deckOrigin(value='http://127.0.0.1:25800') {
   const u=new URL(value);
   if(u.protocol!=='http:' || !['127.0.0.1','localhost','[::1]'].includes(u.hostname) ||
@@ -70,6 +70,6 @@ export class DeckClient {
         if(type && data)onEvent(type,JSON.parse(data));
       }
     }} finally {await r.body?.cancel().catch(()=>{});}
-    if(!signal.aborted)throw Error('Deck stream closed; relaunch to reconnect (no replay)');
+    if(!signal.aborted)throw Error('Deck stream closed');
   }
 }

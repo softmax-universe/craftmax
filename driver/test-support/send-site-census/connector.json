@@ -1,9 +1,9 @@
 {
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "c343f75a9c3b46dd9d2276efe54adb21e5eb52d2d347fb20e23660687c21c6f5",
-    "callsSignature": "789a05a272d041263ee8f8a71be83445b9ff1c7edac943c0af704981d0b7d717",
-    "callCount": 568,
+    "executableSignature": "6fbbb732d67a117ae764179ae8291775abb397e87ba5c9917dbf1da7a91bbae2",
+    "callsSignature": "767c3b879cb6270679df1fd0bd02b996eba5095fb07261b93c7ecf27f8d5fefd",
+    "callCount": 576,
     "sendSites": [
       {
         "context": "<module>/Aide2Bridge/#send",
@@ -257,15 +257,15 @@
   },
   "connector/creative-build.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1b8517f5ccea49770ceb30f8de234455dfee0783de9d8569e2c7bffe02735098",
-    "callsSignature": "aa898f71d75d2cd8c33742e25a487b80c44edde2a1575885ec37ab81b6fc899b",
-    "callCount": 154,
+    "executableSignature": "3cbe34c806618969b3b3afac559fe81d194f3c052b3fd67f197b7325bc93f90d",
+    "callsSignature": "2543948d1fce29a17176b33d886f6ca3f53f3db0f9866911905cdd928b5f2bf1",
+    "callCount": 157,
     "sendSites": [
       {
         "context": "<module>/CreativeBuilds/start/deliver",
         "callee": "this.#connector.act",
         "type": "CallExpression",
-        "signature": "135bf5bc60ba53265a1337ce0caa09ed35c2846e04705783cbc973e8725e702f"
+        "signature": "365c3acf3cc181fdec76edd49f76fc7725f7122b484c37876905ca97ff6ac9b9"
       },
       {
         "context": "<module>/CreativeBuilds/stop/out",
@@ -359,9 +359,9 @@
   },
   "connector/gateway/cogent.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "75d1c6f3eae16af72ec4ede38a6783e237b0483b57a7814286f7a0ff5fb61c03",
-    "callsSignature": "7e5dfb37d6382221fd5c004d1e9dcab829693d9a444003061e91162cca23ccdc",
-    "callCount": 121,
+    "executableSignature": "4a2a9564ccde0c83b6c564c79790ef57f1dcb6b2d1507cff11231655f2e4cd2b",
+    "callsSignature": "bc58e7885fdc7c96f9ef8c8d60d8536c081a243bd87743a23861f7a5c0663c83",
+    "callCount": 122,
     "sendSites": [
       {
         "context": "<module>/CogentLink/#act",
@@ -541,8 +541,8 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "a7a01f1715db1f38f0a0f3f83f43c967407ef55650227aadb008cecf2439a773",
-    "callsSignature": "b6db4ea0aabf4e8cceeab148bd840701a40b15831159bced28b0092e7be40c41",
+    "executableSignature": "810ce2b7b2ef4913db5947c36a9318dd6517988ac4bb0076cb51f0ca52d42780",
+    "callsSignature": "f5266d55cad655cbf7378e27b0c0abd53a6bf02bf2a5dbdb0bdb62aa10db7547",
     "callCount": 322,
     "sendSites": [
       {

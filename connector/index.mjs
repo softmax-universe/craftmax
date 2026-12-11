@@ -333,10 +333,10 @@ export class Connector extends EventEmitter {
     // longer owns native work, even when preview replacement kept the route.
     // Preserve its unconfirmed result without clearing a successor's ghost;
     // other refusals and bare emergency Stop retain fail-closed behavior.
-    const revokedScope = p.previewLease !== undefined && outcome.source === 'adapter' &&
+    const revokedScope = p.scopedStop && outcome.source === 'adapter' &&
       outcome.result?.status === 'rejected' && outcome.result.code === 'authority_revoked';
     if (p.safetyStop && outcome.source !== 'local' && !revokedScope &&
-        (p.previewLease === undefined || this.routes.get(p.body) === p.route) &&
+        (!p.scopedStop || this.routes.get(p.body) === p.route) &&
         !(outcome.result?.status === 'done' && outcome.result.code === 'stopped')) {
       this.#disconnect(s, true, s.ws, { cause: 'safety-stop-refused' });
     }
@@ -446,7 +446,7 @@ export class Connector extends EventEmitter {
       for (const [key, next] of s.bodyNext) if (at >= next) s.bodyNext.delete(key);
       // At most one scoped barrier plus one bare emergency Stop per body.
       // A held scoped receipt must not consume the bare emergency reserve.
-      if (safetyStop && op === 'mc.stop') return [...s.pending.values()].some(p=>p.op==='mc.stop' && p.observation?.body===body && (msg.params.preview_lease!==undefined || p.previewLease===undefined));
+      if (safetyStop && op === 'mc.stop') return [...s.pending.values()].some(p=>p.op==='mc.stop' && p.observation?.body===body && (msg.params.preview_lease!==undefined || args.owner_stop_epoch!==undefined || !p.scopedStop));
       return s.pending.size >= this.options.maxPending ||
         at - s.lastSend < s.connectionGap || at < (s.bodyNext.get(body) ?? -Infinity);
     };
@@ -488,7 +488,7 @@ export class Connector extends EventEmitter {
       return new Promise((resolve) => {
         const deadlineMs = deadline_s * 1000;
         const timer = setTimeout(() => this.#disconnect(s, true, ws, { cause: 'result-timeout', actionId: id }), deadlineMs + this.options.resultGraceMs);
-        s.pending.set(id, { op, expectedDelta, safetyStop, previewLease:msg.params.preview_lease, body, route, startedAt: performance.now(), deadlineMs, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
+        s.pending.set(id, { op, expectedDelta, safetyStop, previewLease:msg.params.preview_lease, scopedStop:msg.params.preview_lease!==undefined || args.owner_stop_epoch!==undefined, body, route, startedAt: performance.now(), deadlineMs, onStarted: op === 'mc.follow' ? onStarted : undefined, resolve, timer, trace, observation: Object.freeze({op: msg.method, body: msg.params.body, click: op === 'villager.say' ? msg.params.args.click : undefined}) });
         if (['mc.blueprint','mc.fill_area','mc.clear_area'].includes(op))
           s.pending.get(id).spatial = {op,args:structuredClone(msg.params.args),landmark:structuredClone(landmark)};
         try {

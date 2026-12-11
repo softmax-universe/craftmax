@@ -63,6 +63,7 @@ const fixtureTools = new Set([
   // Opt-in native input companion for the local Command Deck, not product ingress.
   'examples/macos-ptt/client.mjs', 'examples/macos-ptt/companion.mjs',
   'examples/macos-ptt/process.mjs', 'examples/macos-ptt/state.mjs',
+  'examples/macos-ptt/instance.mjs', 'examples/macos-ptt/reconnect.mjs',
   // Opt-in disposable Coglet integration; dynamic sibling imports, local peer,
   // RCON setup/observation. Exact files only; product closure may not reach them.
   'examples/cogent-e2e/run.mjs', 'examples/cogent-e2e/live.mjs',
@@ -85,7 +86,7 @@ export function classification(file) {
       || /^(?:evals|ops|docs)\//.test(file) || fixtureTools.has(file)
       || ['minds/wasm/aide-policy.mjs', 'minds/wasm/record-aide.mjs'].includes(file)) return 'fixture-only';
   if (legacy.has(file)) return 'legacy-callback';
-  if (['minds/villager/crowd.js', 'minds/away/index.js'].includes(file)) return 'pure-reducer';
+  if (['minds/villager/crowd.js', 'minds/away/index.js', 'examples/aide-command-deck/face-presence.mjs'].includes(file)) return 'pure-reducer';
   if (pureDirs.some(dir => file.startsWith(dir)) && !pureExceptions.has(file)) return 'pure-reducer';
   if (file.startsWith('driver/kit/')) return 'reviewed-tooling';
   return 'reviewed-runtime';
