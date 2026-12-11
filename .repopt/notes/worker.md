@@ -32,7 +32,7 @@
 - Text #71 (policy in `project.md`): shared `~/.craftmax-text-safety`, no tool templates; validate before next()/last-hop, session/body ABA fences. Logical≠wire IDs; click≠revocation lease; `too_late` terminal/no retry. Facts only, live recovery producer, non-demo packs/vocabulary fail closed. `product-owner-wall` pre-effect clarification/receipts/nested core; receive faults latch flush.
 - Uncertain POST/transfers/text never retry (`connector/README.md`). Trusted delegation envelope + final admission, durable grants/immediate revocation; preserve parked work, never replay uncertainty (`docs/ideas/wayfolk-owner-delegation.md`).
 - `CONTRIBUTING.md#source-size-ratchet` (1000/minds500); `AGENTS.md` behavior rules. Fast: driver/minds/evals deps, exact `CRAFTMAX_GATE_BASE`. Owned Paper/jobs consent; unknown diff physical. actionlint; no runner context in job-env.
-- Ratchet: `scripts/file_size_ratchet.py`, `CONTRIBUTING.md#source-size-ratchet`; source<=1000/minds500, shrink-only, checker/tests before npm. Install driver/minds/evals; `CRAFTMAX_GATE_BASE`=base SHA. Full: fresh owned Paper/jobs consent. Physical skip only prose; bad refs/unknown paths fail closed. Model faults: trace→prompt/schema/grounding+eval, never regex routing or weakened safety/auth. actionlint; no runner context in job-env.
+- Ratchet: `scripts/file_size_ratchet.py`; checker/tests before npm, shrink-only. Physical skip only prose; bad refs/unknown paths fail closed.
 
 ## Paper, transport and clients
 
