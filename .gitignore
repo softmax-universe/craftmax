@@ -11,3 +11,5 @@ kit-report-*/
 evals/out/
 .env
 .craftmax/
+# Local Paper fixtures include downloaded Minecraft server binaries.
+.local-paper/
