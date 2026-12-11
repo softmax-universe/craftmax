@@ -70,7 +70,9 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     private void cancel(String reason,boolean ownerStop) {
         hud.clear();
-        generation++;stopEpoch=UUID.randomUUID().toString();
+        generation++;
+        // Transport/runtime cancellation fences tasks, not explicit owner intent.
+        if(ownerStop)stopEpoch=UUID.randomUUID().toString();
         if(admitting) admissionCancellation=reason;
         // Publish the owner fence before cancellation can deliver a task receipt.
         if(ownerStop) runtime.emit("body.stopped",this,Map.of("reason","owner_stop","stop_epoch",stopEpoch));
@@ -93,7 +95,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     void submit(Action action,java.util.function.Consumer<Result> done) {
         if(action.op().equals("mc.stop")) {
             hud.clear();
-            generation++;stopEpoch=UUID.randomUUID().toString();
+            generation++;
             if(admitting) admissionCancellation="stopped";
             runner.submit(action,done);
             return;

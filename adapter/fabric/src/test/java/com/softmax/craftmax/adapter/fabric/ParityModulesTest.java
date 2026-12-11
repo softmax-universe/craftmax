@@ -202,6 +202,17 @@ class ParityModulesTest {
         var state=(Map<?,?>)b.state().get("owner");
         assertEquals(false,state.get("online"));assertFalse(state.containsKey("snapshot"));
     }
+    @Test void transportAndRuntimeCancellationPreserveOwnerStopEpochButFenceGeneration() {
+        String epoch=b.stopEpoch;long generation=b.generation();
+        for(String reason:List.of("disconnected","killed","switched_off")) {
+            b.cancel(reason);
+            assertTrue(b.generation()>generation);generation=b.generation();
+            assertEquals(epoch,b.stopEpoch);assertOwnerEpochsMatch();
+        }
+        b.submit(new Action("stop","mc.stop",b.helper.id(),30,Map.of()),result->assertEquals("stopped",result.code()));
+        assertTrue(b.generation()>generation);assertEquals(epoch,b.stopEpoch);assertOwnerEpochsMatch();
+        verify(r.endpoint,never()).event(eq("body.stopped"),anyString(),anyMap());
+    }
     @Test void ownerMenuStopPublishesRotatedEpochBeforeActiveCancellationReceipt() {
         String epoch=b.stopEpoch,presence=b.presenceEpoch;
         var order=new ArrayList<String>();

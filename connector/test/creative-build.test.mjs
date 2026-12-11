@@ -99,6 +99,11 @@ for(const mode of ['snapshot','top-level'])test(`Fabric ${mode} owner epochs adm
   state(undefined);assert.equal(rotated.valid(),false);
   assert.throws(()=>observations.lease(body,route,{placements}),{code:'context_required'});
   state('epoch-two');assert.equal(rotated.valid(),false,'missing epoch revokes through ABA');
+  const fresh=observations.lease(body,route,{placements});
+  emit('mc.state',{pos:{x:0,y:64,z:0},owner:{...owner}});
+  assert.equal(fresh.valid(),false,'a previous snapshot cannot supply the current epoch');
+  assert.throws(()=>observations.lease(body,route,{placements}),{code:'context_required'});
+  state('epoch-two');assert.equal(fresh.valid(),false,'omitted snapshot revokes through ABA');
   const online=observations.lease(body,route,{placements});
   state('epoch-two',{online:false});assert.equal(online.valid(),false);
   assert.throws(()=>observations.lease(body,route,{placements}),{code:'context_required'});
