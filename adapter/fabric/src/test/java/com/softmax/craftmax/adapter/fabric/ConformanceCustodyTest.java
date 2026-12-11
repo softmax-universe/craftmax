@@ -25,7 +25,8 @@ class ConformanceCustodyTest {
     }
     @Test void claimCallbackCannotMoveDropAcrossBoundaryDuringFinalValidation() throws Exception {
         var item=f.drop(3);AtomicInteger calls=new AtomicInteger();
-        integrated=new FabricRuntime(f.runtime.server,dir,new Properties(),ref->new CraftmaxHostSpi((o,w,p)->{
+        var props=new Properties(); props.setProperty("port","0"); props.setProperty("enforce-claims","true");
+        integrated=new FabricRuntime(f.runtime.server,dir,props,ref->new CraftmaxHostSpi((o,w,p)->{
             boolean allowed=ref.claims().allows(o,w,p);
             if(p.x()==3 && calls.incrementAndGet()==2) {
                 when(item.position()).thenReturn(new Vec3(8.1,64,0));when(item.blockPosition()).thenReturn(new BlockPos(8,64,0));
