@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "skills": [
+    {"id":"come","version":1,"op":"mc.goto","description":"Move to the visible body owner. args_json must be {}."},
+    {"id":"goto","version":1,"op":"mc.goto","description":"Move to known integer block coordinates. args_json: {x,y,z,r?}; r 1..8."},
+    {"id":"query","version":1,"op":"mc.query","description":"Read current visible information, not mutation authority. args_json: {what}; what is inventory, nearest_blocks, entities, clear_path, ground, or owner."},
+    {"id":"dig","version":1,"op":"mc.dig","description":"Dig one visible, claimed block within reach. args_json: {x,y,z,expectedBlock?}. Query first if the block is unknown."},
+    {"id":"place","version":1,"op":"mc.place","description":"Place one carried block on support within reach. args_json: {x,y,z,block,face?}; face top,bottom,north,south,east,west,side. Never invent stock."},
+    {"id":"give","version":1,"op":"mc.give","description":"Give held items to the implicit owner. args_json: {count}; integer 1..64."},
+    {"id":"stop","version":1,"op":"mc.stop","description":"Stop current body activity. args_json must be {}."}
+  ]
+}
