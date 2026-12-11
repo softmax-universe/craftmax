@@ -24,6 +24,22 @@ test('owner controllers lazily pin separate helpers and refuse revoked bodies',a
   assert.deepEqual(closed,['dot','pip']);assert.equal(services.active('pip'),false);
 });
 
+test('bridge reset cancels every instantiated helper skill controller',async()=>{
+  const {Aide2Bridge}=await import('../../../connector/aide2.mjs');
+  const {Connector}=await import('../../../connector/index.mjs');
+  const connector=new Connector({servers:[]});
+  const cancelled=[];
+  const services=ownerSkillControllers({isOwned:()=>true,create:body=>({
+    run:async()=>{},cancel:target=>cancelled.push([body,target]),close(){}
+  })});
+  await services.run({body:'pip'});await services.run({body:'dot'});
+  services.cancel('pip');assert.deepEqual(cancelled,[['pip','pip']]);
+  cancelled.length=0;
+  const bridge=new Aide2Bridge({connector,platformURL:'ws://127.0.0.1:1',workspaceId:'test',token:'test'});
+  bridge.skillController=services;bridge.stop();
+  assert.deepEqual(cancelled,[['pip',undefined],['dot',undefined]]);
+});
+
 test('owner traces retain sibling and late in-flight attribution without startup body',()=>{
   const owned=new Set(['pip','dot']),events=[];
   const sidecar={limit:10,emit:(kind,value)=>events.push({kind,...value})};

@@ -47,7 +47,8 @@ export function ownerSkillControllers({create,isOwned}) {
     run:input=>{const body=input?.body;if(!isOwned(body))throw Error('Helper is not live or owned');
       if(!controllers.has(body))controllers.set(body,create(body));return controllers.get(body).run(input);},
     active:body=>controllers.get(body)?.active(body)??false,
-    cancel:body=>controllers.get(body)?.cancel(body),
+    cancel:body=>{if(body!==undefined)return controllers.get(body)?.cancel(body);
+      for(const controller of controllers.values())controller.cancel();},
     close:()=>{for(const c of controllers.values())c.close();controllers.clear();},
   };
 }
