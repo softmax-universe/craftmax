@@ -66,7 +66,7 @@ export class CreativeBuilds {
     let lease,accepted=false;
     try {
     lease=direct?this.#observations.lease(body,route,request)
-      :await this.#approve({body,request:structuredClone(request),route,current:()=>this.#pending.get(body)===pending});
+      :await this.#approve({body,request:structuredClone(request),route,current:()=>this.#pending.get(body)===pending,previewActive:()=>this.previewActive(body)});
     if(this.#pending.get(body)!==pending)throw invalid("cancelled");
     if(!lease||typeof lease.valid!=='function'||lease.valid()!==true)throw invalid('approval_required');
     const valid=()=>!this.#closed&&this.#connector.routes.get(body)===route&&supportsBuild(route)&&lease.valid()===true;

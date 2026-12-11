@@ -1,11 +1,11 @@
 // Explicit local standing consent, never the connector's production default.
 import {validBuildContext} from '../../minds/core/build-access.js';
 
-export const localBuildConsentGuide = 'Local Command Deck standing build consent is enabled for the host-pinned owner only. When that owner asks to build, use mc_build with approval:"local-auto"; this is a local policy marker, NOT a ghost-preview approval ID. Confirm ambiguous designs/sites first. Plan a multi-part voxel design and provide the observed stock source in survival; omit source only when live capabilities.creative is true. This is a local controller job, not a server mc.build operation. Poll mc_build_status by job_id; only done:true verifies all cells. Report placed/skipped/refused/missing materials honestly. mc_stop cancels. All native claim/protection/reach/inventory checks remain enforced.';
+export const localBuildConsentGuide = 'Local Command Deck standing build consent is enabled for the host-pinned owner only. Public-minor helpers and outstanding exact previews still require exact owner confirmation; local-auto cannot approve them. When that adult owner asks to build without a pending preview, use mc_build with approval:"local-auto"; this is a local policy marker, NOT a ghost-preview approval ID. Confirm ambiguous designs/sites first. Plan a multi-part voxel design and provide the observed stock source in survival; omit source only when live capabilities.creative is true. This is a local controller job, not a server mc.build operation. Poll mc_build_status by job_id; only done:true verifies all cells. Report placed/skipped/refused/missing materials honestly. mc_stop cancels. All native claim/protection/reach/inventory checks remain enforced.';
 
 export function localBuildApproval({env,body,owner,connector,getBridge}) {
   if(env.CRAFTMAX_AUTO_APPROVE_BUILD !== '1')return undefined;
-  return ({body:requested,request,route}) => {
+  return ({body:requested,request,route,previewActive=()=>false}) => {
     const bridge=getBridge(), metadata=bridge?.bodies.get(body), epoch=bridge?.epoch;
     const stopEpoch=bridge?.states.get(body)?.data?.owner?.stop_epoch;
     const presenceEpoch=bridge?.states.get(body)?.data?.owner?.presence_epoch;
@@ -15,7 +15,8 @@ export function localBuildApproval({env,body,owner,connector,getBridge}) {
       const state=bridge?.states.get(body);
       live=live && requested===body && getBridge()===bridge && bridge?.ready===true && bridge.epoch===epoch
         && connector.routes.get(body)===route && bridge.bodies.get(body)===metadata
-        && metadata?.owner?.player===owner && state?.data?.owner?.online===true
+        && metadata?.owner?.player===owner && metadata.owner.data_class==='adult' && !previewActive()
+        && state?.data?.owner?.online===true
         && state.data.owner.stop_epoch===stopEpoch
         && state.data.owner.presence_epoch===presenceEpoch
         && (!state.data.owner.player || state.data.owner.player===owner);

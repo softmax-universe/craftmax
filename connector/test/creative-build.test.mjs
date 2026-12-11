@@ -81,7 +81,7 @@ test('local consent marker retains the pinned-owner authorized positive path',as
   let approve;
   const {start,b,c,e}=await setup(t,{creative:true,buildConsentGuide:'standing consent',approve:a=>approve(a)});
   const owner='p_owner1',route=c.routes.get(body);
-  const host={ready:true,epoch:1,bodies:new Map([[body,{owner:{player:owner},capabilities:{moves:'fly',inventory_stacks:1}}]]),
+  const host={ready:true,epoch:1,bodies:new Map([[body,{owner:{player:owner,data_class:'adult'},capabilities:{moves:'fly',inventory_stacks:1}}]]),
     states:new Map([[body,{data:{pos:{x:0,y:78,z:0},owner:{player:owner,online:true,stop_epoch:'one',presence_epoch:'present'}}}]])};
   approve=localBuildApproval({env:{CRAFTMAX_AUTO_APPROVE_BUILD:'1'},body,owner,connector:c,getBridge:()=>host});
   assert.equal((await start({source:undefined,approval:'fabricated'})).error.data.code,'approval_required');
@@ -538,7 +538,7 @@ test('native owner Stop fences late unscoped build cleanup at the real Connector
   let approve,held,successor=false,barrier,queryReturned=false;
   const {start,b,e,c}=await setup(t,{approve:args=>approve(args)});
   const route=c.routes.get(body),owner='p_owner1';
-  const metadata={owner:{player:owner},capabilities:{moves:'fly',inventory_stacks:1}};
+  const metadata={owner:{player:owner,data_class:'adult'},capabilities:{moves:'fly',inventory_stacks:1}};
   const bridge={ready:true,epoch:1,bodies:new Map([[body,metadata]]),states:new Map([[body,{data:{pos:{x:0,y:78,z:0},owner:{player:owner,online:true,stop_epoch:'before',presence_epoch:'present'}}}]])};
   approve=localBuildApproval({env:{CRAFTMAX_AUTO_APPROVE_BUILD:'1'},body,owner,connector:c,getBridge:()=>bridge});
   const act=c.act.bind(c),respond=e.respond;

@@ -114,6 +114,23 @@ test('the SDK is given the address, the credential, and craftmax\'s sensors and 
   assert.equal(aide.options.signal.aborted, true)
 })
 
+test('model Stop rejects trusted epoch in flat and nested envelopes before connector dispatch',async()=>{
+  const {aide,connector,link,craftmax}=fixture();
+  craftmax.opNames().push('mc.stop');
+  link.start();connector.appear('h_1','p_ada');
+  try {
+    const stop=aide.actuators.get('mc_stop');
+    for(const value of ['epoch-1',undefined,null])for(const input of [
+      {body:'h_1',owner_stop_epoch:value},
+      {body:'h_1',args:{owner_stop_epoch:value}},
+    ])await assert.rejects(stop.run(input),{kind:'invalid'});
+    assert.deepEqual(connector.acts,[]);
+    await stop.run({body:'h_1'});
+    await stop.run({body:'h_1',args:{}});
+    assert.deepEqual(connector.acts.map(a=>a.args),[{},{}]);
+  } finally {link.stop();}
+});
+
 test('an act is checked, run on the connector, and refused by name', async () => {
   const { aide, connector, link } = fixture()
   link.start()

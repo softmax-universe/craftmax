@@ -11,7 +11,7 @@ import {deckControls} from '../controls.mjs';
 function fixture(env={CRAFTMAX_AUTO_APPROVE_BUILD:'1'}) {
   const body='h_12345678',owner='p_12345678',route={server:'paper',capabilities:{ops:BUILD_OPS}};
   const connector=Object.assign(new EventEmitter(),{routes:new Map([[body,route]])});
-  const metadata={owner:{player:owner},capabilities:{moves:'fly',inventory_stacks:1}};
+  const metadata={owner:{player:owner,data_class:'adult'},capabilities:{moves:'fly',inventory_stacks:1}};
   const bridge={ready:true,epoch:1,bodies:new Map([[body,metadata]]),states:new Map([[body,{data:{pos:{x:0.5,y:64,z:0},owner:{player:owner,online:true,stop_epoch:'epoch-1',presence_epoch:'presence-1'}}}]])};
   const request=buildRequest({approval:'local-auto',source:{x:0,y:64,z:2},placements:[{x:2,y:64,z:0,block:'minecraft:stone'}]});
   const approve=localBuildApproval({env,body,owner,connector,getBridge:()=>bridge});
@@ -29,6 +29,36 @@ test('standing consent is exact opt-in; default schema and guide stay strict',()
   assert.match(actuator.args.properties.approval.description,/local policy marker/);
   assert.ok(actuator.args.required.includes('approval'));
   assert.match(strict.actuators.find(a=>a.name==='mc_build').description,/Survival and public-minor profiles still require exact owner approval/);
+});
+
+test('local-auto cannot bypass a tracked preview or public-minor exact approval',async()=>{
+  for(const dataClass of ['adult','minor',undefined])for(const preview of [false,true]) {
+    const f=fixture();f.metadata.owner.data_class=dataClass;
+    let calls=0;
+    f.connector.act=async()=>{calls++;throw Error('must not dispatch');};
+    const builds=new CreativeBuilds(f.connector,f.approve);
+    try {
+      if(preview)builds.previewRequested(f.body);
+      if(preview||dataClass!=='adult') {
+        await assert.rejects(builds.start({body:f.body,source:f.request.source,placements:f.request.placements,approval:'local-auto'}),{code:'approval_required'});
+        assert.equal(calls,0);assert.equal(builds.previewActive(f.body),preview);
+        assert.equal(f.connector.listenerCount('notification'),1,'only observations listener remains');
+      }
+    } finally {builds.close();}
+  }
+  const f=fixture(),lease=f.start();assert.ok(lease);
+  f.metadata.owner.data_class='minor';assert.equal(lease.valid(),false);
+  f.metadata.owner.data_class='adult';assert.equal(lease.valid(),false);lease.release();
+});
+
+test('local consent rechecks preview custody across awaited approval admission',async()=>{
+  const f=fixture();let builds;
+  const approve=async input=>{const lease=f.approve(input);builds.previewRequested(f.body);return lease;};
+  builds=new CreativeBuilds(f.connector,approve);
+  try {
+    await assert.rejects(builds.start({body:f.body,source:f.request.source,placements:f.request.placements,approval:'local-auto'}),{code:'approval_required'});
+    assert.equal(builds.previewActive(f.body),true);
+  } finally {builds.close();}
 });
 
 test('lease pins owner/body/route/session/Stop epoch and never resurrects',()=>{
