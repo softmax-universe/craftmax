@@ -109,7 +109,7 @@
 
 - CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.
 - BQ: `evals/build-quality/README.md`; refusal/question may lack target. Check target properties against world; ID-only receipts do not attest transitions. Negative calibration rubricPass is the overall cutoff conjunction, not failure in every dimension.
-- BQ entrance: inspect recessed planes; sealed frames separate enclosed interior/exterior. Narrow doorway lintels need material below both jamb tops, not ground-level infill or roof-only planes. Guard: `node --test evals/build-quality/test/capture.test.mjs`.
+- BQ entrance: inspect recessed planes; sealed frames separate interior/exterior. Lintels need material below both jamb tops, not ground infill/roof-only. Test: `node --test evals/build-quality/test/capture.test.mjs`.
 
 - Deck/World-Memory integration: fresh command queries≠voice prewarm; strip only flat app `landmark` metadata, never receipt-confirmed mutations.
 - Deck local-auto: opt-in+marker; custody/presence revokes work; original owner/Stop-epoch cancellation survives presence loss only; no model epochs.
