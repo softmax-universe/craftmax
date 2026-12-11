@@ -69,6 +69,7 @@ class ContextTests(unittest.TestCase):
             # Assert actual entrypoints independently of the policy being tested.
             for name in ['package.json', 'gap-classifier.mjs', 'synthesizer.mjs',
                          'live-trial.mjs', 'library.mjs', 'adapter.mjs',
+                         'sort-chests.js', 'homestead.js',
                          'runner.mjs', 'schema.mjs', 'skill-sandbox.mjs',
                          'sort-chests.js', 'homestead.js',
                          'vendor/acorn.mjs', 'vendor/LICENSE', 'THIRD_PARTY_NOTICES.md']:
