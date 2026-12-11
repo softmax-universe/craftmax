@@ -1,7 +1,7 @@
 {
   "id": "judge-noise",
   "caseId": "cow",
-  "provenance": "hand-authored-offline-scan-v1",
+  "provenance": "hand-authored-offline-scan-v2",
   "region": {
     "min": {
       "x": 0,

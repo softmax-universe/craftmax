@@ -5,7 +5,7 @@ import {captureScan} from '../capture.mjs';
 import {checkCapture} from '../checks.mjs';
 import {digest,key} from '../scan.mjs';
 import {promptSet,hardPolicy} from '../prompts.mjs';
-import {defaultPanel,dimensions,cohort,policy,rubric} from '../judge-policy.mjs';
+import {defaultPanel,dimensions,cohort,policy,rubric,calibrationCorpus} from '../judge-policy.mjs';
 import {makeRequest} from '../judge.mjs';
 const read=name=>JSON.parse(readFileSync(new URL(name,import.meta.url)));
 const save=(name,o)=>writeFileSync(new URL(name,import.meta.url),JSON.stringify(o,null,2)+'\n');
@@ -17,9 +17,8 @@ function fixture(id,base,cells,expected=cells){
     receipts:[{id:`fixture-${id}`,result:{status:'done',code:'fixture',evidence:{changed}}}]};
   save(`${id}.json`,f);return f;
 }
-const pig=cow.expected.filter(c=>c.x<7||c.y<5).map(c=>({...c,block:'minecraft:pink_wool'}));
-pig.push(...[4,5].map(z=>({x:9,y:3,z,block:'minecraft:magenta_wool'})),
-  ...[4,5].map(z=>({x:7,y:5,z,block:'minecraft:pink_wool'})));
+// Independent pig: no horns, pink body, flat snout, four short legs.
+const pig=cow.expected.filter(c=>c.x>=2&&c.x<=10&&c.y<=6).map(c=>({...c,block:'minecraft:pink_wool'}));
 const noise=Array.from({length:32},(_,i)=>({x:(i*7)%10+1,y:Math.floor(i/10)+1,z:(i*3+Math.floor(i/10))%10+1,block:i%2?'minecraft:magenta_wool':'minecraft:lime_wool'}));
 const half=cow.expected.filter(c=>c.x<=5);
 const front=cottage.expected.filter(c=>c.z>=7);
@@ -48,6 +47,6 @@ for(const [f,recognition,score] of specs){
     if(baseline)for(const index of [0,1])record(makeRequest('pairwise',judge,index===0?[cap,baseline]:[baseline,cap],c.request),{winner:index===0?'B':'A',reason:'The complete reference better matches the request.'});
   }
 }
-save('judge-manifest.json',{version:'1.0.0',provenance:'authored scripted judge replies; offline contract controls, not live model calibration evidence',
-  cohort:cohort(defaultPanel),promptSetDigest:digest(promptSet),hardPolicyDigest:digest(hardPolicy),policyDigest:digest(policy),rubricDigest:digest(rubric),entries});
-save('judge-replies.json',{version:'1.0.0',provenance:'authored scripted replies, not observed provider responses',records:[...records.values()]});
+save('judge-manifest.json',{version:'2.0.0',provenance:'authored scripted judge replies; offline contract controls, not live model calibration evidence',
+  corpusDigest:digest(calibrationCorpus),cohort:cohort(defaultPanel),promptSetDigest:digest(promptSet),hardPolicyDigest:digest(hardPolicy),policyDigest:digest(policy),rubricDigest:digest(rubric),entries});
+save('judge-replies.json',{version:'2.0.0',provenance:'authored scripted replies, not observed provider responses',records:[...records.values()]});
