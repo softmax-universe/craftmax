@@ -103,10 +103,10 @@ geometry, palette or part labels without a new digest fails before approval or
 effects. Origin changes retain the local revision but change the approval digest.
 The native preview revision schema accepts that same identity unchanged.
 Exactly one form is allowed, 1..4096 unique cells, within the current
-typed palette and coordinate bounds, with no source overlap. The bridge also has
-its existing 64KiB inbound frame limit; large designs must fit that transport
-bound, not be fragmented into unapproved jobs. No persistent design-file lookup
-is used by this execution seam.
+typed palette and coordinate bounds, with no source overlap. The AIDE bridge
+accepts bounded design frames up to 1MiB and 32768 decoded nodes; ordinary
+adapter wire frames retain their 64KiB limit. Designs are not fragmented into
+unapproved jobs. No persistent design-file lookup is used by this execution seam.
 
 The initial act returns `{result:{source:"controller",job_id,...,done:false}}`.
 Pull `mc_build_status` with `{body, job_id, cursor:0}` for the current result.
