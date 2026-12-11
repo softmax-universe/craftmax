@@ -411,20 +411,21 @@ export class Connector extends EventEmitter {
           }
           // Late events from a previous owner must not drive or kill a helper
           // now routed elsewhere. A valid gone event is delivered once, then removed.
-          const ownsRoute = this.routes.get(body)?.server === s.id;
+          const route = this.routes.get(body);
+          const ownsRoute = route?.server === s.id;
           if (ownsRoute && msg.method === 'body.gone') this.routes.delete(body);
+          const taskId = ownsRoute && msg.method === 'mc.state' ? msg.params.data.task : null;
+          const candidate = taskId ? s.pending.get(taskId) : undefined;
+          const action = candidate && candidate.body === body && candidate.route === route ? candidate : undefined;
           // Commit sequence/route fences before any reentrant host log callback.
-          const episode = this.wireLog && ownsRoute ? this.notificationEpisode(msg) : null;
+          const episode = this.wireLog && ownsRoute ? this.notificationEpisode(msg, action?.trace?.episode) : null;
           const trace = this.#log(s, 'to_runtime', msg, undefined, episode);
           if (!current()) return;
-          if (ownsRoute && msg.method === 'mc.state') {
-            const action = s.pending.get(msg.params.data.task);
-            if (action?.body === body && action.route === this.routes.get(body) && typeof action.onStarted === 'function') {
-              const notify = action.onStarted; action.onStarted = undefined;
-              // Observation is proof of this exact task starting, NOT a terminal result.
-              notify({ id: msg.params.data.task, source: 'observation', status: 'started',
-                body, state: structuredClone(msg.params) });
-            }
+          if (typeof action?.onStarted === 'function' && s.pending.get(taskId) === action && this.routes.get(body) === route) {
+            const notify = action.onStarted; action.onStarted = undefined;
+            // Observation is proof of this exact task starting, NOT a terminal result.
+            notify({ id: taskId, source: 'observation', status: 'started',
+              body, state: structuredClone(msg.params) });
           }
           if (ownsRoute) this.emit('notification', { server: s.id, message: msg, ...(trace ? { trace } : {}) });
         } else {

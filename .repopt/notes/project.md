@@ -71,4 +71,4 @@
 - Retained-goal controls: `minds/memory/custody.README.md`; reference host/API, not production #296. Public custody lifecycle is separate from family reducer phases.
 - Transfer replay OWN07/20 uses actual small-jobs-product collect/give transitions, not helper-core. Historical aggregate excludes these hosts; no world-delivery claim.
 
-- Gateway episode joins are recorded per wire row from the ready owner link. Receipts inherit the action episode, including across reconnects. See `connector/gateway/README.md`.
+- Gateway episode joins are recorded per wire row from the ready owner link. Matched task progress and receipts inherit the action episode across reconnects. See `connector/gateway/README.md`.

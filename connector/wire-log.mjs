@@ -1,7 +1,6 @@
 // Files first; no shipping, replay, retention policy or authority to execute actions.
 import { openSync, writeSync, fsyncSync, closeSync, fstatSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
-import { parseEpisodeBinding } from '@softmax-universe/traces-sdk';
 import { validateLogRecord as validateRecord, schemas } from '../driver/src/schema.mjs';
 export { validateRecord };
 
@@ -143,11 +142,9 @@ export class WireLog {
     return written;
   }
   #captureEpisode(episode) {
-    const parsed = parseEpisodeBinding(episode);
-    if (!parsed || Object.values(parsed).some(value => [...this.#credentials].some(token => value.includes(token)))) {
-      return null;
-    }
-    return Object.freeze(parsed);
+    if (!episode || Object.values(episode).some(value => typeof value === 'string' &&
+        [...this.#credentials].some(token => value.includes(token)))) return null;
+    return Object.freeze({ ...episode });
   }
   decision(trigger, data) {
     this.check(trigger);

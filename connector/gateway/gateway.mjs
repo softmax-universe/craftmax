@@ -268,13 +268,14 @@ export class Gateway {
     running.bridge.stop()
     this.log(`${player}: disconnected from their workspace`)
   }
-  notificationEpisode({ method, params }) {
+  notificationEpisode({ method, params }, taskEpisode) {
     // The adapter can reannounce a body under a different owner.
     if (method === 'body.appeared' || method === 'body.gone') return null
     const owner = this.owners.get(params.body)
     const declaredOwner = params.data?.owner?.player
-    if (declaredOwner && declaredOwner !== owner) return null
+    if (!owner || (declaredOwner && declaredOwner !== owner)) return null
     if (method === 'mc.heard' && params.data?.player !== owner) return null
+    if (method === 'mc.state' && params.data.task) return taskEpisode
     return this.views.get(owner)?.bridge.episode
   }
   /** `adult` or `minor`, for the linked player with this owner id. Anyone else is a minor. */
@@ -484,7 +485,7 @@ async function main() {
     // Text for a player (a cogent's chat reply) goes through CraftMax's filter,
     // which keeps a ledger of what it has refused in this folder.
     textSafety: { root: env('CRAFTMAX_TEXT_LEDGER', path.join(here, 'text-ledger')), context: (body) => gateway.textContext(body) },
-    ...(wireLog ? { wireLog, notificationEpisode: (message) => gateway.notificationEpisode(message) } : {}),
+    ...(wireLog ? { wireLog, notificationEpisode: (message, taskEpisode) => gateway.notificationEpisode(message, taskEpisode) } : {}),
     servers: [serverConfig],
   })
   const links = new Links(env('CRAFTMAX_LINKS', path.join(here, 'links.json')))

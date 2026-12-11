@@ -14,6 +14,7 @@ import {companionReplyGuide} from '../aide2.mjs';
 // player by the helper.
 
 import { EventEmitter } from 'node:events'
+import { parseEpisodeBinding } from '@softmax-universe/traces-sdk'
 import { queryRecipe } from '../recipes.mjs'
 
 /** The adapter's events that are offered to the cogent as event sensors. */
@@ -104,7 +105,7 @@ export class CogentLink extends EventEmitter {
 
   get episode() {
     const connection = this.aide?.connection
-    const episode = connection?.ready ? connection.episode : undefined
+    const episode = connection?.ready ? parseEpisodeBinding(connection.episode) : undefined
     if (!episode || (this.token && Object.values(episode).some(value => value.includes(this.token)))) return undefined
     return episode
   }

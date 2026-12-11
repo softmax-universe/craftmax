@@ -43,8 +43,9 @@ episode app (usually `aide`).
 
 When a player's AIDE connection has a valid hello episode, the gateway records
 that episode with the player's actions and owner-scoped adapter events. Each
-receipt carries the episode recorded for its action, including after a relay
-reconnect. Connection setup, body announcements, and events without an
+receipt or matched task progress event carries the episode recorded for its
+action, including after a relay reconnect. Connection setup, body announcements,
+unknown task progress, and events without an
 established owner episode use the standalone `craftmax` trace. The gateway
 journals shipping failures and keeps each prior log as a `.prev-*` archive.
 The cursor moves with the archive. To retry a failed startup flush, run this

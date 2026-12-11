@@ -72,7 +72,7 @@ test('gateway ships each player’s events and keeps a delayed receipt with the 
   links.put({ player: 'Bob', account: 'bob@test', workspace: 'bob', token: 'bob-token' })
   const connector = new Connector({
     servers: [a.config], wireLog: log,
-    notificationEpisode: (event) => gateway.notificationEpisode(event),
+    notificationEpisode: (event, taskEpisode) => gateway.notificationEpisode(event, taskEpisode),
   })
   const gateway = new Gateway({
     connector, links, playerKey: keys, log: () => {},
@@ -88,10 +88,11 @@ test('gateway ships each player’s events and keeps a delayed receipt with the 
     jsonrpc: '2.0', id: token, method: 'act',
     params: { actuator: 'mc_stop', args: { body } },
   })
-  const state = (body) => {
+  const state = (body, task = null) => {
     const message = example('mc.state')
     Object.assign(message.params, { body, seq: ++a.latest.seq, at: Date.now() })
     message.params.data.owner.player = bodyOwners.get(body)
+    message.params.data.task = task
     send(a.latest, message)
   }
 
@@ -105,6 +106,8 @@ test('gateway ships each player’s events and keeps a delayed receipt with the 
   links.put({ ...ada, token: 'ada-token-2' })
   gateway.reconcile()
   await until(() => gateway.playerStatus('Ada').cogent === 'ready')
+  state(adaBody, adaAction.id)
+  state(bobBody, adaAction.id)
   state(adaBody)
   a.respond(a.latest, adaAction)
   await until(() => read().some(row => row.direction === 'to_runtime' && row.payload.message.id === adaAction.id))
@@ -119,7 +122,8 @@ test('gateway ships each player’s events and keeps a delayed receipt with the 
   await shipper.shipOnce()
   assert.deepEqual(events.filter(event => event.body.eventType === 'mc.state')
     .map(event => [event.actorId, event.traceId]), [
-    [adaBody, adaEpisode.traceId], [bobBody, bobEpisode.traceId], [adaBody, secondEpisode.traceId],
+    [adaBody, adaEpisode.traceId], [bobBody, bobEpisode.traceId],
+    [adaBody, adaEpisode.traceId], [bobBody, `craftmax-${rows[0].session}`], [adaBody, secondEpisode.traceId],
   ])
   const [call, receipt] = events.filter(event => event.actionId === adaAction.id)
   assert.deepEqual([call.traceId, call.otelTraceId, receipt.traceId, receipt.parentSpanId],
