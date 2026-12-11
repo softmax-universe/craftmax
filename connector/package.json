@@ -18,9 +18,11 @@
     "paper:area-cap": "node --test paper/area-cap.test.mjs"
   },
   "dependencies": {
-    "minecraft-data": "3.119.0",
-    "ws": "8.23.1",
+    "@softmax-universe/aide": "https://github.com/softmax-universe/aide-sdk/releases/download/v0.6.0/softmax-universe-aide-0.6.0.tgz",
+    "@softmax-universe/identity": "0.12.0",
+    "@softmax-universe/traces-sdk": "4.2.0",
     "ajv": "8.20.0",
-    "@softmax-universe/aide": "https://github.com/softmax-universe/aide-sdk/releases/download/v0.6.0/softmax-universe-aide-0.6.0.tgz"
+    "minecraft-data": "3.119.0",
+    "ws": "8.23.1"
   }
 }

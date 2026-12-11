@@ -22,7 +22,7 @@ conformance: production refuses those legacy arguments before dispatch rather
 than silently translating descent into surface exploration or dropping placement
 coordinates. Production never imports the legacy profile; canonical receipts
 (including `attacked`, `lit`, `slept`, `sown` and `harvested`) are validated as-is.
-It verifies completion for all twenty skills, failure recovery, partial chest
+It verifies completion for all 21 skills, failure recovery, partial chest
 transfers, capability removal, checkpoint-before-dispatch, and no replay after
 lost receipts or daemon restarts. This is not a live Paper/client, geometry,
 protection-rail or connector qualification.
@@ -221,10 +221,37 @@ act; return `null` to the Cogent for judgement.
   trips. Only actual moved counts count toward delivery; failures report delivered
   and in-transit progress. Transfers are never blindly retried after failure.
 
+## Bounded chest sorting
+
+`sort-chests` composes existing `mc.goto`, `mc.view_container`, `mc.take`
+and `mc.store`; all four must be explicitly mapped and connected. Owner phrases
+are `sort chests`, `organize chests`, and `tidy storage`. Direct parameters:
+`radius` 1..16 (default 16), `maxMoves` 1..64 (default 64).
+
+The policy approaches and opens up to eight visible nearby chest/barrel
+inventories. Adjacent same-kind chest endpoints are conservatively grouped
+before radius filtering so aliases are never transfer partners. Existing dominant
+contents infer wood, stone/ore, food/crops, tools, or redstone/misc categories;
+empty inventories do not invent destinations. The first container for each
+category receives matching material from the others.
+
+Actual partial take/store receipts determine progress; each successful take
+consumes one move. A budget stop waits until confirmed transit stock is deposited
+and reports an incomplete sort, not success. Truncated observations stop new acts
+but matched receipts are reconciled first. Same-material personal stock blocks a
+withdrawal, and changed transit stock blocks storage: the material-only wire
+cannot distinguish named/enchanted property. Refusals never trigger blind retries.
+Body-side reach, protection and inventory checks remain authoritative. These are
+pure-Node simulation tests, not live Paper/client qualification:
+
+```sh
+node --test skills/cogent/tests/sort-chests*.test.mjs
+```
+
 ## Wave 2: optional survival profile
 
 All thirteen additional files are editable `(obs, mem) => output` ESM strategies.
-The full library contains twenty skills (the seven Wave 1 entries include `haul`).
+The full library contains 21 skills (the seven Wave 1 entries include `haul`).
 `skillAvailability` explains missing operations and `availableSkills` filters the
 library using the connected registration plus explicit config mappings.
 `skillRequest(text, {requester, owner, registry, config})` hides unsupported matches.

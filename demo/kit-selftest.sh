@@ -32,7 +32,7 @@ git -C "$ROOT" diff --exit-code HEAD -- adapter spec minds/core/build-palette.js
 mkdir -p "$STAGE/dist" "$STAGE/demo"
 bash "$ROOT/demo/kit.sh" "$STAGE/dist"
 git -C "$ROOT" archive HEAD adapter spec minds/core/build-palette.json | tar -xf - -C "$STAGE"
-for file in jdk.sh server.sh mesh.sh validate-bind.py kit-selftest.Dockerfile kit-selftest-run.sh kit-selftest-verify.mjs kit-shards.mjs; do
+for file in jdk.sh server.sh mesh.sh validate-bind.py kit-selftest.Dockerfile kit-selftest-run.sh kit-isolation.py kit-selftest-verify.mjs kit-shards.mjs; do
   cp "$ROOT/demo/$file" "$STAGE/demo/$file"
 done
 docker build -t "$IMAGE" -f "$STAGE/demo/kit-selftest.Dockerfile" "$STAGE"

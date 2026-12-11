@@ -3,6 +3,7 @@ package com.softmax.craftmax.adapter.fabric;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.softmax.craftmax.adapter.core.StagedOpening;
+import com.softmax.craftmax.adapter.core.HelperMood;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
@@ -15,7 +16,7 @@ import net.minecraft.server.permissions.Permissions;
 /** All native reads, authorization and mutation execute synchronously on the server thread. */
 final class FabricCommands {
     static boolean staff(CommandSourceStack s) { return s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER); }
-    static final Set<String> STAFF=Set.of("open","class","kill","release");
+    static final Set<String> STAFF=Set.of("open","class","kill","release","hud");
     static boolean whisper(CommandSourceStack source,String command,Supplier<FabricRuntime> supplier) {
         String[] words=Commands.trimOptionalPrefix(command).strip().split("\\s+",3);
         if(words.length!=3 || !Set.of("msg","tell","w","minecraft:msg","minecraft:tell","minecraft:w").contains(words[0].toLowerCase(Locale.ROOT))) return false;
@@ -24,7 +25,7 @@ final class FabricCommands {
     }
     static void register(CommandDispatcher<CommandSourceStack> dispatcher,Supplier<FabricRuntime> runtime) {
         var root=Commands.literal("helper").executes(c->execute(c.getSource(),"help","",runtime));
-        for(String op:List.of("claim","spawn","dismiss","status","away","open","class","kill","release","help")) {
+        for(String op:List.of("claim","spawn","dismiss","status","away","open","class","kill","release","hud","help")) {
             // Staff literals remain parseable so denied chat commands receive an explicit refusal.
             // Authorization is checked at execution, never inferred from command-tree visibility.
             var node=Commands.literal(op)
@@ -74,7 +75,7 @@ final class FabricCommands {
                 ServerPlayer p=source.getPlayer(); UUID owner=p==null?null:p.getUUID();
                 String message;
                 switch(op) {
-                    case "help" -> message="/helper claim | spawn [name] [allay] | dismiss [name] | status | away off"+(staff(source)?" | open all|none|share <percent>|list <player|uuid...>|status | class <player|uuid> minor|adult | kill|release <name|id|all>":"");
+                    case "help" -> message="/helper claim | spawn [name] [allay] | dismiss [name] | status | away off"+(staff(source)?" | open all|none|share <percent>|list <player|uuid...>|status | class <player|uuid> minor|adult | kill|release <name|id|all> | hud <bodyId> [--mood idle|listening|thinking|revising|working|snag|done] <text|clear>":"");
                     case "claim" -> {
                         if(p==null) throw new IllegalArgumentException("player required");
                         r.state.claim(owner,new FabricState.Claim(p.level().dimension().identifier().toString(),p.blockPosition().getX(),p.blockPosition().getZ()));
@@ -99,6 +100,13 @@ final class FabricCommands {
                         message="helper: dismissed";
                     }
 
+                    case "hud" -> {
+                        var request=FabricHud.parse(args);var body=r.bodies.get(request.body());
+                        if(body==null || !r.current(body) || !r.visible(body) || body.owner()==null)throw new IllegalArgumentException("helper: HUD body unavailable");
+                        body.hud.set(request);
+                        body.presence.status(request.text(),request.mood().isEmpty()?HelperMood.infer(request.text()):HelperMood.parse(request.mood()));
+                        message="helper: HUD updated";
+                    }
                     case "status" -> message="CraftMax: "+(r.endpoint.connected()?"connected":"disconnected")+", safety="+(r.healthy && r.audit.healthy()?"healthy":"locked")+", helpers="+r.state.helpers.values().stream().filter(h->staff(source) || h.owner().equals(owner)).map(h->h.name()+" ("+h.id()+")"+(r.state.kills.killed(h.id())?" killed":"")).toList();
                     case "away" -> {if(p==null || a.length!=1 || !Set.of("on","off").contains(a[0])) throw new IllegalArgumentException("away on|off");r.away(owner,a[0].equals("on"));message="Away work "+a[0];}
                     case "kill", "release" -> {
@@ -121,6 +129,11 @@ final class FabricCommands {
                 source.sendSuccess(()->Component.literal(message),false);
             } catch(Exception e) {source.sendFailure(Component.literal(e instanceof java.io.IOException?"Persistence failed; do not assume a change committed":Objects.toString(e.getMessage(),"command failed")));return 0;}
         return 1;
+    }
+    record HudStatus(String body,String text,HelperMood mood) {}
+    static HudStatus parseHud(String raw) {
+        var request=FabricHud.parse(raw);
+        return new HudStatus(request.body(),request.text(),request.mood().isEmpty()?HelperMood.infer(request.text()):HelperMood.parse(request.mood()));
     }
     static UUID playerId(CommandSourceStack source,String value) {
         ServerPlayer online=source.getServer().getPlayerList().getPlayerByName(value);

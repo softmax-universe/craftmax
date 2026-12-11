@@ -9,6 +9,7 @@ const descriptions = Object.freeze({
   unstick: 'Escape a stuck position with bounded navigation attempts.',
   'scout-stash': 'Stash items in a chest or fetch items from a chest.',
   haul: 'Haul a requested item count from a source chest to a destination chest.',
+  'sort-chests': 'Sort items from a source chest into category-specific destination chests.',
   'craft-tools': 'Craft wooden, stone, iron or diamond tools.',
   'mine-stone': 'Mine stone and gather cobblestone with a suitable pickaxe.',
   'mine-iron': 'Mine iron ore and optionally smelt iron ingots.',

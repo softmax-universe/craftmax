@@ -3,7 +3,7 @@ import { validateContract, validateReceipt } from './schema.mjs';
 import { checkTask, skills } from './library.mjs';
 import { OPTIONAL_OPERATIONS, survivalStateSchema, validateOptionalReceipt } from './survival-contract.mjs';
 import { validate } from './schema.mjs';
-import { skillAvailability, wave2Requirements } from './capabilities.mjs';
+import { skillAvailability, wave2Requirements, homesteadRequirements } from './capabilities.mjs';
 import { prepareVerification, verifyCompletion, recordInterruptedRun } from './verification.mjs';
 
 // IO is the AIDE CLI boundary; fixtures use this same interface, not a different runner.
@@ -73,7 +73,7 @@ export class MinecraftRunner {
         if (!this.config.container) throw new Error('verification unavailable: mc.view_container sensor mapping required');
         capability(await this.app(), 'pull', this.config.container, { body: this.config.body, deadline_s: 10, args: this.task.params.destination });
       }
-      if (wave2Requirements[this.task.skill]) {
+      if (wave2Requirements[this.task.skill] || homesteadRequirements[this.task.skill]) {
         const availability = skillAvailability(this.task.skill, { registry: await this.io.registry(this.config.app), config: this.config, params: this.task.params });
         if (!availability.supported) throw new Error(availability.reason);
       }

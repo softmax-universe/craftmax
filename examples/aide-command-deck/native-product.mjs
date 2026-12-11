@@ -1,0 +1,230 @@
+import { randomBytes } from 'node:crypto';
+import { CogletHost } from './coglet-host.mjs';
+import { bindFsfBody } from './fsf-body.mjs';
+
+export const NATIVE_PRODUCT_SOURCES = Object.freeze({
+  user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
+  planner: 'hub:' + 'd'.repeat(64), body: 'surface:' + 'f'.repeat(64),
+});
+const skills = ['come', 'goto', 'query', 'dig', 'place', 'give', 'stop'];
+const ops = new Set(['mc.goto', 'mc.query', 'mc.dig', 'mc.place', 'mc.give', 'mc.stop']);
+const id = () => randomBytes(16).toString('hex');
+const object = value => value && typeof value === 'object' && !Array.isArray(value);
+export const NATIVE_DECISION_SCHEMA = Object.freeze({
+  type: 'object', additionalProperties: false, required: ['reply', 'action'],
+  properties: {
+    reply: { type: 'string', maxLength: 1024 },
+    action: { anyOf: [{ type: 'null' }, {
+      type: 'object', additionalProperties: false, required: ['skill', 'args_json'],
+      properties: { skill: { type: 'string', enum: skills }, args_json: { type: 'string', maxLength: 2048 } },
+    }] },
+  },
+});
+
+/** Explicit host-side live provider composition. No fake/recorded fallback and
+ * no credentials in native prompts, argv or guest state. Custom hosts may supply
+ * their existing modelPort instead. Uses the existing bounded SSE + usage port. */
+export async function nativeModelPortFromConfig({ env = process.env, fetchImpl = fetch, usageLogger } = {}) {
+  const [{ createModelPort }, { streamingModelBackend }] = await Promise.all([
+    import('../../minds/model-port/port.js'), import('../../connector/model-stream.mjs'),
+  ]);
+  // Custom adapters remain host-owned: inject modelPort rather than importing an
+  // arbitrary module into the statically reviewed product closure.
+  if (env.CRAFTMAX_MODEL_ADAPTER) throw Error('Inject a host-configured modelPort for custom adapters');
+  const model = env.LLM_MODEL ?? env.OPENAI_MODEL;
+  if (!env.OPENAI_API_KEY || !model) throw Error('Native product requires OPENAI_API_KEY and LLM_MODEL (or an explicit live model adapter)');
+  const base = (env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, '');
+  const backend = streamingModelBackend({ url: `${base}/chat/completions`, model,
+    headers: { authorization: `Bearer ${env.OPENAI_API_KEY}` }, fetchImpl,
+    inactivityTimeoutMs: 30_000, maxWallMs: 120_000 });
+  return createModelPort({ mode: 'live', backend, usageLogger, inactivityTimeoutMs: 30_000, maxWallMs: 120_000 });
+}
+
+/** Product policy runs in real Wasm; this class only transports committed model,
+ * skill, receipt and Face messages. No v4/AIDE backend, natural-language routing,
+ * direct model-to-Connector path, action retry, or reference body.advance. */
+export class NativeProduct {
+  constructor({ connector, server, body, owner, modelPort, onOutput = () => {},
+    createHost = options => new CogletHost(options), ...hostOptions }) {
+    if (!connector?.routes || typeof connector.act !== 'function' || typeof server !== 'string' || !server ||
+      !/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner) ||
+      typeof modelPort?.dispatch !== 'function' || typeof onOutput !== 'function') throw Error('invalid native product configuration');
+    Object.assign(this, { connector, server, body, owner, modelPort, onOutput });
+    // FSF owns its lease/route fence. Add the narrower product presence/epoch
+    // fence to its final callback: mc.state can revoke custody after Connector
+    // hooks ran but before the wire send, without replacing the route object.
+    this.bodyBinding = bindFsfBody({ body, connector: {
+      routes: connector.routes,
+      on: connector.on.bind(connector), off: connector.off.bind(connector),
+      act: (op, target, args, options) => {
+        const epoch = this.epoch;
+        return connector.act(op, target, args, { ...options, admit: () => {
+          const final = options.admit();
+          return () => final() === true && (options.safetyStop === true || this.current(epoch));
+        } });
+      },
+    } });
+    this.outputs = [];
+    this.seq = Date.now() * 1000;
+    this.ingressSeq = 0;
+    this.closed = false;
+    this.busy = false;
+    this.live = false;
+    this.epoch = 0;
+    this.host = createHost({ ...hostOptions, onOutput: output => {
+      if (this.closed || !this.busy || this.outputs.length >= 128) throw Error('native output outside bounded product pump');
+      this.outputs.push(structuredClone(output));
+    } });
+    this.notification = ({ server: from, message }) => {
+      if (from !== server || message?.params?.body !== body) return;
+      const data = message.params.data;
+      if (message.method === 'body.appeared') {
+        const route = connector.routes.get(body);
+        // Reannouncement can replace the transport generation while retaining
+        // the same public owner/body IDs. It never adopts a pending old plan.
+        if (this.route && route !== this.route) this.revoke();
+        this.live = route?.server === server && data?.owner?.player === owner && data.owner.online === true;
+        this.route = this.live ? route : undefined;
+        if (!this.live) this.revoke();
+      } else if (['body.gone', 'body.stopped'].includes(message.method) ||
+        (message.method === 'mc.state' && data?.owner && (data.owner.player !== owner || data.owner.online !== true))) {
+        this.revoke();
+      }
+    };
+    this.disconnected = ({ server: from, generation }) => {
+      if (from === server && generation === this.route?.generation) this.revoke();
+    };
+    connector.on('notification', this.notification);
+    connector.on('transport-closed', this.disconnected);
+  }
+  revoke() {
+    this.live = false;
+    this.epoch++;
+    this.abort?.abort();
+  }
+  current(epoch) {
+    return !this.closed && epoch === this.epoch && this.live && this.connector.routes.get(this.body) === this.route;
+  }
+  check(epoch) {
+    if (this.closed || (epoch !== undefined && !this.current(epoch))) throw Error('native product custody revoked');
+  }
+  async boot() { this.check(); return this.host.boot(); }
+  event(source, kind, payload, correlation_id) {
+    if (!Number.isSafeInteger(++this.seq)) throw Error('native product identity exhausted');
+    return { source, kind, payload, correlation_id, seq: this.seq, logical_time: this.seq };
+  }
+  async native(guest, source, kind, payload, correlation) {
+    this.check();
+    return this.host.event(guest, this.event(source, kind, payload, correlation));
+  }
+  // FSF observations coalesce while a request runs. They convey data, never
+  // authority; the synchronous notification listener above fences custody first.
+  async deliver(event) {
+    this.check();
+    const input = structuredClone(event);
+    if (!Number.isSafeInteger(input?.seq) || input.seq <= this.ingressSeq ||
+      !/^[a-f0-9]{32}$/.test(input.correlation_id)) throw Error('invalid native product ingress');
+    if (input.kind === 'world.observation' && input.source === NATIVE_PRODUCT_SOURCES.world) {
+      const wire = input.payload?.state?.wire_json;
+      if (typeof wire !== 'string' || Buffer.byteLength(wire) > 16384) throw Error('invalid native product observation');
+      this.ingressSeq = input.seq;
+      this.observation = wire;
+      if (this.busy) return { observation: 'coalesced' };
+      return this.run(async () => this.flushObservation(input.correlation_id));
+    }
+    if (input.kind !== 'user.request' || input.source !== NATIVE_PRODUCT_SOURCES.user ||
+      typeof input.payload?.intent !== 'string') throw Error('unbound native product ingress');
+    if (this.busy) throw Error('native product busy');
+    this.ingressSeq = input.seq;
+    return this.chat(input.payload.intent, { correlation_id: input.correlation_id });
+  }
+  async flushObservation(correlation) {
+    if (this.observation === undefined) return;
+    const wire_json = this.observation;
+    this.observation = undefined;
+    await this.native('product', NATIVE_PRODUCT_SOURCES.world, 'world.observation', { wire_json }, correlation);
+  }
+  async run(start, epoch) {
+    if (this.busy) throw Error('native product busy');
+    this.busy = true;
+    try {
+      await start();
+      let steps = 0;
+      while (this.outputs.length) {
+        this.check(epoch);
+        if (++steps > 256) throw Error('native product step bound exceeded');
+        const output = this.outputs.shift();
+        if (output.type === 'llm.complete') {
+          if (output.guest !== 'product') throw Error('unbound native planner');
+          const request = output.request;
+          if (request.model !== 'minecraft-planner' || typeof request.input?.prompt !== 'string') throw Error('invalid native planner request');
+          const abort = this.abort = new AbortController();
+          const reply = await this.modelPort.dispatch({ kind: 'llm.complete', correlation_id: request.id,
+            payload: { purpose: 'native-minecraft-plan', prompt: request.input.prompt, schema: structuredClone(NATIVE_DECISION_SCHEMA) } }, { signal: abort.signal });
+          this.check(epoch);
+          if (this.abort === abort) this.abort = undefined;
+          if (reply?.kind !== 'llm.reply' || reply.correlation_id !== request.id) throw Error('unmatched native model completion');
+          await this.flushObservation(request.correlation_id);
+          const payload = { request_id: request.id, ...(reply.payload?.error
+            ? { error: 'model_failure' } : { decision_json: JSON.stringify(reply.payload?.reply) }) };
+          await this.native('product', NATIVE_PRODUCT_SOURCES.planner, 'model.result', payload, request.correlation_id);
+        } else if (output.type === 'minecraft.act') {
+          if (output.guest !== 'product' || !ops.has(output.action.args?.op) ||
+            typeof output.action.args.args_json !== 'string') throw Error('unbound native Minecraft action');
+          this.check(epoch);
+          this.lease ??= this.bodyBinding.acquire('slow');
+          const { op, args_json } = output.action.args;
+          const args = JSON.parse(args_json);
+          if (!object(args)) throw Error('invalid native action arguments');
+          const outcome = await this.bodyBinding.act(this.lease, op, args, { deadline_s: 10 });
+          this.check(epoch);
+          await this.flushObservation(output.action.correlation_id);
+          await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
+            action_id: output.action.id, outcome_json: JSON.stringify(outcome),
+          }, output.action.correlation_id);
+        } else if (output.type === 'face.say') {
+          if (output.guest !== 'product') throw Error('unbound native Face request');
+          await this.native('face', NATIVE_PRODUCT_SOURCES.user, 'face.say', output.action.args, output.action.correlation_id);
+        } else if (output.type === 'speech.speak_chunk') {
+          if (output.guest !== 'face') throw Error('uncommitted product speech');
+          await this.onOutput(structuredClone(output));
+        } else if (output.type === 'product.report' && output.guest === 'product') {
+          await this.onOutput(structuredClone(output));
+        } else throw Error('unbound native product effect');
+      }
+      return this.trace();
+    } catch (error) {
+      // There is no uncertain retry/reopen. The launcher may explicitly stop the
+      // body using its control plane; never convert this error into completion.
+      this.close();
+      throw error;
+    } finally { this.busy = false; }
+  }
+  async chat(text, { correlation_id = id() } = {}) {
+    this.check();
+    if (this.busy) throw Error('native product busy');
+    if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 4096 ||
+      !/^[a-f0-9]{32}$/.test(correlation_id)) throw Error('invalid native owner chat');
+    const epoch = this.epoch;
+    this.check(epoch);
+    return this.run(async () => {
+      await this.flushObservation(correlation_id);
+      await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request', { intent: text }, correlation_id);
+    }, epoch);
+  }
+  async pause() {
+    // Revocation/abort is synchronous, before a pending model can publish. Stop
+    // is a separate safety transport and only its exact adapter receipt confirms.
+    this.revoke();
+    if (!this.lease) return { paused: true, outcome: null };
+    return this.bodyBinding.pause(this.lease);
+  }
+  trace() { return this.host.trace(); }
+  close() {
+    if (this.closed) return;
+    this.revoke(); this.closed = true; this.outputs.length = 0;
+    this.connector.off('notification', this.notification);
+    this.connector.off('transport-closed', this.disconnected);
+    this.bodyBinding.close(); this.host.close();
+  }
+}

@@ -1,0 +1,103 @@
+//! Offline policy tests. Authored completions are not live-model evidence.
+use craftmax_minecraft_product::{BODY, PLANNER, USER, Step, skill, wake};
+use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, Operation};
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+#[derive(Default)]
+struct MemoryHost { files: BTreeMap<String, Vec<u8>>, actions: Vec<Action>, models: Vec<LlmRequest>, step: u64 }
+impl Host for MemoryHost {
+    fn call(&mut self, op: Operation, bytes: &[u8]) -> i32 {
+        match op {
+            Operation::Emit => self.actions.push(coglet_types::decode_typed("common::action", bytes).unwrap()),
+            Operation::Llm => self.models.push(coglet_types::decode_typed("abi::llm-request", bytes).unwrap()),
+            _ => panic!("unexpected host operation"),
+        }
+        0
+    }
+    fn read_file(&mut self, p: &str) -> Result<Option<Vec<u8>>, HostError> { Ok(self.files.get(p).cloned()) }
+    fn write_file(&mut self, p: &str, raw: &[u8]) -> Result<(), HostError> { self.files.insert(p.into(), raw.to_vec()); Ok(()) }
+}
+impl MemoryHost {
+    fn event(&mut self, source: &str, kind: &str, payload: Value, corr: &str) -> Result<(), HostError> {
+        self.step += 1;
+        let e: Event = serde_json::from_value(json!({"source":source,"kind":kind,"payload":payload,
+            "seq":self.step,"logical_time":self.step,"correlation_id":corr})).unwrap();
+        wake(&mut Context::new(self, e.seq, e.logical_time, 7), &[e])
+    }
+    fn request(&mut self) -> String {
+        self.event(USER, "user.request", json!({"intent":"please come beside me, then tell me when you arrive"}), &"1".repeat(32)).unwrap();
+        self.models.last().unwrap().id.clone()
+    }
+    fn plan(&mut self, req: &str, action: Value) {
+        self.event(PLANNER, "model.result", json!({"request_id":req,
+            "decision_json":json!({"reply":"I'm coming over.","action":action}).to_string()}), &"1".repeat(32)).unwrap();
+    }
+}
+fn step(name: &str, args: Value) -> Step { Step { skill:name.into(), args_json:args.to_string() } }
+#[test]
+fn installed_skills_reject_capability_injection_and_malformed_args() {
+    assert_eq!(skill(&step("come", json!({}))).unwrap(), ("mc.goto", json!({})));
+    assert_eq!(skill(&step("give", json!({"count":4}))).unwrap().0, "mc.give");
+    for s in [step("mc.goto", json!({})), step("come", json!({"player":"p_other"})),
+        step("goto", json!({"x":1,"z":2})), step("goto", json!({"x":1.5,"y":70,"z":2})),
+        step("give", json!({"count":65})), step("query", json!({"what":"xray"})),
+        step("place", json!({"x":0,"y":1,"z":0,"block":"../secrets"})),
+        step("dig", json!({"x":0,"y":1,"z":0,"deadline_s":60}))] {
+        assert!(skill(&s).is_err(), "{s:?}");
+    }
+}
+#[test]
+fn owner_request_stages_real_sdk_llm_without_world_effects() {
+    let mut h = MemoryHost::default(); let req = h.request();
+    assert_eq!(req.len(), 32);
+    assert_eq!(h.models[0].capability, "llm.complete");
+    assert_eq!(h.models[0].model, "minecraft-planner");
+    let prompt = h.models[0].input["prompt"].as_text().unwrap();
+    assert!(prompt.contains("please come beside me"));
+    assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
+}
+#[test]
+fn exact_completion_dispatches_installed_skill_once() {
+    let mut h = MemoryHost::default(); let req = h.request();
+    h.plan(&"f".repeat(32), json!({"skill":"come","args_json":"{}"}));
+    assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
+    h.plan(&req, json!({"skill":"come","args_json":"{}"}));
+    let calls: Vec<_> = h.actions.iter().filter(|a| a.capability == "minecraft.act").collect();
+    assert_eq!(calls.len(), 1); assert_eq!(calls[0].args["op"].as_text(), Some("mc.goto"));
+    h.plan(&req, json!({"skill":"come","args_json":"{}"}));
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 1);
+}
+#[test]
+fn only_exact_adapter_receipt_advances_and_preserves_fractional_evidence() {
+    let mut h = MemoryHost::default(); let req = h.request();
+    h.plan(&req, json!({"skill":"come","args_json":"{}"}));
+    let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    let outcome = json!({"source":"adapter","result":{"status":"done","code":"arrived","evidence":{"pos":{"x":1.25,"y":70.0,"z":-0.001}}}}).to_string();
+    h.event(BODY, "body.receipt", json!({"action_id":"wrong","outcome_json":outcome}), &"1".repeat(32)).unwrap();
+    assert_eq!(h.models.len(), 1);
+    h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":outcome}), &"1".repeat(32)).unwrap();
+    assert_eq!(h.models.len(), 2);
+    let prompt = h.models[1].input["prompt"].as_text().unwrap();
+    assert!(prompt.contains("1.25") && prompt.contains("-0.001") && prompt.contains("arrived"));
+    h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":outcome}), &"1".repeat(32)).unwrap();
+    assert_eq!(h.models.len(), 2);
+}
+#[test]
+fn local_or_started_outcome_never_advances_a_plan() {
+    for outcome in [json!({"source":"local","result":{"status":"done"}}), json!({"source":"observation","status":"started"})] {
+        let mut h = MemoryHost::default(); let req = h.request();
+        h.plan(&req, json!({"skill":"come","args_json":"{}"}));
+        let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":outcome.to_string()}), &"1".repeat(32)).unwrap();
+        assert_eq!(h.models.len(), 1);
+        assert!(h.actions.iter().any(|a| a.capability == "product.report" && a.args["status"].as_text() == Some("uncertain")));
+    }
+}
+#[test]
+fn cancellation_and_foreign_sources_cannot_publish_a_late_plan() {
+    let mut h = MemoryHost::default(); let req = h.request();
+    assert!(h.event(USER, "model.result", json!({}), &"1".repeat(32)).is_err());
+    h.event(USER, "host.cancel", json!({}), &"1".repeat(32)).unwrap();
+    h.plan(&req, json!({"skill":"come","args_json":"{}"}));
+    assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
+}

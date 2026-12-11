@@ -47,6 +47,22 @@ test('sanitize redacts quoted JSON and diagnostic credential assignments inside 
   for(const value of ['opaque','escaped'])assert.ok(!output.includes(value));
   assert.ok(output.includes('safe'));
 });
+test('sanitize fast path preserves plain text and redacts every marker after credential rotation',t=>{
+  const key='COMMAND_DECK_TEST_KEY',before=process.env[key];
+  t.after(()=>{if(before===undefined)delete process.env[key];else process.env[key]=before;});
+  for(const secret of ['first-opaque-value','rotated-opaque-value']) {
+    process.env[key]=secret;
+    assert.equal(sanitize({text:`observation ${secret}`}).text,'observation [redacted]');
+  }
+  for(const text of ['sk-example','ghp_example','gho_example','github_pat_example','AIzaExample',
+    'bEaReR example','API_KEY=example','api-key=example','apikey=example','TOKEN=example',
+    'Password=example','Credential=example','Secret=example','Authorization=example']) {
+    const redacted=sanitize({text}).text;
+    assert.ok(redacted.includes('[redacted]'),text);assert.ok(!redacted.includes('example'),text);
+  }
+  const plain={text:'Build the wall with stone, leaving an entrance.',count:3,nested:[null,true,'minecraft:stone']};
+  assert.deepEqual(sanitize(plain),plain);
+});
 test('GET / boot snapshot escapes </script> and hydrates exact text',async t=>{
   const store=new Sidecar();store.pinThread('craftmax-thread');
   const evil='</script><script>alert(1)</script> $& $` $\' $$';
@@ -87,6 +103,50 @@ test('large healthy SSE frames drain; excessive backlog is disconnected',()=>{
   res.emit('drain');assert.equal(store.draining.size,0);
   res.writableLength=1048576;store.write(res,'overflow');assert.equal(destroyed,true);store.close();
 });
+test('120 synchronous refresh ticks keep real HTTP SSE snapshot small and chat live', {timeout:2000},async t=>{
+  const store=new Sidecar();store.pinThread('deck-thread');
+  const origin=await serve(t,store);
+  const state={state:{body:'helper-a',seq:0,data:{hp:20,pos:{x:10,y:64,z:20},owner:{player:'David',online:true},
+    nearby:Array.from({length:96},(_,i)=>({kind:'block',block:'minecraft:stone',pos:{x:i%16,y:64,z:Math.floor(i/16)},visible:true})),
+    inventory:Array.from({length:36},(_,slot)=>({slot,item:'minecraft:written_book',count:1,
+      components:{'minecraft:written_book_content':{title:'Shelter plans',author:'David',pages:[{raw:'Build the wall with stone, leave an entrance facing the path, then place a roof above the supported frame. '.repeat(9)}]}}}))}}};
+  const tasks={tasks:Array.from({length:10},(_,i)=>({id:'task-'+i,title:'Build shelter wall',status:'working',
+    log_tail:Array.from({length:16},(_,j)=>`Step ${j}: observed stone at target; awaiting authoritative placement receipt.`)})),goals:[{title:'Build a shelter',status:'active'}]};
+  const bytes=value=>Buffer.byteLength(JSON.stringify(value));
+  assert.ok(bytes(state)>40_000 && bytes(state)<50_000,`state fixture: ${bytes(state)} bytes`);
+  assert.ok(bytes(tasks)>12_000 && bytes(tasks)<16_000,`task fixture: ${bytes(tasks)} bytes`);
+  // Simulate two minutes of refreshes before a browser joins, without waiting
+  // for wall-clock ticks. The real socket, not a fake res.write, must accept it.
+  const started=performance.now();
+  for(let tick=0;tick<120;tick++) {
+    state.state.seq=tick;store.emit('state.update',state);store.emit('task.update',tasks);
+  }
+  const elapsed=performance.now()-started;
+  assert.ok(elapsed<200,`120 synchronous refresh ticks took ${elapsed.toFixed(1)}ms (budget: <200ms)`);
+  const abort=new AbortController();t.after(()=>abort.abort());
+  const response=await fetch(origin+'/api/stream',{signal:AbortSignal.any([abort.signal,AbortSignal.timeout(1500)])});
+  assert.equal(response.status,200);assert.match(response.headers.get('content-type'),/^text\/event-stream/);
+  let disconnects=0;
+  for(const res of store.clients)res.on('close',()=>disconnects++);
+  const reader=response.body.getReader(),decoder=new TextDecoder();let pending='';
+  async function next() {
+    while(!pending.includes('\n\n')) {
+      const {done,value}=await reader.read();assert.equal(done,false,'SSE disconnected before expected event');
+      pending+=decoder.decode(value,{stream:true});
+    }
+    const end=pending.indexOf('\n\n'),frame=pending.slice(0,end);pending=pending.slice(end+2);
+    const lines=frame.split('\n');
+    return {type:lines.find(line=>line.startsWith('event: '))?.slice(7),
+      data:JSON.parse(lines.find(line=>line.startsWith('data: ')).slice(6)),bytes:Buffer.byteLength(frame+'\n\n')};
+  }
+  const snapshot=await next();assert.equal(snapshot.type,'snapshot');
+  assert.ok(snapshot.bytes<512*1024,`snapshot: ${snapshot.bytes} bytes`);
+  assert.equal(snapshot.data.state.seq,119);assert.equal(snapshot.data.tasks.length,10);
+  const event=store.emit('chat.message',{id:'live',thread:'deck-thread',role:'cogent',text:'The shelter is ready.'});
+  const live=await next();assert.equal(live.type,'chat.message');assert.deepEqual(live.data,event);
+  assert.equal(store.clients.size,1);assert.equal(disconnects,0);
+  t.diagnostic(`burst ${elapsed.toFixed(1)}ms; snapshot ${snapshot.bytes} bytes; disconnects ${disconnects}`);
+});
 test('history advances every page, retains recent window and refuses foreign/nonadvancing pages',async()=>{
   const store=new Sidecar(2);store.pinThread('one');const cursors=[];
   const relay={request:async(method,p)=>{cursors.push(p.after_seq);return p.after_seq===0?
@@ -100,9 +160,9 @@ test('history advances every page, retains recent window and refuses foreign/non
 });
 test('local chat refusal reaches HTTP without claiming admission; noninventory query cannot overwrite inventory',async t=>{
   const store=new Sidecar();store.pinThread('one');let finish;
-  const old={body:'h',seq:1,data:{inventory:['dirt']}};
+  const old={body:'h',seq:1,data:{owner:{player:'p'},inventory:['dirt']}};
   const bridge={ready:true,bodies:new Map([['h',{owner:{player:'p'}}]]),states:new Map([['h',old]])};
-  const connector={routes:new Map([['h',{}]]),act:()=>new Promise(r=>{finish=r;})};
+  const connector={routes:new Map([['h',{}]]),act:(op,body,args)=>args.what==='owner'?Promise.resolve({source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:null}}}):new Promise(r=>{finish=r;})};
   const relay={ready:true,request:()=>{throw Error('Chat request capacity reached');}};
   const controls=deckControls({sidecar:store,relay,connector,bridge,body:'h',owner:'p'});
   const origin=await serve(t,store,controls);
@@ -111,16 +171,16 @@ test('local chat refusal reaches HTTP without claiming admission; noninventory q
   controls.action('mc.query',{what:'nearby'});finish({source:'adapter',result:{status:'done',evidence:{nearby:['stone']}}});
   await new Promise(r=>setImmediate(r));assert.deepEqual(controls.projectState().data.inventory,['dirt']);
 });
-test('chat admission <15ms and direct action admission <50ms with pending turns/receipts',async t=>{
+test('chat awaits fresh pose but not pending turns; direct action admission stays nonblocking',async t=>{
   const store=new Sidecar();store.pinThread('thread');
   const calls=[],chat=[];
   const bridge={ready:true,bodies:new Map([['h_body',{owner:{player:'p_owner'}}]]),states:new Map([['h_body',{data:{owner:{pos:{x:1,y:2,z:3}}}}]])};
   let finish;
-  const connector={routes:new Map([['h_body',{}]]),act:(...args)=>{calls.push(args);return new Promise(resolve=>{finish=resolve;});}};
+  const connector={routes:new Map([['h_body',{}]]),act:(...args)=>{if(args[2].what==='owner')return Promise.resolve({source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:null}}});calls.push(args);return new Promise(resolve=>{finish=resolve;});}};
   const relay={ready:true,thread:'thread',request:(...args)=>{chat.push(args);return new Promise(()=>{});}};
   const controls=deckControls({sidecar:store,relay,connector,bridge,body:'h_body',owner:'p_owner'});
-  let start=performance.now();assert.equal(controls.chat('first').accepted,true);assert.ok(performance.now()-start<15);
-  controls.chat('steer now');controls.cancel();assert.deepEqual(chat.map(c=>c[0]),['chat.send','chat.send','chat.cancel']);
+  let start=performance.now();assert.equal((await controls.chat('first')).accepted,true);
+  await controls.chat('steer now');controls.cancel();assert.deepEqual(chat.map(c=>c[0]),['chat.send','chat.send','chat.cancel']);
   const origin=await serve(t,store,controls);
   // Warm HTTP connection before timing the handler+loopback path.
   await fetch(origin+'/api/overview');
@@ -136,7 +196,7 @@ test('chat admission <15ms and direct action admission <50ms with pending turns/
   assert.throws(()=>controls.action('mc.follow',{player:'p_foreign'}),/pinned/);
 });
 test('query inventory survives unchanged refreshes, yields only to newer state/custody',async()=>{
-  const store=new Sidecar(), old={body:'h',seq:10,data:{inventory:[{item:'dirt',count:1}]}};
+  const store=new Sidecar(), old={body:'h',seq:10,data:{owner:{player:'p'},inventory:[{item:'dirt',count:1}]}};
   let finish;
   const bridge={ready:true,epoch:1,bodies:new Map([['h',{owner:{player:'p'}}]]),states:new Map([['h',old]])};
   const connector={routes:new Map([['h',{}]]),act:()=>new Promise(r=>{finish=r;})};
@@ -146,7 +206,7 @@ test('query inventory survives unchanged refreshes, yields only to newer state/c
   finish({source:'adapter',result:{status:'done',evidence:{inventory:[{item:'stone',count:3}]}}});
   await new Promise(r=>setImmediate(r));
   refresh();refresh();assert.deepEqual(store.snapshot().state.data.inventory,[{item:'stone',count:3}]);
-  bridge.states.set('h',{...old,seq:11,data:{pos:{x:1,y:2,z:3}}});refresh();
+  bridge.states.set('h',{...old,seq:11,data:{owner:{player:'p'},pos:{x:1,y:2,z:3}}});refresh();
   assert.deepEqual(store.snapshot().state.data.inventory,[{item:'stone',count:3}]);
   bridge.states.set('h',{...old,seq:12});refresh();assert.deepEqual(store.snapshot().state.data.inventory,old.data.inventory);
   controls.action('mc.query',{what:'inventory'});connector.routes.set('h',{});
@@ -165,6 +225,19 @@ test('controller action receipts override successful RPC acknowledgements',()=>{
       const action=store.snapshot().recent_events.find(e=>e.type==='action.result').data;
       assert.equal(action.status,status);assert.equal(action.code,receipt.result.code);assert.equal(action.note,receipt.result.note);
       assert.equal(store.snapshot().errors.length,status==='done'?0:1);
+    }
+  }
+});
+test('controller action publisher survives correlated results from another controller',()=>{
+  for(const publisher of ['factory/builder/task-1','speaker','minecraft-fast-loop']) {
+    const store=new Sidecar(),observe=observeController(store);
+    observe({kind:'event',name:publisher,event:{id:'request',type:'act',params:{actuator:'mc_place',args:{x:1,y:64,z:2}}}});
+    observe({kind:'event',name:'adapter-bridge',event:{id:'answer',type:'answered',params:{request_id:'request',result:{source:'adapter',result:{status:'done'}}}}});
+    const actions=store.snapshot().recent_events.filter(e=>e.type.startsWith('action.'));
+    assert.deepEqual(actions.map(e=>e.type),['action.start','action.result']);
+    for(const {data} of actions) {
+      assert.equal(data.publisher,publisher);
+      assert.equal(data.op,'mc.place');assert.equal(data.id,'request');
     }
   }
 });

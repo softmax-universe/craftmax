@@ -876,6 +876,32 @@ class HelperBodiesCommandTest {
         assertNotSame(body, replacement); assertNotEquals(offlineEpoch, field(replacement, "stopEpoch"));
     }
 
+    @Test @SuppressWarnings("unchecked")
+    void lateEpochScopedStopCannotCancelSuccessorAfterOwnerMenuStop() throws Exception {
+        HelperBodies helpers = new HelperBodies(plugin); command(helpers, owner, "spawn", "Pip");
+        Object body = ((Map<String,Object>)field(helpers, "bodies")).values().iterator().next();
+        String id = (String)field(body, "id"), oldEpoch = (String)field(body, "stopEpoch");
+        when(spawned.getFirst().getEquipment()).thenReturn(mock(org.bukkit.inventory.EntityEquipment.class));
+        var endpoint = mock(Endpoint.class); when(endpoint.connected(any())).thenReturn(true);
+        field(helpers, "endpoint", endpoint); field(helpers, "connection", new Object());
+        var port = mock(com.softmax.craftmax.adapter.core.BodyPort.class);
+        when(port.canRoam(any())).thenReturn(true);
+        when(port.position()).thenReturn(new com.softmax.craftmax.adapter.core.Vec3(0, 77, 0));
+        var runner = new com.softmax.craftmax.adapter.core.TaskRunner(port, () -> 0L, (task, pos) -> {});
+        field(body, "runner", runner);
+        when(endpoint.statePerSMax()).thenReturn(10);
+        var held = new Action("old-admitted-stop", "mc.stop", id, 5, Map.of("owner_stop_epoch", oldEpoch));
+        clickStop(helpers, id, false);
+        runner.submit(new Action("successor", "mc.goto", id, 30, Map.of("x", 4, "y", 77, "z", 0)), r -> {});
+        var result = new AtomicReference<Result>(); helpers.handle(held, result::set);
+        assertEquals("authority_revoked", result.get().code()); assertEquals("successor", runner.activeId());
+        helpers.handle(new Action("current-scoped-stop", "mc.stop", id, 5, Map.of("owner_stop_epoch", field(body,"stopEpoch"))), result::set);
+        assertEquals("stopped", result.get().code()); assertNull(runner.activeId());
+        runner.submit(new Action("next", "mc.goto", id, 30, Map.of("x", 4, "y", 77, "z", 0)), r -> {});
+        helpers.handle(new Action("explicit-stop", "mc.stop", id, 5, Map.of()), result::set);
+        assertEquals("stopped", result.get().code()); assertNull(runner.activeId());
+    }
+
     @Test void gotoHudUsesOwnerDescriptionForOmittedTarget() {
         assertEquals("Coming to you",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of())));
         assertEquals("Coming to you",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("player","p_owner"))));
@@ -895,7 +921,7 @@ class HelperBodiesCommandTest {
     }
 
     @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings = {"dismiss", "unload", "death", "shutdown"})
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"dismiss", "unload", "death", "shutdown", "disconnect", "quit", "kill", "revoke"})
     @SuppressWarnings("unchecked") void headBubbleWiredThroughHudAndBodyRemovalPaths(String removal) throws Exception {
         when(owner.isOnline()).thenReturn(true); when(owner.getWorld()).thenReturn(world);
         bukkit.when(() -> Bukkit.getPlayer(owner.getUniqueId())).thenReturn(owner);
@@ -920,9 +946,21 @@ class HelperBodiesCommandTest {
             case "unload" -> helpers.unloaded(new EntitiesUnloadEvent(chunk, List.of(entity)));
             case "death" -> { when(entity.isDead()).thenReturn(true); helpers.tick(); }
             case "shutdown" -> helpers.shutdown();
+            case "disconnect" -> helpers.closed(null);
+            case "quit" -> helpers.quit(new org.bukkit.event.player.PlayerQuitEvent(owner, net.kyori.adventure.text.Component.empty()));
+            case "kill" -> command(helpers, owner, "kill", id);
+            case "revoke" -> command(helpers, owner, "open", "none");
             default -> fail(removal);
         }
         verify(display).remove();
+        if (Set.of("disconnect", "quit", "kill", "revoke").contains(removal)) {
+            Object body = live.get(id);
+            assertEquals("", field(body, "externalStatus"));
+            assertNull(field(body, "externalMood"));
+            int count = bubbles.size();
+            helpers.tick(); helpers.tick();
+            assertEquals(count, bubbles.size(), "revoked presentation must not respawn");
+        }
     }
 
     @Test void invalidNonPositiveCapsFailBeforeSpawning() {

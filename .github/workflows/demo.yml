@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   changes:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
     outputs:
       driver: ${{ steps.filter.outputs.driver }}
@@ -67,7 +67,7 @@ jobs:
 
   # Always-on recorded scores, including documentation-only PRs. No Paper here.
   regression-gate:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
     env:
       CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
@@ -102,7 +102,7 @@ jobs:
   # One owned fresh Paper measurement per head. Known prose-only changes report
   # success without booting Paper; unknown paths run the gate (fail closed).
   regression-gate-physical:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 15
     env:
       CRAFTMAX_FILL_AREA: 'true'
@@ -180,7 +180,7 @@ jobs:
   driver-unit:
     needs: changes
     if: needs.changes.outputs.driver == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     # Driver suite alone takes ~9m; retain time for Deck and offline ops checks.
     timeout-minutes: 15
     steps:
@@ -222,7 +222,7 @@ jobs:
   connector-unit:
     needs: changes
     if: needs.changes.outputs.connector == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -256,7 +256,7 @@ jobs:
   minds-unit:
     needs: changes
     if: needs.changes.outputs.minds == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -275,7 +275,7 @@ jobs:
   evals-unit:
     needs: changes
     if: needs.changes.outputs.evals == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -295,7 +295,7 @@ jobs:
   adapter-unit:
     needs: changes
     if: needs.changes.outputs.adapter == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -331,7 +331,7 @@ jobs:
   paper-smoke:
     needs: changes
     if: needs.changes.outputs.full_suite != 'true' && needs.changes.outputs.server == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -396,11 +396,12 @@ jobs:
   paper-conformance-shard:
     env:
       CRAFTMAX_TRANSPORT: ${{ matrix.transport }}
+      CRAFTMAX_FILL_AREA: ${{ matrix.shard == 'interaction' && matrix.transport == 'ws' && 'true' || 'false' }}
       # Only the owner-team shard needs two persistent helpers.
       CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ matrix.shard == 'owner-team' && 2 || 1 }}
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     # All build transports run CB-5, including its real two-minute expiry check.
     # ws/build also runs restart recovery and ten path worlds. Keep other shards at 15m.
     timeout-minutes: ${{ matrix.shard == 'build' && 30 || 15 }}
@@ -476,6 +477,12 @@ jobs:
           echo "JAVA_TOOL_OPTIONS=-Dcraftmax.closeDiagnostic=true" >> "$GITHUB_ENV"
       - name: Start Paper with the adapter
         run: demo/server.sh up
+      - name: Command-time owner grounding (recorded replies only)
+        if: matrix.shard == 'interaction' && matrix.transport == 'ws'
+        run: |
+          npm --prefix connector ci --no-audit --no-fund
+          eval "$(demo/server.sh env)"
+          node --test connector/paper/owner-grounding.test.mjs
       - name: Install Connector for typed build conformance
         if: matrix.shard == 'build'
         run: npm --prefix connector ci --no-audit --no-fund
@@ -580,7 +587,7 @@ jobs:
   paper-golem:
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 15
     env:
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
@@ -625,7 +632,7 @@ jobs:
   paper-team:
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 20
     env:
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
@@ -700,7 +707,7 @@ jobs:
       CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ matrix.group == 'connector' && 2 || 1 }}
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     # Mutation owns three complete catalogs, each with a bounded 10m watchdog.
     timeout-minutes: ${{ matrix.group == 'mutation' && 35 || 15 }}
     strategy:
@@ -843,7 +850,7 @@ jobs:
   kit-qualification-shard:
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -874,7 +881,7 @@ jobs:
   kit-qualification:
     needs: [changes, kit-qualification-shard]
     if: always() && needs.changes.outputs.full_suite == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -902,7 +909,7 @@ jobs:
   paper-connector-restart:
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -940,7 +947,7 @@ jobs:
   paper-connector-mesh:
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -968,7 +975,7 @@ jobs:
   fabric-26-3-smoke:
     needs: changes
     if: needs.changes.outputs.server == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 20
     env:
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
@@ -1028,7 +1035,7 @@ jobs:
       - paper-connector-mesh
       - fabric-26-3-smoke
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
     steps:
       - name: Check aggregated job results
