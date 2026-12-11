@@ -46,6 +46,8 @@ test('receipt failures, session reuse, duplicate results and incomplete windows 
  assert.equal(rows[2].status,'failed');assert.equal(rows[2].code,'out_of_reach');assert.equal(rows[2].changed_count,undefined);
  assert.equal(rows[3].status,'unknown');assert.equal(rows[3].changed_count,undefined);
  assert.doesNotMatch(JSON.stringify(rows),/PRIVATE/);
+ const rpc=correlateToolActivity([innerStart('error'),innerResult('error',{error:{code:-32000,message:'PRIVATE'}})])[0];
+ assert.equal(rpc.code,-32000);assert.equal(rpc.status,'failed');
 });
 test('publisher identities and stream filters distinguish chat, ops, tools and HUD',()=>{
  assert.deepEqual(attributePublisher('speaker'),{publisher:'speaker',worker:'speaker',task_id:null,origin:'speaker'});
@@ -76,8 +78,21 @@ test('bus publisher attribution, direct reflex namespace and delta replay dedupe
  observe({kind:'event',name:'factory/builder/t1',event:events[0].data.event});
  observe({kind:'event',name:'adapter',event:events[2].data.event});
  const frames=s.snapshot().recent_events;
- assert.equal(correlateBusActivity(frames.filter(e=>e.type==='bus'))[0].origin,'builder');
+ const correlated=correlateBusActivity(frames);
+ assert.equal(correlated.length,1);assert.equal(correlated[0].origin,'builder');
+ assert.equal(correlated[0].changed_count,1);assert.equal(correlated[0].code,'busy');
  assert.ok(rows.every(row=>!('message_id' in row)));
+});
+test('spatial operation arguments preserve bounded vectors and material lists, never arbitrary nested data',()=>{
+ const min={x:1,y:2,z:3,private:'PRIVATE'},max={x:4,y:5,z:6},size={x:4,y:4,z:4,token:'PRIVATE'};
+ const records=[innerStart('clear',{actuator:'mc_clear',args:{min,max,floor:1,blocks:['minecraft:dirt','sk-secret'],private:{x:1}}}),
+  innerStart('blueprint',{actuator:'mc_blueprint',args:{x:1,y:2,z:3,shape:'floor',size,block:'minecraft:stone'}}),
+  innerStart('bounded',{actuator:'mc_clear',args:{blocks:Array(100).fill('minecraft:dirt'),min:{x:Infinity,y:'PRIVATE'}}})];
+ const rows=correlateToolActivity(records);
+ assert.deepEqual(rows[0].args,{min:{x:1,y:2,z:3},max,floor:1,blocks:['minecraft:dirt']});
+ assert.deepEqual(rows[1].args,{x:1,y:2,z:3,shape:'floor',size:{x:4,y:4,z:4},block:'minecraft:stone'});
+ assert.equal(rows[2].args.blocks.length,64);assert.equal(rows[2].args.min,undefined);
+ assert.doesNotMatch(JSON.stringify(rows),/PRIVATE|private|sk-secret/);
 });
 test('tool and bus windows retain at most 64 entries per worker',()=>{
  const records=Array.from({length:80},(_,i)=>innerStart('c'+i,{actuator:'mc_place'}));
