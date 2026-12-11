@@ -102,10 +102,12 @@ export async function textTo3D({prompt,policy,provider,size=[16,16,16],hollow=fa
   if(now()>deadlineAt)throw fail('deadline');
   if(glb.length>cap.maxGlbBytes)throw fail('size_cap');
   if(glb.length<20||!glb.subarray(0,4).equals(MAGIC))throw fail('bad_glb','download is not a GLB');
+  if(now()>=deadlineAt)throw fail('deadline');
   const dir=await mkdtemp(path.join(tmp,'craftmax-text3d-'));
   try {
     await writeFile(path.join(dir,'model.glb'),glb,{flag:'wx',mode:0o600});
     const imported=await importMesh({root:dir,file:'model.glb',size,hollow});
+    if(now()>deadlineAt)throw fail('deadline','time cap exhausted during import');
     return {...imported,glbSha256:sha(glb),model:used.model,cost:{estimatedUsd:spent,entries,elapsedMs:now()-started},draft:true};
   } finally {await rm(dir,{recursive:true,force:true});}
 }

@@ -89,3 +89,14 @@ test('HTTP adapter uses pinned request, bounded recorded poll and credential-fre
   assert.equal(calls[2].options.headers.authorization,undefined);
   await assert.rejects(provider.download('https://example.org/model.glb',{maxBytes:100,deadlineAt:Date.now()+10000}),{code:'bad_url'});
 });
+test('time cap is rechecked after download and after import',async()=>{
+  const {mkdtempSync,readdirSync,existsSync}=await import('node:fs');
+  const {tmpdir}=await import('node:os');
+  for(const afterImport of [false,true]) {
+    const tmp=mkdtempSync(tmpdir()+'/t3d-cap-');let t=1000;
+    const provider={...fixture(),download:async()=>{if(!afterImport)t+=100000;return glb;}};
+    // The clock jumps once the importer's temp GLB exists (i.e. during/after import).
+    const now=()=>{if(afterImport&&readdirSync(tmp).some(d=>existsSync(tmp+'/'+d+'/model.glb')))t+=100000;return t;};
+    await assert.rejects(textTo3D({...args(provider),caps:{maxMs:50000},now,tmp}),{code:'deadline'});
+  }
+});
