@@ -60,6 +60,7 @@
   2. Reject designs that place Softmax runtime state inside the host server's server process, bypass `mc.*` capability advertisement (`body.appeared`), allow x-ray / unseen-block cheating, or introduce GPL/LGPL dependencies.
   3. Doctor --run-probes --quiz: zero errors/warnings, synced idea index/valid YAML, notes<=4,000 tokens, dead ends retained passed/weak-evidence/rejected with rationale. One PR/leaf (max_runs6–10), unavoidable thin rollup16–20, never sequential PR/review/deploy bundles. Native merge_queue waits>=3h, not 30–60m timer polls; main merge completes leaf independently of daemon/release deploys.
   3. Require `repopt doctor . --run-probes --quiz`: zero errors/warnings (`docs/ideas/README.md` in sync, valid YAML frontmatter, `.repopt/notes/*.md <= 4,000` tokens, dead ends preserved as `passed`, `weak-evidence`, or `rejected` with rationale). Require 1-PR leaves (never 3–6 sequential PRs/reviews/deploys per card; leaf `max_runs = 6–10`, thin rollup/cutover `max_runs = 16–20` only when unavoidable), native `merge_queue` waits with `>= 3h` backstop when queued (never 30–60m `timer` polls), and leaf completion on `main` merge, uncoupled from live daemon/release deploys.
+- Required partner/boundary audit and landing rules: [preflight review boundaries](../../docs/runbooks/preflight-review-boundaries.md); all remain binding.
 
 
 ## Packaging and replay
@@ -77,6 +78,7 @@
 - Storage replay: require real alias write/readback, clean-session continuity and nested direct receipts; hauling alone is insufficient. Test observer faults before persistence/effects and late receipts.
 
 
+- Creative: `minds/test/creative-design.test.js`; reject one-box/monomaterial cow, deleted legs/head/wings/canopy/back, not just render drift. Draft palette≠acceptance/stock/approval; test origin/revision/bill tampering. Preflight: `minds/core/build.README.md`; unknown≠missing/correct; exact pins, zero-send dry path, legacy+runtime guards.
 - Figures: `minds/test/creative-design.test.js`; reject box/one-material cow, missing legs/head/wings/canopy/back. Palette≠stock/approval. CB-3 tamper/bounds/SHA-256/receipt/late-Stop tests: `connector/test/creative-build.test.mjs`, `driver/test/creative-build-custody.test.mjs`. Fixtures≠Paper.
 
 ## Required owner delivery
