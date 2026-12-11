@@ -264,6 +264,7 @@ final class FabricRuntime implements ActionHandler {
             owner.sendSystemMessage(Component.literal("[AI] "+b.helper.name()+": "+decision.text()));
             terminal.accept(new Result("done","shown","",Map.of("shown",decision.text(),"moderation",decision.status()))); return;
         }
+        if(a.op().equals("mc.stop") && a.args().containsKey("owner_stop_epoch") && !b.stopEpoch.equals(a.args().get("owner_stop_epoch"))){terminal.accept(Result.rejected("authority_revoked","owner Stop epoch changed"));return;}
         if(a.op().equals("mc.stop"))menus.closeBody(b.helper.id());
         b.submit(a,terminal);
         if(a.id().equals(b.runner.activeId()))b.hud.action(a);

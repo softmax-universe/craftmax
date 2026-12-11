@@ -51,6 +51,15 @@ export const telemetryScript = String.raw`function selectedBody() { const status
   row.append(make('small', 'Last recorded event · ' + time(a.last_event_at) + (a.last_event_at ? ' · ' + elapsed(a.last_event_at) + ' ago' : '')));
   const c = a.counts; row.append(make('p',c ? text(c.succeeded) + ' succeeded · ' + text(c.failed) + ' failed · ' + text(c.pending) + ' awaiting recorded result · ' + text(c.scope) : 'Success / failure counts unavailable (tool-start notices only)', 'muted'));
   const tail = make('ol'); for (const event of list(a.activity_tail).slice(-8)) tail.append(make('li',time(event.at) + ' · ' + text(event.summary ?? event.tool) + (event.status ? ' · ' + text(event.status) : ''))); if (!tail.children.length) tail.append(make('li','Waiting for recorded activity')); row.append(tail); feed.append(row); }
+  } function actionLoop(action) {
+  const publisher = typeof action.publisher === 'string' ? action.publisher : '';
+  // A builder's primitives remain Factory work, even when they are reflex-sized.
+  if (publisher.startsWith('factory/builder/')) return 'factory';
+  if (/(?:^|\/)(?:speaker|slow[-_]loop)(?:\/|$)/i.test(publisher)) return 'slow';
+  const op = String(action.op ?? '').replace(/^mc_/, 'mc.');
+  // Only known direct reflexes/reads qualify as Fast. Composites and unknown
+  // mutations (including future aliases) must never inherit the Fast label.
+  return ['mc.follow','mc.goto','mc.stop','mc.query','mc.look'].includes(op) ? 'fast' : 'slow';
   } function renderProgress() { const p = object(overview.progress), known = Number.isFinite(p.pct) && Number.isFinite(p.done) && Number.isFinite(p.total);
   for (const prefix of ['loop','mission']) { const container = $(prefix+'-progress'), bar = $(prefix+'-progress-bar'); container.hidden = !p.label; bar.hidden = !known; bar.value = known ? Math.max(0,Math.min(100,p.pct)) : 0;
   $(prefix+'-progress-text').textContent = text(p.label) + ' · ' + (known ? p.pct+'% · '+p.done+'/'+p.total : 'progress unknown') + ' ' + text(p.unit) + (p.active ? ' · active' : ' · last receipt'); }
@@ -64,9 +73,28 @@ export const telemetryScript = String.raw`function selectedBody() { const status
   $('speaker-status').textContent = 'Speaker · ' + text(status.speaker_model) + ' · ' + (status.busy ? 'active · ' + age(Date.now() - since) : status.busy === false ? 'idle' : 'activity unknown') + (status.activity ? ' · ' + text(status.activity) : ''); const active = projectWork(overview, [...actions.values()], Date.now(), !streamStale).activeCount;
   $('factory-status').textContent = 'Factory · ' + text(status.factory_model) + ' · ' + active + ' active';
   const work = projectWork(overview, [...actions.values()], Date.now(), !streamStale);
-  if ($('loop-fast-val')) $('loop-fast-val').textContent = work.fast;
-  if ($('loop-slow-val')) $('loop-slow-val').textContent = work.slow;
-  if ($('loop-factory-val')) $('loop-factory-val').textContent = active ? (active + ' active') : 'idle (' + list(overview.tasks).length + ' total)';
+  const latest = {}, lanes = {fast:[],slow:[],factory:[]};
+  for (const action of actions.values()) {
+    // Older controller receipts have no publisher: retain their native-work projection.
+    const loop = action.source === 'controller' && !action.publisher ? 'fast' : actionLoop(action);
+    const body = action.body ?? action.args?.body; if (body != null && body !== selectedId()) continue;
+    lanes[loop].push(action); latest[loop] = action;
+  }
+  const activity = (loop) => { const action = latest[loop];
+    const projection = projectWork({...overview, ...(loop === 'fast' ? {} : {status:{...status,busy:false},state:{}})},
+      [...lanes[loop], ...[...actions.values()].filter(item => item.op === 'mc.stop' && item.status === 'done' && !lanes[loop].includes(item))], Date.now(), !streamStale);
+    if (!action) return loop === 'fast' ? (projection.fast.startsWith('Last reported · ') ? 'idle' : projection.fast) : '';
+    if (action.source === 'controller' || projection.fast.startsWith('Controller · ')) return projection.fast;
+    const at = new Date(action.time ?? action.started).getTime();
+    const live = !streamStale && status.connected !== false && (action.time == null || (Date.now() >= at && Date.now() - at < 30000));
+    const scoped = (action.body ?? action.args?.body) != null;
+    return action._event === 'action.start'
+      ? (live && (!scoped || projection.fast === 'running ' + action.op) ? 'running ' : 'Last reported · ') + text(action.op)
+      : text(action.op) + ' · ' + text(action.status) + (action.latency_ms != null ? ' · ' + action.latency_ms + 'ms' : '');
+  };
+  if ($('loop-fast-val')) $('loop-fast-val').textContent = activity('fast') || 'idle';
+  if ($('loop-slow-val')) $('loop-slow-val').textContent = [work.slow !== 'idle' ? work.slow + (!streamStale && status.busy ? ' · working · ' + age(Date.now() - since) : '') : '', activity('slow')].filter(Boolean).join(' · ') || 'idle';
+  if ($('loop-factory-val')) $('loop-factory-val').textContent = (active ? (active + ' active') : 'idle (' + list(overview.tasks).length + ' total)') + (latest.factory ? ' · ' + activity('factory') : '');
   const body = object(selectedBody()), state = selectedState(); const owner = {...object(body.owner), ...object(state.owner)};
   renderVitals(); renderMission(); renderActivity(); $('owner-status').textContent = text(body.name ?? body.body) + ' · ' + text(owner.player ?? owner.name) + ' · ' + text(body.play_profile ?? status.play_profile) + ' · ' + (owner.online === true ? 'online' : owner.online === false ? 'offline' : 'presence unknown') + ' · away_work ' + text(owner.away_work) + ' · claim ' + text(state.claim ?? body.claim); }
 `;
