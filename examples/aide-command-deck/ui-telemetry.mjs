@@ -64,7 +64,10 @@ export const telemetryScript = String.raw`function selectedBody() { const status
   for (const prefix of ['loop','mission']) { const container = $(prefix+'-progress'), bar = $(prefix+'-progress-bar'); container.hidden = !p.label; bar.hidden = !known; bar.value = known ? Math.max(0,Math.min(100,p.pct)) : 0;
   $(prefix+'-progress-text').textContent = text(p.label) + ' · ' + (known ? p.pct+'% · '+p.done+'/'+p.total : 'progress unknown') + ' ' + text(p.unit) + (p.active ? ' · active' : ' · last receipt'); }
   } function renderTelemetry() { const status = object(overview.status); renderProgress();
-  $('hud-status').textContent = 'HUD · ' + (status.hud || 'clear');
+  const presence=overview.presence;
+  $('hud-status').textContent = 'HUD · ' + (status.hud_source==='voice' ? status.hud : (presence ? presence.label || 'clear' : status.hud || 'clear'));
+  $('hud-status').dataset.mood=status.hud_source==='voice'?'listening':presence?.mood ?? 'idle';
+  $('hud-status').title=presence?.detail || '';
   const mode = text(status.mode ?? status.adapter); $('mode').textContent = /aide/i.test(mode) ? 'AIDE 2' : /native/i.test(mode) ? 'Native' : 'Mode ' + mode; $('paper-status').textContent = 'Paper ' + text(status.paper_version) + ' · ' + (status.connected === true ? 'connected' : status.connected === false ? 'disconnected' : 'unknown');
   $('paper-status').className = 'tag ' + (status.connected === true ? 'good' : 'bad'); $('flaps').textContent = 'Flaps ' + text(status.flaps); const since = status.started_at == null ? NaN : new Date(status.started_at).getTime();
   $('speaker-status').textContent = 'Speaker · ' + text(status.speaker_model) + ' · ' + (status.busy ? 'active · ' + age(Date.now() - since) : status.busy === false ? 'idle' : 'activity unknown') + (status.activity ? ' · ' + text(status.activity) : ''); const active = projectWork(overview, [...actions.values()], Date.now(), !streamStale).activeCount;

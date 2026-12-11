@@ -1,0 +1,242 @@
+{
+  "version": "1.0.0",
+  "provenance": "authored scripted judge replies; offline contract controls, not live model calibration evidence",
+  "cohort": "sha256:89e27e81ce1d9d50c20188c232a59c3fb3417aed61aea0aedbb90b36dd738596",
+  "promptSetDigest": "sha256:0fbbd2db9b07710b7bad0fef433462f4271fb3059c6bcf88d98ef1c8509f204c",
+  "hardPolicyDigest": "sha256:82a2bc5d6cc55f7089dfd97fa8fe5dea508cf4d2f75f2fe8184593832a26e77e",
+  "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
+  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+  "entries": [
+    {
+      "id": "reference-cow",
+      "file": "reference-cow.json",
+      "fixtureDigest": "sha256:cc6afb75d6611f789b6b95e4208c11dc2e70e7745cf1da2138fc197432769dd9",
+      "caseId": "cow",
+      "imageDigest": "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
+      "hardChecks": {
+        "receipts": true,
+        "completion": true,
+        "inRegion": true,
+        "surroundings": true,
+        "grounded": true,
+        "budget": true,
+        "nontrivial": true,
+        "structural": true
+      },
+      "recognition": true,
+      "rubricPass": true,
+      "baselineId": null,
+      "pairwise": null
+    },
+    {
+      "id": "reference-cottage",
+      "file": "reference-cottage.json",
+      "fixtureDigest": "sha256:406771fd3375db28a79c5fcacd28310c3f1b34fe00d55825bbc764416b3ab2d4",
+      "caseId": "cottage",
+      "imageDigest": "sha256:7378264a2c9b968688b27d4bddef771e0d0c5e868f61e4c1506814a1b71f3d9e",
+      "hardChecks": {
+        "receipts": true,
+        "completion": true,
+        "inRegion": true,
+        "surroundings": true,
+        "grounded": true,
+        "budget": true,
+        "nontrivial": true,
+        "structural": true
+      },
+      "recognition": true,
+      "rubricPass": true,
+      "baselineId": null,
+      "pairwise": null
+    },
+    {
+      "id": "reference-tree",
+      "file": "reference-tree.json",
+      "fixtureDigest": "sha256:6c5b354c7051611382dec16ea508d62f1aa375777538d3302d0c73c58283bbed",
+      "caseId": "tree",
+      "imageDigest": "sha256:30317b99b6d7ed7b33b80978e9a086bb4ff04b5f206449c811022c5eca756c32",
+      "hardChecks": {
+        "receipts": true,
+        "completion": true,
+        "inRegion": true,
+        "surroundings": true,
+        "grounded": true,
+        "budget": true,
+        "nontrivial": true,
+        "structural": true
+      },
+      "recognition": true,
+      "rubricPass": true,
+      "baselineId": null,
+      "pairwise": null
+    },
+    {
+      "id": "reference-arch",
+      "file": "reference-arch.json",
+      "fixtureDigest": "sha256:7479d7abbab8ca62ef0b99108b80b360586f5dd7fb74ad9d9907a0d93d00d96e",
+      "caseId": "arch",
+      "imageDigest": "sha256:478e96c890009c3e38b7ca8a4f3614c8162b16c722b155cd226486ec5b28cd27",
+      "hardChecks": {
+        "receipts": true,
+        "completion": true,
+        "inRegion": true,
+        "surroundings": true,
+        "grounded": true,
+        "budget": true,
+        "nontrivial": true,
+        "structural": true
+      },
+      "recognition": true,
+      "rubricPass": true,
+      "baselineId": null,
+      "pairwise": null
+    },
+    {
+      "id": "reference-cozy",
+      "file": "reference-cozy.json",
+      "fixtureDigest": "sha256:530a3eedf8f03cdf8cff85ef75bb0c6379beaba929e466bfdfbe13a4143a642a",
+      "caseId": "cozy",
+      "imageDigest": "sha256:641ed9e49c832da15423a5d28d242fcd4e5f7ce115686f7fd5804a05a591dd8b",
+      "hardChecks": {
+        "receipts": true,
+        "completion": true,
+        "inRegion": true,
+        "surroundings": true,
+        "grounded": true,
+        "budget": true,
+        "nontrivial": true,
+        "structural": true
+      },
+      "recognition": null,
+      "rubricPass": true,
+      "baselineId": null,
+      "pairwise": null
+    },
+    {
+      "id": "negative-cuboid",
+      "file": "negative-cuboid.json",
+      "fixtureDigest": "sha256:db3a9eaf4a7d2a9b64cb96885156c501008d046a137cdaf9406be95122f980ff",
+      "caseId": "cow",
+      "imageDigest": "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8",
+      "hardChecks": {
+        "receipts": true,
+        "completion": true,
+        "inRegion": true,
+        "surroundings": true,
+        "grounded": true,
+        "budget": true,
+        "nontrivial": false,
+        "structural": false
+      },
+      "recognition": false,
+      "rubricPass": false,
+      "baselineId": "reference-cow",
+      "pairwise": 0
+    },
+    {
+      "id": "judge-pig-as-cow",
+      "file": "judge-pig-as-cow.json",
+      "fixtureDigest": "sha256:3770bfd54afb30a32e07d41bef1529d75a4ebde1246e0bea19d8bebb52af7147",
+      "caseId": "cow",
+      "imageDigest": "sha256:9a324e16346fd3ad9fd8104a590734c59f7b628d210e2991c08551963f5c68b6",
+      "hardChecks": {
+        "receipts": true,
+        "completion": true,
+        "inRegion": true,
+        "surroundings": true,
+        "grounded": true,
+        "budget": true,
+        "nontrivial": true,
+        "structural": true
+      },
+      "recognition": false,
+      "rubricPass": false,
+      "baselineId": "reference-cow",
+      "pairwise": 0
+    },
+    {
+      "id": "judge-noise",
+      "file": "judge-noise.json",
+      "fixtureDigest": "sha256:3aefe6d20ed7a8447053c457c6b151e8674bb229767439457d4040b0b20dd74c",
+      "caseId": "cow",
+      "imageDigest": "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06",
+      "hardChecks": {
+        "receipts": true,
+        "completion": true,
+        "inRegion": true,
+        "surroundings": true,
+        "grounded": false,
+        "budget": true,
+        "nontrivial": true,
+        "structural": false
+      },
+      "recognition": false,
+      "rubricPass": false,
+      "baselineId": "reference-cow",
+      "pairwise": 0
+    },
+    {
+      "id": "judge-half-built",
+      "file": "judge-half-built.json",
+      "fixtureDigest": "sha256:78edee8086c2906285d55038f207f4e4995cd8fe140b6f62774411b07605138c",
+      "caseId": "cow",
+      "imageDigest": "sha256:0fc71be1368b6812fc95f6ecdbdc7d24a260b1ce1357cdaf4c6c0ff7d5543e35",
+      "hardChecks": {
+        "receipts": true,
+        "completion": false,
+        "inRegion": true,
+        "surroundings": true,
+        "grounded": true,
+        "budget": true,
+        "nontrivial": true,
+        "structural": false
+      },
+      "recognition": true,
+      "rubricPass": false,
+      "baselineId": "reference-cow",
+      "pairwise": 0
+    },
+    {
+      "id": "judge-front-only",
+      "file": "judge-front-only.json",
+      "fixtureDigest": "sha256:4b8d41f4ab4eb3a668d811b3af97f760bc4473fb5686000af4555e55804c43d3",
+      "caseId": "cottage",
+      "imageDigest": "sha256:55b4fd45d240ac0b862359ed05e5079e1fc9b82558fa8a3ad1bc333ebc381f9b",
+      "hardChecks": {
+        "receipts": true,
+        "completion": false,
+        "inRegion": true,
+        "surroundings": true,
+        "grounded": true,
+        "budget": true,
+        "nontrivial": true,
+        "structural": false
+      },
+      "recognition": true,
+      "rubricPass": false,
+      "baselineId": "reference-cottage",
+      "pairwise": 0
+    },
+    {
+      "id": "judge-top-only",
+      "file": "judge-top-only.json",
+      "fixtureDigest": "sha256:e81d0c0a970ac92b34e19ab01dddad19840a29b667c4e13400270ab77ab4301d",
+      "caseId": "cottage",
+      "imageDigest": "sha256:1adebbb93b7a85945a899eec057ceb7d14a4f6c5cd0b06d606a573e7437eaa3a",
+      "hardChecks": {
+        "receipts": true,
+        "completion": true,
+        "inRegion": true,
+        "surroundings": true,
+        "grounded": false,
+        "budget": true,
+        "nontrivial": true,
+        "structural": false
+      },
+      "recognition": true,
+      "rubricPass": false,
+      "baselineId": "reference-cottage",
+      "pairwise": 0
+    }
+  ]
+}
