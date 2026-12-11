@@ -77,8 +77,8 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "09f8cecc64f855c517172807e7b7f0ebe99fdd93a1bead88412e052091b4bc32",
-    "callsSignature": "248029fe3b8d77710830d51aeb417b52f6fc9a052f9695922979ea07540ed661",
+    "executableSignature": "46d88a1b6a00191c1e5a18f254fd264e69cfbcbc5c0e6fd0cafb2852ac71e411",
+    "callsSignature": "650604988073d4f2657720295acea57c03c37951101e1d13f7b9566f81ee3608",
     "callCount": 657,
     "sendSites": [
       {
@@ -223,6 +223,12 @@
       },
       {
         "kind": "ImportDeclaration",
+        "specifier": "./work-continuation.mjs",
+        "target": "connector/work-continuation.mjs",
+        "signature": "fdd352ffd95480f13efd7b9d427a1891f9ab64226aedc79ee98c140cfedb879e"
+      },
+      {
+        "kind": "ImportDeclaration",
         "specifier": "../skills/cogent/gap-classifier.mjs",
         "target": "skills/cogent/gap-classifier.mjs",
         "signature": "3edefd39e8c8df3d567fb8a6e69a5a7f5246841f1b10c6ff662b3ec86d4534a9"
@@ -255,7 +261,7 @@
   },
   "connector/area-clear-batch.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "5f138a4273d36313c942173fb452a3edaefa753f99cbb0a5e2ace287a7f6e4ad",
+    "executableSignature": "0d0d97abc85d426e442884e8db1902cc268aab7c07b25e827fdfd2623892ef0e",
     "callsSignature": "292c004feaa2bb56fef8f25d231381af368a8ba485c9ac48cf48614d28a3ae06",
     "callCount": 35,
     "sendSites": [],
@@ -2832,6 +2838,14 @@
         "signature": "3fbff3ff600045faf62e155465cec85b3f27ccc6bb0ab7817b7fe211488c892a"
       }
     ]
+  },
+  "connector/work-continuation.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "5a57b51ff49591407f447427c36e5085fd9daf1bd8c7ca9c44066d777595ab3b",
+    "callsSignature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "callCount": 0,
+    "sendSites": [],
+    "imports": []
   },
   "connector/world-memory-bridge.mjs": {
     "classification": "reviewed-runtime",
