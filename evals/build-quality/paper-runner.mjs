@@ -160,7 +160,7 @@ async function captureCase({physicalPort:physical,sample,caseSpec,worlds,caseTim
   } catch(error) {
     if(error instanceof Deadline&&['chat','event','confirmation'].includes(phase)) {
       completion='timed_out';failureReason='timed_out';
-    } else {errorPhase=phase;}
+    } else {errorPhase=phase;console.error(`BQ physical ${phase}:`,error.message);}
   } finally {controller.abort();}
   // Never infer quiescence from a helper's "done", an abort or a socket close.
   if(fixture) {

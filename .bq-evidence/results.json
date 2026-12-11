@@ -1845,47 +1845,6 @@
                     "version": 1,
                     "layer": "pairwise",
                     "imageDigests": [
-                      "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
-                      "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8"
-                    ],
-                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
-                    "rubricVersion": "1.0.0",
-                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-                    "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
-                    "modelId": "gpt-5.1"
-                  },
-                  "winner": "A",
-                  "reason": "The complete reference better matches the request.",
-                  "attempts": [
-                    {
-                      "valid": true,
-                      "reply": {
-                        "binding": {
-                          "version": 1,
-                          "layer": "pairwise",
-                          "imageDigests": [
-                            "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
-                            "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8"
-                          ],
-                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
-                          "rubricVersion": "1.0.0",
-                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-                          "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
-                          "modelId": "gpt-5.1"
-                        },
-                        "winner": "A",
-                        "reason": "The complete reference better matches the request."
-                      }
-                    }
-                  ],
-                  "candidateIndex": 1
-                },
-                {
-                  "status": "graded",
-                  "binding": {
-                    "version": 1,
-                    "layer": "pairwise",
-                    "imageDigests": [
                       "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8",
                       "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238"
                     ],
@@ -1920,6 +1879,47 @@
                     }
                   ],
                   "candidateIndex": 0
+                },
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
+                      "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8"
+                    ],
+                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
+                    "modelId": "gpt-5.1"
+                  },
+                  "winner": "A",
+                  "reason": "The complete reference better matches the request.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
+                            "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8"
+                          ],
+                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
+                          "modelId": "gpt-5.1"
+                        },
+                        "winner": "A",
+                        "reason": "The complete reference better matches the request."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 1
                 }
               ]
             }
@@ -2110,47 +2110,6 @@
                     "version": 1,
                     "layer": "pairwise",
                     "imageDigests": [
-                      "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
-                      "sha256:9a324e16346fd3ad9fd8104a590734c59f7b628d210e2991c08551963f5c68b6"
-                    ],
-                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
-                    "rubricVersion": "1.0.0",
-                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-                    "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
-                    "modelId": "claude-sonnet-4-5-20250929"
-                  },
-                  "winner": "A",
-                  "reason": "The complete reference better matches the request.",
-                  "attempts": [
-                    {
-                      "valid": true,
-                      "reply": {
-                        "binding": {
-                          "version": 1,
-                          "layer": "pairwise",
-                          "imageDigests": [
-                            "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
-                            "sha256:9a324e16346fd3ad9fd8104a590734c59f7b628d210e2991c08551963f5c68b6"
-                          ],
-                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
-                          "rubricVersion": "1.0.0",
-                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-                          "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
-                          "modelId": "claude-sonnet-4-5-20250929"
-                        },
-                        "winner": "A",
-                        "reason": "The complete reference better matches the request."
-                      }
-                    }
-                  ],
-                  "candidateIndex": 1
-                },
-                {
-                  "status": "graded",
-                  "binding": {
-                    "version": 1,
-                    "layer": "pairwise",
-                    "imageDigests": [
                       "sha256:9a324e16346fd3ad9fd8104a590734c59f7b628d210e2991c08551963f5c68b6",
                       "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238"
                     ],
@@ -2185,6 +2144,47 @@
                     }
                   ],
                   "candidateIndex": 0
+                },
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
+                      "sha256:9a324e16346fd3ad9fd8104a590734c59f7b628d210e2991c08551963f5c68b6"
+                    ],
+                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
+                    "modelId": "claude-sonnet-4-5-20250929"
+                  },
+                  "winner": "A",
+                  "reason": "The complete reference better matches the request.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
+                            "sha256:9a324e16346fd3ad9fd8104a590734c59f7b628d210e2991c08551963f5c68b6"
+                          ],
+                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
+                          "modelId": "claude-sonnet-4-5-20250929"
+                        },
+                        "winner": "A",
+                        "reason": "The complete reference better matches the request."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 1
                 }
               ]
             },
@@ -2324,47 +2324,6 @@
                     "version": 1,
                     "layer": "pairwise",
                     "imageDigests": [
-                      "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
-                      "sha256:9a324e16346fd3ad9fd8104a590734c59f7b628d210e2991c08551963f5c68b6"
-                    ],
-                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
-                    "rubricVersion": "1.0.0",
-                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-                    "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
-                    "modelId": "gpt-5.1"
-                  },
-                  "winner": "A",
-                  "reason": "The complete reference better matches the request.",
-                  "attempts": [
-                    {
-                      "valid": true,
-                      "reply": {
-                        "binding": {
-                          "version": 1,
-                          "layer": "pairwise",
-                          "imageDigests": [
-                            "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
-                            "sha256:9a324e16346fd3ad9fd8104a590734c59f7b628d210e2991c08551963f5c68b6"
-                          ],
-                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
-                          "rubricVersion": "1.0.0",
-                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-                          "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
-                          "modelId": "gpt-5.1"
-                        },
-                        "winner": "A",
-                        "reason": "The complete reference better matches the request."
-                      }
-                    }
-                  ],
-                  "candidateIndex": 1
-                },
-                {
-                  "status": "graded",
-                  "binding": {
-                    "version": 1,
-                    "layer": "pairwise",
-                    "imageDigests": [
                       "sha256:9a324e16346fd3ad9fd8104a590734c59f7b628d210e2991c08551963f5c68b6",
                       "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238"
                     ],
@@ -2399,6 +2358,47 @@
                     }
                   ],
                   "candidateIndex": 0
+                },
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
+                      "sha256:9a324e16346fd3ad9fd8104a590734c59f7b628d210e2991c08551963f5c68b6"
+                    ],
+                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
+                    "modelId": "gpt-5.1"
+                  },
+                  "winner": "A",
+                  "reason": "The complete reference better matches the request.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
+                            "sha256:9a324e16346fd3ad9fd8104a590734c59f7b628d210e2991c08551963f5c68b6"
+                          ],
+                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
+                          "modelId": "gpt-5.1"
+                        },
+                        "winner": "A",
+                        "reason": "The complete reference better matches the request."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 1
                 }
               ]
             }
@@ -2803,47 +2803,6 @@
                     "version": 1,
                     "layer": "pairwise",
                     "imageDigests": [
-                      "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
-                      "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06"
-                    ],
-                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
-                    "rubricVersion": "1.0.0",
-                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-                    "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
-                    "modelId": "gpt-5.1"
-                  },
-                  "winner": "A",
-                  "reason": "The complete reference better matches the request.",
-                  "attempts": [
-                    {
-                      "valid": true,
-                      "reply": {
-                        "binding": {
-                          "version": 1,
-                          "layer": "pairwise",
-                          "imageDigests": [
-                            "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
-                            "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06"
-                          ],
-                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
-                          "rubricVersion": "1.0.0",
-                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-                          "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
-                          "modelId": "gpt-5.1"
-                        },
-                        "winner": "A",
-                        "reason": "The complete reference better matches the request."
-                      }
-                    }
-                  ],
-                  "candidateIndex": 1
-                },
-                {
-                  "status": "graded",
-                  "binding": {
-                    "version": 1,
-                    "layer": "pairwise",
-                    "imageDigests": [
                       "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06",
                       "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238"
                     ],
@@ -2878,6 +2837,47 @@
                     }
                   ],
                   "candidateIndex": 0
+                },
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
+                      "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06"
+                    ],
+                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
+                    "modelId": "gpt-5.1"
+                  },
+                  "winner": "A",
+                  "reason": "The complete reference better matches the request.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
+                            "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06"
+                          ],
+                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
+                          "modelId": "gpt-5.1"
+                        },
+                        "winner": "A",
+                        "reason": "The complete reference better matches the request."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 1
                 }
               ]
             }
@@ -3282,47 +3282,6 @@
                     "version": 1,
                     "layer": "pairwise",
                     "imageDigests": [
-                      "sha256:0fc71be1368b6812fc95f6ecdbdc7d24a260b1ce1357cdaf4c6c0ff7d5543e35",
-                      "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238"
-                    ],
-                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
-                    "rubricVersion": "1.0.0",
-                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-                    "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
-                    "modelId": "gpt-5.1"
-                  },
-                  "winner": "B",
-                  "reason": "The complete reference better matches the request.",
-                  "attempts": [
-                    {
-                      "valid": true,
-                      "reply": {
-                        "binding": {
-                          "version": 1,
-                          "layer": "pairwise",
-                          "imageDigests": [
-                            "sha256:0fc71be1368b6812fc95f6ecdbdc7d24a260b1ce1357cdaf4c6c0ff7d5543e35",
-                            "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238"
-                          ],
-                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
-                          "rubricVersion": "1.0.0",
-                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-                          "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
-                          "modelId": "gpt-5.1"
-                        },
-                        "winner": "B",
-                        "reason": "The complete reference better matches the request."
-                      }
-                    }
-                  ],
-                  "candidateIndex": 0
-                },
-                {
-                  "status": "graded",
-                  "binding": {
-                    "version": 1,
-                    "layer": "pairwise",
-                    "imageDigests": [
                       "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
                       "sha256:0fc71be1368b6812fc95f6ecdbdc7d24a260b1ce1357cdaf4c6c0ff7d5543e35"
                     ],
@@ -3357,6 +3316,47 @@
                     }
                   ],
                   "candidateIndex": 1
+                },
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:0fc71be1368b6812fc95f6ecdbdc7d24a260b1ce1357cdaf4c6c0ff7d5543e35",
+                      "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238"
+                    ],
+                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
+                    "modelId": "gpt-5.1"
+                  },
+                  "winner": "B",
+                  "reason": "The complete reference better matches the request.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:0fc71be1368b6812fc95f6ecdbdc7d24a260b1ce1357cdaf4c6c0ff7d5543e35",
+                            "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238"
+                          ],
+                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
+                          "modelId": "gpt-5.1"
+                        },
+                        "winner": "B",
+                        "reason": "The complete reference better matches the request."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 0
                 }
               ]
             }
@@ -3761,47 +3761,6 @@
                     "version": 1,
                     "layer": "pairwise",
                     "imageDigests": [
-                      "sha256:55b4fd45d240ac0b862359ed05e5079e1fc9b82558fa8a3ad1bc333ebc381f9b",
-                      "sha256:7378264a2c9b968688b27d4bddef771e0d0c5e868f61e4c1506814a1b71f3d9e"
-                    ],
-                    "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
-                    "rubricVersion": "1.0.0",
-                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-                    "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
-                    "modelId": "gpt-5.1"
-                  },
-                  "winner": "B",
-                  "reason": "The complete reference better matches the request.",
-                  "attempts": [
-                    {
-                      "valid": true,
-                      "reply": {
-                        "binding": {
-                          "version": 1,
-                          "layer": "pairwise",
-                          "imageDigests": [
-                            "sha256:55b4fd45d240ac0b862359ed05e5079e1fc9b82558fa8a3ad1bc333ebc381f9b",
-                            "sha256:7378264a2c9b968688b27d4bddef771e0d0c5e868f61e4c1506814a1b71f3d9e"
-                          ],
-                          "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
-                          "rubricVersion": "1.0.0",
-                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-                          "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
-                          "modelId": "gpt-5.1"
-                        },
-                        "winner": "B",
-                        "reason": "The complete reference better matches the request."
-                      }
-                    }
-                  ],
-                  "candidateIndex": 0
-                },
-                {
-                  "status": "graded",
-                  "binding": {
-                    "version": 1,
-                    "layer": "pairwise",
-                    "imageDigests": [
                       "sha256:7378264a2c9b968688b27d4bddef771e0d0c5e868f61e4c1506814a1b71f3d9e",
                       "sha256:55b4fd45d240ac0b862359ed05e5079e1fc9b82558fa8a3ad1bc333ebc381f9b"
                     ],
@@ -3836,6 +3795,47 @@
                     }
                   ],
                   "candidateIndex": 1
+                },
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:55b4fd45d240ac0b862359ed05e5079e1fc9b82558fa8a3ad1bc333ebc381f9b",
+                      "sha256:7378264a2c9b968688b27d4bddef771e0d0c5e868f61e4c1506814a1b71f3d9e"
+                    ],
+                    "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
+                    "modelId": "gpt-5.1"
+                  },
+                  "winner": "B",
+                  "reason": "The complete reference better matches the request.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:55b4fd45d240ac0b862359ed05e5079e1fc9b82558fa8a3ad1bc333ebc381f9b",
+                            "sha256:7378264a2c9b968688b27d4bddef771e0d0c5e868f61e4c1506814a1b71f3d9e"
+                          ],
+                          "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
+                          "modelId": "gpt-5.1"
+                        },
+                        "winner": "B",
+                        "reason": "The complete reference better matches the request."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 0
                 }
               ]
             }
@@ -4240,47 +4240,6 @@
                     "version": 1,
                     "layer": "pairwise",
                     "imageDigests": [
-                      "sha256:1adebbb93b7a85945a899eec057ceb7d14a4f6c5cd0b06d606a573e7437eaa3a",
-                      "sha256:7378264a2c9b968688b27d4bddef771e0d0c5e868f61e4c1506814a1b71f3d9e"
-                    ],
-                    "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
-                    "rubricVersion": "1.0.0",
-                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-                    "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
-                    "modelId": "gpt-5.1"
-                  },
-                  "winner": "B",
-                  "reason": "The complete reference better matches the request.",
-                  "attempts": [
-                    {
-                      "valid": true,
-                      "reply": {
-                        "binding": {
-                          "version": 1,
-                          "layer": "pairwise",
-                          "imageDigests": [
-                            "sha256:1adebbb93b7a85945a899eec057ceb7d14a4f6c5cd0b06d606a573e7437eaa3a",
-                            "sha256:7378264a2c9b968688b27d4bddef771e0d0c5e868f61e4c1506814a1b71f3d9e"
-                          ],
-                          "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
-                          "rubricVersion": "1.0.0",
-                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-                          "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
-                          "modelId": "gpt-5.1"
-                        },
-                        "winner": "B",
-                        "reason": "The complete reference better matches the request."
-                      }
-                    }
-                  ],
-                  "candidateIndex": 0
-                },
-                {
-                  "status": "graded",
-                  "binding": {
-                    "version": 1,
-                    "layer": "pairwise",
-                    "imageDigests": [
                       "sha256:7378264a2c9b968688b27d4bddef771e0d0c5e868f61e4c1506814a1b71f3d9e",
                       "sha256:1adebbb93b7a85945a899eec057ceb7d14a4f6c5cd0b06d606a573e7437eaa3a"
                     ],
@@ -4315,6 +4274,47 @@
                     }
                   ],
                   "candidateIndex": 1
+                },
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:1adebbb93b7a85945a899eec057ceb7d14a4f6c5cd0b06d606a573e7437eaa3a",
+                      "sha256:7378264a2c9b968688b27d4bddef771e0d0c5e868f61e4c1506814a1b71f3d9e"
+                    ],
+                    "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
+                    "modelId": "gpt-5.1"
+                  },
+                  "winner": "B",
+                  "reason": "The complete reference better matches the request.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:1adebbb93b7a85945a899eec057ceb7d14a4f6c5cd0b06d606a573e7437eaa3a",
+                            "sha256:7378264a2c9b968688b27d4bddef771e0d0c5e868f61e4c1506814a1b71f3d9e"
+                          ],
+                          "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
+                          "modelId": "gpt-5.1"
+                        },
+                        "winner": "B",
+                        "reason": "The complete reference better matches the request."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 0
                 }
               ]
             }
@@ -4341,9 +4341,9 @@
       "status": "errored",
       "passed": false,
       "quality": null,
-      "reason": "physical-confirmation-error",
+      "reason": "physical-baseline-error",
       "completion": "failed",
-      "worldId": "/tmp/hermes-work/b44a64fa-0955-4690-972c-c2aea88cc2c6/tmp/bq-paper-v6noV0",
+      "worldId": "/tmp/hermes-work/40cc4810-efcd-46ec-b59a-00563054aad5/tmp/bq-paper-H7kb6D",
       "barrierAttempted": true,
       "id": "cow",
       "caseId": "cow",

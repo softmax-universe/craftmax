@@ -5,13 +5,13 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {runPaperRun} from './paper-runner.mjs';
 import {recordedPaperPort,RECORDED_CASES} from './recorded-paper-port.mjs';
-import {loadRecordedJudgePort} from './judge.mjs';
+import {paperJudgePort} from './paper-fixtures.mjs';
 test('BQ-3 real owner chat, native preview confirmation, survival build, world scan and recorded panel',
  {skip:process.env.CRAFTMAX_BQ_PAPER!=='1',timeout:1200000},async()=>{
  const selected=process.env.CRAFTMAX_BQ_CASES?.split(',')??RECORDED_CASES;
  assert.ok(selected.length&&selected.every(id=>RECORDED_CASES.includes(id)));
  const result=await runPaperRun({runId:'bq3-recorded-paper',scheduled:selected.map(caseId=>({id:caseId,caseId})),
-  physicalPort:recordedPaperPort(),port:loadRecordedJudgePort(new URL('./calibration/judge-replies.json',import.meta.url)),
+  physicalPort:recordedPaperPort(),port:paperJudgePort(),
   helperModelIds:['authored-reference-helper-v1'],criticModelIds:[],operationTimeoutMs:240000});
  const out=process.env.CRAFTMAX_BQ_OUT;
  if(out){mkdirSync(out,{recursive:true});for(const r of result.results){if(r.capture)writeFileSync(join(out,`${r.caseId}-${r.capture.imageDigest.slice(7)}.png`),r.capture.png);}

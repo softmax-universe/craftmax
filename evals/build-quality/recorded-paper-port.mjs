@@ -15,13 +15,13 @@ import {previewApproval} from '../../connector/creative-preview.mjs';
 import {joinOwner} from '../../driver/src/owner.mjs';
 import {Rcon} from '../../driver/src/rcon.mjs';
 import {createArtifact} from '../../minds/design/index.js';
+import {referenceForCase} from './paper-fixtures.mjs';
 import {verifyVoxelSnapshot,awaitWriterIdle} from '../pip-e2e/live.mjs';
 const exec=promisify(execFile),root=fileURLToPath(new URL('../../',import.meta.url));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,signal,ms=30000){const end=Date.now()+ms;while(Date.now()<end){signal?.throwIfAborted();const v=await fn();if(v)return v;await sleep(50);}throw Error('Paper observation deadline');}
 async function freePorts(){const servers=[];try{for(let i=0;i<3;i++){const s=createServer();servers.push(s);s.listen(0,'127.0.0.1');await once(s,'listening');}return servers.map(s=>String(s.address().port));}finally{await Promise.all(servers.map(s=>new Promise(r=>s.close(r))));}}
-const fixtureData=id=>JSON.parse(readFileSync(new URL(`./calibration/reference-${id}.json`,import.meta.url),'utf8'));
-export const RECORDED_CASES=Object.freeze(['cow','cottage','tree']);
+export const RECORDED_CASES=Object.freeze(['cow','castle-tower','tree']);
 export function recordedPaperPort(){
  const states=new Map();
  async function close(f){
@@ -35,7 +35,7 @@ export function recordedPaperPort(){
    const env={...process.env,CRAFTMAX_STATE:state,BIND:'127.0.0.1',MC_PORT:mc,RCON_PORT:rcon,ADAPTER_PORT:adapter,
     CRAFTMAX_TRANSPORT:'ws',ADAPTER_AUTH:'token',CRAFTMAX_CREATIVE_HELPER:'false',CRAFTMAX_MAX_HELPERS_PER_OWNER:'1',
     CRAFTMAX_MESH_REGISTRY:'',CRAFTMAX_MESH_SIDE:'',CRAFTMAX_MESH_PEER:'',CRAFTMAX_FIXTURE_TERRAIN:''};
-   const region={min:{x:-6,y:78,z:-6},max:{x:5,y:89,z:5}},f={worldId:state,region,groundY:77,env,receipts:[],events:[],closed:false,caseSpec};
+   const region={min:{x:-6,y:78,z:-6},max:{x:5,y:89,z:5}},f={worldId:state,region,groundY:77,env,receipts:[],actionIds:new Set(),events:[],closed:false,caseSpec};
    try{
     signal.throwIfAborted();await exec('bash',['demo/server.sh','up'],{cwd:root,env,timeout:180000,signal});
     f.rcon=await Rcon.connect({host:'127.0.0.1',port:Number(rcon),password:readFileSync(join(state,'rcon.secret'),'utf8').trim()});
@@ -47,20 +47,23 @@ export function recordedPaperPort(){
     f.owner.bot.chat('/helper claim');await until(()=>lines.some(x=>/claimed/i.test(x)),signal);
     f.connector=new Connector({servers:[{id:'bq-owned',url:`ws://127.0.0.1:${adapter}`,token:readFileSync(join(state,'adapter.token'),'utf8').trim()}],minIntervalMs:1,
      textSafety:{root:join(state,'text-safety'),context:()=>({owner:f.ownerId,available:!f.closed,policy:{data_class:'minor',owner_online:true,reply_allowed:true,reply_chars:{minor:512,adult:512}}})},
-     log:row=>{if(row.direction==='to_runtime'&&row.message?.result)f.receipts.push(structuredClone(row.message));}});
+     log:row=>{if(row.direction==='to_adapter'&&row.message?.method?.startsWith('mc.'))f.actionIds.add(row.message.id);
+      if(row.direction==='to_runtime'&&f.actionIds.has(row.message?.id)&&row.message?.result)f.receipts.push(structuredClone(row.message));}});
     f.connector.on('notification',({message})=>{
      if(message.method==='body.appeared'){f.body=message.params.body;f.ownerId=message.params.data.owner.player;}
      if(message.method==='mc.heard'&&message.params.body===f.body&&message.params.data.player===f.ownerId&&message.params.data.text===caseSpec.request&&!f.heard)f.heard=structuredClone(message);
     });
     f.connector.start();await until(()=>[...f.connector.servers.values()].some(s=>s.ready),signal);
     f.owner.bot.chat('/helper spawn Pip');await until(()=>f.body&&f.connector.routes.has(f.body),signal);
-    const reference=fixtureData(sample.caseId),artifact=createArtifact(reference.expected.map(p=>({x:p.x,y:p.y-1,z:p.z,block:p.block})));
+    const reference=referenceForCase(sample.caseId),artifact=createArtifact(reference.expected.map(p=>({x:p.x,y:p.y-1,z:p.z,block:p.block})));
     f.placements=artifact.cells.map(({x,y,z,block})=>({x:x-6,y:y+78,z:z-6,block}));
     f.source={x:-6,y:78,z:7};f.design={revision:artifact.revision.replace(':','-'),origin:{x:0,y:0,z:0},cells:f.placements};
     const counts=new Map();for(const p of f.placements)counts.set(p.block,(counts.get(p.block)??0)+1);
     const items=[];for(const [block,total] of counts){let left=total;while(left){const n=Math.min(left,64);items.push(`{Slot:${items.length}b,id:"${block}",count:${n}}`);left-=n;}}
     if(items.length>27||f.placements.length>caseSpec.budget.cells)throw Error('authored fixture stock exceeds budget');
     await f.rcon.run('setblock -6 78 7 chest');await f.rcon.run(`data merge block -6 78 7 {Items:[${items.join(',')}]}`);
+    await f.owner.bot.waitForChunksToLoad();
+    await until(()=>f.owner.bot.blockAt(new f.owner.bot.entity.position.constructor(-6,78,7))?.name==='chest',signal);
     f.jobs=new CreativeBuilds(f.connector,previewApproval(f.connector));states.set(state,f);
     return {worldId:state,region,groundY:77};
    }catch(e){await close(f);throw e;}
@@ -69,7 +72,7 @@ export function recordedPaperPort(){
    const f=states.get(fixture.worldId),blocks=[],bounds={min:{x:-7,y:77,z:-7},max:{x:6,y:90,z:6}};
    for(let y=77;y<=90;y++)for(let z=-7;z<=6;z++)for(let x=-7;x<=6;x++){
     signal.throwIfAborted();const b=f.owner.bot.blockAt(new f.owner.bot.entity.position.constructor(x,y,z));
-    if(!b)throw Error('unloaded world cell');blocks.push({x,y,z,block:`minecraft:${b.name}`,properties:b.getProperties()});
+    if(!b)throw Error(`unloaded world cell ${x},${y},${z}`);blocks.push({x,y,z,block:`minecraft:${b.name}`,properties:Object.fromEntries(Object.entries(b.getProperties()).map(([k,v])=>[k,String(v)]))});
    }
    const snapshot={bounds,blocks};await verifyVoxelSnapshot(f.rcon,snapshot);return snapshot;
   },
