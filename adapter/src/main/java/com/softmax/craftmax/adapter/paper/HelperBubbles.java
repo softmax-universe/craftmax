@@ -96,11 +96,11 @@ final class HelperBubbles implements Listener {
 
     static void animateIdle(Mob body, Location anchor, String externalStatus, long ticks) {
         if (isThinking(externalStatus)) {
-            Location anim = anchor.clone().add(0, Math.sin(ticks * 0.35) * 0.22, 0);
+            Location anim = anchor.clone().add(0, Math.sin(ticks * 0.15) * 0.12, 0);
             var block = anim.getBlock();
             if (block != null && block.getType() != null && block.getType().isSolid()) anim = anchor.clone();
-            anim.setYaw((body.getLocation().getYaw() + 14.0f) % 360.0f);
-            anim.setPitch(0.0f);
+            anim.setYaw(body.getLocation().getYaw());
+            anim.setPitch(body.getLocation().getPitch());
             body.teleport(anim);
         } else if (body.getLocation().distanceSquared(anchor) > 0.0001) {
             body.teleport(anchor);

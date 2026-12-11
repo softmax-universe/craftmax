@@ -66,7 +66,7 @@ export class CreativeBuilds {
     let lease,accepted=false;
     try {
     lease=direct?this.#observations.lease(body,route,request)
-      :await this.#approve({body,request:structuredClone(request),route,current:()=>this.#pending.get(body)===pending});
+      :await this.#approve({body,request:structuredClone(request),route,current:()=>this.#pending.get(body)===pending,previewActive:()=>this.previewActive(body)});
     if(this.#pending.get(body)!==pending)throw invalid("cancelled");
     if(!lease||typeof lease.valid!=='function'||lease.valid()!==true)throw invalid('approval_required');
     const valid=()=>!this.#closed&&this.#connector.routes.get(body)===route&&supportsBuild(route)&&lease.valid()===true;
@@ -86,8 +86,14 @@ export class CreativeBuilds {
           if(wait<=0)break;
           await new Promise(r=>setTimeout(r,Math.ceil(wait)+1));
         }
-        return await this.#connector.act(a.kind,body,a.payload,{deadline_s:10,safetyStop,...((!safetyStop||internalBarrier)&&lease.previewLease?{previewLease:lease.previewLease}:{}),
-          admit:safetyStop?()=>this.#connector.routes.get(body)===route&&(!direct||!internalBarrier||lease.canStop()):()=>valid()&&admit()});
+        const payload=safetyStop&&internalBarrier&&lease.stopArgs?{...a.payload,...lease.stopArgs}:a.payload;
+        return await this.#connector.act(a.kind,body,payload,{deadline_s:10,safetyStop,...((!safetyStop||internalBarrier)&&lease.previewLease?{previewLease:lease.previewLease}:{}),
+          // Cancellation may outlive work consent, but only with the original
+          // trusted scope. Recheck at final wire admission; native epoch/preview
+          // scope also fences a Stop already admitted before owner Stop.
+          // Explicit bare emergency Stop retains its independent path.
+          admit:safetyStop?()=>this.#connector.routes.get(body)===route&&(!internalBarrier||(direct?lease.canStop():!!lease.previewLease||(lease.stopArgs&&typeof lease.canStop==='function'?lease.canStop():valid()))):()=>valid()&&admit()});
+
       } finally {release?.();}
     };
     job=new CreativeBuildJob({body,request,context:{...lease.context,creative:route.capabilities.creative===true},valid,deliver,deadline_s});

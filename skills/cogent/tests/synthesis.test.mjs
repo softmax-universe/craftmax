@@ -134,7 +134,10 @@ test('bounded provider timeout/retries and real LLM hook receives contract and f
   await reset(t);
   const timeout=await synthesizeSkill({advertisedOps:ops,provider:()=>new Promise(()=>{}),synthesizedDir:dir,providerTimeoutMs:5});
   assert.equal(timeout.attempts,2); assert.match(timeout.failures[0].reason,/deadline/);
-  for (const settings of [{maxAttempts:3},{maxTicks:201},{maxTicks:0},{maxAttempts:0}]) {
+  let boundedCalls = 0;
+  const bounded = await synthesizeSkill({provider:async () => { boundedCalls++; return 'invalid JS'; },maxAttempts:3,synthesizedDir:dir});
+  assert.equal(bounded.attempts,3); assert.equal(boundedCalls,3);
+  for (const settings of [{maxAttempts:4},{maxTicks:201},{maxTicks:0},{maxAttempts:0}]) {
     const r=await synthesizeSkill({provider:fixtureProvider([source()]),...settings,synthesizedDir:dir});
     assert.equal(r.kind,'synthesis_failed'); assert.equal(r.attempts,0);
   }

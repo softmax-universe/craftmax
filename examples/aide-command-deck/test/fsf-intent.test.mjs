@@ -26,6 +26,7 @@ test('native FSF-3 reports project one user mission into native Deck inspectors,
   assert.equal(p.accept(event('intent.report', report())), true);
   const view = p.snapshot();
   assert.deepEqual(view, {
+    presence:{mood:'working',label:'Working on your plan…',detail:'',milestoneText:null},
     strip: 'Fast: ready | Slow: working | Factory: idle',
     inspectors: [
       { id: 'fast', title: 'Fast', status: 'ready' },

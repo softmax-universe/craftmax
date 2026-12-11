@@ -329,10 +329,28 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                         visible(b.getLocation().add(.5,.999,.5),b,near?reach():SCAN_RADIUS)) candidates.add(b);
                 }
         // Bound the frame, favour points of interest over the ubiquitous terrain floor.
-        Comparator<Block> scanOrder = Comparator.<Block>comparingInt(b->b.getType()==Material.STONE?1:0)
+        // Supported air and terrain share a distance tier: putting all air first
+        // can evict every stone support from a dense floor's bounded frame.
+        Comparator<Block> scanOrder = Comparator.<Block>comparingInt(b->
+            b.getType()==Material.STONE || scanAir(b.getType()) ? 1 : 0)
             .thenComparingDouble(b->b.getLocation().add(.5,.5,.5).distanceSquared(eye))
             .thenComparingInt(Block::getX).thenComparingInt(Block::getY).thenComparingInt(Block::getZ);
         candidates.sort(scanOrder);
+        if (!near) {
+            // Sparse, explicit air witnesses for bounded creative compositions.
+            // Absence from a scan is never air; observe only above visible inert
+            // support, with the same loaded-chunk, height and eye-ray fences.
+            Set<Block> supportedAir = new LinkedHashSet<>();
+            for (Block support : candidates.subList(0, Math.min(4096, candidates.size()))) {
+                Material type = support.getType();
+                if (type == Material.STONE || type == Material.QUARTZ_BLOCK ||
+                    type == Material.BRICKS || type == Material.DIRT) {
+                    addVisibleAir(eye, support.getLocation().add(0, 1, 0), supportedAir);
+                }
+            }
+            candidates.addAll(supportedAir);
+            candidates.sort(scanOrder);
+        }
         if (explicitAir) {
             Set<Block> recentAir = new LinkedHashSet<>();
             for (Location target : recentTargets) addVisibleAir(eye, target, recentAir);
@@ -349,9 +367,12 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             // Retain visible evidence of our own recent writes even near dense terrain.
             candidates.addAll(0, recentAir);
         }
-        return candidates.stream().limit(max).map(b->Map.<String,Object>of(
+        // Supported, log-adjacent and recent air may overlap. Deduplicate wire
+        // coordinates before truncation, preserving recent-write priority.
+        return candidates.stream().map(b->Map.<String,Object>of(
             "pos",Map.of("x",b.getX(),"y",b.getY(),"z",b.getZ()),
-            "block",scanAir(b.getType())?"minecraft:air":b.getType().getKey().toString())).toList();
+            "block",scanAir(b.getType())?"minecraft:air":b.getType().getKey().toString()))
+            .distinct().limit(max).toList();
     }
     List<Map<String,Object>> near() { return blocks(true, 128, false); }
     List<Map<String,Object>> stateScan() { return blocks(false, Integer.MAX_VALUE, false); }
