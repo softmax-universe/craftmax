@@ -121,10 +121,10 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
         sidecar.emit('action.result',{id,op,body,receipt,phase,...outcome,latency_ms:performance.now()-started,direction:'<- Paper'});
         if(unsuccessful(outcome.status))sidecar.error({op,receipt});
         if(query !== null)projectState();
+        const inventory=inventories.get(body);
         if(query !== null && query === inventoryQuery && (inventory?.seq ?? -1) <= seq && receipt.source==='adapter' && receipt.result?.status==='done' &&
             bridge.ready && connector.routes.get(body) === route && bridge.epoch === epoch) {
-          inventory = {route,epoch,seq,value:receipt.result.evidence.inventory ?? receipt.result.evidence};
-    if(inventory)inventories.set(body,inventory);
+          inventories.set(body,{route,epoch,seq,value:receipt.result.evidence.inventory ?? receipt.result.evidence});
           sidecar.emit('state.update',{state:projectState(),inventory_at:new Date().toISOString()});
         }
       };
