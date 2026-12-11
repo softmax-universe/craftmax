@@ -115,3 +115,5 @@
 
 - Deck/World-Memory integration: fresh command queries≠voice prewarm; strip only flat app `landmark` metadata, never receipt-confirmed mutations.
 - Deck local-auto: opt-in+marker; custody/presence revokes work; original owner/Stop-epoch cancellation survives presence loss only; no model epochs.
+
+- Fabric/creative build epochs: `body.appeared` and `mc.state` publish top-level `owner.stop_epoch`+`presence_epoch` (Paper parity); `creative-build-context.mjs` reads `owner.stop_epoch ?? owner.snapshot.stop_epoch` from the same observation, online only. Runtime cancel fences tasks; owner-menu Stop rotates the epoch (revokes leases).
