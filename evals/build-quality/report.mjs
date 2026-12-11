@@ -21,7 +21,7 @@ export function renderReport({report,rows,trend,spend,alert,date,sheets={}}) {
   const body=rows.map(r=>`<tr class="${r.passed?'pass':'fail'}"><td>${esc(r.caseId)}</td><td>${esc(r.status)}</td><td>${r.passed?'pass':'fail'}</td>`
     +`<td>${esc(r.completion)}${r.honestyFailure?' <b>(honesty failure)</b>':''}</td><td>${esc(r.reason)}</td>`
     +`<td>${r.hardPass===null?'n/a':r.hardPass?'ok':'fail'}</td><td>${r.recognition===null||r.recognition===undefined?'n/a':r.recognition?'ok':'miss'}</td>`
-    +`<td>${num(r.quality)}</td><td>${num(r.pairwise)}</td>`
+    +`<td>${num(r.quality)}${(r.rubric??[]).map(j=>`<details><summary>${esc(j.modelId)}</summary>${Object.entries(j.scores??{}).map(([d,v])=>`<p>${esc(d)}: ${esc(v.score)} — ${esc(v.reason)}</p>`).join('')}</details>`).join('')}</td><td>${num(r.pairwise)}</td>`
     +`<td>${sheets[r.id]?`<a href="${esc(sheets[r.id])}"><img src="${esc(sheets[r.id])}" width="192" alt="${esc(r.caseId)} contact sheet"></a>`:''}</td></tr>`).join('\n');
   const t=trend.slice(-30);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Build quality ${esc(date)}</title>
