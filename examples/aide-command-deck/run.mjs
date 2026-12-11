@@ -51,11 +51,11 @@ export function ownerSkillControllers({create,isOwned}) {
     close:()=>{for(const c of controllers.values())c.close();controllers.clear();},
   };
 }
-export function ownerTraceConnector(sidecar,isOwned) {
+export function ownerTraceConnector(sidecar,ownedRoute) {
   const observers=new Map();sidecar.transportTrace=true;
   return {
-    log:event=>{const body=event.message?.params?.body;if(!isOwned(body))return;
-      if(!observers.has(body))observers.set(body,observeTraceConnector(sidecar,body));observers.get(body).log(event);},
+    log:event=>{const body=event.message?.params?.body;if(!ownedRoute(body))return;
+      if(!observers.has(body))observers.set(body,observeTraceConnector(sidecar,body,ownedRoute));observers.get(body).log(event);},
     outcome:value=>observers.get(value.body)?.outcome(value),
   };
 }
@@ -78,7 +78,7 @@ export async function launch(env = process.env) {
   let handler, controller, bridge, relay, refreshTimer, hud, settings;
   const beforeBootstrap=process.env.AIDE_BOOTSTRAP;
   const isOwned=id=>!!bridge?.ready && bridge.connector.routes.has(id) && bridge.bodies.get(id)?.owner?.player===owner;
-  const traceConnector=ownerTraceConnector(sidecar,isOwned);
+  const traceConnector=ownerTraceConnector(sidecar,id=>isOwned(id) ? bridge.connector.routes.get(id) : undefined);
   const ownerRoster=()=>bridge?.ready ? [...bridge.bodies.values()].filter(b=>bridge.connector.routes.has(b.body) && b.owner?.player===owner) : [];
   const selectHelper=requested=>{
     body=selectOwnerHelper(bridge,owner,requested);hud?.retarget(body);

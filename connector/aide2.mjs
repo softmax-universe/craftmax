@@ -777,7 +777,8 @@ export class Aide2Bridge extends EventEmitter {
     if(!this.#inOwnerScope(p.body))throw refusal('not_found');
     if(op === 'mc.preview' && !['show','begin','append','commit','status'].includes(p.args.op))throw refusal('not_found');
     if (wait_for === 'started' && p.deadline_s < p.args.seconds) throw refusal('invalid');
-    if (!this.connector.routes.get(p.body)?.capabilities.ops.includes(op)) throw refusal('not_found');
+    const route = this.connector.routes.get(p.body);
+    if (!route?.capabilities.ops.includes(op)) throw refusal('not_found');
     if(this.clears.active(p.body)) {
       if(op !== 'mc.stop')throw refusal('busy');
       return {result:await this.clears.stop(p.body)};
@@ -795,6 +796,8 @@ export class Aide2Bridge extends EventEmitter {
       ...(wait_for === 'started' ? { onStarted: started } : {}) });
     // Connector retains the terminal waiter/deadline and never replays the action.
     const result = await (wait_for === 'started' ? Promise.race([confirmation, terminal]) : terminal);
+    if (op === 'mc.query' && (this.chatOwner || this.chatBody) &&
+        (this.connector.routes.get(p.body) !== route || !this.#inOwnerScope(p.body))) throw refusal('not_found');
     if(preview)this.builds?.previewResult(p.body,preview,result);
     return method === 'pull' ? { value: result } : { result };
   }

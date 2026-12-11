@@ -76,6 +76,22 @@ test('inventory receipts remain independent across helper switches',async()=>{
   assert.deepEqual(f.controls.projectState().data.inventory,[{count:2}]);
   f.select(pip);assert.deepEqual(f.controls.projectState().data.inventory,[{count:1}]);
 });
+for (const change of ['owner', 'route']) {
+  test(`Deck inventory receipt is withheld after a change in ${change}`, async () => {
+    const { connector, bridge, controls, sidecar } = fixture();
+    let release;
+    connector.act = () => new Promise(resolve => { release = resolve; });
+    assert.equal(controls.action('mc.query', { what: 'inventory' }).accepted, true);
+    if (change === 'owner') bridge.bodies.get(pip).owner.player = 'p_other';
+    else connector.routes.set(pip, { server: 'fixture' });
+    release({ source: 'adapter', result: { status: 'done', code: 'queried', evidence: { inventory: ['minecraft:diamond'] } } });
+    await tick();
+    const snapshot = sidecar.snapshot();
+    const terminal = snapshot.recent_events.find(event => event.type === 'action.result');
+    assert.equal(terminal?.data.code, 'not_found');
+    assert.doesNotMatch(JSON.stringify(snapshot), /minecraft:diamond/);
+  });
+}
 test('Cancel fences prefixed sibling custody rather than only the selected helper',async()=>{
   const f=fixture();await f.controls.chat('Dot, come here');
   const before=f.bridge.admittedCommands.get(dot);f.controls.cancel();

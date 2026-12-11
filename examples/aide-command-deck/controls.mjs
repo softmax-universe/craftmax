@@ -119,6 +119,10 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
         ...(op==='mc.stop'?{safetyStop:true}:{}),
         ...(op==='mc.follow'?{onStarted:confirmation}:{})});
       const report = (receipt,phase) => {
+        if(op==='mc.query' && (!bridge.ready || bridge.epoch!==epoch || connector.routes.get(body)!==route ||
+            bridge.bodies.get(body)?.owner?.player!==owner)) {
+          receipt={error:{code:'not_found',message:'Pinned helper/owner is not live'}};
+        }
         const outcome=actionOutcome(receipt);
         sidecar.emit('action.result',{id,op,body,receipt,phase,...outcome,latency_ms:performance.now()-started,direction:'<- Paper'});
         if(unsuccessful(outcome.status))sidecar.error({op,receipt});

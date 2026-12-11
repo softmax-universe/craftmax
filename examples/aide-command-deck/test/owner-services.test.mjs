@@ -35,3 +35,18 @@ test('owner traces retain sibling and late in-flight attribution without startup
   assert.deepEqual(events.map(e=>[e.body,e.phase]),[['pip','dispatch-attempt'],['dot','dispatch-attempt'],['pip','result'],['dot','result']]);
   assert.equal(sidecar.transportTrace,true);
 });
+
+test('owner traces publish query receipts only for the original owned route', () => {
+  const routes = new Map([['pip', {}]]);
+  const events = [];
+  const observer = ownerTraceConnector({ limit: 10, emit: (kind, value) => events.push(value) }, body => routes.get(body));
+  for (const id of ['unchanged', 'transferred', 'replaced']) {
+    routes.set('pip', {});
+    observer.log({ direction: 'to_adapter', message: { id, method: 'mc.query', params: { body: 'pip', args: { what: 'inventory' } } } });
+    if (id === 'transferred') routes.delete('pip');
+    if (id === 'replaced') routes.set('pip', {});
+    observer.outcome({ id, body: 'pip', op: 'mc.query', source: 'adapter',
+      result: { status: 'done', evidence: { inventory: [id] } } });
+  }
+  assert.deepEqual(events.filter(event => event.phase === 'result').map(event => event.receipt.result.evidence.inventory), [['unchanged']]);
+});

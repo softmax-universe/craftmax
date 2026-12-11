@@ -81,3 +81,35 @@ test('unpinned catalog includes capabilities from another owner', async t => {
   });
   await until(() => b.ready && hellos(r).at(-1).params.actuators.some(a => a.name === 'mc_collect'));
 });
+
+for (const [name, chatOwner, transfer] of [
+  ['unchanged owner', owner, false],
+  ['transferred owner', owner, true],
+  ['unpinned owner transfer', undefined, true],
+]) {
+  test(`held inventory query respects publication scope (${name})`, async t => {
+    const { e, r, b } = await setup(t, { bridge: { chatOwner } });
+    const body = bodyId(1);
+    e.hold = true;
+    const pending = r.request('pull', { sensor: 'mc_query', args: { body, deadline_s: 10, args: { what: 'inventory' } } });
+    await until(() => e.applications.length === 1);
+    const [query] = e.applications;
+    assert.equal(query.method, 'mc.query');
+    if (transfer) {
+      event(e, 'mc.state', p => { p.data.owner.player = foreign; });
+      await until(() => b.owners.get(body) === foreign && b.ready);
+    }
+    const inventory = [{ item: 'minecraft:diamond', count: 3 }];
+    e.latest.send(JSON.stringify({ jsonrpc: '2.0', id: query.id, result: {
+      status: 'done', code: 'queried', note: '', evidence: { what: 'inventory', inventory },
+    } }));
+    const reply = await pending;
+    if (chatOwner && transfer) {
+      assert.equal(reply.error?.data.code, 'not_found');
+      assert.equal(reply.result, undefined);
+    } else {
+      assert.equal(reply.result?.value.source, 'adapter');
+      assert.deepEqual(reply.result.value.result.evidence.inventory, inventory);
+    }
+  });
+}
