@@ -4,6 +4,12 @@
   "contract": "docs/ideas/reply-filter.md",
   "purpose": "Planning scope for downstream actual Paper-rate leaf; measured classification means must be measured, never already passed.",
   "profiles": {
+    "basement-mesh": {
+      "paths": ["driver/src/basement-mesh-host.mjs", "evals/stories/product-gol01.mjs", "evals/stories/product-gol01-contract.mjs"],
+      "command": "node evals/stories/run.mjs --id US-GOL-01",
+      "readiness": "partial",
+      "scope": "Walking basement and loaded bidirectional handoff through the private product mesh host; both-class native captures at 227cd94c. Full35 execution and full moderator rates remain open."
+    },
     "roof": {
       "paths": [
         "driver/src/roof-host.mjs",
@@ -1320,16 +1326,14 @@
       "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-GOL-01",
       "measurementStatus": "not-run",
-      "profile": "unsupported",
+      "profile": "basement-mesh",
       "missingWork": [
-        "Add walking basement product host and reviewed progress/completion/error feedback with real excavation evidence.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Execute this public CLI under both classes in the assembled full35 readiness gate; bounded source-pinned captures do not qualify the remaining stories.",
+        "Aggregate actual moderator receipts across the full story set; count sends, drops and rewrites separately."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Add walking basement product host and reviewed progress/completion/error feedback with real excavation evidence."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {

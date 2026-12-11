@@ -10,7 +10,7 @@ const output=()=>({exitCode:0,error:null,stdout:[
 test('default CLI fails known incomplete scope without starting a server',()=>{
  const r=spawnSync(process.execPath,['evals/replies/story-map.mjs'],{encoding:'utf8',cwd:new URL('../../',import.meta.url)});
  assert.equal(r.status,1,r.stderr);const result=JSON.parse(r.stdout);
- assert.equal(result.gate,'failed');assert.equal(result.inventory.selectedDeferred,2);
+ assert.equal(result.gate,'failed');assert.equal(result.inventory.selectedDeferred,1);
  assert.ok(result.remaining.some(s=>s.id==='US-MIN-03'));
  assert.equal(result.executionStatus,'not-run');assert.deepEqual(result.executions,[]);
  assert.equal(result.moderatorMeasurement,'not-run');
@@ -39,8 +39,8 @@ test('run-ready diagnoses every ready ID in BOTH classes but cannot pass remaini
  }});
  const ready=m.stories.filter(s=>s.productReadiness?.status==='executable-on-product-path');
  assert.deepEqual(calls,ready.flatMap(s=>['minor','adult'].map(c=>[s.id,c])));
- assert.equal(result.executions.length,66);assert.ok(result.executions.every(e=>e.status==='passed'));
- assert.equal(result.gate,'failed');assert.equal(result.remaining.length,2);
+ assert.equal(result.executions.length,68);assert.ok(result.executions.every(e=>e.status==='passed'));
+ assert.equal(result.gate,'failed');assert.equal(result.remaining.length,1);
 });
 test('one failed class remains a failed invocation without masking the other',()=>{
  const result=fullReadiness(loadStoryMap(),{runReady:true,run:(id,dataClass)=>{

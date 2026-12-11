@@ -1,5 +1,5 @@
 # Worker notes
-- GOL01: native arrival/epochs required; classify the online owner on each endpoint and require the staff ACK before spawn. Both-class source-pinned capture: `docs/evidence/reply-filter/d2-227cd94-gol01-public.json`; subset≠full35 readiness. Reject unbound replay.
+- GOL01: native arrival/epochs required; classify the online owner on each endpoint and require the staff ACK before spawn. Both-class source-pinned capture: `docs/evidence/reply-filter/d2-227cd94-gol01-public.json`; GOL01 is executable, not measured. MIN03 remains deferred; subset≠full35 readiness. Reject unbound replay.
 
 - Mandatory active instructions: [CI note continuity](../../docs/runbooks/pr86-ci-note-continuity.md#worker). All relocated instructions remain in force.
 - Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
