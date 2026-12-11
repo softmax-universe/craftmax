@@ -1,6 +1,7 @@
 # BQ-1 world capture and deterministic hard checks
 
 BQ-2 judge port, frozen scoring policy and calibration: [JUDGES.md](JUDGES.md).
+BQ-3 owned Paper runner and recorded-suite scope: [PAPER.md](PAPER.md).
 
 Gate (no network, provider or key):
 

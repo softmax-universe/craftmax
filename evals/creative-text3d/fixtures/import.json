@@ -1,0 +1,1418 @@
+{
+  "artifact": {
+    "version": 1,
+    "revision": "sha256:24c67bec86639b240d87eb94b85b49db450346c5cb57aa09dad36639b98936aa",
+    "cells": [
+      {
+        "x": 1,
+        "y": 0,
+        "z": 1,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "z": 2,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "z": 7,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "z": 8,
+        "block": "minecraft:gray_wool"
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "z": 1,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "z": 2,
+        "block": "minecraft:tuff"
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "z": 7,
+        "block": "minecraft:polished_tuff"
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "z": 8,
+        "block": "minecraft:cobbled_deepslate"
+      },
+      {
+        "x": 3,
+        "y": 0,
+        "z": 1,
+        "block": "minecraft:light_gray_wool"
+      },
+      {
+        "x": 3,
+        "y": 0,
+        "z": 2,
+        "block": "minecraft:polished_blackstone"
+      },
+      {
+        "x": 3,
+        "y": 0,
+        "z": 7,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 3,
+        "y": 0,
+        "z": 8,
+        "block": "minecraft:polished_deepslate"
+      },
+      {
+        "x": 1,
+        "y": 1,
+        "z": 1,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 1,
+        "y": 1,
+        "z": 2,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 1,
+        "y": 1,
+        "z": 7,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 2,
+        "y": 1,
+        "z": 0,
+        "block": "minecraft:polished_andesite"
+      },
+      {
+        "x": 2,
+        "y": 1,
+        "z": 1,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 2,
+        "y": 1,
+        "z": 2,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 2,
+        "y": 1,
+        "z": 7,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 3,
+        "y": 1,
+        "z": 1,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 3,
+        "y": 1,
+        "z": 7,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 1,
+        "y": 2,
+        "z": 0,
+        "block": "minecraft:polished_blackstone"
+      },
+      {
+        "x": 1,
+        "y": 2,
+        "z": 1,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 1,
+        "y": 2,
+        "z": 2,
+        "block": "minecraft:white_terracotta"
+      },
+      {
+        "x": 1,
+        "y": 2,
+        "z": 7,
+        "block": "minecraft:clay"
+      },
+      {
+        "x": 2,
+        "y": 2,
+        "z": 0,
+        "block": "minecraft:polished_blackstone_bricks"
+      },
+      {
+        "x": 2,
+        "y": 2,
+        "z": 1,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 2,
+        "y": 2,
+        "z": 2,
+        "block": "minecraft:white_terracotta"
+      },
+      {
+        "x": 2,
+        "y": 2,
+        "z": 7,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 3,
+        "y": 2,
+        "z": 1,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 3,
+        "y": 2,
+        "z": 7,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 0,
+        "y": 3,
+        "z": 1,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 1,
+        "y": 3,
+        "z": 0,
+        "block": "minecraft:clay"
+      },
+      {
+        "x": 1,
+        "y": 3,
+        "z": 1,
+        "block": "minecraft:white_terracotta"
+      },
+      {
+        "x": 1,
+        "y": 3,
+        "z": 2,
+        "block": "minecraft:white_terracotta"
+      },
+      {
+        "x": 1,
+        "y": 3,
+        "z": 3,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 1,
+        "y": 3,
+        "z": 4,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 1,
+        "y": 3,
+        "z": 5,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 1,
+        "y": 3,
+        "z": 6,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 1,
+        "y": 3,
+        "z": 7,
+        "block": "minecraft:white_terracotta"
+      },
+      {
+        "x": 1,
+        "y": 3,
+        "z": 8,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 3,
+        "z": 0,
+        "block": "minecraft:polished_tuff"
+      },
+      {
+        "x": 2,
+        "y": 3,
+        "z": 1,
+        "block": "minecraft:white_terracotta"
+      },
+      {
+        "x": 2,
+        "y": 3,
+        "z": 2,
+        "block": "minecraft:white_terracotta"
+      },
+      {
+        "x": 2,
+        "y": 3,
+        "z": 3,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 3,
+        "z": 4,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 3,
+        "z": 5,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 3,
+        "z": 6,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 3,
+        "z": 7,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 3,
+        "z": 8,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 3,
+        "y": 3,
+        "z": 1,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 3,
+        "y": 3,
+        "z": 2,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 3,
+        "y": 3,
+        "z": 3,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 3,
+        "y": 3,
+        "z": 4,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 3,
+        "y": 3,
+        "z": 5,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 3,
+        "y": 3,
+        "z": 6,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 3,
+        "y": 3,
+        "z": 7,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 0,
+        "y": 4,
+        "z": 0,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 0,
+        "y": 4,
+        "z": 1,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 0,
+        "y": 4,
+        "z": 2,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 0,
+        "y": 4,
+        "z": 3,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 0,
+        "y": 4,
+        "z": 4,
+        "block": "minecraft:deepslate_tiles"
+      },
+      {
+        "x": 0,
+        "y": 4,
+        "z": 5,
+        "block": "minecraft:tuff_bricks"
+      },
+      {
+        "x": 0,
+        "y": 4,
+        "z": 6,
+        "block": "minecraft:polished_blackstone_bricks"
+      },
+      {
+        "x": 0,
+        "y": 4,
+        "z": 7,
+        "block": "minecraft:black_concrete"
+      },
+      {
+        "x": 0,
+        "y": 4,
+        "z": 8,
+        "block": "minecraft:black_concrete"
+      },
+      {
+        "x": 1,
+        "y": 4,
+        "z": 0,
+        "block": "minecraft:clay"
+      },
+      {
+        "x": 1,
+        "y": 4,
+        "z": 1,
+        "block": "minecraft:birch_planks"
+      },
+      {
+        "x": 1,
+        "y": 4,
+        "z": 2,
+        "block": "minecraft:white_terracotta"
+      },
+      {
+        "x": 1,
+        "y": 4,
+        "z": 3,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 1,
+        "y": 4,
+        "z": 4,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 1,
+        "y": 4,
+        "z": 5,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 1,
+        "y": 4,
+        "z": 6,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 1,
+        "y": 4,
+        "z": 7,
+        "block": "minecraft:black_concrete"
+      },
+      {
+        "x": 1,
+        "y": 4,
+        "z": 8,
+        "block": "minecraft:black_concrete"
+      },
+      {
+        "x": 1,
+        "y": 4,
+        "z": 9,
+        "block": "minecraft:clay"
+      },
+      {
+        "x": 2,
+        "y": 4,
+        "z": 0,
+        "block": "minecraft:light_gray_wool"
+      },
+      {
+        "x": 2,
+        "y": 4,
+        "z": 1,
+        "block": "minecraft:birch_planks"
+      },
+      {
+        "x": 2,
+        "y": 4,
+        "z": 2,
+        "block": "minecraft:birch_planks"
+      },
+      {
+        "x": 2,
+        "y": 4,
+        "z": 3,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 4,
+        "z": 4,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 4,
+        "z": 5,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 4,
+        "z": 6,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 4,
+        "z": 7,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 4,
+        "z": 8,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 4,
+        "z": 9,
+        "block": "minecraft:deepslate"
+      },
+      {
+        "x": 3,
+        "y": 4,
+        "z": 0,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 3,
+        "y": 4,
+        "z": 1,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 3,
+        "y": 4,
+        "z": 2,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 3,
+        "y": 4,
+        "z": 3,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 3,
+        "y": 4,
+        "z": 4,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 3,
+        "y": 4,
+        "z": 5,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 3,
+        "y": 4,
+        "z": 6,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 3,
+        "y": 4,
+        "z": 7,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 3,
+        "y": 4,
+        "z": 8,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 0,
+        "y": 5,
+        "z": 0,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 0,
+        "y": 5,
+        "z": 1,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 0,
+        "y": 5,
+        "z": 2,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 0,
+        "y": 5,
+        "z": 3,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 0,
+        "y": 5,
+        "z": 4,
+        "block": "minecraft:cyan_terracotta"
+      },
+      {
+        "x": 0,
+        "y": 5,
+        "z": 5,
+        "block": "minecraft:blackstone"
+      },
+      {
+        "x": 0,
+        "y": 5,
+        "z": 6,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 0,
+        "y": 5,
+        "z": 7,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 0,
+        "y": 5,
+        "z": 8,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 1,
+        "y": 5,
+        "z": 0,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 1,
+        "y": 5,
+        "z": 1,
+        "block": "minecraft:birch_planks"
+      },
+      {
+        "x": 1,
+        "y": 5,
+        "z": 2,
+        "block": "minecraft:white_terracotta"
+      },
+      {
+        "x": 1,
+        "y": 5,
+        "z": 3,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 1,
+        "y": 5,
+        "z": 4,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 1,
+        "y": 5,
+        "z": 5,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 1,
+        "y": 5,
+        "z": 6,
+        "block": "minecraft:iron_block"
+      },
+      {
+        "x": 1,
+        "y": 5,
+        "z": 7,
+        "block": "minecraft:obsidian"
+      },
+      {
+        "x": 1,
+        "y": 5,
+        "z": 8,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 1,
+        "y": 5,
+        "z": 9,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 1,
+        "y": 5,
+        "z": 10,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 1,
+        "y": 5,
+        "z": 11,
+        "block": "minecraft:white_terracotta"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "z": 0,
+        "block": "minecraft:white_terracotta"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "z": 1,
+        "block": "minecraft:birch_planks"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "z": 2,
+        "block": "minecraft:birch_planks"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "z": 3,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "z": 4,
+        "block": "minecraft:cyan_terracotta"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "z": 5,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "z": 6,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "z": 7,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "z": 8,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "z": 9,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "z": 10,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 2,
+        "y": 5,
+        "z": 11,
+        "block": "minecraft:white_terracotta"
+      },
+      {
+        "x": 3,
+        "y": 5,
+        "z": 0,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 3,
+        "y": 5,
+        "z": 1,
+        "block": "minecraft:cobbled_deepslate"
+      },
+      {
+        "x": 3,
+        "y": 5,
+        "z": 2,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 3,
+        "y": 5,
+        "z": 3,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 3,
+        "y": 5,
+        "z": 4,
+        "block": "minecraft:cyan_terracotta"
+      },
+      {
+        "x": 3,
+        "y": 5,
+        "z": 5,
+        "block": "minecraft:blackstone"
+      },
+      {
+        "x": 3,
+        "y": 5,
+        "z": 6,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 3,
+        "y": 5,
+        "z": 7,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 3,
+        "y": 5,
+        "z": 8,
+        "block": "minecraft:cracked_stone_bricks"
+      },
+      {
+        "x": 0,
+        "y": 6,
+        "z": 0,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 0,
+        "y": 6,
+        "z": 1,
+        "block": "minecraft:polished_blackstone"
+      },
+      {
+        "x": 0,
+        "y": 6,
+        "z": 2,
+        "block": "minecraft:tuff"
+      },
+      {
+        "x": 0,
+        "y": 6,
+        "z": 3,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 0,
+        "y": 6,
+        "z": 4,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 0,
+        "y": 6,
+        "z": 5,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 0,
+        "y": 6,
+        "z": 6,
+        "block": "minecraft:iron_block"
+      },
+      {
+        "x": 0,
+        "y": 6,
+        "z": 7,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 1,
+        "y": 6,
+        "z": 0,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 1,
+        "y": 6,
+        "z": 1,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 1,
+        "y": 6,
+        "z": 2,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 1,
+        "y": 6,
+        "z": 3,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 1,
+        "y": 6,
+        "z": 4,
+        "block": "minecraft:tuff"
+      },
+      {
+        "x": 1,
+        "y": 6,
+        "z": 5,
+        "block": "minecraft:gray_wool"
+      },
+      {
+        "x": 1,
+        "y": 6,
+        "z": 6,
+        "block": "minecraft:calcite"
+      },
+      {
+        "x": 1,
+        "y": 6,
+        "z": 7,
+        "block": "minecraft:iron_block"
+      },
+      {
+        "x": 1,
+        "y": 6,
+        "z": 8,
+        "block": "minecraft:black_concrete"
+      },
+      {
+        "x": 1,
+        "y": 6,
+        "z": 9,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 1,
+        "y": 6,
+        "z": 10,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 1,
+        "y": 6,
+        "z": 11,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "z": 0,
+        "block": "minecraft:magenta_terracotta"
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "z": 1,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "z": 2,
+        "block": "minecraft:iron_block"
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "z": 3,
+        "block": "minecraft:tuff"
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "z": 4,
+        "block": "minecraft:polished_andesite"
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "z": 5,
+        "block": "minecraft:stone_bricks"
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "z": 6,
+        "block": "minecraft:calcite"
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "z": 7,
+        "block": "minecraft:iron_block"
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "z": 8,
+        "block": "minecraft:deepslate_tiles"
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "z": 9,
+        "block": "minecraft:gray_wool"
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "z": 10,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 2,
+        "y": 6,
+        "z": 11,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 3,
+        "y": 6,
+        "z": 0,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 3,
+        "y": 6,
+        "z": 1,
+        "block": "minecraft:cyan_terracotta"
+      },
+      {
+        "x": 3,
+        "y": 6,
+        "z": 2,
+        "block": "minecraft:clay"
+      },
+      {
+        "x": 3,
+        "y": 6,
+        "z": 3,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 3,
+        "y": 6,
+        "z": 4,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 3,
+        "y": 6,
+        "z": 5,
+        "block": "minecraft:black_wool"
+      },
+      {
+        "x": 3,
+        "y": 6,
+        "z": 6,
+        "block": "minecraft:iron_block"
+      },
+      {
+        "x": 3,
+        "y": 6,
+        "z": 7,
+        "block": "minecraft:iron_block"
+      },
+      {
+        "x": 3,
+        "y": 6,
+        "z": 8,
+        "block": "minecraft:black_concrete"
+      },
+      {
+        "x": 0,
+        "y": 7,
+        "z": 9,
+        "block": "minecraft:deepslate_tiles"
+      },
+      {
+        "x": 0,
+        "y": 7,
+        "z": 10,
+        "block": "minecraft:birch_planks"
+      },
+      {
+        "x": 1,
+        "y": 7,
+        "z": 0,
+        "block": "minecraft:tuff"
+      },
+      {
+        "x": 1,
+        "y": 7,
+        "z": 1,
+        "block": "minecraft:clay"
+      },
+      {
+        "x": 1,
+        "y": 7,
+        "z": 2,
+        "block": "minecraft:iron_block"
+      },
+      {
+        "x": 1,
+        "y": 7,
+        "z": 3,
+        "block": "minecraft:tuff"
+      },
+      {
+        "x": 1,
+        "y": 7,
+        "z": 4,
+        "block": "minecraft:light_gray_wool"
+      },
+      {
+        "x": 1,
+        "y": 7,
+        "z": 5,
+        "block": "minecraft:light_gray_wool"
+      },
+      {
+        "x": 1,
+        "y": 7,
+        "z": 6,
+        "block": "minecraft:calcite"
+      },
+      {
+        "x": 1,
+        "y": 7,
+        "z": 7,
+        "block": "minecraft:calcite"
+      },
+      {
+        "x": 1,
+        "y": 7,
+        "z": 8,
+        "block": "minecraft:obsidian"
+      },
+      {
+        "x": 1,
+        "y": 7,
+        "z": 9,
+        "block": "minecraft:clay"
+      },
+      {
+        "x": 1,
+        "y": 7,
+        "z": 10,
+        "block": "minecraft:black_concrete"
+      },
+      {
+        "x": 1,
+        "y": 7,
+        "z": 11,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 2,
+        "y": 7,
+        "z": 0,
+        "block": "minecraft:chiseled_stone_bricks"
+      },
+      {
+        "x": 2,
+        "y": 7,
+        "z": 1,
+        "block": "minecraft:polished_blackstone_bricks"
+      },
+      {
+        "x": 2,
+        "y": 7,
+        "z": 2,
+        "block": "minecraft:iron_block"
+      },
+      {
+        "x": 2,
+        "y": 7,
+        "z": 3,
+        "block": "minecraft:iron_block"
+      },
+      {
+        "x": 2,
+        "y": 7,
+        "z": 4,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 7,
+        "z": 5,
+        "block": "minecraft:clay"
+      },
+      {
+        "x": 2,
+        "y": 7,
+        "z": 6,
+        "block": "minecraft:iron_block"
+      },
+      {
+        "x": 2,
+        "y": 7,
+        "z": 7,
+        "block": "minecraft:iron_block"
+      },
+      {
+        "x": 2,
+        "y": 7,
+        "z": 8,
+        "block": "minecraft:blackstone"
+      },
+      {
+        "x": 2,
+        "y": 7,
+        "z": 9,
+        "block": "minecraft:clay"
+      },
+      {
+        "x": 2,
+        "y": 7,
+        "z": 10,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 2,
+        "y": 7,
+        "z": 11,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 3,
+        "y": 7,
+        "z": 1,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 3,
+        "y": 7,
+        "z": 2,
+        "block": "minecraft:white_concrete"
+      },
+      {
+        "x": 3,
+        "y": 7,
+        "z": 9,
+        "block": "minecraft:gray_concrete"
+      },
+      {
+        "x": 3,
+        "y": 7,
+        "z": 10,
+        "block": "minecraft:birch_planks"
+      },
+      {
+        "x": 4,
+        "y": 7,
+        "z": 10,
+        "block": "minecraft:tuff_bricks"
+      },
+      {
+        "x": 0,
+        "y": 8,
+        "z": 10,
+        "block": "minecraft:polished_tuff"
+      },
+      {
+        "x": 1,
+        "y": 8,
+        "z": 9,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 1,
+        "y": 8,
+        "z": 10,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 8,
+        "z": 9,
+        "block": "minecraft:diorite"
+      },
+      {
+        "x": 2,
+        "y": 8,
+        "z": 10,
+        "block": "minecraft:polished_diorite"
+      },
+      {
+        "x": 3,
+        "y": 8,
+        "z": 10,
+        "block": "minecraft:tuff"
+      }
+    ],
+    "bounds": {
+      "min": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "max": {
+        "x": 4,
+        "y": 8,
+        "z": 11
+      }
+    },
+    "dimensions": {
+      "x": 5,
+      "y": 9,
+      "z": 12
+    },
+    "materials": {
+      "minecraft:birch_planks": 8,
+      "minecraft:black_concrete": 7,
+      "minecraft:black_wool": 9,
+      "minecraft:blackstone": 3,
+      "minecraft:calcite": 4,
+      "minecraft:chiseled_stone_bricks": 1,
+      "minecraft:clay": 9,
+      "minecraft:cobbled_deepslate": 2,
+      "minecraft:cracked_stone_bricks": 1,
+      "minecraft:cyan_terracotta": 4,
+      "minecraft:deepslate": 1,
+      "minecraft:deepslate_tiles": 3,
+      "minecraft:diorite": 37,
+      "minecraft:gray_concrete": 1,
+      "minecraft:gray_wool": 3,
+      "minecraft:iron_block": 12,
+      "minecraft:light_gray_wool": 4,
+      "minecraft:magenta_terracotta": 1,
+      "minecraft:obsidian": 2,
+      "minecraft:polished_andesite": 2,
+      "minecraft:polished_blackstone": 3,
+      "minecraft:polished_blackstone_bricks": 3,
+      "minecraft:polished_deepslate": 1,
+      "minecraft:polished_diorite": 25,
+      "minecraft:polished_tuff": 3,
+      "minecraft:stone_bricks": 1,
+      "minecraft:tuff": 7,
+      "minecraft:tuff_bricks": 2,
+      "minecraft:white_concrete": 44,
+      "minecraft:white_terracotta": 12
+    }
+  },
+  "report": {
+    "requestedSize": [
+      20,
+      14,
+      12
+    ],
+    "gridSize": [
+      5,
+      9,
+      12
+    ],
+    "scale": 12.013638601757787,
+    "hollow": false,
+    "triangles": 7344,
+    "degenerateTriangles": 0,
+    "surfaceCells": 203,
+    "interiorCells": 12,
+    "colourMetric": "squared sRGB byte distance; lexicographic block-ID ties",
+    "meanColourError": 10.784095182412125,
+    "maxColourError": 38.02630668366309,
+    "warnings": [
+      "Lossy conservative surface voxelization; sub-cell features may merge.",
+      "Nearest palette colours are approximations, not Minecraft texture/lighting matches.",
+      "Draft only: no approval, stock, support or reach authority."
+    ],
+    "format": "glb",
+    "inputBytes": 533172,
+    "inputFiles": 1
+  },
+  "cost": {
+    "estimatedUsd": 0.053,
+    "entries": [
+      {
+        "at": 1797001421517,
+        "stage": "reference-image",
+        "provider": "replicate",
+        "model": "black-forest-labs/flux-schnell",
+        "promptSha256": "c5f4886d2e0fdc070b5edd85da665ad02092ec4814a6dfa33385debcb43d767e",
+        "predictionId": "1t5fcbwt0nrp20d2cpgv5xp55r",
+        "status": "succeeded",
+        "ms": 2833,
+        "predictSeconds": 0.584009374,
+        "estimatedUsd": 0.003
+      },
+      {
+        "at": 1797001465017,
+        "stage": "mesh",
+        "provider": "replicate",
+        "model": "firtoz/trellis",
+        "promptSha256": "c5f4886d2e0fdc070b5edd85da665ad02092ec4814a6dfa33385debcb43d767e",
+        "predictionId": "20ntpzx32drna0d2cpgr0m84ag",
+        "status": "succeeded",
+        "ms": 43499,
+        "predictSeconds": 41.556385194,
+        "estimatedUsd": 0.05
+      },
+      {
+        "at": 1797001465125,
+        "stage": "download",
+        "provider": "replicate",
+        "model": "firtoz/trellis",
+        "promptSha256": "c5f4886d2e0fdc070b5edd85da665ad02092ec4814a6dfa33385debcb43d767e",
+        "status": "ok",
+        "ms": 108,
+        "bytes": 533172,
+        "estimatedUsd": 0
+      }
+    ],
+    "elapsedMs": 46681
+  },
+  "glbSha256": "29e51b1a97bc8a69abedb1efefd32f00bee5f81933cde22b7b0d30af9c6c0773"
+}
