@@ -46,19 +46,14 @@ that episode with the player's actions and owner-scoped adapter events. Each
 receipt or matched task progress event carries the episode recorded for its
 action, including after a relay reconnect. Connection setup, body announcements,
 unknown task progress, and events without an
-established owner episode use the standalone `craftmax` trace. The gateway
-journals shipping failures and keeps each prior log as a `.prev-*` archive.
-The cursor moves with the archive. To retry a failed startup flush, run this
-from the installed package's consumer directory with the service environment:
+established owner episode use the standalone `craftmax` trace.
 
-```sh
-node --input-type=module -e '
-  import { WireLogTracesShipper } from "craftmax-connector/traces-shipper"
-  const shipper = new WireLogTracesShipper({ wireLogPath: process.argv[1] })
-  if (!shipper.enabled) throw Error("Traces service credentials are required")
-  console.log(await shipper.shipOnce())
-' "$ARCHIVE_PATH"
-```
+On restart, the gateway archives the prior wire log and its cursor before
+opening a fresh log. Background recovery resumes unfinished `.prev-*` logs
+while the gateway serves Minecraft traffic and ships new events. It works
+through bounded chunks, keeps acknowledged offsets, and takes completed
+archives out of rotation. An incomplete final line stays in the archive for
+inspection. The gateway reports shipping failures without logging credentials.
 
 ## Release package
 
