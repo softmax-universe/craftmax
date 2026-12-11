@@ -137,7 +137,8 @@ export class AgentSession extends WireSession {
       deliver:(a,c,admit,committed,stuck)=>s.#deliverProducer(a,c,undefined,admit,stuck,committed)}]));
     const host=new BasementMeshHost({body,routes,source,port,claim,params,reach,observeTransition});
     for(const [server,s] of entries){
-      const receiver={receive:(m,c)=>host.receive(server,m,c),close:()=>host.close(),cancel:()=>host.cancel()};
+      const receiver={receive:(m,c)=>host.receive(server,m,c),close:()=>host.close(),
+        cancel:()=>host.cancel().then(results=>results.filter(r=>r.server===server).map(r=>r.result))};
       s.#hosts.add(receiver);s.#bodyHosts.set(body,{host:receiver,mesh:true});
     }
     return Object.freeze({snapshot:()=>host.snapshot(),flush:()=>host.flush(),close:()=>host.close()});
@@ -316,10 +317,12 @@ export class AgentSession extends WireSession {
   }
   #cancelGroup(host) {
     if(this.#cancellations.has(host))return this.#cancellations.get(host);
-    if(host.cancel)host.cancel();else host.close();
     const bindings=[...this.#bodyHosts].filter(([,b])=>b.host===host);
     for(const [,b] of bindings)b.cancelled=true;
-    const pending=Promise.all(bindings.map(([body,b])=>this.#stopBody(body,b.generation)));
+    // Mesh owns per-endpoint generation pins and a shared confirmed Stop.
+    const mesh=bindings.some(([,b])=>b.mesh);
+    const cancellation=host.cancel?host.cancel():host.close();
+    const pending=mesh?cancellation:Promise.all(bindings.map(([body,b])=>this.#stopBody(body,b.generation)));
     this.#cancellations.set(host,pending);return pending;
   }
   async #deliverProducer(action,custody,evidence,admit=()=>true,stuck=undefined,committed=undefined) {

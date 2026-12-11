@@ -9,7 +9,7 @@ import {filterLine} from '../../minds/reply-filter/index.js';
 const cp=structuredClone;
 export class BasementMeshHost {
  #body;#routes;#context;#memory;#port;#closed=false;#fault;#busy=false;
- #tasks=new Set();#text=Promise.resolve();#calls=0;#observe;#bindings=new Map();#arrivals=new Map();
+ #tasks=new Set();#text=Promise.resolve();#calls=0;#cancellation;#observe;#bindings=new Map();#arrivals=new Map();
  constructor({body,routes,source,port,claim,params,reach=4,observeTransition}){
   const c=routes[source]?.context(body);
   if(Object.keys(routes).length!==2||!c?.custody||c.villager||c.capabilities?.moves!=='walk'||!c.pos||!port?.dispatch)
@@ -55,7 +55,12 @@ export class BasementMeshHost {
   this.#advance(this.#event('mesh.ready',{context:this.#context,policy:c.policy}),server);
  }
  receive(server,message,custody){
-  if(this.#closed||message.params?.body!==this.#body)return;
+  if(this.#closed)return;
+  // Owner/class revocation may be announced through another helper.
+  if(message.params?.body!==this.#body){
+   if(this.#memory.phase==='active'&&!this.#valid(this.#memory.server))this.cancel();
+   return;
+  }
   const {method,params:p}=message,m=this.#memory;
   if(method==='body.appeared'){
    if(server===m.server&&m.phase==='active'){this.cancel();return;}
@@ -110,8 +115,13 @@ export class BasementMeshHost {
  snapshot(){if(this.#fault)throw this.#fault;return cp(this.#memory);}
  async flush(){while(this.#tasks.size)await Promise.all([...this.#tasks]);if(this.#fault)throw this.#fault;}
  cancel(){
-  if(this.#closed)return;this.#closed=true;
-  for(const [server,b] of this.#bindings)this.#routes[server].stop(this.#body,b.generation).catch(e=>{this.#fault??=e;});
+  if(this.#cancellation)return this.#cancellation;
+  this.#closed=true;
+  this.#cancellation=Promise.all([...this.#bindings].map(async([server,b])=>({server,
+   result:await this.#routes[server].stop(this.#body,b.generation)})));
+  // Observation-triggered cancellation has no awaiting caller; retain its fault.
+  this.#cancellation.catch(e=>{this.#fault??=e;});
+  return this.#cancellation;
  }
  close(){this.cancel();}
 }
