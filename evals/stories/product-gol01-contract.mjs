@@ -58,6 +58,11 @@ export function assertGol01Bodies(worlds,finalServer,body){
   assert.deepEqual(w.bodyIds,expected?[body]:[]);
  }
 }
+export function assertGol01FullInventory(inventories,capacity){
+ assert.equal(capacity,3,'native golem fixture has exactly three inventory stacks');
+ assert.ok(inventories.some(v=>Array.isArray(v)&&v.length===capacity),'actual inventory reaches advertised capacity');
+ for(const v of inventories){assert.ok(Array.isArray(v)&&v.length<=capacity);for(const s of v){assert.equal(s.item,'minecraft:dirt');assert.ok(Number.isInteger(s.count)&&s.count>=1&&s.count<=64);}}
+}
 export function gradeProductGol01(e){
  assert.ok(['minor','adult'].includes(e.dataClass));assert.equal(e.productEntry,'AgentSession.createBasementMeshHost');assert.equal(e.modelCalls,1);
  assert.equal(e.identity.capabilities.moves,'walk');assert.equal(e.identity.capabilities.handoff,true);assert.equal(e.identity.owner.data_class,e.dataClass);
@@ -88,8 +93,7 @@ export function gradeProductGol01(e){
  assert.deepEqual(e.journal.rows.map(r=>r.id).sort(),digs.map(a=>a.message.id).sort(),'native journal IDs join actual product sends');
  assert.deepEqual(e.journal.rows.map(r=>r.cell.join(' ')).sort(),gol01Cells.map(key).sort());
  const inv=entries.filter(a=>a.message.method==='mc.query'&&a.message.params.args.what==='inventory').map(a=>a.receipts[0].evidence.inventory);
- assert.ok(inv.length>=138);assert.equal(Math.max(...inv.map(v=>v.length)),3);
- for(const v of inv){assert.ok(Array.isArray(v)&&v.length<=e.identity.capabilities.inventory_stacks);for(const s of v){assert.equal(s.item,'minecraft:dirt');assert.ok(Number.isInteger(s.count)&&s.count>=1&&s.count<=64);}}
+ assert.ok(inv.length>=138);assertGol01FullInventory(inv,e.identity.capabilities.inventory_stacks);
  assert.deepEqual(e.finalInventory,[]);
  assert.ok(Number.isInteger(e.progress.cleared)&&e.progress.cleared>=10&&e.progress.cleared<138);assert.equal(e.progress.moved,0);
  assert.equal(e.progress.successfulDigs,e.progress.cleared,'status credits only received native broken results');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assertGol01HandoffIdentity,assertGol01Bodies,joinGol01CrossingArrival} from '../stories/product-gol01-contract.mjs';
+import {assertGol01FullInventory,assertGol01HandoffIdentity,assertGol01Bodies,joinGol01CrossingArrival} from '../stories/product-gol01-contract.mjs';
 test('physical body singleton rejects duplicates, wrong identity and endpoint',()=>{
  const worlds=()=>[{server:'demo-a',bodies:0,entityUuids:[],bodyIds:[]},{server:'demo-b',bodies:1,entityUuids:['[I;1,2,3,4]'],bodyIds:['h_expected']}];
  assertGol01Bodies(worlds(),'demo-b','h_expected');
@@ -74,4 +74,10 @@ test('crossing rejects missing, ambiguous, misordered or wrong-endpoint native l
  for(const bounds of [{...crossingWindow(),arrivalSeq:undefined},{...crossingWindow(),reconciledSeq:undefined},crossingWindow(0,13),crossingWindow(10,10),crossingWindow(10,9),crossingWindow('10',13),crossingWindow(10,13.5)]){
   assert.throws(()=>joinGol01CrossingArrival(visit(10),bounds));
  }
+});
+test('full inventory binds three native golem stacks and rejects larger never-full capacity',()=>{
+ const inventories=[[],[{item:'minecraft:dirt',count:64},{item:'minecraft:dirt',count:64},{item:'minecraft:dirt',count:10}]];
+ assertGol01FullInventory(inventories,3);
+ assert.throws(()=>assertGol01FullInventory(inventories,4));
+ assert.throws(()=>assertGol01FullInventory([[],inventories[1].slice(0,2)],3));
 });
