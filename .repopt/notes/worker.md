@@ -1,9 +1,10 @@
 # Worker notes
+- Terminal wake: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; pending≠terminal.
 
 - Deck wake: README, Node24, named WAL/no reset; pending≠terminal≠Paper. Trace: `test/trace.test.mjs`, local≠adapter. Routes: `connector/skill-controller.README.md`.
 - Fabric claims OFF; fixtures set `enforce-claims=true`. Creative retains protection. `HelperBubblesTest`: owner-only before spawn, nonpersistent; mocks≠visual. HUD uses ActionBar packets.
 - BQ-3: `evals/build-quality/PAPER.md`.
-- FD-1 v4: explicit mc_reply; prose stays in Deck. Hello uses owned routes; mc_heard uses owner speaker. Native: optional startup body, owned routes, per-command prefixes, fenced voice/HUD.
+- FD-1 v4: explicit mc_reply; prose stays in Deck. Hello uses owned routes; mc_heard uses owner speaker. Native: optional startup body, owned routes, per-command prefixes, fenced voice/HUD. Merge checks: Deck `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
 - Profiles: strip metadata, latch revocation, confirm Stop.
 - Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`.
 - Required: `docs/runbooks/build-quality-note-continuity.md#worker-relocated-2026-12-11`; all active.
@@ -37,8 +38,8 @@
 
 - Kit: tunnels down/unaddressed/unrouted; retain network-none/cap-drop. Sight: predicate-wait; draining misses in-flight states.
 
-- Paper: `demo/run.sh [--hold]`, `AGENTS.md`; retain deadlines/watchdogs. Tailnet+WHITELIST≠auth; no Git secrets. Fabric26.4/proxy3.5: `demo/fabric-server.md`.
-- Conformance: await RCON/cmp slots individually (SNBT truncates). Paper1.21.8 lowercase `lock`, summons `+0.5`, separate protection jar. Inventory after snapshot/access/deadline gates.
+- Paper setup/cleanup/ports: `demo/run.sh [--hold]`, `AGENTS.md`; retain suite deadlines/watchdogs. Tailnet+WHITELIST≠auth; no Git secrets. Fabric26.4/proxy3.5 CLI: `demo/fabric-server.md`.
+- Conformance: await RCON; compare slots individually (SNBT truncates). Paper1.21.8 lowercase `lock`, summons `+0.5`; separate protection jar. Resolve inventories after snapshot/access/deadline gates.
 - Creative digging: `BlockWorld.breakMillis`=1ms/next tick under `creative-helper=true`; survival guards/timing unchanged. `CreativeDigTimingTest`: config/core cadence≠Paper latency.
 - `BlockWork`: tick/post-protection generation/cancel checks; count-only hand edits need `sendEquipmentChange`. TaskRunner `stuck`: monotonic 3s. Give: pure StackSlots.transfer, post-callback inventory rechecks; TransferInteraction skips UI only, not protection; full storage never writes/drops. Collection needs delivery capabilities; close controller before Stop grading (follow renewal).
 - Menu: fence window/choices; cancel bottom/shift/number/drop/drag; Stop online/offline. Driver `ws`1s handshake destroys TCP/wakes requests, no retry.
@@ -59,7 +60,6 @@
 
 - `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`: census≠execution≠world pass; all-ID/both-class journals + exact guarded commands, exclude failed prefixes. Private tapes outside Git/artifacts; offline/late-reply fences. World: Linux/shared lease, pinned scenes/results/plot/pose/health, final NBT clone. Check CI ceil(chars/4) budget + doctor.
 - Product replay: `evals/replies/story-map.json`, `evals/stories/product-*.mjs`; private AgentSession/both classes, Stop before inference/quotas, receipt/audit/client/world proof, intact corpus, fail-closed capture/restock. Reviewed ask/decline else redirect; numeric `until`, request→envelope, act→result.
-- Physical: `evals/test/replay-roof.test.mjs`, `small-jobs-product`, `product-owner-replies`. Roof200 both classes/Paper/fill_area/shown. Retain pre-effect captures/checkpoints/ACKs/parent fsync, late-receipt/source guards, DirectMindHost/core Stop/replan/text gates. Private/failed prefixes≠world pass.
 - Guard/team/mine: `minds/core/{guard,team,mine}.README.md`; claim fixture pins live radius8/bounds. CB-3 transparent FaultProxy/TLS. Fresh walking reconnect/whole-cell reach; walk-mine quarry only. Real visitor exit/re-entry, helper-guard pre-effect receipts/late-reply fence; run-ready≠readiness.
 - Basement/cargo/mesh acceptance: `project.md`, `minds/core/basement.README.md`; native evidence, no synthetic qualification.
 - `connector/README.md`: `--suite wire-log` final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples. Hour (`#actual-wall-hour-measurement`): `paper:hour`3600s/`verify-hour.mjs`, smoke≠hour; detached durable host/every-exit raw evidence commit/push, not worker lease; no text bypass/retry.
