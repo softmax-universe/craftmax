@@ -9,7 +9,7 @@ import { validateMessage, VERSION } from '../driver/src/schema.mjs';
 import { OwnerTextGate } from '../minds/reply-filter/owner.js';
 import { WireLog } from './wire-log.mjs';
 import { ExpectedDelta } from './expected-delta.mjs';
-import { assertSafeUnixSocketPathSync, isUnixSocketUrl, parseUnixSocketTarget } from './adapter-transport.mjs';
+import { assertSafeUnixSocketPathSync, isUnixSocketUrl, parseUnixSocketTarget } from './transport-guard.mjs';
 
 const UNIX_PEER_HELLO_TOKEN = 'unix-peer';
 const SERVICE_JWT_HELLO_TOKEN = 'service-jwt-header';

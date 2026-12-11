@@ -2,7 +2,7 @@
 import { open } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { isAbsolute, resolve, relative } from 'node:path';
-import { warnLegacyTokenFileOnce } from './adapter-transport.mjs';
+import { warnLegacyTokenFileOnce } from './transport-guard.mjs';
 
 const MAX_BYTES = 65536;
 export async function readSecret(path) {

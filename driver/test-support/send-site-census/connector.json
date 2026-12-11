@@ -1,9 +1,9 @@
 {
   "connector/adapter-transport.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "576399a3bba00197cc2e9d64e3d040b9b102affcec05009c1474ee172ad362ed",
-    "callsSignature": "90dccd1e0f5ba33917a95a0af7b6f3f566acbb92443579070a6227a29491bc48",
-    "callCount": 263,
+    "executableSignature": "f9d865f367c8e7abde88f58242437b7d83d274c169a166eeeaa7bd615107d739",
+    "callsSignature": "d04339e837753b2742fe4b262e318a3a015ed6e1eea6086c2cfc0fd8da40689f",
+    "callCount": 168,
     "sendSites": [
       {
         "context": "<module>/createUnixAdapterServer",
@@ -29,13 +29,13 @@
         "kind": "ImportDeclaration",
         "specifier": "node:fs",
         "target": null,
-        "signature": "431874fc2bcc0bd1f3b3176ca61fd3f88e9e34465c022a5a36e52442a63e812a"
+        "signature": "b3f6e566369f6859409ae69fcef5e5243a6b61a8f78f2c1ff31de39f447d10e1"
       },
       {
         "kind": "ImportDeclaration",
         "specifier": "node:fs/promises",
         "target": null,
-        "signature": "b50906ea8bf3dc238fdde473a01e1594ac605f91454b947e3bc9aaf75cb2b941"
+        "signature": "5ac9df05c1c18268b03a0b9a136b6441119baaedda8410dda0b69a7144fafd60"
       },
       {
         "kind": "ImportDeclaration",
@@ -53,7 +53,7 @@
         "kind": "ImportDeclaration",
         "specifier": "node:path",
         "target": null,
-        "signature": "805c7196637f42a0d657fb2ce3940849942bcd97b45d78e47b88877bb2697bad"
+        "signature": "d6cb825270b886a1bb1f479376bd9e09c6dd2f594da98aa7caa1986c59cc51f8"
       },
       {
         "kind": "ImportDeclaration",
@@ -72,6 +72,12 @@
         "specifier": "@softmax-universe/identity/service",
         "target": null,
         "signature": "cd7430e34414fc6de575d3922235248e00830cabeb8af0b1ff6ed83f6892d7cf"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./transport-guard.mjs",
+        "target": "connector/transport-guard.mjs",
+        "signature": "fdbb6b83e8a71f72a9a6b60366768701241c9e3496cfd0b220f7aa6d6d24b87a"
       }
     ]
   },
@@ -623,7 +629,7 @@
   },
   "connector/index.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "2a43cace6eaec2baff84f86b7ca8f3eccd18a9d0b7a36a8369d402d38570b698",
+    "executableSignature": "e50dd29820f4c7a62a974db93fab049f5e7cb6dcd88aeff0923e596f17abb1b3",
     "callsSignature": "e2ab51529ba10e99f7baf62fe15e30e15660b100e9ab6a3926af8182097402ae",
     "callCount": 375,
     "sendSites": [
@@ -733,9 +739,9 @@
       },
       {
         "kind": "ImportDeclaration",
-        "specifier": "./adapter-transport.mjs",
-        "target": "connector/adapter-transport.mjs",
-        "signature": "0a92ae96de3ecdf9bd4b55e0c98dee60f200cd46e544670e88106403f1951d8a"
+        "specifier": "./transport-guard.mjs",
+        "target": "connector/transport-guard.mjs",
+        "signature": "abcc6f7e3d8b2d974cca19066f85d465d783f6d10fede2f0095df9e382296709"
       }
     ]
   },
@@ -811,7 +817,7 @@
   },
   "connector/mesh.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "43512bbae71bbf20f673290d5e756a8e883b54caf08494d0e81b32665d882751",
+    "executableSignature": "4cef92a8ea429488e11acca29d3c2b8657664fa0e910e748ac65f394d731fd29",
     "callsSignature": "b953285c258fb6219145be51d6259ec2fc67e1bd51416a486370b7920b969b4c",
     "callCount": 78,
     "sendSites": [
@@ -843,9 +849,9 @@
       },
       {
         "kind": "ImportDeclaration",
-        "specifier": "./adapter-transport.mjs",
-        "target": "connector/adapter-transport.mjs",
-        "signature": "c4137bb21e3febafa9a72849b979acfd4f8b895bb5b554682edb1fc396f681c2"
+        "specifier": "./transport-guard.mjs",
+        "target": "connector/transport-guard.mjs",
+        "signature": "28336294a004220d1c18cdd7db2554337ba524b02553c47c852b3c697b3c05e9"
       }
     ]
   },
@@ -2376,6 +2382,33 @@
         "specifier": "./wire-log.mjs",
         "target": "connector/wire-log.mjs",
         "signature": "06a2f70addee1d1100ee0406611ee8d592f738653abd0942ca404f4a19fbe811"
+      }
+    ]
+  },
+  "connector/transport-guard.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "030f1060f7abb785fc043ac5c21b79bd6fe990f60530b3f7a21f3be1100180e1",
+    "callsSignature": "33d63b42df926e0e4d62d3564f95dad6d93c00e5b8eae93481291f4ee41bfcea",
+    "callCount": 96,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "431874fc2bcc0bd1f3b3176ca61fd3f88e9e34465c022a5a36e52442a63e812a"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "2fca422d193d50e58c76ea1b5cc0d6121aa368337d26f573bbc353dac4a753c8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "805c7196637f42a0d657fb2ce3940849942bcd97b45d78e47b88877bb2697bad"
       }
     ]
   },
