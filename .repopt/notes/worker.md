@@ -81,7 +81,7 @@
 - D1b: six real CLIs, never hash-only refresh. Small-jobs: pre-effect follow/collect/give captures; receive faults latch flush; close fences late receipts.
 
 - Fast-loop: `examples/aide-fast-loop/DAEMON.md`; canonical-spec tests. Reserve owner/body before discovery; concurrent commands (Stop too) refuse/no queue. Idle Stop accepts stale observations. Hash local daemon.
-- Clear: `connector/area-clear.README.md`; authorize reads/check generic+op receipts. Allay preflight: hypothetical feet/eye reach+first-hit LOS, not collision alone; rank remaining coverage/elevation/distance, recheck arrival. A clear endpoint is not a route: retry each candidate once per cell after NO_PATH, stop flight on actual reach, retain finite exhaustion. Fabric actual/hypothetical access shares policy/eyes/LOS; `RoofClearTest` uses native types on controlled ports, not live Fabric proof. Creative clear_area only: ≤8 protected cells/tick, steady hover; keep survival timing/per-cell guards/cap96. Paper20x10x20: radius16; reinstall SDK after schema edits.
+- Clear: `connector/area-clear.README.md`; gate reads/receipts. Rank coverage/elevation/distance, recheck actual reach. Clear endpoint≠route: retry candidates once/cell after NO_PATH, stop on reach; exhaust finitely. Fabric actual/hypothetical policy/eyes/LOS must agree. `RoofClearTest`: controlled native ports, not live proof. Creative clear_area only: ≤8 protected cells/tick, steady hover; keep survival timing/per-cell guards/cap96. Paper20x10x20: radius16; reinstall SDK after schema edits.
 - Factory build/protocol/smoke: `examples/coglet-companion/README.md`.
 
 ## Deck voice
