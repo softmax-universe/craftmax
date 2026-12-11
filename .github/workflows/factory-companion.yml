@@ -3,11 +3,17 @@ on:
   pull_request:
     paths:
       - 'examples/coglet-companion/**'
+      - 'examples/aide-command-deck/coglet-host.mjs'
+      - 'examples/aide-command-deck/coglet-router.mjs'
+      - 'examples/aide-command-deck/test/coglet-*.test.mjs'
       - '.github/workflows/factory-companion.yml'
   push:
     branches: [main]
     paths:
       - 'examples/coglet-companion/**'
+      - 'examples/aide-command-deck/coglet-host.mjs'
+      - 'examples/aide-command-deck/coglet-router.mjs'
+      - 'examples/aide-command-deck/test/coglet-*.test.mjs'
       - '.github/workflows/factory-companion.yml'
   workflow_dispatch:
 permissions:
@@ -24,8 +30,13 @@ jobs:
         with:
           targets: wasm32-wasip1
           components: rustfmt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Bounded offline host and router
+        run: timeout 10 node --test examples/aide-command-deck/test/coglet-host.test.mjs examples/aide-command-deck/test/coglet-router.test.mjs
       - name: Pinned library and production guest build
-        run: bash examples/coglet-companion/build.sh
+        run: bash examples/coglet-companion/build.sh --release
       - name: Format and locked native check
         working-directory: examples/coglet-companion
         run: |
@@ -33,4 +44,12 @@ jobs:
           cargo check --locked
       - name: Real Factory DatabaseStep, process death and fail-closed recovery
         working-directory: examples/coglet-companion
-        run: python3 smoke.py
+        run: timeout 120 python3 smoke.py --binary target/release/craftmax-coglet-companion
+      - name: Real five-guest routing and replay fences (no body dispatch)
+        working-directory: examples/coglet-companion
+        run: |
+          timeout 120 python3 guest_smoke.py
+          timeout 120 node --test host_smoke.mjs
+      - name: Native authority, pending-inbox and module-lease fences
+        working-directory: examples/coglet-companion
+        run: timeout 300 cargo test --release --locked
