@@ -1,9 +1,9 @@
 # D1b preflight source requalification
 
-Six public story CLI executions were rerun on the preflight implementation
-integrated with main `6d4d76a7fc2061fa24c1236dcf75dcc559cb6f24`.
-The working source revision before capture was
-`f198e734615d45765c22236e6cb61d3a9830cf34`.
+Six public story CLI executions were rerun on preflight implementation
+`230c1bd44cd90b53aefe15a2f37c6476b63f9bf4`, integrated with main
+`114fe6a266aef14a7da189b35d04ba96b3693b0d`. All 713 source-manifest
+paths were hashed before execution and checked unchanged after every invocation.
 No live inference or deployment was used; replies are recorded/scripted.
 
 Commands, executed serially against one owned disposable Paper fixture:
@@ -19,11 +19,12 @@ All six returned exit 0, empty stderr and passed `checkStoryExecution`.
 Each row retains actual stdout and the complete source manifest; source bytes
 were checked unchanged after each invocation. The built and installed adapter
 jars both had SHA-256
-`2333f70cf9fad35d512f097330accba98c9082fed67ded439f2473810f006201`.
+`3992cb00074cde91a6e696b7e8d56b9a48d20fa8b3d1d836104625a23a023422`.
 The owned Paper fixture was stopped after capture.
 
 Canonical output is `d1b-product-stories.jsonl`. Previous canonical bytes are
-preserved unchanged in `d1b-preflight-b53bfe6e.jsonl` (the previous integrated
+preserved unchanged in `d1b-preflight-230c1bd4.jsonl` (canonical evidence before
+this capture), `d1b-preflight-b53bfe6e.jsonl` (the previous integrated
 preflight source), `d1b-preflight-11586497.jsonl` and
 `d1b-pre-preflight-9466eef8.jsonl` (earlier integrations); these are historical,
 not current-source acceptance. `node --test evals/test/d1b-product-evidence.test.mjs`
