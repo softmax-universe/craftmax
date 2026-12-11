@@ -1,4 +1,5 @@
 # Session gotchas: bounded scouts
+- Face Presence: explicit `helper hud <id> --mood <mood> <text>` overrides legacy inference. Cosmetic poses never own active/walking motion; swept-body guards cover settle as well as bounce. Consume suppressed completion bursts (no replay on cancellation); clear must not bake cosmetic height into the Fabric anchor. Focus: Paper `HelperBubblesTest`, Fabric `FabricPresenceTest`/`FabricBubbleTest`. Village builds both adapters with their pinned JDKs; native mocks are not visual proof.
 
 ## Required invariants
 

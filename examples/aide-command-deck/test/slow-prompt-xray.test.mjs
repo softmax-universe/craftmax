@@ -106,6 +106,7 @@ test('shared inventory includes mounted markdown outside apps without reading pr
 
 test('real SQLite projection is conversation scoped, bounded, read-only and omits message/reply bodies',t=>{
   const {root,write}=fixture(t),{db,path}=database(write);
+  db.exec('BEGIN');
   const insert=db.prepare('INSERT INTO inbox VALUES (?,?,?,?,?,?)');
   const stages=['queued','sending','active','done'];
   for(let i=0;i<40;i++)insert.run('in-'+i,'thread-a',JSON.stringify({type:'chat',origin:{author:'owner',conversation_id:'thread-a'},
@@ -114,6 +115,7 @@ test('real SQLite projection is conversation scoped, bounded, read-only and omit
   db.prepare('INSERT INTO direct_requests VALUES (?,?,?,?,?,?,?)').run('req-1','run-a','call-1','fp','act.reply','controller',null);
   db.prepare('INSERT INTO direct_requests VALUES (?,?,?,?,?,?,?)').run('req-2','run-a','call-2','fp','act.reply','controller','RAW-REPLY-MUST-NOT-LEAK');
   db.prepare('INSERT INTO direct_requests VALUES (?,?,?,?,?,?,?)').run('foreign-req','run-b','call-b','fp','act.reply','controller',null);
+  db.exec('COMMIT');
   db.close();
   const before=readFileSync(path);
   const view=project({workspaceDir:root,lastCommand:admitted});

@@ -1,5 +1,23 @@
 # Reference demo runbook
 
+The primary local Face demo uses Fabric 26.3 / Java 25:
+`bash scripts/demo-coglet.sh --recorded --smoke`.
+Use `CRAFTMAX_SERVER_ADAPTER=paper bash scripts/demo-coglet.sh --recorded --smoke`
+for secondary Paper 1.21.8 / Java 21 compatibility. Each run owns a fresh state
+folder and tears down only its selected server. Fabric exposes the native 26.3
+port at `FABRIC_MC_PORT` (default 25666); `MC_PORT` (25665) is the 1.21.8 test-owner
+proxy. See [Fabric fixture details](fabric-server.md). Fabric voice enrollment
+uses Pip (one helper per owner); Paper voice enrollment uses Pip and Dot with
+the demo's three-helper capacity. Other conformance scripts remain explicitly
+Paper fixtures.
+
+Face status is staff-only on both adapters:
+`helper hud <bodyId> [--mood idle|listening|thinking|revising|working|snag|done] <text|clear>`.
+Legacy text-only calls infer a mood. Animation never controls walking or active
+tasks; labels and celebration packets are owner-private and ephemeral. Done
+settles after 30 ticks; repeating the same status does not replay its celebration.
+
+
 This is a disposable Softmax test fixture, not the host server's server or a deliverable to the host server. Paper 1.21.8 and Node 22+ are pinned. The host is Linux with coreutils `timeout` and util-linux `setsid`. No model/provider is used: the story is fixed. Do not point the conformance config at a production world. It resets terrain, inventories, classes and kill latches and restarts Paper.
 
 ## One command
