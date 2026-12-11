@@ -90,3 +90,23 @@ was checked unchanged before and after every execution. These new actual rows
 replace only the active capture; all historical captures and earlier actual
 rows remain at their original immutable commits. No hash-only refresh, historical
 recapture, inference export or live-model execution was performed.
+
+## Strict pushed-observation compatibility correction
+
+The corrected source was frozen at `1fc2b1e59d912150b69a0a94b358ccc3548afb5c`,
+including main `73d1930`. Pushed `mc.state.near` and `scan` retain their strict
+legacy shape; canonical block properties remain an explicit nearest-block query
+result. The schema and generated-type correction changed selected source bytes,
+and the exact-source assertion failed at `driver/src/protocol.d.ts`, requiring
+one new active capture rather than relabeling old executions.
+
+The adapter was rebuilt on Java21. Focused Java tests passed 18/18, native Paper
+block-state smoke passed, focused schema and blocker-recording tests passed
+478/478, and driver typecheck passed. The same six public CLI commands listed
+above actually ran on this rebuilt disposable loopback Paper1.21.8-60 fixture,
+with fill_area enabled and ports28665/28675/28680. Every execution exited zero
+with empty stderr; the complete 713-path manifest was checked stable before and
+after each invocation. Only the six active rows were replaced. Previous active
+rows remain in immutable commit `a23d9f9ae9cc8b471dff7e71311a0e28fd31954b`;
+all historical records are unchanged. No live inference or inference-key export.
+
