@@ -54,7 +54,7 @@ export function remember(bridge,memory,p) {
 }
 export function bindWorldMemory(bridge,memory) {
   if(!memory)return ()=>{};
-  if(!bridge.chatBody||bridge.chatOwner!==memory.owner)throw Error('World-Memory requires pinned owner/body');
+  if(bridge.chatOwner!==memory.owner)throw Error('World-Memory requires pinned owner');
   const listener=e=>{
     const route=bridge.connector.routes.get(e.body);
     if(e.body!==bridge.chatBody||bridge.owners.get(e.body)!==memory.owner||route?.server!==e.server||route?.generation!==e.generation)return;
