@@ -73,6 +73,20 @@ final class InteractionPulses implements Listener {
         if(observerWrites>0) event.setCancelled(true);
     }
 
+    // Paper NeighborUpdater.executeUpdate fires this event before invoking
+    // handleNeighborChanged (and hence DiodeBlock.checkTickOnNeighbor). Stop
+    // delayed diode edges while still inside this observer write; dust and
+    // supporting solids retain their immediate native updates. No later tick or
+    // unrelated player/world update is filtered by the pending pulse lifetime.
+    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
+    public void onObserverPhysics(BlockPhysicsEvent event) {
+        if(observerWrites==0) return;
+        BlockData target=event.getBlock().getBlockData();
+        if(target instanceof org.bukkit.block.data.type.Repeater
+                || target instanceof org.bukkit.block.data.type.Comparator)
+            event.setCancelled(true);
+    }
+
     @EventHandler(priority=EventPriority.MONITOR)
     public void onPhysics(BlockPhysicsEvent event) {
         observePhysics(event.getSourceBlock());

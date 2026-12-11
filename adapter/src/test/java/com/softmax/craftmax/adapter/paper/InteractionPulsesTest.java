@@ -150,6 +150,43 @@ class InteractionPulsesTest {
         verify(fire,times(2)).setCancelled(true);
         assertSame(inactive,current.get());
     }
+    @Test void observerFiltersDiodeSchedulingOnlyInsideBothNativeWrites() {
+        Observer inactive=mock(Observer.class),powered=mock(Observer.class);
+        when(inactive.clone()).thenReturn(inactive);when(powered.clone()).thenReturn(powered);
+        var repeater=mock(org.bukkit.block.data.type.Repeater.class);
+        var comparator=mock(org.bukkit.block.data.type.Comparator.class);
+        var dust=mock(org.bukkit.block.data.type.RedstoneWire.class);
+        List<BlockPhysicsEvent> events=new ArrayList<>();
+        Runnable notify=()->{
+            for(BlockData data:List.of(repeater,comparator,dust,off)) {
+                Block target=mock(Block.class);when(target.getBlockData()).thenReturn(data);
+                var event=new BlockPhysicsEvent(target,data,block);
+                pulses.onObserverPhysics(event);events.add(event);
+            }
+        };
+        pulses=new InteractionPulses(tickets,(r,t)->scheduled.add(r),(b,d)->{
+            current.set(d);notify.run();
+        });
+        notify.run(); // Ordinary world updates before admission.
+        pulses.start(block,inactive,powered,2);
+        notify.run(); // Pending release is not authority to filter world updates.
+        scheduled.getFirst().run();
+        notify.run(); // Ordinary updates after release.
+        for(int batch=0;batch<5;batch++) for(int target=0;target<4;target++)
+            assertEquals((batch==1 || batch==3) && target<2,
+                events.get(batch*4+target).isCancelled(),"batch="+batch+" target="+target);
+    }
+    @Test void nonObserverPulseDoesNotFilterDiodes() {
+        Block target=mock(Block.class);
+        var repeater=mock(org.bukkit.block.data.type.Repeater.class);
+        when(target.getBlockData()).thenReturn(repeater);
+        var event=new BlockPhysicsEvent(target,repeater,block);
+        pulses=new InteractionPulses(tickets,(r,t)->scheduled.add(r),(b,d)->{
+            current.set(d);pulses.onObserverPhysics(event);
+        });
+        pulses.start(block,off,on,2);scheduled.getFirst().run();
+        assertFalse(event.isCancelled());
+    }
     @Test void schedulerFailureStillResetsAndDropsTicket() {
         pulses=new InteractionPulses(tickets,(r,t)->{throw new IllegalStateException("off");});
         assertThrows(IllegalStateException.class,()->pulses.start(block,off,on,2));

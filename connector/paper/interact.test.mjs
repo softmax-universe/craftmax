@@ -83,6 +83,12 @@ test('Paper modern interactions have native before/after and bounded releases', 
   await f.r.run('kill @e[type=minecraft:tnt]');
   assert.ok(delayedTnt,'observer ignition must preserve TNT behind a delayed repeater');
   assert.match(delayedPrime,/Test failed/);
+  // The observer action has ended: ordinary native repeater physics must still
+  // schedule and ignite TNT, rather than a pending pulse globally muting it.
+  await f.r.run('setblock 2 78 0 redstone_block');
+  await until(async()=>!await isBlock('tnt',{x:0,y:78,z:0}));
+  assert.match(await f.r.run('execute if entity @e[type=minecraft:tnt]'),/Test passed/);
+  await f.r.run('kill @e[type=minecraft:tnt]');
   await f.r.run('fill 0 78 0 1 78 0 air');
   for(const material of ['oak_trapdoor','oak_fence_gate']) {
     await set(`${material}[open=false]`);r=await act();assert.equal(r.status,'done');
