@@ -151,7 +151,10 @@ export class Sidecar {
   }
   slowSnapshot(context={}) {
     const v=this.view, body=typeof v.status.body==='string'?v.status.body:v.status.body?.body;
-    return projectSlowLoopXRay({workspaceDir:process.env.AIDE_WORKSPACE,activeBody:body,
+    // Only host-bound context may select disk-backed diagnostic sources. The
+    // launch(env) workspace can differ from process.env; guessing can show a
+    // different workspace as though it were the live helper's prompt.
+    return projectSlowLoopXRay({activeBody:body,
       bodies:v.bodies,states:v.state?[v.state]:[],registration:this.registration,
       lastCommand:this.lastCommand ?? [...v.chat].reverse().find(m=>m.role==='user' && m.context),
       ...context,sanitize});
@@ -333,15 +336,15 @@ export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,h
         } else if (path === '/api/cancel') json(200,await cancel());
         else if (path === '/api/helper') {if(typeof p.body !== 'string') throw Error('Expected body');json(200,await selectHelper(p.body));}
         else if (path === '/api/action') {
-          // Explicit target is restricted to safety Stop. Existing controls still
-          // perform live owner/route checks and capture the body at admission.
+          // action() is pinned to the launcher's selected body. Never retarget
+          // the fleet lock/HUD to emulate explicit-body dispatch: doing so emits
+          // observable state and can race a selection or fail during restoration.
           if(p.body!==undefined) {
             if(p.op!=='mc.stop' || !sidecar.view.bodies.some(b=>b.body===p.body))throw Error('Invalid Stop target');
-            const previous=sidecar.view.status.body;
-            let result;
-            try {selectHelper(p.body);result=action('mc.stop',{});}
-            finally {if(previous && previous!==p.body)selectHelper(previous);}
-            json(200,await result);
+            const selected=sidecar.view.status.body;
+            if(p.body!==(typeof selected==='string'?selected:selected?.body))
+              throw Error('Explicit Stop for an unselected helper is not supported by the host controls');
+            json(200,await action('mc.stop',{}));
           } else json(200,await action(p.op,p.args ?? {}));
         }
         else if (path === '/api/settings') json(200,await applySettings(validateSettings(p)));

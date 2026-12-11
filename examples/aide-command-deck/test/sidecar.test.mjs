@@ -397,15 +397,34 @@ test('FD-5 background builder receipts never attach to the latest user turn',()=
   const row=store.snapshot().recent_events.find(e=>e.type==='action.start').data;
   assert.equal(row.message_id,undefined);assert.equal(row.origin,'builder');assert.equal(row.task_id,'t_wall');
 });
-test('FD-5 explicit Stop targets owner roster without leaving target lock changed',async t=>{
+test('FD-5 Stop never changes target lock and rejects unsupported explicit targets',async t=>{
   const store=new Sidecar();store.emit('state.update',{status:{body:'h_a'},bodies:[{body:'h_a'},{body:'h_b'}]});
-  let selected='h_a';const stopped=[];
-  const origin=await serve(t,store,{selectHelper:body=>{selected=body;return {body};},action:op=>{stopped.push({op,body:selected});return {accepted:true};}});
+  const stopped=[],selections=[];
+  const origin=await serve(t,store,{selectHelper:body=>{selections.push(body);throw Error('Must not retarget');},
+    action:(op,args)=>{stopped.push({op,args,body:store.view.status.body});return {accepted:true};}});
   const send=body=>fetch(origin+'/api/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-  assert.equal((await send({op:'mc.stop',body:'h_b'})).status,200);
-  assert.deepEqual(stopped,[{op:'mc.stop',body:'h_b'}]);assert.equal(selected,'h_a');
+  const unavailable=await send({op:'mc.stop',body:'h_b'});
+  assert.equal(unavailable.status,400);assert.match((await unavailable.json()).error,/not supported/);
   assert.equal((await send({op:'mc.stop',body:'h_foreign'})).status,400);
   assert.equal((await send({op:'mc.goto',body:'h_b'})).status,400);
+  assert.deepEqual(stopped,[]);assert.deepEqual(selections,[]);
+  assert.equal((await send({op:'mc.stop',body:'h_a'})).status,200);
+  assert.equal((await send({op:'mc.stop'})).status,200);
+  assert.deepEqual(stopped,[{op:'mc.stop',args:{},body:'h_a'},{op:'mc.stop',args:{},body:'h_a'}]);
+  assert.equal(store.view.status.body,'h_a');assert.deepEqual(selections,[]);
+});
+test('FD-5 prompt fallback never guesses the launch workspace from ambient env',t=>{
+  const directory=mkdtempSync(join(tmpdir(),'deck-unbound-xray-'));
+  const before=process.env.AIDE_WORKSPACE;
+  t.after(()=>{if(before===undefined)delete process.env.AIDE_WORKSPACE;else process.env.AIDE_WORKSPACE=before;rmSync(directory,{recursive:true,force:true});});
+  mkdirSync(join(directory,'instances/speaker'),{recursive:true});
+  writeFileSync(join(directory,'instances/speaker/workspace.ts'),'export const prompt = `ambient workspace policy`;');
+  process.env.AIDE_WORKSPACE=directory;
+  const store=new Sidecar();
+  const unbound=store.slowSnapshot();
+  assert.equal(unbound.layers[0].policy.available,false);
+  assert.ok(!JSON.stringify(unbound).includes('ambient workspace policy'));
+  assert.equal(store.slowSnapshot({workspaceDir:directory}).layers[0].policy.text,'ambient workspace policy');
 });
 test('FD-5 prompt uses acknowledged hello and admitted command-time gaze only',()=>{
   const store=new Sidecar();store.pinThread('thread');
