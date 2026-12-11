@@ -574,7 +574,11 @@ export class Aide2Bridge extends EventEmitter {
     }
     // 0.6.0 notifications also have IDs. Method, not ID, owns dispatch.
     if (m.method === 'chat.message') { this.#chat(m.params); return; }
-    if (m.method === 'chat.state') return; // Status carries no action authority.
+    if (m.method === 'chat.state') {
+      // Idle retires ambiguity only; it never authorizes or retargets a reply.
+      if(m.params?.thread===this.thread && m.params.busy===false){this.replyPending=false;this.replyAmbiguous=false;}
+      return;
+    }
     if (m.method && m.id !== undefined) {
       if (!(typeof m.id === 'string' || Number.isSafeInteger(m.id))) throw Error('id');
       this.#answer(m); return;
@@ -711,14 +715,14 @@ export class Aide2Bridge extends EventEmitter {
     }
     if(method === 'act' && params.actuator === 'factory_ticket') {
       if(!this.factoryTicketStore)throw refusal('not_found');
-      return {result:fileCapabilityGap({connector:this.connector,bodies:this.bodies,body:this.chatBody,owner:this.chatOwner,store:this.factoryTicketStore},params.args)};
+      return {result:fileCapabilityGap({connector:this.connector,bodies:this.bodies,body:params.args?.body,owner:this.chatOwner,store:this.factoryTicketStore},params.args)};
     }
     if(method === 'act' && ['mc_learn_route','mc_learn_composition'].includes(params.actuator)) {
       if(!this.skillController)throw refusal('not_found');
       if(this.clears.active(params.args?.body)||this.builds?.active(params.args?.body))throw refusal('busy');
       const result=await this.skillController.run(params.args);
       if(result.kind==='missing_capability'&&this.factoryTicketStore)
-        return {result:fileCapabilityGap({connector:this.connector,bodies:this.bodies,body:this.chatBody,owner:this.chatOwner,store:this.factoryTicketStore},{body:params.args.body,required_ops:result.missingOps})};
+        return {result:fileCapabilityGap({connector:this.connector,bodies:this.bodies,body:params.args?.body,owner:this.chatOwner,store:this.factoryTicketStore},{body:params.args.body,required_ops:result.missingOps})};
       return {result};
     }
     if(method === 'act' && this.skillController?.active(params.args?.body)) {
@@ -791,7 +795,7 @@ export class Aide2Bridge extends EventEmitter {
     const { method, params } = message;
     // Native Stop/lifecycle and loss of the pinned owner are admission barriers,
     // including held Deck queries. Returning online cannot revive older tokens.
-    const wasOwned=this.chatOwner ? this.owners.get(params.body)===this.chatOwner : params.body===this.chatBody;
+    const wasOwned=this.chatOwner ? this.owners.get(params.body)===this.chatOwner : !this.chatBody || params.body===this.chatBody;
     if((wasOwned || params.data?.owner?.player===this.chatOwner) && (['body.stopped','body.appeared','body.gone'].includes(method) ||
       method==='mc.state' && (params.data.owner.online!==true || params.data.owner.player && params.data.owner.player!==this.chatOwner)))this.cancelGrounding(params.body);
     if (method === 'body.appeared' || method === 'body.gone')this.builds?.gone(params.body);

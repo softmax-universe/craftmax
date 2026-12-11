@@ -96,6 +96,13 @@ test('delayed chat reply keeps admitted helper when Deck lock switches',async t=
   await r.request('pull',{sensor:'mc_bodies'});
   assert.deepEqual(calls,[{op:'mc.reply',body:bodyId(2)}]);
 });
+test('idle shared thread retires ambiguous replies without reviving cancelled custody',async t=>{
+  const {r,b}=await setup(t);b.replyPending=true;b.replyAmbiguous=true;
+  r.send({jsonrpc:'2.0',method:'chat.state',params:{thread:'foreign',busy:false}});
+  await r.request('pull',{sensor:'mc_bodies'});assert.equal(b.replyAmbiguous,true);
+  r.send({jsonrpc:'2.0',method:'chat.state',params:{thread:b.thread,busy:false}});
+  await r.request('pull',{sensor:'mc_bodies'});assert.equal(b.replyAmbiguous,false);assert.equal(b.replyPending,false);
+});
 test('build and clear status cannot disclose a now-foreign helper',async t=>{
   const {r,b}=await setup(t);let reads=0;
   b.builds={status:()=>{reads++;return {};},close(){}};b.clears={status:()=>{reads++;return {};},close(){}};
@@ -103,7 +110,7 @@ test('build and clear status cannot disclose a now-foreign helper',async t=>{
   for(const sensor of ['mc_build_status','mc_clear_status'])assert.ok((await r.request('pull',{sensor,args:{body:bodyId(1),job:'known'}})).error);
   assert.equal(reads,0);
 });
-for(const bridge of [{chatOwner:'p_19c2b04d'},{chatBody:bodyId(1),chatOwner:undefined}])test(`body removal preserves prior scope ${JSON.stringify(bridge)}`,async t=>{
+for(const bridge of [{chatOwner:'p_19c2b04d'},{chatBody:bodyId(1),chatOwner:undefined},{chatOwner:undefined}])test(`body removal preserves prior scope ${JSON.stringify(bridge)}`,async t=>{
   const {e,r,b}=await setup(t,{bridge});
   await r.request('subscribe',{sensor:'body_gone'});
   event(e,'body.gone');

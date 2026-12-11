@@ -6,6 +6,7 @@
 - Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles: owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: ActionBar packet, not system-chat overlay.
 - Restart/wake: Deck README; named WAL scope/no custody reset; pending≠terminal. Node24/private harness: `test/terminal-wake.integration.mjs`.
 - FD-1: per-body replies/skills/traces; owner-scoped status. Overlapping untagged replies mute until fresh thread.
+- FD-1: per-body replies/skills/traces; owner-scoped status. Overlapping untagged replies mute until thread idle.
 - CB-4: `minds/design/critique.README.md` (ordered PNG/custody guards).
 - Terminal wake: Node24, `test/terminal-wake.integration.mjs` in Deck with `AIDE2_HARNESS_V4`; Stop intent≠terminal.
 - Routes: `connector/skill-controller.README.md`; Node≠Paper.

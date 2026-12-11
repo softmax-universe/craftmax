@@ -65,7 +65,7 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
     cancel:()=>{
       const admission=admit('chat.cancel',{});
       submissionGeneration++; // Only an admitted Cancel fences pending submissions.
-      bridge.cancelGrounding?.();
+      for(const b of roster())bridge.cancelGrounding?.(b.body);
       return admission;
     },
     prewarm() {
