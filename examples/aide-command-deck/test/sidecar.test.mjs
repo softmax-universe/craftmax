@@ -362,3 +362,61 @@ test('periodic state.update and task.update telemetry do not bloat recent_events
   assert.equal(snap.recent_events.length,0);
   assert.ok(Buffer.byteLength(JSON.stringify(snap))<1048576,'SSE snapshot must stay under 1 MiB write cap');
 });
+test('FD-5 build snapshot and voxel.delta are receipt-backed and switch with target',async t=>{
+  const store=new Sidecar();store.emit('state.update',{status:{body:'h_a'},bodies:[{body:'h_a'},{body:'h_b'}]});
+  const frames=[];store.clients.add({writableLength:0,write:frame=>{frames.push(frame);return true;},end(){}});
+  const start={id:'place-1',body:'h_a',op:'mc.place',args:{x:1,y:64,z:2,block:'minecraft:stone'}};
+  store.emit('action.start',start);
+  const origin=await serve(t,store);
+  let response=await fetch(origin+'/api/build-plan');
+  assert.equal(response.headers.get('cache-control'),'no-store');
+  let plan=await response.json();assert.equal(plan.total,1);assert.equal(plan.done,0);assert.equal(plan.voxels[0].state,'inflight');
+  store.emit('action.result',{...start,receipt:{source:'adapter',id:'wire-1',result:{status:'done',code:'placed',note:'',evidence:{held:null,changed:[{pos:{x:1,y:64,z:2},from:'minecraft:air',to:'minecraft:stone'}]}}}});
+  plan=await fetch(origin+'/api/build-plan').then(r=>r.json());assert.equal(plan.done,1);
+  assert.ok(frames.some(frame=>frame.includes('event: voxel.delta')));
+  assert.equal(store.snapshot().build_plan.done,1);
+  store.emit('state.update',{status:{body:'h_b'}});assert.equal(store.snapshot().build_plan.total,0);
+});
+test('FD-5 prompt route is guarded, no-store and sanitized on the final boundary',async t=>{
+  const store=new Sidecar(),origin=await serve(t,store,{getSlowLoop:()=>({layers:[{id:'L1',text:'Bearer opaque-test-value'}]})});
+  for(const path of ['/api/build-plan','/api/introspect/slow-loop']) {
+    assert.equal((await fetch(origin+path,{headers:{origin:'https://foreign.example'}})).status,400);
+    const status=await new Promise((resolve,reject)=>{const r=request(origin+path,{headers:{host:'foreign.example'}},res=>{res.resume();resolve(res.statusCode);});r.on('error',reject);r.end();});
+    assert.equal(status,400);
+  }
+  const response=await fetch(origin+'/api/introspect/slow-loop');assert.equal(response.headers.get('cache-control'),'no-store');
+  assert.ok(!(await response.text()).includes('opaque-test-value'));
+  const fallback=await serve(t,new Sidecar());
+  const xray=await fetch(fallback+'/api/introspect/slow-loop').then(r=>r.json());
+  assert.deepEqual(xray.layers.map(l=>l.id),['L1','L2','L3','L4','L5']);
+});
+test('FD-5 background builder receipts never attach to the latest user turn',()=>{
+  const store=new Sidecar();store.pinThread('thread');store.emit('chat.message',{id:'user-1',thread:'thread',role:'user',text:'hello'});
+  const observe=observeController(store);
+  observe({kind:'event',name:'factory/builder/t_wall',event:{id:'b',type:'act',params:{request_id:'r',actuator:'mc_place',args:{body:'h_a',args:{x:1,y:64,z:1,block:'minecraft:stone'}}}}});
+  const row=store.snapshot().recent_events.find(e=>e.type==='action.start').data;
+  assert.equal(row.message_id,undefined);assert.equal(row.origin,'builder');assert.equal(row.task_id,'t_wall');
+});
+test('FD-5 explicit Stop targets owner roster without leaving target lock changed',async t=>{
+  const store=new Sidecar();store.emit('state.update',{status:{body:'h_a'},bodies:[{body:'h_a'},{body:'h_b'}]});
+  let selected='h_a';const stopped=[];
+  const origin=await serve(t,store,{selectHelper:body=>{selected=body;return {body};},action:op=>{stopped.push({op,body:selected});return {accepted:true};}});
+  const send=body=>fetch(origin+'/api/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  assert.equal((await send({op:'mc.stop',body:'h_b'})).status,200);
+  assert.deepEqual(stopped,[{op:'mc.stop',body:'h_b'}]);assert.equal(selected,'h_a');
+  assert.equal((await send({op:'mc.stop',body:'h_foreign'})).status,400);
+  assert.equal((await send({op:'mc.goto',body:'h_b'})).status,400);
+});
+test('FD-5 prompt uses acknowledged hello and admitted command-time gaze only',()=>{
+  const store=new Sidecar();store.pinThread('thread');
+  store.emit('state.update',{status:{body:'h_a'},bodies:[{body:'h_a',owner:{player:'p_a'}}]});
+  const observe=observeController(store), hello={app:{id:'craftmax'},guide:'Observed guide',actuators:[{name:'mc_goto'}]};
+  observe({kind:'call.result',name:'loop',latency_ms:1,event:{type:'hello',params:hello},reply:{result:{app:{id:'craftmax'}}}});
+  const command={thread:'thread',context:{body:'h_a',owner_snapshot:{version:1,captured_at:123,looking_at:{x:2,y:64,z:3}}}};
+  observe({kind:'call.result',name:'speaker',latency_ms:1,event:{type:'chat.send',params:command},reply:{result:{accepted:true}}});
+  let xray=store.slowSnapshot();assert.equal(xray.layers[1].guides[0].text,'Observed guide');
+  assert.equal(xray.layers[2].owner_snapshot.looking_at.x,2);
+  observe({kind:'call.result',name:'speaker',latency_ms:1,event:{type:'chat.send',params:{thread:'foreign',context:{owner_snapshot:{version:1,looking_at:{x:99}}}}},reply:{result:{accepted:true}}});
+  assert.equal(store.slowSnapshot().layers[2].owner_snapshot.looking_at.x,2);
+});
+

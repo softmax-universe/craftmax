@@ -4,7 +4,9 @@ import { voiceRoutes } from './voice.mjs';
 import {voiceHudLabel,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
-import {slowActivity} from './activity.mjs';
+import {slowActivity,attributePublisher} from './activity.mjs';
+import {createBuildPlanTracker} from './build-plan.mjs';
+import {projectSlowLoopXRay} from './slow-xray.mjs';
 import {validateSettings} from './model-settings.mjs';
 
 import {createFaceObserver} from './face-presence.mjs';
@@ -107,6 +109,7 @@ export class Sidecar {
     this.thread = null; this.noticePairs = [];
     this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
     this.progress = createProgressTracker(limit);
+    this.buildPlan = createBuildPlanTracker();
     this.face = createFaceObserver({now});
     this.trace = createTrace({sanitize,limit});
     this.traceTasks = new Map(); this.traceChat = new Map(); this.traceSlow = null;
@@ -142,7 +145,18 @@ export class Sidecar {
     }
     return true;
   }
-  snapshot() { return structuredClone(this.view); }
+  buildSnapshot(body=this.view.status.body) {
+    const id=typeof body==='string'?body:body?.body;
+    return this.buildPlan.snapshot(id) ?? {body:id??null,total:0,done:0,counts:{planned:0,inflight:0,confirmed:0,refused:0},parts:[],materials:[],voxels:[],revision:0};
+  }
+  slowSnapshot(context={}) {
+    const v=this.view, body=typeof v.status.body==='string'?v.status.body:v.status.body?.body;
+    return projectSlowLoopXRay({workspaceDir:process.env.AIDE_WORKSPACE,activeBody:body,
+      bodies:v.bodies,states:v.state?[v.state]:[],registration:this.registration,
+      lastCommand:this.lastCommand ?? [...v.chat].reverse().find(m=>m.role==='user' && m.context),
+      ...context,sanitize});
+  }
+  snapshot() { return structuredClone({...this.view,build_plan:this.buildSnapshot()}); }
   traceSnapshot() {
     const body=this.view.status.body;
     return sanitize({thread:this.thread,body:body?.body ?? body ?? null,entries:this.trace.entries()});
@@ -208,6 +222,10 @@ export class Sidecar {
       for (const res of this.clients) this.write(res,frame);
     }
     this.projectPresence(type,d);
+    if(['action.start','action.result','trace.action'].includes(type)) {
+      const delta=this.buildPlan.consume(type,d);
+      if(delta)this.emit('voxel.delta',delta);
+    }
     return event;
   }
   projectPresence(type,data={}) {
@@ -255,14 +273,14 @@ export class Sidecar {
   }
   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
-export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,history,selectHelper,action,getState,getTasks,getSettings,applySettings,voiceHud=()=>{},voice={}}) {
+export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,history,selectHelper,action,getState,getTasks,getSettings,applySettings,getSlowLoop,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,...voice});
   const handleRealtime=realtimeRoutes({sidecar,chat,...voice});
   return async (req,res) => {
     const path = req.url;
     const traceRequest=path==='/api/trace' || path==='/api/trace?format=md';
-    if (!traceRequest && path !== '/' && !['/api/settings','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    if (!traceRequest && path !== '/' && !['/api/build-plan','/api/introspect/slow-loop','/api/settings','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
@@ -291,6 +309,8 @@ export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,h
           else json(200,trace);
         }
         else if (path === '/') {res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store'});res.end(html.replace('<script>', () => '<script id="cm-boot-snapshot" type="application/json">'+JSON.stringify(sidecar.snapshot()).replaceAll('<','\\u003c')+'</script><script>'));}
+        else if (path === '/api/build-plan') json(200,sidecar.buildSnapshot());
+        else if (path === '/api/introspect/slow-loop') json(200,getSlowLoop ? await getSlowLoop() : sidecar.slowSnapshot());
         else if (path === '/api/history') json(200,await history());
         else if (path === '/api/overview') json(200,sidecar.snapshot());
         else if (path === '/api/stream') sidecar.stream(req,res);
@@ -312,7 +332,18 @@ export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,h
           else json(202,prewarm());
         } else if (path === '/api/cancel') json(200,await cancel());
         else if (path === '/api/helper') {if(typeof p.body !== 'string') throw Error('Expected body');json(200,await selectHelper(p.body));}
-        else if (path === '/api/action') json(200,await action(p.op,p.args ?? {}));
+        else if (path === '/api/action') {
+          // Explicit target is restricted to safety Stop. Existing controls still
+          // perform live owner/route checks and capture the body at admission.
+          if(p.body!==undefined) {
+            if(p.op!=='mc.stop' || !sidecar.view.bodies.some(b=>b.body===p.body))throw Error('Invalid Stop target');
+            const previous=sidecar.view.status.body;
+            let result;
+            try {selectHelper(p.body);result=action('mc.stop',{});}
+            finally {if(previous && previous!==p.body)selectHelper(previous);}
+            json(200,await result);
+          } else json(200,await action(p.op,p.args ?? {}));
+        }
         else if (path === '/api/settings') json(200,await applySettings(validateSettings(p)));
         else throw Error('Method not allowed');
       } else throw Error('Method not allowed');
@@ -332,6 +363,13 @@ export function observeController(sidecar) {
   const seen = new Set(), metrics = new Map(), actions = new Map();
   return observation => {
     const {kind,name,event,reply,call_id,latency_ms} = observation;
+    // Capture only acknowledged public hello and admitted command metadata.
+    // These are observations, never a reconstructed or fabricated prompt.
+    if(kind==='call.result' && !reply?.error && reply?.result && event) {
+      if(event.type==='hello' && event.params?.app?.id==='craftmax')sidecar.registration=sanitize(event.params);
+      if(event.type==='chat.send' && event.params?.thread===sidecar.thread)
+        sidecar.lastCommand=sanitize(event.params);
+    }
     if (kind === 'diagnostic') {sidecar.error({name,message:observation.message});return;}
     if (kind === 'coglet.status') {sidecar.emit(kind,observation);return;}
     if (kind === 'call.result') {
@@ -349,11 +387,12 @@ export function observeController(sidecar) {
     sidecar.emit('bus',{publisher:name,event,direction:event.from?'-> AIDE':'<- Bus'});
     if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || ['mc_query','mc_clear_status','mc_build_status'].includes(p.sensor)))) {
       const id=p.request_id ?? event.id, op=p.op ?? (p.actuator ?? p.sensor).replace('_','.');
-      const message_id = [...sidecar.view.chat].reverse().find(m=>m.role==='user')?.id;
+      const attribution=attributePublisher(name);
+      const message_id = attribution.origin==='builder' ? undefined : [...sidecar.view.chat].reverse().find(m=>m.role==='user')?.id;
       const envelope = p.args ?? {};
       const {body,deadline_s,wait_for,landmark,...flatArgs} = envelope;
       const args = ['act','pull'].includes(event.type) ? envelope.args ?? flatArgs : p.args;
-      actions.set(id,{id,op,body:p.body ?? body,args,publisher:name,message_id,started:Date.now()});
+      actions.set(id,{id,op,body:p.body ?? body,args,...attribution,message_id,started:Date.now()});
       if(actions.size>500)actions.delete(actions.keys().next().value);
       sidecar.emit('action.start',{...actions.get(id),direction:'-> Paper',status:'running'});
     }

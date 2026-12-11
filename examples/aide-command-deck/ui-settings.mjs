@@ -1,46 +1,106 @@
-// Helper selection, identity details and responsive controls drawer.
-// Pure source fragments: ui.mjs composes scripts in one browser IIFE.
-// Browser names resolve in that shared scope, not in this server module.
+export const vitalsHTML = `<div class="filter-strip">
+  <div class="row" role="group" aria-label="Chat layers">
+    <button id="filter-ops" type="button" aria-pressed="false">Ops</button>
+    <button id="filter-tools" type="button" aria-pressed="false">Tools</button>
+    <button id="filter-hud" type="button" aria-pressed="false">HUD</button>
+    <button id="filter-scope" type="button" aria-pressed="false">Helper</button>
+  </div>
+  <button id="vitals-toggle" class="disclosure" type="button" aria-controls="vitals" aria-expanded="false">Vitals</button>
+</div>
+<div id="vitals" hidden>
+  <dl id="vital-fields"></dl>
+  <div class="row"><button id="action-follow" type="button">Follow</button>
+  <button id="action-goto" type="button">Come Here</button>
+  <button id="action-inventory" type="button">Sync Inv</button></div>
+  <small id="inventory-status"></small><pre id="inventory"></pre>
+  <div id="action-notice" class="notice" role="status"></div>
+</div>`;
 
-export const settingsHTML = String.raw`  <button id="drawer-scrim" type="button" aria-label="Close helper drawer" tabindex="-1"></button>
-  <aside id="helper-drawer" class="identity" aria-label="Helper controls">
-    <button id="drawer-close" type="button">Close controls</button>
-    <strong id="identity-name">Helper unknown</strong>
-    <label for="helper">Live helper<select id="helper" disabled><option value="">Waiting for catalog</option></select></label>
-    <div id="owner-fields" class="metrics"></div>
-
-    <div class="quick-actions" aria-label="Direct helper actions"><button id="action-follow" type="button">Follow owner</button><button id="action-goto" type="button">Go to owner</button><button id="action-stop" type="button">Stop</button><button id="action-inventory" type="button">Sync inventory</button></div>
-    <div id="action-notice" class="notice" role="status"></div>
-    <div id="helper-notice" class="notice" role="status"></div>
-    <details><summary>Identity &amp; exact state</summary><dl id="identity-fields"></dl><pre id="identity-json">unknown</pre></details>
-  </aside>
-`;
-
-export const identityScript = String.raw`  function renderIdentity() { const status = object(overview.status); const body = selectedBody();
-  $('identity-name').textContent = typeof body === 'object' && body ? text(body.name ?? body.body) : 'Helper ' + text(body); const state = selectedState(); const owner = {...object(object(body).owner), ...object(state.owner)};
-  fields($('owner-fields'), [['Play profile (host-derived)', object(body).play_profile ?? status.play_profile], ['Reply policy', status.reply_mode], ['Owner', owner.player ?? owner.name ?? owner.id], ['Online', owner.online], ['Away-work', owner.away_work], ['Claim', state.claim ?? object(body).claim]], false); renderTelemetry(); fields($('identity-fields'), [
-  ['Body', typeof status.body === 'object' ? status.body?.body : status.body], ['Adapter', status.adapter], ['Connected', status.connected], ['Busy', status.busy], ['Speaker', status.speaker_model], ['Factory', status.factory_model], ['SHA', status.sha],
-  ['Play profile', object(body).play_profile ?? status.play_profile], ['Reply policy', status.reply_mode], ['Kind', object(body).kind], ['Position', state.pos], ['HP', state.hp ?? state.health], ['Inventory', state.inventory], ['Active task', state.task ?? state.active_task], ['Server', status.server_name], ['Paper', status.paper], ['Version', status.paper_version], ['Flaps', status.flaps] ], true);
-  $('identity-json').textContent = json({status: overview.status ?? 'unknown', selected_body: body ?? 'unknown', state, raw_state: overview.state ?? 'unknown'}); const helper = $('helper'); helper.replaceChildren();
-  const bodies = list(overview.bodies); const selected = typeof status.body === 'object' ? status.body?.body : status.body; if (!bodies.some(body => body.body === selected)) {
-  const option = make('option', selected ? 'Current: ' + text(selected) + ' (not in catalog)' : 'Select a live helper'); option.value = ''; helper.append(option); }
-  for (const body of bodies) { if (body.body === undefined || body.body === null) continue; const option = make('option', text(body.name ?? body.body) + ' · ' + text(body.body));
-  option.value = String(body.body); option.selected = body.body === selected; helper.append(option); }
-  helper.disabled = !bodies.length; } `;
-
-export const drawerScript = String.raw`const narrow = window.matchMedia('(max-width:859px)');
-  let drawerOpen = false; function setDrawer(open, restore = true) { drawerOpen = open && narrow.matches;
-  document.body.classList.toggle('drawer-open', drawerOpen); $('drawer-open').setAttribute('aria-expanded', String(drawerOpen)); $('helper-drawer').inert = narrow.matches && !drawerOpen;
-  $('helper-drawer').setAttribute('role', drawerOpen ? 'dialog' : 'complementary'); if (drawerOpen) $('helper-drawer').setAttribute('aria-modal', 'true'); else $('helper-drawer').removeAttribute('aria-modal');
-  $('workspace').inert = drawerOpen; document.querySelector('.telemetry').inert = drawerOpen; if (drawerOpen) $('drawer-close').focus();
-  else if (restore && narrow.matches) $('drawer-open').focus(); } $('drawer-open').addEventListener('click', () => setDrawer(true));
-  for (const id of ['drawer-close','drawer-scrim']) $(id).addEventListener('click', () => setDrawer(false)); document.addEventListener('keydown', event => { if (!drawerOpen) return;
-  if (event.key === 'Escape') { event.preventDefault(); setDrawer(false); } if (event.key === 'Tab') { const nodes = [...$('helper-drawer').querySelectorAll('button:not(:disabled),select:not(:disabled),summary,input,textarea,[tabindex="0"]')];
-  const first = nodes[0], last = nodes[nodes.length-1]; if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-  } }); narrow.addEventListener('change', () => setDrawer(false, false));
-  setDrawer(false, false); `;
-
-export const helperEventsScript = String.raw`$('helper').addEventListener('change', async () => { const selected = $('helper').value;
-  if (!selected) return; $('helper').disabled = true; $('helper-notice').textContent = 'Selecting helper…'; try { await post('/api/helper', {body:selected}); $('helper-notice').textContent = 'Selection accepted; identity follows the stream.'; }
-  catch (error) { $('helper-notice').textContent = error.message; localError('Helper selection failed', error.message); } finally { renderIdentity(); } });
+export const vitalsScript = String.raw`
+  function selectedId() {
+    const body = overview.status?.body;
+    return (typeof body === 'object' ? body?.body : body) ?? null;
+  }
+  function selectedBody() {
+    return list(overview.bodies).find(body => body.body === selectedId()) ?? object(overview.status?.body);
+  }
+  function stateFor(id) {
+    const state = object(overview.state);
+    const reading = Array.isArray(state.bodies) ? state.bodies.find(body => body.body === id)
+      : state.body && state.body !== id ? null : state;
+    return object(reading?.data ?? reading);
+  }
+  const selectedState = () => stateFor(selectedId());
+  const liveOwner = () => ({...object(selectedBody().owner), ...object(selectedState().owner)});
+  function position(value) {
+    const p = Array.isArray(value) ? {x:value[0],y:value[1],z:value[2]} : object(value);
+    return [p.x,p.y,p.z].every(Number.isFinite) ? {x:p.x,y:p.y,z:p.z} : null;
+  }
+  const xyz = value => {
+    const pos = position(value);
+    return pos ? [pos.x,pos.y,pos.z].map(n => Number(n.toFixed(1))).join(' / ') : '—';
+  };
+  let inventoryEpoch = 0, inventoryReading = null;
+  const actionPending = new Set();
+  function invalidateInventory() { inventoryEpoch++; inventoryReading = null; }
+  function actionRequest(name) {
+    const owner = liveOwner();
+    if (name === 'follow') {
+      if (!owner.player || owner.online === false) throw Error('Owner must be known and online');
+      return {op:'mc.follow',args:{player:owner.player,dist:3,seconds:60}};
+    }
+    if (name === 'goto') {
+      const pos = position(owner.pos);
+      if (!pos || owner.online === false) throw Error('Owner must be online with a known position');
+      return {op:'mc.goto',args:pos};
+    }
+    return {op:'mc.query',args:{what:'inventory'}};
+  }
+  function checkReceipt(result) {
+    const outcome = actionOutcome(result);
+    if (result.ok === false || failedStatus(outcome.status))
+      throw Error([outcome.status,outcome.code,outcome.note ?? result.message ?? result.reason].filter(Boolean).map(text).join(' · '));
+    return outcome;
+  }
+  function renderVitals() {
+    const state = selectedState(), owner = liveOwner(), helper = position(state.pos), target = position(owner.pos);
+    const sameWorld = !state.pos?.world || !owner.pos?.world || state.pos.world === owner.pos.world;
+    const distance = helper && target && sameWorld ? Math.hypot(helper.x-target.x,helper.y-target.y,helper.z-target.z).toFixed(1) + 'm' : '—';
+    const hp = state.hp ?? state.health ?? '—';
+    $('vitals-toggle').textContent = hp + ' HP · ' + distance + ' · Vitals';
+    if ($('vitals').hidden) return;
+    const gaze = owner.snapshot?.looking_at ?? owner.looking_at;
+    fields($('vital-fields'), [['Helper XYZ',xyz(state.pos)],['Owner XYZ',xyz(owner.pos)],
+      ['Gaze',gaze ? (gaze.block ?? '') + ' ' + xyz(gaze) : '—'],['Mood',overview.presence?.mood],
+      ['Play profile',selectedBody().play_profile ?? overview.status?.play_profile]], true);
+    const reading = inventoryReading?.body === selectedId() ? inventoryReading : null;
+    const inventory = reading?.value ?? state.inventory;
+    $('inventory').textContent = inventory === undefined ? '' : json(inventory);
+    $('inventory-status').textContent = reading ? 'Inventory synced · ' + time(reading.at) :
+      inventory === undefined ? 'Inventory unavailable' : 'Inventory · live state';
+    for (const name of ['follow','goto','inventory']) {
+      let unavailable = selectedId() == null;
+      try { actionRequest(name); } catch (_) { unavailable = true; }
+      $('action-' + name).disabled = unavailable || actionPending.has(name);
+    }
+  }
+  for (const name of ['follow','goto','inventory']) $('action-' + name).addEventListener('click',async () => {
+    const body = selectedId(), epoch = inventoryEpoch;
+    if (body == null || actionPending.has(name)) return;
+    actionPending.add(name); renderVitals();
+    try {
+      const result = await post('/api/action',actionRequest(name));
+      if (body !== selectedId()) return;
+      const outcome = checkReceipt(result);
+      if (name === 'inventory' && !result.accepted) {
+        if (epoch !== inventoryEpoch) { $('action-notice').textContent = 'Inventory query superseded by newer state'; return; }
+        const value = result.result ?? result.data ?? result.value ?? result;
+        inventoryReading = {body,at:Date.now(),value:value.inventory ?? value};
+      }
+      $('action-notice').textContent = result.accepted ? 'Action admitted' : 'Receipt · ' + text(outcome.status);
+    } catch(error) {
+      $('action-notice').textContent = error.message;
+      localError('Direct action failed',error.message);
+    } finally { actionPending.delete(name); renderVitals(); }
+  });
 `;
