@@ -91,6 +91,7 @@ class FixtureTests(unittest.TestCase):
             self.assertEqual((mods / protection.name).read_bytes(), b'fixture')
             self.assertEqual((mods / 'fabric-api.jar').read_bytes(), b'api')
             properties = (state / 'fabric/config/craftmax/adapter.properties').read_text()
+            self.assertIn('enforce-claims=true\n', properties)
             self.assertIn('demo-overlapping-claims=true\n', properties)
             self.assertIn('bind=127.0.0.1\n', properties)
             proxy_command = launch.call_args_list[1].args[1]

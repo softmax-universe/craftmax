@@ -177,7 +177,7 @@ export class CogentLink extends EventEmitter {
       const { body, deadline_s: deadline = 30, ...rest } = action
       params = Object.hasOwn(action, 'args') ? { ...action, deadline_s: deadline } : { body, deadline_s: deadline, args: rest }
     }
-    if (!this.craftmax.validateParams(op, params).ok) throw this.#refuse('invalid')
+    if (!this.craftmax.validateParams(op, params).ok || op === 'mc.stop' && Object.hasOwn(params.args, 'owner_stop_epoch')) throw this.#refuse('invalid')
     if (waitFor === 'started' && params.deadline_s < params.args.seconds) throw this.#refuse('invalid')
     if (!this.connector.routes.get(params.body)?.capabilities.ops.includes(op)) throw this.#refuse('not_found')
     try {

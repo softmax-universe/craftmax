@@ -86,7 +86,9 @@ for(const [original,artifact,artifactRef] of [
  ['2ea0174313a199c2e19a88e75b0dc113f944d2bd','d1b-product-stories.jsonl','2ea0174313a199c2e19a88e75b0dc113f944d2bd'],
  ['000722abb770332f1ca9276b35d197b7c1c0ea40','d1b-pr182-pre-main-product-stories.jsonl'],
  // These captures predate newer main and D2 runtime changes; they are not current qualification.
- ['a6c6ba91c037fda38796a9ca2b89644d1f782d79','d1b-product-stories.jsonl']
+ ['a6c6ba91c037fda38796a9ca2b89644d1f782d79','d1b-a6c6ba91-product-stories.jsonl'],
+ ['731a78156b8a2f3069a63e791e312f65012f1e1d','d1b-731a7815-product-stories.jsonl'],
+ ['64e08e4f8fffe6f1c9ad91aeed4b79b936d30b91','d1b-product-stories.jsonl']
 ])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
  const hashes=new Map();
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();

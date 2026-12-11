@@ -18,6 +18,7 @@ import { deckControls } from './controls.mjs';
 import { configuredVoice } from './voice.mjs';
 import { createHudSync } from './hud.mjs';
 import { Rcon } from '../../driver/src/rcon.mjs';
+import { localBuildApproval, localBuildConsentGuide } from './build-approval.mjs';
 import {configuredWorldMemory} from './world-memory.mjs';
 import {observeTraceConnector} from './trace.mjs';
 import {redactor} from '../../connector/security.mjs';
@@ -36,18 +37,24 @@ export async function launch(env = process.env) {
   const privateDir = mkdtempSync(join(tmpdir(),'craftmax-deck-'));
   let handler, controller, bridge, relay, refreshTimer, hud;
   const syncHud = () => {
+    sidecar.projectPresence('tick');
     if(bridge?.ready && bridge.connector.routes.has(body) && bridge.bodies.get(body)?.owner?.player === owner) hud?.syncHud(sidecar.view);
     else hud?.invalidate();
   };
   if(env.RCON_PORT && env.RCON_PASSWORD) {
     const rconPort = Number(env.RCON_PORT);
     if(!Number.isSafeInteger(rconPort) || rconPort < 1 || rconPort > 65535) throw Error('Invalid RCON_PORT');
-    hud = createHudSync({body,onUpdate:update=>sidecar.emit('hud.update',update),onError:()=>sidecar.error({message:'HUD sync failed; check RCON and pinned helper ownership'}),send:async command=>{
+    // Old adapters accept --mood as literal text: never probe them with it.
+    hud = createHudSync({body,supportsMood:env.CRAFTMAX_HUD_MOODS==='1',onUpdate:update=>sidecar.emit('hud.update',update),onError:()=>sidecar.error({message:'HUD sync failed; check RCON and pinned helper ownership'}),send:async command=>{
+      if(!bridge?.ready || !bridge.connector.routes.has(body)) return;
+      const liveBody = bridge.bodies.get(body);
+      if(liveBody?.owner?.player !== owner) throw Error('HUD helper not live');
+      if(liveBody?.owner?.online === false) return;
       const rcon = await Rcon.connect({host:env.MC_HOST ?? '127.0.0.1',port:rconPort,password:env.RCON_PASSWORD,timeoutMs:1000});
       try {
-        if(!bridge?.ready || !bridge.connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player !== owner) throw Error('HUD helper not live');
         const response = await rcon.run(command);
-        if(response.trim()) throw Error('HUD command rejected');
+        const trimmed = response.trim();
+        if(trimmed && trimmed !== 'helper: HUD updated' && trimmed !== 'helper: HUD body unavailable') throw Error('HUD command rejected');
       } finally {rcon.close();}
     }});
   }
@@ -79,8 +86,10 @@ export async function launch(env = process.env) {
           owner_online:current?.data?.owner?.online === true,reply_allowed:!!live,mode:replyModeForBody(metadata)}};
       }}});
     connector.on('action-outcome',value=>traceConnector.outcome(redactor([...connector.credentials])(value)));
+    const buildApproval=localBuildApproval({env,body,owner,connector,getBridge:()=>bridge});
     bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner,worldMemory,
-      ownerChat:{send:p=>relay.request('chat.send',p),live:t=>relay.ready && relay.thread===t}});
+      ownerChat:{send:p=>relay.request('chat.send',p),live:t=>relay.ready && relay.thread===t},
+      buildApproval,...(buildApproval?{buildConsentGuide:localBuildConsentGuide}:{})});
     // Observation only: admission is not proof of a model reply or world success.
     bridge.on('job-ended',event=>sidecar.emit('controller.job.ended',event));
     const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
@@ -102,17 +111,21 @@ export async function launch(env = process.env) {
       if(status.state==='ready')controls.history().then(syncHud).catch(e=>sidecar.error({message:e.message}));
     });
     bridge.start();
-    let refreshing = false;
+    let refreshing = false, lastStateJson = '', lastTasksJson = '';
     const refresh = async() => {
       if(refreshing)return;refreshing=true;
       try {
         const live = bridge.ready && connector.routes.has(body);
         const metadata = live ? bridge.bodies.get(body) : undefined;
-        sidecar.emit('state.update',{status:{...sidecar.view.status,body,connected:!!live,mode:'aide2',
+        const nextState = {status:{...sidecar.view.status,body,connected:!!live,mode:'aide2',
           play_profile:metadata ? playProfile(metadata) : null,reply_mode:metadata ? replyModeForBody(metadata) : null,
           adapter:env.ADAPTER_URL ?? 'local Paper',speaker_model:env.AIDE_SPEAKER_MODEL ?? 'workspace configured',factory_model:env.AIDE_PI_MODEL ?? 'workspace configured'},
-          bodies:live?[...bridge.bodies.values()]:[],state:controls.projectState()});
-        sidecar.emit('task.update',existsSync(join(directory,'data/factory/orchestrator/orchestrator.sqlite')) ? await factorySnapshot(directory) : {tasks:[],goals:[]});
+          bodies:live?[...bridge.bodies.values()]:[],state:controls.projectState()};
+        const stateJson = JSON.stringify(nextState);
+        if (stateJson !== lastStateJson) { lastStateJson = stateJson; sidecar.emit('state.update', nextState); }
+        const nextTasks = existsSync(join(directory,'data/factory/orchestrator/orchestrator.sqlite')) ? await factorySnapshot(directory) : {tasks:[],goals:[]};
+        const tasksJson = JSON.stringify(nextTasks);
+        if (tasksJson !== lastTasksJson) { lastTasksJson = tasksJson; sidecar.emit('task.update', nextTasks); }
         syncHud();
       }catch(e){sidecar.error({message:e.message});}finally{refreshing=false;}
     };
