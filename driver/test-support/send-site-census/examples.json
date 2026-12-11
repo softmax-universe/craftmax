@@ -1217,15 +1217,15 @@
   },
   "examples/aide-command-deck/watchdog-control.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "abcb0e7417924400d445133fa338ef4aa6625be090da940ee68e37e49765fc47",
-    "callsSignature": "87d6ce5470f0512e5e08e635209829fe2040f5945f60f5b419aa29b975ee506a",
+    "executableSignature": "0527d497cb5bcf087065fa323b9356c653e9a126cf6e8f14f2208388f57c5294",
+    "callsSignature": "01cc91c953e614c77197a5388bcbc521f9a6f27eb9b351f5329af91a715d5703",
     "callCount": 48,
     "sendSites": [
       {
         "context": "<module>/watchdogPause/ask/reply",
         "callee": "controller.request",
         "type": "CallExpression",
-        "signature": "43d7da050bab817a04a495fa92d8e7833ff43aa889818544bde376af00050d70"
+        "signature": "f9374f0b1719e5188f76283638443f0a4bbe29a870d3d035bd1496b0cb822adb"
       }
     ],
     "imports": [

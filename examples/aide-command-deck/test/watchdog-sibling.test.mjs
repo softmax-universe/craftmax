@@ -124,6 +124,21 @@ test('acknowledging one producer preserves a sibling zero streak',async t=>{
   assert.deepEqual(r.calls.map(p=>p.task_ids),[['a'],['a'],['b']]);
 });
 
+test('lost preparation acknowledgement retains scoped typed retirement through terminal transition',async()=>{
+  const {watchdogPause}=await import('../watchdog-control.mjs');
+  let status='in_progress',fail=true,stops=0;
+  const handle=controlHandler({token:'token',publish:async e=>{
+    if(e.type==='task.list')return {result:{'factory/orchestrator':{tasks:[{...task('spinner'),status}]}}};
+    if(e.type==='task.update'){status='blocked';if(fail){fail=false;throw Error('lost preparation ACK');}}
+    return {result:{'factory/orchestrator':{}}};
+  }});
+  const controller={request:async e=>{try{return {result:await handle(e)};}catch(error){return {error:{message:error.message,data:{code:error.code}}};}}};
+  const pause=watchdogPause(controller,{token:'token',getThread:()=>'thread',retireJobs:async()=>{stops++;}});
+  const request={kind:'task',id:'spinner',jobs:[{controller:'builds',id:'j'}]};
+  await assert.rejects(pause(request),/lost preparation ACK/);assert.equal(stops,0);
+  status='done';assert.equal((await pause(request)).paused,true);assert.equal(stops,1);assert.equal(status,'done');
+});
+
 for(const kind of ['task','goal'])test(`${kind} terminal transition retains only prepared typed retirement`,async()=>{
   const {watchdogPause}=await import('../watchdog-control.mjs');
   const tasks=[task('spinner')],goal={id:'goal',status:'active'};let stops=0,updates=0;

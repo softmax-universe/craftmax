@@ -44,8 +44,9 @@ export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{}
     if(!['goal','task'].includes(kind) || typeof id!=='string' || !id)throw Error('Expected a watchdog goal/task target');
     if(typeof thread!=='string' || !thread)throw Error('Watchdog cannot pause without a pinned conversation');
     const scope=JSON.stringify([thread,kind,id,[...(task_ids??[])].sort()]);
+    const retry=prepared.has(scope);
     const ask=async confirm=>{
-      const reply=await controller.request({type:'deck.watchdog.pause',id:randomUUID(),params:{kind,id,thread,token,...(prepared.has(scope)?{retiring:true}:{}),...(Array.isArray(task_ids)?{task_ids}:{}),...(confirm===undefined?{}:{confirm})}});
+      const reply=await controller.request({type:'deck.watchdog.pause',id:randomUUID(),params:{kind,id,thread,token,...(retry || confirm===true?{retiring:true}:{}),...(Array.isArray(task_ids)?{task_ids}:{}),...(confirm===undefined?{}:{confirm})}});
       if(reply?.error) {
         const error=Error(reply.error.message);error.code=reply.error.data?.code ?? 'unavailable';throw error;
       }
@@ -57,7 +58,9 @@ export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{}
     if(!jobs.length && !resolveJobs)return ask();
     // Subscribers must not see paused:true until typed jobs are actually stopped:
     // block producers, Stop the receipt-correlated jobs, then publish the confirmation.
-    await ask(false);prepared.add(scope);
+    // Retain intent before the awaited preparation: its reply can be lost after
+    // Factory applies the block. Retries still revalidate thread/task correlation.
+    prepared.add(scope);await ask(false);
     await retireJobs(resolveJobs ? resolveJobs() : jobs);
     const result=await ask(true);prepared.delete(scope);return result;
   };
