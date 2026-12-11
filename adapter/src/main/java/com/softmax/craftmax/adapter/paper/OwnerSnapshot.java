@@ -9,6 +9,7 @@ import org.bukkit.util.Vector;
 
 /** Main-thread, owner-only observations. Never accepts a client-claimed pose. */
 final class OwnerSnapshot {
+    static final double MAX_RAY = 64.0;
     private OwnerSnapshot() {}
     static Map<String,Object> legacyLookingAt(Player speaker) {
         var ray = legacyRay(speaker); var hit = ray == null ? null : ray.getHitBlock();
@@ -51,7 +52,7 @@ final class OwnerSnapshot {
         Map<String,Object> block = hit == null ? null : block(hit);
         if (block != null) {
             block.put("face",ray.getHitBlockFace().name().toLowerCase(Locale.ROOT));
-            block.put("distance",Math.min(6,distance));
+            block.put("distance",Math.min(MAX_RAY,distance));
         }
         result.put("looking_at",block);
         var entities = entityRay(world,eye,look,distance,
@@ -59,7 +60,7 @@ final class OwnerSnapshot {
                 && (!(e instanceof Player p) || p.getGameMode() != GameMode.SPECTATOR));
         Entity entity = entities == null ? null : entities.getHitEntity();
         result.put("entity",entity == null ? null : Map.of("id",entityId.apply(entity),
-            "type",entity.getType().getKey().toString(),"distance",Math.min(6,entities.getHitPosition().distance(eye.toVector()))));
+            "type",entity.getType().getKey().toString(),"distance",Math.min(MAX_RAY,entities.getHitPosition().distance(eye.toVector()))));
         int y = (int)Math.floor(feet.getY()-.01);
         result.put("under_feet",y < world.getMinHeight() || y >= world.getMaxHeight()
             || !world.isChunkLoaded(feet.getBlockX() >> 4,feet.getBlockZ() >> 4)
@@ -94,7 +95,7 @@ final class OwnerSnapshot {
     private static LoadedOutline.Ray trace(World world, Location eye, Vector look) {
         if (world.getClass().getName().startsWith("org.bukkit.craftbukkit.")) {
             // Block shapes read through a guarded native view, not a speculative halo.
-            return LoadedOutline.trace(world,eye,look,6);
+            return LoadedOutline.trace(world,eye,look,MAX_RAY);
         }
         // Non-CraftWorld API implementations have no qualified native block view.
         // Retain the safe conservative public-API path, never an unguarded ray.
@@ -120,7 +121,7 @@ final class OwnerSnapshot {
         double nextZ = stepZ == 0 ? Double.POSITIVE_INFINITY
             : ((stepZ > 0 ? z + 1 : z) - eye.getZ()) / look.getZ();
         // Check just beyond the nominal endpoint too: native traversal expands it.
-        while (Math.min(nextX,nextZ) <= 6+1e-5) {
+        while (Math.min(nextX,nextZ) <= MAX_RAY+1e-5) {
             double boundary = Math.min(nextX,nextZ);
             // Include both cells at exact corner crossings.
             if (nextX == boundary) { x += stepX; nextX += deltaX; }
@@ -128,10 +129,10 @@ final class OwnerSnapshot {
             if (!loadedRectangle(world,startX,startZ,x,z,halo)) {
                 // Native voxel traversal nudges the endpoint (~range * 1e-7).
                 // Stay inside the checked prefix even at integral/negative borders.
-                return Math.max(0,Math.min(6,boundary - 1e-5));
+                return Math.max(0,Math.min(MAX_RAY,boundary - 1e-5));
             }
         }
-        return 6;
+        return MAX_RAY;
     }
     static org.bukkit.util.RayTraceResult legacyRay(Player player) {
         var eye=player.getEyeLocation(); var look=eye.getDirection();

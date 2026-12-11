@@ -5358,7 +5358,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           "$ref": "#/$defs/resource_id"
         },
         "distance": {
-          "maximum": 6,
+          "maximum": 64,
           "minimum": 0,
           "type": "number"
         },
@@ -5402,7 +5402,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "additionalProperties": false,
       "properties": {
         "distance": {
-          "maximum": 6,
+          "maximum": 64,
           "minimum": 0,
           "type": "number"
         },
