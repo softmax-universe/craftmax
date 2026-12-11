@@ -336,12 +336,13 @@ final class FabricRuntime implements ActionHandler {
     private void heard(ServerPlayer player,String whisper,String text) {
         assertThread(); if(text==null || text.length()>256) return;
         for(FabricBody b:List.copyOf(bodies.values())) {
-            if(!visible(b) || b.owner()!=player || !b.entity.level().equals(player.level()) || b.entity.distanceToSqr(player)>16*16) continue;
-            String lower=text.toLowerCase(Locale.ROOT), name=b.helper.name().toLowerCase(Locale.ROOT);
+            // Addressed owner instructions are not ambient hearing: a helper
+            // working at a distant build receives its owner's call within 64 blocks.
+            if(!visible(b) || b.owner()!=player || !b.entity.level().equals(player.level()) || !(b.entity.distanceToSqr(player)<=64*64)) continue;
             if(whisper!=null ? !b.helper.name().equalsIgnoreCase(whisper) : !text.matches("(?is).*\\b"+java.util.regex.Pattern.quote(b.helper.name())+"\\b.*")) continue;
             Object origin=connection;long generation=b.generation();
             String age=dataClass(player.getUUID());
-            if(origin==null || connection!=origin || !endpoint.connected(origin) || b.generation()!=generation || !current(b) || !visible(b) || b.owner()!=player || !b.entity.level().equals(player.level())) continue;
+            if(origin==null || connection!=origin || !endpoint.connected(origin) || b.generation()!=generation || !current(b) || !visible(b) || b.owner()!=player || !b.entity.level().equals(player.level()) || !(b.entity.distanceToSqr(player)<=64*64)) continue;
             var snapshot=b.ownerSnapshot();if(snapshot==null)continue;
             Map<String,Object> data=new LinkedHashMap<>(); data.put("player",b.ownerId()); data.put("data_class",age); data.put("text",text); data.put("owner_pos",FabricBody.pos(player.blockPosition())); data.put("looking_at",lookingAt(player)); data.put("owner_snapshot",snapshot);
             if(b.region!=null) data.put("region",b.region.wire());
