@@ -18,11 +18,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const port = await nativeModels({ env, directory, modelPort });
   const bodies = new Map(), states = new Map(), stateRoutes = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, selection = {}, closed = false, currentTurn, faceLabel, transitioning = false;
+  let chatAdmission = {};
   let hud = createHud(body, () => pinSelected(body)), hudCustody;
   const directWork = new Map(), inventories = new Map();
   const occupied = () => directWork.size > 0 || [...products.values()].some(p => p.turnBusy || p.pausing);
-  const stop = target => {
+  const stop = (target, { recovery = false } = {}) => {
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
+    if (!recovery) chatAdmission = {}; // Fence queued recovery chat even when Paper Stop is already pending.
     const route = connector.routes.get(target);
     directWork.delete(target); // Retire queued direct admission before awaiting Paper.
     return products.get(target).pause({ route, admit: () => isLive(target) && connector.routes.get(target) === route });
@@ -94,7 +96,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (!shown || capped) sidecar.emit('chat.message', message);
       const shownText = receipt?.result?.evidence?.shown;
       if (shown) sidecar.shown({ ...message, text: shownText, source: 'adapter',
-        ...(capped ? { id: `shown:${message.id}` } : {}) });
+        ...(capped ? { id: `shown:${message.id}`, supplemental: true } : {}) });
       sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Paper' });
       if (shown && target === activeBody) {
         faceLabel = { body: target, text: shownText, until: Date.now() + 3000 };
@@ -150,7 +152,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       // A retained guest may have committed an action before the host died.
       // Stop the pinned body before clearing the guest, without reading its outbox.
       const selected = selection, route = connector.routes.get(target);
-      const { paused } = await stop(target);
+      const admission = chatAdmission;
+      const { paused } = await stop(target, { recovery: true });
+      if (admission !== chatAdmission) throw Error('Native recovery chat cancelled by Stop');
       if (!paused || selection !== selected || connector.routes.get(target) !== route) throw Error('Native recovery Stop unconfirmed or helper changed');
       check();
     }

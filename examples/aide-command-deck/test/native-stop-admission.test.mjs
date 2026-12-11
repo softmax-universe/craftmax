@@ -1,7 +1,7 @@
 // Pure Node composition: Stop owns admission until its committed cancellation.
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -9,8 +9,9 @@ import { nativeDeck } from '../native-deck.mjs';
 
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
 
-test('pending Stop fences helper selection, models, chat and direct work until host.cancel commits', async t => {
+async function setup(t, { retained = false } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'native-stop-admission-'));
+  if (retained) mkdirSync(join(directory, 'h_pip'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const connector = new EventEmitter(), calls = [], events = [];
   const stopEntered = deferred(), receipt = deferred(), cancelEntered = deferred(), commit = deferred();
@@ -21,7 +22,10 @@ test('pending Stop fences helper selection, models, chat and direct work until h
     assert.equal(options.admit()(), true);
     return { source: 'adapter', result: { status: 'done', code: 'ok' } };
   };
-  const sidecar = { thread: 'native-stop', view: {}, emit() {}, projectPresence() {}, error(e) { throw Error(e.message); } };
+  const chat = [];
+  const sidecar = { thread: 'native-stop', view: {}, emit(type, value) {
+    if (type === 'chat.message') chat.push(value.text);
+  }, projectPresence() {}, error(e) { throw Error(e.message); } };
   const deck = await nativeDeck({ env: { LLM_MODEL: 'one', CRAFTMAX_MODELS: 'one,two' }, directory,
     connector, sidecar, body: 'h_pip', owner: 'p_owner', modelPort: { dispatch: async () => { throw Error('unexpected inference'); } },
     createHost: () => ({ boot: async () => {}, close() {}, trace: () => events,
@@ -34,7 +38,12 @@ test('pending Stop fences helper selection, models, chat and direct work until h
   connector.emit('notification', { server: 'paper', message: { method: 'body.appeared', params: {
     body: 'h_pip', data: { owner: { player: 'p_owner', online: true } },
   } } });
-  const controls = deck.controls, product = deck.products.get('h_pip');
+  return { controls: deck.controls, product: deck.products.get('h_pip'), calls, events, chat,
+    stopEntered, receipt, cancelEntered, commit };
+}
+
+test('pending Stop fences helper selection, models, chat and direct work until host.cancel commits', async t => {
+  const { controls, product, calls, events, stopEntered, receipt, cancelEntered, commit } = await setup(t);
   const selected = controls.getModels().selected;
   const next = { ...selected, slow: 'two' };
   const paused = controls.cancel();
@@ -64,3 +73,31 @@ test('pending Stop fences helper selection, models, chat and direct work until h
   assert.equal((await controls.cancel()).paused, true);
   assert.deepEqual(calls, ['mc.stop', 'mc.follow', 'mc.stop']);
 });
+
+for (const operatorStop of ['cancel', 'direct']) {
+  test(`${operatorStop} fences queued recovery chat while sharing a deferred Paper Stop receipt`, async t => {
+    const { controls, product, calls, events, chat, stopEntered, receipt, cancelEntered, commit } =
+      await setup(t, { retained: true });
+    const pending = controls.chat('Queued before Stop');
+    const rejected = assert.rejects(pending, /recovery chat cancelled by Stop/);
+    await stopEntered.promise;
+    let stopped;
+    if (operatorStop === 'cancel') stopped = controls.cancel();
+    else assert.equal(controls.action('mc.stop').accepted, true);
+    receipt.resolve({ source: 'adapter', result: { status: 'done', code: 'stopped' } });
+    await cancelEntered.promise;
+    assert.deepEqual(calls, ['mc.stop']);
+    assert.deepEqual(chat, []);
+    commit.resolve();
+    await rejected;
+    if (stopped) assert.equal((await stopped).paused, true);
+    assert.deepEqual(calls, ['mc.stop']);
+    assert.deepEqual(events, ['host.cancel']);
+    assert.deepEqual(chat, []);
+
+    assert.equal((await controls.chat('Fresh after Stop')).accepted, true);
+    await product.idle;
+    assert.deepEqual(events, ['host.cancel', 'user.request']);
+    assert.deepEqual(chat, ['Fresh after Stop']);
+  });
+}

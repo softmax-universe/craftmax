@@ -159,6 +159,24 @@ test('mute or new PTT aborts late synthesis and stops playback without queuing s
   const playing=harness();playing.enable();playing.reply('a');await flush();playing.down();await flush();assert.equal(playing.players[0].paused,true);assert.equal(playing.urls.size,0);
   playing.reply('b');assert.equal(playing.calls.length,1);playing.window.fire('pagehide');await flush();assert.ok(playing.tracks.every(t=>t.stopped));
 });
+test('PTT speaks the full Face reply and standalone shown text, skipping supplemental receipts', async () => {
+  const h = harness();
+  h.enable();
+  h.voice.reply({ id: 'full', role: 'cogent', text: 'Full Face reply' });
+  h.voice.reply({ id: 'shown:full', role: 'cogent', text: 'Capped reply', receipt: true, supplemental: true });
+  h.voice.reply({ id: 'short', role: 'cogent', text: 'Short reply', receipt: true });
+  await flush();
+  assert.equal(h.calls.length, 1);
+  h.players[0].onended();
+  await flush();
+  assert.deepEqual(h.calls.map(call => [call.path, JSON.parse(call.body).id]), [
+    ['/api/voice/tts', 'full'],
+    ['/api/voice/tts', 'short'],
+  ]);
+  h.players[1].onended();
+  await flush();
+  assert.equal(h.calls.length, 2);
+});
 test('new input discards late STT UI updates; failed STT/TTS preserve text controls and show diagnostics',async()=>{
   const pending=deferred();const h=harness({fetcher:()=>pending.promise});h.down();await flush();h.up();await flush();h.voice.interrupt();assert.equal(h.calls[0].signal.aborted,true);
   pending.resolve(Response.json({text:'late transcript'}));await flush();assert.doesNotMatch(h.$('voice-status').textContent,/late transcript/);

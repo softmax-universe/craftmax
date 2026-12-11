@@ -26,7 +26,7 @@ async function setup(t, reply) {
     createHost: options => ({ boot: async () => {}, close() {}, trace: () => [],
       async event(_guest, event) {
         if (event.kind === 'user.request') options.onOutput({ type: 'speech.speak_chunk', guest: 'face',
-          action: { id: event.correlation_id, correlation_id: event.correlation_id, args: { text: 'Face authored text' } } });
+          action: { id: `face:${event.correlation_id}`, correlation_id: event.correlation_id, args: { text: 'Face authored text' } } });
       } }),
   });
   t.after(async () => { await deck.close(); sidecar.close(); });
@@ -48,8 +48,25 @@ test('only exact adapter shown evidence is projected with a receipt badge', asyn
   const message = f.sidecar.view.chat.at(-1);
   assert.equal(message.text, 'Moderated Paper text');
   assert.equal(message.receipt, true);
+  assert.equal(message.supplemental, undefined);
   assert.equal(message.source, 'adapter');
   assert.ok(f.hudLabels.some(label => label?.includes('Moderated Paper text')));
+});
+
+test('a capped Face reply keeps full chat and a supplemental shown receipt', async t => {
+  const f = await setup(t, () => ({ source: 'adapter', result: { status: 'done', code: 'shown',
+    evidence: { shown: 'Face authored' } } }));
+  f.connector.replyLimit = () => 13;
+  await f.deck.controls.chat('Hello'); await f.deck.products.get('h_pip').idle;
+  assert.equal(f.calls[0].args.text, 'Face authored');
+  const [answer, shown] = f.sidecar.view.chat.filter(m => m.role === 'cogent');
+  assert.equal(f.sidecar.view.chat.length, 3);
+  assert.equal(answer.text, 'Face authored text');
+  assert.equal(answer.receipt, undefined);
+  assert.equal(shown.id, `shown:${answer.id}`);
+  assert.equal(shown.text, 'Face authored');
+  assert.equal(shown.receipt, true);
+  assert.equal(shown.supplemental, true);
 });
 
 test('a local text refusal is not retried and browser text never claims shown', async t => {
