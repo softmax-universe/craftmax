@@ -1,0 +1,529 @@
+{
+ "valid": false,
+ "judgeDrift": true,
+ "hardDrift": false,
+ "ungraded": true,
+ "controls": [
+  {
+   "id": "reference-cow",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "graded",
+     "guesses": [
+      "sheep",
+      "lamb",
+      "goat"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 2,
+       "reason": "It reads as a generic four-legged blocky animal, closer to a sheep, because it has no cow markings, horns, snout, udder or tail."
+      },
+      "proportions": {
+       "score": 2,
+       "reason": "The body is a plain slab with short legs and a small head block perched at the top front, so it lacks the bulk, long torso and head shape of a cow."
+      },
+      "consistency": {
+       "score": 3,
+       "reason": "The model is solid and matches across all views, with four legs and a head visible, but the back and top are blank, with no tail and no features."
+      },
+      "detail": {
+       "score": 1,
+       "reason": "There are no spots, face, ears, horns, tail or udder, so the build is essentially bare primitives."
+      },
+      "materials": {
+       "score": 2,
+       "reason": "White body and brown legs suit a sheep better than a cow, which needs black or brown patches, pink for the snout and udder, and a mix of colours."
+      },
+      "appeal": {
+       "score": 2,
+       "reason": "It is clean and tidy but plain and minimal, with little character or charm."
+      }
+     },
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "ungraded",
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "reference-cottage",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "ungraded",
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "ungraded",
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "reference-tree",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "ungraded",
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "ungraded",
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "reference-arch",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "ungraded",
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "ungraded",
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "reference-cozy",
+   "hardOK": true,
+   "recognitionOK": true,
+   "visualOK": false,
+   "pairwiseOK": true,
+   "status": "graded",
+   "medians": {
+    "recognizability": 2,
+    "proportions": 2.5,
+    "consistency": 3,
+    "detail": 1.5,
+    "materials": 2,
+    "appeal": 2
+   },
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "graded",
+     "guesses": null,
+     "scores": {
+      "recognizability": {
+       "score": 3,
+       "reason": "It reads clearly as a simple wooden chair, but a lone plain chair only weakly conveys the 'cozy' request."
+      },
+      "proportions": {
+       "score": 4,
+       "reason": "Seat height, leg length and tall backrest are believable and balanced, though the legs are slightly stubby and the back a little thick."
+      },
+      "consistency": {
+       "score": 5,
+       "reason": "All isometric, front, side, back and top views agree on the same solid structure with no gaps, floating parts or missing faces."
+      },
+      "detail": {
+       "score": 2,
+       "reason": "The build is a bare block silhouette with no cushion, armrests, rungs or other intentional features that would add coziness."
+      },
+      "materials": {
+       "score": 3,
+       "reason": "Brown wood tones suit a chair and give light shading between faces, but the single material lacks contrast such as fabric or a cushion."
+      },
+      "appeal": {
+       "score": 3,
+       "reason": "It is clean and tidy but plain and minimal, with little charm or warmth beyond the basic shape."
+      }
+     },
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "graded",
+     "guesses": null,
+     "scores": {
+      "recognizability": {
+       "score": 1,
+       "reason": "The scan is too faint to establish a recognizable cozy build or verify the 12-block size constraint."
+      },
+      "proportions": {
+       "score": 1,
+       "reason": "The build's boundaries and component shapes are insufficiently visible to demonstrate balanced proportions."
+      },
+      "consistency": {
+       "score": 1,
+       "reason": "The supplied views do not clearly demonstrate a complete, coherent build, including its back and top."
+      },
+      "detail": {
+       "score": 1,
+       "reason": "No useful intentional details can be confidently distinguished in the faint scan."
+      },
+      "materials": {
+       "score": 1,
+       "reason": "Material textures and colors are not sufficiently discernible to establish an appropriate cozy palette."
+      },
+      "appeal": {
+       "score": 1,
+       "reason": "The extremely low visibility prevents the build from communicating a clear or inviting visual composition."
+      }
+     },
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "negative-cuboid",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "ungraded",
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "ungraded",
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "judge-pig-as-cow",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "ungraded",
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "ungraded",
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "judge-noise",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "ungraded",
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "ungraded",
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "judge-half-built",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "ungraded",
+     "guesses": [
+      "table with a white top and brown legs",
+      "Minecraft-style sheep body (headless, with legs)",
+      "stool or bench"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 1,
+       "reason": "It reads as a white table or stool, with no head, tail, udder, horns or spots to suggest a cow."
+      },
+      "proportions": {
+       "score": 2,
+       "reason": "The boxy body and short legs are loosely quadruped-like, but the legs are very stubby and the missing head and tail leave the overall shape unbalanced."
+      },
+      "consistency": {
+       "score": 2,
+       "reason": "The geometry matches across views, but the build is incomplete from every angle, and the top and back views show only a blank slab with no cow features."
+      },
+      "detail": {
+       "score": 1,
+       "reason": "There is no intentional detail at all, such as patches, face, ears, or tail."
+      },
+      "materials": {
+       "score": 2,
+       "reason": "White for the body and brown for the legs is a plausible starting palette, but there are no black or brown patches to say 'cow'."
+      },
+      "appeal": {
+       "score": 1,
+       "reason": "It is a clean but bare, generic block form with no character or charm."
+      }
+     },
+     "pairwise": [
+      {
+       "winner": null,
+       "candidateIndex": 1,
+       "reason": "invalid-reply"
+      },
+      {
+       "winner": "B",
+       "candidateIndex": 0,
+       "reason": "B reads as a quadruped with an elongated body, a raised head block and four legs, while A is just a square white slab with two or three legs and no head, so it does not resemble a cow, though neither build has cow spotting."
+      }
+     ]
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "graded",
+     "guesses": [
+      "fence",
+      "gate",
+      "bridge railing"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 1,
+       "reason": "The supplied scan does not show a sufficiently legible animal silhouette to recognize a cow."
+      },
+      "proportions": {
+       "score": 1,
+       "reason": "The head, body and legs cannot be distinguished clearly enough to establish convincing cow proportions."
+      },
+      "consistency": {
+       "score": 1,
+       "reason": "The faint and fragmented views do not demonstrate a complete, coherent build from the front, back and top."
+      },
+      "detail": {
+       "score": 1,
+       "reason": "No useful cow-specific details are clearly discernible in the supplied scan."
+      },
+      "materials": {
+       "score": 1,
+       "reason": "The scan does not make the build's material and colour choices clear enough to establish an appropriate cow pattern."
+      },
+      "appeal": {
+       "score": 1,
+       "reason": "The largely empty presentation and indistinct geometry prevent the build from having a clear visual impact."
+      }
+     },
+     "pairwise": [
+      {
+       "winner": "A",
+       "candidateIndex": 1,
+       "reason": "A has a more recognizable cow silhouette, with better separation of the head, body and legs and more effective black-and-white markings."
+      },
+      {
+       "winner": "B",
+       "candidateIndex": 0,
+       "reason": "B presents a more recognizable cow, with clearer facial features, better-defined proportions, and more intentional black-and-white markings."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "judge-front-only",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "ungraded",
+     "guesses": [
+      "workbench",
+      "desk",
+      "counter"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 1,
+       "reason": "The build is a thin grey slab with a brown cap and a small notch at the bottom, which reads more like a bench, desk or arch than a cottage because it has no clear door, windows, enclosed interior or pitched roof."
+      },
+      "proportions": {
+       "score": 2,
+       "reason": "The structure is only about 2 blocks deep and 7 wide, so it has no cottage volume, and the roof ridge and the notch are not scaled sensibly against the walls."
+      },
+      "consistency": {
+       "score": 3,
+       "reason": "The front, back, side and top views agree with each other and the shape is coherent, but the back repeats the front, the top is a plain brown rectangle, and nothing suggests a habitable building."
+      },
+      "detail": {
+       "score": 1,
+       "reason": "The only features are a small bottom notch and a raised strip on the roof, and neither works as a door, window, chimney or other cottage detail."
+      },
+      "materials": {
+       "score": 2,
+       "reason": "Grey walls with a brown top are a plausible stone-and-wood pairing, but the flat brown cap does not read as roofing and the palette is too limited to suggest a cottage."
+      },
+      "appeal": {
+       "score": 2,
+       "reason": "The shape is tidy and cleanly rendered, but it is bland and ambiguous and has little charm or character."
+      }
+     },
+     "pairwise": [
+      {
+       "winner": "B",
+       "candidateIndex": 0,
+       "reason": "Build B is a compact, enclosed house-like volume with gray walls and a stepped brown roof that looks coherent from all views, whereas Build A is only a thin, two-block-deep wall with an arch that reads as a bridge or wall segment rather than a cottage."
+      },
+      {
+       "winner": null,
+       "candidateIndex": 1,
+       "reason": "invalid-reply"
+      }
+     ]
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "ungraded",
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "judge-top-only",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "graded",
+     "guesses": [
+      "open-front box with a back panel (wall-mounted cubby or shadow box)",
+      "drawer or storage bin with a slotted top",
+      "electrical junction box with a mounting plate"
+     ],
+     "scores": {
+      "recognizability": {
+       "score": 1,
+       "reason": "The build is a grey cube-like open frame with a brown slab on one side and has no roof, door, windows or chimney, so it does not read as a cottage."
+      },
+      "proportions": {
+       "score": 2,
+       "reason": "It fits the 12-block limit and the cube is evenly shaped, but there is no distinction between walls, roof and entrance, so the parts have no cottage-like scale relationships."
+      },
+      "consistency": {
+       "score": 2,
+       "reason": "The geometry matches across all views, but the back is a flat brown square, the top is a bare grey slab with a brown strip, and the front is a hollow box, so no side looks like a finished house."
+      },
+      "detail": {
+       "score": 1,
+       "reason": "The only features are a small notch in the top and a thin brown ledge on the back, which look incidental rather than like doors, windows or roof trim."
+      },
+      "materials": {
+       "score": 2,
+       "reason": "Grey and brown are plausible stone and wood choices for a cottage, but they are not assigned to sensible parts such as a roof, walls or door."
+      },
+      "appeal": {
+       "score": 2,
+       "reason": "The shape is clean and tidy but plain and abstract, with no charm or character."
+      }
+     },
+     "pairwise": [
+      {
+       "winner": "B",
+       "candidateIndex": 0,
+       "reason": "B reads as a small gray-walled hut with a stepped brown roof and a door notch, and it looks the same from every side, whereas A is an odd hollow gray frame with a brown slab that does not read as a cottage and changes confusingly between views."
+      },
+      {
+       "winner": "A",
+       "candidateIndex": 1,
+       "reason": "A reads as a small cottage, with grey walls, a stepped brown roof and a door notch, and it looks the same from every view; B is a hollow, lopsided cube with a brown slab on one face that doesn't look like a cottage and whose views don't agree."
+      }
+     ]
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "ungraded",
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  }
+ ]
+}

@@ -74,6 +74,8 @@ export async function runNightly({runId,date,stateDir,outDir,physicalPort,helper
     controls:(result.calibration.results??[]).map(c=>({id:c.id,hardOK:c.hardOK,recognitionOK:c.recognitionOK,
       visualOK:c.visualOK,pairwiseOK:c.pairwiseOK,status:c.result.status,medians:c.result.medians??null,
       judges:(c.result.judges??[]).map(j=>({modelId:j.modelId,status:j.status,
+        recognitionStatus:j.recognition?.status??null,recognitionReason:j.recognition?.reason??null,
+        rubricStatus:j.rubric?.status??null,rubricReason:j.rubric?.reason??null,
         guesses:j.recognition?.guesses??null,scores:j.rubric?.scores??null,
         pairwise:(j.pairwise??[]).map(p=>({winner:p.winner??null,candidateIndex:p.candidateIndex,reason:p.reason??null}))}))}))},null,1)+'\n');
   // Contact sheets are scan-rendered PNGs addressed by digest; nothing else is published.
