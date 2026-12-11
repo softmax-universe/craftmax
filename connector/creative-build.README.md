@@ -28,7 +28,7 @@ There is no model call, alternate block executor, free stock or overwrite path.
 - Material wait retains the body slot and polls the chest using the same core job.
   Whole-job deadline is 1..3600s (default 300); child acts are bounded at 10s.
   Stop, disconnect, presence replacement and body replacement fence continuation.
-  A failed Stop retains the slot until a successful explicit Stop. At saturated
+  A failed Stop or uncertain preview cleanup retains the slot until a successful explicit Stop. At saturated
   AIDE replay capacity, at most eight fresh Stop IDs per body are retained; after
   exhaustion the slot stays fenced and operator transport recovery is required.
   No automatic reconnect/recovery or durable job-resume claim is made.
@@ -48,6 +48,10 @@ There is no model call, alternate block executor, free stock or overwrite path.
   body: a separate reserve for all 128 possible active builds and 256 other bodies.
   Only settled failures allow another fresh Stop attempt, never pending or confirmed
   Stops. Invalid/foreign Stops consume no reserve; no new motion or ID eviction.
+  Job-level `failure` retains the failed action receipt and controller reason,
+  including final unload failure when no pending cell remains. A thrown delivery
+  triggers a scoped Stop, never a replay. A late rejection after confirmed Stop
+  cannot resurrect custody or stop successor work.
   Per-cell evidence is paginated (64 cells), with a 32768-byte JSON-escaped result
   bound. Follow `next_cursor`; never treat only the first page as the whole job.
 
@@ -91,11 +95,18 @@ Or supply `design` instead of `placements`:
              cells:[{x:0,y:0,z:0,block:"minecraft:stone"}]}}
 
 Design cells are relative integer positions; placements are world integer
-positions. Exactly one form is allowed, 1..4096 unique cells, within the current
-typed palette and coordinate bounds, with no source overlap. The bridge also has
-its existing 64KiB inbound frame limit; large designs must fit that transport
-bound, not be fragmented into unapproved jobs. No persistent design-file lookup
-or schema from CB-1 is assumed by this execution seam.
+positions. For a CB-1 artifact use `design:{revision:artifact.revision,
+origin,cells:artifact.cells}` after `validateArtifact(artifact)`. The exact
+`sha256:<hex>` revision and optional semantic `part` labels are accepted; the
+digest is recomputed before projecting labels out of executor cells. Changing
+geometry, palette or part labels without a new digest fails before approval or
+effects. Origin changes retain the local revision but change the approval digest.
+The native preview revision schema accepts that same identity unchanged.
+Exactly one form is allowed, 1..4096 unique cells, within the current
+typed palette and coordinate bounds, with no source overlap. The AIDE bridge
+accepts bounded design frames up to 1MiB and 32768 decoded nodes; ordinary
+adapter wire frames retain their 64KiB limit. Designs are not fragmented into
+unapproved jobs. No persistent design-file lookup is used by this execution seam.
 
 The initial act returns `{result:{source:"controller",job_id,...,done:false}}`.
 Pull `mc_build_status` with `{body, job_id, cursor:0}` for the current result.
