@@ -86,22 +86,30 @@ async function setup(t, options = {}) {
 }
 const args = (args = {}, body = bodyId(1)) => ({ body, deadline_s: 10, args });
 const requests = r => r.messages.filter(m => m.method === 'hello');
-test('delayed chat reply keeps admitted helper when Deck lock switches',async t=>{
-  const {e,r,b,c}=await setup(t,{bridge:{chatBody:bodyId(1)}});
+test('overlapping multi-message turns use explicit body-bound replies, never latest-helper conversation routing',async t=>{
+  const ledger=mkdtempSync(path.join(tmpdir(),'multi-replies-'));t.after(()=>rmSync(ledger,{recursive:true,force:true}));
+  const {e,r,b}=await setup(t,{bridge:{chatBody:bodyId(1)},connector:{textSafety:{root:ledger,context:()=>({owner:'p_19c2b04d',available:true,policy:{data_class:'minor',owner_online:true,reply_allowed:true}})}}});
   event(e,'body.appeared',p=>{p.body=bodyId(2);});await until(()=>b.bodies.size===2&&b.ready);
-  assert.equal(b.prepareCommand(null,undefined,()=>true,bodyId(2)).commit(),true);
-  const calls=[];c.act=async(op,body)=>{calls.push({op,body});return {};};
-  b.chatBody=bodyId(1);
-  r.send({jsonrpc:'2.0',method:'chat.message',params:{thread:b.thread,message:{role:'cogent',seq:1,text:'Arrived'}}});
-  await r.request('pull',{sensor:'mc_bodies'});
-  assert.deepEqual(calls,[{op:'mc.reply',body:bodyId(2)}]);
-});
-test('idle shared thread retires ambiguous replies without reviving cancelled custody',async t=>{
-  const {r,b}=await setup(t);b.replyPending=true;b.replyAmbiguous=true;
-  r.send({jsonrpc:'2.0',method:'chat.state',params:{thread:'foreign',busy:false}});
-  await r.request('pull',{sensor:'mc_bodies'});assert.equal(b.replyAmbiguous,true);
+  const shown=[];
+  for(const [seq,body,text] of [[1,bodyId(1),'I heard you.'],[2,bodyId(2),'Done following.'],[3,bodyId(1),'No game job is running.']]) {
+    if(seq<3)assert.equal(b.prepareCommand(null,undefined,()=>true,body).commit(),true);
+    b.chatBody=bodyId(2);
+    r.send({jsonrpc:'2.0',method:'chat.message',params:{thread:b.thread,message:{role:'cogent',seq,text:'Deck only'}}});
+    const receipt=await r.request('act',{actuator:'mc_reply',args:args({text},body)});
+    assert.equal(receipt.result.result.source,'adapter');
+    assert.equal(receipt.result.result.result.code,'shown');
+    assert.equal(receipt.result.result.result.evidence.shown,text);
+    shown.push(body);
+  }
+  assert.deepEqual(e.applications.filter(m=>m.method==='mc.reply').map(m=>m.params.body),shown);
+  assert.deepEqual(shown,[bodyId(1),bodyId(2),bodyId(1)]);
+  // Idle/roster removal must not re-enable uncorrelated historical prose.
   r.send({jsonrpc:'2.0',method:'chat.state',params:{thread:b.thread,busy:false}});
-  await r.request('pull',{sensor:'mc_bodies'});assert.equal(b.replyAmbiguous,false);assert.equal(b.replyPending,false);
+  event(e,'body.gone',p=>{p.body=bodyId(1);});
+  await until(()=>b.bodies.size===1);
+  r.send({jsonrpc:'2.0',method:'chat.message',params:{thread:b.thread,message:{role:'cogent',seq:4,text:'Late first-helper update'}}});
+  await r.request('pull',{sensor:'mc_bodies'});
+  assert.equal(e.applications.filter(m=>m.method==='mc.reply').length,3);
 });
 test('build and clear status cannot disclose a now-foreign helper',async t=>{
   const {r,b}=await setup(t);let reads=0;
