@@ -7071,5 +7071,65 @@
         "signature": "702125f105573ab9876f69939ac97d746bce8262ec05d3385ea4a699d471f2a3"
       }
     ]
+  },
+  "evals/creative-import/make-fixtures.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "ce715932358c3282b5184f3ec7b12b8d71bd2c4119f2d0faade114e55c130050",
+    "callsSignature": "341411ac72462a86f278b1105f3f3b22bc215dc8cd6203ff3265b8a04ba1f53d",
+    "callCount": 52,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "012c6b819db0ddac6618dcb5bf2cb6719ba3ab70877c96e9e7320923b91ede4c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/design/png.js",
+        "target": "minds/design/png.js",
+        "signature": "b6433482ff7ffe24023c834cf926f5b22c61aaf3e0a93475a1b9c4d5344cf9a1"
+      }
+    ]
+  },
+  "evals/creative-import/update-goldens.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "a100c928715e924f329bd541dcfd0796c5fc5f6377326eb8610d93edb8ba83f2",
+    "callsSignature": "10929eda9789c3e04ef3e0351133324f00c8180894864819b1cb964183a76b92",
+    "callCount": 11,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs/promises",
+        "target": null,
+        "signature": "8ea3e59cb24e035773fdfd40fdb01cc40ae859f2280426716187501a6ac9db14"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/import/index.js",
+        "target": "minds/import/index.js",
+        "signature": "fd7492e8d384122535756780b2e92d8cda7b6b81a7c5ad1e38cb3737427e0e9b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/design/render.js",
+        "target": "minds/design/render.js",
+        "signature": "55b7bf078a51a2ade699a0f40809778047bca130bb09c20189c36012096ab133"
+      }
+    ]
   }
 }
