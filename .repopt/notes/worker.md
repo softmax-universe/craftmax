@@ -1,5 +1,5 @@
 # Worker notes
-- GOL01: stable identity≠arrival presence/epochs; require native epochs/reconciliation. Executable≠reviewed readiness.
+- GOL01: native arrival/epochs required. Executable≠readiness/replay binding; reject unbound replay explicitly.
 
 - Mandatory active instructions: [CI note continuity](../../docs/runbooks/pr86-ci-note-continuity.md#worker). All relocated instructions remain in force.
 - Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
