@@ -52,5 +52,35 @@
         "signature": "386ee3e50c78d208731650e2a5b9dd167f53ea78187ab12b6e6da867753fa155"
       }
     ]
+  },
+  "demo/verify-command.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "d6d7c26b73e57c053fe1db8142231890565b91442e7b1fd7d58c8b26754ec205",
+    "callsSignature": "b922056c12e0c16191a64928272fd6a269c16de016c98f3fc05dc3e2457a06c2",
+    "callCount": 22,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "0f6428e3233a4d688832c4aff3dc860dbf395b92435b063054bd9d28c657da2b"
+      }
+    ]
+  },
+  "demo/verify-live-loop-checks.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "81fcd428e351f8e0133b67f5859783e2a6db5f3a513a2dbeef759f14e80b3f79",
+    "callsSignature": "fd2ebe0d23471488b910d3a45acad1709d37da4056040cbe86b8e714fea6dc35",
+    "callCount": 89,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      }
+    ]
   }
 }
