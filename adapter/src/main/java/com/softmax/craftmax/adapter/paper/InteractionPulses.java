@@ -77,7 +77,7 @@ final class InteractionPulses implements Listener {
     // handleNeighborChanged (and hence DiodeBlock.checkTickOnNeighbor). Stop
     // delayed diode/piston edges while still inside this observer write; dust and
     // supporting solids retain their immediate native updates. A self-sourced
-    // dust event is Level.notifyAndUpdatePhysics after the power commit: cancel
+    // dust/lamp event is Level.notifyAndUpdatePhysics after the state commit: cancel
     // only its shape fan-out, which would schedule observing blocks. Ordinary
     // neighbour-to-dust events must still compute and commit native power. No later tick or
     // unrelated player/world update is filtered by the pending pulse lifetime.
@@ -89,7 +89,8 @@ final class InteractionPulses implements Listener {
                 || target instanceof org.bukkit.block.data.type.Comparator
                 || target instanceof org.bukkit.block.data.type.Piston
                 || target.getMaterial()==org.bukkit.Material.DISPENSER
-                || (target instanceof org.bukkit.block.data.type.RedstoneWire
+                || ((target instanceof org.bukkit.block.data.type.RedstoneWire
+                    || target.getMaterial()==org.bukkit.Material.REDSTONE_LAMP)
                     && event.getBlock().equals(event.getSourceBlock())))
             event.setCancelled(true);
     }

@@ -197,6 +197,24 @@ class InteractionPulsesTest {
         for(int batch=0;batch<5;batch++) for(int kind=0;kind<2;kind++)
             assertEquals((batch==1 || batch==3) && kind==1,events.get(batch*2+kind).isCancelled());
     }
+    @Test void observerLampCommitFiltersOnlyShapeFanoutOnBothEdges() {
+        Observer inactive=mock(Observer.class),powered=mock(Observer.class);
+        when(inactive.clone()).thenReturn(inactive);when(powered.clone()).thenReturn(powered);
+        var lamp=mock(BlockData.class);when(lamp.getMaterial()).thenReturn(org.bukkit.Material.REDSTONE_LAMP);
+        Block target=mock(Block.class);when(target.getBlockData()).thenReturn(lamp);
+        List<BlockPhysicsEvent> events=new ArrayList<>();
+        Runnable notify=()->{
+            for(Block source:List.of(block,target)) {
+                var event=new BlockPhysicsEvent(target,lamp,source);
+                pulses.onObserverPhysics(event);events.add(event);
+            }
+        };
+        pulses=new InteractionPulses(tickets,(r,t)->scheduled.add(r),(b,d)->{current.set(d);notify.run();});
+        notify.run();pulses.start(block,inactive,powered,2);notify.run();
+        scheduled.getFirst().run();notify.run();
+        for(int batch=0;batch<5;batch++) for(int kind=0;kind<2;kind++)
+            assertEquals((batch==1 || batch==3) && kind==1,events.get(batch*2+kind).isCancelled());
+    }
     @Test void nonObserverPulseDoesNotFilterDiodes() {
         Block target=mock(Block.class);
         var repeater=mock(org.bukkit.block.data.type.Repeater.class);

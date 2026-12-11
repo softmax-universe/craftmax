@@ -90,6 +90,26 @@ test('Paper modern interactions have native before/after and bounded releases', 
   await f.r.run('kill @e[type=minecraft:tnt]');
   assert.ok(chainTnt,'observer chain must preserve TNT');
   assert.match(chainPrime,/Test failed/);
+  // A lamp transition can schedule an observing block after this write returns.
+  await f.r.run('fill -1 78 0 1 78 0 air');
+  await f.r.run('setblock 1 78 0 redstone_lamp[lit=false]');
+  await f.r.run('setblock 0 78 0 observer[facing=east,powered=false]');
+  await sleep(1200);
+  await f.r.run('setblock -1 78 0 tnt');
+  r=await act({action:'ignite'});assert.equal(r.status,'done',JSON.stringify(r));
+  await sleep(1200);
+  const lampTnt=await isBlock('tnt',{x:-1,y:78,z:0});
+  const lampPrime=await f.r.run('execute if entity @e[type=minecraft:tnt]');
+  await f.r.run('kill @e[type=minecraft:tnt]');
+  assert.ok(lampTnt,'observer lamp chain must preserve TNT');
+  assert.match(lampPrime,/Test failed/);
+  // Ordinary world lamp changes still notify observers after the action ends.
+  await f.r.run('setblock 1 79 0 redstone_block');
+  await until(async()=>!await isBlock('tnt',{x:-1,y:78,z:0}));
+  assert.match(await f.r.run('execute if entity @e[type=minecraft:tnt]'),/Test passed/);
+  await f.r.run('kill @e[type=minecraft:tnt]');
+  await f.r.run('setblock 1 79 0 air');
+  await f.r.run('fill -1 78 0 1 78 0 air');
   // A delayed native edge outlives the synchronous observer write guard.
   // Keep this acceptance assertion: a direct-output pass is not TNT safety.
   await f.r.run('fill 0 78 0 1 78 0 air');
