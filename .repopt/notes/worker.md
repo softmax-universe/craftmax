@@ -102,7 +102,7 @@
 - Deck: `test/{progress,inspector,ui}.test.mjs`; counts≠ACKs. Select tab before expanding; only visible Errors read. Self-contained UI/ARIA: README#ui-module-ownership.
 
 
-- Native Deck: README + `test/native-*.test.mjs`; release/`CRAFTMAX_INIT=1`. Node≠Paper/acoustics. Stop pins live owner/route through final admission; reconnect drops old inventory.
+- Native Deck: README, `test/native-*.test.mjs`; release/`CRAFTMAX_INIT=1`. Node≠Paper/acoustics. Stop pins owner/route through final admission; reconnect drops old inventory.
 
 
 - Deck: README#ui-module-ownership. Inventory epoch fences inventory/snapshots/helper ABA, not position-only updates. POST timeout65s uncertain; never auto-retry.
@@ -118,7 +118,6 @@
 - Deck/World-Memory integration: fresh command queries≠voice prewarm; strip only flat app `landmark` metadata, never receipt-confirmed mutations.
 - Deck local-auto: opt-in+marker; custody/presence revokes work; original owner/Stop-epoch cancellation survives presence loss only; no model epochs.
 
-- Homestead: `skills/cogent/README.md`; pure Node tests are not Paper qualification.
-- Deck settings: native drafts survive SSE/saves; IDs roundtrip sanitization; offline appearance retains same-route rejoin, never old work. Legacy recovery: run-v4.mjs.
+- Homestead: `skills/cogent/README.md`; Node tests≠Paper qualification.
+- Deck settings: native drafts survive SSE/saves; IDs roundtrip sanitization; same-route rejoin never resumes old work. Legacy: run-v4.mjs.
 - Fabric epochs match Paper; snapshot fallback is observation-local; only owner Stop rotates stop_epoch.
-- Homestead: `skills/cogent/README.md`; pure Node tests are not Paper qualification.
