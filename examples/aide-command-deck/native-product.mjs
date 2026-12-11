@@ -114,7 +114,8 @@ export class NativeProduct {
     this.live = false;
     this.epoch++;
     this.needsCancel = true;
-    this.lease = undefined;
+    // Keep same-route custody so recovery can confirm Stop before reacquiring.
+    // Replacement-route appearance explicitly retires this lease instead.
     this.abort?.abort();
   }
   current(epoch) {
@@ -208,7 +209,11 @@ export class NativeProduct {
           }, output.action.correlation_id);
         } else if (output.type === 'face.say') {
           if (output.guest !== 'product') throw Error('unbound native Face request');
+          const queued = this.outputs.length;
           await this.native('face', NATIVE_PRODUCT_SOURCES.user, 'face.say', output.action.args, output.action.correlation_id);
+          // Face is a committed child effect of this FIFO entry. Publish its
+          // speech before later actions or model completions can overtake it.
+          this.outputs.unshift(...this.outputs.splice(queued));
         } else if (output.type === 'speech.speak_chunk') {
           if (output.guest !== 'face') throw Error('uncommitted product speech');
           await this.onOutput(structuredClone(output));
@@ -243,6 +248,10 @@ export class NativeProduct {
     if (this.busy || this.pausing) throw Error('native product busy');
     if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 4096 ||
       !/^[a-f0-9]{32}$/.test(correlation_id)) throw Error('invalid native owner chat');
+    if (this.needsCancel && this.lease) {
+      const stopped = await this.pause();
+      if (!stopped.paused) throw Error('native recovery Stop unconfirmed');
+    }
     const epoch = this.epoch;
     this.check(epoch);
     return this.run(async () => {

@@ -239,8 +239,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             if s.active.is_some() {
                 return Err(HostError::Conflict);
             }
+            // Rolling recent-correlation dedupe; source sequence fencing above
+            // still rejects replayed events after their correlation ages out.
             if s.requests.len() >= 128 {
-                return Err(HostError::ResourceExhausted);
+                s.requests.remove(0);
             }
             s.requests.push(e.correlation_id.clone());
             let mut job = Job {

@@ -101,3 +101,21 @@ fn cancellation_and_foreign_sources_cannot_publish_a_late_plan() {
     h.plan(&req, json!({"skill":"come","args_json":"{}"}));
     assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
 }
+#[test]
+fn rolling_dedupe_accepts_more_than_128_turns_without_replaying_old_sequences() {
+    let mut h = MemoryHost::default();
+    for i in 1..=260 {
+        let corr = format!("{i:032x}");
+        h.event(USER, "user.request", json!({"intent":"hello"}), &corr).unwrap();
+        let request = h.models.last().unwrap().id.clone();
+        h.event(PLANNER, "model.result", json!({"request_id":request,
+            "decision_json":json!({"reply":"Hello","action":null}).to_string()}), &corr).unwrap();
+    }
+    assert_eq!(h.models.len(), 260);
+    let state: Value = serde_json::from_slice(h.files.values().next().unwrap()).unwrap();
+    assert_eq!(state["requests"].as_array().unwrap().len(), 128);
+    let e: Event = serde_json::from_value(json!({"source":USER,"kind":"user.request",
+        "payload":{"intent":"old replay"},"seq":1,"logical_time":1,"correlation_id":format!("{:032x}",1)})).unwrap();
+    wake(&mut Context::new(&mut h, 1, 1, 7), &[e]).unwrap();
+    assert_eq!(h.models.len(), 260);
+}

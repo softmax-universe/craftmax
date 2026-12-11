@@ -351,3 +351,40 @@ test('close removes listeners and refuses any further input', async t => {
   assert.equal(f.connector.listenerCount('transport-closed'), 0);
   await assert.rejects(f.product.chat('Hi'), /custody revoked/);
 });
+for (const confirmed of [true, false]) {
+  test(`same-route rejoin confirms Stop before fresh action (confirmed=${confirmed})`, async t => {
+    const f = fixture(t, { act: ({ op, options }) => {
+      assert.equal(options.admit()(), true);
+      return op === 'mc.stop' ? { source: confirmed ? 'adapter' : 'local',
+        result: { status: 'done', code: 'stopped' } } : outcome;
+    } });
+    await f.product.chat('First');
+    const old = f.calls[0].options.admit();
+    f.notify('mc.state', { owner: { player: 'p_owner', online: false } });
+    f.notify('mc.state', { owner: { player: 'p_owner', online: true } });
+    // Use an explicit two-round provider for this new turn.
+    let round = 0;
+    f.product.modelPort.dispatch = async message => ({ kind: 'llm.reply', correlation_id: message.correlation_id,
+      payload: { reply: ++round === 1 ? { reply: '', action: { skill: 'come', args_json: '{}' } }
+        : { reply: 'Done', action: null } } });
+    if (confirmed) await f.product.chat('Second');
+    else await assert.rejects(f.product.chat('Second'), /Stop unconfirmed/);
+    assert.deepEqual(f.calls.map(c => c.op), confirmed ? ['mc.goto', 'mc.stop', 'mc.goto'] : ['mc.goto', 'mc.stop']);
+    assert.equal(old(), false);
+  });
+}
+
+test('committed Face child speech drains before a following immediate action', async t => {
+  const order = [];
+  const f = fixture(t, { handle: ({ event, output }) => {
+    if (event.kind === 'user.request') {
+      output('face.say', { text: 'Coming' });
+      output('minecraft.act', { op: 'mc.goto', args_json: '{}' });
+    }
+    if (event.kind === 'face.say') output('speech.speak_chunk', event.payload, 'face');
+    if (event.kind === 'body.receipt') output('face.say', { text: 'Arrived' });
+  }, act: () => { order.push('action'); return outcome; } });
+  f.product.onOutput = output => order.push(output.action.args.text);
+  await f.product.chat('Come');
+  assert.deepEqual(order, ['Coming', 'action', 'Arrived']);
+});
