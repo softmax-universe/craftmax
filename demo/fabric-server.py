@@ -221,7 +221,7 @@ def up():
     (config / 'token').chmod(0o600)
     claims = 'false' if creative else 'true'
     helper = 'true' if creative else 'false'
-    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\nenforce-claims={claims}\ndemo-overlapping-claims={claims}\ncreative-helper={helper}\noptional-area-acts=true\n')
+    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\nenforce-claims={claims}\ndemo-overlapping-claims={claims}\ncreative-helper={helper}\noptional-area-acts={helper}\n')
     (STATE / 'ports.json').write_text(json.dumps(p))
     try:
         server = launch('fabric', [java, '-Xms512M', '-Xmx' + os.environ.get('FABRIC_XMX', '2G'),

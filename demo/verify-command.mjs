@@ -1,10 +1,10 @@
 import {spawn} from 'node:child_process';
 // Deadline/cancellation owns the Linux process group, including orphaned pipes.
 // Successful fixture launchers may intentionally leave their managed daemons.
-export function command(file,args,env,{cwd,capture=false,timeout=240000,grace=1000,signal}={}) {
+export function command(file,args,env,{cwd,capture=false,timeout=240000,grace=1000,signal,ownGroup=true}={}) {
   return new Promise((yes,no)=>{
     signal?.throwIfAborted();
-    const grouped=process.platform!=='win32';
+    const grouped=ownGroup && process.platform!=='win32';
     const p=spawn(file,args,{cwd,env,detached:grouped,stdio:capture?['ignore','pipe','pipe']:'inherit'});
     let out='',err='',stopping=false,killTimer;
     p.stdout?.on('data',x=>out+=x);p.stderr?.on('data',x=>err+=x);

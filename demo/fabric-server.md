@@ -141,3 +141,9 @@ These checks cover cache/PID custody and packet framing, not physical acceptance
 Earlier FB-4 runs failed on native prerequisites; the merged adapter remediation
 supplies pickup, repeatable claims, command compatibility and genuine protection
 callbacks. Do not use those failed prefixes or unit tests as a physical pass.
+
+The headless verifier supervises its entire worker process group with an eight-minute
+work deadline. SIGINT/SIGTERM terminates that group (ten-second grace) and then
+attempts independent fixture shutdown with a thirty-second command deadline, even
+if Deck startup or an observation never settles. Nested launch commands remain in
+the supervised group. Optional area acts are enabled only in the creative profile.

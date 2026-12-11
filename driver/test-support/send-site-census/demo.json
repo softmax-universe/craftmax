@@ -63,8 +63,8 @@
   },
   "demo/verify-command.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "cbba66bf3cb8de9519e021ac5c056432ff14a595d12361851a4ad085ae29e316",
-    "callsSignature": "e7d5318aa0c968b9674636455e7933c960e6fd8da0ba2a4c1caeb06141d7aee9",
+    "executableSignature": "159ac58f4a0723ceb66006c4b1b893e9191e937422bce2c51984cca2abd8ad90",
+    "callsSignature": "4e3abee449d2c2dc3e0b313104753cc311f7214cfb38f1902ccb0bf9a4a9b572",
     "callCount": 34,
     "sendSites": [
       {
@@ -101,6 +101,21 @@
         "specifier": "node:assert/strict",
         "target": null,
         "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      }
+    ]
+  },
+  "demo/verify-supervisor.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "cb00d100e0d5ed7e4dba6c9ac9f1b3966f0706f6fb63807bc96c5eff7b4bba04",
+    "callsSignature": "d3421b327e27ca558dd4dd00971e9320ea13742c82ecc9b528a7c2325e1d6b65",
+    "callCount": 3,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./verify-command.mjs",
+        "target": "demo/verify-command.mjs",
+        "signature": "69a3013ef7598b7f2a3c328399f119e3abcb90774addc415d68b2ad4eab25c3b"
       }
     ]
   }
