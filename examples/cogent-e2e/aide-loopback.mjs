@@ -28,7 +28,7 @@ export async function createLoopback({ connector, body, owner, onOwnerRequest, r
   const registrations = [], acts = [], chats = [];
   const pending = new Map(), waiters = new Set(), listeners = new Set(), tasks = new Set(), hostWork = new Set();
   let socket, bridge, closed = false, fatal, registration, revision = 0, subscribed = -1;
-  let latest = null, samples = 0, freshAfter = -1, freshSeq = -1, lastSenseSeq = 0, chatSeq = 0, ownerSeq = 0;
+  let latest = null, samples = 0, freshAfter = -1, freshSeq = -1, lastSenseSeq = 0, ownerSeq = 0;
   let subscriptionWork, chatWork = Promise.resolve(), chatPoisoned = false, closing;
   const wss = new WebSocketServer({ host: '127.0.0.1', port: 0, path: PATH,
     maxPayload: 1_048_576, perMessageDeflate: false,
@@ -106,7 +106,7 @@ export async function createLoopback({ connector, body, owner, onOwnerRequest, r
       // A refreshed registration is a new subscription epoch (wire seq may reset).
       // Require a sample from that epoch, never an old cached body state.
       freshAfter = samples; freshSeq = -1;
-      reply(ws, message, { chat: { thread, last_seq: chatSeq, busy: false } });
+      reply(ws, message, { chat: { thread, last_seq: 0, busy: false } });
       wake();
       return;
     }
@@ -268,10 +268,9 @@ export async function createLoopback({ connector, body, owner, onOwnerRequest, r
         const record = { raw: text, rendered };
         chats.push(record);
         try {
-          // Trusted host notifications have an explicit pinned target, including
-          // capability-ready updates after registration refresh. Use the normal
-          // bridge actuator rather than impersonating an untagged cogent reply
-          // whose original command custody correctly expires on body replacement.
+          // Host notifications have an explicit pinned target. Untagged chat
+          // is Deck-only in multi-helper mode, and a route refresh expires
+          // command reply custody before the capability-ready notification.
           const answer = await request('act', { actuator: 'mc_reply',
             args: { body, deadline_s: 10, args: { text: rendered } } });
           const envelope = answer.result;

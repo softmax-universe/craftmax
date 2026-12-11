@@ -129,8 +129,8 @@ function normalizeAct(p) {
   return Object.hasOwn(p, 'args') ? { ...p, deadline_s }
     : { body, deadline_s, args: rest };
 }
-export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false, buildConsentGuide, grounding = false, factoryTickets = false, liveSkills = false, worldMemory = false} = {}) {
-  const supported = new Set([...connector.routes.values()].flatMap(r => r.capabilities.ops));
+export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false, buildConsentGuide, grounding = false, factoryTickets = false, liveSkills = false, worldMemory = false, routes = connector.routes} = {}) {
+  const supported = new Set([...routes.values()].flatMap(r => r.capabilities.ops));
   const sensors = ['mc.state', ...events].map(op => {
     const schema = eventSchema(op);
     const value = inline(schema, schema.$id);
@@ -166,8 +166,8 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   sensors.push({ name: 'mc_query', description: `${query.description} ${stateGuide} ${groundingGuide} ${clearGuide} ${structureGuide}`, pull: { args: describedArgs(query) } });
   if(builds)sensors.push(structuredClone(buildSensor));
   sensors.push(structuredClone(clearSensor));
-  const localClear = [...connector.routes.values()].some(supportsClear) ? [structuredClone(clearActuator)] : [];
-  const localBuild = builds && [...connector.routes.values()].some(supportsBuild) ? [{...structuredClone(buildActuator),args:worldMemory?namedActionSchema(buildActuator.args):structuredClone(buildActuator.args)}] : [];
+  const localClear = [...routes.values()].some(supportsClear) ? [structuredClone(clearActuator)] : [];
+  const localBuild = builds && [...routes.values()].some(supportsBuild) ? [{...structuredClone(buildActuator),args:worldMemory?namedActionSchema(buildActuator.args):structuredClone(buildActuator.args)}] : [];
   if(localBuild.length && buildConsentGuide) {
     localBuild[0].description=buildConsentGuide;
     localBuild[0].args.allOf=[...(localBuild[0].args.allOf??[]),{if:{properties:{dry:{const:true}},required:['dry']},then:{},else:{required:['approval']}}];
@@ -597,7 +597,17 @@ export class Aide2Bridge extends EventEmitter {
   }
   #register(forceEmpty = false) {
     if (!this.bound || this.present === false || this.registering) return;
-    const params = registration(this.connector, this.app, {liveSkills:!!this.skillController,factoryTickets:!!this.factoryTicketStore,buildConsentGuide:this.buildConsentGuide,worldMemory:!!this.worldMemory,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.entries()].some(([body,r])=>supportsBuild(r)&&(r.capabilities.ops.includes("mc.preview")||playProfile(this.bodies.get(body))==='creative-sandbox'))),grounding:{body:this.chatBody,owner:this.chatOwner,stable:this.connector.groundingEnabled===true}}), encoded = registrationDigest(params);
+    const routes = this.chatOwner
+      ? new Map([...this.connector.routes].filter(([body]) => this.owners.get(body) === this.chatOwner))
+      : this.connector.routes;
+    const builds = !!this.builds && (this.explicitBuildApproval || [...routes].some(([body, route]) =>
+      supportsBuild(route) && (route.capabilities.ops.includes('mc.preview') || playProfile(this.bodies.get(body)) === 'creative-sandbox')));
+    const params = registration(this.connector, this.app, {
+      routes, builds, buildConsentGuide: this.buildConsentGuide, liveSkills: !!this.skillController,
+      factoryTickets: !!this.factoryTicketStore, worldMemory: !!this.worldMemory,
+      grounding: { body: this.chatBody, owner: this.chatOwner, stable: this.connector.groundingEnabled === true },
+    });
+    const encoded = registrationDigest(params);
     if (params.actuators.length > 0 && this.emptyCatalogTimer) {
       clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     }
@@ -799,6 +809,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #event({ server, message }) {
     const { method, params } = message;
+    if (method === 'mc.heard' && this.chatOwner && params.data.player !== this.chatOwner) return;
     // Native Stop/lifecycle and loss of the pinned owner are admission barriers,
     // including held Deck queries. Returning online cannot revive older tokens.
     const wasOwned=this.chatOwner ? this.owners.get(params.body)===this.chatOwner : !this.chatBody || params.body===this.chatBody;

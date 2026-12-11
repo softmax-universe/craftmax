@@ -112,13 +112,24 @@ test('helper-name prefixes bind only that helper without cancelling sibling comm
   await assert.rejects(f.controls.chat('Pip, stop'),/Ambiguous/);
 });
 test('real POST helper validates live ownership and immediately changes subsequent targeting',async t=>{
-  const f=fixture();let handler;const server=createServer((req,res)=>handler(req,res));
+  const f=fixture();
+  let handler, admissionMs;
+  const server=createServer(async (req,res)=>{
+    // Start when Node dispatches the request, after TCP setup and header parsing.
+    const started=performance.now();
+    await handler(req,res);
+    if(req.method==='POST'&&req.url==='/api/helper'&&res.statusCode===200)admissionMs=performance.now()-started;
+  });
   await once(server.listen(0,'127.0.0.1'),'listening');
   t.after(()=>{server.closeAllConnections();server.close();});
   const origin=`http://127.0.0.1:${server.address().port}`;
   handler=createSidecarHandler(f.sidecar,{origin,selectHelper:f.select,...f.controls});
   const post=body=>fetch(origin+'/api/helper',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({body})});
-  assert.equal((await post(dot)).status,200);assert.equal(f.bridge.chatBody,dot);
+  const accepted=await post(dot);
+  assert.equal(accepted.status,200);assert.equal((await accepted.json()).body,dot);
+  assert.equal(f.bridge.chatBody,dot);
+  t.diagnostic(`POST /api/helper server-side admission: ${admissionMs?.toFixed(2)} ms`);
+  assert.ok(admissionMs<50,`expected admission under 50 ms, measured ${admissionMs} ms`);
   assert.equal((await post(foreign)).status,400);assert.equal(f.bridge.chatBody,dot);
   f.controls.prewarm();assert.equal(f.acts.at(-1)[1],dot);
 });

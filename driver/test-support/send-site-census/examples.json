@@ -1992,8 +1992,8 @@
   },
   "examples/cogent-e2e/aide-loopback.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "d4a4a58ffa914c39cc40f8227c36732f5ff0d4941a41145fd68923ab891368db",
-    "callsSignature": "414e5a7dff3a65ecd4f3a9b9db71da6b15853fbe1175ae564ea8a21fa72ede56",
+    "executableSignature": "d54c5dc9c2f926aa35e0ab1cdfb13f6765d7b4ed05eae53e057b17efa41e3a20",
+    "callsSignature": "0489f9e71ab87da0d251bb45cbc63bca8461140cc561a10b49001c7750371df5",
     "callCount": 234,
     "sendSites": [
       {
