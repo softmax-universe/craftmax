@@ -7,7 +7,7 @@ import WebSocket from '../../../connector/node_modules/ws/wrapper.mjs';
 import {Connector} from '../../../connector/index.mjs';
 import {Aide2Bridge} from '../../../connector/aide2.mjs';
 import {endpoint,bodyId} from '../../../connector/test/endpoint.mjs';
-import {localRelay} from '../relay.mjs';
+import {localRelay,chatEventId} from '../relay.mjs';
 import {Sidecar} from '../sidecar.mjs';
 const wait = async predicate => {
   const end=Date.now()+10000;
@@ -18,7 +18,7 @@ test('frontend-first startup waits for backend before admitting real bridge hell
   const origin=`http://127.0.0.1:${server.address().port}`,workspace=randomUUID(),token=randomUUID();
   const relay=localRelay(server,workspace,token);t.after(()=>relay.close());
   const e=await endpoint(t),connector=new Connector({servers:[e.config],minIntervalMs:1});
-  const bridge=new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token});
+  const bridge=new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatOwner:'p_19c2b04d'});
   t.after(()=>bridge.stop());bridge.start();
   await once(bridge.ws,'open');await new Promise(r=>setTimeout(r,30));
   assert.equal(bridge.running,true);assert.ok(!bridge.ready);
@@ -41,7 +41,10 @@ test('authenticated local relay shares real bridge thread for UI and mc.heard, i
   const server=createServer();await once(server.listen(0,'127.0.0.1'),'listening');
   t.after(()=>server.close());
   const origin=`http://127.0.0.1:${server.address().port}`,workspace=randomUUID(),token=randomUUID();
-  const store=new Sidecar(3),relay=localRelay(server,workspace,token,{limit:3,onThread:t=>store.pinThread(t),onNotice:m=>store.notice(m)});
+  const admitted=[];let applying=false;
+  const store=new Sidecar(3),relay=localRelay(server,workspace,token,{limit:3,
+    admitChat:id=>{if(applying)throw Error('Models are being applied');admitted.push(id);return receipt=>{if(receipt===undefined)admitted.push('refused:'+id);};},
+    onThread:t=>store.pinThread(t),onNotice:m=>store.notice(m)});
   t.after(()=>relay.close());
   const backend=new WebSocket(`${origin.replace('http','ws')}/v2/workspaces/${workspace}/aide/2/backend`,'aide.2');
   await once(backend,'open');
@@ -72,6 +75,14 @@ test('authenticated local relay shares real bridge thread for UI and mc.heard, i
   connector.emit('notification',{server:e.config.id,message:{method:'mc.heard',params:{body:bodyId(1),at:Date.now(),data:{player:owner,text:'in-game steering'}}}});
   await wait(()=>frames.filter(f=>f.message.method==='chat.send').length===2);
   const chats=frames.filter(f=>f.message.method==='chat.send');
+  assert.deepEqual(admitted,chats.map(f=>chatEventId('shared',f.message.id)),'both Deck and mc.heard reserve before dispatch');
+  applying=true;
+  assert.throws(()=>relay.request('chat.send',{text:'blocked Deck'}),/being applied/);
+  bridge.ws.send(JSON.stringify({jsonrpc:'2.0',id:'blocked-game',method:'chat.send',params:{text:'blocked game'}}));
+  await wait(()=>received.some(m=>m.id==='blocked-game'));
+  assert.match(received.find(m=>m.id==='blocked-game').error.message,/being applied/);
+  assert.equal(frames.filter(f=>f.message.method==='chat.send').length,2);
+  applying=false;
   assert.equal(chats[0].frontend_id,chats[1].frontend_id);
   // Arrival at the backend is not settlement. Drain its ACK/notice before
   // deliberately filling all 64 pending slots (otherwise only 63 are free).

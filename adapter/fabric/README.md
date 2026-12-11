@@ -5,8 +5,8 @@ Build independently from Paper:
     export JAVA_HOME="$(demo/jdk.sh --major 25 home)"
     (cd adapter/fabric && ./gradlew --no-daemon check test jar)
 
-Pinned toolchain: Minecraft 26.3, Fabric Loader 0.20.1, Fabric API
-0.169.0+26.3, non-remapping Loom 1.19.7, Gradle 9.8.0, Java 25.
+Pinned toolchain: Minecraft 26.4, Fabric Loader 0.20.1, Fabric API
+0.169.3+26.4, non-remapping Loom 1.19.7, Gradle 9.8.0, Java 25.
 Loom 1.19.7 requires Gradle >=9.8. The included core-lib build emits Java 21
 bytecode from the existing core/wire sources. The distributable is
 build/libs/craftmax-fabric-adapter.jar, with private relocated WebSocket,
@@ -15,8 +15,8 @@ Fabric API and Loader are host dependencies, not bundled copies.
 The wrapper launcher and distribution are pinned to Gradle 9.8.0. The bootstrap
 accepts only a matching JDK with a usable javac, not a runtime-only Java install.
 
-Install that jar and Fabric API on a dedicated Fabric 26.3 server. The mod is
-server-only: vanilla 26.3 clients need no mods, packets or resource packs.
+Install that jar and Fabric API on a dedicated Fabric 26.4 server. The mod is
+server-only: vanilla 26.4 clients need no mods, packets or resource packs.
 Configuration is config/craftmax/adapter.properties. Before starting, provision
 a private token file (mode 0600), with token-file pointing to it. Defaults bind
 only 127.0.0.1:25680. Transport/auth values match the shared endpoint: ws/wss/tls,
@@ -33,8 +33,14 @@ The disposable fixture may opt into `demo-overlapping-claims=true` for its
 two-owner opening scene; this is false by default and is not an exclusive
 production claim policy. With enforcement enabled, online movement has a 16-block roam margin; block and
 container mutations remain restricted to the plot itself.
-/helper spawn [name] [allay|golem] creates one helper per owner; dismiss [name] removes
-it. /helper status and help describe availability. Administrative open/class/
+/helper spawn [name] [allay|golem] creates one helper per owner by default. Set
+`max-helpers-per-owner=2` (or any positive integer) in adapter.properties before
+startup to raise the per-owner cap, shared across allays and golems. Invalid caps
+fail startup closed. Persisted unloaded/missing helpers count toward the cap;
+lowering it never deletes existing helpers. `dismiss [name]` removes a helper;
+the name is required when the owner has several. The demo launcher forwards
+`CRAFTMAX_MAX_HELPERS_PER_OWNER` to this property (default 1).
+/helper status and help describe availability. Administrative open/class/
 kill/release/hud require native gamemaster permission. Minor is the persisted default
 data class. Allay vanilla AI, interaction/duplication and pickup are fenced only
 for tagged CraftMax helpers; wild Allays remain vanilla. Tagged bodies enforce
@@ -191,7 +197,7 @@ component set after Bootstrap (see NativePortTest).
 A disposable real dedicated server was also booted with the packaged jar, completed
 an authenticated hello and audited an unknown-body refusal; console kill persisted
 and clean shutdown exited zero. This is startup/transport proof, not physical
-Allay/client conformance. The full disposable fixture and 26.3 owner connectivity
+Allay/client conformance. The full disposable fixture and 26.4 owner connectivity
 are FB-4; do not label unit/mock or startup evidence as that conformance gate.
 
 ## Host integration
