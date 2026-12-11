@@ -1,8 +1,8 @@
 # Worker notes
-- Fabric claims default OFF; boundary fixtures opt into `enforce-claims=true`. Creative opt-in retains protection. Bubbles: owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: dedicated ActionBar packet, not system-chat overlay.
-- Profiles: strip metadata, latch revocation, cancel with Stop receipts.
+- Fabric claims OFF (`enforce-claims=true` fixtures); creative retains protection. Bubbles owner-only before spawn/nonpersistent; mocks≠visual proof; HUD ActionBar. Owner epochs in appearance/state; Stop fence before receipts. Snapshot fallback normalizes before merge; missing/offline/rotation revoke (`creative-build.test.mjs`).
+- Profiles strip metadata, latch revocation, Stop receipts.
 - ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
-- Required: `docs/runbooks/build-quality-note-continuity.md` (CB-4, HUD, census, SDK hello, clear, bubbles, FSF), including `#repaired-main-integration-instructions`; all instructions remain active.
+- Required: `docs/runbooks/build-quality-note-continuity.md` (incl. `#repaired-main-integration-instructions`); all instructions active.
 
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 - CB-4: `minds/design/critique.README.md`; abort on custody loss. Four ordered PNGs bind recorded-only identities; no drift refresh.
