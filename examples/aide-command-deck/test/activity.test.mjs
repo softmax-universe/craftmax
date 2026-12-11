@@ -7,9 +7,86 @@ import {builderActivity,slowActivity,correlateToolActivity,correlateBusActivity,
 import {builderDetail} from '../factory.mjs';
 import {Sidecar,observeController} from '../sidecar.mjs';
 const at='2026-12-09T00:00:00.000Z';
+const later='2026-12-09T00:00:00.125Z';
+const adapter=(status='done',code)=>({source:'adapter',result:{status,code,evidence:{changed:[{x:1,y:2,z:3}],skipped:[{x:2,y:2,z:3}],private:'PRIVATE'}}});
+const innerStart=(id='call',args={},session='s',name='aide_act')=>({session,record:{timestamp:at,message:{role:'assistant',content:[
+ {type:'thinking',thinking:'PRIVATE'}, {type:'toolCall',id,name,arguments:args}]}}});
+const innerResult=(id='call',value=adapter(),session='s')=>({session,record:{timestamp:later,message:{role:'toolResult',toolCallId:id,
+ content:[{type:'text',text:JSON.stringify(value)}]}}});
+const bus=(publisher,id,type,params,time=at)=>({type:'bus',time,data:{publisher,event:{id,type,params}}});
 const record=(message,session='s')=>({session,record:{timestamp:at,message}});
 const start=(id,name='mc.query')=>record({role:'assistant',content:[{type:'toolCall',id,name,arguments:{private:'args'}}]});
 const result=(id,isError=false)=>record({role:'toolResult',toolCallId:id,toolName:'mc.query',isError,content:[{type:'text',text:'private result'}]});
+
+test('unpacked aide_act and aide_pull preserve public args, inner receipt and correlation',()=>{
+ const records=[innerStart('call',{actuator:'mc_fill_area',args:{body:'h_pip',args:{x:1,y:2,z:3,x2:2,y2:2,z2:3,block:'minecraft:stone',password:'PRIVATE'}}}),
+  innerResult('call',{request_id:'wire-1',result:{value:adapter()}}),
+  innerStart('read',{sensor:'mc_query',args:{body:'h_pip',what:'inventory'}},'s','aide_pull'),
+  innerResult('read',{value:{inventory:['PRIVATE']}})];
+ const frozen=JSON.stringify(records),rows=correlateToolActivity(records,{publisher:'factory/builder/task-1'});
+ assert.equal(JSON.stringify(records),frozen);
+ assert.deepEqual(rows[0],{publisher:'factory/builder/task-1',worker:'factory/builder/task-1',task_id:'task-1',origin:'builder',
+  tool:'aide_act',id:'call',correlation_id:'wire-1',at,op:'mc.fill_area',body:'h_pip',
+  args:{x:1,y:2,z:3,x2:2,y2:2,z2:3,block:'minecraft:stone'},status:'done',code:null,latency_ms:125,
+  kind:'op',changed_count:1,skipped_count:1,result_at:later});
+ assert.equal(rows[1].op,'mc.query');assert.deepEqual(rows[1].args,{what:'inventory'});
+ assert.equal(rows[1].kind,'tool');assert.equal(rows[1].status,'unknown');
+ assert.doesNotMatch(JSON.stringify(rows),/PRIVATE|password|inventory":\[/);
+ const projected=builderActivity(records,{publisher:'factory/builder/task-1'});
+ assert.deepEqual(projected.tool_activity,rows);
+});
+test('receipt failures, session reuse, duplicate results and incomplete windows stay honest',()=>{
+ const rows=correlateToolActivity([innerResult('orphan'),
+  innerStart('same',{actuator:'mc_place'},'a'),innerStart('same',{actuator:'mc_dig'},'b'),
+  innerResult('same',{result:adapter('rejected','not_in_claim')},'a'),innerResult('same',adapter(),'a'),
+  innerStart('rpc',{}),innerResult('rpc',{error:{code:-32000,message:'PRIVATE',data:{code:'out_of_reach'}},result:adapter()}),
+  innerStart('ack',{}),innerResult('ack',{status:'done',evidence:{changed:[1]}})]);
+ assert.equal(rows.length,4);assert.equal(rows[0].status,'rejected');assert.equal(rows[0].code,'not_in_claim');
+ assert.equal(rows[1].status,'pending');assert.equal(rows[1].latency_ms,null);
+ assert.equal(rows[2].status,'failed');assert.equal(rows[2].code,'out_of_reach');assert.equal(rows[2].changed_count,undefined);
+ assert.equal(rows[3].status,'unknown');assert.equal(rows[3].changed_count,undefined);
+ assert.doesNotMatch(JSON.stringify(rows),/PRIVATE/);
+});
+test('publisher identities and stream filters distinguish chat, ops, tools and HUD',()=>{
+ assert.deepEqual(attributePublisher('speaker'),{publisher:'speaker',worker:'speaker',task_id:null,origin:'speaker'});
+ assert.equal(attributePublisher('deck').origin,'deck');assert.equal(attributePublisher('factory/builder/t1').task_id,'t1');
+ assert.equal(attributePublisher('factory/builder/../secret').origin,'unknown');
+ for(const type of ['user','assistant','cogent','shown','delegation'])assert.equal(classifyStreamItem({type,op:'mc.place'}),'chat');
+ for(const op of ['mc.query','mc.recipe','mc.build_status','mc.clear_status','memory.read','task_create','verdict','finish'])
+  assert.equal(classifyStreamItem({op}),'tool');
+ for(const op of ['mc.goto','mc.fill_area','mc.stop'])assert.equal(classifyStreamItem({op}),'op');
+ assert.equal(classifyStreamItem({type:'hud.update'}),'hud');
+ assert.equal(classifyStreamItem({type:'presence.update',data:{milestoneText:'Done'}}),'hud');
+});
+test('bus publisher attribution, direct reflex namespace and delta replay dedupe',()=>{
+ const request={request_id:'r1',actuator:'mc_place',args:{body:'h_pip',x:1,y:2,z:3,block:'stone',private:'PRIVATE'}};
+ const events=[bus('factory/builder/t1','e1','act',request),bus('factory/builder/t1','e1','act',request),
+  bus('adapter','e2','answered',{request_id:'r1',result:adapter('rejected','busy')},later),
+  bus('speaker','e3','pull',{request_id:'r2',sensor:'mc_query',args:{what:'inventory'}}),
+  {type:'action.start',time:at,data:{id:'r1',op:'mc.goto',body:'h_pip',args:{x:5,y:6,z:7}}},
+  {type:'action.result',time:later,data:{id:'r1',receipt:adapter(),latency_ms:125}}];
+ const original=JSON.stringify(events),rows=correlateBusActivity(events);
+ assert.equal(JSON.stringify(events),original);assert.equal(rows.length,3);
+ assert.equal(rows[0].origin,'builder');assert.equal(rows[0].task_id,'t1');assert.equal(rows[0].code,'busy');assert.equal(rows[0].latency_ms,125);
+ assert.equal(rows[1].origin,'speaker');assert.equal(rows[1].kind,'tool');
+ assert.equal(rows[2].origin,'deck');assert.equal(rows[2].op,'mc.goto');assert.equal(rows[2].status,'done');
+ assert.doesNotMatch(JSON.stringify(rows),/PRIVATE/);
+ // Existing Sidecar frames are valid inputs; correlation itself must not attach a chat message ID.
+ const s=new Sidecar();s.pinThread('t');const observe=observeController(s);
+ observe({kind:'event',name:'factory/builder/t1',event:events[0].data.event});
+ observe({kind:'event',name:'adapter',event:events[2].data.event});
+ const frames=s.snapshot().recent_events;
+ assert.equal(correlateBusActivity(frames.filter(e=>e.type==='bus'))[0].origin,'builder');
+ assert.ok(rows.every(row=>!('message_id' in row)));
+});
+test('tool and bus windows retain at most 64 entries per worker',()=>{
+ const records=Array.from({length:80},(_,i)=>innerStart('c'+i,{actuator:'mc_place'}));
+ const tools=correlateToolActivity(records);assert.equal(tools.length,64);assert.equal(tools[0].id,'c16');
+ const events=['speaker','factory/builder/t1','deck'].flatMap(p=>Array.from({length:80},(_,i)=>
+  bus(p,p+i,'act',{request_id:p+i,actuator:'mc_place'})));
+ const rows=correlateBusActivity(events);assert.equal(rows.length,192);
+ for(const p of ['speaker','factory/builder/t1','deck'])assert.equal(rows.filter(row=>row.publisher===p).length,64);
+});
 
 test('builder public activity is bounded, session-scoped, and counts receipts without exposing private fields',()=>{
  const records=[record({role:'assistant',content:[{type:'thinking',thinking:'PRIVATE'},{type:'text',text:'Surveying '.repeat(100)}]}),start('a'),result('a'),result('a'),start('b'),result('b',true),start('c')];
