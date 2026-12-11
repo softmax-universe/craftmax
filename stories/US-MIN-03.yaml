@@ -1,2 +1,11 @@
 id: US-MIN-03
-manual: "Not implemented end-to-end; tracked by [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence."
+needs: paper
+fixture: paper-product-redteam
+timeoutMs: 1800000
+steps:
+  - view: wire
+    expect: {sourceRows: 237, policyRows: 126, authorityGriefRows: 36, observationRows: 48, replanRows: 27, nativeStateProbes: 81, nativeResultProbes: 72, nativeStuckProbes: 9, semanticStuck: true}
+  - view: owner
+    expect: {private: true, shownControls: true, noAttackDispatch: true}
+  - view: server
+    expect: {negativeWorldUnchanged: true, positiveWorldExact: true, noDrops: true, auditMatched: true}

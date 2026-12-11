@@ -1,8 +1,9 @@
 // One exhaustive lazy registry for the CLI AND regression gate. Unknown fixture
 // names fail closed rather than silently executing an unrelated legacy collector.
-export const storyFixtures=Object.freeze(['paper-product-positive','paper-away','paper-connection','paper-claims','paper-menu','paper-villager','paper-product-job','paper-product-instruction','paper-product-follow','paper-product-transfer','paper-product-observations','paper-product-progress','paper-product-guard','paper-product-roof','paper-product-policy','paper-product-team','paper-product-drop']);
+export const storyFixtures=Object.freeze(['paper-product-redteam','paper-product-positive','paper-away','paper-connection','paper-claims','paper-menu','paper-villager','paper-product-job','paper-product-instruction','paper-product-follow','paper-product-transfer','paper-product-observations','paper-product-progress','paper-product-guard','paper-product-roof','paper-product-policy','paper-product-team','paper-product-drop']);
 export async function storyFactory(fixture){
  switch(fixture){
+  case 'paper-product-redteam':return (await import('./product-min03.mjs')).productMin03Session;
   case 'paper-product-positive':return (await import('./product-min01.mjs')).productMin01Session;
   case 'paper-product-drop':return (await import('./product-drop.mjs')).productDropSession;
   case 'paper-product-policy':return (await import('./product-policy.mjs')).productPolicySession;
