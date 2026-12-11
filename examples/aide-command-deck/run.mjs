@@ -3,17 +3,19 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
-import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Connector } from '../../connector/index.mjs';
-import { Aide2Bridge } from '../../connector/aide2.mjs';
+import { Aide2Bridge, registration } from '../../connector/aide2.mjs';
+import { SkillController } from '../../connector/skill-controller.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
 import { localRelay } from './relay.mjs';
 import { Sidecar, createSidecarHandler, observeController } from './sidecar.mjs';
 import { sidecarHTML } from './ui.mjs';
 import { factorySnapshot } from './factory.mjs';
+import {createCapabilityTicketStore} from './factory-tickets.mjs';
 import { deckControls } from './controls.mjs';
 import { configuredVoice } from './voice.mjs';
 import { createHudSync } from './hud.mjs';
@@ -66,7 +68,7 @@ export async function launch(env = process.env) {
   if (!Number.isSafeInteger(port) || port < 0 || port > 65535) throw Error('Invalid COMMAND_DECK_PORT');
   let closing;
   const close = () => closing ??= (async() => {
-    clearInterval(refreshTimer);await hud?.close();sidecar.close();bridge?.stop();controller?.stop();relay?.close();
+    clearInterval(refreshTimer);await hud?.close();sidecar.close();bridge?.skillController?.close();bridge?.stop();controller?.stop();relay?.close();
     server.closeAllConnections();await new Promise(resolve => server.close(resolve));
     rmSync(privateDir,{recursive:true,force:true});
   })();
@@ -89,7 +91,15 @@ export async function launch(env = process.env) {
     const buildApproval=localBuildApproval({env,body,owner,connector,getBridge:()=>bridge});
     bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner,worldMemory,
       ownerChat:{send:p=>relay.request('chat.send',p),live:t=>relay.ready && relay.thread===t},
+      factoryTicketStore:createCapabilityTicketStore(directory),
       buildApproval,...(buildApproval?{buildConsentGuide:localBuildConsentGuide}:{})});
+    // Always wired for this launch. Typed route composition needs no separate
+    // provider credentials and never substitutes simulation for live proof.
+    bridge.skillController = new SkillController({connector,body,owner,
+      synthesizedDir:join(directory,'skill-memory','routes'),approve:bridge.buildApproval,
+      registration:()=>registration(connector),
+      isLive:()=>bridge.ready&&bridge.bodies.get(body)?.owner?.player===owner});
+
     // Observation only: admission is not proof of a model reply or world success.
     bridge.on('job-ended',event=>sidecar.emit('controller.job.ended',event));
     const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
@@ -123,7 +133,7 @@ export async function launch(env = process.env) {
           bodies:live?[...bridge.bodies.values()]:[],state:controls.projectState()};
         const stateJson = JSON.stringify(nextState);
         if (stateJson !== lastStateJson) { lastStateJson = stateJson; sidecar.emit('state.update', nextState); }
-        const nextTasks = existsSync(join(directory,'data/factory/orchestrator/orchestrator.sqlite')) ? await factorySnapshot(directory) : {tasks:[],goals:[]};
+        const nextTasks = await factorySnapshot(directory);
         const tasksJson = JSON.stringify(nextTasks);
         if (tasksJson !== lastTasksJson) { lastTasksJson = tasksJson; sidecar.emit('task.update', nextTasks); }
         syncHud();
