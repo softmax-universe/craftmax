@@ -8,7 +8,7 @@ import { MinecraftRunner } from './runner.mjs';
 import { recordInterruptedRun } from './verification.mjs';
 import { checkConfig, registration, capability, ALL_OPERATIONS } from './adapter.mjs';
 import { checkTask, skills, loadPhraseIndex, reloadSynthesizedSkills, defaultSynthesizedDir } from './library.mjs';
-import { advertisedOperations } from './capabilities.mjs';
+import { advertisedOperations, advertisedReadOperations } from './capabilities.mjs';
 import { classifyRequest } from './gap-classifier.mjs';
 import { synthesizeSkill } from './synthesizer.mjs';
 import { createTicketSink, fileFactoryTicket, refreshFactoryTickets } from '../../connector/ticket-sink.mjs';
@@ -128,7 +128,8 @@ export async function runPolicy({ io, config, taskFile, dataDir, once = false, s
           await atomicJSON(requestsFile, requests);
           if (gap.kind === 'matched') task = checkTask({ id: command.id, skill: gap.skillId, params: recalled.params });
           else if (gap.kind === 'missing_skill') {
-            const result = await synthesizeSkill({ request: command, advertisedOps, provider, simulator, synthesizedDir });
+            const advertisedReads = advertisedReadOperations(await io.registry(config.app), config);
+            const result = await synthesizeSkill({ request: command, advertisedOps, advertisedReads, provider, simulator, synthesizedDir });
             if (result.kind === 'synthesized') task = checkTask({ id: command.id, skill: result.skillId });
             else entry.gap = result;
           }

@@ -49,7 +49,7 @@ function metadata(id, library, params, description) {
   const requiredOps = skillRequirements(id, params, library);
   if (typeof description !== 'string' || !description.trim() || !requiredOps) throw new Error(`missing skill metadata: ${id}`);
   const reads = id === 'haul' ? ['mc.view_container'] : id === 'eat-when-hungry' ? ['mc.survival'] : [];
-  return { id, description: description.replace(/\s+/g, ' ').slice(0, 240), requiredOps: [...new Set([...requiredOps, ...reads])].sort() };
+  return { id, description: description.replace(/\s+/g, ' ').slice(0, 240), requiredOps: [...new Set([...requiredOps, ...reads])].sort(), requiredReads: reads };
 }
 export function skillIndex({ library = skills, paramsBySkill = {} } = {}) {
   return Object.keys(library).sort().map(id => {
@@ -58,9 +58,10 @@ export function skillIndex({ library = skills, paramsBySkill = {} } = {}) {
     return metadata(id, library, params, selected?.description ?? library[id].description ?? descriptions[id]);
   });
 }
-export function retrieveSkills(instruction, { advertisedOps = [], limit = 3, library = skills, paramsBySkill = {} } = {}) {
+export function retrieveSkills(instruction, { advertisedOps = [], advertisedReads = [], limit = 3, library = skills, paramsBySkill = {} } = {}) {
   if (typeof instruction !== 'string' || instruction.length > 4096 || !Number.isInteger(limit) || limit < 1 || limit > 8) throw new Error('bounded instruction and retrieval limit 1..8 required');
   const query = tokens(instruction), available = new Set(advertisedOps);
+  const reads = new Set(advertisedReads);
   const phrases = library === skills ? loadPhraseIndex() : [];
   const entries = skillIndex({ library, paramsBySkill }).flatMap(entry => variants[entry.id] && !Object.hasOwn(paramsBySkill, entry.id)
     ? variants[entry.id].map(v => ({ ...metadata(entry.id, library, v.params, v.description), params: v.params })) : [entry]);
@@ -68,7 +69,7 @@ export function retrieveSkills(instruction, { advertisedOps = [], limit = 3, lib
   // torch placement), neither expressible by the canonical mc.* contract.
   // Operation-name presence is insufficient; keep them indexed, not recommended.
   const ranked = entries.filter(entry => !['mine-down-safely', 'delve'].includes(entry.id)
-    && entry.requiredOps.every(op => available.has(op))).map(entry => {
+    && entry.requiredOps.every(op => entry.requiredReads.includes(op) ? (op === 'mc.survival' ? available.has(op) : reads.has(op)) : available.has(op))).map(entry => {
     // Shared phrase headers describe all branches and would leak unavailable strategies.
     const words = tokens(`${entry.id} ${entry.description} ${variants[entry.id] ? '' : phrases.filter(p => p.skill === entry.id).map(p => p.phrase).join(' ')}`);
     const score = [...query].filter(word => words.has(word) && !['a', 'the', 'to', 'or', 'and', 'for', 'with', 'from', 'in', 'of'].includes(word)).length;

@@ -70,6 +70,10 @@ export class MinecraftRunner {
     }
     try {
       if (this.task.skill === 'haul') {
+        const { source, destination } = this.task.params;
+        // Vanilla double-chest halves share an inventory. Without an inventory
+        // identity in the wire receipt, refuse identical/adjacent endpoints.
+        if (Math.abs(source.x - destination.x) + Math.abs(source.y - destination.y) + Math.abs(source.z - destination.z) <= 1) throw new Error('verification unavailable: haul endpoints may share one inventory');
         if (!this.config.container) throw new Error('verification unavailable: mc.view_container sensor mapping required');
         capability(await this.app(), 'pull', this.config.container, { body: this.config.body, deadline_s: 10, args: this.task.params.destination });
       }

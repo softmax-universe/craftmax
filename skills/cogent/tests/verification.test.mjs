@@ -6,6 +6,16 @@ const build = { x: 4, y: 64, z: 4 };
 const haul = { source, destination, item: 'minecraft:oak_log', count: 8 };
 const acts = io => io.calls.filter(c => c.method === 'act');
 
+for (const offset of [0, 1]) test(`haul refuses aliased inventory endpoints at distance ${offset} before effects`, async () => {
+  const io = new FixtureAide(), destination = { ...source, x: source.x + offset };
+  io.chests.set(`${destination.x},${destination.y},${destination.z}`, io.chests.get('2,64,0'));
+  const { result } = await finish('haul', { ...haul, destination }, io);
+  assert.match(result.failed, /share one inventory/);
+  assert.equal(result.evidence.outcome, 'failed');
+  assert.equal(acts(io).length, 0);
+  assert.equal(io.chests.get('2,64,0')[haul.item], 80);
+});
+
 for (const skill of ['build-shelter', 'haul']) test(`${skill}: fresh world proof is saved with the terminal checkpoint`, async () => {
   const saved = [];
   const { result, runner } = await finish(skill, skill === 'haul' ? haul : build, new FixtureAide(), { save: async state => saved.push(state) });

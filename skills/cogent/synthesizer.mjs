@@ -43,7 +43,7 @@ async function deadline(fn, ms) {
 // not model output. When supplied, simulation is never a fallback for failure.
 // Its nonfatal rejection must mean cleanup has already completed and read back;
 // fatal rejection stops generation. No file is created before completed proof.
-export async function synthesizeSkill({ request, advertisedOps = [], provider, simulator, verifyCandidate, synthesizedDir = defaultSynthesizedDir, maxAttempts = 2, maxTicks = 200, providerTimeoutMs = 30000 }) {
+export async function synthesizeSkill({ request, advertisedOps = [], advertisedReads = [], provider, simulator, verifyCandidate, synthesizedDir = defaultSynthesizedDir, maxAttempts = 2, maxTicks = 200, providerTimeoutMs = 30000 }) {
   const failures = [];
   let attempts = 0;
   if (typeof provider !== 'function' || (verifyCandidate !== undefined && typeof verifyCandidate !== 'function') || !Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 3 || !Number.isInteger(maxTicks) || maxTicks < 1 || maxTicks > 200 || !Number.isInteger(providerTimeoutMs) || providerTimeoutMs < 1 || providerTimeoutMs > 30000) return { kind: 'synthesis_failed', gap_kind: 'synthesis_failed', attempts: 0, failures: [{ stage: 'configuration', reason: 'provider, optional trusted verifyCandidate and bounds (attempts 1..3, ticks 1..200, provider timeout 1..30000ms) required' }] };
@@ -53,7 +53,7 @@ export async function synthesizeSkill({ request, advertisedOps = [], provider, s
     attempts = attempt;
     let stage = 'generation', temp, target, published = false;
     try {
-      const relevantSkills = retrieveSkills(typeof request === 'string' ? request : request?.text ?? '', { advertisedOps: ops });
+      const relevantSkills = retrieveSkills(typeof request === 'string' ? request : request?.text ?? '', { advertisedOps: ops, advertisedReads });
       const source = await deadline(signal => provider({ request: structuredClone(request), advertisedOps: ops, attempt, feedback: structuredClone(failures), relevantSkills, signal }), providerTimeoutMs);
       stage = 'static_safety';
       const skill = sandboxSkill(source, ops);

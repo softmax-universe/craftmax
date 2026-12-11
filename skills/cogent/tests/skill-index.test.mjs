@@ -4,8 +4,24 @@ import { skillIndex, retrieveSkills } from '../skill-index.mjs';
 import { skills } from '../library.mjs';
 import { ALL_OPERATIONS } from '../adapter.mjs';
 import { createLLMProvider, synthesizeSkill } from '../synthesizer.mjs';
-import { advertisedOperations, skillAvailability } from '../capabilities.mjs';
+import { advertisedOperations, advertisedReadOperations, skillAvailability } from '../capabilities.mjs';
 import { SurvivalAide, fullConfig } from './survival-fixture.mjs';
+import { FixtureAide, config } from './fixture.mjs';
+
+test('production synthesis distinguishes container read sensors from action mappings', async () => {
+  for (const sensor of [false, true]) for (const actuator of [false, true]) {
+    const io = new FixtureAide();
+    const cfg = { ...config, operations: { ...config.operations, ...(actuator ? { 'mc.view_container': 'fixture_view_container' } : {}) } };
+    if (!sensor) io.reg.apps[0].sensors = io.reg.apps[0].sensors.filter(s => s.name !== config.container);
+    if (actuator) io.reg.apps[0].actuators.push({ name: 'fixture_view_container', args: { type: 'object' } });
+    let input;
+    await synthesizeSkill({ request: { text: 'haul sort chest source destination items category' },
+      advertisedOps: advertisedOperations(io.reg, cfg), advertisedReads: advertisedReadOperations(io.reg, cfg), maxAttempts: 1,
+      provider: async value => { input = value; throw new Error('stop'); } });
+    assert.equal(input.relevantSkills.some(e => e.id === 'haul'), sensor);
+    assert.equal(input.relevantSkills.some(e => e.id === 'sort-chests'), actuator);
+  }
+});
 
 test('production retrieval never recommends descent strategies unrepresentable by canonical capabilities', async () => {
   const io = new SurvivalAide();
@@ -40,7 +56,7 @@ test('every shipped skill has one-line indexed metadata and capability requireme
 });
 
 test('retrieval ranks relevant skills, filters body capabilities, caps and orders deterministically', () => {
-  const options = { advertisedOps: [...ALL_OPERATIONS, 'mc.view_container'], limit: 2 };
+  const options = { advertisedOps: [...ALL_OPERATIONS, 'mc.view_container'], advertisedReads: ['mc.view_container'], limit: 2 };
   const result = retrieveSkills('haul item count from source chest to destination chest', options);
   assert.equal(result[0].id, 'haul');
   assert.ok(result.length <= 2);
