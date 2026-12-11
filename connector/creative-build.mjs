@@ -88,11 +88,11 @@ export class CreativeBuilds {
         }
         const payload=safetyStop&&internalBarrier&&lease.stopArgs?{...a.payload,...lease.stopArgs}:a.payload;
         return await this.#connector.act(a.kind,body,payload,{deadline_s:10,safetyStop,...((!safetyStop||internalBarrier)&&lease.previewLease?{previewLease:lease.previewLease}:{}),
-          // Without native preview scope, an automatic Stop is safe only while
-          // the original host lease is current. Recheck at final wire admission:
-          // a late old receipt must not cancel work begun after owner Stop.
-          // Scoped cleanup and explicit bare emergency Stop retain their paths.
-          admit:safetyStop?()=>this.#connector.routes.get(body)===route&&(!internalBarrier||(direct?lease.canStop():!!lease.previewLease||valid())):()=>valid()&&admit()});
+          // Cancellation may outlive work consent, but only with the original
+          // trusted scope. Recheck at final wire admission; native epoch/preview
+          // scope also fences a Stop already admitted before owner Stop.
+          // Explicit bare emergency Stop retains its independent path.
+          admit:safetyStop?()=>this.#connector.routes.get(body)===route&&(!internalBarrier||(direct?lease.canStop():!!lease.previewLease||(lease.stopArgs&&typeof lease.canStop==='function'?lease.canStop():valid()))):()=>valid()&&admit()});
 
       } finally {release?.();}
     };

@@ -210,6 +210,57 @@ test('already-admitted automatic Stop carries native epoch scope across owner St
   builds.close();
 });
 
+test('revoked presence still permits scoped cancellation, never more work',async()=>{
+  for(const deadline of [false,true]) {
+    const f=fixture(),sent=[];let releaseQuery,seenQuery,seenStop;
+    const queried=new Promise(r=>{seenQuery=r;}),stopped=new Promise(r=>{seenStop=r;});
+    f.connector.servers=new Map([['paper',{lastSend:0,connectionGap:0,bodyNext:new Map()}]]);
+    f.connector.options={now:()=>performance.now()};
+    f.connector.act=async(op,body,args,{admit})=>{
+      if(!admit())return {source:'local',result:{status:'rejected',code:'authority_revoked'}};
+      sent.push({op,args});
+      if(op==='mc.query'){seenQuery();return new Promise(resolve=>{releaseQuery=()=>resolve({source:'adapter',id:'query',result:{status:'failed',code:'not_in_claim',evidence:{}}});});}
+      assert.equal(op,'mc.stop');assert.deepEqual(args,{owner_stop_epoch:'epoch-1'});
+      seenStop();return {source:'adapter',id:'stop',result:{status:'done',code:'stopped',evidence:{cancelled:null}}};
+    };
+    const builds=new CreativeBuilds(f.connector,f.approve);
+    try {
+      const old=await builds.start({body:f.body,source:f.request.source,placements:f.request.placements,approval:'local-auto',deadline_s:1});
+      await queried;
+      const data=f.bridge.states.get(f.body).data;
+      data.owner.online=false;data.owner.presence_epoch='presence-2';
+      f.connector.emit('notification',{server:'paper',message:{method:'mc.state',params:{body:f.body,data}}});
+      if(!deadline)releaseQuery();
+      await Promise.race([stopped,new Promise((_,reject)=>setTimeout(()=>reject(Error('scoped cancellation suppressed')),1800))]);
+      releaseQuery();await new Promise(r=>setImmediate(r));
+      assert.deepEqual(sent.map(a=>a.op),['mc.query','mc.stop']);
+      const status=builds.status({body:f.body,job_id:old.job_id});
+      assert.equal(status.done,false);assert.equal(status.placed,0);
+      assert.notEqual(status.stop_unconfirmed,true);
+    } finally {releaseQuery?.();builds.close();}
+  }
+});
+
+test('cancellation pins original custody but survives presence revocation',()=>{
+  const f=fixture(),lease=f.start();
+  f.bridge.states.get(f.body).data.owner.online=false;
+  f.bridge.states.get(f.body).data.owner.presence_epoch='presence-2';
+  assert.equal(lease.valid(),false);assert.equal(lease.canStop(),true);
+  f.bridge.states.get(f.body).data.owner.online=true;
+  assert.equal(lease.valid(),false);assert.equal(lease.canStop(),true);
+  lease.release();assert.equal(lease.canStop(),false);
+  for(const mutate of [
+    f=>f.bridge.ready=false,f=>f.bridge.epoch++,f=>f.connector.routes.set(f.body,{...f.route}),
+    f=>f.bridge.bodies.set(f.body,{...f.metadata}),f=>f.metadata.owner.player='p_other',
+    f=>f.bridge.states.get(f.body).data.owner.player='p_other',
+    f=>f.bridge.states.get(f.body).data.owner.stop_epoch='epoch-2',
+    f=>f.connector.emit('notification',{server:'paper',message:{method:'body.stopped',params:{body:f.body,data:{}}}}),
+  ]) {
+    const f=fixture(),lease=f.start();assert.equal(lease.canStop(),true);mutate(f);
+    assert.equal(lease.canStop(),false);lease.release();
+  }
+});
+
 test('Deck direct controls cannot interrupt build except via controller Stop',async()=>{
   const f=fixture();let stops=0;
   f.bridge.builds={active:()=>true,stop:async()=>{stops++;return {source:'adapter',result:{status:'done',code:'stopped'}};}};

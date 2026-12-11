@@ -22,6 +22,17 @@ export function localBuildApproval({env,body,owner,connector,getBridge}) {
       return live===true;
     };
     if(!valid())return null;
+    // Cancellation retains only original physical custody, not work consent.
+    // Presence loss revokes valid() permanently but must not strand old work.
+    let stopLive=true;
+    const canStop=()=> {
+      const state=bridge?.states.get(body);
+      stopLive=stopLive && requested===body && getBridge()===bridge && bridge?.ready===true && bridge.epoch===epoch
+        && connector.routes.get(body)===route && bridge.bodies.get(body)===metadata
+        && metadata?.owner?.player===owner && state?.data?.owner?.stop_epoch===stopEpoch
+        && (!state.data.owner.player || state.data.owner.player===owner);
+      return stopLive===true;
+    };
     const data=bridge.states.get(body).data, capabilities=metadata.capabilities;
     if(!data.pos || !Array.isArray(request.placements))return null;
     const pos=Object.fromEntries(['x','y','z'].map(k=>[k,Math.floor(data.pos[k])]));
@@ -45,11 +56,14 @@ export function localBuildApproval({env,body,owner,connector,getBridge}) {
       const p=message?.params;
       if(server!==route.server || p?.body!==body)return;
       if(['body.stopped','body.gone','body.appeared'].includes(message.method)
+        || message.method==='mc.state' && (p.data?.owner?.stop_epoch!==stopEpoch
+          || p.data.owner.player && p.data.owner.player!==owner))stopLive=false;
+      if(['body.stopped','body.gone','body.appeared'].includes(message.method)
         || message.method==='mc.state' && (p.data?.owner?.online!==true
           || p.data.owner.stop_epoch!==stopEpoch || p.data.owner.presence_epoch!==presenceEpoch
           || p.data.owner.player && p.data.owner.player!==owner))live=false;
     };
     connector.on('notification',changed);
-    return {context,valid,stopArgs:{owner_stop_epoch:stopEpoch},release:()=>{live=false;connector.off('notification',changed);}};
+    return {context,valid,canStop,stopArgs:{owner_stop_epoch:stopEpoch},release:()=>{live=false;stopLive=false;connector.off('notification',changed);}};
   };
 }
