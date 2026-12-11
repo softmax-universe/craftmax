@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
+import {once,EventEmitter} from 'node:events';
 import {randomUUID} from 'node:crypto';
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -11,17 +11,29 @@ import {Connector} from '../index.mjs';
 import {Aide2Bridge,registration} from '../aide2.mjs';
 import {BUILD_OPS} from '../../driver/src/creative-build-job.mjs';
 import {CreativeBuilds} from '../creative-build.mjs';
+import {BuildObservations} from '../creative-build-context.mjs';
 import {buildRequest} from '../../driver/src/creative-build-job.mjs';
 import {createArtifact,validateArtifact} from '../../minds/design/index.js';
 import {localBuildApproval} from '../../examples/aide-command-deck/build-approval.mjs';
 import {world,placements,source,body,contextFor} from '../../driver/test-support/creative-build-fixture.mjs';
 import {endpoint,until} from './endpoint.mjs';
-async function setup(t,{approve,buildConsentGuide,nativeApproval=false,maxRequests=1024,connectionRate=1000,creative=false,dataClass='adult'}={}) {
+async function setup(t,{approve,buildConsentGuide,nativeApproval=false,maxRequests=1024,connectionRate=1000,creative=false,fabric=false,dataClass='adult'}={}) {
   const e=await endpoint(t,{limits:{actions_per_s_body:1000,actions_per_s_connection:connectionRate}}),w=world(),worlds=new Map([[body,w]]);
   const announced=JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/event.body.appeared.json',import.meta.url))).message;
   e.announce=(ws,b)=>{const m=structuredClone(announced);m.params.body=b;m.params.seq=++ws.seq;m.params.data.capabilities.ops=[...BUILD_OPS];
     if(creative){m.params.data.capabilities.creative=true;m.params.data.owner.stop_epoch='epoch-one';}
-    m.params.data.owner.data_class=dataClass;ws.send(JSON.stringify(m));};
+    m.params.data.owner.data_class=dataClass;
+    if(fabric)delete m.params.data.owner.stop_epoch;
+    ws.send(JSON.stringify(m));
+    if(fabric) {
+      const state=JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/event.mc.state.owner-flight.json',import.meta.url))).message;
+      Object.assign(state.params,{body:b,seq:++ws.seq});state.params.data.pos=m.params.data.pos;
+      state.params.data.owner.player=m.params.data.owner.player;
+      state.params.data.owner.presence_epoch='presence-one';
+      Object.assign(state.params.data.owner.snapshot,{presence_epoch:'presence-one',stop_epoch:'epoch-one'});
+      ws.send(JSON.stringify(state));
+    }
+  };
   e.respond=async(ws,m)=>{
     let r;
     if(creative&&m.method==='mc.place') {
@@ -133,6 +145,48 @@ test('adult creative sandbox builds directly without approval, preview or chest 
   assert.equal(out.done,true);assert.equal(out.placed,24);assert.equal(approvals,0);
   assert.ok(out.cells.every(c=>e.applications.some(a=>a.id===c.receipt.id&&a.method==='mc.place')));
   assert.ok(!e.applications.some(a=>['mc.preview','mc.view_container','mc.take','mc.store'].includes(a.method)));
+});
+test('Fabric snapshot-only state admits mc_build without preview or approval',async t=>{
+  const {start,status,b}=await setup(t,{creative:true,fabric:true,nativeApproval:true});
+  const started=await start({source:undefined,approval:undefined});
+  assert.ok(started.result,JSON.stringify(started));
+  const job=started.result.result;
+  await until(()=>!b.builds.active(body));
+  assert.equal((await status(job.job_id)).result.value.done,true);
+});
+for(const mode of ['snapshot','top-level'])test(`Fabric ${mode} owner epochs admit leases and fence rotation/missing/offline ABA`,()=>{
+  const connector=new EventEmitter(),route={server:'fabric',capabilities:{creative:true,moves:'fly',inventory_stacks:1}};
+  connector.routes=new Map([[body,route]]);
+  const observations=new BuildObservations(connector);
+  const owner={player:'p_owner1',online:true,presence_epoch:'presence-one'};
+  const emit=(method,data)=>connector.emit('notification',{server:'fabric',message:{method,params:{body,data}}});
+  const state=(epoch,extra={})=>emit('mc.state',{pos:{x:0,y:64,z:0},owner:{...owner,
+    ...(mode==='top-level'?{stop_epoch:epoch}:{snapshot:{stop_epoch:epoch,presence_epoch:'presence-one'}}),...extra}});
+  emit('body.appeared',{pos:{x:0,y:64,z:0},capabilities:route.capabilities,owner:{...owner,data_class:'adult'}});
+  assert.throws(()=>observations.lease(body,route,{placements}),{code:'context_required'});
+  state('epoch-one');
+  assert.equal(observations.direct(body,route),true);
+  const lease=observations.lease(body,route,{placements});assert.equal(lease.valid(),true);
+  state('epoch-one');assert.equal(lease.valid(),true,'same epoch preserves custody');
+  state('epoch-two');assert.equal(lease.valid(),false);assert.equal(lease.canStop(),false);
+  const rotated=observations.lease(body,route,{placements});assert.equal(rotated.valid(),true);
+  state(undefined);assert.equal(rotated.valid(),false);
+  assert.throws(()=>observations.lease(body,route,{placements}),{code:'context_required'});
+  state('epoch-two');assert.equal(rotated.valid(),false,'missing epoch revokes through ABA');
+  const fresh=observations.lease(body,route,{placements});
+  emit('mc.state',{pos:{x:0,y:64,z:0},owner:{...owner}});
+  assert.equal(fresh.valid(),false,'a previous snapshot cannot supply the current epoch');
+  assert.throws(()=>observations.lease(body,route,{placements}),{code:'context_required'});
+  state('epoch-two');assert.equal(fresh.valid(),false,'omitted snapshot revokes through ABA');
+  const online=observations.lease(body,route,{placements});
+  state('epoch-two',{online:false});assert.equal(online.valid(),false);
+  assert.throws(()=>observations.lease(body,route,{placements}),{code:'context_required'});
+  state('epoch-two');assert.equal(online.valid(),false,'offline/return revokes through ABA');
+  state('epoch-two',{stop_epoch:'top-level-wins',snapshot:{stop_epoch:'ignored'}});
+  const preferred=observations.lease(body,route,{placements});
+  state('epoch-two',{stop_epoch:'top-level-wins',snapshot:{stop_epoch:'changed-ignored'}});
+  assert.equal(preferred.valid(),true,'top-level epoch takes precedence');
+  observations.close();
 });
 test('default host advertises direct creative builds without mc.preview capability',async t=>{
   const {start,status,b}=await setup(t,{creative:true,nativeApproval:true});

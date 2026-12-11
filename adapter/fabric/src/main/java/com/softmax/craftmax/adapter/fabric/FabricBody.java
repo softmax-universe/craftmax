@@ -63,10 +63,22 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         configure();
     }
     void cancel(String reason) {
+        cancel(reason,false);
+    }
+    void ownerStop() {
+        clearSelection();
+        cancel("stopped",true);
+        runtime.state(this);
+    }
+    private void cancel(String reason,boolean ownerStop) {
         presence.clear();
         hud.clear();
-        generation++;stopEpoch=UUID.randomUUID().toString();
+        generation++;
+        // Transport/runtime cancellation fences tasks, not explicit owner intent.
+        if(ownerStop)stopEpoch=UUID.randomUUID().toString();
         if(admitting) admissionCancellation=reason;
+        // Publish the owner fence before cancellation can deliver a task receipt.
+        if(ownerStop) runtime.emit("body.stopped",this,Map.of("reason","owner_stop","stop_epoch",stopEpoch));
         runner.cancel(reason);
     }
     long generation() { return generation; }
@@ -88,7 +100,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if(action.op().equals("mc.stop")) {
             presence.clear();
             hud.clear();
-            generation++;stopEpoch=UUID.randomUUID().toString();
+            generation++;
             if(admitting) admissionCancellation="stopped";
             runner.submit(action,done);
             return;
@@ -392,7 +404,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         Map<String,Object> owner = new LinkedHashMap<>(); owner.put("player",ownerId()); owner.put("online",owner()!=null); owner.put("away_work",away.setting());
         if(owner()!=null && visible(owner().getEyePosition(),null,16)) owner.put("pos",TaskRunner.pos(ownerPosition()));
         refreshOwner(); boolean online=owner()!=null || !runtime.requireOwnerOnline || away.runningRefusal()==null;
-        owner.put("delegates",List.of()); owner.put("delegation_epoch",runtime.delegationEpoch);owner.put("presence_epoch",presenceEpoch);
+        owner.put("delegates",List.of()); owner.put("delegation_epoch",runtime.delegationEpoch);owner.put("presence_epoch",presenceEpoch);owner.put("stop_epoch",stopEpoch);
         var snapshot=ownerSnapshot(); if(snapshot!=null)owner.put("snapshot",snapshot);
         result.put("owner",owner); result.put("near",online?scan(4,128):List.of()); result.put("scan",online?scan(16,Integer.MAX_VALUE):List.of()); result.put("entities",online?entities():List.of()); result.put("task",runner.activeId()); return result;
     }
