@@ -54,3 +54,12 @@ test('watchdog passes receipt-correlated typed jobs to retirement',async t=>{
   await w.tick();
   assert.deepEqual(calls,[{kind:'task',id:'task',jobs:[{controller:'clears',id:'job'}]}]);
 });
+
+test('waiting-material and settling builds receive a scoped Stop',async()=>{
+  for(const live of ['waiting-material','settling','stopping-material']) {
+    let status=live;const calls=[];
+    const builds={status:()=>({status}),stop:async body=>{calls.push(body);status='cancelled';return {source:'adapter',result:{status:'done',code:'stopped'}};}};
+    await watchdogJobRetirement({builds},'body')([{controller:'builds',id:'job'}]);
+    assert.deepEqual(calls,['body']);
+  }
+});

@@ -2,7 +2,10 @@
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 
 // Unknown/observation receipts are never evidence of either mutation or stalling.
+const queryOps=new Set(['mc.query','mc.recipe','mc.bodies','mc.grounding','mc.events','mc.state']);
 export function progressEvidence(receipt, totals, jobKey='', op='') {
+  // Ordinary observation refusals say nothing about goal progress.
+  if(queryOps.has(op))return 'admission';
   let value=receipt;
   for(let depth=0;depth<8 && value && typeof value==='object';depth++) {
     if(value.error) {
@@ -75,7 +78,7 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
       // Observe inactive transitions immediately, not only on the 20s tick:
       // pause/resume between ticks must start a new receipt window. Keep only
       // unacknowledged retirement custody so inactive producers still retry.
-      if(pending.has(id)){h.receipts=[];h.seen.clear();}
+      if(pending.has(id)){h.receipts=[];h.owners=[];h.seen.clear();}
       else histories.delete(id);
     }
   }
@@ -89,14 +92,14 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     try {task=resolveTask ? resolveTask(data.task_id) : sidecar.view.tasks.find(t=>t.id===data.task_id);}
     catch {
       // A missing observation may have been progress: never pause on stale zeros.
-      for(const h of histories.values())h.receipts=[];
+      for(const h of histories.values()){h.receipts=[];h.owners=[];}
       sidecar.error({code:'watchdog.correlation_failed',message:'Watchdog could not correlate an action receipt.'});return;
     }
     if(!task || task.conversation_id!==sidecar.thread)return;
     const target=targetFor(task), id=key(target);
     if(target.kind==='task' && task.status!=='in_progress')return;
     let history=histories.get(id);
-    if(!history)histories.set(id,history={target,task_id:task.id,seen:new Set(),totals:new Map(),receipts:[],jobs:new Map()});
+    if(!history)histories.set(id,history={target,task_id:task.id,seen:new Set(),totals:new Map(),receipts:[],owners:[],jobs:new Map()});
     if(history.seen.has(data.id))return;
     history.seen.add(data.id);if(history.seen.size>500)history.seen.delete(history.seen.values().next().value);
     const evidence=progressEvidence(data.receipt,history.totals,task.id,data.op);
@@ -110,7 +113,7 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
       receipt=receipt.result ?? receipt.value;
     }
     if(evidence==='admission')return;
-    history.receipts.push(evidence);history.receipts=history.receipts.slice(-30);
+    history.receipts.push(evidence);history.owners.push(task.id);history.receipts=history.receipts.slice(-30);history.owners=history.owners.slice(-30);
     while(histories.size>200)histories.delete(histories.keys().next().value);
   }
   sidecar.emit=function(type,data,...authority) {
@@ -128,6 +131,9 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
         if(flights.has(id))continue;
         if(!active.has(id) && !pending.has(id))continue;
         let streak=0;for(let i=h.receipts.length-1;i>=0 && h.receipts[i]==='zero';i--)streak++;
+        // Only producers whose own receipts form the stall may be retired; a goal's sibling
+        // task without stall evidence keeps running.
+        const stalled=[...new Set(h.owners.slice(h.owners.length-streak))];
         // A still-active producer may recover after a refused/uncertain pause.
         // Inactive pending work must still retry its unacknowledged retirement.
         if(streak<15 && active.has(id)){
@@ -135,7 +141,8 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
           continue;
         }
         if(streak<15 && !pending.has(id))continue;
-        const target=pending.get(id) ?? h.target;pending.set(id,target);
+        // Pending custody remembers the stalled producers so an inactive retry stays scoped.
+        const target=pending.get(id) ?? {...h.target,...(h.target.kind==='goal' && stalled.length?{task_ids:stalled}:{})};pending.set(id,target);
         // Detection is visible even while retirement is pending or refused.
         sidecar.emit('watchdog.stall',{task_id:h.task_id,...(target.kind==='goal'?{goal_id:target.id}:{}),body,consecutive:streak,window:h.receipts.length,paused:false,message:'Stalled: pause not yet acknowledged'});
         const inspection=(async()=>{

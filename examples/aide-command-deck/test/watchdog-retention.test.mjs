@@ -28,7 +28,7 @@ test('goal window survives sequential completed jobs and ticks with no retained 
     await s.watchdog.tick();
     assert.equal(s.calls.length,i===14?1:0);
   }
-  assert.deepEqual(s.calls,[{kind:'goal',id:'goal'}]);
+  assert.deepEqual(s.calls.map(({task_ids,...c})=>c),[{kind:'goal',id:'goal'}]);
   assert.equal(s.sidecar.view.status.watchdog.consecutive,15);
 });
 
@@ -40,7 +40,7 @@ for(const status of ['paused','done','failed','cancelled','missing'])test(`goal 
   s.action('next0','next');
   await s.watchdog.tick();assert.deepEqual(s.calls,[]);
   for(let i=1;i<15;i++)s.action('next'+i,'next');
-  await s.watchdog.tick();assert.deepEqual(s.calls,[{kind:'goal',id:'goal'}]);
+  await s.watchdog.tick();assert.deepEqual(s.calls.map(({task_ids,...c})=>c),[{kind:'goal',id:'goal'}]);
   assert.equal(s.sidecar.view.status.watchdog.window,15);
 });
 
@@ -51,7 +51,7 @@ test('a different active goal never inherits the old goal receipt window',async 
   s.action('new0','next');
   await s.watchdog.tick();assert.deepEqual(s.calls,[]);
   for(let i=1;i<15;i++)s.action('new'+i,'next');
-  await s.watchdog.tick();assert.deepEqual(s.calls,[{kind:'goal',id:'new-goal'}]);
+  await s.watchdog.tick();assert.deepEqual(s.calls.map(({task_ids,...c})=>c),[{kind:'goal',id:'new-goal'}]);
 });
 
 test('retained goal history still uses only its last 30 receipts and deduplicates across jobs',async t=>{
@@ -63,7 +63,7 @@ test('retained goal history still uses only its last 30 receipts and deduplicate
   for(let i=0;i<14;i++)s.action('zero'+i,'next');
   await s.watchdog.tick();assert.deepEqual(s.calls,[]);
   s.action('last','next');await s.watchdog.tick();
-  assert.deepEqual(s.calls,[{kind:'goal',id:'goal'}]);
+  assert.deepEqual(s.calls.map(({task_ids,...c})=>c),[{kind:'goal',id:'goal'}]);
   assert.equal(s.sidecar.view.status.watchdog.window,30);
   assert.equal(s.sidecar.view.status.watchdog.consecutive,15);
 });

@@ -31,13 +31,13 @@ test('successor progress before UI projection resets the old goal zero streak',a
   assert.deepEqual(s.sidecar.view.tasks.map(t=>t.id),['old']);
   await s.watchdog.tick();assert.deepEqual(s.calls,[]);
   for(let i=0;i<15;i++)s.action('next-zero'+i,'next');
-  await s.watchdog.tick();assert.deepEqual(s.calls,[{kind:'goal',id:'goal'}]);
+  await s.watchdog.tick();assert.deepEqual(s.calls.map(({task_ids,...c})=>c),[{kind:'goal',id:'goal'}]);
 });
 
 test('terminal and UI-evicted jobs still contribute receipts to an active goal',async t=>{
   const s=setup(t);for(let i=0;i<14;i++)s.action('zero'+i);
   s.task('old','done');s.sidecar.emit('task.update',{tasks:[],goals:[{id:'goal',status:'active'}]});
-  s.action('last');await s.watchdog.tick();assert.deepEqual(s.calls,[{kind:'goal',id:'goal'}]);
+  s.action('last');await s.watchdog.tick();assert.deepEqual(s.calls.map(({task_ids,...c})=>c),[{kind:'goal',id:'goal'}]);
 });
 
 test('foreign thread receipts cannot reset or add to a correlated goal window',async t=>{
@@ -45,7 +45,7 @@ test('foreign thread receipts cannot reset or add to a correlated goal window',a
   s.task('foreign','in_progress','elsewhere');s.action('foreign-zero','foreign');
   await s.watchdog.tick();assert.deepEqual(s.calls,[]);
   s.action('last');s.action('foreign-progress','foreign',1);
-  await s.watchdog.tick();assert.deepEqual(s.calls,[{kind:'goal',id:'goal'}]);
+  await s.watchdog.tick();assert.deepEqual(s.calls.map(({task_ids,...c})=>c),[{kind:'goal',id:'goal'}]);
 });
 
 test('failed point lookup invalidates stale zero evidence rather than pausing progress',async t=>{

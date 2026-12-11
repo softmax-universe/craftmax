@@ -32,7 +32,8 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
     const p=event.params;
     if(!object(p) || !['goal','task'].includes(p.kind) || typeof p.id!=='string' || !p.id ||
       typeof p.thread!=='string' || !p.thread || typeof event.id!=='string' || !event.id ||
-      Object.keys(p).some(key=>!['token','kind','id','thread'].includes(key)))
+      Object.keys(p).some(key=>!['token','kind','id','thread','task_ids'].includes(key)) ||
+      Object.hasOwn(p,'task_ids') && (p.kind!=='goal' || !Array.isArray(p.task_ids) || !p.task_ids.length || p.task_ids.some(t=>typeof t!=='string' || !t)))
       refuse('invalid','Expected one goal/task ID and the pinned conversation thread');
     const listed=await ask('task.list',{include_finished:true});
     if(!Array.isArray(listed.tasks))refuse('unavailable','Factory did not return task correlation');
@@ -49,8 +50,11 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
       const goals=await ask('goal.list',{include_finished:true});
       const goal=goals.goals?.find(goal=>goal.id===p.id);
       if(!goal)refuse('not_found','Unknown watchdog goal');
-      const children=listed.tasks.filter(task=>task.goal_id===p.id && ['pending','in_progress','blocked'].includes(task.status));
-      if(!children.length || children.some(task=>task.conversation_id!==p.thread))
+      const scoped=p.task_ids ? new Set(p.task_ids) : null;
+      const children=listed.tasks.filter(task=>task.goal_id===p.id && ['pending','in_progress','blocked'].includes(task.status) && (!scoped || scoped.has(task.id)));
+      // A stall scoped to already-finished producers has nothing live left to retire;
+      // unscoped requests still require at least one correlated child.
+      if(!scoped && !children.length || children.some(task=>task.conversation_id!==p.thread))
         refuse('out_of_scope','Goal is not exclusively correlated to the pinned deck conversation');
       if(!['active','paused'].includes(goal.status))refuse('conflict','Goal is already finished');
       // A goal has no conversation owner. Retire only the validated children,
@@ -73,7 +77,7 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
       // leave the detector's history intact for a freshly scoped retry.
       const current=await ask('task.list',{include_finished:true});
       if(!Array.isArray(current.tasks))refuse('unavailable','Factory did not return retirement correlation');
-      if(current.tasks.some(task=>(p.kind==='goal'?task.goal_id===p.id:task.id===p.id) && ['pending','in_progress'].includes(task.status)))
+      if(current.tasks.some(task=>(p.kind==='goal'?task.goal_id===p.id && (!p.task_ids || p.task_ids.includes(task.id)):task.id===p.id) && ['pending','in_progress'].includes(task.status)))
         refuse('conflict','Target has an unretired producer; watchdog must revalidate its scope');
     }
     if(p.kind==='goal')await confirmRetired();

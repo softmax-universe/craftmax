@@ -38,11 +38,11 @@ export function watchdogControllerClass(Controller,control) {
 
 /** `getThread` must return the launcher's pinned relay conversation, never input from HTTP. */
 export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{}}) {
-  return async ({kind,id,jobs=[]}) => {
+  return async ({kind,id,jobs=[],task_ids}) => {
     const thread=getThread();
     if(!['goal','task'].includes(kind) || typeof id!=='string' || !id)throw Error('Expected a watchdog goal/task target');
     if(typeof thread!=='string' || !thread)throw Error('Watchdog cannot pause without a pinned conversation');
-    const reply=await controller.request({type:'deck.watchdog.pause',id:randomUUID(),params:{kind,id,thread,token}});
+    const reply=await controller.request({type:'deck.watchdog.pause',id:randomUUID(),params:{kind,id,thread,token,...(Array.isArray(task_ids)?{task_ids}:{})}});
     if(reply?.error) {
       const error=Error(reply.error.message);error.code=reply.error.data?.code ?? 'unavailable';throw error;
     }
@@ -56,17 +56,19 @@ export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{}
 
 // An old terminal job cannot authorize Stop of a successor. Inspect and invoke
 // stop synchronously, before any await, only for the receipt-correlated live job.
+// Every non-terminal typed build/clear state still owns a live producer.
+const LIVE=['running','settling','suspended','waiting-material','stopping-material'];
 export function watchdogJobRetirement(bridge,body) {
   return async jobs => {
     for(const {controller,id} of jobs) {
       if(!['builds','clears'].includes(controller))throw Error('Unknown watchdog controller');
       const owner=bridge[controller], current=owner.status({body,job_id:id});
-      if(!['running','suspended'].includes(current.status) && !current.stop_unconfirmed)continue;
+      if(!LIVE.includes(current.status) && !current.stop_unconfirmed)continue;
       const receipt=await owner.stop(body);
       if(receipt?.source!=='adapter' || receipt.result?.status!=='done' || receipt.result.code!=='stopped')
         throw Error('Typed watchdog job Stop was not acknowledged');
       const after=owner.status({body,job_id:id});
-      if(['running','suspended'].includes(after.status) || after.stop_unconfirmed)throw Error('Typed watchdog job remains active');
+      if(LIVE.includes(after.status) || after.stop_unconfirmed)throw Error('Typed watchdog job remains active');
     }
   };
 }
