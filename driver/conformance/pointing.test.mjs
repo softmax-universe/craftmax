@@ -78,6 +78,7 @@ test('native owner gaze reaches beyond six blocks but not beyond 64, with explic
   await aim(f,.5,79.5,10.5); assert.equal(f.o.bot.blockAtCursor(6),null);
   {const data=await heard(f);
     assert.deepEqual(data.looking_at,{x:0,y:79,z:10,block:'minecraft:dirt'});
+    assert.equal(data.owner_snapshot.looking_at.block,'minecraft:dirt');
     assert.ok(data.owner_snapshot.looking_at.distance>6 && data.owner_snapshot.looking_at.distance<=64);
   }
   await f.r.run('setblock 0 79 10 air');
