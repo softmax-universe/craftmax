@@ -1,5 +1,5 @@
 # Worker notes
-- Fabric claims OFF (`enforce-claims=true` fixtures); creative retains protection. Bubbles owner-only before spawn/nonpersistent; mocks≠visual proof; HUD ActionBar. Owner epochs in appearance/state; Stop fence before receipts. Snapshot fallback normalizes before merge; missing/offline/rotation revoke (`creative-build.test.mjs`).
+- Fabric claims OFF (`enforce-claims=true` fixtures); creative retains protection. Bubbles owner-only before spawn/nonpersistent; mocks≠visual proof; HUD ActionBar. Owner epochs in appearance/state (appearance presence_epoch explicitly schema-allowed); Stop fence before receipts. Snapshot fallback normalizes before merge; missing/offline/rotation revoke (`creative-build.test.mjs`).
 - Profiles strip metadata, latch revocation, Stop receipts.
 - ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
 - Required: `docs/runbooks/build-quality-note-continuity.md` (incl. `#repaired-main-integration-instructions`); all instructions active.
