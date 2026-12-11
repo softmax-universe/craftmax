@@ -123,6 +123,23 @@ test('MCP directly rejects preview custody operations before session.act, while 
   }
 });
 
+test('MCP never advertises or dispatches model Stop custody; trusted wire callers retain it',async t=>{
+  const before=structuredClone(actionSchema('mc.stop'));
+  const schema=actionTools().find(tool=>tool.name==='mc_stop').inputSchema;
+  assert.equal(schema.properties.owner_stop_epoch,undefined);
+  assert.deepEqual(actionSchema('mc.stop'),before);
+  const session=fakeSession(),client=await clientFor(t,session);
+  for(const epoch of ['epoch-1','',null]) {
+    const response=await client.callTool({name:'mc_stop',arguments:{body,owner_stop_epoch:epoch}});
+    assert.equal(response.isError,true);
+    assert.equal(session.connector.last,undefined);
+  }
+  assert.ok(!(await client.callTool({name:'mc_stop',arguments:{body}})).isError);
+  assert.deepEqual(session.connector.last.args,{});
+  await session.act('mc.stop',body,{owner_stop_epoch:'epoch-1'},10);
+  assert.deepEqual(session.connector.last.args,{owner_stop_epoch:'epoch-1'});
+});
+
 test('MCP calls validate locally, select the sole helper, preserve refusals and require explicit body for ambiguity', async t => {
   const session=fakeSession(),client=await clientFor(t,session);
   const list=await client.listTools(); assert.equal(list.tools.length,opNames().length+2);

@@ -37,6 +37,11 @@ routing removed. The harness remains coworld-neutral.
   match the loopback URL. Never expose the port through a tunnel or proxy.
   Event/error/chat/notice buffers and terminal-builder transcript cache are bounded.
 
+## Face presence
+
+[Face presence & narrator](face-presence.md) projects live phases and bounded
+milestones into the HUD pill, optional head bubble and Deck chat.
+
 ## Session trace
 
 GET `/api/trace` returns `{thread,body,entries}` for the pinned session. GET
@@ -114,6 +119,23 @@ port. Join Paper and claim/spawn the pinned helper normally. Obtain IDs from
 trusted live discovery (not display names or account UUIDs). The private relay
 bootstrap is temporary, mode 0600, and never replaces the workspace bootstrap.
 SIGINT/SIGTERM closes the owned Controller, bridge, SSE clients and relay.
+
+For trusted local creative/Command Deck sessions only, explicitly set
+`CRAFTMAX_AUTO_APPROVE_BUILD=1` before launch to grant standing build consent
+for the pinned owner. Off by default: other launchers and the normal connector
+retain exact ghost-preview approval. The opt-in catalog instructs the builder
+to use `approval: "local-auto"` with `mc_build` after the owner asks in chat/voice;
+this marker is local policy, not a preview receipt. It starts a typed stock-backed
+job immediately, not free creative inventory. Native claim, protection, reach,
+support and stock checks still apply; the bounded controller planning envelope
+is not a discovered claim or terrain map. Owner offline/identity changes, Stop,
+body replacement and bridge/route changes revoke the lease. Stop cancels through
+the controller; other direct controls are refused during a build. Poll
+`mc_build_status`: only `done:true` means all cells are verified.
+
+The loop strip attributes builder actions to FACTORY and Speaker/slow-loop
+actions to SLOW, including `mc.fill_area`/`mc.build` aliases. FAST is reserved
+for direct reflex/read routing, never a claim that a build finished in <50ms.
 
 The cockpit has a persistent Current Task / Active Goal strip, HP/position/owner
 and distance HUD, inventory sync, chat, running work, bus/actions and diagnostics.
