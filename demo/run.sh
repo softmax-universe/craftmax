@@ -56,7 +56,9 @@ fi
 # Fixture accounts are explicit in whitelist mode; never add the human as an operator.
 if [ "${BIND:-127.0.0.1}" != 127.0.0.1 ]; then
   [ -n "${WHITELIST:-}" ] || { echo 'demo/run.sh: tailnet mode needs WHITELIST with your Minecraft name' >&2; exit 1; }
-  export WHITELIST="$WHITELIST Owner Stranger"
+  # Exact accounts used by the complete catalog, including away/neighbor/opening
+  # observers. Keep arbitrary login names denied; offline whitelist is not auth.
+  export WHITELIST="$WHITELIST Owner Stranger AwayWitness OpeningPeer Neighbor"
 fi
 # Assignment must stand alone: `export VAR="$(...)"` hides download/checksum failures.
 JAVA_HOME="$(demo/jdk.sh home)" || { echo 'demo/run.sh: JDK preflight failed; nothing started' >&2; exit 1; }
@@ -71,11 +73,11 @@ demo/server.sh up
 eval "$(demo/server.sh env)"
 # Bound leaked fixture sockets as well as individual action deadlines. Linux/CI
 # uses coreutils timeout; kill the entire npm/Node group before tearing Paper down.
-# All 26 shipped suites remain selected. A measured serial run took 30 minutes
-# through check 159 (27.5 minutes in checks, the rest in fixture overhead), with
-# six checks still pending. Allow 40 minutes for the complete catalog and host
-# variance; individual action deadlines and the other 15-minute bounds stay put.
-run_step --budget 40m npm --prefix driver run conformance -- --config conformance/config.demo.json
+# All shipped suites remain selected. Worker acceptance completed 203 checks in
+# 39 minutes; hosted CI reached only check 158 at the old 40-minute watchdog.
+# Bound the complete catalog at 60 minutes for hosted-runner variance without
+# changing individual action deadlines or the other 15-minute step bounds.
+run_step --budget 60m npm --prefix driver run conformance -- --config conformance/config.demo.json
 run_step node driver/demo/allay-demo.mjs
 if [ "$HOLD" = true ]; then
   OWN=false

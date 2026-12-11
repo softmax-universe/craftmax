@@ -197,7 +197,13 @@ class HelperBodiesCommandTest {
             if(mode.equals("login")) {
                 var quit=mock(org.bukkit.event.player.PlayerQuitEvent.class);when(quit.getPlayer()).thenReturn(owner);helpers.quit(quit);
                 UUID loginId=owner.getUniqueId();var replacement=mock(Player.class);when(replacement.getUniqueId()).thenReturn(loginId);
+                // A join may publish state when the cadence interval elapses.
+                // Model a real joined player rather than relying on publication being skipped.
+                when(replacement.getWorld()).thenReturn(world);when(replacement.getLocation()).thenReturn(new Location(world,0,78,0));
+                when(replacement.getEyeLocation()).thenReturn(new Location(world,0,79.62,0));
                 bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(replacement);
+                Object body=((Map<?,?>)field(helpers,"bodies")).values().iterator().next();
+                ((com.softmax.craftmax.adapter.core.StateCadence)field(body,"stateCadence")).reset();
                 var join=mock(org.bukkit.event.player.PlayerJoinEvent.class);when(join.getPlayer()).thenReturn(replacement);helpers.joined(join);
             } else if(!mode.equals("same"))field(helpers,"connection",new Object());
             clearInvocations(owner,endpoint);queued.removeFirst().run();

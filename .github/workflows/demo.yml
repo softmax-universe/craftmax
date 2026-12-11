@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: '0 */6 * * *'
   workflow_dispatch:
+    inputs:
+      full_wrapper:
+        description: 'Run the complete reference demo wrapper (no models, up to 90 minutes)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,6 +21,63 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Explicit acceptance run; keep the normal PR smoke budget unchanged.
+  full-wrapper:
+    if: github.event_name == 'workflow_dispatch' && inputs.full_wrapper
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      BIND: '127.0.0.1'
+    steps:
+      - name: Select owned fixture state
+        run: echo "CRAFTMAX_STATE=$RUNNER_TEMP/full-wrapper-paper" >> "$GITHUB_ENV"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-wrapper-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-${{ runner.os }}-
+      - name: Complete wrapper acceptance (no suite omissions or models)
+        shell: bash
+        run: |
+          set -o pipefail
+          git rev-parse HEAD | tee "$RUNNER_TEMP/full-wrapper-source.txt"
+          timeout --kill-after=30s 85m demo/run.sh 2>&1 | tee "$RUNNER_TEMP/full-wrapper.log"
+      - name: Stop owned fixture and verify closed ports
+        if: always()
+        shell: bash
+        run: |
+          demo/server.sh down
+          demo/server.sh status
+          python3 - <<'PY'
+          import socket
+          for port in (25665, 25675, 25680):
+              with socket.socket() as sock:
+                  sock.settimeout(1)
+                  if sock.connect_ex(('127.0.0.1', port)) == 0:
+                      raise SystemExit(f'owned fixture port remains open: {port}')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-wrapper-${{ github.sha }}
+          # Do not upload fixture config/token files or raw authenticated frames.
+          path: |
+            ${{ runner.temp }}/full-wrapper-source.txt
+            ${{ runner.temp }}/full-wrapper.log
+            adapter/build/test-results/test/*.xml
+          if-no-files-found: error
+
   changes:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
