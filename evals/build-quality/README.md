@@ -1,5 +1,7 @@
 # BQ-1 world capture and deterministic hard checks
 
+BQ-2 judge port, frozen scoring policy and calibration: [JUDGES.md](JUDGES.md).
+
 Gate (no network, provider or key):
 
     NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node --test evals/build-quality/test/capture.test.mjs
