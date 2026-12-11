@@ -1,30 +1,21 @@
 # Worker notes
-- Routes: `connector/skill-controller.README.md`; Node≠Paper.
-- Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
-- Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles: owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: ActionBar packet, not system-chat overlay.
+- Routes: `connector/skill-controller.README.md`; Node≠Paper. Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
+- Fabric claims OFF; boundaries `enforce-claims=true`; creative protected. Bubbles owner-only before spawn/nonpersistent; mocks≠visual proof. HUD ActionBar≠system chat.
 - Profiles: strip metadata, latch revocation, cancel with Stop receipts.
 
-- Required: `docs/runbooks/build-quality-note-continuity.md` (CB-4, HUD, census, SDK hello, clear, bubbles, FSF), including `#repaired-main-integration-instructions`; all instructions remain active.
+- Required: all `docs/runbooks/build-quality-note-continuity.md` instructions, including repaired-main integration.
 - Interact: `docs/demo/wire.md`; synchronous observer physics filters diodes before scheduling; never mute pending-lifetime/world updates. Paper: `connector/paper/interact.test.mjs`.
 
 - Usage: `minds/model-port/USAGE.md`; retain metering/replies/replay, tests + `driver/test/quickstart-usage-package.test.mjs`, Docker allowlist/writable `/usage`.
-- CB-4: `minds/design/critique.README.md`; custody loss aborts; four ordered PNGs bind recorded-only identities; no drift refresh.
+- CB-4: `minds/design/critique.README.md`; custody loss aborts; four ordered identity-bound recorded-only PNGs; no drift refresh.
 - Census: `driver/test-support/send-site-census/`; review identities, then `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`. Tests never refresh.
-- Creative build: live `capabilities.creative === true` alone skips source/chests. Keep preview/digest, bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
+- Creative: only live `capabilities.creative === true` skips source/chests; retain preview/digest/bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
 - Clear: `connector/area-clear.README.md`, `--suite optional`; floor before reads/flight, cap/fallback parity. `clearAir`: authorized loaded no-op, not dig authority; recheck during flight. Sparse absence≠air; ≤32 exact receipts.
 - FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; opaque wire JSON preserves floats; leases: `fsf-body.md`.
 - ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
-- Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`.
 
-- CB-4: `minds/design/critique.README.md`; custody abort, four ordered identity-bound PNGs, recorded-only/no drift refresh.
-- Census: `driver/test-support/send-site-census/`; review identities, then `node driver/test-support/review-send-site-census.mjs --write-reviewed-snapshot`. Tests never refresh.
-- Creative: live `capabilities.creative === true` skips source/chests; retain preview/digest/bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
-- Clear: `connector/area-clear.README.md`, `--suite optional`; floor before reads/flight, cap/fallback parity. `clearAir`: authorized loaded no-op, not dig authority; recheck during flight. Sparse absence≠air; ≤32 exact receipts.
 - Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
-- FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; opaque wire JSON preserves floats; leases: `fsf-body.md`.
-
-- Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 - Creative builds preserve hand through completion.
 - HUD tests: `examples/aide-command-deck/test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, `examples/macos-ptt/test/*hud*.test.mjs`. Cap48; successful-write events; reconnect/turn fences; Node≠Paper.
 
@@ -46,7 +37,7 @@
 ## Paper, transport and clients
 
 - Paper setup/cleanup/ports: `demo/run.sh [--hold]`, `AGENTS.md`; retain suite deadlines/watchdogs. Tailnet+WHITELIST≠auth; no Git secrets. Fabric: `demo/fabric-server.md`.
-- Conformance: drain initial state; await RCON before marker; compare structurally/read slots individually (SNBT truncates). Paper1.21.8 lowercase `lock`, summons center `+0.5`. Protection fixture separate jar. Resolve live inventories after final snapshot/access/deadline gates.
+- Conformance: drain state; await RCON before marker; structural compare/per-slot reads (SNBT truncates). Paper1.21.8 `lock`, summons `+0.5`. Separate protection jar. Resolve inventories after final snapshot/access/deadline gates.
 - Creative digging: `BlockWorld.breakMillis`=1ms/next tick under `creative-helper=true`; survival guards/timing unchanged. `CreativeDigTimingTest`: config/core cadence≠Paper latency.
 - `BlockWork`: tick/post-protection generation/cancel checks; count-only hand edits need `sendEquipmentChange`. TaskRunner `stuck`: monotonic 3s. Give: pure StackSlots.transfer, post-callback inventory rechecks; TransferInteraction skips UI only, not protection; full storage never writes/drops. Collection needs delivery capabilities; close controller before Stop grading (follow renewal).
 - Menu: fence window/choices; cancel bottom/shift/number/drop/drag; Stop online/offline. Driver `ws`1s handshake destroys TCP/wakes requests, no retry.
@@ -88,7 +79,7 @@
 - CB-3: `connector/creative-build.README.md`. Trusted preview/digest/lease approval, paginated receipts; saturated-cache Stop reserve. Failed IDs retained, bounded fresh recovery. Serialize deliveries; Stop bypasses held work. Test connector/driver and owned Paper build; fixture queries paced.
 
 - `scripts/check.sh fast|full`; `scripts/check.sh secrets IMAGE.tar`; `node --expose-gc --max-old-space-size=128 connector/security/fuzz.mjs` (CVEs #212).
-- Minds tests: `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`. Villager: offline guard, coordinate-backed directions/citations; validate `packs/demo-town`, run `node --test minds/villager/` and `node evals/villager/run.mjs` (minds deps/offline guard). `CRAFTMAX_ISOLATION_PAPER=1` proves foreign isolation.
+- Villager: offline guard; coordinate-backed directions/citations. Validate `packs/demo-town`; run `node --test minds/villager/`, `node evals/villager/run.mjs` (minds deps). `CRAFTMAX_ISOLATION_PAPER=1`: foreign isolation. Minds: `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs npm --prefix minds test`.
 - MCP: `driver/test/mcp.test.mjs`, `--suite mcp --suite examples`; real SDK stdio/schema constraints/text gate; close fixture connector before mutation, verify Mineflayer/RCON separately. AIDE/FL-3 + scale: `project.md`, `ops/aide-scale/README.md`; ack≠completion, cgroup includes bwrap children, retain failures/stops.
 
 - Image: `ops/image/PRODUCT.md`; AIDE2/v4 Node24.12, controller lock, dereference pinned links; Paper≠synthetic, socket-only EPIPE.
