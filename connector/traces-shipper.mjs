@@ -10,7 +10,7 @@ import { createServiceTokenProvider } from '@softmax-universe/identity/service';
 import { validateRecord } from './wire-log.mjs';
 
 const DEFAULT_IDENTITY_ISSUER = 'https://identity.softmax.com';
-const DEFAULT_SCOPES = Object.freeze(['traces:write']);
+const DEFAULT_SCOPES = Object.freeze(['traces:ingest']);
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const MAX_KEY_FILE_BYTES = 65_536;
 const MAX_CHECKPOINT_BYTES = 65_536;
@@ -21,6 +21,7 @@ const VALID_OTEL_TRACE_ID = /^[0-9a-f]{32}$/;
 const ZERO_OTEL_TRACE_ID = /^0{32}$/;
 
 const SERVICE_JWT_ENV_KEYS = Object.freeze([
+  'TRACES_IDENTITY_ISSUER',
   'TRACES_SERVICE_CLIENT_ID',
   'TRACES_SERVICE_PRIVATE_JWK',
   'TRACES_SERVICE_PRIVATE_JWK_PATH',
@@ -136,7 +137,7 @@ function parseJwkKey(rawText, fallbackKid, explicitAlg) {
 }
 
 function parsePemKey(rawText, kid, explicitAlg) {
-  const pem = rawText.trim();
+  const pem = rawText.replace(/\\r\\n|\\n/g, '\n').trim();
   if (!pem.startsWith('-----BEGIN ') || !pem.includes('PRIVATE KEY-----')) {
     throw new Error('invalid traces service private key PEM');
   }
@@ -243,7 +244,7 @@ export function normalizeEpisodeBinding(episode) {
     throw new Error('invalid episode traceId');
   }
   let resolvedOtel;
-  if (otelTraceId !== undefined) {
+  if (otelTraceId !== undefined && otelTraceId !== null) {
     if (typeof otelTraceId !== 'string' || !VALID_OTEL_TRACE_ID.test(otelTraceId) || ZERO_OTEL_TRACE_ID.test(otelTraceId)) {
       throw new Error('invalid episode otelTraceId');
     }

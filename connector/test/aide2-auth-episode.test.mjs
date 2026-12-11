@@ -26,6 +26,7 @@ async function createAuthRelay(t, { acceptTokens, episode } = {}) {
     receivedTokens: [],
     episode,
     connections: 0,
+    helloCount: 0,
     ws: null,
   };
   wss.on('connection', ws => {
@@ -44,6 +45,7 @@ async function createAuthRelay(t, { acceptTokens, episode } = {}) {
       ws.on('message', data => {
         const msg = JSON.parse(data.toString('utf8'));
         if (msg.method === 'hello') {
+          state.helloCount += 1;
           ws.send(JSON.stringify({
             jsonrpc: '2.0',
             id: msg.id,
@@ -173,6 +175,9 @@ test('Aide2Bridge rejects both token and credential, and validates parseHelloEpi
   assert.equal(derived.traceId, 'tr_12345');
   assert.equal(derived.otelTraceId, deriveOtelTraceId('tr_12345'));
 
+  const nullOtel = parseHelloEpisode({ appId: 'aide-app', traceId: 'tr_12345', otelTraceId: null });
+  assert.deepEqual(nullOtel, derived);
+
   const explicit = parseHelloEpisode({
     appId: 'aide-app',
     traceId: 'tr_12345',
@@ -181,13 +186,18 @@ test('Aide2Bridge rejects both token and credential, and validates parseHelloEpi
   assert.equal(explicit.otelTraceId, '0123456789abcdef0123456789abcdef');
 
   for (const bad of [
+    undefined,
+    null,
     'not-an-object',
+    [],
     { appId: '', traceId: 'tr_1' },
     { appId: 'app', traceId: 'tr 1' },
     { appId: 'app', traceId: 'tr_1', otelTraceId: '0'.repeat(32) },
     { appId: 'app', traceId: 'tr_1', otelTraceId: 'NOTHEX' },
+    { appId: 'app', traceId: 'tr_1', otelTraceId: '' },
+    { appId: 'app', traceId: 'tr_1', otelTraceId: 12345 },
   ]) {
-    assert.throws(() => parseHelloEpisode(bad));
+    assert.equal(parseHelloEpisode(bad), null);
   }
 });
 
@@ -257,4 +267,68 @@ test('Aide2Bridge honors hello.result.episode and correlates WireLogTracesShippe
   await until(() => relay.connections === 2 && bridge.ready);
   assert.equal(bridge.episode, null);
   assert.equal(shipper.episode, null);
+});
+
+test('Aide2Bridge treats otelTraceId: null as absent and ignores malformed hello.result.episode without failing hello', async t => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'aide2-episode-malformed-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const wireLogPath = path.join(dir, 'wire.jsonl');
+
+  const e = await endpoint(t, { bodies: [] });
+  const relay = await createAuthRelay(t, {
+    acceptTokens: ['tok-ep'],
+    episode: { appId: 'cogent-mc-app', traceId: 'ep_null_otel', otelTraceId: null },
+  });
+  const c = new Connector({ servers: [e.config], minIntervalMs: 1, random: () => 0 });
+  const shipper = new WireLogTracesShipper({
+    wireLogPath,
+    sink: { record: () => true, flush: async () => ({ accepted: 0, deduplicated: 0, traceIds: [], objectKeys: [], batches: [] }) },
+  });
+
+  const observedEpisodes = [];
+  const statuses = [];
+  const bridge = new Aide2Bridge({
+    connector: c,
+    platformURL: relay.platformURL,
+    workspaceId: 'ws-ep-tolerant',
+    credential: async () => 'tok-ep',
+    reconnectMs: 20,
+    timeoutMs: 1000,
+    onEpisode: ep => observedEpisodes.push(ep),
+  });
+  bridge.on('status', s => statuses.push(s));
+  const unbind = shipper.bindBridge(bridge);
+  t.after(() => { unbind(); bridge.stop(); });
+
+  bridge.start();
+  await until(() => bridge.ready && e.latest !== null && relay.helloCount === 1);
+
+  const expectedEpisode = {
+    appId: 'cogent-mc-app',
+    traceId: 'ep_null_otel',
+    otelTraceId: deriveOtelTraceId('ep_null_otel'),
+  };
+  assert.deepEqual(bridge.episode, expectedEpisode);
+  assert.deepEqual(shipper.episode, expectedEpisode);
+  assert.equal(relay.connections, 1);
+
+  // Trigger a same-connection re-hello returning malformed episode metadata (all-zero otelTraceId).
+  // Handshake must still succeed and clear the previous episode binding.
+  relay.episode = { appId: 'cogent-mc-app', traceId: 'ep_bad', otelTraceId: '0'.repeat(32) };
+  e.announce(e.latest, bodyId(1));
+  await until(() => relay.helloCount === 2 && bridge.ready && c.routes.has(bodyId(1)));
+
+  assert.equal(relay.connections, 1);
+  assert.equal(bridge.episode, null);
+  assert.equal(shipper.episode, null);
+  assert.deepEqual(observedEpisodes, [expectedEpisode, null]);
+  assert.equal(statuses.some(s => s.state === 'registration-failed'), false);
+
+  // Fresh connection whose initial hello returns a non-object episode also succeeds without episode.
+  relay.episode = 'malformed-episode';
+  relay.ws.terminate();
+  await until(() => relay.connections === 2 && relay.helloCount === 3 && bridge.ready);
+  assert.equal(bridge.episode, null);
+  assert.equal(shipper.episode, null);
+  assert.equal(statuses.some(s => s.state === 'registration-failed'), false);
 });
