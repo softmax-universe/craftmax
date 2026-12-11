@@ -152,12 +152,16 @@ async function main() {
     await until('direct RCON native ActionBar delivery',()=>actionBars.some(text=>JSON.stringify(text).includes('Live-loop verified')));
     console.log('[verify] online: native >6-block gaze, prewarm 202, HUD round-trip');
     // Move the helper, not the owner: keep the same independently checked gaze.
-    // Freeze vanilla Allay wandering in this controlled scene, not adapter movement.
-    assert.match(await rcon.run(`data merge entity ${helper.entity} {NoAI:1b}`),/Modified entity data/);
-    assert.match(await rcon.run(`tp ${helper.entity} -24.5 79 0.5`),/Teleported/);
+    // Reconnect can replace the native entity while retaining helper identity.
+    const liveHelper=await until('current native helper',()=>{
+      const h=JSON.parse(readFileSync(join(config,'state.json'),'utf8')).helpers[body];
+      assert.equal(h.owner,helper.owner);
+      return owner.entityByUuid(h.entity)&&h;
+    });
+    assert.match(await rcon.run(`tp ${liveHelper.entity} -24.5 79 0.5`),/Teleported/);
     await sleep(300);
     const helperPosition=await until('observed distant helper',()=>{
-      const e=owner.entityByUuid(helper.entity);
+      const e=owner.entityByUuid(liveHelper.entity);
       return e && distance(e.position,owner.bot.entity.position)>20 && {...e.position};
     });
     const heard=[];const listener=({message})=>{if(message.method==='mc.heard')heard.push(message);};
