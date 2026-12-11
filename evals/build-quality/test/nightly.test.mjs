@@ -124,6 +124,18 @@ test('judge drift: invalid calibration yields no quality result and no candidate
   assert.match(readFileSync(join(d.outDir,'report.html'),'utf8'),/NO QUALITY RESULT/);
 });
 
+test('calibration diagnostics retain safe layer failure reasons without provider payloads',async()=>{
+  const d=dirs();let fixtures=0;const p=physical();p.freshFixture=async()=>{fixtures++;throw Error('must not start');};
+  const unavailable={mode:'live',async complete(){throw Error('private provider body must not be retained');}};
+  const r=await runNightly({...cfg(d,{physicalPort:p}),runId:'unavailable',date:'2026-12-11',ledger:createSpendLedger({capUsd:15}),port:unavailable});
+  const text=readFileSync(join(d.outDir,'calibration.json'),'utf8'),cal=JSON.parse(text);
+  assert.equal(r.exitCode,3);assert.equal(fixtures,0);
+  assert.equal(cal.controls[0].judges[0].recognitionStatus,'ungraded');
+  assert.equal(cal.controls[0].judges[0].recognitionReason,'provider-unavailable');
+  assert.equal(cal.controls[0].judges[0].rubricReason,null);
+  assert.doesNotMatch(text,/private provider body/);
+});
+
 test('report escapes content and renders a trend only with at least two points',()=>{
   assert.match(sparkline([1000]),/Not enough/);assert.match(sparkline([1000,1010,990]),/<polyline/);
   const html=renderReport({report:{runId:'<x>',cohort:'sha256:'+'a'.repeat(64),provenance:'live-paper',counts:{scheduled:1,graded:1,passed:0,failed:1,errored:0,ungraded:0,missing:0},coverage:1,calibration:{valid:true},panel:[]},

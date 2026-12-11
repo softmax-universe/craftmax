@@ -1,0 +1,5 @@
+{
+ "status": "not-evaluated",
+ "reason": "run is diagnostic (partial, invalid calibration or non-live)",
+ "threshold": 30
+}
