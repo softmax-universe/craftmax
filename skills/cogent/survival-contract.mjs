@@ -26,7 +26,8 @@ export function validateOptionalReceipt(r, op, payload) {
   optionalPayload(op); // Reject unsupported operations before schema lookup.
   validateReceipt(r, op, payload);
   const e = r.evidence, a = payload.args;
-  if (r.status === 'rejected' && Object.keys(e).length) throw new Error('rejected optional receipt cannot claim progress');
+  const zeroHarvest = op === 'mc.harvest' && Object.keys(e).length === 2 && e.changed === 0 && e.replanted === 0;
+  if (r.status === 'rejected' && Object.keys(e).length && !zeroHarvest) throw new Error('rejected optional receipt cannot claim progress');
   if (['mc.craft', 'mc.smelt'].includes(op) && (r.status === 'done' || e.item !== undefined || e.count !== undefined)) {
     const expected = op === 'mc.smelt' ? e.item : a.item;
     if (e.item !== expected || !Number.isSafeInteger(e.count) || e.count < 1 || e.count > 4096 || r.status === 'rejected') throw new Error('optional receipt contradicts item/count intent');
