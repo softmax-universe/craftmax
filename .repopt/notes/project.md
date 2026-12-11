@@ -1,4 +1,6 @@
 # CraftMax project notes
+- Fabric target: 26.4, API 0.169.3+26.4, published ViaProxy 3.5.0; Loader 0.20.1 remains current stable. Historical FB3 evidence remains labelled 26.3.
+- Preflight: `minds/core/build.README.md` (pins, draft fallback, no authority).
 - Deck restarts preserve Controller custody; rotate credentials. Ambiguous persisted custody fails closed.
 - Structure extent: shared `core/StructureQuery`, args-aware `BlockWork.Port.query`; TaskRunner resolves fresh owner pointing only without delegation. Required invariant: loaded+claimed before material reads, fixed floor exclusion, bounded six-face summary (64 offset/8192 candidates), no block mutations or action-authority grant. Suggested mechanism: gaze seed + confirmed floor; omitted floor is heuristic, `roof_y` max solid Y.
 - Face presence: `examples/aide-command-deck/face-presence.md`; pure observation reducer, authenticated FSF projection + Loop/Connector edge, bounded phase milestones. HUD moods require explicit supported-adapter opt-in; plain text remains compatible.
@@ -69,3 +71,5 @@
 
 - Retained-goal controls: `minds/memory/custody.README.md`; reference host/API, not production #296. Public custody lifecycle is separate from family reducer phases.
 - Transfer replay OWN07/20 uses actual small-jobs-product collect/give transitions, not helper-core. Historical aggregate excludes these hosts; no world-delivery claim.
+
+- Gateway episode joins are recorded per wire row from the ready owner link. Matched task progress and receipts inherit the action episode across reconnects. See `connector/gateway/README.md`. Archived wire logs resume in the background from their own acknowledged cursors after a restart.
