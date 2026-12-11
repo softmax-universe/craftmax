@@ -37,6 +37,11 @@ routing removed. The harness remains coworld-neutral.
   match the loopback URL. Never expose the port through a tunnel or proxy.
   Event/error/chat/notice buffers and terminal-builder transcript cache are bounded.
 
+## Face presence
+
+[Face presence & narrator](face-presence.md) projects live phases and bounded
+milestones into the HUD pill, optional head bubble and Deck chat.
+
 ## Session trace
 
 GET `/api/trace` returns `{thread,body,entries}` for the pinned session. GET
@@ -124,6 +129,23 @@ still rotate each launch. Restart regression (Node24, prepared harness checkout)
 `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/{workspace,restart,terminal-wake}.test.mjs`.
 SIGINT/SIGTERM closes the owned Controller, bridge, SSE clients and relay.
 
+For trusted local creative/Command Deck sessions only, explicitly set
+`CRAFTMAX_AUTO_APPROVE_BUILD=1` before launch to grant standing build consent
+for the pinned owner. Off by default: other launchers and the normal connector
+retain exact ghost-preview approval. The opt-in catalog instructs the builder
+to use `approval: "local-auto"` with `mc_build` after the owner asks in chat/voice;
+this marker is local policy, not a preview receipt. It starts a typed stock-backed
+job immediately, not free creative inventory. Native claim, protection, reach,
+support and stock checks still apply; the bounded controller planning envelope
+is not a discovered claim or terrain map. Owner offline/identity changes, Stop,
+body replacement and bridge/route changes revoke the lease. Stop cancels through
+the controller; other direct controls are refused during a build. Poll
+`mc_build_status`: only `done:true` means all cells are verified.
+
+The loop strip attributes builder actions to FACTORY and Speaker/slow-loop
+actions to SLOW, including `mc.fill_area`/`mc.build` aliases. FAST is reserved
+for direct reflex/read routing, never a claim that a build finished in <50ms.
+
 The cockpit has a persistent Current Task / Active Goal strip, HP/position/owner
 and distance HUD, inventory sync, chat, running work, bus/actions and diagnostics.
 At 1440px it is split-stage; at 900px it is compact; below 860px helper controls
@@ -186,6 +208,17 @@ characters. Voice temporarily overrides task intent, refreshes while PTT is held
 and expires after 3 seconds without updates. Clear or chat/STT admission restores
 the latest task intent. The companion supplies an optional opaque turn ID, also
 sent in `X-Craftmax-Voice-Turn` on admission, to fence delayed HUD requests.
+
+The SLOW cell and mission strip show receipt-driven block progress for clear,
+fill, blueprint, place, dig and collect. Planned blocks are the denominator;
+only confirmed changed blocks count toward completion (a terminal receipt may
+remain below 100%). Unknown plans display “progress unknown”, not success.
+Running, Messages, Errors and Helper Vitals live in the collapsed top inspector.
+Expand it with the toolbar button, drag the horizontal separator, or focus the
+separator and use arrows/Home/End or Enter. Chat stays live below every tab;
+short viewports can scroll the workspace to reach the composer.
+Fast Node checks: `node --test examples/aide-command-deck/test/inspector.test.mjs`
+and `node --test examples/aide-command-deck/test/progress.test.mjs`.
 
 Successful HUD writes publish `hud.update` (`{text, source, at}`; source is
 `voice`, `task`, or `clear`) and project the text into `status.hud`. Command Deck

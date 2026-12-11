@@ -13,6 +13,13 @@ test('real Deck restart retains authenticated scope, thread and owner history', 
   const directory = workspace(['message-router']);
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const adapter = await endpoint(t);
+  const respond = adapter.respond;
+  adapter.respond = (ws, message) => {
+    if (message.method !== 'mc.query' || message.params.args.what !== 'owner') return respond(ws, message);
+    ws.send(JSON.stringify({ jsonrpc: '2.0', id: message.id, result: {
+      status: 'done', code: 'queried', note: '', evidence: { what: 'owner', owner_snapshot: null }
+    } }));
+  };
   const owner = JSON.parse(readFileSync(new URL('../../../spec/v0.1/examples/valid/event.body.appeared.json', import.meta.url))).message.params.data.owner.player;
   const tokenFile = join(directory, 'adapter.token');
   writeFileSync(tokenFile, adapter.config.token, { mode: 0o600 });

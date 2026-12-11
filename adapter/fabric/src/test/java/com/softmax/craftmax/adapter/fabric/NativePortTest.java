@@ -43,7 +43,7 @@ class NativePortTest {
         Path token=dir.resolve("token"); Files.writeString(token,"test-only-token\n");
         Files.setPosixFilePermissions(token,PosixFilePermissions.fromString("rw-------"));
         MinecraftServer server=mock(MinecraftServer.class); when(server.isSameThread()).thenReturn(true);
-        Properties config=new Properties(); config.setProperty("port","0");
+        Properties config=new Properties(); config.setProperty("port","0"); config.setProperty("enforce-claims","true");
         runtime=new FabricRuntime(server,dir,config);
         level=mock(ServerLevel.class); when(level.dimension()).thenReturn(Level.OVERWORLD);
         when(level.isInWorldBounds(any())).thenReturn(true); when(level.hasChunkAt(any(BlockPos.class))).thenReturn(true);
@@ -395,6 +395,14 @@ class NativePortTest {
         runtime.state.claims.clear();
         assertEquals("not_in_claim",body.check(action("mc.view_container")));
         verify(level,never()).getBlockEntity(any());
+    }
+    @Test void claimsAreDisabledByDefaultUntilEnabledInConfig() throws Exception {
+        Properties defaults=new Properties(); defaults.setProperty("port","0");
+        FabricRuntime open=new FabricRuntime(runtime.server,dir,defaults);
+        try {
+            assertFalse(open.enforceClaims);
+            assertTrue(open.claimed(UUID.randomUUID(),"minecraft:overworld",new com.softmax.craftmax.adapter.core.Vec3(500,64,-500)));
+        } finally { open.endpoint.shutdown(); }
     }
     @Test void protectedContainerNeverDisclosesOrMovesItems() {
         barrel.setItem(0,new ItemStack(Blocks.DIRT,12)); allowed(false);

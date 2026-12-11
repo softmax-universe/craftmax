@@ -22,6 +22,7 @@ export function housekeeping(task) {
 }
 
 export function hudLabel(view) {
+  if (view.presence) return truncateHud(view.presence.label ?? '');
   const task = (view.tasks ?? []).find(t => !housekeeping(t) && !inactive.has(t.status ?? t.state) &&
     t.loop?.phase !== 'ended' && (active.has(t.status ?? t.state) || !!t.loop?.phase));
   // Descriptions/chat/intent may contain raw session rules or multi-sentence
@@ -54,40 +55,51 @@ export function voiceHudLabel(value) {
   return words ? `${prefix}"${truncateHud(words,48-prefix.length-2)}"` : value.state === 'sending' ? 'Sending…' : 'Listening…';
 }
 
-export function createHudSync({body,send,onUpdate=()=>{},delayMs=150,voiceTtlMs=3000,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
+export function createHudSync({body,send,supportsMood=false,onUpdate=()=>{},delayMs=150,minDwellMs=2000,voiceTtlMs=3000,now=Date.now,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
   if (!/^h_[\w-]+$/.test(body)) throw Error('Invalid HUD body');
-  let desired, sent, displayed, timer, flight, closed=false, taskLabel='', voiceLabel='', expiry, admitted=false, voiceTurn;
-  const publish = (label,source) => {
-    if(label===displayed)return;
-    displayed=label;onUpdate({text:label,source,at:new Date().toISOString()});
+  let desired, sent, displayed, desiredMood, sentMood, displayedMood, taskMood='idle', timer, flight, closed=false, taskLabel='', voiceLabel='', expiry, admitted=false, voiceTurn, lastTaskSentAt=0;
+  const publish = (label,source,mood='idle') => {
+    if(label===displayed && mood===displayedMood)return;
+    displayed=label;displayedMood=mood;onUpdate({text:label,source,mood,at:new Date().toISOString()});
   };
   const retired=new Set();
   const retire=turn=>{if(turn){retired.add(turn);if(retired.size>256)retired.delete(retired.values().next().value);}};
   const project = (immediate=false) => {
-    desired=voiceLabel || taskLabel;
+    desired=voiceLabel || taskLabel;desiredMood=voiceLabel?'listening':taskMood;
     if(timer)unschedule(timer);timer=undefined;
-    if(immediate)flush();else if(desired !== sent)arm();
+    if(immediate)flush();else if(desired !== sent || desiredMood !== sentMood)arm();
   };
   const clearVoice = () => {
     if(expiry)unschedule(expiry);expiry=undefined;voiceLabel='';project(true);
   };
   const flush = () => {
     timer=undefined;
-    if (closed || flight || desired === undefined || desired === sent) return;
-    const label=desired, source=!label?'clear':voiceLabel?'voice':'task';
-    flight=Promise.resolve().then(()=>send(`helper hud ${body} ${label || 'clear'}`))
-      .then(()=>{sent=label;publish(label,source);}).catch(onError).finally(()=>{
+    if (closed || flight || desired === undefined || desired === sent && desiredMood === sentMood) return;
+    const label=desired, mood=desiredMood, source=!label?'clear':voiceLabel?'voice':'task';
+    flight=Promise.resolve().then(async()=>{
+      const plain=`helper hud ${body} ${label || 'clear'}`;
+      if(!supportsMood || !label)return send(plain);
+      try {await send(`helper hud ${body} --mood ${mood} ${label}`);}
+      catch {supportsMood=false;await send(plain);}
+    })
+      .then(()=>{sent=label;sentMood=mood;if(source==='task')lastTaskSentAt=now();else if(source==='clear')lastTaskSentAt=0;publish(label,source,mood);}).catch(onError).finally(()=>{
         flight=undefined;
-        if (!closed && desired !== label) arm();
+        if (!closed && (desired !== label || desiredMood !== mood)) arm();
       });
   };
-  const arm = () => {if (!timer && !closed) timer=schedule(flush,delayMs);};
+  const arm = () => {
+    if (timer || closed) return;
+    const wait = !voiceLabel && desired && sent && lastTaskSentAt
+      ? Math.max(delayMs, minDwellMs - Math.max(0, now() - lastTaskSentAt))
+      : delayMs;
+    timer=schedule(flush,wait);
+  };
   return {
     syncHud(view) {
       if (closed) return;
-      taskLabel=hudLabel(view);
+      taskLabel=hudLabel(view);taskMood=view.presence?.mood ?? (taskLabel?'thinking':'idle');
       const label=voiceLabel || taskLabel;
-      if(label !== desired)project();else if(desired !== sent)arm();
+      if(label !== desired || (voiceLabel?'listening':taskMood)!==desiredMood)project();else if(desired !== sent || desiredMood !== sentMood)arm();
     },
     voiceHud(value) {
       const label=voiceHudLabel(value);

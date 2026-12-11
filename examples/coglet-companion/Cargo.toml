@@ -1,0 +1,35 @@
+[package]
+name = "craftmax-coglet-companion"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+exclude = [".source/coglet"]
+
+[dependencies]
+coglet-proto = { path = ".source/coglet/crates/coglet-proto" }
+iroh = { version = "=1.5.0", default-features = false, features = ["tls-ring"] }
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync"] }
+coglet-hub = { path = ".source/coglet/crates/coglet-hub", features = ["optimizer-operator"] }
+coglet-runtime = { path = ".source/coglet/crates/coglet-runtime", default-features = false, features = ["native-engine", "device"] }
+coglet-engine-wamr = { path = ".source/coglet/crates/coglet-engine-wamr" }
+coglet-db = { path = ".source/coglet/crates/coglet-db" }
+coglet-factory = { path = ".source/coglet/coglets/factory" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hex = "0.4"
+wasmparser = "=0.245.1"
+wasm-encoder = { version = "=0.245.1", features = ["wasmparser"] }
+rusqlite = { version = "0.38", features = ["bundled"] }
+tempfile = "3"
+
+
+[profile.dev]
+debug = 0
+
+# Keep cold native admission within the pinned Fast wall budget by optimizing
+# the host across its dependency boundaries, not by relaxing execution limits.
+[profile.release]
+lto = "thin"
+codegen-units = 1
