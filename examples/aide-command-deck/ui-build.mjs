@@ -152,12 +152,14 @@ export const buildScript = String.raw`
   function renderBuild() {
     const plan = plans.get(selectedId());
     const cells = list(plan?.voxels), parts = list(plan?.parts);
-    const job = cells.length ? JSON.stringify([plan.body,plan.job_id ?? parts.map(part => part.id)]) : null;
+    const active = cells.some(cell => ['planned','inflight'].includes(cell.state));
+    const job = active ? JSON.stringify([plan.body,plan.job_id ?? parts.map(part => part.id)]) : null;
     if (job !== buildJob) {
       const oldJob = buildJob;
       buildJob = job; buildPart = buildY = selectedVoxel = undefined;
       const saved = loadPref('build-job',null);
       if (job || oldJob) setDisclosure('build',job === saved?.job ? saved.open : Boolean(job),false);
+      if (!job) savePref('build-job',null);
     }
     const byPart = buildPart == null ? cells : cells.filter(cell => cell.part === buildPart);
     const working = byPart.findLast(cell => cell.state === 'inflight') ??
@@ -169,7 +171,7 @@ export const buildScript = String.raw`
     const name = plan?.name ?? plan?.landmark?.name ?? (typeof plan?.landmark === 'string' ? plan.landmark : null) ??
       operation?.landmark?.name ?? operation?.args?.landmark?.name ??
       part?.name ?? plan?.job_id ?? 'Build';
-    rackSummary('build',total ? [name,done + '/' + total + ' blocks (' + Math.round(done/total*100) + '%)',
+    rackSummary('build',active && total ? [name,done + '/' + total + ' blocks (' + Math.round(done/total*100) + '%)',
       working && ('Y ' + working.y),part && part.name !== name && part.name,(plan.counts?.refused ?? 0) + ' refused',
       plan.truncated && 'projection limited'].filter(Boolean).join(' · ') : planUnavailable ? 'Unavailable' : 'Idle');
     if (!panelOpen.build) return;

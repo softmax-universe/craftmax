@@ -28,8 +28,8 @@ export const diagnosticsScript = String.raw`
   function renderDiagnostics() {
     const status = object(overview.status);
     const latest = [...actions.values()].findLast(action => Number.isFinite(action.latency_ms));
-    const adapter = /fabric/i.test([status.adapter,status.server_name,status.paper,status.paper_version].join(' ')) ? 'Fabric' :
-      status.adapter || status.paper_version || status.paper ? 'Paper' : 'Adapter';
+    const adapterKind = [status.adapter_kind,status.adapter,status.server_name,status.paper,status.paper_version].join(' ');
+    const adapter = /fabric/i.test(adapterKind) ? 'Fabric' : /paper/i.test(adapterKind) ? 'Paper' : 'Adapter';
     const latency = status.latency_ms ?? latest?.latency_ms;
     const connected = !streamStale && status.connected === true;
     $('connection').textContent = (connected ? '● ' : '○ ') + adapter + (latency != null ? ' · ' + latency + 'ms' : '');

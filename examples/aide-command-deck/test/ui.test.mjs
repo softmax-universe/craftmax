@@ -285,7 +285,8 @@ test('voxel deltas open a new build, retain manual collapse, and render receipt-
   const placed = {x:0,y:64,z:0,block:material.block,state:'confirmed',outcome:'placed',part:part.id};
   const refused = {x:0,y:65,z:0,block:material.block,state:'refused',code:'not_in_claim',part:part.id};
   const delta = {body:'h_a',job_id:'job',base_revision:0,revision:1,reset:true,total:2,done:1,
-    counts:{refused:1},parts:[part],materials:[material],upserts:[placed,refused]};
+    counts:{refused:1},parts:[part],materials:[material],upserts:[placed,refused,
+      {x:1,y:64,z:0,block:material.block,state:'planned',part:part.id}]};
   h.event('voxel.delta',delta);
   assert.equal(h.$('build-body').hidden,false);
   assert.match(h.$('build-toggle').textContent,/West wall · 1\/2 blocks \(50%\).*1 refused/);
@@ -429,5 +430,31 @@ test('a voxel revision gap requests an authoritative snapshot without applying p
   assert.equal(h.calls.filter(call => call.path === '/api/build-plan').length,2);
   finish(response({...boot.build_plan,revision:5,done:1,voxels:[{x:0,y:64,z:0,block:'minecraft:stone',state:'confirmed'}]}));
   await wait();
-  assert.match(h.$('build-toggle').textContent,/1\/1 blocks/);
+  assert.match(h.$('build-toggle').textContent,/Build Plan · Idle/);
+  await h.$('build-toggle').fire('click');
+  assert.equal(h.$('build-iso').canvasCalls.some(call => call[0] === 'fill'),true);
 });
+
+test('completed voxel history is idle and a subsequent anonymous build opens afresh', async () => {
+  const h = harness();
+  const cell = {x:0,y:64,z:0,block:'minecraft:stone',state:'inflight'};
+  const delta = {body:'h_a',base_revision:0,revision:1,reset:true,total:1,done:0,parts:[],materials:[],upserts:[cell]};
+  h.event('voxel.delta',delta);
+  assert.equal(h.$('build-body').hidden,false);
+  await h.$('build-toggle').fire('click');
+  h.event('voxel.delta',{...delta,reset:false,base_revision:1,revision:2,done:1,upserts:[{...cell,state:'confirmed'}]});
+  assert.match(h.$('build-toggle').textContent,/Build Plan · Idle/);
+  assert.equal(h.$('build-body').hidden,true);
+  h.event('voxel.delta',{...delta,reset:false,base_revision:2,revision:3});
+  assert.equal(h.$('build-body').hidden,false);
+});
+
+test('launcher-shaped adapter URL never invents Paper or Fabric identity', () => {
+  const boot = fixture(); boot.status.adapter = 'ws://127.0.0.1:25680';
+  const h = harness({boot});
+  assert.match(h.$('connection').textContent,/Adapter/);
+  assert.doesNotMatch(h.$('connection').textContent,/Paper|Fabric/);
+  h.event('state.update',{status:{adapter_kind:'Fabric'}});
+  assert.match(h.$('connection').textContent,/Fabric/);
+});
+
