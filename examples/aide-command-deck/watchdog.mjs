@@ -50,6 +50,7 @@ export function progressEvidence(receipt, totals, jobKey='', op='') {
           if(stallStatus(value.status))return statusPull(op)?'zero':'admission';
           if(value.status==='done')return 'zero';
         } else if(Object.values(counts).some(n=>n>0))return 'progress';
+        if(op==='mc.build_status' && value.status==='needs-help' && value.stop_unconfirmed===false && Object.hasOwn(counts,'placed'))return 'zero';
         return ['failed','rejected','stuck','cancelled','deadline','timeout'].includes(value.status)?'zero':'unknown';
       }
       if(value.source!=='adapter')return unsuccessful(actionOutcome(value).status)?'zero':'unknown';
@@ -239,8 +240,9 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
         // Pending custody remembers the stalled producers so an inactive retry stays scoped.
         const target=custody ?? {...h.target,...(h.target.kind==='goal' && stalled.length?{task_ids:stalled}:{})};pending.set(id,target);
         const task_id=target.task_ids?.[0] ?? target.id;
+        const scope={task_id,...(target.kind==='goal'?{goal_id:target.id,task_ids:target.task_ids}:{})};
         // Detection is visible even while retirement is pending or refused.
-        sidecar.emit('watchdog.stall',{task_id,...(target.kind==='goal'?{goal_id:target.id}:{}),body,consecutive:streak,window:h.receipts.length,paused:false,message:'Stalled: pause not yet acknowledged'});
+        sidecar.emit('watchdog.stall',{...scope,body,consecutive:streak,window:h.receipts.length,paused:false,message:'Stalled: pause not yet acknowledged'});
         const inspection=(async()=>{
           let paused=false;
           try {const jobs=scopedJobs(h,target.task_ids),request=jobs.length?{...target,jobs}:{...target};
@@ -254,7 +256,7 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
           paused=true;}
           catch {if(!closed)sidecar.error({code:'watchdog.pause_failed',task_id,message:'Watchdog could not confirm producer retirement; retrying scoped pause.'});}
           if(closed || histories.get(id)!==h)return;
-          sidecar.emit('watchdog.stall',{task_id,...(target.kind==='goal'?{goal_id:target.id}:{}),body,consecutive:streak,window:h.receipts.length,paused,
+          sidecar.emit('watchdog.stall',{...scope,body,consecutive:streak,window:h.receipts.length,paused,
             message:paused?'Paused: no net progress':'Stalled: pause not yet acknowledged'});
           if(paused){
             pending.delete(id);

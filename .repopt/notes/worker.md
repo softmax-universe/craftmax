@@ -1,7 +1,7 @@
 # Worker notes
 - Deck watchdog lifecycle regression: `node --test examples/aide-command-deck/test/watchdog-multi-helper.test.mjs`. Set `AIDE2_HARNESS_V4` to exercise launcher injection and shutdown.
 - Use `node --test examples/aide-command-deck/test/watchdog*.test.mjs` with `AIDE2_HARNESS_V4` for the registered Controller path and late typed admission coverage.
-- Watchdog: `examples/aide-command-deck/WORKER.md` required; 20s/15 receipts, scoped ACK retirement, goal retention. Standalone liveness lookup errors clear the receipt window and preserve pending retirement. Resume alone retains pending retirement. Counter regressions retain high-water marks. Check notification RPC errors.
+- Watchdog: `examples/aide-command-deck/WORKER.md` required; 20s/15 receipts, scoped ACK retirement, goal retention. Standalone liveness lookup errors clear the receipt window and preserve pending retirement. Resume alone retains pending retirement. Counter regressions retain high-water marks. Face errors allow scoped block and native Stop, withhold pause ACK.
 - BQ-3: `evals/build-quality/PAPER.md` owns fixture scope/setup.
 - Restart/wake: Deck README; named WAL scope, no custody reset; pending≠terminal.
 - Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.

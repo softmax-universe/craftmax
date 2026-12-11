@@ -60,7 +60,8 @@ export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{t
     // block producers, Stop the receipt-correlated jobs, then publish the confirmation.
     // Retain intent before the awaited preparation: its reply can be lost after
     // Factory applies the block. Retries still revalidate thread/task correlation.
-    prepared.add(scope);await ask(false);
+    prepared.add(scope);
+    const {notification_failed}=await ask(false);
     const resolved=resolveJobs ?? (()=>jobs);
     const stopped=new Set();
     const key=({controller,id})=>JSON.stringify([controller,id]);
@@ -78,6 +79,7 @@ export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{t
       }
       const {ready,...result}=await ask(true);
       if(!isCurrent())continue;
+      if(notification_failed)throw Object.assign(Error('Watchdog stall notification failed'),{code:'unavailable'});
       prepared.delete(scope);
       return Object.defineProperty({...result,paused:true},'isCurrent',{value:()=>{
         // Close the final microtask gap at the detector's publication point.

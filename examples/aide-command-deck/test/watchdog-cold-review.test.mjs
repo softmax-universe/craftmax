@@ -231,3 +231,13 @@ test('only an action from the paused task on the same body clears its acknowledg
   r.s.emit('action.start',{id:'resumed',body:'body',task_id:blocked.id,op:'mc.fill'});
   assert.equal(r.s.view.status.watchdog,undefined);
 });
+
+for(const stop_unconfirmed of [false,true])test(`owned needs-help build polls with stop_unconfirmed=${stop_unconfirmed}`,async t=>{
+  const r=rig(t,[task('spinner')]);
+  const admission={source:'controller',job_id:'build',status:'running',placed:0};
+  r.send('admit','spinner',admission,'mc.build');
+  const failure={...admission,status:'needs-help',refused:1,stop_unconfirmed};
+  for(let i=0;i<15;i++)r.send('failure'+i,'spinner',failure,'mc.build_status');
+  await r.w.tick();
+  assert.deepEqual(r.calls,stop_unconfirmed?[]:[{kind:'task',id:'spinner',jobs:[{controller:'builds',id:'build'}]}]);
+});

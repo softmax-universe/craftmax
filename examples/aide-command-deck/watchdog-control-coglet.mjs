@@ -78,7 +78,11 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
     // Face learns of detected stalls before a potentially slow retirement fence.
     // Typed retirement delegates the final acknowledgement to the host, which
     // can recheck physical admission custody after this asynchronous read.
-    if(p.confirm!==true)await publishChecked('watchdog.stall',{kind:p.kind,id:p.id,paused:false});
+    let notificationFailed=false, notificationError;
+    if(p.confirm!==true) {
+      try {await publishChecked('watchdog.stall',{kind:p.kind,id:p.id,paused:false});}
+      catch(error) {notificationFailed=true;notificationError=error;}
+    }
     for(const task of p.confirm===true ? [] : updates) {
       if(!Number.isSafeInteger(task.revision) || task.revision<0)refuse('unavailable','Factory did not return a task revision');
       await ask('task.update',{task_id:task.id,status:'blocked',conversation_id:p.thread,revision:task.revision},`${request_id}:${task.id}:${task.revision}`);
@@ -93,7 +97,11 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
         refuse('conflict','Target has an unretired producer; watchdog must revalidate its scope');
     }
     if(p.kind==='goal' || p.confirm!==undefined)await confirmRetired();
-    if(p.confirm===false || p.verify_only)return {ready:true,kind:p.kind,id:p.id,status:'blocked',request_id};
+    // Preparation authorizes the host to drain scoped jobs even if Face failed.
+    // Only the final pause ACK must fail closed on the notification error.
+    if(p.confirm===false || p.verify_only)return {ready:true,kind:p.kind,id:p.id,status:'blocked',request_id,
+      ...(notificationFailed?{notification_failed:true}:{})};
+    if(notificationFailed)throw notificationError;
     // Bus subscribers (including Face) receive only an acknowledged retirement.
     await publishChecked('watchdog.stall',{kind:p.kind,id:p.id,paused:true});
     // Final publication is itself an await: do not lose a successor/resume there.

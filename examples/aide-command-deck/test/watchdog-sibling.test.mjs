@@ -229,3 +229,22 @@ test('jobs admitted while Factory blocks the producer are resolved for Stop afte
   Object.defineProperty(request,'resolveJobs',{value:()=>[{controller:'builds',id:'late'}]});
   await pause(request);assert.deepEqual(seen,[{controller:'builds',id:'late'}]);
 });
+
+test('resuming one retired goal producer preserves its sibling pause across later stalls',async t=>{
+  const r=await rig(t);
+  for(let i=0;i<30;i++)r.send('zero'+i,i%2?'b':'a',receipt(0));
+  await r.w.tick();
+  assert.deepEqual(r.calls[0]?.task_ids,['a','b']);
+  const resume=id=>r.sidecar.emit('action.start',{task_id:id,body:'body'});
+  resume('a');
+  assert.equal(r.sidecar.view.status.watchdog?.paused,true);
+  assert.equal(r.sidecar.view.status.watchdog?.task_id,'b');
+
+  for(let i=0;i<15;i++)r.send('repeat'+i,'a',receipt(0));
+  await r.w.tick();
+  assert.deepEqual(r.calls[1]?.task_ids,['a']);
+  resume('a');
+  assert.equal(r.sidecar.snapshot().status.watchdog?.task_id,'b');
+  resume('b');
+  assert.equal(r.sidecar.view.status.watchdog,undefined);
+});

@@ -303,8 +303,46 @@ for(const phase of ['detection','confirmation','retraction'])test(`explicit RPC 
   const request=event();
   if(phase!=='detection')request.params.confirm=true;
   await assert.rejects(handle(request),error=>error.failure===failure);
-  assert.equal(calls.some(e=>e.type==='task.update'),false);
+  assert.equal(calls.some(e=>e.type==='task.update'),phase==='detection');
+  if(phase==='detection'){
+    await assert.rejects(handle(request),error=>error.failure===failure);
+    assert.deepEqual(calls.filter(e=>e.type==='task.update').map(e=>e.id),
+      Array(2).fill('deck-watchdog:watchdog-request:task-one:1'));
+    assert.equal(calls.some(e=>e.type==='watchdog.stall' && e.params.paused),false);
+  }
   rejectPublication=false;
   current={...current,status:'blocked'};
   assert.equal((await handle(request)).paused,true);
+});
+
+test('detection notification failure still drains scoped native Stop without a pause ACK',async()=>{
+  const order=[];
+  let current={...task},failNotification=true;
+  const handle=controlHandler({token:'local-token',publish:async e=>{
+    if(e.type==='watchdog.stall'){
+      assert.equal(e.params.paused,false);
+      if(failNotification)return {error:{message:'Face unavailable',data:{code:'unavailable'}}};
+    }
+    if(e.type==='task.update'){
+      assert.deepEqual(e.params,{task_id:task.id,conversation_id:task.conversation_id,revision:task.revision,status:'blocked'});
+      current={...current,status:'blocked'};
+      order.push('block');
+    }
+    return {result:{'factory/orchestrator':e.type==='task.list'?{tasks:[current]}:{}}};
+  }});
+  const controller={request:async e=>{
+    try{return {result:await handle(e)};}
+    catch(error){return {error:error.failure ?? {message:error.message,data:{code:error.code}}};}
+  }};
+  const jobs=[{controller:'builds',id:'owned'}];
+  const pause=watchdogPause(controller,{token:'local-token',getThread:()=>task.conversation_id,retireJobs:async batch=>{
+    assert.deepEqual(batch,jobs);
+    assert.equal(current.status,'blocked');
+    order.push('stop');
+  }});
+  const request={kind:'task',id:task.id,jobs};
+  await assert.rejects(pause(request),error=>error.code==='unavailable');
+  assert.deepEqual(order,['block','stop']);
+  failNotification=false;
+  assert.equal((await pause(request)).paused,true);
 });
