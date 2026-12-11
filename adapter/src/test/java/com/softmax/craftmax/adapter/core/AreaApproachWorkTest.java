@@ -81,6 +81,29 @@ class AreaApproachWorkTest {
         assertTrue(target.distance(w.moves.getLast())>.001,"then try alternate endpoints");
         assertEquals(0,w.count);
     }
+    @Test void expiryDuringApproachProbeNeverMovesBody() {
+        for (boolean expireInCollision : List.of(false,true)) {
+            boolean[] active={true},expire={false};
+            FlyingWorld w=new FlyingWorld(){
+                public String observeCheck(Action a){
+                    if(expire[0] && !expireInCollision) active[0]=false;
+                    return "out_of_reach";
+                }
+                public String observeCheckFrom(Action a,Vec3 feet){return null;}
+                public boolean blocked(Vec3 p){
+                    if(expire[0] && expireInCollision) active[0]=false;
+                    return false;
+                }
+            };
+            AreaWork work=new AreaWork(w,new Action("expire","mc.clear_area","h_one",60,box(0,1,0,0,1,0)));
+            assertNull(work.tick(0,()->active[0])); // Plan the approach while active.
+            expire[0]=true;
+            Result result=work.tick(50,()->active[0]);
+            assertTrue(w.moves.isEmpty(),"no move after probe expires active");
+            assertNotNull(result);assertEquals("interrupted",result.code());
+            assertEquals("task inactive",result.note());assertEquals(0,w.count);
+        }
+    }
     @Test void selfOccupiedFillSidestepsOutOfCellAndCompletes() {
         FlyingWorld w=new FlyingWorld(){
             public String block(Action a){return "minecraft:air";}

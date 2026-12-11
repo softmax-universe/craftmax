@@ -198,6 +198,9 @@ public final class AreaWork {
             if (approach != null) {
                 Vec3 at = body.position();
                 Vec3 next = approach.step(at, p -> !body.canRoam(p) || body.blocked(p));
+                // Reach/collision probes may cross the deadline or cancel the
+                // task. Revalidate at the physical writer, not just tick entry.
+                if (!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
                 if (!next.equals(at)) body.move(next);
                 if (approach.phase() == FlightStepper.Phase.MOVING) return null;
                 approach = null;
