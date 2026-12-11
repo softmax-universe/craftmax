@@ -1,5 +1,5 @@
 # Worker notes
-- Terminal wake: `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs` (Node24). Cleanup pending≠terminal.
+- Terminal wake: `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs` (Node24).
 - Restart/wake: Deck README; named WAL scope, no custody reset; pending≠terminal.
 - Routes: `connector/skill-controller.README.md`; Node≠Paper.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
