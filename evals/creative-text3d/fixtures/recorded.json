@@ -1,0 +1,84 @@
+[
+  {
+    "op": "submit",
+    "request": {
+      "version": "c846a69991daf4c0e5d016514849d14ee5b2e6846ce6b9d6f21369e564cfe51e",
+      "input": {
+        "prompt": "a cow standing, simple low-poly animal, single object, centered, full view, plain white background",
+        "num_outputs": 1,
+        "aspect_ratio": "1:1",
+        "output_format": "png",
+        "go_fast": true,
+        "seed": 7,
+        "disable_safety_checker": false
+      }
+    },
+    "response": {
+      "id": "1t5fcbwt0nrp20d2cpgv5xp55r",
+      "status": "starting",
+      "output": null,
+      "error": null,
+      "predict_time": null
+    }
+  },
+  {
+    "op": "poll",
+    "id": "1t5fcbwt0nrp20d2cpgv5xp55r",
+    "response": {
+      "id": "1t5fcbwt0nrp20d2cpgv5xp55r",
+      "status": "succeeded",
+      "output": [
+        "https://replicate.delivery/xezq/WIC4Kvfne3t99EQMeYzZ7Cp2Zc6F2MMdNXz3K2ttkYAXW4UvA/out-0.png"
+      ],
+      "error": null,
+      "predict_time": 0.584009374
+    }
+  },
+  {
+    "op": "submit",
+    "request": {
+      "version": "e8f6c45206993f297372f5436b90350817bd9b4a0d52d2a76df50c1c8afa2b3c",
+      "input": {
+        "images": [
+          "https://replicate.delivery/xezq/WIC4Kvfne3t99EQMeYzZ7Cp2Zc6F2MMdNXz3K2ttkYAXW4UvA/out-0.png"
+        ],
+        "generate_model": true,
+        "generate_color": true,
+        "randomize_seed": false,
+        "seed": 7,
+        "texture_size": 512,
+        "mesh_simplify": 0.95
+      }
+    },
+    "response": {
+      "id": "20ntpzx32drna0d2cpgr0m84ag",
+      "status": "starting",
+      "output": null,
+      "error": null,
+      "predict_time": null
+    }
+  },
+  {
+    "op": "poll",
+    "id": "20ntpzx32drna0d2cpgr0m84ag",
+    "response": {
+      "id": "20ntpzx32drna0d2cpgr0m84ag",
+      "status": "succeeded",
+      "output": {
+        "color_video": "https://replicate.delivery/yhqm/vt3fEpKKpvQrbS0aG98xM7yeoKAsjCfB3hLAECYtQX8oX4UvA/output_color.mp4",
+        "combined_video": null,
+        "gaussian_ply": null,
+        "model_file": "https://replicate.delivery/yhqm/vHe5Tgqgd9XkWqMvFueBMKKfMlRL3Z3FxrG92mI8XmJtX4UvA/output.glb",
+        "no_background_images": null,
+        "normal_video": null
+      },
+      "error": null,
+      "predict_time": 41.556385194
+    }
+  },
+  {
+    "op": "download",
+    "url": "https://replicate.delivery/yhqm/vHe5Tgqgd9XkWqMvFueBMKKfMlRL3Z3FxrG92mI8XmJtX4UvA/output.glb",
+    "bytes": 533172
+  }
+]
