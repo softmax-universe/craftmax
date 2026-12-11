@@ -2,14 +2,24 @@
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 
 // Unknown/observation receipts are never evidence of either mutation or stalling.
-export function progressEvidence(receipt) {
+export function progressEvidence(receipt, totals, jobKey='') {
   let value=receipt;
   for(let depth=0;depth<8 && value && typeof value==='object';depth++) {
     if(value.error)return 'zero';
     if(value.source) {
       if(value.source==='controller') {
-        // Only confirmed mutations count: skipped/cells_done can be no-ops.
-        if(['placed','removed'].some(k=>Number.isSafeInteger(value[k]) && value[k]>0))return 'progress';
+        // Controller counters are cumulative per typed job, not per poll.
+        // Keep the baseline within the correlated task/goal history.
+        const counts=Object.fromEntries(['placed','removed'].filter(k=>Number.isSafeInteger(value[k]) && value[k]>=0).map(k=>[k,value[k]]));
+        if(totals && typeof value.job_id==='string' && Object.keys(counts).length) {
+          const id=jobKey+'\0'+value.job_id, previous=totals.get(id) ?? {};
+          totals.set(id,{...previous,...counts});
+          if(totals.size>500)totals.delete(totals.keys().next().value);
+          if(Object.keys(counts).some(k=>counts[k]<(previous[k] ?? 0)))return 'unknown';
+          if(Object.keys(counts).some(k=>counts[k]>(previous[k] ?? 0)))return 'progress';
+          if(value.status==='running')return 'admission';
+          if(value.status==='done')return 'zero';
+        } else if(Object.values(counts).some(n=>n>0))return 'progress';
         return ['failed','rejected','stuck','cancelled','deadline','timeout'].includes(value.status)?'zero':'unknown';
       }
       if(value.source!=='adapter')return unsuccessful(actionOutcome(value).status)?'zero':'unknown';
@@ -31,7 +41,7 @@ function completedReceipt(receipt) {
   let value=receipt;
   for(let depth=0;depth<8 && value && typeof value==='object';depth++) {
     if(value.error)return true;
-    if(value.source==='controller')return progressEvidence(value)==='progress' || ['done','failed','rejected','stuck','cancelled','deadline','timeout','unknown'].includes(value.status);
+    if(value.source==='controller')return progressEvidence(value)==='progress' || ['done','failed','rejected','stuck','cancelled','deadline','timeout','unknown','uncertain'].includes(value.status);
     if(value.source)return value.source!=='observation' && (['done','failed','rejected','stuck','cancelled','timed_out','unknown'].includes(value.result?.status) || unsuccessful(actionOutcome(value).status));
     if(value.result && typeof value.result==='object')value=value.result;
     else if(value.value && typeof value.value==='object')value=value.value;
@@ -82,10 +92,12 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     const target=targetFor(task), id=key(target);
     if(target.kind==='task' && task.status!=='in_progress')return;
     let history=histories.get(id);
-    if(!history)histories.set(id,history={target,task_id:task.id,seen:new Set(),receipts:[]});
+    if(!history)histories.set(id,history={target,task_id:task.id,seen:new Set(),totals:new Map(),receipts:[]});
     if(history.seen.has(data.id))return;
     history.seen.add(data.id);if(history.seen.size>500)history.seen.delete(history.seen.values().next().value);
-    history.receipts.push(progressEvidence(data.receipt));history.receipts=history.receipts.slice(-30);
+    const evidence=progressEvidence(data.receipt,history.totals,task.id);
+    if(evidence==='admission')return;
+    history.receipts.push(evidence);history.receipts=history.receipts.slice(-30);
     while(histories.size>200)histories.delete(histories.keys().next().value);
   }
   sidecar.emit=function(type,data,...authority) {
