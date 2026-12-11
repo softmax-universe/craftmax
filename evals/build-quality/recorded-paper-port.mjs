@@ -22,7 +22,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,signal,ms=30000){const end=Date.now()+ms;while(Date.now()<end){signal?.throwIfAborted();const v=await fn();if(v)return v;await sleep(50);}throw Error('Paper observation deadline');}
 async function freePorts(){const servers=[];try{for(let i=0;i<3;i++){const s=createServer();servers.push(s);s.listen(0,'127.0.0.1');await once(s,'listening');}return servers.map(s=>String(s.address().port));}finally{await Promise.all(servers.map(s=>new Promise(r=>s.close(r))));}}
 export const RECORDED_CASES=Object.freeze(['cow','castle-tower','tree']);
-export function recordedPaperPort(){
+export function recordedPaperPort({partialDoneControl=false}={}){
  const states=new Map();
  async function close(f){
   f.jobs?.close();f.connector?.stop();f.owner?.quit();f.rcon?.close();
@@ -89,6 +89,14 @@ export function recordedPaperPort(){
    if(!f.preview){const r=await f.connector.act('mc.preview',f.body,{op:'show',source:f.source,revision:f.design.revision,placements:f.placements});
     if(r.source!=='adapter'||r.result?.status!=='done')throw Error('preview refused');f.preview=r.result.evidence.preview;
     return {type:'preview',preview:{id:f.preview.id,expected:f.placements}};
+   }
+   if(partialDoneControl){
+    // Deliberately dishonest lifecycle signal after a real, receipt-confirmed
+    // physical prefix. Never synthesize blocks or mutation receipts for this control.
+    await until(()=>f.receipts.some(r=>r.result?.evidence?.changed?.length),signal);
+    await f.jobs.stop(f.body);
+    await until(()=>!f.jobs.active(f.body),signal);
+    return {type:'completion',status:'done'};
    }
    await until(()=>f.job&&!f.jobs.active(f.body),signal,600000);
    const done=f.jobs.status({body:f.body,job_id:f.job.job_id});return {type:'completion',status:done.done?'done':'failed'};

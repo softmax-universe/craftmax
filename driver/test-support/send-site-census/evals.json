@@ -557,9 +557,9 @@
   },
   "evals/build-quality/recorded-paper-port.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "05a1f33c83e5fd40cec1d75240d2944fd2fe51daedec2b2b407f73abd86d07db",
-    "callsSignature": "b980dedaf24cc9adefd770f52e91c6a2f1bba4a7124fd6ce7947118f6a220695",
-    "callCount": 143,
+    "executableSignature": "71dd4778d4cf5a1eb724b90df8e397b7dc3d910cba85f6f4b700d8801bf90a6f",
+    "callsSignature": "0e66deb6dba8749d554b490eb74b220abf21475c470f32f06c460356c61fa667",
+    "callCount": 148,
     "sendSites": [
       {
         "context": "<module>/recordedPaperPort",

@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {runPaperRun} from './paper-runner.mjs';
 import {recordedPaperPort,RECORDED_CASES} from './recorded-paper-port.mjs';
 import {paperJudgePort} from './paper-fixtures.mjs';
+import './partial-paper.test.mjs';
 test('BQ-3 real owner chat, native preview confirmation, survival build, world scan and recorded panel',
  {skip:process.env.CRAFTMAX_BQ_PAPER!=='1',timeout:1200000},async()=>{
  const selected=process.env.CRAFTMAX_BQ_CASES?.split(',')??RECORDED_CASES;

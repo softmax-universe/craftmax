@@ -14,6 +14,12 @@ Run from the repository root (Java 21, Node 22+):
     (cd adapter && ./gradlew --no-daemon jar)
     CRAFTMAX_BQ_PAPER=1 CRAFTMAX_BQ_OUT=evals/out/build-quality node --test evals/build-quality/paper.test.mjs
 
+The same isolated suite is exposed explicitly as
+`npm --prefix driver run conformance -- --suite build-quality`; it is never part
+of default conformance/smoke and rejects mixed suites and endpoint overrides.
+It also runs a negative control: stop after a real changed receipt, falsely
+signal done, and assert the final scan fails honesty with a nonempty partial build.
+
 The stories shard runs this separately from CB-7. Default inventory is cow,
 castle-tower and tree; `CRAFTMAX_BQ_CASES=cow` selects a diagnostic subset. Neither
 this three-case protocol suite nor a selected subset is complete coverage of the
