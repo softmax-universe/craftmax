@@ -26,7 +26,7 @@ test('owner-only startup discovers watchdogs and a Deck switch retains per-body 
   };
   const controller={request:async ({params})=>{
     requests.push([params.id,params.confirm]);
-    return {result:{paused:true,kind:params.kind,id:params.id,request_id:'fixture'}};
+    return {result:{ready:true,kind:params.kind,id:params.id,request_id:'fixture'}};
   }};
   sidecar.pinThread('thread');
   const watchdog=ownerWatchdogs({sidecar,bridge,owner,
@@ -69,9 +69,12 @@ test('owner-only startup discovers watchdogs and a Deck switch retains per-body 
   assert.deepEqual(stopped,[pip]);
   assert.equal(jobs.get(dot),'dot-build');
   assert.deepEqual(requests,[['pip-task',false],['pip-task',true]]);
-  assert.equal(sidecar.view.status.watchdog.body,pip);
+  assert.equal(sidecar.view.status.watchdog,undefined);
   assert.equal(sidecar.view.presence,presenceBeforeStall);
   assert.equal(hudLabel(sidecar.view),presenceBeforeStall.label);
+  select(pip);
+  assert.equal(sidecar.view.status.watchdog.body,pip);
+  select(dot);
 
   for(let i=0;i<15;i++)poll(dot,'dot-task','dot-build',i);
   await watchdog.tick();

@@ -36,8 +36,9 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
     const p=event.params;
     if(!object(p) || !['goal','task'].includes(p.kind) || typeof p.id!=='string' || !p.id ||
       typeof p.thread!=='string' || !p.thread || typeof event.id!=='string' || !event.id ||
-      Object.keys(p).some(key=>!['token','kind','id','thread','task_ids','confirm','retiring'].includes(key)) ||
+      Object.keys(p).some(key=>!['token','kind','id','thread','task_ids','confirm','retiring','verify_only'].includes(key)) ||
       Object.hasOwn(p,'confirm') && typeof p.confirm!=='boolean' ||
+      Object.hasOwn(p,'verify_only') && (p.verify_only!==true || p.confirm!==true) ||
       Object.hasOwn(p,'retiring') && p.retiring!==true ||
       Object.hasOwn(p,'task_ids') && (p.kind!=='goal' || !Array.isArray(p.task_ids) || !p.task_ids.length || p.task_ids.some(t=>typeof t!=='string' || !t)))
       refuse('invalid','Expected one goal/task ID and the pinned conversation thread');
@@ -75,8 +76,8 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
     // replying; neither a changed notification nor a database row is an ack.
     const request_id=`deck-watchdog:${event.id}`;
     // Face learns of detected stalls before a potentially slow retirement fence.
-    // confirm:true is the launcher's second phase, after typed jobs were Stopped: the
-    // producers are already blocked, so only the acknowledgement publication remains.
+    // Typed retirement delegates the final acknowledgement to the host, which
+    // can recheck physical admission custody after this asynchronous read.
     if(p.confirm!==true)await publishChecked('watchdog.stall',{kind:p.kind,id:p.id,paused:false});
     for(const task of p.confirm===true ? [] : updates) {
       if(!Number.isSafeInteger(task.revision) || task.revision<0)refuse('unavailable','Factory did not return a task revision');
@@ -91,9 +92,8 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
       if(current.tasks.some(task=>(p.kind==='goal'?task.goal_id===p.id && (!p.task_ids || p.task_ids.includes(task.id)):task.id===p.id) && ['pending','in_progress'].includes(task.status)))
         refuse('conflict','Target has an unretired producer; watchdog must revalidate its scope');
     }
-    if(p.kind==='goal')await confirmRetired();
-    // confirm:false defers the acknowledged-retirement publication until typed jobs stop.
-    if(p.confirm===false)return {paused:true,kind:p.kind,id:p.id,status:'blocked',request_id};
+    if(p.kind==='goal' || p.confirm!==undefined)await confirmRetired();
+    if(p.confirm===false || p.verify_only)return {ready:true,kind:p.kind,id:p.id,status:'blocked',request_id};
     // Bus subscribers (including Face) receive only an acknowledged retirement.
     await publishChecked('watchdog.stall',{kind:p.kind,id:p.id,paused:true});
     // Final publication is itself an await: do not lose a successor/resume there.

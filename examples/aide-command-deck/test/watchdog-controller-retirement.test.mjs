@@ -29,7 +29,7 @@ test('pause waits for typed controller retirement and refuses failed Stop',async
       calls.push(body);if(succeeds)status='cancelled';
       return {source:'adapter',result:{status:succeeds?'done':'rejected',code:succeeds?'stopped':'not_in_claim'}};
     }};
-    const pause=watchdogPause({request:async()=>({result:{paused:true,kind:'task',id:'task',request_id:'ack'}})},
+    const pause=watchdogPause({request:async()=>({result:{ready:true,kind:'task',id:'task',request_id:'ack'}})},
       {token:'token',getThread:()=> 'thread',retireJobs:watchdogJobRetirement({clears},'body')});
     const request={kind:'task',id:'task',jobs:[{controller:'clears',id:'job'}]};
     if(succeeds)assert.equal((await pause(request)).paused,true);
@@ -98,4 +98,38 @@ test('regressed cumulative counters retain their high-water marks',()=>{
   const evidence=counts.map(([placed,removed])=>progressEvidence(
     {source:'controller',job_id:'job',status:'done',placed,removed},totals,'task','mc.build_status'));
   assert.deepEqual(evidence,['progress','zero','unknown','zero','progress','progress']);
+});
+
+for(const phase of ['Stop','confirmation','continuous admissions'])test(`late typed admissions during ${phase} cannot escape retirement`,async()=>{
+  const live=new Set(),jobs=[],stopped=[];
+  const admit=id=>{live.add(id);jobs.push({controller:'builds',id});};
+  admit('first');
+  let confirms=0;
+  const builds={
+    status:({job_id})=>({status:live.has(job_id)?'waiting-material':'done'}),
+    stop:async()=>{
+      const id=live.values().next().value;
+      await Promise.resolve();
+      if(phase==='Stop' && id==='first')admit('during-stop');
+      stopped.push(id);live.delete(id);
+      return {source:'adapter',result:{status:'done',code:'stopped'}};
+    },
+  };
+  const controller={request:async({params})=>{
+    if(params.confirm===true){
+      await Promise.resolve();confirms++;
+      if(phase==='continuous admissions' || phase==='confirmation' && confirms===1)admit('confirm-'+confirms);
+    }
+    return {result:{ready:true,kind:'task',id:'task',request_id:'ack'}};
+  }};
+  const pause=watchdogPause(controller,{token:'token',getThread:()=> 'thread',retireJobs:watchdogJobRetirement({builds},'body')});
+  const retirement=pause({kind:'task',id:'task',resolveJobs:()=>[...jobs]});
+  if(phase==='continuous admissions'){
+    await assert.rejects(retirement);
+    assert.ok(confirms>0 && confirms<=8);
+  } else {
+    assert.equal((await retirement).paused,true);
+    assert.equal(live.size,0);
+    assert.deepEqual(stopped,['first',phase==='Stop'?'during-stop':'confirm-1']);
+  }
 });

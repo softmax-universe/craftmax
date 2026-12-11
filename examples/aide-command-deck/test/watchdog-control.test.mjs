@@ -197,6 +197,23 @@ process.stdin.resume();
   assert.equal(publication.event.id.startsWith(result.request_id+':'+task_id+':'),true);
   assert.ok(observed.some(e=>e.kind==='call.start' && e.name===control.name && e.event?.type==='deck.watchdog.pause'));
   assert.ok(observed.some(e=>e.kind==='event' && e.name===control.name && e.event?.type==='watchdog.stall' && e.event.params.paused===true && e.event.params.id===(kind==='goal'?goal_id:task_id)));
+  // Exercise the split typed path through the registered Controller as well.
+  // A job first reported while confirmation is in flight must trigger another drain.
+  const jobs=[{controller:'builds',id:'first'}], drained=[];
+  let admitted=false;
+  const typed=watchdogPause({request:async event=>{
+    const pending=controller.request(event);
+    if(event.params.verify_only && !admitted){
+      admitted=true;
+      jobs.push({controller:'clears',id:'late'});
+    }
+    return pending;
+  }},{token:control.token,getThread:()=> 'deck-thread',retireJobs:async batch=>{drained.push(...batch);}});
+  const beforeTyped=observed.length;
+  const scope=kind==='goal'?{task_ids:[task_id]}:{};
+  assert.equal((await typed({kind,id:kind==='goal'?goal_id:task_id,...scope,resolveJobs:()=>jobs})).paused,true);
+  assert.deepEqual(drained,jobs);
+  assert.equal(observed.slice(beforeTyped).some(e=>e.kind==='event' && e.event?.type==='watchdog.stall' && e.event.params.paused===true),false);
   assert.equal(readFileSync(join(directory,'registry.json'),'utf8'),registryBytes);
   await assert.rejects(pause({kind:'task',id:other_id}),e=>e.code==='out_of_scope');
 });

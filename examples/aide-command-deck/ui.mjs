@@ -3,6 +3,7 @@ import {mountVoice} from './voice-ui.mjs';
 import {mountDuplex,micMeter} from './duplex-ui.mjs';
 import {DuplexSpeech} from '../voice-companion/duplex.mjs';
 import {VoiceTurns} from '../voice-companion/turns.mjs';
+import {projectWatchdog} from './watchdog-status.mjs';
 import { actionOutcome } from './outcome.mjs';
 import { projectWork, orderWork } from './work.mjs';
 import { styles } from './ui-styles.mjs';
@@ -63,8 +64,9 @@ ${[
   chatScript, runningScript, messagesScript, diagnosticsScript, modelsScript,
 ].join('')}  function renderAll() { renderIdentity(); renderModels(); renderChat(); renderRunning(); renderMessages(); renderErrors(); updateBadge(); } function ingest(event, type) { const payload = JSON.parse(event.data);
   return payload && typeof payload === 'object' && payload.type && Object.prototype.hasOwnProperty.call(payload, 'data') ? payload : {id:event.lastEventId || undefined, type, time:undefined, data:payload}; }
+  const projectWatchdog = ${projectWatchdog.toString()};
   function snapshot(event) { try { const entry = ingest(event, 'snapshot');
-  observeModels(object(entry.data).status); overview = object(entry.data); modelState++; inventoryEpoch++; inventoryReading = null; voice.seed(overview.chat); messages = list(overview.recent_events).slice(-LIMIT); seen = new Set(messages.filter(item => item.id !== undefined).map(item => String(item.id)));
+  observeModels(object(entry.data).status); overview = object(entry.data); projectWatchdog(overview); modelState++; inventoryEpoch++; inventoryReading = null; voice.seed(overview.chat); messages = list(overview.recent_events).slice(-LIMIT); seen = new Set(messages.filter(item => item.id !== undefined).map(item => String(item.id)));
   errors = []; for (const item of list(overview.errors)) { const normalized = typeof item === 'string' ? {type:'error',data:{message:item}} : item;
   if (!errors.some(previous => errorKey(previous) === errorKey(normalized))) errors.push(normalized); } errors = errors.slice(-LIMIT);
   actions = new Map(); for (const item of messages) { if (item.type === 'action.start' || item.type === 'action.result') recordAction(item);
@@ -93,15 +95,14 @@ ${[
       // Keep replay protection bounded along with the visible event buffer.
   if (seen.size > LIMIT * 4) seen = new Set(messages.filter(item => item.id !== undefined).map(item => String(item.id))); messages.push(entry); messages = messages.slice(-LIMIT); lastEventAt = Date.now(); const data = object(entry.data);
   switch (entry.type) { case 'state.update': { const previousBody = selectedId(); if (data.status !== undefined) {observeModels(data.status);modelState++;overview.status = {...object(overview.status), ...object(data.status)};}
-  for (const key of ['bodies','state']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; if (selectedId() !== previousBody || (data.state !== undefined && selectedState().inventory !== undefined)) { inventoryEpoch++; inventoryReading = null; } scheduleRender(1 | 2 | 4 | 8); break; }
+  for (const key of ['bodies','state']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; projectWatchdog(overview); if (selectedId() !== previousBody || (data.state !== undefined && selectedState().inventory !== undefined)) { inventoryEpoch++; inventoryReading = null; } scheduleRender(1 | 2 | 4 | 8); break; }
   case 'coglet.status': { const items = list(overview.coglets).filter(item => item.name !== data.name); overview.coglets = [...items, data]; scheduleRender(2); break;
   } case 'task.update': for (const key of ['tasks','goals']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; scheduleRender(2 | 8); break; case 'chat.message': {
   const chat = list(overview.chat); const index = chat.findIndex(item => data.id !== undefined && item.id === data.id); if (index < 0) chat.push(data); else chat[index] = data;
   overview.chat = chat.slice(-LIMIT); scheduleRender(4 | 8); voice.reply(data); break; } case 'action.start': case 'action.result':
-  if(entry.type==='action.start' && overview.status?.watchdog?.paused && (!overview.status.watchdog.body || overview.status.watchdog.body===data.body) && (overview.status.watchdog.task_id===data.task_id || overview.status.watchdog.goal_id && list(overview.tasks).some(t=>t.id===data.task_id && t.goal_id===overview.status.watchdog.goal_id))) {delete overview.status.watchdog;scheduleRender(8);}
+  if(entry.type==='action.start')projectWatchdog(overview,entry.type,data);
   recordAction(entry); if (data.progress) overview.progress = data.progress; scheduleRender(4 | 8); break;
-  case 'watchdog.clear': if(!data.body || data.body===overview.status?.watchdog?.body) {delete overview.status.watchdog;scheduleRender(8);} break;
-  case 'watchdog.stall': overview.status = {...object(overview.status),watchdog:data}; scheduleRender(8); break;
+  case 'watchdog.clear': case 'watchdog.stall': projectWatchdog(overview,entry.type,data); scheduleRender(8); break;
   case 'presence.update': overview.presence=data; scheduleRender(4 | 8); break;
   case 'hud.update': overview.status = {...object(overview.status),hud:data.text,hud_source:data.source,hud_mood:data.mood}; scheduleRender(4 | 8); break;
   case 'error': addError(entry); break; } if (!paused) scheduleRender(16);

@@ -3,6 +3,9 @@ import { actionOutcome, unsuccessful } from './outcome.mjs';
 
 // Unknown/observation receipts are never evidence of either mutation or stalling.
 const queryOps=new Set(['mc.query','mc.recipe','mc.bodies','mc.grounding','mc.events','mc.state']);
+const statusPull = op => op==='mc.build_status' || op==='mc.clear_status';
+const typedAdmission = op => op==='mc.build' || op==='mc.clear';
+const stallStatus = status => status==='running' || status==='waiting-material';
 export function progressEvidence(receipt, totals, jobKey='', op='') {
   // Ordinary observation refusals say nothing about goal progress.
   if(queryOps.has(op))return 'admission';
@@ -16,6 +19,12 @@ export function progressEvidence(receipt, totals, jobKey='', op='') {
       if(value.source==='controller') {
         // Controller counters are cumulative per typed job, not per poll.
         // Keep the baseline within the correlated task/goal history.
+        if(value.stop_unconfirmed===true || ['unknown','uncertain'].includes(value.status) || value.status==='done' && value.done===false)return 'unknown';
+        if(stallStatus(value.status) && typedAdmission(op))return 'admission';
+        if(stallStatus(value.status) && statusPull(op)) {
+          const count=value[op==='mc.build_status'?'placed':'removed'];
+          if(!Number.isSafeInteger(count) || count<0)return 'unknown';
+        }
         const counts=Object.fromEntries(['placed','removed'].filter(k=>Number.isSafeInteger(value[k]) && value[k]>=0).map(k=>[k,value[k]]));
         if(totals && typeof value.job_id==='string' && Object.keys(counts).length) {
           const id=value.job_id, previous=totals.get(id) ?? {};
@@ -25,8 +34,7 @@ export function progressEvidence(receipt, totals, jobKey='', op='') {
           if(totals.size>500)totals.delete(totals.keys().next().value);
           if(Object.keys(counts).some(k=>counts[k]<(previous[k] ?? 0)))return 'unknown';
           if(Object.keys(counts).some(k=>counts[k]>(previous[k] ?? 0)))return 'progress';
-          if(value.stop_unconfirmed===true || value.status==='done' && value.done===false)return 'unknown';
-          if(value.status==='running')return ['mc.build_status','mc.clear_status'].includes(op)?'zero':'admission';
+          if(stallStatus(value.status))return statusPull(op)?'zero':'admission';
           if(value.status==='done')return 'zero';
         } else if(Object.values(counts).some(n=>n>0))return 'progress';
         return ['failed','rejected','stuck','cancelled','deadline','timeout'].includes(value.status)?'zero':'unknown';
@@ -50,7 +58,7 @@ function completedReceipt(receipt,op) {
   let value=receipt;
   for(let depth=0;depth<8 && value && typeof value==='object';depth++) {
     if(value.error)return true;
-    if(value.source==='controller')return progressEvidence(value)==='progress' || value.status==='running' && ['mc.build_status','mc.clear_status'].includes(op) || ['done','failed','rejected','stuck','cancelled','deadline','timeout','unknown','uncertain'].includes(value.status);
+    if(value.source==='controller')return progressEvidence(value)==='progress' || statusPull(op) || value.stop_unconfirmed===true || ['done','failed','rejected','stuck','cancelled','deadline','timeout','unknown','uncertain'].includes(value.status);
     if(value.source)return value.source!=='observation' && (['done','failed','rejected','stuck','cancelled','timed_out','unknown'].includes(value.result?.status) || unsuccessful(actionOutcome(value).status));
     if(value.result && typeof value.result==='object')value=value.result;
     else if(value.value && typeof value.value==='object')value=value.value;
@@ -60,7 +68,7 @@ function completedReceipt(receipt,op) {
 }
 
 export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterval,unschedule=clearInterval}) {
-  const histories=new Map(), pending=new Map(), flights=new Map(), jobOwners=new Map();let closed=false;
+  const histories=new Map(), pending=new Map(), flights=new Map(), jobOwners=new Map(), admissions=new Map();let closed=false;
   const original=sidecar.emit;
   const key=target=>`${target.kind}:${target.id}`;
   function targetFor(task) {
@@ -90,7 +98,9 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
   }
   // Aggregate a goal across its correlated jobs; never guess unattributed work.
   function observe(type,data) {
-    if(type!=='action.result' || !data.task_id || data.body!==body)return;
+    if(!data.task_id || data.body!==body)return;
+    if(type==='action.start' && typedAdmission(data.op) && data.args?.dry!==true)admissions.set(data.id,data.task_id);
+    if(type!=='action.result')return;
     // Typed build/clear snapshots (even zero-placement admissions/waiting states) must
     // register their live job so a later pause can Stop it.
     const complete=completedReceipt(data.receipt,data.op), jobOp=/^mc\.(build|clear)/.test(data.op ?? '');
@@ -126,15 +136,21 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
           jobOwners.set(jobKey,task.id);
           if(jobOwners.size>500)jobOwners.delete(jobOwners.keys().next().value);
         }
-        if(controller && jobOwners.get(jobKey)===task.id)history.jobs.set(receipt.job_id,{controller,id:receipt.job_id,task_id:task.id});
+        if(controller && jobOwners.get(jobKey)===task.id)history.jobs.set(jobKey,{controller,id:receipt.job_id,task_id:task.id});
+        if(typedAdmission(data.op) && admissions.get(data.id)===task.id)admissions.delete(data.id);
         break;
       }
+      if(typedAdmission(data.op) && admissions.get(data.id)===task.id && receipt.error && evidence!=='unknown')admissions.delete(data.id);
       receipt=receipt.result ?? receipt.value;
+    }
+    if(histories.size>200) {
+      // Pending retirement owns its history, even while Stop is in flight.
+      const evictable=[...histories.keys()].find(key=>!pending.has(key));
+      if(evictable!==undefined)histories.delete(evictable);
     }
     if(evidence==='admission' || !complete)return;
     if(target.kind==='task' && task.status!=='in_progress')return;
     history.receipts.push(evidence);history.owners.push(task.id);history.last.set(task.id,evidence);if(history.last.size>200)history.last.delete(history.last.keys().next().value);history.receipts=history.receipts.slice(-30);history.owners=history.owners.slice(-30);
-    while(histories.size>200)histories.delete(histories.keys().next().value);
   }
   sidecar.emit=function(type,data,...authority) {
     const result=original.call(this,type,data,...authority);
@@ -148,6 +164,7 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     // Only an explicitly running producer can recover. A late receipt from a
     // blocked producer cannot release an unacknowledged physical Stop fence.
     let task;try{task=resolveTask ? resolveTask(owner) : sidecar.view.tasks.find(t=>t.id===owner);}catch{return true;}
+    if([...admissions.values()].includes(owner) || [...h.jobs.values()].some(job=>job.task_id===owner))return true;
     return task?.status!=='in_progress' || task.conversation_id!==sidecar.thread || h.last.get(owner)!=='progress';
   };
   async function tick() {
@@ -184,8 +201,13 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
           let paused=false;
           try {const jobs=scopedJobs(h,target.task_ids),request=jobs.length?{...target,jobs}:{...target};
           // Builds admitted while Factory blocks the producer must still be Stopped.
-          Object.defineProperty(request,'resolveJobs',{value:()=>scopedJobs(h,target.task_ids)});
-          const ack=await pause(request);if(ack?.paused!==true)throw Error('Watchdog retirement was not acknowledged');paused=true;}
+          Object.defineProperties(request,{
+            resolveJobs:{value:()=>scopedJobs(h,target.task_ids)},
+            admissionsPending:{value:()=>[...admissions.values()].some(task=>target.kind==='task'?task===target.id:target.task_ids?.includes(task))},
+          });
+          const ack=await pause(request);
+          if(ack?.paused!==true || ack.isCurrent?.()===false)throw Error('Watchdog retirement was not acknowledged');
+          paused=true;}
           catch {if(!closed)sidecar.error({code:'watchdog.pause_failed',task_id:h.task_id,message:'Watchdog could not confirm producer retirement; retrying scoped pause.'});}
           if(closed || histories.get(id)!==h)return;
           sidecar.emit('watchdog.stall',{task_id:h.task_id,...(target.kind==='goal'?{goal_id:target.id}:{}),body,consecutive:streak,window:h.receipts.length,paused,
@@ -209,5 +231,5 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
       await Promise.all(inspections);
   }
   const timer=schedule(()=>{void tick().catch(()=>sidecar.error({code:'watchdog.error',message:'Watchdog inspection failed'}));},20000);timer?.unref?.();
-  return {tick,close(){closed=true;unschedule(timer);sidecar.emit=original;histories.clear();pending.clear();}};
+  return {tick,close(){closed=true;unschedule(timer);sidecar.emit=original;histories.clear();pending.clear();admissions.clear();}};
 }

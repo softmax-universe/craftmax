@@ -37,21 +37,21 @@ export function watchdogControllerClass(Controller,control) {
 }
 
 /** `getThread` must return the launcher's pinned relay conversation, never input from HTTP. */
-export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{}}) {
+export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{throw Error('Typed watchdog retirement is unavailable');}}) {
   const prepared=new Set();
-  return async ({kind,id,jobs=[],task_ids,resolveJobs}) => {
+  return async ({kind,id,jobs=[],task_ids,resolveJobs,admissionsPending}) => {
     const thread=getThread();
     if(!['goal','task'].includes(kind) || typeof id!=='string' || !id)throw Error('Expected a watchdog goal/task target');
     if(typeof thread!=='string' || !thread)throw Error('Watchdog cannot pause without a pinned conversation');
     const scope=JSON.stringify([thread,kind,id,[...(task_ids??[])].sort()]);
     const retry=prepared.has(scope);
     const ask=async confirm=>{
-      const reply=await controller.request({type:'deck.watchdog.pause',id:randomUUID(),params:{kind,id,thread,token,...(retry || confirm===true?{retiring:true}:{}),...(Array.isArray(task_ids)?{task_ids}:{}),...(confirm===undefined?{}:{confirm})}});
+      const reply=await controller.request({type:'deck.watchdog.pause',id:randomUUID(),params:{kind,id,thread,token,...(retry || confirm===true?{retiring:true}:{}),...(Array.isArray(task_ids)?{task_ids}:{}),...(confirm===undefined?{}:{confirm}),...(confirm===true?{verify_only:true}:{})}});
       if(reply?.error) {
         const error=Error(reply.error.message);error.code=reply.error.data?.code ?? 'unavailable';throw error;
       }
       const result=reply?.result;
-      if(result?.paused!==true || result.kind!==kind || result.id!==id || typeof result.request_id!=='string')
+      if((confirm===undefined?result?.paused:result?.ready)!==true || result.kind!==kind || result.id!==id || typeof result.request_id!=='string')
         throw Error('Watchdog retirement was not acknowledged');
       return result;
     };
@@ -61,8 +61,33 @@ export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{}
     // Retain intent before the awaited preparation: its reply can be lost after
     // Factory applies the block. Retries still revalidate thread/task correlation.
     prepared.add(scope);await ask(false);
-    await retireJobs(resolveJobs ? resolveJobs() : jobs);
-    const result=await ask(true);prepared.delete(scope);return result;
+    const resolved=resolveJobs ?? (()=>jobs);
+    const stopped=new Set();
+    const key=({controller,id})=>JSON.stringify([controller,id]);
+    const undrained=()=>resolved().filter(job=>!stopped.has(key(job)));
+    const isCurrent=()=>{
+      retireJobs.checkOwned?.();
+      return !admissionsPending?.() && !undrained().length;
+    };
+    for(let attempt=0;attempt<8;attempt++){
+      const batch=undrained();
+      if(batch.length){
+        await retireJobs(batch);
+        for(const job of batch)stopped.add(key(job));
+        if(undrained().length)continue;
+      }
+      const {ready,...result}=await ask(true);
+      if(!isCurrent())continue;
+      prepared.delete(scope);
+      return Object.defineProperty({...result,paused:true},'isCurrent',{value:()=>{
+        // Close the final microtask gap at the detector's publication point.
+        prepared.add(scope);
+        if(!isCurrent())return false;
+        prepared.delete(scope);
+        return true;
+      }});
+    }
+    throw Error('Watchdog could not drain correlated typed admissions');
   };
 }
 
@@ -73,7 +98,7 @@ export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{}
 // only reach a successor. Active states block a successor, so Stop targets the retained job.
 const LIVE=['running','suspended','waiting-material','stopping-material'];
 export function watchdogJobRetirement(bridge,body,checkOwned=()=>{}) {
-  return async jobs => {
+  const retire=async jobs => {
     for(const {controller,id} of jobs) {
       checkOwned();
       if(!['builds','clears'].includes(controller))throw Error('Unknown watchdog controller');
@@ -89,6 +114,7 @@ export function watchdogJobRetirement(bridge,body,checkOwned=()=>{}) {
       if(LIVE.includes(after.status) || after.stop_unconfirmed===true && owner.active?.(body,id))throw Error('Typed watchdog job remains active');
     }
   };
+  return Object.assign(retire,{checkOwned});
 }
 
 // One observer per owned body for this launch. Keep its evidence across Deck
@@ -133,7 +159,7 @@ export function ownerWatchdogs({sidecar,startWatchdog,bridge,owner,isOwned,pause
   };
   sidecar.emit=function(type,data,...authority) {
     const result=original.call(this,type,data,...authority);
-    if(type==='action.result' && data.task_id) {
+    if((type==='action.start' || type==='action.result') && data.task_id) {
       const entry=ensure(data.body);
       if(entry)observe(entry,type,data);
     } else if(type==='task.update' || type==='state.update' && (Object.hasOwn(data,'goals') || Object.hasOwn(data,'tasks'))) {

@@ -70,16 +70,16 @@ test('shown receipt renders a distinct label with actual moderated wording, not 
 });
 
 test('watchdog stall hydrates and streams visibly without optional RCON',()=>{
- const boot=fixture();boot.status.watchdog={paused:true,task_id:'old'};
+ const boot=fixture();boot.status.watchdog={paused:true,task_id:'t',body:'helper-a'};
  const h=harness({boot});assert.equal(h.$('watchdog-status').hidden,false);
  assert.match(h.$('watchdog-status').textContent,/watchdog.stall.*Paused/);
- h.event('watchdog.stall',{paused:false,task_id:'t'},'stall');
+ h.event('watchdog.stall',{paused:false,task_id:'t',body:'helper-a'},'stall');
  assert.match(h.$('watchdog-status').textContent,/pause unconfirmed/);
- h.event('watchdog.stall',{paused:true,task_id:'t'},'ack');
+ h.event('watchdog.stall',{paused:true,task_id:'t',body:'helper-a'},'ack');
  assert.match(h.$('watchdog-status').textContent,/Paused: no net progress/);
- h.event('action.start',{id:'resumed',task_id:'t'},'resume');assert.equal(h.$('watchdog-status').hidden,true);
- h.event('watchdog.stall',{paused:false,task_id:'t'},'again');
- h.event('watchdog.clear',{task_id:'t'},'recover');assert.equal(h.$('watchdog-status').hidden,true);
+ h.event('action.start',{id:'resumed',task_id:'t',body:'helper-a'},'resume');assert.equal(h.$('watchdog-status').hidden,true);
+ h.event('watchdog.stall',{paused:false,task_id:'t',body:'helper-a'},'again');
+ h.event('watchdog.clear',{task_id:'t',body:'helper-a'},'recover');assert.equal(h.$('watchdog-status').hidden,true);
 });
 test('profile is visible in status/settings and changes with the selected body, never editable', () => {
   const boot = fixture();
@@ -954,4 +954,24 @@ test('Settings rejects blank models locally and retains edits on server refusal'
   h.$('speaker-model-custom').value='custom/model';h.$('factory-model-preset').value='factory/model';h.$('speaker-thinking').value='off';
   await h.$('model-settings').fire('submit');assert.match(h.$('settings-status').textContent,/Not applied: Wait/);
   assert.equal(h.$('speaker-model-custom').value,'custom/model');assert.equal(h.$('settings-apply').disabled,false);
+});
+
+test('browser retains background stalls across snapshot, selection and exact clears',()=>{
+  const boot=fixture(),a={body:'helper-a',task_id:'one',paused:true},b={body:'helper-b',task_id:'one',paused:false};
+  const h=harness({boot:{...boot,status:{...boot.status,watchdog:a},watchdog_stalls:[a,b]}});
+  const label=h.$('watchdog-status');
+  h.event('state.update',{status:{body:'helper-b'}},'boot-select-b');
+  assert.match(label.textContent,/unconfirmed/);
+  h.event('state.update',{status:{body:'helper-a'}},'boot-select-a');
+  h.event('watchdog.stall',b,'b');
+  assert.match(label.textContent,/Paused/);
+  h.event('watchdog.stall',{body:'helper-a',task_id:'two',paused:false},'a2');
+  h.event('watchdog.clear',{body:'helper-a',task_id:'two'},'clear-a2');
+  assert.match(label.textContent,/Paused/);
+  h.event('state.update',{status:{body:'helper-b'}},'select-b');
+  assert.match(label.textContent,/unconfirmed/);
+  h.event('watchdog.clear',a,'clear-a');
+  assert.match(label.textContent,/unconfirmed/);
+  h.event('state.update',{status:{body:'helper-a'}},'select-a');
+  assert.equal(label.hidden,true);
 });

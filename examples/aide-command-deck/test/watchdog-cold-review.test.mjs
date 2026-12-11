@@ -57,3 +57,67 @@ for(const lateProgress of [false,true])test(`standalone resume retains failed re
   assert.deepEqual(attempts,['spinner','spinner']);
   assert.equal(r.s.view.status.watchdog.paused,true);
 });
+
+test('authoritative waiting-material polls count, admissions and uncertainty stay distinct',async t=>{
+  const r=rig(t,[task('spinner')]);
+  const waiting={source:'controller',job_id:'build',status:'waiting-material',placed:0};
+  for(let i=0;i<15;i++)r.send('admit'+i,'spinner',waiting,'mc.build');
+  await r.w.tick();assert.equal(r.calls.length,0);
+  for(let i=0;i<14;i++)r.send('old'+i,'spinner',waiting,'mc.build_status');
+  r.send('uncertain','spinner',{...waiting,stop_unconfirmed:true},'mc.build_status');
+  for(let i=0;i<14;i++)r.send('poll'+i,'spinner',waiting,'mc.build_status');
+  await r.w.tick();assert.equal(r.calls.length,0);
+  r.send('last','spinner',waiting,'mc.build_status');
+  await r.w.tick();
+  assert.deepEqual(r.calls[0]?.jobs,[{controller:'builds',id:'build'}]);
+});
+
+test('history cap preserves in-flight retirement and job custody for retry',async t=>{
+  const a=task('spinner'),others=Array.from({length:200},(_,i)=>task('other'+i));
+  const r=rig(t,[a,...others]),attempts=[];
+  let reject;
+  r.setPause(async p=>{
+    attempts.push(p.resolveJobs());
+    if(attempts.length===1)await new Promise((_,fail)=>{reject=fail;});
+    return {paused:true};
+  });
+  r.send('build','spinner',{source:'controller',job_id:'build',status:'running',placed:0},'mc.build');
+  for(let i=0;i<15;i++)r.send('zero'+i,'spinner');
+  const first=r.w.tick();
+  for(const other of others)r.send(other.id,other.id);
+  reject(Error('Stop unconfirmed'));
+  await first;
+  await r.w.tick();
+  assert.deepEqual(attempts,Array.from({length:2},()=>[{controller:'builds',id:'build'}]));
+});
+
+test('Sidecar projects retained stalls by selected body and clears the exact target',t=>{
+  const s=new Sidecar(1);t.after(()=>s.close());
+  const select=body=>s.emit('state.update',{status:{...s.view.status,body}});
+  const a={body:'a',task_id:'one',paused:true}, b={body:'b',task_id:'one',paused:false};
+  select('a');s.emit('watchdog.stall',a);s.emit('watchdog.stall',b);
+  assert.deepEqual(s.view.status.watchdog,a);
+  s.emit('watchdog.stall',{body:'a',task_id:'two',paused:false});
+  s.emit('watchdog.clear',b);
+  assert.equal(s.view.status.watchdog.task_id,'two');
+  s.emit('watchdog.clear',{body:'a',task_id:'two'});
+  assert.deepEqual(s.view.status.watchdog,a);
+  select('b');assert.equal(s.view.status.watchdog,undefined);
+  select('a');assert.deepEqual(s.snapshot().status.watchdog,a);
+});
+
+test('a typed request without an admission result keeps retirement unacknowledged',async t=>{
+  const r=rig(t,[task('spinner')]);
+  const start={id:'pending',body:'body',task_id:'spinner',op:'mc.build'};
+  r.s.emit('action.start',start);
+  r.setPause(async p=>{
+    if(p.admissionsPending?.())throw Error('Unresolved admission');
+    return {paused:true};
+  });
+  for(let i=0;i<15;i++)r.send('zero'+i,'spinner');
+  await r.w.tick();
+  assert.equal(r.s.view.status.watchdog.paused,false);
+  r.s.emit('action.result',{...start,receipt:{source:'controller',job_id:'build',status:'running',placed:0}});
+  await r.w.tick();
+  assert.equal(r.s.view.status.watchdog.paused,true);
+});

@@ -99,6 +99,7 @@ export function hint(value) {
   ]) if (pattern.test(text)) return advice;
   return 'Inspect the authoritative receipt and service logs before retrying.';
 }
+import {projectWatchdog} from './watchdog-status.mjs';
 import {sanitize} from './diagnostic-sanitize.mjs';
 export {sanitize} from './diagnostic-sanitize.mjs';
 export class Sidecar {
@@ -190,9 +191,7 @@ export class Sidecar {
     if (type === 'state.update') {const status={...v.status,...d.status};Object.assign(v,d);v.status=status;}
     if (type === 'hud.update') {v.status.hud = d.text;v.status.hud_source=d.source;v.status.hud_mood=d.mood;}
     if (type === 'presence.update') v.presence = d;
-    if (type === 'watchdog.stall') v.status.watchdog = d;
-    if (type === 'watchdog.clear' && (!d.body || d.body===v.status.watchdog?.body)) delete v.status.watchdog;
-    if (type === 'action.start' && v.status.watchdog?.paused && (!v.status.watchdog.body || v.status.watchdog.body===d.body) && (v.status.watchdog.task_id===d.task_id || v.status.watchdog.goal_id && v.tasks.some(t=>t.id===d.task_id && t.goal_id===v.status.watchdog.goal_id))) delete v.status.watchdog;
+    if (['state.update','watchdog.stall','watchdog.clear','action.start'].includes(type))projectWatchdog(v,type,d);
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];

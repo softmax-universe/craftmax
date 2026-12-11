@@ -206,7 +206,7 @@ test('jobs admitted while Factory blocks the producer are resolved for Stop afte
   const {watchdogPause}=await import('../watchdog-control.mjs');
   const r=await rig(t);let seen;
   const sidecarJobs=[];
-  const controller={request:async e=>({result:{paused:true,kind:'goal',id:'goal',request_id:'x'}})};
+  const controller={request:async e=>({result:{ready:true,kind:'goal',id:'goal',request_id:'x'}})};
   const pause=watchdogPause(controller,{token:'t',getThread:()=>'thread',retireJobs:async jobs=>{seen=jobs;}});
   const request={kind:'goal',id:'goal',task_ids:['a'],jobs:[]};
   Object.defineProperty(request,'resolveJobs',{value:()=>[{controller:'builds',id:'late'}]});
