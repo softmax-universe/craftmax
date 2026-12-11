@@ -18,15 +18,14 @@ export async function createOffline({ FixtureAide, fixtureConfig, heartbeatMs = 
     send('body.appeared',data); state();
   };
   wss.on('connection', ws => {
-    socket=ws;authenticated=false;
+    socket=ws;seq=0;authenticated=false;
     ws.on('close',()=>{if(socket===ws)authenticated=false;});
     ws.on('message', async bytes => {
       const m=JSON.parse(bytes);
       try {
         if(m.method==='hello') {
           if(m.params.token!=='offline-demo') return ws.close(4001);
-          // Each authenticated transport owns a fresh adapter event sequence.
-          seq=0;authenticated=true;
+          authenticated=true;
           ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{version:'0.1',server:'demo',limits:{...limits,deadline_s_max:60,scan_radius_max:16,reply_chars:{minor:120,adult:300}}}})); announce(); return;
         }
         let result;

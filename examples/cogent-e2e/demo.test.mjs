@@ -73,6 +73,7 @@ test('fresh state before terminal reply is accepted without a heartbeat; repeate
   assert.ok(performance.now()-start>=200,'two actions must not burst through adapter quotas');
 });
 test('offline restart holds heartbeats until hello and starts a new event sequence', {timeout:10000},async t=>{
+  t.mock.timers.enable({apis:['setInterval']});
   const fixture=await createOffline({FixtureAide,fixtureConfig,heartbeatMs:5});
   const sockets=[];
   t.after(async()=>{for(const ws of sockets)ws.terminate();await fixture.close();});
@@ -80,15 +81,18 @@ test('offline restart holds heartbeats until hello and starts a new event sequen
     const ws=new WebSocket(fixture.server.url),frames=[];
     sockets.push(ws);ws.on('message',bytes=>frames.push(JSON.parse(bytes)));
     await once(ws,'open');
-    // Deliberately span multiple heartbeat ticks before authenticating.
-    await new Promise(r=>setTimeout(r,40));
-    assert.equal(frames.length,0,'no adapter events before hello');
+    // Force heartbeat callbacks before hello; its reply flushes prior frames.
+    t.mock.timers.tick(40);
     ws.send(JSON.stringify({jsonrpc:'2.0',id:'hello',method:'hello',params:{token:fixture.server.token}}));
     await until(()=>frames.some(m=>m.method==='mc.state'));
-    assert.equal(frames[0].id,'hello');
+    assert.equal(frames[0].id,'hello','no adapter events before hello');
     const events=frames.filter(m=>m.method);
     assert.equal(events[0].method,'body.appeared');
     assert.deepEqual(events.map(m=>m.params.seq),events.map((_,i)=>i+1));
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:'hello-again',method:'hello',params:{token:fixture.server.token}}));
+    await until(()=>frames.some(m=>m.id==='hello-again')&&frames.filter(m=>m.method).length>=4);
+    const repeated=frames.filter(m=>m.method);
+    assert.deepEqual(repeated.map(m=>m.params.seq),repeated.map((_,i)=>i+1),'repeated hello must not reset sequence');
     return ws;
   }
   const first=await connect();
