@@ -59,7 +59,7 @@
 
 ## Suggested mechanisms
 
-- Pip E2E: `evals/pip-e2e/README.md` owns six NL scenarios, live AIDE2/Paper capture, independent Claude scorecards and deduplicated repair issues. Fresh host-provisioned AIDE workspace per scenario; fixture provenance never qualifies live behavior or files tickets. Missing HUD/spend remains unknown.
+- Pip E2E: `evals/pip-e2e/README.md`: six NL scenarios, fresh host-provisioned AIDE workspace per scenario, live AIDE2/Paper capture, independent Claude scorecards and deduplicated repair issues. Fixture provenance never qualifies live behavior or files tickets; missing HUD/spend remains unknown.
 
 - Landing/CI/DAG: `OPTIMIZE.md` §§1,3–4, `.repopt/repo-loop.yaml`. After loop/idea/spec edits: `repopt doctor . --run-probes --quiz`. Friction/accounting/holds/fix-main ownership/exact-worker skills: `session-gotchas.md`; repo-manager never `raise_caps`.
 - Regression #70 `evals/gate/README.md`: `bash scripts/check.sh fast` offline always; full384 fresh owned Paper on non-prose/unknown diffs; known prose-only cheap success, main protection/demo require physical gate. `demo/kit.sh --selftest`: fixture outside archive; border external `CRAFTMAX_MESH_MANIFEST`, warm Velocity assets at image build/fresh mesh worlds from asset-only caches per variant/retain logs; never package launchers or excuse extra failing suite.
