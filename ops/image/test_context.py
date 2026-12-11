@@ -71,7 +71,6 @@ class ContextTests(unittest.TestCase):
                          'live-trial.mjs', 'library.mjs', 'adapter.mjs',
                          'sort-chests.js', 'homestead.js',
                          'runner.mjs', 'schema.mjs', 'skill-sandbox.mjs',
-                         'sort-chests.js', 'homestead.js',
                          'vendor/acorn.mjs', 'vendor/LICENSE', 'THIRD_PARTY_NOTICES.md']:
                 with self.subTest(name=name):
                     self.assertIn('skills/cogent/' + name, context.EXACT)
