@@ -130,6 +130,7 @@ test('D1b preserves pre-bubble executions with their complete original source id
  }
 });
 for(const [label,sha,file] of [
+ ['main-before-PR263-final-requalification','6d4d76a7fc2061fa24c1236dcf75dcc559cb6f24','d1b-main-6d4d76a-product-stories.jsonl'],
  ['PR263-before-native-authority-repair','5d537d6a8523ebcc963cbb76b28f9c9dcaed6da5','d1b-pr263-5d537d6-product-stories.jsonl'],
  ['main-before-PR263-interaction','04d07d79313faf227ffb81354170294966196641','d1b-main-04d07d79-product-stories.jsonl'],
  ['PR263-before-gaze-integration','9dfb126d6623ce28b41459699e9f58d07442c3f5','d1b-pr263-9dfb126-product-stories.jsonl'],
