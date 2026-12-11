@@ -13,6 +13,8 @@ MC_PORT="${MC_PORT:-25665}"
 ADAPTER_PORT="${ADAPTER_PORT:-25680}"
 RCON_PORT="${RCON_PORT:-25675}"
 DECK_PORT="${COMMAND_DECK_PORT:-25800}"
+# Opt into a multi-helper demo with CRAFTMAX_MAX_HELPERS_PER_OWNER=2 (or higher).
+MAX_HELPERS_PER_OWNER="${CRAFTMAX_MAX_HELPERS_PER_OWNER:-1}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -90,6 +92,7 @@ transport=ws
 token-file=token
 enforce-claims=false
 creative-helper=$CREATIVE_HELPER
+max-helpers-per-owner=$MAX_HELPERS_PER_OWNER
 optional-area-acts=true
 area-max-cells=2000
 demo-overlapping-claims=true

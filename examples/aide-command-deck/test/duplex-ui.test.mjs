@@ -11,7 +11,7 @@ import {Sidecar,createSidecarHandler} from '../sidecar.mjs';
 import {deckControls} from '../controls.mjs';
 const flush=()=>new Promise(r=>setImmediate(r));
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
-function harness({permission,fetcher,unsupported=false}={}) {
+function harness({permission,fetcher,unsupported=false,helpers=()=>[{name:'Pip'}]}={}) {
   const calls=[],peers=[],tracks=[],contexts=[],displays=[],errors=[],barges=[],timers=new Map(),raf=new Map();let stopped=0;
   class Target {
     constructor(){this.events=new Map();this.dataset={};this.attrs={};this.value='off';this.tagName='BUTTON';}
@@ -50,7 +50,7 @@ function harness({permission,fetcher,unsupported=false}={}) {
   const sandbox={setTimeout:(fn,ms)=>{const id=Symbol();timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id)};
   const meter=vm.runInNewContext('('+micMeter.toString()+')',sandbox)({window,node:nodes.get('voice-level')});
   const make=extra=>vm.runInNewContext('('+mountDuplex.toString()+')',sandbox)({window,fetch,DuplexSpeech,VoiceTurns,meter,
-    display:text=>displays.push(text),onError:(...args)=>errors.push(args),onBarge:value=>barges.push(value),onStop:()=>stopped++,...extra});
+    display:text=>displays.push(text),onError:(...args)=>errors.push(args),onBarge:value=>barges.push(value),onStop:()=>stopped++,getHelpers:helpers,...extra});
   const duplex=make();
   const h={duplex,window,document,nodes,calls,peers,tracks,contexts,displays,errors,barges,timers,raf,meter,get stopped(){return stopped;},
     async connect(){await duplex.start();this.open();},open(){const c=peers.at(-1).channel;c.readyState='open';c.onopen();},
@@ -205,6 +205,15 @@ test('optional Pip wake word gates admission case-insensitively anywhere as a wo
   checkbox.checked=false;checkbox.fire('change');say('room','talking to another app');say('new','no wake word needed');
   assert.equal(h.calls.filter(c=>c.path.endsWith('/turn')).length,5,'ignored turns stay consumed after disabling filter');
   await flush();assert.equal(status.dataset.muted,'false');h.window.fire('pagehide');
+});
+test('wake matching follows live helper names and removes retired helpers',async()=>{
+  let names=[{name:'[AI] Dot'}];const h=harness({helpers:()=>names});await h.connect();h.duplex.setWakeWord(true);
+  const say=(id,text)=>{h.event('input_audio_buffer.committed',{item_id:id});h.event('conversation.item.input_audio_transcription.completed',{item_id:id,transcript:text});};
+  say('one','Dot, come here');say('old','Pip, come here');
+  assert.equal(h.calls.filter(c=>c.path.endsWith('/turn')).length,1);
+  names=[{name:'Pip'}];say('gone','Dot, stop');say('two','Pip, stop');
+  assert.equal(h.calls.filter(c=>c.path.endsWith('/turn')).length,2);
+  names=[];say('none','Pip, stop');assert.equal(h.calls.filter(c=>c.path.endsWith('/turn')).length,2);h.duplex.stop();
 });
 test('barge-in before response.created cancels the eventual out-of-band response by ID',async()=>{
   const h=harness();await h.connect();h.duplex.setMuted(false);h.duplex.reply({text:'pending speech'});

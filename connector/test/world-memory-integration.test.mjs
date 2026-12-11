@@ -66,7 +66,9 @@ test('optional public AIDE tools strip metadata, pin memory and project native o
   const request=async(method,params,id=randomUUID())=>{ws.send(JSON.stringify({jsonrpc:'2.0',id,method,params}));await until(()=>answers.has(id));return answers.get(id);};
   const state=example('mc.state');Object.assign(state.params,{body,seq:++e.latest.seq,at:Date.now()});
   Object.assign(state.params.data.owner,{player:'p_owner1',pos:{x:1,y:78,z:2},snapshot:{version:1,captured_at:Date.now(),pos:{x:1.7,y:78,z:2.2},yaw:0,pitch:0,look:{x:0,y:0,z:1},looking_at:{x:1,y:78,z:2,block:'minecraft:stone',face:'up',distance:1},entity:null,under_feet:null}});const {validateMessage}=await import(`${root}/driver/src/schema.mjs`);assert.equal(validateMessage('to_runtime',state).ok,true,JSON.stringify(validateMessage('to_runtime',state)));e.latest.send(JSON.stringify(state));
-  await until(()=>b.states.get(body)?.data.blackboard);
+  // Learning the pinned owner changes its verified capability catalog; wait
+  // for the refreshed hello before issuing public actuator requests.
+  await until(()=>b.states.get(body)?.data.blackboard && b.ready);
   const before=e.applications.length;
   const remembered=await request('act',{actuator:'mc_remember',args:{body,name:'plaza',fact:'meet here',at:'here'}},'teaching');
   assert.equal(remembered.result.result.source,'local');assert.equal(memory.pinned[0].center.x,1);
