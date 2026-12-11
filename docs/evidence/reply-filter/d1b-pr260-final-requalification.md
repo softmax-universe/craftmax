@@ -76,3 +76,17 @@ assertion, and keeps the six actual combined block-state executions above as
 the active canonical rows. The main repair's original active executions remain
 unchanged in its immutable Git commit; neither execution set was relabeled or
 recaptured for this evidence-only merge.
+
+## Integration with main 62700dd
+
+The exact-source acceptance failed on OwnerSnapshot.java after current-main
+integration. The combined source was frozen at merge commit 0547269. The adapter
+was rebuilt with Java21; focused BlockStates, BlockWorld and SurvivalBreak tests
+and the native Paper block-state smoke passed. The six commands listed above
+then ran as actual CLI subprocesses on an owned loopback Paper1.21.8-60 fixture
+with fill_area enabled and ports28665/28675/28680. All six exited zero with empty
+stderr and passed story summaries. The complete 713-path production manifest
+was checked unchanged before and after every execution. These new actual rows
+replace only the active capture; all historical captures and earlier actual
+rows remain at their original immutable commits. No hash-only refresh, historical
+recapture, inference export or live-model execution was performed.
