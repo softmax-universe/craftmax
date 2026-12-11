@@ -1,9 +1,9 @@
 {
   "connector/adapter-transport.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "f9d865f367c8e7abde88f58242437b7d83d274c169a166eeeaa7bd615107d739",
-    "callsSignature": "d04339e837753b2742fe4b262e318a3a015ed6e1eea6086c2cfc0fd8da40689f",
-    "callCount": 168,
+    "executableSignature": "fdabb44f6cd073a4b8f38119529c78f93713610ad763d0f348f578111b54847c",
+    "callsSignature": "0c3a5df6cf1e4b89fa0c5c0d10602ec95bf65d60ebafba4405ebdf3adb4770e1",
+    "callCount": 123,
     "sendSites": [
       {
         "context": "<module>/createUnixAdapterServer",
@@ -27,15 +27,9 @@
     "imports": [
       {
         "kind": "ImportDeclaration",
-        "specifier": "node:fs",
-        "target": null,
-        "signature": "b3f6e566369f6859409ae69fcef5e5243a6b61a8f78f2c1ff31de39f447d10e1"
-      },
-      {
-        "kind": "ImportDeclaration",
         "specifier": "node:fs/promises",
         "target": null,
-        "signature": "5ac9df05c1c18268b03a0b9a136b6441119baaedda8410dda0b69a7144fafd60"
+        "signature": "df8be0802e7c3d4863d00d727a731ec75741e12646c26e1b23750594d067edea"
       },
       {
         "kind": "ImportDeclaration",
@@ -71,7 +65,7 @@
         "kind": "ImportDeclaration",
         "specifier": "@softmax-universe/identity/service",
         "target": null,
-        "signature": "cd7430e34414fc6de575d3922235248e00830cabeb8af0b1ff6ed83f6892d7cf"
+        "signature": "6f683b6a3a5d6e29b2692954aaf9d12ced0968db2bc391f84f7b6229cc996cd2"
       },
       {
         "kind": "ImportDeclaration",
@@ -83,9 +77,9 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "af7828990660af24fec470d9faf0103282230ec88f4ed1f07f849ccc949ef9d4",
-    "callsSignature": "a564e6bb80dc06cfd7a64fcdd31bf833d9f545b981691ef2e4da1f752722f6e4",
-    "callCount": 616,
+    "executableSignature": "7f7396fbcd263a4dfb570d5f82cc01d88bfa968d958201dd1548789b0fa6fc5b",
+    "callsSignature": "9263a0e3b3919ffbeb01333f021db38666a9ca1f514562fba665149a78e779cd",
+    "callCount": 612,
     "sendSites": [
       {
         "context": "<module>/Aide2Bridge/#send",
@@ -184,6 +178,12 @@
         "specifier": "ws",
         "target": null,
         "signature": "f052f40b372b511fbcedb804808b6eb4b1d942fe5d93f666117e3ff38f6118a7"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "@softmax-universe/traces-sdk",
+        "target": null,
+        "signature": "edf49fce99d28124c6bbe475bac67d359d22dc5b2ef8cc0143dcc74d9ec481f7"
       },
       {
         "kind": "ImportDeclaration",
@@ -2481,9 +2481,9 @@
   },
   "connector/traces-shipper.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "9390e0753e4b80c60d08d622f532f8e68da6a496f2f085f0d190e01245056ced",
-    "callsSignature": "094d12d99e7b9a9f783009fc7ca456919860cfff4bd08ddab55249f00f7c3427",
-    "callCount": 238,
+    "executableSignature": "a82bf11733fe4a7fc6a98de1bb8e720b105e0f4677bc7e3ddc519c5a7d9f0d05",
+    "callsSignature": "16ae1710b27bf71f8ca443f0dbd90449c0c2a36cecd22fa8c98df60217443397",
+    "callCount": 157,
     "sendSites": [],
     "imports": [
       {
@@ -2514,7 +2514,7 @@
         "kind": "ImportDeclaration",
         "specifier": "@softmax-universe/traces-sdk",
         "target": null,
-        "signature": "3cea0ae241cfa60c871401bb1964e57a61eff97709f5ed3484f316aa08d2e335"
+        "signature": "3af84af8a5a2cc5b696b71d588080dc5db3826f88cddeb699abac6e3b38d4ebf"
       },
       {
         "kind": "ImportDeclaration",
@@ -2526,7 +2526,7 @@
         "kind": "ImportDeclaration",
         "specifier": "@softmax-universe/identity/service",
         "target": null,
-        "signature": "cd7430e34414fc6de575d3922235248e00830cabeb8af0b1ff6ed83f6892d7cf"
+        "signature": "6f683b6a3a5d6e29b2692954aaf9d12ced0968db2bc391f84f7b6229cc996cd2"
       },
       {
         "kind": "ImportDeclaration",

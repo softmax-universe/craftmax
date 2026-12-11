@@ -6,6 +6,7 @@ import {CreativeBuilds,buildActuator,buildSensor,supportsBuild} from './creative
 import {previewApproval} from './creative-preview.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
+import { parseEpisodeBinding } from '@softmax-universe/traces-sdk';
 import { deriveOtelTraceId } from '@softmax-universe/traces-sdk/otel';
 import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../driver/src/schema.mjs';
 import { parseFrame, IngressBudget } from './security.mjs';
@@ -203,9 +204,6 @@ export function relayURL(platformURL, workspaceId) {
   return url.href;
 }
 
-const VALID_OTEL_TRACE_ID = /^[0-9a-f]{32}$/;
-const ZERO_OTEL_TRACE_ID = /^0{32}$/;
-
 function assertValidRelayToken(value) {
   if (typeof value !== 'string' || !value || /[\s\u0000-\u001f\u007f]/.test(value)) {
     throw Error('invalid relay credential');
@@ -214,25 +212,13 @@ function assertValidRelayToken(value) {
 }
 
 export function parseHelloEpisode(raw) {
-  if (raw === undefined || raw === null) return null;
-  if (!object(raw)) return null;
-  const { appId, traceId, otelTraceId } = raw;
-  if (typeof appId !== 'string' || appId.length < 1 || appId.length > 128 || /[\s\u0000-\u001f\u007f]/.test(appId)) {
-    return null;
-  }
-  if (typeof traceId !== 'string' || traceId.length < 1 || traceId.length > 256 || /[\s\u0000-\u001f\u007f]/.test(traceId)) {
-    return null;
-  }
-  let resolvedOtelTraceId;
-  if (otelTraceId !== undefined && otelTraceId !== null) {
-    if (typeof otelTraceId !== 'string' || !VALID_OTEL_TRACE_ID.test(otelTraceId) || ZERO_OTEL_TRACE_ID.test(otelTraceId)) {
-      return null;
-    }
-    resolvedOtelTraceId = otelTraceId;
-  } else {
-    resolvedOtelTraceId = deriveOtelTraceId(traceId);
-  }
-  return Object.freeze({ appId, traceId, otelTraceId: resolvedOtelTraceId });
+  const parsed = parseEpisodeBinding(raw);
+  if (!parsed) return null;
+  return Object.freeze({
+    appId: parsed.appId,
+    traceId: parsed.traceId,
+    otelTraceId: parsed.otelTraceId ?? deriveOtelTraceId(parsed.traceId),
+  });
 }
 
 /** Exclusive lifecycle owner of a Connector authorized for this workspace.

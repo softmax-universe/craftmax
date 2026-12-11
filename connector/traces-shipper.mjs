@@ -4,65 +4,35 @@ import { constants } from 'node:fs';
 import { lstat, open, rename, unlink } from 'node:fs/promises';
 import { createHash, randomBytes } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
-import { TracesApiError, createTracesSink } from '@softmax-universe/traces-sdk';
+import { createTracesSink, parseEpisodeBinding, sanitizeTracesError } from '@softmax-universe/traces-sdk';
 import { buildModelSpan, deriveOtelTraceId, deriveSpanId } from '@softmax-universe/traces-sdk/otel';
-import { createServiceTokenProvider } from '@softmax-universe/identity/service';
+import { createServiceTokenProviderFromEnv } from '@softmax-universe/identity/service';
 import { validateRecord } from './wire-log.mjs';
+
+export { sanitizeTracesError };
 
 const DEFAULT_IDENTITY_ISSUER = 'https://identity.softmax.com';
 const DEFAULT_SCOPES = Object.freeze(['traces:ingest']);
+const REMOVED_TRACES_ENV_KEYS = Object.freeze([
+  'TRACES_IDENTITY_ISSUER',
+  'TRACES_SERVICE_PRIVATE_JWK_PATH',
+  'TRACES_SERVICE_PRIVATE_KEY_PEM_PATH',
+  'TRACES_SERVICE_KEY_ALG',
+]);
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
-const MAX_KEY_FILE_BYTES = 65_536;
 const MAX_CHECKPOINT_BYTES = 65_536;
 const MAX_READ_CHUNK_BYTES = 2 * 1024 * 1024;
 const HEADER_FINGERPRINT_BYTES = 256;
-const VALID_ALGS = new Set(['RS256', 'EdDSA']);
-const VALID_OTEL_TRACE_ID = /^[0-9a-f]{32}$/;
-const ZERO_OTEL_TRACE_ID = /^0{32}$/;
 
-const SERVICE_JWT_ENV_KEYS = Object.freeze([
-  'TRACES_IDENTITY_ISSUER',
-  'TRACES_SERVICE_CLIENT_ID',
-  'TRACES_SERVICE_PRIVATE_JWK',
-  'TRACES_SERVICE_PRIVATE_JWK_PATH',
-  'TRACES_SERVICE_PRIVATE_KEY_PEM',
-  'TRACES_SERVICE_PRIVATE_KEY_PEM_PATH',
-  'TRACES_SERVICE_KEY_ID',
-  'TRACES_SERVICE_KEY_ALG',
-  'TRACES_SERVICE_RESOURCE',
-  'TRACES_SERVICE_SCOPES',
-]);
-
-const JWT_PATTERN = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g;
-const BEARER_PATTERN = /\bBearer\s+\S+/gi;
-
-function scrubSecretText(text, knownSecrets) {
-  let safe = String(text ?? 'traces error');
-  for (const secret of knownSecrets) {
-    if (typeof secret === 'string' && secret.length >= 4) {
-      safe = safe.split(secret).join('[REDACTED]');
-    }
-  }
-  return safe.replace(BEARER_PATTERN, 'Bearer [REDACTED]').replace(JWT_PATTERN, '[REDACTED_JWT]');
-}
-
-export function sanitizeTracesError(error, knownSecrets = []) {
-  if (error instanceof TracesApiError || (error && typeof error === 'object' && Number.isSafeInteger(error.status))) {
-    const safeCode = typeof error.code === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(error.code)
-      ? error.code
-      : 'http_error';
-    const sanitized = new Error(`Traces API error ${error.status} (${safeCode})`);
-    sanitized.name = error.name || 'TracesApiError';
-    sanitized.status = error.status;
-    sanitized.code = safeCode;
-    if (error.retryAfterMs !== undefined) sanitized.retryAfterMs = error.retryAfterMs;
-    return sanitized;
-  }
-  const message = scrubSecretText(error?.message ?? String(error), knownSecrets);
-  const sanitized = new Error(message);
-  if (error?.name) sanitized.name = String(error.name);
-  if (typeof error?.code === 'string') sanitized.code = error.code;
-  return sanitized;
+function toSafeTracesError(error) {
+  const safe = sanitizeTracesError(error, { operation: 'flush' });
+  const err = new Error(safe.message);
+  err.name = safe.status !== undefined ? 'TracesApiError' : 'TracesError';
+  if (safe.code !== undefined) err.code = safe.code;
+  if (safe.status !== undefined) err.status = safe.status;
+  if (safe.retryable !== undefined) err.retryable = safe.retryable;
+  if (safe.requestId !== undefined) err.requestId = safe.requestId;
+  return err;
 }
 
 async function readHeaderFingerprint(handle, size, maxBytes = HEADER_FINGERPRINT_BYTES) {
@@ -100,128 +70,47 @@ function validateHttpEndpoint(rawUrl, label) {
   return parsed.href.replace(/\/+$/, '');
 }
 
-async function readPrivateTextFile(filePath, maxBytes = MAX_KEY_FILE_BYTES) {
-  const handle = await open(filePath, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
-  try {
-    const stat = await handle.stat();
-    if (!stat.isFile() || stat.size > maxBytes || (stat.mode & 0o077) !== 0) {
-      throw new Error('private 0600 regular file required');
-    }
-    const buf = Buffer.alloc(maxBytes + 1);
-    let total = 0;
-    while (total < buf.length) {
-      const { bytesRead } = await handle.read(buf, total, buf.length - total, total);
-      if (!bytesRead) break;
-      total += bytesRead;
-    }
-    if (total > maxBytes) throw new Error('private file exceeds size limit');
-    return buf.subarray(0, total).toString('utf8');
-  } finally {
-    await handle.close();
-  }
-}
-
-function parseJwkKey(rawText, fallbackKid, explicitAlg) {
-  let jwk;
-  try { jwk = JSON.parse(rawText); } catch { throw new Error('invalid traces service JWK'); }
-  if (!jwk || typeof jwk !== 'object' || Array.isArray(jwk)) {
-    throw new Error('invalid traces service JWK');
-  }
-  const kid = fallbackKid || (typeof jwk.kid === 'string' ? jwk.kid.trim() : '');
-  if (!kid) throw new Error('traces service JWK requires kid or TRACES_SERVICE_KEY_ID');
-  const inferredAlg = explicitAlg
-    || (typeof jwk.alg === 'string' ? jwk.alg.trim() : '')
-    || (jwk.kty === 'OKP' ? 'EdDSA' : 'RS256');
-  if (!VALID_ALGS.has(inferredAlg)) throw new Error('unsupported traces service signing algorithm');
-  return { kid, alg: inferredAlg, privateJwk: jwk };
-}
-
-function parsePemKey(rawText, kid, explicitAlg) {
-  const pem = rawText.replace(/\\r\\n|\\n/g, '\n').trim();
-  if (!pem.startsWith('-----BEGIN ') || !pem.includes('PRIVATE KEY-----')) {
-    throw new Error('invalid traces service private key PEM');
-  }
-  if (!kid) throw new Error('TRACES_SERVICE_KEY_ID is required with PEM key');
-  const alg = explicitAlg || 'RS256';
-  if (!VALID_ALGS.has(alg)) throw new Error('unsupported traces service signing algorithm');
-  return { kid, alg, privateKeyPem: pem };
-}
-
 /**
- * Resolve traces shipping auth from environment variables.
- * - Fails closed on partial or conflicting service-JWT configuration.
- * - Falls back to static TRACES_INGEST_TOKEN when no service-JWT vars are present.
- * - Returns `{ enabled: false, authMode: 'none' }` when TRACES_BASE_URL or creds are unset.
+ * Resolve traces shipping auth from canonical environment variables.
+ * - Fails closed on partial or conflicting `TRACES_SERVICE_*` configuration.
+ * - Falls back to static `TRACES_INGEST_TOKEN` when no `TRACES_SERVICE_*` vars are present.
+ * - Returns `{ enabled: false, authMode: 'none' }` when `TRACES_BASE_URL` or creds are unset.
  */
-export function resolveTracesConfig(env = process.env) {
+export function resolveTracesConfig(env = process.env, { fetch: fetchImpl } = {}) {
+  for (const key of REMOVED_TRACES_ENV_KEYS) {
+    if (env?.[key] !== undefined) {
+      throw new Error(`${key} is unsupported; use canonical IDENTITY_ISSUER and TRACES_SERVICE_* env vars`);
+    }
+  }
   const baseUrlRaw = trimEnv(env, 'TRACES_BASE_URL');
-  const hasAnyServiceVar = SERVICE_JWT_ENV_KEYS.some(key => trimEnv(env, key).length > 0);
+  const baseUrl = baseUrlRaw ? validateHttpEndpoint(baseUrlRaw, 'TRACES_BASE_URL') : '';
+  const defaultResource = baseUrl ? new URL(baseUrl).origin : undefined;
 
-  if (hasAnyServiceVar) {
-    if (!baseUrlRaw) throw new Error('TRACES_BASE_URL is required when traces service JWT is configured');
-    const baseUrl = validateHttpEndpoint(baseUrlRaw, 'TRACES_BASE_URL');
-    const clientId = trimEnv(env, 'TRACES_SERVICE_CLIENT_ID');
-    if (!clientId || /[\s\u0000-\u001f\u007f]/.test(clientId)) {
-      throw new Error('TRACES_SERVICE_CLIENT_ID is required for traces service JWT auth');
-    }
-    const jwkInline = trimEnv(env, 'TRACES_SERVICE_PRIVATE_JWK');
-    const jwkPath = trimEnv(env, 'TRACES_SERVICE_PRIVATE_JWK_PATH');
-    const pemInline = trimEnv(env, 'TRACES_SERVICE_PRIVATE_KEY_PEM');
-    const pemPath = trimEnv(env, 'TRACES_SERVICE_PRIVATE_KEY_PEM_PATH');
-    const keySources = [
-      jwkInline ? 'jwk' : null,
-      jwkPath ? 'jwk_path' : null,
-      pemInline ? 'pem' : null,
-      pemPath ? 'pem_path' : null,
-    ].filter(Boolean);
-    if (keySources.length !== 1) {
-      throw new Error('configure exactly one traces service signing key source');
-    }
+  const tokenProvider = createServiceTokenProviderFromEnv({
+    prefix: 'TRACES_SERVICE',
+    env,
+    defaultIssuer: DEFAULT_IDENTITY_ISSUER,
+    ...(defaultResource ? { defaultResource } : {}),
+    defaultScopes: DEFAULT_SCOPES,
+    ...(fetchImpl ? { fetch: fetchImpl } : {}),
+  });
 
-    const explicitKid = trimEnv(env, 'TRACES_SERVICE_KEY_ID');
-    const explicitAlg = trimEnv(env, 'TRACES_SERVICE_KEY_ALG');
-    if (explicitAlg && !VALID_ALGS.has(explicitAlg)) {
-      throw new Error('TRACES_SERVICE_KEY_ALG must be RS256 or EdDSA');
+  if (tokenProvider) {
+    if (!baseUrl) {
+      throw new Error('TRACES_BASE_URL is required when traces service JWT is configured');
     }
-    const issuerRaw = trimEnv(env, 'TRACES_IDENTITY_ISSUER') || trimEnv(env, 'IDENTITY_ISSUER') || DEFAULT_IDENTITY_ISSUER;
-    const issuer = validateHttpEndpoint(issuerRaw, 'TRACES_IDENTITY_ISSUER');
-    const resourceRaw = trimEnv(env, 'TRACES_SERVICE_RESOURCE') || new URL(baseUrl).origin;
-    const resource = validateHttpEndpoint(resourceRaw, 'TRACES_SERVICE_RESOURCE');
-    const scopesRaw = trimEnv(env, 'TRACES_SERVICE_SCOPES');
-    const scopes = scopesRaw ? scopesRaw.split(/[\s,]+/).filter(Boolean) : [...DEFAULT_SCOPES];
-    if (!scopes.length) throw new Error('TRACES_SERVICE_SCOPES must not be empty');
-
-    let loadSigningKey;
-    if (keySources[0] === 'jwk') {
-      const parsed = parseJwkKey(jwkInline, explicitKid, explicitAlg);
-      loadSigningKey = () => parsed;
-    } else if (keySources[0] === 'jwk_path') {
-      loadSigningKey = async () => parseJwkKey(await readPrivateTextFile(jwkPath), explicitKid, explicitAlg);
-    } else if (keySources[0] === 'pem') {
-      const parsed = parsePemKey(pemInline, explicitKid, explicitAlg);
-      loadSigningKey = () => parsed;
-    } else {
-      if (!explicitKid) throw new Error('TRACES_SERVICE_KEY_ID is required with TRACES_SERVICE_PRIVATE_KEY_PEM_PATH');
-      loadSigningKey = async () => parsePemKey(await readPrivateTextFile(pemPath), explicitKid, explicitAlg);
-    }
-
     return {
       enabled: true,
       authMode: 'service-jwt',
       baseUrl,
-      issuer,
-      clientId,
-      resource,
-      scopes,
-      loadSigningKey,
+      token: tokenProvider,
     };
   }
 
   const staticToken = trimEnv(env, 'TRACES_INGEST_TOKEN');
-  if (!baseUrlRaw || !staticToken) {
+  if (!baseUrl || !staticToken) {
     return { enabled: false, authMode: 'none' };
   }
-  const baseUrl = validateHttpEndpoint(baseUrlRaw, 'TRACES_BASE_URL');
   if (/[\s\u0000-\u001f\u007f]/.test(staticToken)) {
     throw new Error('invalid TRACES_INGEST_TOKEN');
   }
@@ -234,25 +123,13 @@ export function resolveTracesConfig(env = process.env) {
 }
 
 export function normalizeEpisodeBinding(episode) {
-  if (episode === undefined || episode === null) return null;
-  if (typeof episode !== 'object' || Array.isArray(episode)) throw new Error('invalid episode binding');
-  const { appId, traceId, otelTraceId } = episode;
-  if (typeof appId !== 'string' || !appId || appId.length > 128 || /[\s\u0000-\u001f\u007f]/.test(appId)) {
-    throw new Error('invalid episode appId');
-  }
-  if (typeof traceId !== 'string' || !traceId || traceId.length > 256 || /[\s\u0000-\u001f\u007f]/.test(traceId)) {
-    throw new Error('invalid episode traceId');
-  }
-  let resolvedOtel;
-  if (otelTraceId !== undefined && otelTraceId !== null) {
-    if (typeof otelTraceId !== 'string' || !VALID_OTEL_TRACE_ID.test(otelTraceId) || ZERO_OTEL_TRACE_ID.test(otelTraceId)) {
-      throw new Error('invalid episode otelTraceId');
-    }
-    resolvedOtel = otelTraceId;
-  } else {
-    resolvedOtel = deriveOtelTraceId(traceId);
-  }
-  return Object.freeze({ appId, traceId, otelTraceId: resolvedOtel });
+  const parsed = parseEpisodeBinding(episode, { strict: true });
+  if (!parsed) return null;
+  return Object.freeze({
+    appId: parsed.appId,
+    traceId: parsed.traceId,
+    otelTraceId: parsed.otelTraceId ?? deriveOtelTraceId(parsed.traceId),
+  });
 }
 
 const HUMAN_INPUT_METHODS = new Set(['mc.heard', 'menu.chosen', 'villager.clicked']);
@@ -458,29 +335,10 @@ export async function writeCheckpoint(checkpointPath, cursor) {
   }
 }
 
-function buildSinkFromConfig(config, fetchImpl, sinkOptions, knownSecrets) {
-  let tokenProvider;
-  if (config.authMode === 'service-jwt') {
-    const provider = createServiceTokenProvider({
-      issuer: config.issuer,
-      clientId: config.clientId,
-      resource: config.resource,
-      scopes: config.scopes,
-      loadSigningKey: config.loadSigningKey,
-      ...(fetchImpl ? { fetch: fetchImpl } : {}),
-    });
-    tokenProvider = async ({ forceRefresh }) => {
-      const token = await provider({ forceRefresh });
-      knownSecrets.add(token);
-      return token;
-    };
-  } else {
-    knownSecrets.add(config.token);
-    tokenProvider = config.token;
-  }
+function buildSinkFromConfig(config, fetchImpl, sinkOptions) {
   return createTracesSink({
     baseUrl: config.baseUrl,
-    token: tokenProvider,
+    token: config.token,
     ...(fetchImpl ? { fetch: fetchImpl } : {}),
     ...sinkOptions,
   });
@@ -497,7 +355,6 @@ export class WireLogTracesShipper {
   #episode = null;
   #episodeExplicit = false;
   #sessionEpisodes = new Map();
-  #knownSecrets = new Set();
 
   constructor({
     wireLogPath,
@@ -536,9 +393,9 @@ export class WireLogTracesShipper {
       this.enabled = true;
       this.#sink = sink;
     } else {
-      this.config = config ?? resolveTracesConfig(env);
+      this.config = config ?? resolveTracesConfig(env, { fetch: fetchImpl });
       this.enabled = Boolean(this.config.enabled);
-      this.#sink = this.enabled ? buildSinkFromConfig(this.config, fetchImpl, sinkOptions, this.#knownSecrets) : null;
+      this.#sink = this.enabled ? buildSinkFromConfig(this.config, fetchImpl, sinkOptions) : null;
     }
   }
 
@@ -578,7 +435,7 @@ export class WireLogTracesShipper {
     if (this.#inFlight) return this.#inFlight;
     this.#inFlight = this.#drain(signal)
       .catch(error => {
-        throw sanitizeTracesError(error, this.#knownSecrets);
+        throw toSafeTracesError(error);
       })
       .finally(() => {
         this.#inFlight = null;

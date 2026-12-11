@@ -2,15 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   appendFileSync,
-  chmodSync,
   mkdtempSync,
   readFileSync,
   renameSync,
   rmSync,
   statSync,
-  symlinkSync,
   truncateSync,
-  writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -53,8 +50,6 @@ test('resolveTracesConfig is a clean no-op when unconfigured and fails closed on
 
   // Partial service-JWT configs must fail closed even if TRACES_INGEST_TOKEN is also set.
   for (const partial of [
-    { TRACES_IDENTITY_ISSUER: 'https://identity.softmax.com' },
-    { TRACES_BASE_URL: 'https://traces.softmax.com', TRACES_IDENTITY_ISSUER: 'https://identity.softmax.com', TRACES_INGEST_TOKEN: 'fallback-must-not-mask' },
     { TRACES_SERVICE_CLIENT_ID: 'svc-1' },
     { TRACES_BASE_URL: 'https://traces.softmax.com', TRACES_SERVICE_RESOURCE: 'https://traces.softmax.com', TRACES_INGEST_TOKEN: 'fallback-must-not-mask' },
     { TRACES_BASE_URL: 'https://traces.softmax.com', TRACES_SERVICE_SCOPES: 'traces:ingest', TRACES_INGEST_TOKEN: 'fallback-must-not-mask' },
@@ -72,6 +67,10 @@ test('resolveTracesConfig is a clean no-op when unconfigured and fails closed on
       TRACES_SERVICE_CLIENT_ID: 'svc-1',
       TRACES_SERVICE_PRIVATE_KEY_PEM: '-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----',
     },
+    { TRACES_BASE_URL: 'https://traces.softmax.com', TRACES_INGEST_TOKEN: 'fallback-must-not-mask', TRACES_IDENTITY_ISSUER: 'https://identity.softmax.com' },
+    { TRACES_BASE_URL: 'https://traces.softmax.com', TRACES_INGEST_TOKEN: 'fallback-must-not-mask', TRACES_SERVICE_PRIVATE_JWK_PATH: '/tmp/key.jwk' },
+    { TRACES_BASE_URL: 'https://traces.softmax.com', TRACES_INGEST_TOKEN: 'fallback-must-not-mask', TRACES_SERVICE_PRIVATE_KEY_PEM_PATH: '/tmp/key.pem' },
+    { TRACES_BASE_URL: 'https://traces.softmax.com', TRACES_INGEST_TOKEN: 'fallback-must-not-mask', TRACES_SERVICE_KEY_ALG: 'RS256' },
   ]) {
     assert.throws(() => resolveTracesConfig(partial));
   }
@@ -276,11 +275,9 @@ test('WireLogTracesShipper flushes incrementally under tight sink capacity and s
 test('WireLogTracesShipper RS256 service JWT exchanges assertion and force-refreshes on HTTP 401', async t => {
   const dir = makeTempDir(t);
   const wireLogPath = path.join(dir, 'wire.jsonl');
-  const jwkPath = path.join(dir, 'service-key.jwk');
 
   const { privateKey, publicKey } = await generateKeyPair('RS256', { extractable: true });
   const privateJwk = { ...(await exportJWK(privateKey)), kid: 'craftmax-svc-k1', alg: 'RS256' };
-  writeFileSync(jwkPath, JSON.stringify(privateJwk), { mode: 0o600 });
 
   const wireLog = new WireLog(wireLogPath);
   wireLog.wire({
@@ -339,9 +336,9 @@ test('WireLogTracesShipper RS256 service JWT exchanges assertion and force-refre
     wireLogPath,
     env: {
       TRACES_BASE_URL: 'http://127.0.0.1:9444',
-      TRACES_IDENTITY_ISSUER: 'http://127.0.0.1:9443',
+      IDENTITY_ISSUER: 'http://127.0.0.1:9443',
       TRACES_SERVICE_CLIENT_ID: 'svc-craftmax-traces',
-      TRACES_SERVICE_PRIVATE_JWK_PATH: jwkPath,
+      TRACES_SERVICE_PRIVATE_JWK: JSON.stringify(privateJwk),
     },
     fetch: mockFetch,
   });
@@ -350,36 +347,13 @@ test('WireLogTracesShipper RS256 service JWT exchanges assertion and force-refre
   assert.equal(tokenExchangeCount, 2);
   assert.equal(ingestAttempts, 2);
 
-  // Key file security: refuse group/world-readable and symlink key files.
-  chmodSync(jwkPath, 0o644);
-  const badPermShipper = new WireLogTracesShipper({
-    wireLogPath,
-    checkpointPath: path.join(dir, 'bad-perm.cursor.json'),
-    env: {
-      TRACES_BASE_URL: 'http://127.0.0.1:9444',
-      TRACES_IDENTITY_ISSUER: 'http://127.0.0.1:9443',
-      TRACES_SERVICE_CLIENT_ID: 'svc-craftmax-traces',
-      TRACES_SERVICE_PRIVATE_JWK_PATH: jwkPath,
-    },
-    fetch: mockFetch,
-  });
-  await assert.rejects(() => badPermShipper.shipOnce());
-
-  chmodSync(jwkPath, 0o600);
-  const linkPath = path.join(dir, 'key-link.jwk');
-  symlinkSync(jwkPath, linkPath);
-  const badLinkShipper = new WireLogTracesShipper({
-    wireLogPath,
-    checkpointPath: path.join(dir, 'bad-link.cursor.json'),
-    env: {
-      TRACES_BASE_URL: 'http://127.0.0.1:9444',
-      TRACES_IDENTITY_ISSUER: 'http://127.0.0.1:9443',
-      TRACES_SERVICE_CLIENT_ID: 'svc-craftmax-traces',
-      TRACES_SERVICE_PRIVATE_JWK_PATH: linkPath,
-    },
-    fetch: mockFetch,
-  });
-  await assert.rejects(() => badLinkShipper.shipOnce());
+  // Missing TRACES_BASE_URL fails closed even when all TRACES_SERVICE_* vars (including RESOURCE) are set.
+  assert.throws(() => resolveTracesConfig({
+    IDENTITY_ISSUER: 'http://127.0.0.1:9443',
+    TRACES_SERVICE_CLIENT_ID: 'svc-craftmax-traces',
+    TRACES_SERVICE_RESOURCE: 'http://127.0.0.1:9444',
+    TRACES_SERVICE_PRIVATE_JWK: JSON.stringify(privateJwk),
+  }), /TRACES_BASE_URL/);
 });
 
 test('WireLogTracesShipper signs cleanly with single-line escaped PEM env var and normalizes null otelTraceId', async t => {
@@ -434,7 +408,7 @@ test('WireLogTracesShipper signs cleanly with single-line escaped PEM env var an
       checkpointPath: path.join(dir, `pem-${idx}.cursor.json`),
       env: {
         TRACES_BASE_URL: 'http://127.0.0.1:9444',
-        TRACES_IDENTITY_ISSUER: 'http://127.0.0.1:9443',
+        IDENTITY_ISSUER: 'http://127.0.0.1:9443',
         TRACES_SERVICE_CLIENT_ID: 'svc-craftmax-pem',
         TRACES_SERVICE_KEY_ID: 'craftmax-pem-k1',
         TRACES_SERVICE_PRIVATE_KEY_PEM: escapedPem,
