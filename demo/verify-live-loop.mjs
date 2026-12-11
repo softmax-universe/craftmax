@@ -31,7 +31,8 @@ async function freePort() {
   const port=s.address().port;await new Promise(yes=>s.close(yes));return port;
 }
 async function main() {
-  assert(Number(process.versions.node.split('.')[0])>=24,'Node >=24.12 is required by the real v4 Controller');
+  const [major,minor]=process.versions.node.split('.').map(Number);
+  assert(major>24 || major===24 && minor>=12,'Node >=24.12 is required by the real v4 Controller');
   const harness=process.env.AIDE2_HARNESS_V4;
   assert(harness,'AIDE2_HARNESS_V4 must point to an installed aide-harness-v4 checkout');
   // Resolve dependencies before starting any process.
@@ -41,7 +42,11 @@ async function main() {
     import(pathToFileURL(join(resolve(harness),'controller/test/workspace.mjs'))),
   ]);
   const state=mkdtempSync(join(tmpdir(),'craftmax-live-loop-'));
-  const directory=workspace(['message-router']);
+  // The real router asks for worker status even without a model. Supply only
+  // that status protocol fixture; do not fabricate chat admission or actions.
+  const directory=workspace(['message-router'],{worker:{entrypoint:'busy.mjs',mode:'on-demand',
+    publishes:[],subscribes:['chat.state.get']}});
+  const text=`Pip, live-loop ${Date.now()}`;
   const env={...process.env,CRAFTMAX_STATE:state,CRAFTMAX_FABRIC_PROFILE:'creative-sandbox'};
   const ports=new Set();
   for(const name of ['MC_PORT','FABRIC_MC_PORT','ADAPTER_PORT','RCON_PORT']) {
@@ -114,7 +119,11 @@ async function main() {
         await sleep(200);assert.equal((await view()).errors.length,0,'HUD errors');
       }
     };
-    await presence(false);await ticks(false);
+    await presence(false);
+    deck.bridge.connector.on('status',({state})=>{
+      if(!stopping && state!=='ready')abort.abort(Error(`adapter continuity lost: ${state}`));
+    });
+    await ticks(false);
     console.log('[verify] offline: connected, creative-sandbox, hud_errors=0, three ticks');
     await login();await presence(true);
     const target={x:0,y:79,z:22,block:'minecraft:stone'};
@@ -134,7 +143,12 @@ async function main() {
       checkGaze(v.state.data.owner.snapshot,{target,notBefore});
     };
     await gaze();await post('/api/voice/prewarm',{},202);await ticks(true);
+    const actionBars=[];
+    const onActionBar=message=>actionBars.push(message.toString());
+    owner.bot.on('actionBar',onActionBar);
     assert.equal((await rcon.run(`helper hud ${body} Live-loop verified`)).trim(),'helper: HUD updated');
+    await until('native owner ActionBar HUD delivery',()=>actionBars.some(text=>text.includes('Live-loop verified')));
+    owner.bot.off('actionBar',onActionBar);
     console.log('[verify] online: native >6-block gaze, prewarm 202, HUD round-trip');
     // Move the helper, not the owner: keep the same independently checked gaze.
     await rcon.run(`tp ${helper.entity} -24.5 79 0.5`);await sleep(300);
@@ -144,7 +158,7 @@ async function main() {
     });
     const heard=[];const listener=({message})=>{if(message.method==='mc.heard')heard.push(message);};
     deck.bridge.connector.on('notification',listener);
-    const text=`Pip, live-loop ${Date.now()}`;owner.bot.chat(text);
+    owner.bot.chat(text);
     const raw=await until('distant raw chat',()=>heard.find(m=>m.params?.data?.text===text));
     checkHeard(raw,{body,owner:ownerId,text,helperPos:helperPosition});
     const history=await until('chat router admission',async()=>{const h=await get('/api/history');return h.messages?.some(m=>m.text===text)&&h;});
@@ -160,6 +174,9 @@ async function main() {
     await login();await presence(true);await gaze();
     assert.equal((await view()).errors.length,0);
     console.log('[verify] disconnect/reconnect: owner online and long-range gaze resumed, hud_errors=0');
+  } catch(error) {
+    console.error(`[verify] failed stage: ${error.stack}`);
+    throw error;
   } finally {
     stopping=true;const failures=[];
     for(const cleanup of [()=>deck?.close(),logout,()=>rcon?.close(),()=>started&&command(join(root,'demo/fabric-server.sh'),['down'],env)]) {

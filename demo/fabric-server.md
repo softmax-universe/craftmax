@@ -22,9 +22,28 @@ retained; use `wipe` before `up` when a fresh world is required.
 
 ## One-command creative Deck loop
 
+Use Node 24.12+ and an authorized local v4 harness checkout (including its
+controller dependencies and test workspace helpers):
+
 ```sh
+export AIDE2_HARNESS_V4=/path/to/aide-harness-v4
+npm --prefix "$AIDE2_HARNESS_V4/controller" ci
+npm --prefix sdk/js run prepare
+npm --prefix driver ci
+npm --prefix connector ci
+npm --prefix minds ci --ignore-scripts
+export JAVA_HOME="$(demo/jdk.sh --major 25 home)"
+(cd adapter/fabric && ./gradlew --no-daemon check test jar)
 ./demo/run-fabric-demo.sh --verify
+node --test driver/test/verify-live-loop.test.mjs  # fast, no server/dependencies
 ```
+
+The SDK preparation and reinstall are important after schema changes: the
+installed driver's schema must match the adapter, including the 64-block ray.
+The verifier does not silently repair schema skew; it fails on disconnect or
+invalid long-range state. It uses the real v4 Controller and Message Router;
+only the model worker's status response is a protocol fixture. Chat admission
+and world actions are real, but this is not evidence of LLM intent grounding.
 
 This is a separate **headless, creative-only** path. It dispatches directly to
 `node demo/verify-live-loop.mjs` from the repository root and returns that
