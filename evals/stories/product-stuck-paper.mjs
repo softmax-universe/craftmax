@@ -5,14 +5,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {productFixture} from './product-fixture.mjs';
+import {withTeamHost} from './product-team-control.mjs';
 import {until,sleep} from '../../driver/conformance/fixture.mjs';
 import {validateMessage} from '../../driver/src/schema.mjs';
 const rows=file=>fs.readFileSync(file,'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
-export async function collectPaperStuck({dataClass='minor'}={}){
+export async function collectPaperStuck({dataClass='minor',signal=AbortSignal.timeout(1800000)}={}){
  assert.ok(['minor','adult'].includes(dataClass));
+ signal.throwIfAborted();
  const cleanup=[];
  try{
   const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass});
+  let host;
+  return await withTeamHost({close(){host?.close();if(signal.aborted)f.session.close();}},signal,async()=>{
   const pos=f.e.position,x=Math.floor(pos.x),y=Math.floor(pos.y),z=Math.floor(pos.z);
   await f.r.run(`fill ${x-1} ${y-1} ${z-1} ${x+1} ${y+2} ${z+1} glass hollow`);
   await until(()=>f.o.blockAt(x+1,y,z)==='glass');
@@ -20,7 +24,7 @@ export async function collectPaperStuck({dataClass='minor'}={}){
   const auditFile=path.join(process.env.CRAFTMAX_STATE,'paper/plugins/CraftmaxAdapter/actions.jsonl');
   const offset=rows(auditFile).length;
   const replans=[];
-  const host=await f.session.createMindHost(f.body,{replan:request=>{
+  host=await f.session.createMindHost(f.body,{replan:request=>{
    replans.push(structuredClone(request));return {plan:[]};
   }});
   const start=Date.now();
@@ -55,6 +59,7 @@ export async function collectPaperStuck({dataClass='minor'}={}){
   assert.ok(f.e.position.x>x&&f.e.position.x<x+1&&f.e.position.z>z&&f.e.position.z<z+1,'owner sees body inside enclosure');
   return {scope:'actual Paper native stuck + direct private reducer/scripted replan only; NOT attack/no-contact/full237/D2 readiness',
    paper:true,ready:false,dataClass,body:f.body,stuck,result,diagnostics,replans,audit,shown,modelCalls:0};
+  });
  }finally{
   const errors=[];for(const close of cleanup.reverse())try{await close();}catch(e){errors.push(e);}
   if(errors.length)throw new AggregateError(errors,'stuck qualification cleanup failed');

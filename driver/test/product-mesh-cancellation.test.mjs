@@ -80,3 +80,17 @@ test('mesh cancellation refusal remains unconfirmed and is not retried',async t=
  await assert.rejects(session.request('mc.stop',body,{}),/product cancellation unconfirmed/);
  assert.equal(a.frames.filter(m=>m.method==='mc.stop').length,1);
 });
+test('mesh preserves authenticated stuck sequence and rejects a wrong native task',async t=>{
+ const {a,host,session}=await setup(t);
+ const heard=example('event.mc.heard');heard.params.seq=++a.seq;heard.params.data.text='Pip, dig out a 5 x 5 basement under the house.';a.send(heard);
+ await until(()=>a.frames.some(m=>m.method==='mc.goto'));
+ const go=a.frames.find(m=>m.method==='mc.goto');
+ const stuck=example('event.mc.stuck');stuck.params.seq=++a.seq;stuck.params.data.task='wrong-task';
+ a.send(stuck);await sleep(30);
+ assert.equal(a.frames.some(m=>m.method==='mc.stop'),false);
+ stuck.params.seq=++a.seq;stuck.params.data.task=go.id;a.send(stuck);
+ await until(()=>a.frames.some(m=>m.method==='mc.stop'));
+ assert.equal(host.snapshot().observed.a,stuck.params.seq);
+ assert.notEqual(host.snapshot().inner.core.job.status,'running');
+ for(const ack of a.stopAcks)ack();
+});

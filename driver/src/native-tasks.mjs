@@ -92,7 +92,7 @@ export class NativeTasks {
     this.#eligible.delete(message.params.seq);
     if(!entry.current())return;
     entry.stuck({kind:'mc.stuck',body,correlation_id:entry.logical,
-      payload:{task:data.task,pos:structuredClone(data.pos),reason:data.reason}});
+      payload:{task:data.task,pos:structuredClone(data.pos),reason:data.reason}},message.params.seq);
   }
   close(){this.#closed=true;this.#pending.clear();this.#eligible.clear();}
 }

@@ -134,7 +134,7 @@ export class AgentSession extends WireSession {
     const routes=Object.fromEntries(entries.map(([server,s])=>[server,{session:randomUUID(),
       context:b=>s.#authority.context(b),physical:b=>s.#authority.physical(b),
       stop:(b,g)=>s.#stopBody(b,g),
-      deliver:(a,c,admit,committed,stuck)=>s.#deliverProducer(a,c,undefined,admit,stuck,committed)}]));
+      deliver:(a,c,admit,committed,stuck,observeCurrent)=>s.#deliverProducer(a,c,undefined,admit,stuck,committed,observeCurrent)}]));
     const host=new BasementMeshHost({body,routes,source,port,claim,params,reach,observeTransition});
     for(const [server,s] of entries){
       const receiver={receive:(m,c)=>host.receive(server,m,c),close:()=>host.close(),
@@ -325,7 +325,7 @@ export class AgentSession extends WireSession {
     const pending=mesh?cancellation:Promise.all(bindings.map(([body,b])=>this.#stopBody(body,b.generation)));
     this.#cancellations.set(host,pending);return pending;
   }
-  async #deliverProducer(action,custody,evidence,admit=()=>true,stuck=undefined,committed=undefined) {
+  async #deliverProducer(action,custody,evidence,admit=()=>true,stuck=undefined,committed=undefined,observeCurrent=admit) {
     const c=this.#authority.context(action.body);
     if(!c || c.custody!==custody || this.closed)
       return {kind:'host.suppressed',logical_id:action.correlation_id,reason:'custody'};
@@ -334,7 +334,7 @@ export class AgentSession extends WireSession {
     const a=grant?.action??{...structuredClone(action),correlation_id:`host-act-${randomUUID()}`};
     const current=()=>!this.closed && admit() && this.#authority.context(action.body)?.custody===custody;
     const retire=(a.kind==='mc.goto' && stuck)||committed ? this.#nativeTasks.register({id:a.correlation_id,
-      body:a.body,logical:action.correlation_id,custody,current,stuck,method:a.kind,payload:a.payload,committed}):()=>{};
+      body:a.body,logical:action.correlation_id,custody,current:()=>!this.closed && observeCurrent() && this.#authority.context(action.body)?.custody===custody,stuck,method:a.kind,payload:a.payload,committed}):()=>{};
     try {
       const r=await this.connector.act(a.kind,a.body,a.payload,{id:a.correlation_id,deadline_s:a.deadline_s??10,
         admit:current});

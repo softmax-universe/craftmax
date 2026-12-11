@@ -107,7 +107,10 @@ export class BasementMeshHost {
   const custody=this.#bindings.get(server).custody;
   const event=await route.deliver(a,custody,admit,
    ()=>this.#advance(this.#event('effect.sent',effect),server),
-   e=>this.#advance(e,server));
+   (e,seq)=>this.#advance(e,server,seq),
+   ()=>!this.#closed&&this.#valid(server)&&this.#memory.phase==='active'
+    &&this.#memory.pending[a.correlation_id]?.sent===true
+    &&same(this.#memory.pending[a.correlation_id].effect,effect));
   // Retained source terminal is required even after its body has departed.
   if(!this.#closed&&event.kind==='mc.result')this.#advance(event,server);
   else if(event.kind==='host.suppressed')unsent();
