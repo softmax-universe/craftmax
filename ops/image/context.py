@@ -46,6 +46,7 @@ EXACT = {
     'skills/cogent/sort-chests.js', 'skills/cogent/homestead.js',
     'skills/cogent/skill-recall.js', 'skills/cogent/tech-tree.js',
     'skills/cogent/unstick.js',
+    'skills/cogent/sort-chests.js', 'skills/cogent/homestead.js',
     'skills/cogent/vendor/acorn.mjs', 'skills/cogent/vendor/LICENSE',
     'skills/cogent/THIRD_PARTY_NOTICES.md',
 }

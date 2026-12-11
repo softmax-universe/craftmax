@@ -130,6 +130,8 @@ test('D1b preserves pre-bubble executions with their complete original source id
  }
 });
 for(const [label,sha,file] of [
+ ['roof-before-dec11-integration','ad4db382be184524b3b1e5fc549aa0ff0b150e44','d1b-roof-ad4db382-product-stories.jsonl'],
+ ['main-before-dec11-roof-integration','6d4d76a7fc2061fa24c1236dcf75dcc559cb6f24','d1b-main-6d4d76a7-product-stories.jsonl'],
  ['roof-before-gaze-integration','98dc0f73b0a905cab571b982e56db51a00959c0e','d1b-98dc0f73-product-stories.jsonl'],
  ['main-before-gaze-roof-integration','29e5699b4a2c137b93f5723fc2693615ee8541a9','d1b-main-29e5699b-product-stories.jsonl'],
  ['roof-before-mood-integration','11079524b3b98db705f4ebcb1f7ecde48fbd5fe6','d1b-11079524-product-stories.jsonl'],
@@ -139,6 +141,13 @@ for(const [label,sha,file] of [
  ['pre-roof-approach-repair','64e08e4f8fffe6f1c9ad91aeed4b79b936d30b91','d1b-64e08e4f-product-stories.jsonl'],
  ['pre-connector-auth-and-presence','233de3a8a384d67f9c5c2025f5c376d83a567892','d1b-233de3a-product-stories.jsonl'],
  ['main-before-roof-integration','04d07d79313faf227ffb81354170294966196641','d1b-main-04d07d79-product-stories.jsonl'],
+ ['PR313-before-latest-main','dc4433b6b7bb897a66d1acb5737425c2cd8e4d18','d1b-dc4433b-product-stories.jsonl'],
+ ['main-before-latest-PR313','62700dd3e068d4c0b2c0cdda60bfc171ebe5f53c','d1b-62700dd-product-stories.jsonl'],
+ ['PR313-before-presence-integration','d6350d9d28d4a6cd92df38bed7cdc03bc1b5d427','d1b-d6350d9-product-stories.jsonl'],
+ ['main-before-PR313-integration','04d07d79313faf227ffb81354170294966196641','d1b-04d07d7-product-stories.jsonl'],
+ ['pre-PR313-live-loop','e7facd4dcb81baebf0dbdf4c363eaf3a8c9b7471','d1b-e7facd4-product-stories.jsonl'],
+ // Historical Git object identity, not a credential (git show 233de3a8).
+ ['pre-connector-and-presence','233de3a8a384d67f9c5c2025f5c376d83a567892','d1b-233de3a-product-stories.jsonl'],
  ['pre-creative-held','64e08e4f8fffe6f1c9ad91aeed4b79b936d30b91','d1b-pre-creative-held-product-stories.jsonl'],
  ['roof-before-creative-held-integration','6cba453d10926ba92c36f5c4463f82b41bcfb8cd','d1b-6cba453d-product-stories.jsonl'],
  ['creative-held-before-roof-integration','e7facd4dcb81baebf0dbdf4c363eaf3a8c9b7471','d1b-pre-roof-integration-product-stories.jsonl'],

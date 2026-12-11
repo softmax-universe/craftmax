@@ -12,7 +12,10 @@ as with `demo/server.sh up`. Allow about 20–30 minutes cold; dependencies, the
 pinned JDK and Paper assets download at image build time. Qualification execution
 has no non-loopback networking (`docker create --network none`), only a fresh output-directory mount,
 no Docker socket, no host services and no credentials from the host environment.
-The runtime checks its interfaces and a failed external connection before tests.
+The runtime checks interface flags, IPv4/IPv6 addresses and all routing tables,
+then requires a failed external connection before tests. Kernel fallback tunnel
+devices may exist, but must be down, unaddressed and unrouted; only loopback may
+be usable. The workload still drops all capabilities (including NET_ADMIN).
 
 CI partitions the complete catalog into six groups in `demo/kit-shards.mjs`,
 with independent reference and mutant jobs (20 minutes each, fail-fast disabled).

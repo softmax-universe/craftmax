@@ -4,6 +4,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MODE="creative"
+VERIFY=0
 START_CLIENT=1
 START_PTT=1
 REBUILD=0
@@ -18,11 +19,13 @@ while [[ $# -gt 0 ]]; do
     --mode) MODE="${2:?missing mode}"; shift 2 ;;
     --creative) MODE="creative"; shift ;;
     --survival) MODE="survival"; shift ;;
+    --verify) VERIFY=1; shift ;;
     --no-client) START_CLIENT=0; shift ;;
     --no-ptt) START_PTT=0; shift ;;
     --rebuild) REBUILD=1; shift ;;
     -h|--help)
       echo "Usage: $0 [--mode creative|survival] [--no-client] [--no-ptt] [--rebuild]"
+      echo "       $0 --verify [--creative]  # disposable headless creative loop; no client/PTT"
       exit 0 ;;
     *) echo "Unknown arg: $1" >&2; exit 2 ;;
   esac
@@ -31,6 +34,18 @@ done
 if [[ "$MODE" != "creative" && "$MODE" != "survival" ]]; then
   echo "Invalid --mode '$MODE' (expected creative or survival)" >&2
   exit 2
+fi
+
+# The verifier owns the fresh Fabric/ViaProxy fixture, real Deck, and teardown.
+# Dispatch before the installed-world, Docker, client, and macOS PTT path below.
+# exec preserves its failure status and delivers shutdown signals directly.
+if [[ "$VERIFY" == "1" ]]; then
+  if [[ "$MODE" != "creative" ]]; then
+    echo "--verify supports creative mode only" >&2
+    exit 2
+  fi
+  cd "$ROOT"
+  exec node "$ROOT/demo/verify-live-loop.mjs"
 fi
 
 CREATIVE_HELPER="false"
