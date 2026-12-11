@@ -113,5 +113,5 @@
 - Deck/World-Memory integration: fresh command queries≠voice prewarm; strip only flat app `landmark` metadata, never receipt-confirmed mutations.
 - Deck local-auto: opt-in+marker; custody/presence revokes work; original owner/Stop-epoch cancellation survives presence loss only; no model epochs.
 
-- Fabric: appeared/state epochs match Paper; snapshot fallback is observation-local. Only owner Stop rotates stop_epoch.
+- Fabric epochs match Paper; snapshot fallback is observation-local; only owner Stop rotates stop_epoch.
 - Homestead: `skills/cogent/README.md`; pure Node tests are not Paper qualification.
