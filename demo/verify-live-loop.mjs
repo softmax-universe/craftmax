@@ -3,7 +3,7 @@ import {mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {supervise} from './verify-supervisor.mjs';
+import {superviseAttached as supervise} from './verify-parent.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 if(process.argv.includes('--help')) {
   console.log('Usage: AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node demo/verify-live-loop.mjs\nRequires Node >=24.12, installed driver/connector/minds dependencies and Fabric jars.\nOwns a disposable loopback fixture and worker process group; eight-minute work deadline.');

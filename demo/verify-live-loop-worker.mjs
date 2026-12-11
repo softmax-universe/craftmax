@@ -186,7 +186,7 @@ async function main() {
       {name:'Deck',run:()=>deck?.close()},
       {name:'owner',run:logout},
       {name:'RCON',run:()=>rcon?.close()},
-      {name:'fixture',deadline:35000,run:()=>started&&command(join(root,'demo/fabric-server.sh'),['down'],env,{timeout:30000})},
+      {name:'fixture',deadline:125000,run:()=>started&&command(join(root,'demo/fabric-server.sh'),['down'],env,{timeout:120000})},
     ]);
     process.off('SIGTERM',signal);process.off('SIGINT',signal);
     if(verified && !failures.length)rmSync(directory,{recursive:true,force:true});

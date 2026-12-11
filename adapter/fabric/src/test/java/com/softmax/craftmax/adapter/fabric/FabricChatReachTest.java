@@ -38,6 +38,13 @@ class FabricChatReachTest {
         verify(f.runtime).emit(eq("mc.heard"),eq(f.body),argThat(data->
             "Pip, come back here".equals(data.get("text")) && f.body.ownerId().equals(data.get("player"))));
     }
+    @ParameterizedTest @ValueSource(doubles={63.999,64.0,64.001})
+    void addressedChatAndWhisperHaveFiniteSixtyFourBlockReach(double distance) {
+        when(f.f.entity.distanceToSqr(f.player)).thenReturn(distance*distance);
+        f.runtime.heard(f.player,"Pip, come back here");
+        assertTrue(f.runtime.whisper(f.player,"Pip","come back here"));
+        verify(f.runtime,times(distance<=64?2:0)).emit(eq("mc.heard"),eq(f.body),anyMap());
+    }
     @Test void distantChatStillRequiresAddressedCurrentOwnerAndSameWorld() {
         f.runtime.heard(f.player,"ordinary unaddressed conversation");
         f.runtime.heard(f.player,"Pipper, come back here");

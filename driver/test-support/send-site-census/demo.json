@@ -106,8 +106,8 @@
   },
   "demo/verify-supervisor.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "df6ac393d3cac9aea81e8ee746c81f8b312b84d1b36f386b16ceb6d4486cb096",
-    "callsSignature": "502d0bb6f3a3a50639f635c6e0c234a129d3a2d31b2e790818a4162c79f717df",
+    "executableSignature": "29572e6c989e0d20c5232959925f0dbc827ade1e076d102a811cad19373829f4",
+    "callsSignature": "710c7f649e4aa6ca2b42cd582021fdb4384d6f21f72479573656db4abd3894ab",
     "callCount": 3,
     "sendSites": [],
     "imports": [
