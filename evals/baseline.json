@@ -805,7 +805,7 @@
       "tolerance": 0
     },
     "catalog.executable": {
-      "value": 35,
+      "value": 36,
       "tier": "fast",
       "direction": "higher",
       "tolerance": 0
@@ -2749,6 +2749,7 @@
       "US-GOL-03",
       "US-MIN-01",
       "US-MIN-02",
+      "US-MIN-03",
       "US-MIN-04",
       "US-MIN-05",
       "US-NBR-01",
