@@ -65,6 +65,11 @@
             "rewritten"
           ]
         },
+        "bounds": {"$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/bounds"},
+        "block_count": {"$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/block_count"},
+        "truncated": {"$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/truncated"},
+        "materials": {"$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/materials"},
+        "roof_y": {"$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/roof_y"},
         "what": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/what"
         },
