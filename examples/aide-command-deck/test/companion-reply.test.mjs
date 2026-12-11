@@ -3,6 +3,23 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {companionReplyGuide as guide,creativeClearGuide as typedClearGuide} from '../../../connector/aide2.mjs';
 import {deckControls} from '../controls.mjs';
+import {registration,typedClearGuide as defaultClearGuide} from '../../../connector/aide2.mjs';
+
+test('mixed-body registration retains default clearing confirmation and scopes the creative override',()=>{
+  const route=creative=>({capabilities:{creative,ops:['mc.clear_area','mc.stop','mc.query']}});
+  const connector={routes:new Map([['h_survival',route(false)]])};
+  for(const creative of [false,true]){
+    connector.routes.set('h_other',route(creative));
+    const registered=registration(connector);
+    assert.ok(registered.guide.includes(defaultClearGuide));
+    assert.ok(registered.guide.includes(typedClearGuide));
+    assert.match(defaultClearGuide,/Confirm ambiguous region\/floor\/filter with the owner/);
+    assert.match(typedClearGuide,/For survival and public-minor, retain the default ambiguity confirmation/);
+    assert.match(typedClearGuide,/Only the selected creative-sandbox body may use this override/);
+    assert.match(typedClearGuide,/selected body with play_profile === "creative-sandbox"/);
+    assert.match(guide,/selected body with play_profile === "creative-sandbox"/);
+  }
+});
 
 // Prompt-contract guards, not live-model style/accuracy measurements.
 test('companion guidance covers first-person, short replies, private plumbing and visual structures',()=>{
