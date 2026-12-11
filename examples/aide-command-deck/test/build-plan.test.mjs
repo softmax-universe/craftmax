@@ -17,8 +17,11 @@ const receipt=(op,evidence,status='done',code=codes[op])=>({result:{value:{id:'w
 const result=(t,op,args,evidence,status='done',id='a',extra={})=>t.consume('action.result',{body,owner,id,op,args,receipt:receipt(op,evidence,status,status==='rejected'?'out_of_reach':status==='done'?codes[op]:status==='cancelled'?'stopped':status==='timed_out'?'deadline':'interrupted'),...extra});
 const snap=t=>t.snapshot(body);
 const part=(id,min=p,max=at(1))=>({id,name:id,block,min:{...min},max:{...max}});
+let pollSequence=0;
 function job(t,cells,extra={},op='mc_build_status') {
-  return t.consume('action.result',{body,owner,id:'poll',op,receipt:{value:{source:'controller',job_id:'j',total:cells.length,cells,...extra}}});
+  const id=`poll-${++pollSequence}`;
+  start(t,op,{},id);
+  return t.consume('action.result',{body,owner,id,op,receipt:{value:{source:'controller',job_id:'j',total:cells.length,cells,...extra}}});
 }
 const cellReceipt=(op='mc.place',status='done')=>({id:'native-1',op,status,code:op==='mc.place'?'placed':'queried'});
 
@@ -238,6 +241,28 @@ test('paired controller replies issued before a structured reset cannot mutate i
     t.consume('action.result',{body,owner,id:'old-request',op,receipt:{source:'controller',job_id:'old',total:1,cells:[{...p,block,outcome:'placed',receipt:cellReceipt()}]}});
     assert.deepEqual(snap(t),before);
   }
+});
+
+test('unknown controller replies fail closed after reset or request eviction',()=>{
+  for(const boundary of ['parts','job','eviction']) {
+    const t=createBuildPlanTracker(),op='mc_build_status';
+    start(t,op,{},'old-request');
+    if(boundary==='parts')t.setParts(body,[{...part('new',p,p),block:'minecraft:oak_planks'}]);
+    if(boundary==='job')job(t,[{...p,block:'minecraft:oak_planks',outcome:'pending'}],{job_id:'new'});
+    for(let i=0;i<512;i++)start(t,op,{},`new-${i}`);
+    const before=snap(t);
+    const data={body,owner,op,receipt:{source:'controller',job_id:'old',total:1,cells:[{...p,block,outcome:'placed',receipt:cellReceipt()}]}};
+    for(const id of ['old-request','never-seen']) {
+      assert.equal(t.consume('action.result',{...data,id}),null);
+      assert.deepEqual(snap(t),before);
+    }
+    assert.ok(t.consume('action.result',{...data,id:'new-511'}));
+    assert.equal(snap(t).done,1);
+  }
+  const initial=createBuildPlanTracker();
+  assert.ok(initial.consume('action.result',{body,owner,id:'recovered',op:'mc_build_status',
+    receipt:{source:'controller',job_id:'initial',total:1,cells:[{...p,block,outcome:'placed',receipt:cellReceipt()}]}}));
+  assert.equal(snap(initial).done,1);
 });
 
 test('Host/Origin guards remain enforced at the existing sidecar mount boundary (FD-5 owns new route)',async t=>{

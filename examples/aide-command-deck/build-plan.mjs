@@ -183,10 +183,13 @@ export function createBuildPlanTracker({owner=null}={}) {
       if(type==='action.start') {
         if(!text(id)||s.requests.has(id))return null;
         s.requests.set(id,{epoch:s.epoch,op});
-        while(s.requests.size>ACTION_CAP)s.requests.delete(s.requests.keys().next().value);
+        while(s.requests.size>ACTION_CAP){s.requests.delete(s.requests.keys().next().value);s.recover=false;}
         return null;
       }
       const request=s.requests.get(id);
+      // Unknown controller replies are no safer than unknown adapter replies:
+      // after reset/eviction their original structure epoch is unknowable.
+      if(!request&&!s.recover)return null;
       if(request && (request.epoch!==s.epoch||request.op!==op))return null;
       const r=type==='action.result'?unwrap(data.receipt):null;
       if(r?.source==='controller')reset=jobSnapshot(s,r,changes);
