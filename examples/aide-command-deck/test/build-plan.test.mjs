@@ -147,6 +147,20 @@ test('overlap fences late receipts; different body/owner projections stay isolat
   assert.equal(t.snapshot({body,owner:'p_foreign'}),null);assert.equal(t.snapshot('unknown'),null);
 });
 
+test('result-only recovery cannot overwrite coordinates owned by settled direct actions',()=>{
+  for(const status of ['done','rejected']) {
+    const t=createBuildPlanTracker();start(t,'mc.dig',p,'newer-dig');
+    result(t,'mc.dig',p,{changed:status==='done'?[changed(p,'minecraft:air',block)]:[]},status,'newer-dig');
+    const before=snap(t);
+    assert.equal(result(t,'mc.place',{...p,block},{changed:[changed()]},'done','older-place'),null);
+    assert.deepEqual(snap(t),before);
+    // Unknown history remains usable for untouched coordinates, not owned ones.
+    result(t,'mc.fill_area',box,{changed:[changed(),changed(at(1))],completed:2,skipped:[]},'done','older-fill');
+    assert.deepEqual(snap(t).voxels[0],before.voxels[0]);
+    assert.equal(snap(t).voxels[1].state,'confirmed');
+  }
+});
+
 test('4096-cell cap bounds structured plans, accumulated actions and metadata scopes',()=>{
   const t=createBuildPlanTracker();t.setParts(body,[part('full',p,{...p,x:4095})]);
   assert.equal(snap(t).total,4096);start(t,'mc.place',{...at(4096),block},'overflow');

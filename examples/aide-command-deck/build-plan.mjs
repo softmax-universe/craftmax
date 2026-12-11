@@ -160,6 +160,9 @@ export function createBuildPlanTracker({owner=null}={}) {
     if(r.status==='rejected')for(const c of a.cells)updates.set(key(c),{state:'refused',reason:r.code});
     for(const p of a.cells) {
       const old=s.cells.get(key(p));
+      // Result-only history has no ordering proof against any direct custody,
+      // including settled cells whose transient action_id has been removed.
+      if(!a.started && s.direct.has(key(p)))continue;
       if(old?.action_id && old.action_id!==a.id)continue; // Late overlapping action cannot overwrite a successor.
       if(a.started && old && old.action_id!==a.id)continue;
       const u=updates.get(key(p));
