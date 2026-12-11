@@ -68,3 +68,11 @@ passed that smoke, including native furniture placement and unchanged stock.
 Both fixtures were stopped; the three owned ports were verified closed.
 These are reference product-story/native Paper proofs, not live-model or
 production deployment evidence.
+
+Main repair `04d07d79313faf227ffb81354170294966196641` changes evidence and
+its historical assertion only, not any selected production-source bytes.
+Integration retains its pre-connector-auth-and-presence historical capture and
+assertion, and keeps the six actual combined block-state executions above as
+the active canonical rows. The main repair's original active executions remain
+unchanged in its immutable Git commit; neither execution set was relabeled or
+recaptured for this evidence-only merge.
