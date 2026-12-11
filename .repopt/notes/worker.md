@@ -1,5 +1,5 @@
 # Worker notes
-- Restart: Deck `test/{workspace,restart}.test.mjs`; read WAL scope; never reset custody.
+- Restart: test/{workspace,restart}; WAL, never reset custody.
 - Terminal wake test: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`; PR36 harness. Stop intent/cleanup pending≠terminal.
 - Routes: `connector/skill-controller.README.md`; Node≠Paper.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
