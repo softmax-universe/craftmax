@@ -37,7 +37,12 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                FixtureTerrain terrain, FixtureTerrain.Port terrainPort, java.util.function.Consumer<RuntimeException> terrainFailure) {
         this.plugin=plugin; this.entity=entity; this.inventory=inventory; this.owner=owner; this.claimed=claimed; this.playerId=playerId; this.dataClass=dataClass;
         this.terrain=terrain; this.terrainPort=terrainPort; this.terrainFailure=terrainFailure;
+        combat=new HelperCombat(plugin,entity,inventory,owner,claimed,this::visible);
+        interactions=new HelperInteractions(entity,inventory,owner,claimed,
+            b->entity.getLocation().distanceSquared(b.getLocation().add(.5,.5,.5))<=reach()*reach() && survivalVisible(b,reach()));
     }
+    private final HelperCombat combat;
+    private final HelperInteractions interactions;
     private Block at(Action a) {
         return entity.getWorld().getBlockAt(((Number)a.args().get("x")).intValue(),
             ((Number)a.args().get("y")).intValue(), ((Number)a.args().get("z")).intValue());
@@ -69,6 +74,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     }
     private boolean creative() { return plugin.getConfig().getBoolean("creative-helper", false); }
     public boolean creativeClear() { return creative(); }
+    /** Host opt-in: break like a survival player (SurvivalBreak) instead of the fixed allowlist. Placement is unchanged. */
+    private boolean survivalBreaking() { return !creative() && plugin.getConfig().getBoolean("survival-breaking", false); }
     static org.bukkit.block.data.BlockData orientedData(Material material, Action a) {
         org.bukkit.block.data.BlockData data = material.createBlockData();
         String face = String.valueOf(a.args().getOrDefault("face", ""));
@@ -190,6 +197,9 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             if(a.args().containsKey("expectedBlock") && !a.args().get("expectedBlock").equals(block(a))) return "target_changed";
             if(creativeMode) {
                 if(b.getType().isAir() || b.getType()==Material.BEDROCK || b.getState() instanceof TileState) return "unbreakable";
+            } else if(survivalBreaking()) {
+                // Drops are rolled once, at commit; whether they fit is decided there.
+                if(!SurvivalBreak.breakable(b)) return "unbreakable";
             } else {
                 if(!simple(b.getType()) || protectedLog(b)) return "unbreakable";
                 if(HelperInventory.receive(inventory.snapshot(),new ItemStack(b.getType()),1)!=1) return "inventory_full";
@@ -226,6 +236,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         // Admission and commit still enforce bedrock/tile, claim and protection gates.
         if(creative()) return 1;
         if(!validHeight(a)) return 1;
+        if(survivalBreaking()) return SurvivalBreak.millis(at(a),inventory.snapshot(),plugin.getConfig().getDouble("break-time-multiplier",1));
         Material m=at(a).getType();
         boolean tool=m==Material.STONE || m==Material.COBBLESTONE || m==Material.DEEPSLATE || m==Material.NETHERRACK
             || m==Material.DIAMOND_BLOCK || m==Material.GOLD_BLOCK || m==Material.IRON_BLOCK || m==Material.EMERALD_BLOCK;
@@ -255,7 +266,12 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         ItemStack[] before=inventory.snapshot(); BlockState old=b.getState();
         Material material=dig ? Material.AIR : Material.matchMaterial((String)a.args().get("block"));
         var placement = dig ? null : (creativeMode || a.args().containsKey("state") ? orientedData(material, a) : material.createBlockData());
-        ItemStack used=dig ? new ItemStack(b.getType())
+        // Survival breaking: the whole post-break inventory (vanilla drops, worn tool), or a refusal before any callback.
+        ItemStack[] broken=dig && survivalBreaking() ? SurvivalBreak.proposal(b,before,entity) : null;
+        if(dig && survivalBreaking() && broken==null) return Result.rejected("inventory_full","drops do not fit");
+        // A waterlogged block leaves its water behind, as it does for a player.
+        if(broken!=null && b.getBlockData() instanceof org.bukkit.block.data.Waterlogged wet && wet.isWaterlogged()) material=Material.WATER;
+        ItemStack used=dig ? null
             : (creativeMode ? new ItemStack(material, 1) : before[HelperInventory.find(before, material, true)].clone());
         if(p != null) {
             if(dig) {
@@ -277,9 +293,11 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         // Protection callbacks can move the owner/body, edit claims, blocks or the hand.
         refusal=check(a,original);
         if(!active.getAsBoolean() || !entity.isValid() || refusal!=null || !Arrays.equals(before,inventory.snapshot())) return new Result("failed","interrupted","world changed during callback",Map.of());
-        if(dig) b.setType(material,false);
+        // Survival breaking updates neighbours, so sand falls and the other half of a door goes too.
+        if(dig) b.setType(material,broken!=null);
         else b.setBlockData(placement, false);
-        if(!creativeMode) {
+        if(broken!=null) inventory.write(broken);
+        else if(!creativeMode) {
             if(dig) HelperInventory.receive(before,new ItemStack(old.getType()),1);
             else HelperInventory.remove(before,used,1);
             inventory.write(before);
@@ -334,10 +352,28 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
                         visible(b.getLocation().add(.5,.999,.5),b,near?reach():SCAN_RADIUS)) candidates.add(b);
                 }
         // Bound the frame, favour points of interest over the ubiquitous terrain floor.
-        Comparator<Block> scanOrder = Comparator.<Block>comparingInt(b->b.getType()==Material.STONE?1:0)
+        // Supported air and terrain share a distance tier: putting all air first
+        // can evict every stone support from a dense floor's bounded frame.
+        Comparator<Block> scanOrder = Comparator.<Block>comparingInt(b->
+            b.getType()==Material.STONE || scanAir(b.getType()) ? 1 : 0)
             .thenComparingDouble(b->b.getLocation().add(.5,.5,.5).distanceSquared(eye))
             .thenComparingInt(Block::getX).thenComparingInt(Block::getY).thenComparingInt(Block::getZ);
         candidates.sort(scanOrder);
+        if (!near) {
+            // Sparse, explicit air witnesses for bounded creative compositions.
+            // Absence from a scan is never air; observe only above visible inert
+            // support, with the same loaded-chunk, height and eye-ray fences.
+            Set<Block> supportedAir = new LinkedHashSet<>();
+            for (Block support : candidates.subList(0, Math.min(4096, candidates.size()))) {
+                Material type = support.getType();
+                if (type == Material.STONE || type == Material.QUARTZ_BLOCK ||
+                    type == Material.BRICKS || type == Material.DIRT) {
+                    addVisibleAir(eye, support.getLocation().add(0, 1, 0), supportedAir);
+                }
+            }
+            candidates.addAll(supportedAir);
+            candidates.sort(scanOrder);
+        }
         if (explicitAir) {
             Set<Block> recentAir = new LinkedHashSet<>();
             for (Location target : recentTargets) addVisibleAir(eye, target, recentAir);
@@ -354,7 +390,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             // Retain visible evidence of our own recent writes even near dense terrain.
             candidates.addAll(0, recentAir);
         }
-        return candidates.stream().limit(max).map(b -> observation(b, explicitAir)).toList();
+        // Deduplicate overlapping recent/support/log air before truncation.
+        return candidates.stream().map(b -> observation(b, explicitAir)).distinct().limit(max).toList();
     }
     static Map<String,Object> observation(Block block, boolean includeState) {
         String id = scanAir(block.getType()) ? "minecraft:air" : block.getType().getKey().toString();
@@ -479,9 +516,12 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     private Action survivalAction;
     private int survivalHarvested, survivalReplanted;
     public Map<String,Object> evidence(Action a) {
+        if(a.op().equals("mc.attack")) return combat.evidence(a);
         return a==survivalAction && a.op().equals("mc.harvest") ? Map.of("changed",survivalHarvested,"replanted",survivalReplanted) : Map.of();
     }
     public Result commit(Action a,BooleanSupplier active) {
+        if(a.op().equals("mc.attack")) return combat.tick(a,active);
+        if(a.op().equals("mc.interact") || a.op().equals("mc.ignite")) return interactions.commit(a,active);
         survivalAction=a; survivalHarvested=0; survivalReplanted=0;
         if(!active.getAsBoolean()) return null;
         if(a.op().equals("mc.torch")) {

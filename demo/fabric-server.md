@@ -67,7 +67,9 @@ reach, claim, protection or click attribution checks.
 The launcher installs the separately built protection-fixture jar alongside
 the adapter and Fabric API. Its operator-only `cmprotect` commands install real
 pre-commit callbacks; the production adapter jar never bundles the fixture.
-Only this disposable two-owner scene opts into `demo-overlapping-claims=true`.
+Only this disposable two-owner conformance scene explicitly sets
+`enforce-claims=true` and `demo-overlapping-claims=true` to test claim boundaries.
+The installed adapter defaults to whole-world work (`enforce-claims=false`).
 `replacement_position=true` retains the native replacement-coordinate proof.
 See `adapter/fabric/README.md` for the native callback and claim invariants.
 

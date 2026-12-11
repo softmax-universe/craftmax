@@ -5,6 +5,7 @@ import {voiceHudLabel,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import {slowActivity} from './activity.mjs';
+import {createFaceObserver} from './face-presence.mjs';
 import {createTrace,traceMarkdown} from './trace.mjs';
 const shownAuthority=Symbol('host shown receipt');
 // Read-only progress: planned blocks versus receipt-confirmed mutations.
@@ -98,9 +99,15 @@ export function hint(value) {
 }
 // Do not expose provider keys or bootstrap credentials through diagnostics.
 export function sanitize(value) {
-  const secrets=Object.entries(process.env).filter(([key,val])=>/KEY|TOKEN|PASSWORD|CREDENTIAL|SECRET/.test(key) && val?.length>=8).map(([,val])=>val);
+  // Read only credential values; materializing every environment value on each
+  // refresh is expensive. Re-scan keys each call so rotations are not cached.
+  const secrets=Object.keys(process.env).filter(key=>/KEY|TOKEN|PASSWORD|CREDENTIAL|SECRET/.test(key))
+    .map(key=>process.env[key]).filter(val=>val?.length>=8);
   const redact=text=>{
-    for(const secret of secrets)text=text.split(secret).join('[redacted]');
+    for(const secret of secrets)if(text.includes(secret))text=text.split(secret).join('[redacted]');
+    // Most observation strings contain no credential marker. This deliberately
+    // over-inclusive prefilter only skips the three replacements when none can match.
+    if(!/sk-|ghp_|gho_|github_pat_|AIza|Bearer|api[_-]?key|token|password|credential|secret|authorization/i.test(text))return text;
     return text.replace(/\b(?:sk-|ghp_|gho_|github_pat_|AIza)[A-Za-z0-9_-]+/g,'[redacted]')
       .replace(/(Bearer\s+)[^\s"',;}]+/gi,'$1[redacted]')
       .replace(/(["']?(?:api[_-]?key|token|password|credential|secret|authorization)["']?\s*[=:]\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;}]+)/gi,'$1[redacted]');
@@ -108,14 +115,15 @@ export function sanitize(value) {
   return JSON.parse(JSON.stringify(value,(key,item)=>/secret|token|password|credential|authorization|api.?key/i.test(key)?'[redacted]':typeof item==='string'?redact(item):item));
 }
 export class Sidecar {
-  constructor(limit = 500) {
+  constructor(limit = 500, {now=()=>performance.now()}={}) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 2000) throw Error('Invalid buffer limit');
     this.thread = null; this.noticePairs = [];
     this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
     this.progress = createProgressTracker(limit);
+    this.face = createFaceObserver({now});
     this.trace = createTrace({sanitize,limit});
     this.traceTasks = new Map(); this.traceChat = new Map(); this.traceSlow = null;
-    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[],progress:this.progress.snapshot()};
+    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
   }
   pinThread(thread) {
     if (typeof thread !== 'string' || !thread) throw Error('Expected conversation thread');
@@ -190,10 +198,11 @@ export class Sidecar {
     this.recordTrace(type,event.data,event.time);
     const v = this.view, d = event.data;
     if (type === 'action.start' || type === 'action.result') {
-      v.progress = this.progress.update(type,d); d.progress = v.progress;
+      v.progress = this.progress.update(type,d); d.progress ??= v.progress;
     }
     if (type === 'state.update') {const status={...v.status,...d.status};Object.assign(v,d);v.status=status;}
-    if (type === 'hud.update') v.status.hud = d.text;
+    if (type === 'hud.update') {v.status.hud = d.text;v.status.hud_source=d.source;v.status.hud_mood=d.mood;}
+    if (type === 'presence.update') v.presence = d;
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
@@ -204,10 +213,31 @@ export class Sidecar {
       v.chat = v.chat.slice(-this.limit);
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
-    if (type !== 'state.update' && type !== 'task.update') v.recent_events = [...v.recent_events,event].slice(-this.limit);
-    const frame = `id: ${event.id}\nevent: ${type}\ndata: ${JSON.stringify(event)}\n\n`;
-    for (const res of this.clients) this.write(res,frame);
+    if (type !== 'state.update' && type !== 'task.update' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,event].slice(-this.limit);
+    // No subscriber needs a wire frame yet; the sanitized projection above is
+    // still retained for reconnect snapshots.
+    if (this.clients.size) {
+      const frame = `id: ${event.id}\nevent: ${type}\ndata: ${JSON.stringify(event)}\n\n`;
+      for (const res of this.clients) this.write(res,frame);
+    }
+    this.projectPresence(type,d);
     return event;
+  }
+  projectPresence(type,data={}) {
+    let d=data, input=type;
+    if(type==='trace.action') {
+      input=data.phase==='result'?'action.result':'action.start';
+    } else if(type==='action.result') {
+      const outcome=actionOutcome(data.receipt);
+      // Connector outcomes are preferred when transport tracing is installed.
+      if(this.transportTrace && outcome.source!=='controller') {
+        input='action.settled';
+      } else d={...data,...outcome};
+    } else if(!['action.start','state.update','task.update','intent.report','loop.activity','controller.job.ended','tick'].includes(type))return;
+    const presence=this.face.consume(input,d,this.view);
+    const previous=this.view.presence;
+    if(presence.mood!==previous.mood || presence.label!==previous.label || presence.detail!==previous.detail || presence.milestoneText)
+      this.emit('presence.update',presence);
   }
   write(res,frame) {
     if (res.writableLength + Buffer.byteLength(frame) > 1048576) {res.destroy();return;}
@@ -326,13 +356,13 @@ export function observeController(sidecar) {
     // the chat transcript. Diagnostics include thread identity, never its text.
     if(['chat.message','chat.state'].includes(event.type) && !sidecar.notice({method:event.type,params:p},'controller')) return;
     sidecar.emit('bus',{publisher:name,event,direction:event.from?'-> AIDE':'<- Bus'});
-    if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || p.sensor === 'mc_query'))) {
+    if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || ['mc_query','mc_clear_status','mc_build_status'].includes(p.sensor)))) {
       const id=p.request_id ?? event.id, op=p.op ?? (p.actuator ?? p.sensor).replace('_','.');
       const message_id = [...sidecar.view.chat].reverse().find(m=>m.role==='user')?.id;
       const envelope = p.args ?? {};
       const {body,deadline_s,wait_for,landmark,...flatArgs} = envelope;
       const args = ['act','pull'].includes(event.type) ? envelope.args ?? flatArgs : p.args;
-      actions.set(id,{id,op,args,message_id,started:Date.now()});
+      actions.set(id,{id,op,body:p.body ?? body,args,publisher:name,message_id,started:Date.now()});
       if(actions.size>500)actions.delete(actions.keys().next().value);
       sidecar.emit('action.start',{...actions.get(id),direction:'-> Paper',status:'running'});
     }

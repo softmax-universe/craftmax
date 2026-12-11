@@ -21,6 +21,7 @@ COPY connector/runtime/event_numbers.py connector/runtime/event-numbers.mjs /app
 COPY connector/runtime/vendor/ /app/connector/runtime/vendor/
 COPY connector/runtime/upstream/ /app/connector/runtime/upstream/
 COPY minds/ /app/minds/
+COPY skills/cogent/ /app/skills/cogent/
 COPY ops/image/service.py ops/image/version.json /app/ops/image/
 RUN groupadd --gid 10001 helper && useradd --uid 10001 --gid 10001 --no-create-home helper \
     && mkdir -p /run/helper && chown 10001:10001 /run/helper

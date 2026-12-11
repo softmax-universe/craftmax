@@ -6,11 +6,33 @@ import {CreativeBuilds,buildActuator,buildSensor,supportsBuild} from './creative
 import {previewApproval} from './creative-preview.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
+import { deriveOtelTraceId } from '@softmax-universe/traces-sdk/otel';
 import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../driver/src/schema.mjs';
 import { parseFrame, IngressBudget } from './security.mjs';
 import { recipeArgs, queryRecipe } from './recipes.mjs';
 import {GroundingCommands,groundingActuator} from './owner-grounding.mjs';
 import { ownerPreemptionGuide } from './owner-preemption.mjs';
+import {classifyRequest} from '../skills/cogent/gap-classifier.mjs';
+import {skillActuator} from './skill-controller.mjs';
+import {skillBuildActuator} from './skill-build-profile.mjs';
+
+export const factoryTicketActuator = {name:'factory_ticket',
+  description:'When a requested task needs a missing Adapter primitive, call this instead of refusing or listing limitations. Supply the required mc.* operations (not guesses about tools). The host checks live capabilities and persists missing primitives in Factory. Reply concisely with the returned face_text only; never claim filing if this call fails. This does not implement or admit a builder.',
+  args:{type:'object',additionalProperties:false,required:['body','required_ops'],properties:{
+    body:{type:'string'},required_ops:{type:'array',minItems:1,maxItems:16,uniqueItems:true,items:{type:'string',pattern:'^mc\\.[a-z][a-z0-9_]{0,79}$'}}}}};
+export function fileCapabilityGap({connector,bodies,body,owner,store}, input) {
+  if(!object(input)||Object.keys(input).some(k=>!['body','required_ops'].includes(k))||input.body!==body||
+    !Array.isArray(input.required_ops)||input.required_ops.length<1||input.required_ops.length>16||
+    input.required_ops.some(op=>typeof op!=='string'||!/^mc\.[a-z][a-z0-9_]{0,79}$/.test(op))) throw refusal('invalid');
+  const route=connector.routes.get(body);
+  if(!route||bodies.get(body)?.owner?.player!==owner)throw refusal('closed');
+  const gap=classifyRequest({request:{requiredOps:input.required_ops},advertisedOps:route.capabilities.ops});
+  if(gap.kind!=='missing_capability')return {kind:gap.kind,filed:false,face_text:'Those operations are available; I need a verified strategy, not a new Adapter capability.'};
+  const receipts=gap.missingOps.map(op=>store.record({owner,body,op,code:'not_advertised'}));
+  return {kind:gap.kind,filed:true,tickets:receipts.map(r=>r.ticket),
+    face_text:`I don't have ${gap.missingOps.join(', ')} yet — I filed a Factory ticket to add it.`};
+}
+import { playProfile, playProfiles, playProfileGuide } from './play-profile.mjs';
 import {bindWorldMemory,buildLandmarkOutcome,remember,rememberActuator,memoryGuide,blackboardSchema,namedActionSchema,takeLandmark} from './world-memory-bridge.mjs';
 
 export const AIDE_VERSION = '2';
@@ -38,10 +60,10 @@ export const paletteGuide = 'Building palette/material chains (survival): logs -
 
 export const typedClearGuide = 'For a whole-area excavation use mc_clear ONCE with explicit inclusive min/max, preserved floor and blocks allowlist, rather than guessing hundreds of mc_clear_area boxes. Discover the body first. Poll mc_clear_status by job_id: cells_done/total is receipt-confirmed progress, not estimated time. mc_stop preempts immediately; wait for its receipt. Only done:true means the region is finished. Transport recovery inspects current cells after Stop; never replay old child IDs. Confirm ambiguous region/floor/filter with the owner before starting destructive work.';
 
-export const typedBuildGuide = 'mc_build is a local typed controller job, not a server capability. Plan a figure as a voxel design, preview/critique it and obtain exact owner approval first. Pull mc_build_status with the returned job_id; only done:true verifies all cells. skipped means observed already correct, not failed placement. Report placed/skipped/refused/missing materials honestly. mc_stop cancels the job. Without a trusted preview approval host, no build is admitted.';
+export const typedBuildGuide = 'mc_build is a local typed controller job, not a server capability. Plan a figure as a voxel design. For the selected creative-sandbox body, call mc_build directly without approval or a source chest; preview/critique is optional and should be used when explicitly requested by the owner. For survival or public-minor, obtain trusted exact owner approval first; survival also requires a source chest. Pull mc_build_status with the returned job_id; only done:true verifies all cells. skipped means observed already correct, not failed placement. Report placed/skipped/refused/missing materials honestly. mc_stop cancels the job. Never infer approval or creative authority from another body.';
 
 export const cogentGuides = Object.freeze(['CraftMax owns this hello guide and schemas; no app-specific standing instructions are required. Names replace wire dots with underscores (mc_goto = mc.goto).',
-      discoveryGuide, stateGuide, groundingGuide, blockerGuide,
+      discoveryGuide, playProfileGuide, stateGuide, groundingGuide, blockerGuide,
       'Act accepts {body, deadline_s, args} or unambiguous {body, ...actionArgs}; deadline_s defaults to 30 seconds. mc_query pull requires the full {body, deadline_s, args} envelope with no default deadline. Normalized requests must pass the strict CraftMax spec and advertised limits. Only live advertised actuators exist, and the selected body must advertise the operation.',
       followGuide, replyGuide, conciseReplyGuide, voiceReplyGuide, buildGuide, clearGuide, recipeGuide, paletteGuide, ownerPreemptionGuide,
       'Chat is pinned by the host to one body and owner, never inferred from model text. Inspect source/status/code: source: "adapter" with result.status/code is a terminal adapter receipt; source: "local" or "protocol" is not world success. Reconcile uncertainty from fresh observations without replaying actions.']);
@@ -100,12 +122,15 @@ function normalizeAct(p) {
   return Object.hasOwn(p, 'args') ? { ...p, deadline_s }
     : { body, deadline_s, args: rest };
 }
-export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false, grounding = false, worldMemory = false} = {}) {
+export function registration(connector, app = { id: 'craftmax', name: 'CraftMax', version: '0.1', kind: 'minecraft' }, {builds = false, buildConsentGuide, grounding = false, factoryTickets = false, liveSkills = false, worldMemory = false} = {}) {
   const supported = new Set([...connector.routes.values()].flatMap(r => r.capabilities.ops));
   const sensors = ['mc.state', ...events].map(op => {
     const schema = eventSchema(op);
     const value = inline(schema, schema.$id);
     value.properties.server = { type: 'string' };
+    if (op === 'mc.state' || op === 'body.appeared') value.properties.play_profile = {
+      type: 'string', enum: [...playProfiles], description: playProfileGuide,
+    };
     value.required = [...value.required, 'server'];
     if (op === 'mc.state') value.properties.activity = {
       description:'App-only correlation of the latest observed task, not a terminal receipt or a freshness guarantee. Omitted for idle state; operation omitted when no matching current-session pending action is known.',
@@ -126,7 +151,7 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   });
   sensors.push({
     name: 'mc_bodies',
-    description: `Pull {} to list live CraftMax helper bodies with body ID (h_...), display name, kind, owner.player (p_...), and capabilities. ${discoveryGuide}`,
+    description: `Pull {} to list live CraftMax helper bodies with body ID (h_...), display name, kind, owner.player (p_...), capabilities and per-body play_profile. ${discoveryGuide} ${playProfileGuide}`,
     pull: { args: { type: 'object', additionalProperties: false, properties: {} } },
   });
   const query = actionSchema('mc.query');
@@ -136,13 +161,22 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   sensors.push(structuredClone(clearSensor));
   const localClear = [...connector.routes.values()].some(supportsClear) ? [structuredClone(clearActuator)] : [];
   const localBuild = builds && [...connector.routes.values()].some(supportsBuild) ? [{...structuredClone(buildActuator),args:worldMemory?namedActionSchema(buildActuator.args):structuredClone(buildActuator.args)}] : [];
+  if(localBuild.length && buildConsentGuide) {
+    localBuild[0].description=buildConsentGuide;
+    localBuild[0].args.required.push('approval');
+    localBuild[0].args.properties.approval.description=buildConsentGuide;
+  }
   sensors.push({ name: 'mc_recipe', description: recipeGuide, pull: { args: structuredClone(recipeArgs) } });
   return { app: structuredClone(app),
     guide: [...cogentGuides.slice(0, -1),
+      ...(liveSkills ? ['For a missing fixed movement composition, use mc_learn_route with explicit discovered waypoints; it synthesizes or reuses Skill-Memory and verifies live Adapter receipts plus fresh state. For non-route creative goto/place skills use mc_learn_composition after exact owner preview approval; only bounded typed objectives qualify, never arbitrary prose/craft goals. Missing Adapter primitives use factory_ticket. Report the returned face_text, never label a failed trial learned.'] : []),
       ...(localClear.length ? [typedClearGuide] : []),
-      ...(builds ? [typedBuildGuide] : []), ...(worldMemory ? [memoryGuide] : []), cogentGuides.at(-1)].join('\n\n'),
-    sensors, actuators: [...(grounding && connector.canGround?.(grounding.body,grounding.owner)?[structuredClone(groundingActuator)]:[]), ...localClear, ...localBuild, ...(worldMemory ? [structuredClone(rememberActuator)] : []), ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
-      const s = op === 'mc.preview' ? structuredClone(actionSchema(op)) : actionSchema(op);
+      ...(builds ? [buildConsentGuide ?? typedBuildGuide] : []), ...(worldMemory ? [memoryGuide] : []), cogentGuides.at(-1)].join('\n\n'),
+    sensors, actuators: [...(liveSkills ? [structuredClone(skillActuator),structuredClone(skillBuildActuator)] : []), ...(factoryTickets ? [structuredClone(factoryTicketActuator)] : []), ...(grounding && connector.canGround?.(grounding.body,grounding.owner)?[structuredClone(groundingActuator)]:[]), ...localClear, ...localBuild, ...(worldMemory ? [structuredClone(rememberActuator)] : []), ...opNames().filter(op => op !== 'mc.query' && supported.has(op)).map(op => {
+      const s = ['mc.preview','mc.stop'].includes(op) ? structuredClone(actionSchema(op)) : actionSchema(op);
+      // Cancellation scope is trusted host custody, not a model-selectable tool
+      // argument. Owner-requested Stop remains bare and unconditional.
+      if(op === 'mc.stop')delete s.properties.args.properties.owner_stop_epoch;
       if(op === 'mc.preview')s.properties.args.properties.op.enum=['show','begin','append','commit','status'];
       const context = op === 'mc.follow' ? `${followGuide} ${blockerGuide}` : op === 'mc.reply' ? `${replyGuide} ${blockerGuide}`
         : op === 'mc.clear_area' ? `${buildGuide} ${clearGuide}`
@@ -168,30 +202,85 @@ export function relayURL(platformURL, workspaceId) {
   return url.href;
 }
 
+const VALID_OTEL_TRACE_ID = /^[0-9a-f]{32}$/;
+const ZERO_OTEL_TRACE_ID = /^0{32}$/;
+
+function assertValidRelayToken(value) {
+  if (typeof value !== 'string' || !value || /[\s\u0000-\u001f\u007f]/.test(value)) {
+    throw Error('invalid relay credential');
+  }
+  return value;
+}
+
+export function parseHelloEpisode(raw) {
+  if (raw === undefined || raw === null) return null;
+  if (!object(raw)) throw refusal('invalid');
+  const { appId, traceId, otelTraceId } = raw;
+  if (typeof appId !== 'string' || appId.length < 1 || appId.length > 128 || /[\s\u0000-\u001f\u007f]/.test(appId)) {
+    throw refusal('invalid');
+  }
+  if (typeof traceId !== 'string' || traceId.length < 1 || traceId.length > 256 || /[\s\u0000-\u001f\u007f]/.test(traceId)) {
+    throw refusal('invalid');
+  }
+  let resolvedOtelTraceId;
+  if (otelTraceId !== undefined) {
+    if (typeof otelTraceId !== 'string' || !VALID_OTEL_TRACE_ID.test(otelTraceId) || ZERO_OTEL_TRACE_ID.test(otelTraceId)) {
+      throw refusal('invalid');
+    }
+    resolvedOtelTraceId = otelTraceId;
+  } else {
+    resolvedOtelTraceId = deriveOtelTraceId(traceId);
+  }
+  return Object.freeze({ appId, traceId, otelTraceId: resolvedOtelTraceId });
+}
+
 /** Exclusive lifecycle owner of a Connector authorized for this workspace.
  * No offline action/chat queue, no history replay, no synthesized endpoint receipts.
  * chatBody + chatOwner must both be pinned by the trusted host, or chat is disabled.
  */
 export class Aide2Bridge extends EventEmitter {
   #token;
+  #credential;
+  #dynamicCredential = false;
+  #dialing = false;
+  #dialSeq = 0;
+  #authForceRefresh = false;
+  #authFailures = 0;
   #terminalOutbox = new Map();
   #terminalTimer;
   #terminalFlight;
   #terminalRun = 0;
   #terminalRegistration;
-  constructor({ connector, platformURL, workspaceId, token, app, chatBody, chatOwner,
-    reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024,
-    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval, ownerChat, worldMemory }) {
+  constructor({ connector, platformURL, workspaceId, token, credential, app, chatBody, chatOwner,
+    reconnectMs = 1000, timeoutMs = 10_000, maxRequests = 1024, maxAuthRetries = 3,
+    emptyCatalogGraceMs = reconnectMs >= 500 ? 15_000 : 0, buildApproval, buildConsentGuide, factoryTicketStore, ownerChat, worldMemory, onEpisode }) {
     super();
     this.url = relayURL(platformURL, workspaceId);
-    if (typeof token !== 'string' || !token || /\s/.test(token)) throw Error('invalid relay credential');
+    if (credential !== undefined && token !== undefined) throw Error('supply either token or credential, not both');
+    if (typeof credential === 'function') {
+      this.#credential = credential;
+      this.#dynamicCredential = true;
+    } else if (typeof token === 'function') {
+      this.#credential = token;
+      this.#dynamicCredential = true;
+    } else if (credential === undefined && typeof token === 'string') {
+      this.#token = assertValidRelayToken(token);
+      this.#dynamicCredential = false;
+    } else {
+      throw Error('invalid relay credential');
+    }
     if (!connector?.routes || typeof connector.act !== 'function') throw Error('Connector required');
     if ((chatBody !== undefined || chatOwner !== undefined) &&
         (typeof chatBody !== 'string' || !chatBody || typeof chatOwner !== 'string' || !chatOwner)) throw Error('pin both chatBody and chatOwner');
     for (const n of [reconnectMs, timeoutMs, maxRequests]) if (!Number.isSafeInteger(n) || n < 1) throw Error('invalid bridge limit');
     if (!Number.isSafeInteger(emptyCatalogGraceMs) || emptyCatalogGraceMs < 0) throw Error('invalid bridge limit');
-    Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, emptyCatalogGraceMs });
+    if (!Number.isSafeInteger(maxAuthRetries) || maxAuthRetries < 0) throw Error('invalid bridge limit');
+    if (onEpisode !== undefined && typeof onEpisode !== 'function') throw Error('invalid episode listener');
+    Object.assign(this, { connector, app, chatBody, chatOwner, reconnectMs, timeoutMs, maxRequests, maxAuthRetries, emptyCatalogGraceMs, onEpisode });
     if(buildApproval !== undefined && typeof buildApproval !== 'function')throw Error('invalid build approval port');
+    this.factoryTicketStore=factoryTicketStore;
+    if(buildConsentGuide !== undefined && (typeof buildApproval !== 'function' || typeof buildConsentGuide !== 'string' || !buildConsentGuide))throw Error('invalid build consent guide');
+    this.buildConsentGuide=buildConsentGuide;
     if(ownerChat!==undefined && (typeof ownerChat?.send!=='function' || typeof ownerChat?.live!=='function'))throw Error('invalid owner chat port');
     this.ownerChat=ownerChat;
     if(worldMemory && (!chatBody||chatOwner!==worldMemory.owner||typeof worldMemory.blackboard!=='function'||typeof worldMemory.observe!=='function'||typeof worldMemory.register!=='function'||typeof worldMemory.remember!=='function'))throw Error('World-Memory requires pinned owner/body');
@@ -201,9 +290,8 @@ export class Aide2Bridge extends EventEmitter {
     this.buildApproval=buildApproval??previewApproval(connector);
     this.builds=this.#newBuilds();
     this.grounding=new GroundingCommands(connector);
-    this.#token = token;
-    this.running = false; this.epoch = 0; this.bound = false; this.present = null;
-    this.registered = null; this.registering = false; this.emptyCatalogTimer = null;
+    this.running = false; this.ws = null; this.epoch = 0; this.bound = false; this.present = null;
+    this.registered = null; this.registering = false; this.emptyCatalogTimer = null; this.episode = null;
     this.pending = new Map(); this.answered = new Map(); this.emergency=new Map();
     this.subscriptions = new Map(); this.states = new Map(); this.owners = new Map(); this.bodies = new Map();
     this.ownerPresence=new Map();
@@ -242,6 +330,7 @@ export class Aide2Bridge extends EventEmitter {
     if (this.running) return;
     this.running = true;
     this.clears??=new AreaClears(this.connector);
+    this.builds??=this.#newBuilds();
     this.unbindMemory=bindWorldMemory(this,this.worldMemory);
     this.connector.on('notification', this.onNotification);
     this.connector.on('status', this.onStatus);
@@ -249,6 +338,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   stop() {
     this.#terminalRun++; this.#terminalOutbox.clear();
+    this.#dialSeq++; this.#dialing = false; this.#authForceRefresh = false; this.#authFailures = 0;
     this.running = false; clearTimeout(this.retry); clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     this.unbindMemory?.();this.unbindMemory=null;
     this.connector.off('notification', this.onNotification);
@@ -259,11 +349,27 @@ export class Aide2Bridge extends EventEmitter {
     for (const held of this.subscriptions.values()) clearTimeout(held.timer);
     this.subscriptions.clear();
   }
+  #setEpisode(episode) {
+    const prev = this.episode;
+    const same = prev === episode || (
+      prev !== null && episode !== null
+      && prev.appId === episode.appId
+      && prev.traceId === episode.traceId
+      && prev.otelTraceId === episode.otelTraceId
+    );
+    this.episode = episode;
+    if (!same) {
+      this.emit('episode', episode);
+      try { this.onEpisode?.(episode); } catch { /* listener errors must not break lifecycle */ }
+    }
+  }
   #reset() {
+    this.skillController?.cancel();
     this.grounding.latest.clear();
     clearTimeout(this.#terminalTimer); this.#terminalTimer = undefined;
     this.#terminalRegistration = undefined;
     this.epoch++; this.ready = false; this.thread = null; this.chatSeq = 0;
+    this.#setEpisode(null);
     this.#clearSubscriptions();
     for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(refusal('closed')); }
     this.pending.clear(); this.answered.clear(); this.emergency=new Map();
@@ -272,11 +378,12 @@ export class Aide2Bridge extends EventEmitter {
     this.clears?.close();
     this.clears=this.running?new AreaClears(this.connector):null;
     this.builds?.close();
-    this.builds=this.buildApproval ? this.#newBuilds() : null;
+    this.builds=this.running&&this.buildApproval ? this.#newBuilds() : null;
     this.connector.stop();
   }
   #disconnect(expected = this.ws) {
     if (expected !== this.ws) return;
+    this.#dialSeq++; this.#dialing = false;
     const ws = this.ws; this.ws = null; clearTimeout(this.handshake);
     this.bound = false; this.present = null; this.registered = null; this.registering = false;
     this.#reset(); ws?.terminate();
@@ -349,12 +456,72 @@ export class Aide2Bridge extends EventEmitter {
       catch (e) { clearTimeout(timer); this.pending.delete(id); reject(e); }
     });
   }
+  #handleAuthFailure(code, ws = this.ws) {
+    if (this.#dynamicCredential && this.#authFailures < this.maxAuthRetries) {
+      this.#authFailures += 1;
+      this.#authForceRefresh = true;
+      this.emit('status', { state: 'auth-refresh', code, attempt: this.#authFailures });
+      this.#disconnect(ws);
+      return;
+    }
+    this.stop();
+    this.emit('status', { state: 'refused' });
+  }
   #dial() {
+    if (!this.running || this.ws || this.#dialing) return;
+    if (!this.#dynamicCredential) {
+      this.#openSocket(this.#token);
+      return;
+    }
+    const dialSeq = ++this.#dialSeq;
+    const forceRefresh = this.#authForceRefresh;
+    this.#dialing = true;
+    let resolved;
+    try {
+      resolved = this.#credential({ forceRefresh });
+    } catch {
+      this.#dialing = false;
+      this.#handleAuthFailure(1008, null);
+      return;
+    }
+    if (typeof resolved?.then === 'function') {
+      resolved.then(token => {
+        if (!this.running || this.#dialSeq !== dialSeq) return;
+        this.#dialing = false;
+        const valid = assertValidRelayToken(token);
+        this.#openSocket(valid);
+      }).catch(() => {
+        if (!this.running || this.#dialSeq !== dialSeq) return;
+        this.#dialing = false;
+        this.#handleAuthFailure(1008, null);
+      });
+      return;
+    }
+    this.#dialing = false;
+    try {
+      this.#openSocket(assertValidRelayToken(resolved));
+    } catch {
+      this.#handleAuthFailure(1008, null);
+    }
+  }
+  #openSocket(authToken) {
     if (!this.running || this.ws) return;
     const ws = this.ws = new WebSocket(this.url, AIDE_SUBPROTOCOL, { maxPayload: 65_536, perMessageDeflate: false, handshakeTimeout: this.timeoutMs, autoPong: false });
     const budget = new IngressBudget(100, 200);
     this.handshake = setTimeout(() => this.#disconnect(ws), this.timeoutMs);
-    ws.on('open', () => { if (this.ws === ws) { this.connector.start(); this.#send({ auth: { token: this.#token } }); } });
+    ws.on('open', () => { if (this.ws === ws) { this.connector.start(); this.#send({ auth: { token: authToken } }); } });
+    ws.on('unexpected-response', (_req, res) => {
+      if (this.ws !== ws) return;
+      res?.resume?.();
+      if (res?.statusCode === 401) {
+        this.#handleAuthFailure(1008, ws);
+      } else if (res?.statusCode === 403) {
+        this.stop();
+        this.emit('status', { state: 'refused' });
+      } else {
+        this.#disconnect(ws);
+      }
+    });
     ws.on('message', (data, binary) => {
       if (this.ws !== ws) return;
       try {
@@ -369,15 +536,23 @@ export class Aide2Bridge extends EventEmitter {
     ws.on('error', () => this.#disconnect(ws));
     ws.on('close', code => {
       if (this.ws !== ws) return;
-      // Credential/protocol refusals need host repair, not an endless auth retry.
-      if ([1008, 4001, 4003].includes(code)) { this.stop(); this.emit('status', { state: 'refused' }); }
-      else this.#disconnect(ws);
+      // Dynamic credentials refresh on 1008/4001 with bounded retries; static tokens
+      // or forbidden protocol codes fail closed for host repair.
+      if ([1008, 4001].includes(code)) {
+        this.#handleAuthFailure(code, ws);
+      } else if (code === 4003) {
+        this.stop();
+        this.emit('status', { state: 'refused' });
+      } else {
+        this.#disconnect(ws);
+      }
     });
   }
   #receive(m) {
     if (m.binding) {
       if (this.bound || m.binding.version !== AIDE_VERSION || !Number.isSafeInteger(m.binding.max_message_bytes) || m.binding.max_message_bytes < 1) throw Error('binding');
       this.bound = true; this.maxBytes = m.binding.max_message_bytes;
+      this.#authFailures = 0; this.#authForceRefresh = false;
       clearTimeout(this.handshake); this.#register(); return;
     }
     if (!this.bound || m.jsonrpc !== '2.0') throw Error('unbound');
@@ -406,7 +581,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #register(forceEmpty = false) {
     if (!this.bound || this.present === false || this.registering) return;
-    const params = registration(this.connector, this.app, {worldMemory:!!this.worldMemory,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.values()].some(r=>supportsBuild(r)&&r.capabilities.ops.includes("mc.preview"))),grounding:{body:this.chatBody,owner:this.chatOwner}}), encoded = registrationDigest(params);
+    const params = registration(this.connector, this.app, {liveSkills:!!this.skillController,factoryTickets:!!this.factoryTicketStore,buildConsentGuide:this.buildConsentGuide,worldMemory:!!this.worldMemory,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.entries()].some(([body,r])=>supportsBuild(r)&&(r.capabilities.ops.includes("mc.preview")||playProfile(this.bodies.get(body))==='creative-sandbox'))),grounding:{body:this.chatBody,owner:this.chatOwner}}), encoded = registrationDigest(params);
     if (params.actuators.length > 0 && this.emptyCatalogTimer) {
       clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     }
@@ -431,14 +606,16 @@ export class Aide2Bridge extends EventEmitter {
     this.#request('hello', params).then(result => {
       if (this.epoch !== epoch) return;
       if (typeof result?.chat?.thread !== 'string') throw refusal('invalid');
+      const episode = parseHelloEpisode(result.episode);
       if (this.thread !== result.chat.thread) { this.chatSeq = 0; this.threadGeneration=(this.threadGeneration??0)+1; }
       this.thread = result.chat.thread;
+      this.#setEpisode(episode);
       if (Number.isSafeInteger(result.chat.last_seq)) this.chatSeq = Math.max(this.chatSeq, result.chat.last_seq);
       this.#terminalRegistration = { thread: this.thread, appId: params.app.id,
         actuators: new Set(params.actuators.map(a => a.name)) };
       this.ready = true; this.registered = encoded;
       for (const sensor of this.subscriptions.keys()) this.#push(sensor);
-      this.emit('status', { state: 'ready' });
+      this.emit('status', { state: 'ready', ...(episode ? { episode } : {}) });
     }).catch(e => {
       if (this.epoch !== epoch) return;
       this.emit('status', { state: e.code === 'starting' ? 'starting' : 'registration-failed' });
@@ -479,7 +656,7 @@ export class Aide2Bridge extends EventEmitter {
     const {wait_for,...action}=m.params.args;
     if(wait_for !== undefined)return null;
     const p=normalizeAct(action);
-    if(!validateParams('mc.stop',p).ok || !this.connector.routes.get(p.body)?.capabilities.ops.includes('mc.stop'))return null;
+    if(!validateParams('mc.stop',p).ok || Object.hasOwn(p.args,'owner_stop_epoch') || !this.connector.routes.get(p.body)?.capabilities.ops.includes('mc.stop'))return null;
     const entries=[...this.emergency.values()];
     const prior=entries.filter(e=>e.body===p.body);
     if(prior.some(e=>!e.settled||e.confirmed)||prior.length>=8)return null;
@@ -525,6 +702,22 @@ export class Aide2Bridge extends EventEmitter {
       }
       return { value: { bodies: [...this.states.values()].filter(b=>this.#inOwnerScope(b.body)) } };
     }
+    if(method === 'act' && params.actuator === 'factory_ticket') {
+      if(!this.factoryTicketStore)throw refusal('not_found');
+      return {result:fileCapabilityGap({connector:this.connector,bodies:this.bodies,body:this.chatBody,owner:this.chatOwner,store:this.factoryTicketStore},params.args)};
+    }
+    if(method === 'act' && ['mc_learn_route','mc_learn_composition'].includes(params.actuator)) {
+      if(!this.skillController)throw refusal('not_found');
+      if(this.clears.active(params.args?.body)||this.builds?.active(params.args?.body))throw refusal('busy');
+      const result=await this.skillController.run(params.args);
+      if(result.kind==='missing_capability'&&this.factoryTicketStore)
+        return {result:fileCapabilityGap({connector:this.connector,bodies:this.bodies,body:this.chatBody,owner:this.chatOwner,store:this.factoryTicketStore},{body:params.args.body,required_ops:result.missingOps})};
+      return {result};
+    }
+    if(method === 'act' && this.skillController?.active(params.args?.body)) {
+      if(params.actuator==='mc_stop')this.skillController.cancel(params.args.body);
+      else throw refusal('busy');
+    }
     if(method === 'act' && params.actuator === 'mc_remember')return {result:remember(this,this.worldMemory,params.args)};
     if(method === 'pull' && params.sensor === 'mc_clear_status')return {value:this.clears.status(params.args)};
     if(method === 'act' && params.actuator === 'mc_clear') {
@@ -539,6 +732,9 @@ export class Aide2Bridge extends EventEmitter {
       if(!this.builds)throw refusal('not_found');
       if(this.clears.active(params.args?.body))throw refusal('busy');
       const {action,landmark}=this.worldMemory&&object(params.args)?takeLandmark(params.args):{action:params.args};
+      // Local standing consent requires its marker; omission must not select
+      // the default adult-creative direct lease instead of the pinned port.
+      if(this.buildConsentGuide && object(action) && !Object.hasOwn(action,'approval'))throw refusal('approval_required');
       return {result:await this.builds.start(action,{landmark,owner:this.owners.get(action?.body),onEnded:this.#terminalSink(params.actuator)})};
     }
     const op = method === 'pull' ? (params.sensor === 'mc_query' ? 'mc.query' : null) : opNames().find(op => op !== 'mc.query' && aideName(op) === params.actuator);
@@ -549,7 +745,7 @@ export class Aide2Bridge extends EventEmitter {
     const { wait_for = 'completed', ...action } = named;
     if (!['started', 'completed'].includes(wait_for) || (op !== 'mc.follow' && envelope.wait_for !== undefined)) throw refusal('invalid');
     const p = method === 'act' ? normalizeAct(action) : action;
-    if (!validateParams(op, p).ok) throw refusal('invalid');
+    if (!validateParams(op, p).ok || op==='mc.stop' && Object.hasOwn(p.args,'owner_stop_epoch')) throw refusal('invalid');
     if(op==='mc.query' && p.args.what==='owner' && !this.#inOwnerScope(p.body))throw refusal('not_found');
     if(op === 'mc.preview' && !['show','begin','append','commit','status'].includes(p.args.op))throw refusal('not_found');
     if (wait_for === 'started' && p.deadline_s < p.args.seconds) throw refusal('invalid');
@@ -562,12 +758,16 @@ export class Aide2Bridge extends EventEmitter {
       if(op !== 'mc.stop')throw refusal('busy');
       return {result:await this.builds.stop(p.body)};
     }
+    if(op==='mc.stop'&&this.builds?.previewActive(p.body))return {result:await this.builds.stop(p.body)};
+    const preview=op==='mc.preview'&&['show','begin'].includes(p.args.op)
+      ?this.builds?.previewRequested(p.body):undefined;
     let started;
     const confirmation = new Promise(resolve => { started = resolve; });
     const terminal = this.connector.act(op, p.body, p.args, { deadline_s: p.deadline_s, safetyStop:op === 'mc.stop', ...(landmark?{landmark}:{}),
       ...(wait_for === 'started' ? { onStarted: started } : {}) });
     // Connector retains the terminal waiter/deadline and never replays the action.
     const result = await (wait_for === 'started' ? Promise.race([confirmation, terminal]) : terminal);
+    if(preview)this.builds?.previewResult(p.body,preview,result);
     return method === 'pull' ? { value: result } : { result };
   }
   #inOwnerScope(body) {return !this.chatBody || body===this.chatBody && this.owners.get(body)===this.chatOwner;}
@@ -599,6 +799,7 @@ export class Aide2Bridge extends EventEmitter {
         kind: params.data.kind,
         owner: structuredClone(params.data.owner),
         capabilities: structuredClone(params.data.capabilities),
+        play_profile: playProfile(params.data),
       });
     }
     if (method === 'body.appeared' || method === 'body.gone') this.#prune();
@@ -609,7 +810,13 @@ export class Aide2Bridge extends EventEmitter {
         this.ownerPresence.set(params.body,presence);
       }
       if (this.states.size >= 256 && !this.states.has(params.body)) { this.#disconnect(); return; }
-      const state = {server, ...structuredClone(params)};
+      const metadata=this.bodies.get(params.body),owner=params.data.owner;
+      if(metadata&&owner) {
+        const changed=owner.player&&owner.player!==metadata.owner.player;
+        metadata.owner={...metadata.owner,...structuredClone(owner),...(changed?{data_class:null}:{})};
+        metadata.play_profile=playProfile(metadata);
+      }
+      const state = {server, ...structuredClone(params), play_profile: playProfile(metadata)};
       if (params.data.task !== null) state.activity = this.connector.pendingTask(params.body,params.data.task)
         ?? {task_id:params.data.task};
       this.states.set(params.body, state);
@@ -621,7 +828,8 @@ export class Aide2Bridge extends EventEmitter {
     if (held) {
       if (sensor === 'mc_state') held.changed = true;
       else if(this.#inOwnerScope(params.body) || method==='body.gone' && params.body===this.chatBody) {
-        held.events.push({ server, ...structuredClone(params) });
+        held.events.push({ server, ...structuredClone(params),
+          ...(method === 'body.appeared' ? {play_profile: playProfile(params.data)} : {}) });
         if (held.events.length > 64) { held.events.shift(); held.dropped++; }
       }
       this.#push(sensor);

@@ -11,6 +11,7 @@ import { Aide2Bridge, AIDE_VERSION, AIDE_SUBPROTOCOL, registration, registration
 import { actionSchema, opNames, validateMessage } from '../../driver/src/schema.mjs';
 import Ajv from '../../driver/node_modules/ajv/dist/2020.js';
 import { endpoint, until, bodyId } from './endpoint.mjs';
+import { playProfile } from '../play-profile.mjs';
 
 // Loopback AIDE 2 relay/backend peer. Every frame traverses real WebSockets;
 // Adapter endpoint below validates requests and emits spec-conforming receipts.
@@ -85,6 +86,56 @@ async function setup(t, options = {}) {
 }
 const args = (args = {}, body = bodyId(1)) => ({ body, deadline_s: 10, args });
 const requests = r => r.messages.filter(m => m.method === 'hello');
+
+test('authoritative owner change removes old adult profile from App and Face metadata',async t=>{
+  const {e,b,r}=await setup(t);
+  event(e,'body.appeared',p=>{p.data.owner.data_class='adult';p.data.capabilities.creative=true;});
+  await until(()=>b.bodies.get(bodyId(1))?.play_profile==='creative-sandbox');
+  event(e,'mc.state',p=>{p.data.owner.player='p_newowner';});
+  await until(()=>b.ready&&b.states.get(bodyId(1))?.play_profile==='public-minor');
+  const projected=(await r.request('pull',{sensor:'mc_bodies',args:{}})).result.value.bodies[0];
+  assert.equal(projected.owner.player,'p_newowner');assert.equal(projected.owner.data_class,null);
+  assert.equal(playProfile(projected),'public-minor');
+  event(e,'mc.state',p=>{p.data.owner.player='p_oldowner';}); // Returning never restores classification.
+  await until(()=>b.bodies.get(bodyId(1)).owner.player!=='p_newowner');
+  assert.equal(b.bodies.get(bodyId(1)).play_profile,'public-minor');
+});
+
+
+test('App discovery and state project independent profiles without changing adapter events', async t => {
+  const {e,r,b} = await setup(t);
+  await r.request('subscribe', {sensor:'body_appeared',interval_ms:50});
+  const profiles = ['creative-sandbox', 'survival', 'public-minor'];
+  const raw = [];
+  for (let i = 0; i < profiles.length; i++) {
+    raw.push(event(e, 'body.appeared', p => {
+      p.body = bodyId(i + 1);
+      p.data.owner.data_class = i === 2 ? 'minor' : 'adult';
+      p.data.capabilities.creative = i !== 1;
+    }));
+  }
+  await until(() => b.ready && b.bodies.size === 3);
+  const discovered = (await r.request('pull', {sensor:'mc_bodies',args:{}})).result.value.bodies;
+  assert.deepEqual(discovered.sort((a,b)=>a.body.localeCompare(b.body)).map(b=>b.play_profile), profiles);
+  assert.equal(raw.some(m => Object.hasOwn(m.params, 'play_profile')), false);
+  for (let i = 0; i < profiles.length; i++) event(e, 'mc.state', p => {p.body = bodyId(i + 1);});
+  await until(() => b.states.size === 3);
+  const states = (await r.request('pull', {sensor:'mc_state',args:{}})).result.value.bodies;
+  assert.deepEqual(states.sort((a,b)=>a.body.localeCompare(b.body)).map(b=>b.play_profile), profiles);
+  await until(() => r.messages.filter(m=>m.method==='sense' && m.params.sensor==='body_appeared').flatMap(m=>m.params.events).length === 3);
+  const sensed = r.messages.filter(m=>m.method==='sense' && m.params.sensor==='body_appeared').flatMap(m=>m.params.events);
+  assert.deepEqual(sensed.map(p=>p.play_profile), profiles);
+  const catalog = registration(b.connector, undefined, {builds:true});
+  const schema = catalog.sensors.find(s=>s.name==='mc_state').value;
+  assert.equal(new Ajv({strict:false}).compile(schema)({bodies:states}), true);
+  assert.match(catalog.guide, /derived separately for each discovered body/);
+  assert.match(catalog.guide, /creative-sandbox body, call mc_build directly without approval or a source chest/);
+  assert.match(catalog.guide, /preview\/critique is optional/);
+  assert.match(catalog.guide, /For survival or public-minor, obtain trusted exact owner approval/);
+  event(e, 'body.appeared', p => {p.data.owner.data_class='minor';p.data.capabilities.creative=true;});
+  await until(() => b.bodies.get(bodyId(1)).play_profile === 'public-minor');
+  assert.equal(b.bodies.get(bodyId(2)).play_profile, 'survival');
+});
 
 test('pinned conversation scopes owner pose across state pull, push, events and fresh query',async t=>{
   const {snapshot}=await import('./owner-grounding-recording.mjs');
@@ -415,7 +466,7 @@ test('discovery pulls expose live metadata and latest filtered state, pruning go
   const first = (await pull('mc_bodies'))[0];
   const data = example('body.appeared').params.data;
   assert.deepEqual(first, { server: 'a', body: bodyId(1), name: data.name,
-    kind: data.kind, owner: data.owner, capabilities: data.capabilities });
+    kind: data.kind, owner: data.owner, capabilities: data.capabilities, play_profile: playProfile(data) });
   assert.deepEqual(await pull('mc_state'), []);
   event(e, 'mc.state', p => { p.data.pos.x = 7; });
   await until(() => b.states.has(bodyId(1)));
@@ -694,7 +745,8 @@ test('every event sensor uses its spec-derived value shape', async t => {
     const sent = event(e, op);
     await until(() => r.messages.some(m => m.method === 'sense' && m.params.sensor === sensor));
     const got = r.messages.find(m => m.method === 'sense' && m.params.sensor === sensor).params.events[0];
-    assert.deepEqual(got, { server: 'a', ...sent.params });
+    assert.deepEqual(got, { server: 'a', ...sent.params,
+      ...(op === 'body.appeared' ? {play_profile:playProfile(sent.params.data)} : {}) });
     const schema = requests(r).at(-1).params.sensors.find(s => s.name === sensor).value;
     assert.equal(new Ajv({ strict: false }).compile(schema)(got), true);
   }

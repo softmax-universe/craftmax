@@ -7,12 +7,14 @@ import {validBuildContext} from '../../minds/core/build-access.js';
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===[...keys].sort().join(',');
 export const BUILD_OPS=Object.freeze(['mc.query','mc.goto','mc.view_container','mc.take','mc.store','mc.place','mc.stop','mc.reply']);
 const fail=code=>Object.assign(Error(code),{code});
-export function buildRequest(args,capabilities={}) {
+export function buildRequest(args,capabilities={}, {direct=false}={}) {
   const creative=capabilities.creative===true;
+  const approvalOptional=creative&&direct===true;
   if(!args||!['placements','design'].some(k=>Object.hasOwn(args,k)))throw fail('invalid');
   const form=Object.hasOwn(args,'design')?'design':'placements';
-  if(!exact(args,['source',form,'approval']) && !(creative&&exact(args,[form,'approval'])))throw fail('invalid');
-  if(typeof args.approval!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(args.approval))throw fail('invalid');
+  const fields=[...('source' in args?['source']:[]),form,...('approval' in args?['approval']:[])];
+  if(!exact(args,fields)||(!creative&&!('source' in args))||(!approvalOptional&&!('approval' in args)))throw fail('invalid');
+  if('approval' in args&&(typeof args.approval!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(args.approval)))throw fail('invalid');
   let placements=args.placements,revision=null;
   if(form==='design') {
     const d=args.design;
