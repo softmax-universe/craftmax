@@ -35,7 +35,10 @@ export function progressEvidence(receipt, totals, jobKey='', op='') {
           const count=value[op==='mc.build_status'?'placed':'removed'];
           if(!Number.isSafeInteger(count) || count<0)return 'unknown';
         }
-        const counts=Object.fromEntries(['placed','removed'].filter(k=>Number.isSafeInteger(value[k]) && value[k]>=0).map(k=>[k,value[k]]));
+        const counters=['placed','removed'];
+        // Clear resolves already-air and filtered cells with native receipts.
+        if(op==='mc.clear' || op==='mc.clear_status')counters.push('cells_done');
+        const counts=Object.fromEntries(counters.filter(k=>Number.isSafeInteger(value[k]) && value[k]>=0).map(k=>[k,value[k]]));
         if(totals && typeof value.job_id==='string' && Object.keys(counts).length) {
           const id=value.job_id, previous=totals.get(id) ?? {};
           const highWater={...previous};
@@ -53,6 +56,9 @@ export function progressEvidence(receipt, totals, jobKey='', op='') {
       const r=value.result, changed=r?.evidence?.changed;
       if(Array.isArray(changed))return changed.length ? 'progress' : 'zero';
       if(typeof changed==='number' && Number.isFinite(changed) && changed>=0)return changed ? 'progress' : 'zero';
+      if(op==='mc.torch' && r?.status==='done' && r.code==='lit' && typeof r.evidence?.placed==='boolean') {
+        return r.evidence.placed ? 'progress' : 'zero';
+      }
       return r?.status==='timed_out' || unsuccessful(actionOutcome(value).status)?'zero':'unknown';
     }
     if(value.result && typeof value.result==='object')value=value.result;

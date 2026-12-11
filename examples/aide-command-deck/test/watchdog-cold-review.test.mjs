@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Sidecar} from '../sidecar.mjs';
-import {startWatchdog} from '../watchdog.mjs';
+import {progressEvidence,startWatchdog} from '../watchdog.mjs';
 const zero={source:'adapter',result:{status:'done',evidence:{changed:0}}};
 const task=(id,goal_id)=>({id,goal_id,status:'in_progress',conversation_id:'thread'});
 function rig(t,tasks,goals=[]) {
@@ -139,4 +139,47 @@ test('a typed request without an admission result keeps retirement unacknowledge
   r.s.emit('action.result',{...start,receipt:{source:'controller',job_id:'build',status:'running',placed:0}});
   await r.w.tick();
   assert.equal(r.s.view.status.watchdog.paused,true);
+});
+
+test('verified clear cells prevent retirement until the counter stops advancing',async t=>{
+  const r=rig(t,[task('owner')]);
+  const status=cells_done=>({source:'controller',job_id:'clear',status:'running',
+    total:32,cells_done,removed:0,skipped:cells_done,pending:32-cells_done});
+  r.send('admit','owner',status(0),'mc.clear');
+  for(let i=1;i<=15;i++)r.send('advance'+i,'owner',status(i),'mc.clear_status');
+  await r.w.tick();
+  assert.deepEqual(r.calls,[]);
+  for(let i=0;i<15;i++)r.send('unchanged'+i,'owner',status(15),'mc.clear_status');
+  await r.w.tick();
+  assert.deepEqual(r.calls,[{kind:'task',id:'owner',jobs:[{controller:'clears',id:'clear'}]}]);
+});
+
+test('build skips and processed cells do not prevent retirement',async t=>{
+  const r=rig(t,[task('owner')]);
+  const status=cells_done=>({source:'controller',job_id:'build',status:'running',
+    placed:0,cells_done,skipped:cells_done});
+  r.send('admit','owner',status(0),'mc.build');
+  for(let i=1;i<=15;i++)r.send('poll'+i,'owner',status(i),'mc.build_status');
+  await r.w.tick();
+  assert.deepEqual(r.calls,[{kind:'task',id:'owner',jobs:[{controller:'builds',id:'build'}]}]);
+});
+
+test('15 confirmed torch no-ops retire the producer',async t=>{
+  const r=rig(t,[task('owner')]);
+  for(let i=0;i<15;i++)r.send('torch'+i,'owner',{
+    source:'adapter',result:{status:'done',code:'lit',evidence:{placed:false}}
+  },'mc.torch');
+  await r.w.tick();
+  assert.deepEqual(r.calls,[{kind:'task',id:'owner'}]);
+});
+
+test('torch placement evidence requires a confirmed adapter result and a boolean',()=>{
+  const lit={status:'done',code:'lit',evidence:{placed:true}};
+  const classify=(result,op='mc.torch',source='adapter')=>progressEvidence({source,result},undefined,'',op);
+  assert.equal(classify(lit),'progress');
+  assert.equal(classify(lit,'mc.place'),'unknown');
+  assert.equal(classify(lit,'mc.torch','observation'),'unknown');
+  assert.equal(classify({...lit,status:'unknown'}),'unknown');
+  assert.equal(classify({...lit,evidence:{placed:'false'}}),'unknown');
+  assert.equal(classify({...lit,evidence:{}}),'unknown');
 });
