@@ -33,6 +33,21 @@ export function checkGaze(snapshot,{target,notBefore,now=Date.now(),min=15,max=3
   assert(Number.isFinite(gaze.distance) && gaze.distance >= min && gaze.distance <= max && gaze.distance > 6,'gaze is not long-range');
   const geometric=distance(snapshot.pos,target);
   assert(geometric >= min && geometric <= max+2,'target is not independently long-range');
+  assert(Math.abs(Math.hypot(snapshot.look.x,snapshot.look.y,snapshot.look.z)-1)<1e-5,'owner look is not a unit direction');
+  // This verifier controls a standing, non-sneaking owner and a full stone cube.
+  // Intersect the independently known cube from the standing eye, not its centre.
+  const eye={...snapshot.pos,y:snapshot.pos.y+1.62};
+  let entry=0,exit=Infinity;
+  for(const k of ['x','y','z']) {
+    const d=snapshot.look[k];
+    if(Math.abs(d)<1e-8)assert(eye[k]>=target[k]-1e-5 && eye[k]<=target[k]+1+1e-5,'gaze ray misses target');
+    else {
+      const a=(target[k]-eye[k])/d,b=(target[k]+1-eye[k])/d;
+      entry=Math.max(entry,Math.min(a,b));exit=Math.min(exit,Math.max(a,b));
+    }
+  }
+  assert(entry<=exit+1e-4,'gaze ray misses target');
+  assert(Math.abs(gaze.distance-entry)<0.05,'gaze distance contradicts target intersection');
   return snapshot;
 }
 export function checkOwnerReceipt(receipt,options) {

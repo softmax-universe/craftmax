@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Real disposable Fabric + ViaProxy + Command Deck. No browser or model service.
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {command as runCommand} from './verify-command.mjs';
 import {createHmac} from 'node:crypto';
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -17,15 +17,7 @@ if(process.argv.includes('--help')) {
 } else {
   main().catch(e=>{console.error(`[verify] FAIL: ${e.message}`);process.exitCode=1;});
 }
-async function command(file,args,env,{capture=false,timeout=240000}={}) {
-  return new Promise((yes,no)=>{
-    const p=spawn(file,args,{cwd:root,env,stdio:capture?['ignore','pipe','pipe']:'inherit'});
-    let out='',err='';p.stdout?.on('data',x=>out+=x);p.stderr?.on('data',x=>err+=x);
-    const timer=setTimeout(()=>{p.kill('SIGTERM');},timeout);
-    p.once('error',e=>{clearTimeout(timer);no(e);});
-    p.once('exit',(code,signal)=>{clearTimeout(timer);code===0?yes(out.trim()):no(Error(`${file} ${args.join(' ')} exited ${code??signal}${capture?`: ${err}`:''}`));});
-  });
-}
+const command=(file,args,env,options={})=>runCommand(file,args,env,{cwd:root,...options});
 async function freePort() {
   const s=net.createServer();await new Promise((yes,no)=>{s.once('error',no);s.listen(0,'127.0.0.1',yes);});
   const port=s.address().port;await new Promise(yes=>s.close(yes));return port;

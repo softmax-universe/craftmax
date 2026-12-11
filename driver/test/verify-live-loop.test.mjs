@@ -10,7 +10,7 @@ const view=()=>({status:{connected:true,play_profile:'creative-sandbox'},errors:
 const target={x:0,y:79,z:22,block:'minecraft:stone'};
 const gazeOptions={target,notBefore:100,now:200};
 const snapshot=()=>({version:1,captured_at:150,pos:{x:.5,y:78,z:.5},look:{x:0,y:0,z:1},yaw:0,pitch:0,
-  looking_at:{...target,distance:22}});
+  looking_at:{...target,distance:21.5}});
 const ownerReceipt=()=>({source:'adapter',result:{status:'done',code:'queried',evidence:{what:'owner',owner_snapshot:snapshot()}}});
 const cells=[{x:8,y:78,z:0},{x:9,y:78,z:0}];
 const fillOptions={cells,block:'minecraft:dirt'};
@@ -36,7 +36,9 @@ test('long-range gaze rejects original six-block skew, stale/wrong targets and i
   checkGaze(snapshot(),gazeOptions);
   for(const mutate of [s=>s.looking_at=null,s=>s.looking_at.distance=6,s=>s.looking_at.distance=31,
     s=>s.looking_at.x=1,s=>s.looking_at.block='minecraft:air',s=>s.captured_at=99,
-    s=>s.captured_at=1201,s=>s.pos.z=21,s=>s.look.x=NaN,s=>s.yaw=NaN,s=>s.version=2]) {
+    s=>s.captured_at=1201,s=>s.pos.z=21,s=>s.look.x=NaN,s=>s.yaw=NaN,s=>s.version=2,
+    s=>s.look={x:0,y:0,z:0},s=>s.look.z=2,s=>s.look.z=-1,
+    s=>s.look={x:1,y:0,z:0},s=>s.looking_at.distance=18]) {
     const bad=snapshot();mutate(bad);assert.throws(()=>checkGaze(bad,gazeOptions));
   }
 });
