@@ -206,7 +206,7 @@ final class FabricRuntime implements ActionHandler {
         if(!visible(b)) return;
         Map<String,Object> capabilities=new LinkedHashMap<>(Map.of("moves",b.walks()?"walk":"fly","inventory_stacks",b.cargo.capacity(),"ops",operations,"handoff",false,"data_class",true));
         if(creativeHelper) capabilities.put("creative",true);
-        emit("body.appeared",b,Map.of("kind",b.helper.kind(),"name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work",b.away.setting(),"delegates",List.of(),"delegation_epoch",delegationEpoch),"pos",TaskRunner.pos(b.position()),"capabilities",capabilities));
+        emit("body.appeared",b,Map.of("kind",b.helper.kind(),"name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work",b.away.setting(),"delegates",List.of(),"delegation_epoch",delegationEpoch,"presence_epoch",b.presenceEpoch,"stop_epoch",b.stopEpoch),"pos",TaskRunner.pos(b.position()),"capabilities",capabilities));
     }
     boolean current(FabricBody b) {
         var h=state.helpers.get(b.helper.id());

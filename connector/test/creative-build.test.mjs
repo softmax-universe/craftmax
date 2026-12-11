@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
+import {once,EventEmitter} from 'node:events';
 import {randomUUID} from 'node:crypto';
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -11,14 +11,26 @@ import {Connector} from '../index.mjs';
 import {Aide2Bridge,registration} from '../aide2.mjs';
 import {BUILD_OPS} from '../../driver/src/creative-build-job.mjs';
 import {CreativeBuilds} from '../creative-build.mjs';
+import {BuildObservations} from '../creative-build-context.mjs';
 import {world,placements,source,body,contextFor} from '../../driver/test-support/creative-build-fixture.mjs';
 import {endpoint,until} from './endpoint.mjs';
-async function setup(t,{approve,nativeApproval=false,maxRequests=1024,connectionRate=1000,creative=false,dataClass='adult'}={}) {
+async function setup(t,{approve,nativeApproval=false,maxRequests=1024,connectionRate=1000,creative=false,fabric=false,dataClass='adult'}={}) {
   const e=await endpoint(t,{limits:{actions_per_s_body:1000,actions_per_s_connection:connectionRate}}),w=world(),worlds=new Map([[body,w]]);
   const announced=JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/event.body.appeared.json',import.meta.url))).message;
   e.announce=(ws,b)=>{const m=structuredClone(announced);m.params.body=b;m.params.seq=++ws.seq;m.params.data.capabilities.ops=[...BUILD_OPS];
     if(creative){m.params.data.capabilities.creative=true;m.params.data.owner.stop_epoch='epoch-one';}
-    m.params.data.owner.data_class=dataClass;ws.send(JSON.stringify(m));};
+    m.params.data.owner.data_class=dataClass;
+    if(fabric)delete m.params.data.owner.stop_epoch;
+    ws.send(JSON.stringify(m));
+    if(fabric) {
+      const state=JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/event.mc.state.owner-flight.json',import.meta.url))).message;
+      Object.assign(state.params,{body:b,seq:++ws.seq});state.params.data.pos=m.params.data.pos;
+      state.params.data.owner.player=m.params.data.owner.player;
+      state.params.data.owner.presence_epoch='presence-one';
+      Object.assign(state.params.data.owner.snapshot,{presence_epoch:'presence-one',stop_epoch:'epoch-one'});
+      ws.send(JSON.stringify(state));
+    }
+  };
   e.respond=async(ws,m)=>{
     let r;
     if(creative&&m.method==='mc.place') {
