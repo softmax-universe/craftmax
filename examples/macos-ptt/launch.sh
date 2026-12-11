@@ -25,7 +25,11 @@ trap 'exit 130' INT
 trap 'exit 143' TERM HUP
 swiftc native.swift -o "$build/craftmax-ptt" -framework AppKit -framework AVFoundation -framework CoreGraphics -framework Speech \
   -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker Info.plist
-if [[ "${1:-}" == --check ]]; then "$build/craftmax-ptt" --check; exit; fi
+if [[ "${1:-}" == --check ]]; then
+  "$build/craftmax-ptt" --check
+  CRAFTMAX_PTT_CHECK_NATIVE="$build/craftmax-ptt" node --test test/native-pipe.test.mjs
+  exit
+fi
 export CRAFTMAX_PTT_NATIVE="$build/craftmax-ptt"
 # --check deliberately bypasses the production instance lock and takeover.
 node instance.mjs &

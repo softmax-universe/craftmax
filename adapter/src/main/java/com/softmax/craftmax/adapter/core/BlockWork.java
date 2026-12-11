@@ -24,6 +24,7 @@ public final class BlockWork {
         /** Must recheck after protection callbacks, then commit block+hand on the server thread. */
         Result commit(Action action, String original, java.util.function.BooleanSupplier active);
         Map<String, Object> query(String what);
+        default Map<String,Object> query(String what, Map<String,Object> args) { return query(what); }
     }
     private final Port port;
     private final Action action;
