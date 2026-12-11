@@ -49,6 +49,18 @@ test('receipt failures, session reuse, duplicate results and incomplete windows 
  const rpc=correlateToolActivity([innerStart('error'),innerResult('error',{error:{code:-32000,message:'PRIVATE'}})])[0];
  assert.equal(rpc.code,-32000);assert.equal(rpc.status,'failed');
 });
+test('adapter timeouts remain terminal with partial changes in transcript and bus projections',()=>{
+ const receipt=adapter('timed_out','deadline');
+ const tool=correlateToolActivity([innerStart('timeout',{actuator:'mc_fill_area'}),innerResult('timeout',{result:{value:receipt}})])[0];
+ const wire=correlateBusActivity([bus('speaker','start','act',{request_id:'timeout',actuator:'mc_fill_area'}),
+  bus('adapter','end','answered',{request_id:'timeout',result:receipt},later)])[0];
+ for(const row of [tool,wire]) {
+  assert.equal(row.status,'timed_out');assert.equal(row.code,'deadline');
+  assert.equal(row.changed_count,1);assert.equal(row.skipped_count,1);assert.equal(row.latency_ms,125);
+ }
+ const naked=correlateToolActivity([innerStart('naked'),innerResult('naked',{status:'timed_out'})])[0];
+ assert.equal(naked.status,'unknown');assert.equal(naked.changed_count,undefined);
+});
 test('publisher identities and stream filters distinguish chat, ops, tools and HUD',()=>{
  assert.deepEqual(attributePublisher('speaker'),{publisher:'speaker',worker:'speaker',task_id:null,origin:'speaker'});
  assert.equal(attributePublisher('deck').origin,'deck');assert.equal(attributePublisher('factory/builder/t1').task_id,'t1');
