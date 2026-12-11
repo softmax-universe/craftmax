@@ -302,6 +302,21 @@ test('failed guest remains closed but operator Stop still requires the exact ada
   await assert.rejects(f.product.chat('Must not reopen'), /custody revoked/);
 });
 
+test('Stop reacquires a replacement-route lease after completed native work, never reviving old admission', async t => {
+  const f = fixture(t, { act: ({ op }) => op === 'mc.stop'
+    ? { source: 'adapter', result: { status: 'done', code: 'stopped' } } : outcome });
+  await f.product.chat('Come here');
+  const oldAdmission = f.calls[0].options.admit();
+  f.connector.emit('transport-closed', { server: 'paper', generation: 1 });
+  f.connector.routes.set('h_pip', { server: 'paper', generation: 2 });
+  f.notify('body.appeared', { owner: { player: 'p_owner', online: true } });
+  assert.equal(oldAdmission(), false);
+  assert.equal((await f.product.pause()).paused, true);
+  assert.equal(f.calls.at(-1).op, 'mc.stop');
+  assert.equal(f.calls.at(-1).options.admit()(), false, 'confirmed lease is no longer pausing');
+  assert.equal(f.isClosed(), false);
+});
+
 test('close removes listeners and refuses any further input', async t => {
   const f = fixture(t);
   assert.equal(f.connector.listenerCount('notification'), 2);

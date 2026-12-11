@@ -32,6 +32,8 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
   const start = performance.now(), root = mkdtempSync(join(tmpdir(), 'native-deck-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const adapter = await endpoint(t), body = bodyId(1), capture = [], hudCommands = [];
+  adapter.respond = (ws, m) => ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id,
+    result: { status: 'done', code: 'shown', note: '', evidence: { shown: m.params.args.text, moderation: 'passed' } } }));
   const original = adapter.announce;
   adapter.announce = (ws, target) => {
     original(ws, target);
@@ -64,6 +66,8 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
   const response = await post('/api/chat', { text: 'Hello Pip' });
   assert.equal(response.status, 200); assert.equal((await response.json()).accepted, true);
   await until(() => runtime.sidecar.view.chat.some(m => m.text === 'Native Face answer'));
+  assert.equal(runtime.sidecar.view.chat.find(m => m.text === 'Native Face answer').receipt, true);
+  assert.equal(adapter.applications.find(m => m.method === 'mc.reply').params.args.text, 'Native Face answer');
   let sse = '';
   while (!sse.includes('Native Face answer')) sse += new TextDecoder().decode((await reader.read()).value);
   assert.match(sse, /chat.message/);

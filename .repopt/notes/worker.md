@@ -12,7 +12,7 @@
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
 - Clear: `connector/area-clear.README.md`, `--suite optional`; floor before reads/flight, cap/fallback parity. `clearAir`: authorized loaded no-op, not dig authority; recheck during flight. Sparse absence≠air; ≤32 exact receipts.
 - Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
-- FSF: `fsf-body.md`, `test/fsf-*.test.mjs`. Stop fences through receipt + `host.cancel`; direct work reserves until terminal receipt/Stop (`started` is ongoing), pins epoch + reservation at send. Reserve transitions across awaits; `test/native-*admission.test.mjs`.
+- FSF: `fsf-body.md`; Stop fences receipt + `host.cancel`, reacquires new-route lease. Reserve mutations until terminal/Stop; release settled reads. Inventory pins route/epoch/seq. Face uses text gate; only adapter evidence is shown. `test/native-*.test.mjs`.
 
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 - Keep creative hand through completion.

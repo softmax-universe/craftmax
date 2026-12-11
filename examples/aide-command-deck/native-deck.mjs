@@ -16,7 +16,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const port = await nativeModels({ env, directory, modelPort });
   const bodies = new Map(), states = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, hud = createHud(body), closed = false, currentTurn, faceLabel, transitioning = false;
-  const directWork = new Map();
+  const directWork = new Map(), inventories = new Map();
   const occupied = () => directWork.size > 0 || [...products.values()].some(p => p.busy || p.pausing);
   const stop = target => {
     directWork.delete(target); // Retire queued direct admission before awaiting Paper.
@@ -34,11 +34,17 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   function refresh() {
     if (closed) return;
     const metadata = bodies.get(activeBody), product = products.get(activeBody);
+    const current = states.get(activeBody), inventory = inventories.get(activeBody);
+    if (inventory && (!isLive(activeBody) || inventory.route !== connector.routes.get(activeBody) ||
+      inventory.epoch !== product?.epoch || (current?.data?.inventory !== undefined && current.seq > inventory.seq)))
+      inventories.delete(activeBody);
+    const projected = inventories.has(activeBody) && current
+      ? { ...current, data: { ...current.data, inventory: inventory.value } } : current;
     sidecar.emit('state.update', { status: { body: activeBody, mode: 'coglet', connected: isLive(activeBody),
       busy: product?.busy === true || !!product?.pausing || directWork.has(activeBody) || transitioning, adapter: env.ADAPTER_URL ?? 'local Paper',
       speaker_model: port.snapshot().selected.slow, factory_model: 'native Factory', models: port.snapshot(),
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
-      bodies: [...bodies.values()].filter(b => b.owner?.player === owner), state: states.get(activeBody) ?? null });
+      bodies: [...bodies.values()].filter(b => b.owner?.player === owner), state: projected ?? null });
     sidecar.projectPresence('tick');
     if (faceLabel?.body === activeBody && faceLabel.until > Date.now() && isLive(activeBody))
       sidecar.emit('presence.update', { mood: 'done', label: faceLabel.text, detail: '', milestoneText: null });
@@ -49,11 +55,23 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (value.type === 'speech.speak_chunk') {
       const text = value.action.args.text;
       if (typeof text !== 'string') throw Error('Invalid native Face text');
-      sidecar.emit('chat.message', { id: value.action.id, thread: sidecar.thread, role: 'cogent', text,
-        body: target, at: Date.now(), message_id: value.action.correlation_id });
+      const product = products.get(target), epoch = product.epoch, route = connector.routes.get(target);
+      const live = () => isLive(target) && product.current(epoch) && connector.routes.get(target) === route && !product.pausing;
+      // Use the existing owner text gate, with no host-grounding bypass and no
+      // retry. Only the adapter's exact shown evidence gets a shown badge.
+      const receipt = await connector.act('mc.reply', target, { text }, { deadline_s: 10, admit: () => live() ? live : false });
+      if (!live()) return;
+      const message = { id: value.action.id, thread: sidecar.thread, role: 'cogent', text,
+        body: target, at: Date.now(), message_id: value.action.correlation_id };
+      if (receipt?.source === 'adapter' && receipt.result?.status === 'done' && receipt.result.code === 'shown' &&
+        typeof receipt.result.evidence?.shown === 'string') {
+        message.text = receipt.result.evidence.shown;
+        sidecar.shown({ ...message, source: 'adapter' });
+      } else sidecar.emit('chat.message', message);
+      sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Paper' });
       if (target === activeBody) {
-        faceLabel = { body: target, text, until: Date.now() + 3000 };
-        sidecar.emit('presence.update', { mood: 'done', label: text, detail: '', milestoneText: null });
+        faceLabel = { body: target, text: message.text, until: Date.now() + 3000 };
+        sidecar.emit('presence.update', { mood: 'done', label: message.text, detail: '', milestoneText: null });
         hud?.syncHud(sidecar.view);
       }
     } else if (value.type === 'product.report') {
@@ -177,12 +195,21 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         // Follow's `started` receipt acknowledges an ongoing adapter task, not
         // completion. Keep it reserved until explicit Stop; uncertainty also
         // stays reserved. Terminal reads/goto may release only their own slot.
-        if (directWork.get(target) === id && receipt?.source === 'adapter' &&
-          receipt.result?.status === 'done' && receipt.result?.code !== 'started') directWork.delete(target);
+        if (directWork.get(target) === id && (op === 'mc.query' || (receipt?.source === 'adapter' &&
+          receipt.result?.status === 'done' && receipt.result?.code !== 'started'))) directWork.delete(target);
+        if (op === 'mc.query' && args.what === 'inventory' && receipt?.source === 'adapter' &&
+          receipt.result?.status === 'done' && product.current(epoch) && isLive(target) && connector.routes.get(target) === route)
+          inventories.set(target, { route, epoch, seq: states.get(target)?.seq ?? -1,
+            value: receipt.result.evidence?.inventory ?? receipt.result.evidence });
         sidecar.emit('action.result', { id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Paper' });
         refresh();
       };
-      run().catch(fail);
+      run().catch(error => {
+        // A read cannot leave an ongoing world mutation, even on local refusal
+        // or transport failure. Mutations retain their uncertainty reservation.
+        if (op === 'mc.query' && directWork.get(target) === id) directWork.delete(target);
+        refresh(); fail(error);
+      });
       refresh();
       return { accepted: true, id };
     },

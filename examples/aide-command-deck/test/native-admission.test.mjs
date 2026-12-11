@@ -88,3 +88,30 @@ test('helper boot owns admission across awaits', async t => {
   await new Promise(setImmediate);
   assert.equal(events.find(e => e.type === 'chat.message').data.body, 'h_dot');
 });
+
+test('locally refused inventory read releases only its read reservation', async t => {
+  const { deck } = await setup(t, { act: async () => ({ source: 'local', result: { status: 'failed', code: 'paced' } }) });
+  deck.controls.action('mc.query', { what: 'inventory' });
+  await new Promise(setImmediate);
+  assert.equal((await deck.controls.chat('Still available')).accepted, true);
+  await new Promise(setImmediate);
+});
+
+test('inventory query projects exact receipt until newer authoritative inventory or route change', async t => {
+  const inventory = [{ item: 'minecraft:dirt', count: 3 }];
+  const { deck, connector, events } = await setup(t, { act: async () => ({ source: 'adapter',
+    result: { status: 'done', code: 'queried', evidence: { inventory } } }) });
+  const state = (seq, data) => connector.emit('notification', { server: 'paper', message: {
+    method: 'mc.state', params: { body: 'h_pip', seq, data } } });
+  const projected = () => events.filter(e => e.type === 'state.update').at(-1).data.state.data.inventory;
+  state(1, { inventory: [], owner: { player: 'p_owner', online: true } });
+  deck.controls.action('mc.query', { what: 'inventory' });
+  await new Promise(setImmediate);
+  assert.deepEqual(projected(), inventory);
+  deck.refresh(); assert.deepEqual(projected(), inventory);
+  state(2, { inventory: [] }); assert.deepEqual(projected(), []);
+  deck.controls.action('mc.query', { what: 'inventory' });
+  await new Promise(setImmediate); assert.deepEqual(projected(), inventory);
+  connector.routes.set('h_pip', { server: 'paper', generation: 2 });
+  deck.refresh(); assert.deepEqual(projected(), []);
+});

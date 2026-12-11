@@ -83,7 +83,10 @@ export class NativeProduct {
         const route = connector.routes.get(body);
         // Reannouncement can replace the transport generation while retaining
         // the same public owner/body IDs. It never adopts a pending old plan.
-        if (this.route && route !== this.route) this.revoke();
+        if (this.route && route !== this.route) {
+          this.revoke();
+          this.lease = undefined; // A retired-route lease cannot authorize replacement-route Stop.
+        }
         this.live = route?.server === server && data?.owner?.player === owner && data.owner.online === true;
         this.route = this.live ? route : undefined;
         if (!this.live) this.revoke();
