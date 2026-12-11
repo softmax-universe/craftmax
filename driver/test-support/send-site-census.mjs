@@ -69,6 +69,8 @@ const fixtureTools = new Set([
   'examples/cogent-e2e/run.mjs', 'examples/cogent-e2e/live.mjs',
   'examples/cogent-e2e/offline.mjs', 'examples/cogent-e2e/aide-loopback.mjs',
   'examples/cogent-e2e/demo-scenarios.mjs', 'examples/cogent-e2e/support.mjs',
+  // Actual native guest smoke owns disposable local state, never product ingress.
+  'examples/coglet-companion/host_smoke.mjs',
 
 
 ]);
