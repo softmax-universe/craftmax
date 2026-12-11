@@ -2,6 +2,7 @@
 // Real disposable Fabric + ViaProxy + Command Deck. No browser or model service.
 import assert from 'node:assert/strict';
 import {command as runCommand} from './verify-command.mjs';
+import {cleanupStack} from './verify-cleanup.mjs';
 import {createHmac} from 'node:crypto';
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -15,7 +16,7 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 if(process.argv.includes('--help')) {
   console.log('Usage: AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node demo/verify-live-loop.mjs\nRequires Node >=24.12, installed driver/connector/minds dependencies and Fabric jars.\nCreates and stops a fresh private loopback fixture; never uses an installed world.');
 } else {
-  main().catch(e=>{console.error(`[verify] FAIL: ${e.message}`);process.exitCode=1;});
+  main().catch(e=>{console.error(`[verify] FAIL: ${e.message}`);process.exit(1);});
 }
 const command=(file,args,env,options={})=>runCommand(file,args,env,{cwd:root,...options});
 async function freePort() {
@@ -68,7 +69,7 @@ async function main() {
     }
   };
   try {
-    started=true;await command(join(root,'demo/fabric-server.sh'),['up'],env);
+    started=true;await command(join(root,'demo/fabric-server.sh'),['up'],env,{signal:abort.signal});
     rcon=await Rcon.connect({host:'127.0.0.1',port:Number(env.RCON_PORT),password:readFileSync(join(state,'rcon.secret'),'utf8').trim()});
     const username='LoopOwner';
     let actionBars=[];
@@ -179,10 +180,14 @@ async function main() {
     console.error(`[verify] failed stage: ${error.stack}`);
     throw error;
   } finally {
-    stopping=true;const failures=[];
-    for(const cleanup of [()=>deck?.close(),logout,()=>rcon?.close(),()=>started&&command(join(root,'demo/fabric-server.sh'),['down'],env)]) {
-      try{await cleanup();}catch(e){failures.push(e);}
-    }
+    stopping=true;
+    // Teardown deliberately does not inherit the already-aborted work signal.
+    const failures=await cleanupStack([
+      {name:'Deck',run:()=>deck?.close()},
+      {name:'owner',run:logout},
+      {name:'RCON',run:()=>rcon?.close()},
+      {name:'fixture',deadline:35000,run:()=>started&&command(join(root,'demo/fabric-server.sh'),['down'],env,{timeout:30000})},
+    ]);
     process.off('SIGTERM',signal);process.off('SIGINT',signal);
     if(verified && !failures.length)rmSync(directory,{recursive:true,force:true});
     else console.log(`[verify] private controller diagnostics: ${directory}`);
