@@ -152,7 +152,10 @@ async function main() {
     await until('direct RCON native ActionBar delivery',()=>actionBars.some(text=>JSON.stringify(text).includes('Live-loop verified')));
     console.log('[verify] online: native >6-block gaze, prewarm 202, HUD round-trip');
     // Move the helper, not the owner: keep the same independently checked gaze.
-    await rcon.run(`tp ${helper.entity} -24.5 79 0.5`);await sleep(300);
+    // Freeze vanilla Allay wandering in this controlled scene, not adapter movement.
+    assert.match(await rcon.run(`data merge entity ${helper.entity} {NoAI:1b}`),/Modified entity data/);
+    assert.match(await rcon.run(`tp ${helper.entity} -24.5 79 0.5`),/Teleported/);
+    await sleep(300);
     const helperPosition=await until('observed distant helper',()=>{
       const e=owner.entityByUuid(helper.entity);
       return e && distance(e.position,owner.bot.entity.position)>20 && {...e.position};
