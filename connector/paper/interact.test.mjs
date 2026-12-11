@@ -127,6 +127,25 @@ test('Paper modern interactions have native before/after and bounded releases', 
     await f.r.run('kill @e[type=minecraft:tnt]');
     await f.r.run('fill 0 78 0 1 78 0 air');
   }
+  // Pistons enqueue native block events too: moving a redstone block can
+  // prime TNT after the synchronous observer write has returned.
+  for(const material of ['piston','sticky_piston']) {
+    await f.r.run('fill 0 78 -2 2 78 0 air');
+    await set('observer[facing=east,powered=false]');await sleep(1200);
+    await f.r.run(`setblock 1 78 0 ${material}[facing=north,extended=false]`);
+    await f.r.run('setblock 1 78 -1 redstone_block');await sleep(400);
+    await f.r.run('setblock 0 78 -2 tnt');
+    r=await act({action:'ignite'});assert.equal(r.status,'done',JSON.stringify(r));
+    await sleep(700);
+    assert.ok(await isBlock('tnt',{x:0,y:78,z:-2}),'observer piston chain must preserve TNT');
+    assert.ok(await isBlock(`${material}[extended=false]`,{x:1,y:78,z:0}));
+    assert.ok(await isBlock('redstone_block',{x:1,y:78,z:-1}));
+    assert.match(await f.r.run('execute if entity @e[type=minecraft:tnt]'),/Test failed/);
+    await f.r.run('setblock 2 78 0 redstone_block');
+    await until(async()=>/Test passed/.test(await f.r.run('execute if entity @e[type=minecraft:tnt]')));
+    await f.r.run('kill @e[type=minecraft:tnt]');
+    await f.r.run('fill 0 78 -2 2 78 0 air');
+  }
   for(const material of ['iron_door','iron_trapdoor']) {
     await set(`${material}[open=false]`);
     r=await act();assert.equal(r.code,'unsupported',JSON.stringify(r));

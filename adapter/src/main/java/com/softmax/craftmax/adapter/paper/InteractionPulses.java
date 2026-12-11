@@ -75,7 +75,7 @@ final class InteractionPulses implements Listener {
 
     // Paper NeighborUpdater.executeUpdate fires this event before invoking
     // handleNeighborChanged (and hence DiodeBlock.checkTickOnNeighbor). Stop
-    // delayed diode edges while still inside this observer write; dust and
+    // delayed diode/piston edges while still inside this observer write; dust and
     // supporting solids retain their immediate native updates. A self-sourced
     // dust event is Level.notifyAndUpdatePhysics after the power commit: cancel
     // only its shape fan-out, which would schedule observing blocks. Ordinary
@@ -87,6 +87,7 @@ final class InteractionPulses implements Listener {
         BlockData target=event.getBlock().getBlockData();
         if(target instanceof org.bukkit.block.data.type.Repeater
                 || target instanceof org.bukkit.block.data.type.Comparator
+                || target instanceof org.bukkit.block.data.type.Piston
                 || target.getMaterial()==org.bukkit.Material.DISPENSER
                 || (target instanceof org.bukkit.block.data.type.RedstoneWire
                     && event.getBlock().equals(event.getSourceBlock())))

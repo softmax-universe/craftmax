@@ -150,17 +150,18 @@ class InteractionPulsesTest {
         verify(fire,times(2)).setCancelled(true);
         assertSame(inactive,current.get());
     }
-    @Test void observerFiltersDiodeSchedulingOnlyInsideBothNativeWrites() {
+    @Test void observerFiltersDelayedSchedulingOnlyInsideBothNativeWrites() {
         Observer inactive=mock(Observer.class),powered=mock(Observer.class);
         when(inactive.clone()).thenReturn(inactive);when(powered.clone()).thenReturn(powered);
         var repeater=mock(org.bukkit.block.data.type.Repeater.class);
         var comparator=mock(org.bukkit.block.data.type.Comparator.class);
+        var piston=mock(org.bukkit.block.data.type.Piston.class);
         var dispenser=mock(BlockData.class);
         when(dispenser.getMaterial()).thenReturn(org.bukkit.Material.DISPENSER);
         var dust=mock(org.bukkit.block.data.type.RedstoneWire.class);
         List<BlockPhysicsEvent> events=new ArrayList<>();
         Runnable notify=()->{
-            for(BlockData data:List.of(repeater,comparator,dispenser,dust,off)) {
+            for(BlockData data:List.of(repeater,comparator,dispenser,piston,dust,off)) {
                 Block target=mock(Block.class);when(target.getBlockData()).thenReturn(data);
                 var event=new BlockPhysicsEvent(target,data,block);
                 pulses.onObserverPhysics(event);events.add(event);
@@ -174,9 +175,9 @@ class InteractionPulsesTest {
         notify.run(); // Pending release is not authority to filter world updates.
         scheduled.getFirst().run();
         notify.run(); // Ordinary updates after release.
-        for(int batch=0;batch<5;batch++) for(int target=0;target<5;target++)
-            assertEquals((batch==1 || batch==3) && target<3,
-                events.get(batch*5+target).isCancelled(),"batch="+batch+" target="+target);
+        for(int batch=0;batch<5;batch++) for(int target=0;target<6;target++)
+            assertEquals((batch==1 || batch==3) && target<4,
+                events.get(batch*6+target).isCancelled(),"batch="+batch+" target="+target);
     }
     @Test void observerDustCommitFiltersShapeFanoutButNotPowerNotification() {
         Observer inactive=mock(Observer.class),powered=mock(Observer.class);
