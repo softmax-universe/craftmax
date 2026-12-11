@@ -80,7 +80,8 @@ test('visible players carry stable pseudonyms and classes, mobs have no player f
     await f.r.run('summon minecraft:cow 3 78 -3 {Tags:["slice4-sight"],NoAI:1b,Invulnerable:1b}');
     await until(()=>f.o.entities('cow').some(e=>distance(e.position,{x:3,y:78,z:-3})<1));
     assert.match(await f.r.run('execute if entity @e[type=cow,tag=slice4-sight]'),/Test passed/);
-    const q=await query(f,'entities');
+    // A pre-summon snapshot may still be in flight after query drains states.
+    const q=await query(f,'entities',s=>s.entities.some(e=>e.kind==='minecraft:cow'));
     const pseudonym=privateEntities(q.evidence.entities,f,stranger);
     assert.equal(privateEntities(q.state.entities,f,stranger),pseudonym);
     assert.ok(q.evidence.entities.some(e=>e.kind==='minecraft:cow'));

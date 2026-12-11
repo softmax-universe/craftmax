@@ -14,7 +14,7 @@ export const smeltOutputs = Object.freeze(Object.fromEntries([
   ['cod', 'cooked_cod'], ['salmon', 'cooked_salmon'], ['potato', 'baked_potato'],
 ].map(([a, b]) => [`minecraft:${a}`, `minecraft:${b}`])));
 export const CANONICAL_SURVIVAL_OPERATIONS = Object.freeze(['mc.craft', 'mc.smelt', 'mc.torch', 'mc.harvest', 'mc.till_sow', 'mc.explore', 'mc.attack', 'mc.eat', 'mc.sleep']);
-export const OPTIONAL_OPERATIONS = CANONICAL_SURVIVAL_OPERATIONS;
+export const OPTIONAL_OPERATIONS = Object.freeze([...CANONICAL_SURVIVAL_OPERATIONS, 'mc.view_container']);
 export function optionalPayload(op) {
   if (!OPTIONAL_OPERATIONS.includes(op)) throw new Error('unknown survival operation');
   return contract(`ops/${op}.json`);
