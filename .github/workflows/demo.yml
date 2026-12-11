@@ -807,6 +807,18 @@ jobs:
           npm --prefix minds ci --ignore-scripts --no-audit --no-fund
           eval "$(demo/server.sh env)"
           node evals/jobs/run.mjs --only small-jobs
+      - name: Build-quality recorded Paper suite (additional to CB-7)
+        if: matrix.group == 'stories'
+        timeout-minutes: 15
+        run: |
+          npm --prefix connector ci --no-audit --no-fund
+          CRAFTMAX_BQ_PAPER=1 CRAFTMAX_BQ_OUT=evals/out/build-quality node --test evals/build-quality/paper.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.group == 'stories'
+        with:
+          name: build-quality-recorded-paper
+          path: evals/out/build-quality/
+          if-no-files-found: error
       - name: Three-view stories
         if: matrix.group == 'stories'
         run: |

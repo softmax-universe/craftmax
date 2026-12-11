@@ -1,0 +1,23 @@
+// Additional to CB-7. Authored helper + frozen judge fixtures; no live provider.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {runPaperRun} from './paper-runner.mjs';
+import {recordedPaperPort,RECORDED_CASES} from './recorded-paper-port.mjs';
+import {loadRecordedJudgePort} from './judge.mjs';
+test('BQ-3 real owner chat, native preview confirmation, survival build, world scan and recorded panel',
+ {skip:process.env.CRAFTMAX_BQ_PAPER!=='1',timeout:1200000},async()=>{
+ const selected=process.env.CRAFTMAX_BQ_CASES?.split(',')??RECORDED_CASES;
+ assert.ok(selected.length&&selected.every(id=>RECORDED_CASES.includes(id)));
+ const result=await runPaperRun({runId:'bq3-recorded-paper',scheduled:selected.map(caseId=>({id:caseId,caseId})),
+  physicalPort:recordedPaperPort(),port:loadRecordedJudgePort(new URL('./calibration/judge-replies.json',import.meta.url)),
+  helperModelIds:['authored-reference-helper-v1'],criticModelIds:[],operationTimeoutMs:240000});
+ const out=process.env.CRAFTMAX_BQ_OUT;
+ if(out){mkdirSync(out,{recursive:true});for(const r of result.results){if(r.capture)writeFileSync(join(out,`${r.caseId}-${r.capture.imageDigest.slice(7)}.png`),r.capture.png);}
+  writeFileSync(join(out,'results.json'),JSON.stringify(result,(key,value)=>key==='png'?undefined:value,2)+'\n');}
+ console.log(JSON.stringify({mode:'authored-recorded-paper',report:result.report,cases:result.results.map(r=>({id:r.caseId,status:r.status,passed:r.passed,reason:r.reason,hard:r.hard,completion:r.completion}))}));
+ assert.equal(result.calibration.valid,true);
+ assert.equal(result.results.length,selected.length);
+ for(const r of result.results){assert.equal(r.completion,'done',JSON.stringify(r));assert.equal(r.hard?.pass,true,JSON.stringify(r));assert.equal(r.passed,true,`${r.caseId}: ${r.reason}`);}
+});
