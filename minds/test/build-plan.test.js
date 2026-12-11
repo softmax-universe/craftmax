@@ -98,3 +98,14 @@ test('seeded simulation frontier equals conservative executor support predicate 
   for(const p of out.unsupported)assert.equal(supported(p,blocks),false);
  }
 });
+test('malformed snapshot block identifiers stay unknown in every reducer',()=>{
+ const cells=[{...origin,block}],s=snapshotsFor(cells);
+ for(const bad of ['',null,'stone','minecraft:bad block']) {
+  const survey={...s.survey,cells:s.survey.cells.map(p=>cellKey(p)===cellKey(origin)?{...p,block:bad}:p)};
+  const plan=preflightBuild(params(cells),{...s,survey});
+  assert.equal(plan.status,'draft');assert.deepEqual(plan.conflicts,[]);
+  assert.equal(plan.verification.unknown,1);assert.equal(plan.verification.wrong,0);
+  assert.equal(plan.bill.unknownCells,1);
+ }
+});
+

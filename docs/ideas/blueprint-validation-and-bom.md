@@ -25,7 +25,7 @@ coworld-minecraft's `bot/blueprint/format.js` does this as pure functions over a
   - `billOfMaterials(cells, survey, stock)`: `{needs, alreadyCorrect, fromStock, missing}` where `fromStock` counts only fresh container views; no dig credit unless the plan includes clearing.
   - `verifyBuild(cells, observed)`: `{total, correct, missing, wrong, unknown, pct}`.
 - `build.js` refuses to start (code `unsupported_design`, cells listed, capped at 16) only for a complete matching unsupported preflight. Bind exact design revision/origin, source/cells and supplied survey/claim/stock revisions. Unknown/stale evidence stays draft; legacy absent/incomplete preflight preserves admission. Planning grants no execution authority; fresh execution-time checks remain.
-- A `dry` flag on the connector-side build composite returns the plan, bill and order without sending any `mc.*` op. CB-1 calls `billOfMaterials` for its material label and CB-7 uses `verifyBuild` for its world rubric, so the creative pipeline and plain builds share one definition.
+- A `dry` flag on the connector-side build composite returns the plan, bill and order without sending any `mc.*` op. CB-1 calls `billOfMaterials` for its material label and exports `verifyBuild` for the separately owned CB-7 world-rubric integration, so the creative pipeline and plain builds share one definition.
 
 ## What Not to Take / Non-Goals
 

@@ -647,3 +647,15 @@ test('requested ghost preview cannot be bypassed by omitting approval',async t=>
   assert.equal(approvals,1);assert.equal(e.applications.length,0);
 
 });
+test('standing consent permits approval-free snapshot dry run but not execution',async t=>{
+ const {relay,e}=await setup(t,{buildConsentGuide:'Standing consent requires local-auto marker.'});
+ const args={body,source,placements,dry:true};
+ const c=new Ajv({strict:false}).compile(relay.hello.actuators.find(a=>a.name==='mc_build').args);
+ assert.equal(c(args),true,JSON.stringify(c.errors));
+ assert.equal(c({...args,dry:false}),false);
+ const out=await relay.request('act',{actuator:'mc_build',args});
+ assert.ok(out.result,JSON.stringify(out));assert.equal(e.applications.length,0);
+ assert.equal((await relay.request('act',{actuator:'mc_build',args:{...args,dry:false}})).error.data.code,'approval_required');
+ assert.equal(e.applications.length,0);
+});
+

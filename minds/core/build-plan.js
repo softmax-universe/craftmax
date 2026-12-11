@@ -21,7 +21,7 @@ function observations(survey) {
   const map=new Map();
   if(!fresh(survey)||!Array.isArray(survey.cells)||survey.cells.length>28672)return map;
   for(const p of survey.cells) {
-    if(!p||!buildPosition(cell(p))||typeof p.block!=='string'||map.has(cellKey(p)))return new Map();
+    if(!p||!buildPosition(cell(p))||typeof p.block!=='string'||!/^minecraft:[a-z][a-z0-9_]{0,127}$/.test(p.block)||map.has(cellKey(p)))return new Map();
     map.set(cellKey(p),p.block);
   }
   return map;
@@ -103,12 +103,12 @@ export function preflightBuild(params,snapshots={}) {
 }
 // Current snapshots are supplied independently of the earlier report by the
 // trusted host. A complete report is only a restrictive admission check.
-export function checkPreflight(params,report,current) {
+export function checkPreflight(params,report,current,expectedOrigin=params.origin) {
   if(!report||report.complete!==true)return {code:null}; // legacy/draft path
   let actual;
   try {actual=preflightBuild(params,current);}catch{return {code:'preflight_mismatch'};}
   if(!actual.complete||canonical(report)!==canonical(actual)
-    ||params.origin&&canonical(params.origin)!==canonical(current.design.origin))return {code:'preflight_mismatch'};
+    ||expectedOrigin&&canonical(expectedOrigin)!==canonical(current.design.origin))return {code:'preflight_mismatch'};
   if(actual.status==='unsupported')return {code:'unsupported_design',cells:actual.unsupported.slice(0,16)};
   if(actual.status==='conflict')return {code:'occupied_design',cells:actual.conflicts.slice(0,16)};
   return {code:null};

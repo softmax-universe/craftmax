@@ -167,7 +167,7 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   const localBuild = builds && [...connector.routes.values()].some(supportsBuild) ? [{...structuredClone(buildActuator),args:worldMemory?namedActionSchema(buildActuator.args):structuredClone(buildActuator.args)}] : [];
   if(localBuild.length && buildConsentGuide) {
     localBuild[0].description=buildConsentGuide;
-    localBuild[0].args.required.push('approval');
+    localBuild[0].args.allOf=[...(localBuild[0].args.allOf??[]),{if:{properties:{dry:{const:true}},required:['dry']},then:{},else:{required:['approval']}}];
     localBuild[0].args.properties.approval.description=buildConsentGuide;
   }
   sensors.push({ name: 'mc_recipe', description: recipeGuide, pull: { args: structuredClone(recipeArgs) } });
@@ -723,7 +723,7 @@ export class Aide2Bridge extends EventEmitter {
       const {action,landmark}=this.worldMemory&&object(params.args)?takeLandmark(params.args):{action:params.args};
       // Local standing consent requires its marker; omission must not select
       // the default adult-creative direct lease instead of the pinned port.
-      if(this.buildConsentGuide && object(action) && !Object.hasOwn(action,'approval'))throw refusal('approval_required');
+      if(this.buildConsentGuide && object(action) && action.dry!==true && !Object.hasOwn(action,'approval'))throw refusal('approval_required');
       return {result:await this.builds.start(action,{landmark,owner:this.owners.get(action?.body),onEnded:this.#terminalSink(params.actuator)})};
     }
     const op = method === 'pull' ? (params.sensor === 'mc_query' ? 'mc.query' : null) : opNames().find(op => op !== 'mc.query' && aideName(op) === params.actuator);

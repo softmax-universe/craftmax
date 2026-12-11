@@ -177,7 +177,7 @@ export function buildStep(event,memory) {
     if(m.buildContext && ((source && !inClaim(source,m.buildContext.claim))
       || placements.some(q=>!inClaim(q,m.buildContext.claim)||!m.buildContext.reserved.some(r=>cellKey(r)===cellKey(q)))))return {actions,memory:m};
     if(p.preflight) {
-      const refusal=checkPreflight(surveyed?{source:p.params.source,placements}:p.params,p.preflight.report,p.preflight.current);
+      const refusal=checkPreflight(surveyed?{source:p.params.source,placements}:p.params,p.preflight.report,p.preflight.current,surveyed?(surveyed.origin??cell(placements[0])):p.params.origin);
       if(refusal.code)return {actions,memory:m,code:refusal.code,diagnostics:refusal.cells??[]};
     }
     m.seenJobs.push(p.id);
