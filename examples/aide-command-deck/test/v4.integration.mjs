@@ -29,7 +29,8 @@ async function hudRcon(t) {
   t.after(()=>{for(const socket of sockets)socket.destroy();server.close();});
   return {commands,env:{RCON_PORT:String(server.address().port),RCON_PASSWORD:'fixture-hud'}};
 }
-test('real v4 workspace launcher: one craftmax conversation for deck and mc.heard',{skip:!harness,timeout:30000},async t=>{
+test('real v4 workspace launcher: one craftmax conversation for deck and mc.heard',{timeout:30000},async t=>{
+  assert.ok(harness,'Set AIDE2_HARNESS_V4 to run the private v4 integration suite');
   const {workspace}=await import(pathToFileURL(join(resolve(harness),'controller/test/workspace.mjs')));
   const directory=workspace(['message-router']);
   t.after(()=>rmSync(directory,{recursive:true,force:true}));

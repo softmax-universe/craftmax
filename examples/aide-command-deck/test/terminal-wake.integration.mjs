@@ -10,8 +10,9 @@ import { launch } from '../run.mjs';
 const harness = process.env.AIDE2_HARNESS_V4;
 
 test('a settled CraftMax job enters the real Router and schedules one Speaker system input', {
-  skip: !harness, timeout: 30_000
+  timeout: 30_000
 }, async t => {
+  assert.ok(harness, 'Set AIDE2_HARNESS_V4 to run the private terminal-wake integration suite');
   const root = resolve(harness);
   const { workspace } = await import(pathToFileURL(join(root, 'controller/test/workspace.mjs')));
   const directory = workspace(['message-router', 'memory', 'speaker']);

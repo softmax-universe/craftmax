@@ -83,9 +83,9 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "12f18574ff65294a2a7eeb833d3a7df6c5a0ce1cd7ffa5854b2f212fd2f76ee8",
-    "callsSignature": "e6b5a5f77e854101b937e9dc0a51aac812036977cf714c5bcae50cc9b4587e71",
-    "callCount": 622,
+    "executableSignature": "e7993ea3dd070e8a0357e234cfd2b6dbf299f200f749c111507ba316011017df",
+    "callsSignature": "fd7683271a87b3c7ca51f8d6e41f8f1de7ce2ac5c3fee0bf256a86684a7d9c36",
+    "callCount": 618,
     "sendSites": [
       {
         "context": "<module>/Aide2Bridge/#send",
@@ -2475,9 +2475,9 @@
   },
   "connector/traces-shipper.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7d8198ee7575ebe6cddc65f772cc51fd53438ac62d1a8aba312767683b6cfaf0",
-    "callsSignature": "f668bcf4d28f49703468c8f28c83ed26a9ba2daa5696d98f3375277b855c67c6",
-    "callCount": 237,
+    "executableSignature": "9390e0753e4b80c60d08d622f532f8e68da6a496f2f085f0d190e01245056ced",
+    "callsSignature": "094d12d99e7b9a9f783009fc7ca456919860cfff4bd08ddab55249f00f7c3427",
+    "callCount": 238,
     "sendSites": [],
     "imports": [
       {
