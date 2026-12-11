@@ -9,7 +9,10 @@ import WebSocket from 'ws';
 import { parseEpisodeBinding } from '@softmax-universe/traces-sdk';
 import { deriveOtelTraceId } from '@softmax-universe/traces-sdk/otel';
 import { schemas, opNames, actionSchema, eventSchema, validateParams } from '../driver/src/schema.mjs';
-import { parseFrame, IngressBudget } from './security.mjs';
+import { parseFrame, IngressBudget, WIRE_LIMITS } from './security.mjs';
+
+// A local composite can carry 4096 typed cells; adapter wire caps stay unchanged.
+const AIDE_LIMITS=Object.freeze({...WIRE_LIMITS,bytes:1_048_576,nodes:32_768});
 import { recipeArgs, queryRecipe } from './recipes.mjs';
 import {GroundingCommands,groundingActuator} from './owner-grounding.mjs';
 import { ownerPreemptionGuide } from './owner-preemption.mjs';
@@ -168,7 +171,7 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   const localBuild = builds && [...connector.routes.values()].some(supportsBuild) ? [{...structuredClone(buildActuator),args:worldMemory?namedActionSchema(buildActuator.args):structuredClone(buildActuator.args)}] : [];
   if(localBuild.length && buildConsentGuide) {
     localBuild[0].description=buildConsentGuide;
-    localBuild[0].args.required.push('approval');
+    localBuild[0].args.allOf=[...(localBuild[0].args.allOf??[]),{if:{properties:{dry:{const:true}},required:['dry']},then:{},else:{required:['approval']}}];
     localBuild[0].args.properties.approval.description=buildConsentGuide;
   }
   sensors.push({ name: 'mc_recipe', description: recipeGuide, pull: { args: structuredClone(recipeArgs) } });
@@ -496,7 +499,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #openSocket(authToken) {
     if (!this.running || this.ws) return;
-    const ws = this.ws = new WebSocket(this.url, AIDE_SUBPROTOCOL, { maxPayload: 65_536, perMessageDeflate: false, handshakeTimeout: this.timeoutMs, autoPong: false });
+    const ws = this.ws = new WebSocket(this.url, AIDE_SUBPROTOCOL, { maxPayload: AIDE_LIMITS.bytes, perMessageDeflate: false, handshakeTimeout: this.timeoutMs, autoPong: false });
     const budget = new IngressBudget(100, 200);
     this.handshake = setTimeout(() => this.#disconnect(ws), this.timeoutMs);
     ws.on('open', () => { if (this.ws === ws) { this.connector.start(); this.#send({ auth: { token: authToken } }); } });
@@ -516,7 +519,7 @@ export class Aide2Bridge extends EventEmitter {
       if (this.ws !== ws) return;
       try {
         if (!budget.accept()) throw Error('ingress');
-        const m = parseFrame(data, binary);
+        const m = parseFrame(data, binary,AIDE_LIMITS);
         if (!object(m)) throw Error('object required');
         this.#receive(m);
       } catch { this.#disconnect(ws); }
@@ -724,7 +727,7 @@ export class Aide2Bridge extends EventEmitter {
       const {action,landmark}=this.worldMemory&&object(params.args)?takeLandmark(params.args):{action:params.args};
       // Local standing consent requires its marker; omission must not select
       // the default adult-creative direct lease instead of the pinned port.
-      if(this.buildConsentGuide && object(action) && !Object.hasOwn(action,'approval'))throw refusal('approval_required');
+      if(this.buildConsentGuide && object(action) && action.dry!==true && !Object.hasOwn(action,'approval'))throw refusal('approval_required');
       return {result:await this.builds.start(action,{landmark,owner:this.owners.get(action?.body),onEnded:this.#terminalSink(params.actuator)})};
     }
     const op = method === 'pull' ? (params.sensor === 'mc_query' ? 'mc.query' : null) : opNames().find(op => op !== 'mc.query' && aideName(op) === params.actuator);

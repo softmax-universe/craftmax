@@ -2,6 +2,10 @@
 import {playProfile} from './play-profile.mjs';
 import {buildPosition,cell} from '../minds/core/build-shapes.js';
 const fail=code=>Object.assign(Error(code),{code});
+// Normalize before merging observations: a prior snapshot must never supply
+// custody missing from the current state. Offline snapshots confer no authority.
+const observedOwner=owner=>({...structuredClone(owner),
+  stop_epoch:owner.stop_epoch??(owner.online===true?owner.snapshot?.stop_epoch:undefined)});
 export class BuildObservations {
   #connector;#seen=new Map();#listener;
   constructor(connector) {
@@ -13,18 +17,20 @@ export class BuildObservations {
     const route=this.#connector.routes.get(params.body);
     if(method==='body.gone'){this.#seen.delete(params.body);return;}
     if(!route||route.server!==server)return;
-    if(method==='body.appeared')this.#seen.set(params.body,{route,...structuredClone(params.data),generation:Symbol()});
+    if(method==='body.appeared')this.#seen.set(params.body,{route,...structuredClone(params.data),
+      owner:observedOwner(params.data.owner),generation:Symbol()});
     if(method==='mc.state') {
       const old=this.#seen.get(params.body);
       if(old?.route!==route)return;
       // State omits data_class: retain the class from this route's appearance.
       // A different owner in state is revocation, never class inheritance.
-      const owner=params.data.owner;
+      const owner=observedOwner(params.data.owner);
       const revoked=owner.online!==true||owner.player!==old.owner.player
+        ||typeof owner.stop_epoch!=='string'||!owner.stop_epoch.length
         ||owner.stop_epoch!==old.owner.stop_epoch
         ||(old.owner.presence_epoch!==undefined&&owner.presence_epoch!==old.owner.presence_epoch);
       this.#seen.set(params.body,{...old,generation:revoked?Symbol():old.generation,pos:structuredClone(params.data.pos),
-        owner:{...old.owner,...structuredClone(owner),
+        owner:{...old.owner,...owner,
           ...(owner.player&&owner.player!==old.owner.player?{data_class:null}:{})}});
     }
     if(method==='body.stopped') {

@@ -1,15 +1,17 @@
 // Local composite catalog, not server wire operations. Approval is host-owned.
 import {CreativeBuildJob,buildRequest,BUILD_OPS} from '../driver/src/creative-build-job.mjs';
+import {preflightBuild} from '../minds/core/build-plan.js';
 import {BuildObservations} from './creative-build-context.mjs';
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 const invalid=code=>Object.assign(Error(code),{code});
 const position={type:'object',additionalProperties:false,required:['x','y','z'],properties:{x:{type:'integer'},y:{type:'integer'},z:{type:'integer'}}};
 const placements={type:'array',minItems:1,maxItems:4096,items:{...position,required:['x','y','z','block'],properties:{...position.properties,block:{type:'string',pattern:'^minecraft:[a-z0-9_]+$'}}}};
+const designCells={...placements,items:{...placements.items,properties:{...placements.items.properties,part:{type:'string',pattern:'^[-a-zA-Z0-9_]{1,48}$'}}}};
 const body={type:'string',pattern:'^h_[0-9a-f]{8,64}$'};
 export const buildActuator={name:'mc_build',description:'Local typed build job, NOT a server mc.build operation. Plan figures as multi-part voxel designs. Adult creative-sandbox helpers build directly: no source chest or preview approval is needed. Survival and public-minor profiles still require exact owner approval; source is required without live creative capability. Creative uses no chest actions. Takes survival stock only from the approved chest. Returns a job ID and honest progress, not completion; pull mc_build_status until done is true. Correct observed cells are skipped; conflicts/refusals never overwrite. Report partial results truthfully, never call a partial torso a finished animal. No uncertain action replay.',
-  args:{type:'object',additionalProperties:false,required:['body'],oneOf:[{required:['placements'],not:{required:['design']}},{required:['design'],not:{required:['placements']}}],properties:{body,source:position,placements,
+  args:{type:'object',additionalProperties:false,required:['body'],oneOf:[{required:['placements'],not:{required:['design']}},{required:['design'],not:{required:['placements']}}],properties:{body,source:position,placements,dry:{type:'boolean',description:'Snapshot-only draft preflight: zero adapter requests; never approval or reachability proof.'},snapshots:{type:'object',description:'Explicit survey/claim/stock revision snapshots, each with fresh boolean. No implicit scan.'},
     approval:{type:'string',pattern:'^[A-Za-z0-9_-]{1,128}$',description:'Required outside adult creative-sandbox: single-use approval ID from the trusted owner preview/confirmation host, never invented by the model.'},
-    design:{type:'object',additionalProperties:false,required:['revision','origin','cells'],properties:{revision:{type:'string',pattern:'^[A-Za-z0-9_-]{1,128}$'},origin:position,cells:placements}},
+    design:{type:'object',additionalProperties:false,required:['revision','origin','cells'],properties:{revision:{type:'string',pattern:'^(?:[A-Za-z0-9_-]{1,128}|sha256:[0-9a-f]{64})$'},origin:position,cells:designCells}},
     deadline_s:{type:'integer',minimum:1,maximum:3600,default:300,description:'Whole job wall deadline; ordinary child acts remain bounded at 10s.'}}}};
 export const buildSensor={name:'mc_build_status',description:'Pull bounded typed-build progress and up to 64 cell outcomes with actual receipt IDs. source controller is not an adapter receipt. Follow next_cursor for remaining cells. A started/waiting/failed job is not done; missing_materials is observed shortage, remaining_materials is the unverified bill. mc_stop cancels active work.',
   pull:{args:{type:'object',additionalProperties:false,required:['body','job_id'],properties:{body,job_id:{type:'string',maxLength:36},cursor:{type:'integer',minimum:0,maximum:4096,default:0}}}}};
@@ -48,17 +50,22 @@ export class CreativeBuilds {
     }
     this.#onOutcome({id:job.id,body:job.body,route,landmark,owner,cells,complete:first.done});
   }
-  active(body){const j=this.#bodies.get(body);return this.#pending.has(body)||!!j&&(j.active||!!j.ownerStop||j.cleanup&&!j.nativeStopped);}
+  active(body){const j=this.#bodies.get(body);return this.#pending.has(body)||!!(j&&(j.active||j.ownerStop||(j.cleanup||j.cleanupError)&&!j.nativeStopped));}
   async start(envelope,options={}) {
     const {landmark,owner,onEnded=this.#onEnded}=typeof options==='function'?{onEnded:options}:options;
-    if(!object(envelope)||Object.keys(envelope).some(k=>!['body','deadline_s','source','placements','design','approval'].includes(k)))throw invalid('invalid');
-    const {body,deadline_s=300,...args}=envelope,route=this.#connector.routes.get(body);
+    if(!object(envelope)||Object.keys(envelope).some(k=>!['body','deadline_s','source','placements','design','approval','dry','snapshots'].includes(k)))throw invalid('invalid');
+    const {body,deadline_s=300,dry=false,snapshots,...args}=envelope,route=this.#connector.routes.get(body);
+    if(typeof dry!=='boolean'||!dry&&snapshots!==undefined)throw invalid('invalid');
     if(this.#closed||!supportsBuild(route))throw invalid('not_found');
     if(this.active(body))throw invalid('busy');
     if(this.#jobs.size+this.#pending.size>=128)throw invalid('capacity');
     if(!Number.isInteger(deadline_s)||deadline_s<1||deadline_s>3600)throw invalid('invalid');
-    const direct=this.#observations.direct(body,route)&&this.#previewRoutes.get(body)?.route!==route&&!Object.hasOwn(args,'approval');
-    const request=buildRequest(args,route.capabilities,{direct});
+    const direct=!dry&&this.#observations.direct(body,route)&&this.#previewRoutes.get(body)?.route!==route&&!Object.hasOwn(args,'approval');
+    const request=buildRequest(dry?{...args,approval:args.approval??'dry'}:args,route.capabilities,{direct});
+    if(dry) {
+      const design={revision:request.revision??request.digest,origin:request.designOrigin};
+      return {source:'planner',dry:true,...preflightBuild({source:request.source,placements:request.placements},{...snapshots,design})};
+    }
     // The trusted port atomically consumes approval bound to owner/session,
     // digest/revision/source/claim. It returns fresh context + a restrictive
     // synchronous lease predicate, never an action or pre-made receipt.
@@ -70,12 +77,18 @@ export class CreativeBuilds {
     if(this.#pending.get(body)!==pending)throw invalid("cancelled");
     if(!lease||typeof lease.valid!=='function'||lease.valid()!==true)throw invalid('approval_required');
     const valid=()=>!this.#closed&&this.#connector.routes.get(body)===route&&supportsBuild(route)&&lease.valid()===true;
-    let job;
+    let job,retireDispatch;
+    const retired=new Promise(r=>{retireDispatch=r;});
     const deliver=async(a,admit,safetyStop,internalBarrier=false)=>{
       // Serialize ordinary build deliveries across bodies, including awaited text
       // admission. Stop bypasses this lane, including a held child receipt.
       let release;
-      if(!safetyStop){const previous=this.#dispatch;this.#dispatch=new Promise(r=>{release=r;});await previous;}
+      if(!safetyStop){
+        const previous=this.#dispatch,finished=new Promise(r=>{release=r;});
+        // Retirement releases only this job's reservation, never a predecessor.
+        this.#dispatch=previous.then(()=>Promise.race([finished,retired]));
+        await previous;
+      }
       try {
         if(!safetyStop&&typeof lease.refresh==="function"&&await lease.refresh()!==true)return {source:"local"};
         const s=this.#connector.servers.get(route.server);
@@ -96,11 +109,11 @@ export class CreativeBuilds {
 
       } finally {release?.();}
     };
-    job=new CreativeBuildJob({body,request,context:{...lease.context,creative:route.capabilities.creative===true},valid,deliver,deadline_s});
+    job=new CreativeBuildJob({body,request,context:{...lease.context,creative:route.capabilities.creative===true},preflight:lease.preflight,valid,deliver,deadline_s});
     if(!valid())throw invalid('approval_required');
     this.#jobs.set(job.id,job);this.#bodies.set(body,job);
     accepted=true;this.#previewRoutes.delete(body);
-    job.route=route;job.onEnded=onEnded;job.cleanup=!!lease.release;
+    job.retireDispatch=retireDispatch;job.route=route;job.onEnded=onEnded;job.cleanup=!!lease.release;
     job.release=lease.release&&(()=>lease.release());
     void job.run().catch(()=>{job.runError=true;}).then(()=>{
       // Advisory memory failure cannot alter cleanup or terminal notification.
@@ -156,7 +169,7 @@ export class CreativeBuilds {
     }
   }
   #confirmedStop(job) {
-    job.confirmStop();job.nativeStopped=true;job.ownerStop=null;
+    job.confirmStop();job.nativeStopped=true;job.ownerStop=null;job.retireDispatch?.();
     void this.#settle(job);
   }
   observeStop(method, {body,data}) {
@@ -186,6 +199,7 @@ export class CreativeBuilds {
     // In particular, an unconfirmed scoped Stop must not trap emergency Stop
     // behind the retired route's admission guard after this body reappears.
     if(job?.active||job?.ownerStop){job.retired=true;job.halt('disconnected');}
+    job?.retireDispatch?.();
     void Promise.resolve().then(()=>p?.cancel?.()).catch(()=>{});
   }
   close(){
@@ -193,7 +207,7 @@ export class CreativeBuilds {
     for(const b of this.#pending.keys())this.gone(b);
     for(const job of this.#jobs.values()){
       if(job.active||job.ownerStop){job.retired=true;job.halt('disconnected');}
-      void this.#settle(job);
+      job.retireDispatch?.();void this.#settle(job);
     }
   }
 }
