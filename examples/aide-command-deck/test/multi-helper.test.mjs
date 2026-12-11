@@ -6,10 +6,42 @@ import {Aide2Bridge} from '../../../connector/aide2.mjs';
 import {snapshot} from '../../../connector/test/owner-grounding-recording.mjs';
 import {Sidecar,createSidecarHandler} from '../sidecar.mjs';
 import {deckControls} from '../controls.mjs';
-import {selectOwnerHelper} from '../run.mjs';
+import {selectOwnerHelper,ownerBuildApproval} from '../run.mjs';
 import {createHudSync} from '../hud.mjs';
 const owner='p_owner',pip='h_pip',dot='h_dot',foreign='h_foreign';
 const tick=()=>new Promise(r=>setImmediate(r));
+test('owner-only World-Memory can start before live helper selection',t=>{
+  const connector=Object.assign(new EventEmitter(),{routes:new Map(),act:async()=>{},start(){},stop(){}});
+  const observed=[];
+  const memory={owner,blackboard:()=>({}),observe:e=>{observed.push(e);return false;},register(){},remember(){}};
+  const bridge=new Aide2Bridge({connector,platformURL:'http://localhost:1',workspaceId:'fixture',token:'fixture',chatOwner:owner,worldMemory:memory});
+  t.after(()=>bridge.stop());
+  assert.doesNotThrow(()=>bridge.start());
+  const outcome={body:pip,server:'fixture',generation:1};
+  connector.emit('landmark-outcome',outcome);assert.equal(observed.length,0);
+  connector.routes.set(pip,{server:'fixture',generation:1});bridge.owners.set(pip,owner);
+  bridge.ready=true;selectOwnerHelper(bridge,owner,pip);
+  connector.emit('landmark-outcome',outcome);assert.deepEqual(observed,[outcome]);
+  connector.emit('landmark-outcome',{...outcome,body:foreign});assert.equal(observed.length,1);
+});
+test('owner build consent admits siblings and pins each lease through lock switches',()=>{
+  const connector=Object.assign(new EventEmitter(),{routes:new Map()});
+  const bridge={ready:true,epoch:1,bodies:new Map(),states:new Map(),chatBody:pip};
+  for(const [body,player] of [[pip,owner],[dot,owner],[foreign,'p_other']]) {
+    connector.routes.set(body,{server:'fixture'});
+    bridge.bodies.set(body,{owner:{player,data_class:'adult'},capabilities:{moves:'fly',inventory_stacks:1}});
+    bridge.states.set(body,{data:{pos:{x:0,y:64,z:0},owner:{player,online:true,stop_epoch:'stop',presence_epoch:'present'}}});
+  }
+  const config={env:{CRAFTMAX_AUTO_APPROVE_BUILD:'1'},owner,connector,getBridge:()=>bridge};
+  assert.equal(ownerBuildApproval({...config,env:{}}),undefined);
+  const approve=ownerBuildApproval(config),request={approval:'local-auto',placements:[{x:1,y:64,z:0,block:'minecraft:stone'}]};
+  const admit=body=>approve({body,route:connector.routes.get(body),request});
+  const first=admit(pip);assert.ok(first);
+  bridge.chatBody=dot;const second=admit(dot);assert.ok(second);assert.equal(first.valid(),true);
+  assert.equal(admit(foreign),null);
+  bridge.states.get(dot).data.owner.stop_epoch='new';assert.equal(second.valid(),false);assert.equal(first.valid(),true);
+  first.release();second.release();assert.equal(connector.listenerCount('notification'),0);
+});
 function fixture() {
   const connector=new EventEmitter(),acts=[],sent=[];
   connector.routes=new Map([pip,dot,foreign].map(b=>[b,{server:'fixture'}]));

@@ -33,6 +33,13 @@ export function selectOwnerHelper(bridge,owner,body) {
   bridge.chatBody=body;return body;
 }
 
+// Resolve the requested helper at admission; each returned lease keeps its
+// original body/route/epochs even if the Deck lock changes during that job.
+export function ownerBuildApproval({env,owner,connector,getBridge}) {
+  if(env.CRAFTMAX_AUTO_APPROVE_BUILD!=='1')return undefined;
+  return input=>localBuildApproval({env,body:input.body,owner,connector,getBridge})(input);
+}
+
 export async function launch(env = process.env) {
   const harness = resolve(required(env,'AIDE2_HARNESS_V4'));
   const directory = resolve(required(env,'AIDE_WORKSPACE'));
@@ -110,7 +117,7 @@ export async function launch(env = process.env) {
           owner_online:current?.data?.owner?.online === true,reply_allowed:!!live,mode:replyModeForBody(metadata)}};
       }}});
     connector.on('action-outcome',value=>traceConnector.outcome(redactor([...connector.credentials])(value)));
-    const buildApproval=localBuildApproval({env,body,owner,connector,getBridge:()=>bridge});
+    const buildApproval=ownerBuildApproval({env,owner,connector,getBridge:()=>bridge});
     bridge = new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:body,chatOwner:owner,worldMemory,
       ownerChat:{send:p=>relay.request('chat.send',p),live:t=>relay.ready && relay.thread===t},
       factoryTicketStore:createCapabilityTicketStore(directory),

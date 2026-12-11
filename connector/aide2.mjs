@@ -771,7 +771,7 @@ export class Aide2Bridge extends EventEmitter {
     if(preview)this.builds?.previewResult(p.body,preview,result);
     return method === 'pull' ? { value: result } : { result };
   }
-  #inOwnerScope(body) {return this.connector.routes.has(body) && (this.chatOwner ? this.owners.get(body)===this.chatOwner : body===this.chatBody);}
+  #inOwnerScope(body) {return this.connector.routes.has(body) && (this.chatOwner ? this.owners.get(body)===this.chatOwner : !this.chatBody || body===this.chatBody);}
   #prune() {
     let changed = false;
     for (const body of this.states.keys()) if (!this.connector.routes.has(body)) { this.states.delete(body); changed = true; }
