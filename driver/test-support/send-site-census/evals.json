@@ -420,6 +420,120 @@
       }
     ]
   },
+  "evals/build-quality/paper-fixtures.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "f1f71916a988bc60c43ea0c0d85f8f9cf31ef1b9b84c7866772a31e5536501c5",
+    "callsSignature": "da40d61f5e1fcdadf91ecf84889345fe3ff001f584745331a43a0fdac6c1ef04",
+    "callCount": 30,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "990f54858601050e8baca3788451698ccac9a60125f1dfdbd16a972a77f89f69"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./capture.mjs",
+        "target": "evals/build-quality/capture.mjs",
+        "signature": "2510eecdc00c3b52da32d7111776c45b2567ad05fe39bedf6a988c095949d139"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./checks.mjs",
+        "target": "evals/build-quality/checks.mjs",
+        "signature": "1f32abfe111b3e31a431d4e839afd1ce76a61f181e930b7494ee9f6aac6421dd"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./prompts.mjs",
+        "target": "evals/build-quality/prompts.mjs",
+        "signature": "87dda0761dbe6aa3f9c8f149a548aef29d9bdc0fba75d16e9b55977305b9eef2"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./judge-policy.mjs",
+        "target": "evals/build-quality/judge-policy.mjs",
+        "signature": "6b3269c4bc803d68af53d420261ba801535ab001a5a256ef5a1e77b27a595b53"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./judge.mjs",
+        "target": "evals/build-quality/judge.mjs",
+        "signature": "83fd473b428dce9827c2c4aef4a23ed10829c9d660c43cb24246de91a9d83f75"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./scan.mjs",
+        "target": "evals/build-quality/scan.mjs",
+        "signature": "fc524349fb341c2bfd4b6c2a8f1c8a923276f3fe179f88b33ee0bc6ff6a6a0f9"
+      }
+    ]
+  },
+  "evals/build-quality/paper-runner.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "44969a63cbeec7e831753f625cdc09ef03f6933e805488a373e332b2af4d4409",
+    "callsSignature": "5c5cd0ce801452fdad06f1d1823302966f3e1413865de450be0e1ec38a986adb",
+    "callCount": 109,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:perf_hooks",
+        "target": null,
+        "signature": "e1ed67f2811f4ecacd7b54d665ef5b8c878a69c71cc0dc0db54f54bcce1fa97c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./prompts.mjs",
+        "target": "evals/build-quality/prompts.mjs",
+        "signature": "87dda0761dbe6aa3f9c8f149a548aef29d9bdc0fba75d16e9b55977305b9eef2"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./scan.mjs",
+        "target": "evals/build-quality/scan.mjs",
+        "signature": "0687113d9014d25bb54192113ed35fd7fda5283aa7191dca2e95e2199b783aa0"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./checks.mjs",
+        "target": "evals/build-quality/checks.mjs",
+        "signature": "1f32abfe111b3e31a431d4e839afd1ce76a61f181e930b7494ee9f6aac6421dd"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./capture.mjs",
+        "target": "evals/build-quality/capture.mjs",
+        "signature": "2510eecdc00c3b52da32d7111776c45b2567ad05fe39bedf6a988c095949d139"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./calibration.mjs",
+        "target": "evals/build-quality/calibration.mjs",
+        "signature": "33e7501d7fce14a35ecb84ac4a2a8e686a26fc6b01d05fae4ac6bc4dd1f0ee0a"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./judge.mjs",
+        "target": "evals/build-quality/judge.mjs",
+        "signature": "6355d218fd7e5a7256e8e94d1907796728c627c902cbdffd70f6d7252b54dcb5"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./judge-policy.mjs",
+        "target": "evals/build-quality/judge-policy.mjs",
+        "signature": "692d015cc465d230559952293addc6ec6c8b769eaee104d104e537d0ad8aeba0"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./scoring.mjs",
+        "target": "evals/build-quality/scoring.mjs",
+        "signature": "92092b68c3eebe153fce0b6738a14b029d2db3fe6b49fe7a6ba42a54d75a746b"
+      }
+    ]
+  },
   "evals/build-quality/prompts.mjs": {
     "classification": "fixture-only",
     "executableSignature": "3579f56ba3c0c9529b111aa97c0f548edab65017d6978865480393a7c36eb598",
@@ -438,6 +552,148 @@
         "specifier": "./scan.mjs",
         "target": "evals/build-quality/scan.mjs",
         "signature": "2c6840f50b3385dfb51ae6553f13d68ce6e1cc3dc1a7c2a144f16159be481905"
+      }
+    ]
+  },
+  "evals/build-quality/recorded-paper-port.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "05a1f33c83e5fd40cec1d75240d2944fd2fe51daedec2b2b407f73abd86d07db",
+    "callsSignature": "b980dedaf24cc9adefd770f52e91c6a2f1bba4a7124fd6ce7947118f6a220695",
+    "callCount": 143,
+    "sendSites": [
+      {
+        "context": "<module>/recordedPaperPort",
+        "callee": "f.owner.bot.chat",
+        "type": "CallExpression",
+        "signature": "e7fec9638baee26fa081b5fcaace8877cc07a2f7dde881e90db4e9102380b3c3"
+      },
+      {
+        "context": "<module>/recordedPaperPort",
+        "callee": "f.owner.bot.chat",
+        "type": "CallExpression",
+        "signature": "d7d37d95a08e9b5ace8ff63618bc08e600984f61c5944b0f9aa4f5d7df8d7e52"
+      },
+      {
+        "context": "<module>/recordedPaperPort",
+        "callee": "f.owner.bot.chat",
+        "type": "CallExpression",
+        "signature": "3379b68619bbf912607486d488575a0de8e85bcb9e9424085f60e1a44103e8e1"
+      },
+      {
+        "context": "<module>/recordedPaperPort/r",
+        "callee": "f.connector.act",
+        "type": "CallExpression",
+        "signature": "51f2b3308bd70aafde6c3840f4d596d04a862974b22890fea639e774dbe02201"
+      },
+      {
+        "context": "<module>/recordedPaperPort",
+        "callee": "f.owner.bot.chat",
+        "type": "CallExpression",
+        "signature": "69d045f40e0199c24a4471f4eb8fe3222019bac97d8937a187db516af043d86b"
+      },
+      {
+        "context": "<module>/recordedPaperPort/confirmed/r",
+        "callee": "f.connector.act",
+        "type": "CallExpression",
+        "signature": "394a90b4b91ff45608388999334edf90652f70cf2d80f0cb2fba4907248c83c7"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "c6465ae29289bb1871ec9e4e2a0f3f100813e9ed82d4192ed73c1940c130689c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:os",
+        "target": null,
+        "signature": "7feec8828b72129b01f3acc6902a89b084d0594cda59c6e36d59c1c2e2704329"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "d8d7599739025cce7c268d174f2fcdc42a190f1391b3b883a64ecff7f787f6a8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:child_process",
+        "target": null,
+        "signature": "66f0d078ec422f0860d903b7edf3cba76539a33e8d66dc66b9e834e9299a626c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:util",
+        "target": null,
+        "signature": "2c3f3b3168adec90d8414ef86144e6e6af2cc99d2aa76648dbcc14b37dd91871"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:net",
+        "target": null,
+        "signature": "b43bb26f29de433f8dbc9fd6cf2175bfdf8c78cb3f6784a2fb3855f4c3074fba"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:events",
+        "target": null,
+        "signature": "8d1832447b17918c4f32bd61a84d217e82ffe3686f4b750c6ae0f79944f60aba"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../connector/index.mjs",
+        "target": "connector/index.mjs",
+        "signature": "0ebe54055297861fee5bb6e67446aaaceefb171394070c3714917971098c97ad"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../connector/creative-build.mjs",
+        "target": "connector/creative-build.mjs",
+        "signature": "f088840fdb7a142952b6cdb93f5a73001c4980289893442164cb6f27a413515b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../connector/creative-preview.mjs",
+        "target": "connector/creative-preview.mjs",
+        "signature": "9db1a13b4d29e512184af403b601fe8b9154a5891b0b0ffef85ff10cd0439a9e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/owner.mjs",
+        "target": "driver/src/owner.mjs",
+        "signature": "a16d6c10e5724f9c1df33060f0b4b6ba6997d801517efa3971424a848c726c7e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../driver/src/rcon.mjs",
+        "target": "driver/src/rcon.mjs",
+        "signature": "9212adcfc6cb8199617846ed0eb6d02ab36acd6b3017509714c7801d4a71c062"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/design/index.js",
+        "target": "minds/design/index.js",
+        "signature": "8c45194ca4748d380de642235ac92611b3b2b0f8888fe5c0964e384778173373"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./paper-fixtures.mjs",
+        "target": "evals/build-quality/paper-fixtures.mjs",
+        "signature": "f9e794839c72f7ff65682864ae9bcddb1934d41e91524a4e9ea4e26ed0e90a15"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../pip-e2e/live.mjs",
+        "target": "evals/pip-e2e/live.mjs",
+        "signature": "65a5290c38becb3606cd523603205dd20210d74ff1a6853adc288c452a6fff92"
       }
     ]
   },
