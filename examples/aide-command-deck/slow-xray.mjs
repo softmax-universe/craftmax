@@ -72,7 +72,8 @@ function snapshot(v) {
 function command(v) {
   if(!v)return {available:false,owner_snapshot:null};
   const context=v.context??v;
-  return {available:true,...pick(v,['id','at','time','thread']),...pick(context,['body','command_id','source']),
+  return {available:true,...(v.id===undefined?{}:{message_id:v.id}),...pick(v,['at','time','thread']),
+    ...pick(context,['body','command_id','source','owner','server','at']),
     owner_snapshot:snapshot(context.owner_snapshot)};
 }
 function blackboard(v) {
@@ -170,8 +171,14 @@ export function projectSlowLoopXRay({workspaceDir,registration,activeBody,bodies
   const hello=object(registration)?registration:null;
   const guides=typeof hello?.guide==='string'?hello.guide.split(/\n\s*\n/).slice(0,64).map(text=>cleanText(text,clean)):[];
   const names=list=>(Array.isArray(list)?list:[]).slice(0,256).map(v=>typeof v==='string'?v:v?.name).filter(v=>typeof v==='string');
+  // A WorldMemory instance is owner-pinned; never project it for a foreign body.
+  const selectedBody=get(bodies,selected);
+  const owner=selectedBody?.owner?.player;
+  const memoryMatches=owner && worldMemory?.owner===owner &&
+    (!state?.data?.owner?.player || state.data.owner.player===owner);
   const board=state?.data?.blackboard??(typeof worldMemory?.blackboard==='function'
-    ?worldMemory.blackboard(state?.data?.owner?.snapshot):worldMemory?.blackboard??worldMemory);
+    ?(memoryMatches?worldMemory.blackboard(state?.data?.owner?.snapshot):null)
+    :worldMemory?.blackboard??worldMemory);
   const layers=[
     {id:'L1',title:'Standing Policy',...standing(root,clean)},
     {id:'L2',title:'App Hello Registration & Guides',available:!!hello,
