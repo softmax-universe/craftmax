@@ -86,6 +86,8 @@
 
 ## Deck voice
 
+- PTT lifecycle invariant: reconnect observations only, never uncertain chat/STT. Fresh snapshots seed speech dedupe before readiness; stream loss cancels active turn/upload/speech. `examples/macos-ptt/test/{reconnect,process,instance,native}.test.mjs` covers recovery, escalation and single-instance takeover. `craftmax-ptt.pid` is an atomic private owner directory, not a bare PID to kill; `--check` bypasses it. Native dispatch signals/parent EOF are installed before permission prompts; main run loop remains responsive.
+
 - Required: PCM TTS forwards pre-EOF, ≤2MB, cancels reads on disconnect/deadline, hides provider errors; MP3 buffered. Suggested: Web stream/bounded Node pipeline. `node --test examples/aide-command-deck/test/voice-pcm.test.mjs`: offline≠acoustic latency.
 
 
