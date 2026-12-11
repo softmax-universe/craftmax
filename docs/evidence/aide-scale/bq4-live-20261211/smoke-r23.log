@@ -1,0 +1,5 @@
+downloading paper-1.21.8-60.jar
+up: paper 41571, rcon 39675, adapter 46263 on 127.0.0.1 (whitelist false); state in /tmp/hermes-work/b2e1fb6d-be91-44f8-ac3e-31c53520686d/tmp/bq-paper-fg1hqd
+BQ fixture owner: helper: claimed 16 x 16 plot
+BQ fixture owner: helper: spawned Pip
+{"diagnostic":true,"quality":null,"event":{"type":"completion","status":"failed"},"cells":0,"receipts":1,"spend":{"capUsd":15,"spentUsd":0,"calls":1,"unknownCostCalls":0,"stopped":false}}

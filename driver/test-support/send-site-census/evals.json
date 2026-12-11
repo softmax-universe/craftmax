@@ -173,8 +173,8 @@
   },
   "evals/build-quality/calibration.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "fc028fae862c31869140032fdb9a3a5b2ca731eea8f7a60724c9221c465f3f6c",
-    "callsSignature": "05caf3c394ef79713c5c414665010499ccb5c978713812c121b81304b805b746",
+    "executableSignature": "8f26bfc933fd23add5bdc642d3a16a7c44dad17a5a0de2c77b09e814f0e65dba",
+    "callsSignature": "bb3b666ed7023380bdecd7547262afa6e65dee73574f7d21f621e5f91ad4ccc7",
     "callCount": 47,
     "sendSites": [],
     "imports": [

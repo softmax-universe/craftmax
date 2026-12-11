@@ -1,0 +1,33 @@
+{
+  "diagnostic": true,
+  "quality": null,
+  "results": [
+    {
+      "model": "claude-sonnet-5-5",
+      "size": "3072x1536",
+      "description": "A small voxel (blocky, Minecraft-style) cow shown in eight views: four isometric (SE, NE, NW, SW) on the top row, and front-south, side-east, back-north and top orthographic views on the bottom row. The body is a light grey and off-white rectangular box with a large black patch across the back or side. It stands on four short legs with black hooves. The head at one end has a pink snout, black ears or eye patches, and two small yellow-gold horns on top. The tail is a small light block at the rear. The palette is white/light grey, black, pink and yellow on a pale blue-white background. The sheet is not blank, and the small view labels (e.g. 'WORLD SCNN / ISO SE', 'FRONT SOUTH', 'SIDE EAST', 'BACK NORTH', 'TOP') are too small to read with certainty."
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "size": "1024x512",
+      "description": "A contact sheet of eight views of one voxel (blocky) model of a cow-like animal, with four isometric views on the top row and four orthographic views on the bottom row. The body is light grey and off-white with a large black patch or stripe across the back and black hooves and ear or eye blocks. It has a pink snout or muzzle block at the front, two small yellow-gold horn blocks on top of the head, and four short, square legs. The top row shows isometric views from different corners. The bottom row shows flat side views: front and right-side profiles, a rear or back view with the pink muzzle and two yellow horns, and a top-down view with a black stripe, white and yellow blocks, and a pink end. Each view has a small label in the top-left corner, but the text is too small to read reliably, so I won't transcribe it."
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "size": "3072x1536",
+      "description": "The sheet appears largely blank, with faint dark blue linework on a pale off-white background. No distinct object, main shape, or label is clearly discernible."
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "size": "1024x512",
+      "description": "A blocky, irregular structure in mainly brown, tan and grey tones. It has a broad, chunky base with raised, stepped sections and an uneven, angular outline."
+    }
+  ],
+  "spend": {
+    "capUsd": 15,
+    "spentUsd": 0,
+    "calls": 4,
+    "unknownCostCalls": 0,
+    "stopped": false
+  }
+}
