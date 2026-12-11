@@ -25,12 +25,13 @@
 // anything is kept. See README.md.
 
 import { EventEmitter } from 'node:events'
-import { createHash, createHmac, randomUUID } from 'node:crypto'
+import { createHash, createHmac } from 'node:crypto'
 import { createServer } from 'node:http'
-import { chmodSync, lstatSync, realpathSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { chmodSync, realpathSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { CogentLink } from './cogent.mjs'
+import { archiveWireLog, recoverArchivedWireLogs } from './wire-log-recovery.mjs'
 import { createAdapterServiceTokenProvider, readLegacyTokenFile } from '../adapter-transport.mjs'
 import { WireLog } from '../wire-log.mjs'
 import { WireLogTracesShipper } from '../traces-shipper.mjs'
@@ -460,22 +461,7 @@ async function main() {
     console.error('CraftMax traces shipping failed', { phase, code: error.code, status: error.status, retryable: error.retryable })
   }
   if (wireLogPath) {
-    // WireLog enforces exclusive creation per process. On restart, drain any prior
-    // backlog and archive the previous log before opening the fresh session file.
-    let existing = null
-    try { existing = lstatSync(wireLogPath) } catch (error) { if (error.code !== 'ENOENT') throw error }
-    if (existing) {
-      if (!existing.isFile()) throw new Error('CRAFTMAX_WIRE_LOG must be a regular file')
-      const recovery = new WireLogTracesShipper({ wireLogPath, env: process.env })
-      const archive = `${wireLogPath}.prev-${Date.now()}-${randomUUID().slice(0, 8)}`
-      try { await recovery.shipOnce() } catch (error) { reportTracesFailure(error, 'startup recovery') }
-      renameSync(wireLogPath, archive)
-      try {
-        renameSync(recovery.checkpointPath, `${archive}.traces.cursor.json`)
-      } catch (error) {
-        if (error.code !== 'ENOENT') throw error
-      }
-    }
+    archiveWireLog(wireLogPath)
     wireLog = new WireLog(wireLogPath, { recordEpisodes: true })
     tracesShipper = new WireLogTracesShipper({ wireLogPath, env: process.env, onError: reportTracesFailure })
   }
@@ -501,6 +487,15 @@ async function main() {
   })
   gateway.start()
   tracesShipper?.start()
+  const recovery = new AbortController()
+  const archiveRecovery = tracesShipper?.enabled
+    ? recoverArchivedWireLogs({
+      wireLogPath,
+      createShipper: archivePath => new WireLogTracesShipper({ wireLogPath: archivePath, config: tracesShipper.config }),
+      onError: reportTracesFailure,
+      signal: recovery.signal,
+    }).catch(error => reportTracesFailure(error, 'archive discovery'))
+    : undefined
 
   const [host, port] = env('CRAFTMAX_LISTEN', '0.0.0.0:25681').split(':')
   const server = httpServer({ gateway, links, account: (token) => softmaxAccount(api, token) })
@@ -508,7 +503,11 @@ async function main() {
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
     server.close()
     gateway.stop()
-    Promise.resolve(tracesShipper?.stop()).catch((error) => reportTracesFailure(error, 'shutdown')).finally(() => {
+    recovery.abort()
+    Promise.all([
+      tracesShipper?.stop().catch(error => reportTracesFailure(error, 'shutdown')),
+      archiveRecovery,
+    ]).finally(() => {
       wireLog?.close()
       process.exit(0)
     })
