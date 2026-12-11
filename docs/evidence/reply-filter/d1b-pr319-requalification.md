@@ -31,3 +31,17 @@ passed 18/18, zero failures, in 56517.932009 ms. The owned Paper fixture was
 stopped and all three ports verified closed. This does not claim full PR CI or
 physical regression-gate acceptance; any later covered-source change requires
 new genuine executions.
+
+## Final generated-type requalification
+
+After `cf48524b327a7424aef19b89efc26e5db49d4ee9` changed the generated
+protocol declaration, ran all six public CLI commands again on a newly owned
+loopback Paper fixture with ports 48665/48675/48680 and `CRAFTMAX_FILL_AREA=true`.
+The 713-file complete source manifest was identical before/after every run;
+each actual stdout, empty stderr, zero exit, timestamp and duration is retained
+in the canonical JSONL. `checkStoryExecution` passed for every row before
+installation. Elapsed milliseconds in execution order (05 minor/adult,
+07 minor/adult, 20 minor/adult): 164963, 166537, 13307, 12726, 2609, 3349.
+Stopped the owned fixture after capture. The exact-source and security provenance
+tests passed 19/19 in 48586.240133 ms. No source hashes were refreshed without
+real execution, and no product acceptance thresholds were changed.
