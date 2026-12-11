@@ -37,3 +37,12 @@ test('repeated running snapshots cannot reset a terminal failure streak with his
   }
   await r.watchdog.tick();assert.equal(r.count(),1);
 });
+test('done-shaped uncertain controller receipts with explicit counters break stale zeros',async t=>{
+  for(const flags of [{done:false},{stop_unconfirmed:true},{done:false,stop_unconfirmed:true}]) {
+    const r=rig(t);
+    for(let i=0;i<14;i++)r.emit(String(i),zero);
+    r.emit('uncertain',{value:{source:'controller',job_id:'build',status:'done',placed:0,...flags}});
+    r.emit('last',zero);await r.watchdog.tick();assert.equal(r.count(),0);
+  }
+});
+

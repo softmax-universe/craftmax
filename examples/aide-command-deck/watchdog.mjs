@@ -17,6 +17,7 @@ export function progressEvidence(receipt, totals, jobKey='') {
           if(totals.size>500)totals.delete(totals.keys().next().value);
           if(Object.keys(counts).some(k=>counts[k]<(previous[k] ?? 0)))return 'unknown';
           if(Object.keys(counts).some(k=>counts[k]>(previous[k] ?? 0)))return 'progress';
+          if(value.stop_unconfirmed===true || value.status==='done' && value.done===false)return 'unknown';
           if(value.status==='running')return 'admission';
           if(value.status==='done')return 'zero';
         } else if(Object.values(counts).some(n=>n>0))return 'progress';
