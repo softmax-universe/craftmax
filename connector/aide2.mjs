@@ -11,6 +11,7 @@ import { parseFrame, IngressBudget } from './security.mjs';
 import { recipeArgs, queryRecipe } from './recipes.mjs';
 import {GroundingCommands,groundingActuator} from './owner-grounding.mjs';
 import { ownerPreemptionGuide } from './owner-preemption.mjs';
+import { workContinuationGuide } from './work-continuation.mjs';
 import { playProfile, playProfiles, playProfileGuide } from './play-profile.mjs';
 import {bindWorldMemory,buildLandmarkOutcome,remember,rememberActuator,memoryGuide,blackboardSchema,namedActionSchema,takeLandmark} from './world-memory-bridge.mjs';
 
@@ -44,7 +45,7 @@ export const typedBuildGuide = 'mc_build is a local typed controller job, not a 
 export const cogentGuides = Object.freeze(['CraftMax owns this hello guide and schemas; no app-specific standing instructions are required. Names replace wire dots with underscores (mc_goto = mc.goto).',
       discoveryGuide, playProfileGuide, stateGuide, groundingGuide, blockerGuide,
       'Act accepts {body, deadline_s, args} or unambiguous {body, ...actionArgs}; deadline_s defaults to 30 seconds. mc_query pull requires the full {body, deadline_s, args} envelope with no default deadline. Normalized requests must pass the strict CraftMax spec and advertised limits. Only live advertised actuators exist, and the selected body must advertise the operation.',
-      followGuide, replyGuide, conciseReplyGuide, voiceReplyGuide, buildGuide, clearGuide, recipeGuide, paletteGuide, ownerPreemptionGuide,
+      followGuide, replyGuide, conciseReplyGuide, voiceReplyGuide, buildGuide, clearGuide, workContinuationGuide, recipeGuide, paletteGuide, ownerPreemptionGuide,
       'Chat is pinned by the host to one body and owner, never inferred from model text. Inspect source/status/code: source: "adapter" with result.status/code is a terminal adapter receipt; source: "local" or "protocol" is not world success. Reconcile uncertainty from fresh observations without replaying actions.']);
 
 function describedArgs(schema) {
@@ -135,10 +136,10 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
   });
   const query = actionSchema('mc.query');
   // Keep the read-only query registered even while disconnected; dispatch fails closed.
-  sensors.push({ name: 'mc_query', description: `${query.description} ${stateGuide} ${groundingGuide} ${clearGuide}`, pull: { args: describedArgs(query) } });
+  sensors.push({ name: 'mc_query', description: `${query.description} ${stateGuide} ${groundingGuide} ${clearGuide} ${workContinuationGuide}`, pull: { args: describedArgs(query) } });
   if(builds)sensors.push(structuredClone(buildSensor));
   sensors.push(structuredClone(clearSensor));
-  const localClear = [...connector.routes.values()].some(supportsClear) ? [structuredClone(clearActuator)] : [];
+  const localClear = [...connector.routes.values()].some(supportsClear) ? [{...structuredClone(clearActuator), description: `${clearActuator.description} ${workContinuationGuide}`}] : [];
   const localBuild = builds && [...connector.routes.values()].some(supportsBuild) ? [{...structuredClone(buildActuator),args:worldMemory?namedActionSchema(buildActuator.args):structuredClone(buildActuator.args)}] : [];
   sensors.push({ name: 'mc_recipe', description: recipeGuide, pull: { args: structuredClone(recipeArgs) } });
   return { app: structuredClone(app),
@@ -149,7 +150,7 @@ export function registration(connector, app = { id: 'craftmax', name: 'CraftMax'
       const s = op === 'mc.preview' ? structuredClone(actionSchema(op)) : actionSchema(op);
       if(op === 'mc.preview')s.properties.args.properties.op.enum=['show','begin','append','commit','status'];
       const context = op === 'mc.follow' ? `${followGuide} ${blockerGuide}` : op === 'mc.reply' ? `${replyGuide} ${blockerGuide}`
-        : op === 'mc.clear_area' ? `${buildGuide} ${clearGuide}`
+        : op === 'mc.clear_area' ? `${buildGuide} ${clearGuide} ${workContinuationGuide}`
         : ['mc.fill_area', 'mc.blueprint'].includes(op) ? buildGuide
         : op === 'mc.stop' ? `Stop the selected live body with args: {}; inspect the terminal receipt, not a follow-start observation. ${ownerPreemptionGuide}` : '';
       return { name: aideName(op), description: `${op}: ${s.description} ${context} Use only a discovered live body that advertises this operation; never guess IDs.`, args: worldMemory&&['mc.blueprint','mc.fill_area','mc.clear_area'].includes(op) ? namedActionSchema(actArgs(s)) : actArgs(s, op === 'mc.follow') };
