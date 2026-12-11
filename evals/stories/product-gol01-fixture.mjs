@@ -17,6 +17,10 @@ const read=file=>fs.readFileSync(file,'utf8').trim();
 export function meshCommand(command,env,{signal,timeout=540000}={}){
  return runProductLauncher('bash',['demo/server.sh',command,'--mesh'],{cwd:root,env,signal,timeout});
 }
+export async function classifyGol01Owner(rcon,dataClass){
+ assert.ok(['minor','adult'].includes(dataClass));
+ assert.equal((await rcon.run(`helper class Owner ${dataClass}`)).trim(),`helper: class ${dataClass}`,'online owner classification must be acknowledged');
+}
 export async function productGol01Fixture(t,{dataClass,cells,signal}){
  assert.ok(['minor','adult'].includes(dataClass));
  assert.equal(process.env.CRAFTMAX_MESH_MANIFEST,undefined,'GOL01 must own fresh servers, not adopt a prepared mesh');
@@ -50,11 +54,14 @@ export async function productGol01Fixture(t,{dataClass,cells,signal}){
   await wait(()=>f.rcons[side].run('forceload add -16 -16 16 16'));
   for(const x of [-8,8])for(const z of [-4,4])await wait(()=>until(async()=>/Test passed/.test(await f.rcons[side].run(`execute if loaded ${x} 79 ${z}`))));
   await f.rcons[side].run('fill -8 77 -4 9 77 7 stone');await f.rcons[side].run('fill -8 78 -8 9 85 7 air');
-  await f.rcons[side].run(`helper class Owner ${dataClass}`);
  }
  await wait(()=>joinOwner({host:f.cfg.proxy.host,port:f.cfg.proxy.port,signal}),o=>o.quit(),o=>{f.o=o;});
  f.o.bot.on('messagestr',line=>f.ownerLines.push(line));
+ // Staff classification requires the actual online player, not a name prepared
+ // before login. Set each endpoint only while Owner is present there.
+ await classifyGol01Owner(f.rcons.a,dataClass);
  await migrateGol01Owner(f,'b',signal);
+ await classifyGol01Owner(f.rcons.b,dataClass);
  f.r=f.rcons.b;
  await f.r.run('gamemode creative Owner');await f.r.run('tp Owner 2 78 0');
  await command(f.o,'/helper claim','claimed');await f.r.run('tp Owner 4 78 0');
