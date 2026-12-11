@@ -1,8 +1,8 @@
 {
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b38f5505b1606bbf145bdb7cbee490468a90ae1aff30bae8f6ba5f7f72e5045d",
-    "callsSignature": "060023ad24ee2818e0b55377a21199d7c7aaf0289d199ac8b0d56a18d3c8cc5a",
+    "executableSignature": "d6c9532de153ddee821dd1da8e8788d97a9c4272fbc30dc14e6f9dad91172ee1",
+    "callsSignature": "8213f1d4a1e6867088568fe5471d759845e6000d702f282d7aa5a11bac912f7a",
     "callCount": 544,
     "sendSites": [
       {
@@ -132,6 +132,12 @@
         "specifier": "./owner-preemption.mjs",
         "target": "connector/owner-preemption.mjs",
         "signature": "994a74f547183893a0d51052f31fa0c67d4481ca033a9c18d406e7e1b3fd422f"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./work-continuation.mjs",
+        "target": "connector/work-continuation.mjs",
+        "signature": "fdd352ffd95480f13efd7b9d427a1891f9ab64226aedc79ee98c140cfedb879e"
       },
       {
         "kind": "ImportDeclaration",
@@ -2451,5 +2457,13 @@
         "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
       }
     ]
+  },
+  "connector/work-continuation.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "cf7b7e2d9167540ee075c71c75a5278922cd5ecdd6ce1a74f0b1fef0248ab155",
+    "callsSignature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "callCount": 0,
+    "sendSites": [],
+    "imports": []
   }
 }
