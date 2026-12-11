@@ -47,14 +47,14 @@ export class AgentSession extends WireSession {
     const body=message.params.body;
     if(['body.gone','body.departed','body.appeared'].includes(message.method)){
       const old=this.#bodyHosts.get(body);
-      if(old)this.#cancelGroup(old.host).catch(error=>{this.fault??=error;});
-      this.#bodyHosts.delete(body);
+      if(old&&!old.mesh)this.#cancelGroup(old.host).catch(error=>{this.fault??=error;});
+      if(!old?.mesh)this.#bodyHosts.delete(body);
     }
     // An owner/class observation revokes ALL same-owner bindings, including
     // changes announced through a villager or a different helper.
     for(const [id,binding] of this.#bodyHosts){
       const current=binding.away?this.#authority.awayContext(id):this.#authority.context(id);
-      if(!binding.cancelled&&current?.custody!==binding.custody)
+      if(!binding.mesh&&!binding.cancelled&&current?.custody!==binding.custody)
         this.#cancelGroup(binding.host).catch(error=>{this.fault??=error;});
     }
     if(message.method==='mc.heard')this.#heard.set(message.params.body,{params:message.params,custody});
@@ -120,6 +120,28 @@ export class AgentSession extends WireSession {
     return this.#fixedReply(body,'Done following.');
   }
   // Product setup APIs, intentionally absent from MCP/CLI action schemas.
+  static async createBasementMeshHost(sessions,body,{source,...options}) {
+    const entries=Object.entries(sessions);
+    if(entries.length!==2||new Set(entries.map(([,s])=>s)).size!==2)throw Error('two distinct product sessions required');
+    for(const [server,s] of entries){
+      if(!(s instanceof AgentSession)||!s.#authority||s.connector.hello?.server!==server||s.#bodyHosts.has(body))
+        throw Error('authenticated unbound mesh sessions required');
+      s.check();
+    }
+    const {BasementMeshHost}=await import('./basement-mesh-host.mjs');
+    // Recheck after import, before publishing either exclusive reservation.
+    for(const [,s] of entries)if(s.closed||s.#bodyHosts.has(body))throw Error('mesh session changed during setup');
+    const routes=Object.fromEntries(entries.map(([server,s])=>[server,{session:randomUUID(),
+      context:b=>s.#authority.context(b),physical:b=>s.#authority.physical(b),
+      stop:(b,g)=>s.#stopBody(b,g),
+      deliver:(a,c,admit,committed,stuck)=>s.#deliverProducer(a,c,undefined,admit,stuck,committed)}]));
+    const host=new BasementMeshHost({...options,body,routes,source});
+    for(const [server,s] of entries){
+      const receiver={receive:(m,c)=>host.receive(server,m,c),close:()=>host.close(),cancel:()=>host.cancel()};
+      s.#hosts.add(receiver);s.#bodyHosts.set(body,{host:receiver,mesh:true});
+    }
+    return Object.freeze({snapshot:()=>host.snapshot(),flush:()=>host.flush(),close:()=>host.close()});
+  }
   // Closures are created only for the real mandatory Connector, never an injected
   // test connector or an arbitrary user-supplied send/authority callback.
   async createVillagerHost({port,bindings,questState,observeStep}) {
@@ -285,7 +307,7 @@ export class AgentSession extends WireSession {
     this.#hosts.add(host);this.#bodyHosts.set(body,{host,custody:c.custody,generation:physical.generation,away});
   }
   async #stopBody(body,generation) {
-    const admit=()=>!this.closed && this.#authority.physical(body)?.generation===generation;
+    const admit=()=>!!generation && !this.closed && this.#authority.physical(body)?.generation===generation;
     if(!admit())return;
     const r=await this.connector.act('mc.stop',body,{}, {id:`host-stop-${randomUUID()}`,admit});
     this.connector.ops.delete(r.id);
@@ -300,7 +322,7 @@ export class AgentSession extends WireSession {
     const pending=Promise.all(bindings.map(([body,b])=>this.#stopBody(body,b.generation)));
     this.#cancellations.set(host,pending);return pending;
   }
-  async #deliverProducer(action,custody,evidence,admit=()=>true,stuck=undefined) {
+  async #deliverProducer(action,custody,evidence,admit=()=>true,stuck=undefined,committed=undefined) {
     const c=this.#authority.context(action.body);
     if(!c || c.custody!==custody || this.closed)
       return {kind:'host.suppressed',logical_id:action.correlation_id,reason:'custody'};
@@ -308,8 +330,8 @@ export class AgentSession extends WireSession {
       :action.kind==='mc.reply'?grantHostText(this.#root,action,c):null;
     const a=grant?.action??{...structuredClone(action),correlation_id:`host-act-${randomUUID()}`};
     const current=()=>!this.closed && admit() && this.#authority.context(action.body)?.custody===custody;
-    const retire=a.kind==='mc.goto' && stuck ? this.#nativeTasks.register({id:a.correlation_id,
-      body:a.body,logical:action.correlation_id,custody,current,stuck}):()=>{};
+    const retire=(a.kind==='mc.goto' && stuck)||committed ? this.#nativeTasks.register({id:a.correlation_id,
+      body:a.body,logical:action.correlation_id,custody,current,stuck,method:a.kind,payload:a.payload,committed}):()=>{};
     try {
       const r=await this.connector.act(a.kind,a.body,a.payload,{id:a.correlation_id,deadline_s:a.deadline_s??10,
         admit:current});
