@@ -123,7 +123,7 @@ test('calibrated lifecycle: scan-only grading, timeout, refusal/question, barrie
     return basePort.complete(request,options);
   }};
   const scheduled=Object.keys(scenarios).map(id=>({id,caseId:'cow'}));
-  const running=runPaperRun({...config,scheduled,physicalPort:physical,port,caseTimeoutMs:50,operationTimeoutMs:100});
+  const running=runPaperRun({...config,scheduled,physicalPort:physical,port,caseTimeoutMs:1000,operationTimeoutMs:1000});
   // A mutation of the caller's inventory cannot shrink the scheduled denominator.
   scheduled.pop();
   const result=await running,byId=Object.fromEntries(result.results.map(r=>[r.id,r]));

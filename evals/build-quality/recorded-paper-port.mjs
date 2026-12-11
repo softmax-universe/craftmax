@@ -40,11 +40,18 @@ export function recordedPaperPort(){
     signal.throwIfAborted();await exec('bash',['demo/server.sh','up'],{cwd:root,env,timeout:180000,signal});
     f.rcon=await Rcon.connect({host:'127.0.0.1',port:Number(rcon),password:readFileSync(join(state,'rcon.secret'),'utf8').trim()});
     f.owner=await joinOwner({host:'127.0.0.1',port:Number(mc)});
-    const lines=[];f.owner.bot.on('messagestr',text=>lines.push(text));
-    await f.rcon.run('gamemode creative Owner');await f.rcon.run('tp Owner 0 78 0');
+    const lines=[];f.owner.bot.on('messagestr',text=>{lines.push(text);if(text.startsWith('helper:'))console.log('BQ fixture owner:',text);});
+    await f.rcon.run('gamemode creative Owner');
+    // The flat generator surface is y=76; install the advertised y=77 fixture floor.
+    // RCON prepares fixtures only, before owner chat and the baseline scan.
+    await f.rcon.run('fill -7 77 -7 6 77 8 stone');
+    await f.rcon.run('tp Owner 0 78 0');
     await f.rcon.run('gamerule doMobSpawning false');await f.rcon.run('gamerule randomTickSpeed 0');
     await until(()=>Math.abs(f.owner.bot.entity.position.y-78)<0.1,signal);
     f.owner.bot.chat('/helper claim');await until(()=>lines.some(x=>/claimed/i.test(x)),signal);
+    // Keep the observer outside every authored footprint; player collision is real.
+    await f.rcon.run('tp Owner 5 78 5');
+    await until(()=>Math.abs(f.owner.bot.entity.position.x-5)<0.1&&Math.abs(f.owner.bot.entity.position.z-5)<0.1,signal);
     f.connector=new Connector({servers:[{id:'bq-owned',url:`ws://127.0.0.1:${adapter}`,token:readFileSync(join(state,'adapter.token'),'utf8').trim()}],minIntervalMs:1,
      textSafety:{root:join(state,'text-safety'),context:()=>({owner:f.ownerId,available:!f.closed,policy:{data_class:'minor',owner_online:true,reply_allowed:true,reply_chars:{minor:512,adult:512}}})},
      log:row=>{if(row.direction==='to_adapter'&&row.message?.method?.startsWith('mc.'))f.actionIds.add(row.message.id);
