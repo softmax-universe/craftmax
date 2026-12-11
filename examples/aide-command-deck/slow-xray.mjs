@@ -1,7 +1,7 @@
 // Read-only observation, never command admission or Minecraft authority.
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-import {openSync,closeSync,fstatSync,readSync,realpathSync,opendirSync} from 'node:fs';
+import {constants,openSync,closeSync,fstatSync,readSync,realpathSync,opendirSync} from 'node:fs';
 import {join,relative,isAbsolute,sep} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {playProfile,replyModeForBody} from '../../connector/play-profile.mjs';
@@ -23,7 +23,8 @@ function contained(root,path) {
   return real;
 }
 function read(root,path) {
-  const fd=openSync(contained(root,path),'r');
+  // A nonregular policy path must not block the event loop before fstat.
+  const fd=openSync(contained(root,path),constants.O_RDONLY|constants.O_NONBLOCK);
   try {
     const stat=fstatSync(fd);
     if(!stat.isFile()||stat.size>FILE_BYTES)return null;

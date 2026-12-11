@@ -550,8 +550,8 @@
   },
   "examples/aide-command-deck/slow-xray.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "44ec21fccaf4556e9ce5385a3634d4c211e0d56c328d5a224c2f6de5fea6dbcc",
-    "callsSignature": "b8c40507d0ee83769f0133f1c2ff87e4b52a3d9a63f459b2e025f6c4f91588f4",
+    "executableSignature": "e5ee076f78535730ee64d8deb893cd11af8c0ba2d3b9552a2c2cf48aa18d8d77",
+    "callsSignature": "d341915f6b170ab8c93030552ea4a51039ccc633ed01bf263979893a777f555d",
     "callCount": 182,
     "sendSites": [],
     "imports": [
@@ -571,7 +571,7 @@
         "kind": "ImportDeclaration",
         "specifier": "node:fs",
         "target": null,
-        "signature": "94e4f0dedbe03c42c6bfacd98784493bca6fb99c71f1893d19ee18c71cb4d5d2"
+        "signature": "aa04162839d389fabef4b30fba812c84f6fa380563deaa5c7d4b2976499d817b"
       },
       {
         "kind": "ImportDeclaration",

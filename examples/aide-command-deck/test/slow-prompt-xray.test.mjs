@@ -199,6 +199,20 @@ test('escaped policy, shared files and database symlinks are not read',t=>{
   assert.equal(layer(result,'L5').available,false);
 });
 
+test('nonregular policy files cannot block the projector', {skip:process.platform==='win32'}, t=>{
+  const {root,write}=fixture(t);
+  const file=write('instances/speaker/workspace.ts','');
+  rmSync(file);
+  execFileSync('mkfifo',[file]);
+  const module=new URL('../slow-xray.mjs',import.meta.url).href;
+  const script=`import {projectSlowLoopXRay} from ${JSON.stringify(module)};
+    const result=projectSlowLoopXRay({workspaceDir:process.argv[1],sanitize:v=>v});
+    if(result.layers[0].policy.available!==false)process.exit(1);`;
+  // Run out of process so a regression fails, rather than hanging node:test.
+  execFileSync(process.execPath,['--input-type=module','-e',script,root],
+    {timeout:3000,stdio:['ignore','pipe','pipe']});
+});
+
 test('world memory instance respects selected body owner; unsupported snapshots never substitute live state',t=>{
   const memory=new WorldMemory({world:'test',owner:'alice'});
   memory.remember({name:'Home',fact:'Owner-private fact'});
