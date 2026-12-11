@@ -37,6 +37,12 @@ routing removed. The harness remains coworld-neutral.
   match the loopback URL. Never expose the port through a tunnel or proxy.
   Event/error/chat/notice buffers and terminal-builder transcript cache are bounded.
 
+## Model-switch custody
+
+Required instruction relocated verbatim from `.repopt/notes/worker.md` at b5f4183b92578ddbd93dd3f3af3b82d8d237165e; remains active:
+
+- Deck models: reserve relay admissions until call.start; hold Speaker calls through reload/rollback readiness. Track all busy threads. Deck `test/{settings,relay}.test.mjs`.
+
 ## Face presence
 
 [Face presence & narrator](face-presence.md) projects live phases and bounded
@@ -79,6 +85,7 @@ Suggested mechanism: edit the focused zero-dependency source-fragment module:
 - `ui-chat.mjs`: chat/composer markup, safe Markdown, action chips and chat events.
 - `ui-telemetry.mjs`: header/loops/mission, selected-helper state, vitals and actions.
 - `ui-settings.mjs`: helper controls, identity, selection and mobile drawer.
+- `ui-models.mjs`: Speaker/Factory model settings form and same-origin transport.
 - `ui-running.mjs`: coglets, policies, goals and tasks.
 - `ui-messages.mjs`: messages, filters, errors and unread badges.
 - `ui-dom.mjs`: shared text-only DOM helpers and retained details state.
@@ -96,7 +103,7 @@ Use Node >=24.12 (required by the v4 Controller), a checkout of
 `registry.json`, `coglets.git`, dependencies and configured Speaker/Factory model
 routing. Stop that workspace's existing Controller before starting this launcher;
 this process owns its Controller, but does not stop any external process. It does
-not provision providers, request inference keys, mutate registry/model config,
+not provision providers, request inference keys, mutate registry/model config during setup,
 spawn a fixture owner, start Paper, or change the world's terrain during setup.
 Use the current coworld-neutral v4 registry; a retired native `craftmax` entry is
 refused.
@@ -185,6 +192,22 @@ The operation's accepted ID links to streamed outcomes. `/api/history` retrieves
 and projects public shared-thread history; it never sends history to the bridge.
 Factory observation is read-only and optional when its SQLite store is absent.
 Terminal transcript projections are cached; active transcripts remain live.
+
+The Settings tab shows Speaker and Factory / Builder models, with four presets
+and custom provider/model names, plus Speaker thinking (off, low, medium).
+Apply uses loopback-fenced GET/POST `/api/settings`. It updates the Controller's
+child environment and persists selections in `registry.json`; Paper stays up.
+Existing observed Speaker/Builder work must finish first; refusal preserves edits.
+The idle Speaker process is replaced to discard its cached model, while Factory
+orchestrator and memory config stay intact. Subsequent builders inherit the new
+model. Model names are not credentials: configure provider access separately.
+Telemetry is published only after Controller accepts the new registration and
+qualifies the replacement Speaker as started (bounded eight-second wait). A spawn
+attempt alone cannot publish success. Settings survive Deck relaunch and take priority
+over model environment defaults. A second Controller must not own this workspace.
+
+Fast settings/API/UI regression (no Paper or inference):
+`node --test examples/aide-command-deck/test/settings.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
 
 Optional Paper ActionBar intent: configure both `RCON_PORT` and `RCON_PASSWORD`
 in the launcher's environment (`MC_HOST` defaults to `127.0.0.1`). Without both,

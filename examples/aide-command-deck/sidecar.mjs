@@ -5,6 +5,8 @@ import {voiceHudLabel,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import {slowActivity} from './activity.mjs';
+import {validateSettings} from './model-settings.mjs';
+
 import {createFaceObserver} from './face-presence.mjs';
 import {createTrace,traceMarkdown} from './trace.mjs';
 const shownAuthority=Symbol('host shown receipt');
@@ -97,23 +99,8 @@ export function hint(value) {
   ]) if (pattern.test(text)) return advice;
   return 'Inspect the authoritative receipt and service logs before retrying.';
 }
-// Do not expose provider keys or bootstrap credentials through diagnostics.
-export function sanitize(value) {
-  // Read only credential values; materializing every environment value on each
-  // refresh is expensive. Re-scan keys each call so rotations are not cached.
-  const secrets=Object.keys(process.env).filter(key=>/KEY|TOKEN|PASSWORD|CREDENTIAL|SECRET/.test(key))
-    .map(key=>process.env[key]).filter(val=>val?.length>=8);
-  const redact=text=>{
-    for(const secret of secrets)if(text.includes(secret))text=text.split(secret).join('[redacted]');
-    // Most observation strings contain no credential marker. This deliberately
-    // over-inclusive prefilter only skips the three replacements when none can match.
-    if(!/sk-|ghp_|gho_|github_pat_|AIza|Bearer|api[_-]?key|token|password|credential|secret|authorization/i.test(text))return text;
-    return text.replace(/\b(?:sk-|ghp_|gho_|github_pat_|AIza)[A-Za-z0-9_-]+/g,'[redacted]')
-      .replace(/(Bearer\s+)[^\s"',;}]+/gi,'$1[redacted]')
-      .replace(/(["']?(?:api[_-]?key|token|password|credential|secret|authorization)["']?\s*[=:]\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;}]+)/gi,'$1[redacted]');
-  };
-  return JSON.parse(JSON.stringify(value,(key,item)=>/secret|token|password|credential|authorization|api.?key/i.test(key)?'[redacted]':typeof item==='string'?redact(item):item));
-}
+import {sanitize} from './diagnostic-sanitize.mjs';
+export {sanitize} from './diagnostic-sanitize.mjs';
 export class Sidecar {
   constructor(limit = 500, {now=()=>performance.now()}={}) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 2000) throw Error('Invalid buffer limit');
@@ -268,19 +255,20 @@ export class Sidecar {
   }
   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
-export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,history,selectHelper,action,getState,getTasks,voiceHud=()=>{},voice={}}) {
+export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,history,selectHelper,action,getState,getTasks,getSettings,applySettings,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,...voice});
   const handleRealtime=realtimeRoutes({sidecar,chat,...voice});
   return async (req,res) => {
     const path = req.url;
     const traceRequest=path==='/api/trace' || path==='/api/trace?format=md';
-    if (!traceRequest && path !== '/' && !['/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    if (!traceRequest && path !== '/' && !['/api/settings','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
       // Defend localhost endpoints against DNS rebinding as well as cross-origin writes.
       if (origin && req.headers.host !== new URL(origin).host) throw Error('Foreign host');
+      if(path==='/api/settings' && req.method==='POST' && req.headers.origin!==origin)throw Error('Exact settings Origin required');
       voiceTurnId(req.headers['x-craftmax-voice-turn']);
       if(path === '/api/voice/hud') {
         if(req.headers.origin !== origin)throw Error('Exact voice Origin required');
@@ -308,11 +296,13 @@ export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,h
         else if (path === '/api/stream') sidecar.stream(req,res);
         else if (path === '/api/state') json(200,await getState());
         else if (path === '/api/tasks') json(200,await getTasks());
+        else if (path === '/api/settings') json(200,await getSettings());
         else throw Error('Method not allowed');
       } else if (req.method === 'POST') {
-        if (!(req.headers['content-type'] ?? '').startsWith('application/json')) throw Error('Expected application/json');
-        let body = ''; for await(const chunk of req) {body += chunk;if(Buffer.byteLength(body)>16384) throw Error('Request too large');}
-        const p = JSON.parse(body);
+        if ((req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase() !== 'application/json') throw Error('Expected application/json');
+        const chunks=[];let bytes=0;
+        for await(const chunk of req) {const buffer=Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk);bytes+=buffer.length;if(bytes>16384)throw Error('Request too large');chunks.push(buffer);}
+        const p = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));
         if (path === '/api/chat') {
           if(typeof p.text !== 'string' || !p.text.trim()) throw Error('Expected nonempty text');
           json(200,await chat(p.text,p.source==='voice'?{source:'voice'}:{},req.headers['x-craftmax-voice-turn']));
@@ -323,6 +313,7 @@ export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,h
         } else if (path === '/api/cancel') json(200,await cancel());
         else if (path === '/api/helper') {if(typeof p.body !== 'string') throw Error('Expected body');json(200,await selectHelper(p.body));}
         else if (path === '/api/action') json(200,await action(p.op,p.args ?? {}));
+        else if (path === '/api/settings') json(200,await applySettings(validateSettings(p)));
         else throw Error('Method not allowed');
       } else throw Error('Method not allowed');
     } catch(error) {sidecar.error({message:error.message});if(!res.headersSent) json(400,{error:error.message});else res.end();}
