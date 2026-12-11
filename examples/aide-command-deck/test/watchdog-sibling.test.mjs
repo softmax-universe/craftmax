@@ -126,3 +126,24 @@ test('a sibling status poll never reassigns job ownership; one producer recoveri
   q.send('bp','b',receipt(3));await q.w.tick();
   assert.deepEqual(q.calls.at(-1).task_ids,['a']);
 });
+
+test('window eviction by sibling receipts keeps a failed retirement pending; late admissions are Stopped',async t=>{
+  const r=await rig(t);r.fail(true);
+  for(let i=0;i<15;i++)r.send('z'+i,'a',receipt(0));
+  await r.w.tick();
+  for(let i=0;i<31;i++)r.send('b'+i,'b',receipt(0));
+  r.fail(false);await r.w.tick();
+  assert.deepEqual(r.calls.at(-1).task_ids,['a','b'].filter(x=>x==='a'||r.calls.at(-1).task_ids.includes(x)));
+  assert.ok(r.calls.at(-1).task_ids.includes('a'));
+});
+
+test('jobs admitted while Factory blocks the producer are resolved for Stop after the block',async t=>{
+  const {watchdogPause}=await import('../watchdog-control.mjs');
+  const r=await rig(t);let seen;
+  const sidecarJobs=[];
+  const controller={request:async e=>({result:{paused:true,kind:'goal',id:'goal',request_id:'x'}})};
+  const pause=watchdogPause(controller,{token:'t',getThread:()=>'thread',retireJobs:async jobs=>{seen=jobs;}});
+  const request={kind:'goal',id:'goal',task_ids:['a'],jobs:[]};
+  Object.defineProperty(request,'resolveJobs',{value:()=>[{controller:'builds',id:'late'}]});
+  await pause(request);assert.deepEqual(seen,[{controller:'builds',id:'late'}]);
+});

@@ -38,7 +38,7 @@ export function watchdogControllerClass(Controller,control) {
 
 /** `getThread` must return the launcher's pinned relay conversation, never input from HTTP. */
 export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{}}) {
-  return async ({kind,id,jobs=[],task_ids}) => {
+  return async ({kind,id,jobs=[],task_ids,resolveJobs}) => {
     const thread=getThread();
     if(!['goal','task'].includes(kind) || typeof id!=='string' || !id)throw Error('Expected a watchdog goal/task target');
     if(typeof thread!=='string' || !thread)throw Error('Watchdog cannot pause without a pinned conversation');
@@ -52,11 +52,11 @@ export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{}
         throw Error('Watchdog retirement was not acknowledged');
       return result;
     };
-    if(!jobs.length)return ask();
+    if(!jobs.length && !resolveJobs)return ask();
     // Subscribers must not see paused:true until typed jobs are actually stopped:
     // block producers, Stop the receipt-correlated jobs, then publish the confirmation.
     await ask(false);
-    await retireJobs(jobs);
+    await retireJobs(resolveJobs ? resolveJobs() : jobs);
     return ask(true);
   };
 }
@@ -72,12 +72,12 @@ export function watchdogJobRetirement(bridge,body) {
     for(const {controller,id} of jobs) {
       if(!['builds','clears'].includes(controller))throw Error('Unknown watchdog controller');
       const owner=bridge[controller], current=owner.status({body,job_id:id});
-      if(!LIVE.includes(current.status) && !current.stop_unconfirmed)continue;
+      if(!LIVE.includes(current.status))continue;
       const receipt=await owner.stop(body);
       if(receipt?.source!=='adapter' || receipt.result?.status!=='done' || receipt.result.code!=='stopped')
         throw Error('Typed watchdog job Stop was not acknowledged');
       const after=owner.status({body,job_id:id});
-      if(LIVE.includes(after.status) || after.stop_unconfirmed)throw Error('Typed watchdog job remains active');
+      if(LIVE.includes(after.status))throw Error('Typed watchdog job remains active');
     }
   };
 }

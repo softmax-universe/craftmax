@@ -78,7 +78,7 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
       // Observe inactive transitions immediately, not only on the 20s tick:
       // pause/resume between ticks must start a new receipt window. Keep only
       // unacknowledged retirement custody so inactive producers still retry.
-      if(pending.has(id)){h.receipts=[];h.owners=[];h.seen.clear();}
+      if(pending.has(id)){h.receipts=[];h.owners=[];h.last.clear();h.seen.clear();}
       else histories.delete(id);
     }
   }
@@ -95,14 +95,14 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     try {task=resolveTask ? resolveTask(data.task_id) : sidecar.view.tasks.find(t=>t.id===data.task_id);}
     catch {
       // A missing observation may have been progress: never pause on stale zeros.
-      for(const h of histories.values()){h.receipts=[];h.owners=[];}
+      for(const h of histories.values()){h.receipts=[];h.owners=[];h.last.clear();}
       sidecar.error({code:'watchdog.correlation_failed',message:'Watchdog could not correlate an action receipt.'});return;
     }
     if(!task || task.conversation_id!==sidecar.thread)return;
     const target=targetFor(task), id=key(target);
     if(target.kind==='task' && task.status!=='in_progress')return;
     let history=histories.get(id);
-    if(!history)histories.set(id,history={target,task_id:task.id,seen:new Set(),totals:new Map(),receipts:[],owners:[],jobs:new Map()});
+    if(!history)histories.set(id,history={target,task_id:task.id,seen:new Set(),totals:new Map(),receipts:[],owners:[],last:new Map(),jobs:new Map()});
     if(history.seen.has(data.id))return;
     history.seen.add(data.id);if(history.seen.size>500)history.seen.delete(history.seen.values().next().value);
     const evidence=progressEvidence(data.receipt,history.totals,task.id,data.op);
@@ -117,7 +117,7 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
       receipt=receipt.result ?? receipt.value;
     }
     if(evidence==='admission' || !complete)return;
-    history.receipts.push(evidence);history.owners.push(task.id);history.receipts=history.receipts.slice(-30);history.owners=history.owners.slice(-30);
+    history.receipts.push(evidence);history.owners.push(task.id);history.last.set(task.id,evidence);if(history.last.size>200)history.last.delete(history.last.keys().next().value);history.receipts=history.receipts.slice(-30);history.owners=history.owners.slice(-30);
     while(histories.size>200)histories.delete(histories.keys().next().value);
   }
   sidecar.emit=function(type,data,...authority) {
@@ -128,10 +128,7 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
   const scopedJobs=(h,scope)=>[...h.jobs.values()].filter(j=>!scope || scope.includes(j.task_id)).map(({controller,id})=>({controller,id}));
   // Scoped owners whose own newest receipt is still a zero; recovered owners drop out
   // individually, so one producer's recovery never cancels another's retirement.
-  const unrecovered=(h,scope)=>scope.filter(owner=>{
-    for(let i=h.receipts.length-1;i>=0;i--)if(h.owners[i]===owner)return h.receipts[i]==='zero';
-    return false;
-  });
+  const unrecovered=(h,scope)=>scope.filter(owner=>h.last.get(owner)==='zero');
   async function tick() {
     if(closed)return;
       reconcileTargets();
@@ -164,7 +161,10 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
         sidecar.emit('watchdog.stall',{task_id:h.task_id,...(target.kind==='goal'?{goal_id:target.id}:{}),body,consecutive:streak,window:h.receipts.length,paused:false,message:'Stalled: pause not yet acknowledged'});
         const inspection=(async()=>{
           let paused=false;
-          try {const jobs=scopedJobs(h,target.task_ids);const ack=await pause(jobs.length?{...target,jobs}:target);if(ack?.paused!==true)throw Error('Watchdog retirement was not acknowledged');paused=true;}
+          try {const jobs=scopedJobs(h,target.task_ids),request=jobs.length?{...target,jobs}:{...target};
+          // Builds admitted while Factory blocks the producer must still be Stopped.
+          Object.defineProperty(request,'resolveJobs',{value:()=>scopedJobs(h,target.task_ids)});
+          const ack=await pause(request);if(ack?.paused!==true)throw Error('Watchdog retirement was not acknowledged');paused=true;}
           catch {if(!closed)sidecar.error({code:'watchdog.pause_failed',task_id:h.task_id,message:'Watchdog could not confirm producer retirement; retrying scoped pause.'});}
           if(closed || histories.get(id)!==h)return;
           sidecar.emit('watchdog.stall',{task_id:h.task_id,...(target.kind==='goal'?{goal_id:target.id}:{}),body,consecutive:streak,window:h.receipts.length,paused,
