@@ -43,7 +43,7 @@ async function setup(t,{approve,buildConsentGuide,nativeApproval=false,maxReques
     if(consumed||request.approval!=='owner-approved'||request.digest!==w.request.digest)return null;
     consumed=true;return {context:contextFor(placements),valid:()=>true};
   });
-  const b=new Aide2Bridge({connector:c,platformURL:`http://127.0.0.1:${wss.address().port}`,workspaceId:'build',token:'fixture',...(nativeApproval?{}:{buildApproval}),buildConsentGuide,maxRequests});
+  const b=new Aide2Bridge({connector:c,platformURL:`http://127.0.0.1:${wss.address().port}`,workspaceId:'build',token:'fixture',chatOwner:'p_19c2b04d',...(nativeApproval?{}:{buildApproval}),buildConsentGuide,maxRequests});
   t.after(async()=>{b.stop();for(const ws of wss.clients)ws.terminate();await new Promise(r=>wss.close(r));});b.start();
   await until(()=>b.ready&&relay.hello?.actuators.some(a=>a.name==='mc_build'));
   const start=(extra={},id)=>relay.request('act',{actuator:'mc_build',args:{body,source,placements,approval:'owner-approved',...extra}},id);

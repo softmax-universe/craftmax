@@ -18,7 +18,7 @@ test('frontend-first startup waits for backend before admitting real bridge hell
   const origin=`http://127.0.0.1:${server.address().port}`,workspace=randomUUID(),token=randomUUID();
   const relay=localRelay(server,workspace,token);t.after(()=>relay.close());
   const e=await endpoint(t),connector=new Connector({servers:[e.config],minIntervalMs:1});
-  const bridge=new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token});
+  const bridge=new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatOwner:'p_19c2b04d'});
   t.after(()=>bridge.stop());bridge.start();
   await once(bridge.ws,'open');await new Promise(r=>setTimeout(r,30));
   assert.equal(bridge.running,true);assert.ok(!bridge.ready);

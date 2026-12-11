@@ -65,7 +65,7 @@ export function mountDuplex({window,fetch,DuplexSpeech,VoiceTurns,meter,display,
       s.turns=new VoiceTurns(async(id,args)=>{
         if(s!==current)return;
         if(micMuted){display('Duplex mic muted · M to unmute.',true);return;}
-        const names=getHelpers().map(b=>b.name).filter(n=>typeof n==='string' && n.trim());
+        const names=getHelpers().map(b=>typeof b.name==='string' ? b.name.replace(/^\[AI\]\s*/i,'').trim() : '').filter(Boolean);
         const words=args.text.toLocaleLowerCase();
         const addressed=names.some(name=>{
           const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');

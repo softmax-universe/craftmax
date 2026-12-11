@@ -26,6 +26,13 @@ import {observeTraceConnector} from './trace.mjs';
 import {redactor} from '../../connector/security.mjs';
 import {workspaceIdentity} from './workspace.mjs';
 
+// Trusted selection boundary shared by the HTTP lock and host startup.
+export function selectOwnerHelper(bridge,owner,body) {
+  if(!bridge?.ready || !bridge.connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player!==owner)
+    throw Error('Helper is not live or is owned by another player');
+  bridge.chatBody=body;return body;
+}
+
 export async function launch(env = process.env) {
   const harness = resolve(required(env,'AIDE2_HARNESS_V4'));
   const directory = resolve(required(env,'AIDE_WORKSPACE'));
@@ -44,8 +51,7 @@ export async function launch(env = process.env) {
   let handler, controller, bridge, relay, refreshTimer, hud;
   const ownerRoster=()=>bridge?.ready ? [...bridge.bodies.values()].filter(b=>bridge.connector.routes.has(b.body) && b.owner?.player===owner) : [];
   const selectHelper=requested=>{
-    if(!ownerRoster().some(b=>b.body===requested))throw Error('Helper is not live or is owned by another player');
-    body=requested;bridge.chatBody=body;hud?.retarget(body);
+    body=selectOwnerHelper(bridge,owner,requested);hud?.retarget(body);
     sidecar.emit('state.update',{status:{...sidecar.view.status,body},bodies:ownerRoster(),state:controls?.projectState()});
     syncHud();return {body};
   };

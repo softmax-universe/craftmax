@@ -78,7 +78,7 @@ async function setup(t, options = {}) {
   };
   const r = await relay(t, options);
   const c = new Connector({ servers: [e.config], minIntervalMs: 1, random: () => 0, ...options.connector });
-  const b = new Aide2Bridge({ connector: c, platformURL: r.platformURL, workspaceId: 'fixture', token: 'relay-fixture', reconnectMs: 20, timeoutMs: 1000, ...options.bridge });
+  const b = new Aide2Bridge({ connector: c, platformURL: r.platformURL, workspaceId: 'fixture', token: 'relay-fixture', chatOwner:'p_19c2b04d', reconnectMs: 20, timeoutMs: 1000, ...options.bridge });
   t.after(() => b.stop()); b.start();
   await until(() => c.routes.size === 1 && (options.holdHello || b.ready));
   if (!options.holdHello) await until(() => r.messages.filter(m => m.method === 'hello').at(-1)?.params.actuators.length > 0 && b.ready);
@@ -87,15 +87,52 @@ async function setup(t, options = {}) {
 const args = (args = {}, body = bodyId(1)) => ({ body, deadline_s: 10, args });
 const requests = r => r.messages.filter(m => m.method === 'hello');
 
+test('owner-wide roster accepts siblings, rejects foreign pulls, acts and notifications',async t=>{
+  const {e,r,b}=await setup(t,{bridge:{chatBody:bodyId(1)}});
+  event(e,'body.appeared',p=>{p.body=bodyId(2);p.data.name='[AI] Dot';});
+  event(e,'body.appeared',p=>{p.body=bodyId(3);p.data.owner.player='p_foreign';});
+  await until(()=>b.bodies.size===3);
+  const bodies=(await r.request('pull',{sensor:'mc_bodies',args:{}})).result.value.bodies;
+  assert.deepEqual(bodies.map(b=>b.body),[bodyId(1),bodyId(2)]);
+  await r.request('subscribe',{sensor:'mc_state',interval_ms:50});
+  await r.request('subscribe',{sensor:'mc_heard',interval_ms:50});
+  event(e,'mc.state',p=>{p.body=bodyId(2);});
+  event(e,'mc.state',p=>{p.body=bodyId(3);p.data.owner.player='p_foreign';});
+  event(e,'mc.heard',p=>{p.body=bodyId(3);p.data.player='p_foreign';});
+  await until(()=>b.states.size===2);
+  const state=(await r.request('pull',{sensor:'mc_state',args:{}})).result.value.bodies;
+  assert.deepEqual(state.map(s=>s.body),[bodyId(2)]);
+  assert.ok((await r.request('act',{actuator:'mc_stop',args:{body:bodyId(3)}})).error);
+  assert.ok((await r.request('act',{actuator:'mc_stop',args:{body:bodyId(2)}})).result);
+  assert.equal(e.applications.filter(a=>a.params.body===bodyId(3)).length,0);
+  await new Promise(r=>setTimeout(r,80));
+  assert.ok(r.messages.filter(m=>m.method==='sense').every(m=>!(m.params.events??m.params.value?.bodies??[]).some(e=>e.body===bodyId(3))));
+});
+test('grounding availability blips preserve one registration, native owner loss revokes immediately',async t=>{
+  const root=mkdtempSync(path.join(tmpdir(),'fd1-grounding-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const {e,r,b,c}=await setup(t,{bridge:{chatBody:bodyId(1)},connector:{textSafety:{root,context:()=>({owner:'p_19c2b04d',available:true,policy:{data_class:'adult',owner_online:true,reply_allowed:true}})}}});
+  const hellos=requests(r).length;
+  c.canGround=()=>false;event(e,'mc.state');
+  await until(()=>b.states.size===1);
+  c.canGround=()=>true;event(e,'mc.state');
+  await new Promise(r=>setTimeout(r,80));assert.equal(requests(r).length,hellos);
+  const command=b.prepareCommand(null);assert.equal(command.commit(),true);
+  event(e,'mc.state',p=>{p.data.owner.online=false;});
+  await until(()=>!b.grounding.latest.has(bodyId(1)));
+  assert.equal(requests(r).length,hellos,'revocation is independent of catalog churn');
+});
+
+
 test('authoritative owner change removes old adult profile from App and Face metadata',async t=>{
   const {e,b,r}=await setup(t);
   event(e,'body.appeared',p=>{p.data.owner.data_class='adult';p.data.capabilities.creative=true;});
   await until(()=>b.bodies.get(bodyId(1))?.play_profile==='creative-sandbox');
   event(e,'mc.state',p=>{p.data.owner.player='p_newowner';});
   await until(()=>b.ready&&b.states.get(bodyId(1))?.play_profile==='public-minor');
-  const projected=(await r.request('pull',{sensor:'mc_bodies',args:{}})).result.value.bodies[0];
-  assert.equal(projected.owner.player,'p_newowner');assert.equal(projected.owner.data_class,null);
-  assert.equal(playProfile(projected),'public-minor');
+  const projected=(await r.request('pull',{sensor:'mc_bodies',args:{}})).result.value.bodies;
+  assert.deepEqual(projected,[],'foreign-owner body is revoked from the pinned conversation');
+  assert.equal(b.bodies.get(bodyId(1)).owner.data_class,null);
+  assert.equal(playProfile(b.bodies.get(bodyId(1))),'public-minor');
   event(e,'mc.state',p=>{p.data.owner.player='p_oldowner';}); // Returning never restores classification.
   await until(()=>b.bodies.get(bodyId(1)).owner.player!=='p_newowner');
   assert.equal(b.bodies.get(bodyId(1)).play_profile,'public-minor');

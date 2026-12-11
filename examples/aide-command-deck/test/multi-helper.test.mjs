@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {EventEmitter,once} from 'node:events';
+import {createServer} from 'node:http';
+import {Aide2Bridge} from '../../../connector/aide2.mjs';
+import {snapshot} from '../../../connector/test/owner-grounding-recording.mjs';
+import {Sidecar,createSidecarHandler} from '../sidecar.mjs';
+import {deckControls} from '../controls.mjs';
+import {selectOwnerHelper} from '../run.mjs';
+import {createHudSync} from '../hud.mjs';
+const owner='p_owner',pip='h_pip',dot='h_dot',foreign='h_foreign';
+const tick=()=>new Promise(r=>setImmediate(r));
+function fixture() {
+  const connector=new EventEmitter(),acts=[],sent=[];
+  connector.routes=new Map([pip,dot,foreign].map(b=>[b,{server:'fixture'}]));
+  connector.act=async(...args)=>{acts.push(args);return {source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:snapshot}}};};
+  const bridge=new Aide2Bridge({connector,platformURL:'http://localhost',workspaceId:'fixture',token:'fixture',chatOwner:owner,chatBody:pip});
+  bridge.ready=true;bridge.thread='one';
+  for(const [body,name,player] of [[pip,'[AI] Pip',owner],[dot,'Dot',owner],[foreign,'Foreign','p_other']]) {
+    bridge.owners.set(body,player);bridge.bodies.set(body,{body,name,owner:{player,online:true}});
+    bridge.states.set(body,{data:{owner:{player,pos:{x:1,y:2,z:3}}}});
+  }
+  const sidecar=new Sidecar();sidecar.pinThread('one');
+  const relay={ready:true,thread:'one',request:async(method,params)=>{sent.push({method,params});return {};}};
+  const controls=deckControls({connector,bridge,relay,sidecar,owner,getBody:()=>bridge.chatBody});
+  return {connector,bridge,controls,sidecar,acts,sent,select:body=>({body:selectOwnerHelper(bridge,owner,body)})};
+}
+test('live helper lock retargets prewarm, chat snapshots and all direct reflexes',async()=>{
+  const f=fixture();
+  f.controls.prewarm();assert.equal(f.acts.at(-1)[1],pip);await tick();
+  f.select(dot);f.controls.prewarm();assert.equal(f.acts.at(-1)[1],dot);
+  await f.controls.chat('come here');
+  assert.equal(f.sent.at(-1).params.context.body,dot);
+  assert.deepEqual(f.sent.at(-1).params.context.owner_snapshot,snapshot);
+  f.controls.action('mc.follow',{player:owner});
+  f.controls.action('mc.goto',{x:1,y:2,z:3});
+  f.controls.action('mc.stop');f.controls.action('mc.query',{what:'inventory'});
+  assert.ok(f.acts.slice(-4).every(a=>a[1]===dot));
+  for(const body of [foreign,'h_missing'])assert.throws(()=>f.select(body),/not live|owned/);
+  f.connector.routes.delete(pip);assert.throws(()=>f.select(pip),/not live/);
+  assert.equal(f.bridge.chatBody,dot,'refused selection retains current lock');
+  f.bridge.ready=false;assert.throws(()=>f.select(dot),/not live/);
+});
+test('helper-name prefixes bind only that helper without cancelling sibling commands',async()=>{
+  const f=fixture();await f.controls.chat('Pip, look here');
+  const pipCommand=f.bridge.grounding.latest.get(pip);
+  await f.controls.chat('dOt, come here');
+  assert.deepEqual(f.sent.map(s=>s.params.context.body),[pip,dot]);
+  assert.equal(f.bridge.chatBody,pip,'explicit prefix is per-command, not a lock switch');
+  assert.equal(f.bridge.grounding.latest.get(pip),pipCommand);
+  assert.ok(f.sent.every(s=>s.method==='chat.send'));
+  f.bridge.bodies.get(dot).name='[AI] Pip';
+  await assert.rejects(f.controls.chat('Pip, stop'),/Ambiguous/);
+});
+test('real POST helper validates live ownership and immediately changes subsequent targeting',async t=>{
+  const f=fixture();let handler;const server=createServer((req,res)=>handler(req,res));
+  await once(server.listen(0,'127.0.0.1'),'listening');
+  t.after(()=>{server.closeAllConnections();server.close();});
+  const origin=`http://127.0.0.1:${server.address().port}`;
+  handler=createSidecarHandler(f.sidecar,{origin,selectHelper:f.select,...f.controls});
+  const post=body=>fetch(origin+'/api/helper',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({body})});
+  assert.equal((await post(dot)).status,200);assert.equal(f.bridge.chatBody,dot);
+  assert.equal((await post(foreign)).status,400);assert.equal(f.bridge.chatBody,dot);
+  f.controls.prewarm();assert.equal(f.acts.at(-1)[1],dot);
+});
+test('HUD serializes old in-flight write, old clear, then current target sync',async()=>{
+  const commands=[];let release;
+  const hud=createHudSync({body:pip,delayMs:0,send:command=>{commands.push(command);if(commands.length===1)return new Promise(r=>{release=r;});}});
+  hud.voiceHud({state:'listening',turn:'one'});await tick();
+  hud.retarget(dot);hud.syncHud({presence:{label:'Building',mood:'thinking'}});
+  release();await tick();await tick();await tick();
+  assert.deepEqual(commands.slice(0,3),[`helper hud ${pip} Listening…`,`helper hud ${pip} clear`,`helper hud ${dot} Listening…`]);
+  await hud.close();assert.equal(commands.at(-1),`helper hud ${dot} clear`);
+});

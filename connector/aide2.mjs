@@ -288,10 +288,12 @@ export class Aide2Bridge extends EventEmitter {
     this.onNotification = e => this.#event(e);
     this.onStatus = () => { this.#prune(); this.#register(); };
   }
+  // Compatibility observation for the initially pinned target; custody is per body.
+  get admittedCommand() { return this.admittedCommands?.get(this.chatBody); }
   beginCommand() { return this.commandSequence=(this.commandSequence??0)+1; }
   commandCurrent(order,body=this.chatBody) { return order>(this.admittedCommands?.get(body)??0); }
   prepareCommand(snapshot,order=this.beginCommand(),originLive=()=>true,body=this.chatBody) {
-    if(!this.#inOwnerScope(body) || !this.commandCurrent(order,body))throw Error('Owner command superseded; not delivered');
+    if(!this.connector.routes.has(body) || this.owners.get(body)!==this.chatOwner || !this.commandCurrent(order,body))throw Error('Owner command superseded; not delivered');
     const owner=this.chatOwner,epoch=this.epoch,route=this.connector.routes.get(body),thread=this.thread,threadGeneration=this.threadGeneration??0;
     const presenceEpoch=snapshot?.presence_epoch??this.ownerPresence?.get(body);
     const stopEpoch=snapshot?.stop_epoch??this.states?.get(body)?.data.owner.stop_epoch??this.bodies.get(body)?.owner?.stop_epoch;
@@ -579,11 +581,7 @@ export class Aide2Bridge extends EventEmitter {
   }
   #register(forceEmpty = false) {
     if (!this.bound || this.present === false || this.registering) return;
-<<<<<<< HEAD
-    const params = registration(this.connector, this.app, {liveSkills:!!this.skillController,factoryTickets:!!this.factoryTicketStore,buildConsentGuide:this.buildConsentGuide,worldMemory:!!this.worldMemory,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.entries()].some(([body,r])=>supportsBuild(r)&&(r.capabilities.ops.includes("mc.preview")||playProfile(this.bodies.get(body))==='creative-sandbox'))),grounding:{body:this.chatBody,owner:this.chatOwner}}), encoded = registrationDigest(params);
-=======
-    const params = registration(this.connector, this.app, {buildConsentGuide:this.buildConsentGuide,worldMemory:!!this.worldMemory,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.entries()].some(([body,r])=>supportsBuild(r)&&(r.capabilities.ops.includes("mc.preview")||playProfile(this.bodies.get(body))==='creative-sandbox'))),grounding:{body:this.chatBody,owner:this.chatOwner,stable:this.connector.groundingEnabled===true}}), encoded = registrationDigest(params);
->>>>>>> ab6537c7 (WIP FD-1 owner roster and live target lock; fixture migration pending)
+    const params = registration(this.connector, this.app, {liveSkills:!!this.skillController,factoryTickets:!!this.factoryTicketStore,buildConsentGuide:this.buildConsentGuide,worldMemory:!!this.worldMemory,builds:!!this.builds&&(this.explicitBuildApproval||[...this.connector.routes.entries()].some(([body,r])=>supportsBuild(r)&&(r.capabilities.ops.includes("mc.preview")||playProfile(this.bodies.get(body))==='creative-sandbox'))),grounding:{body:this.chatBody,owner:this.chatOwner,stable:this.connector.groundingEnabled===true}}), encoded = registrationDigest(params);
     if (params.actuators.length > 0 && this.emptyCatalogTimer) {
       clearTimeout(this.emptyCatalogTimer); this.emptyCatalogTimer = null;
     }
