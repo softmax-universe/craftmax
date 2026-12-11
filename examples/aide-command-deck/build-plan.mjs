@@ -64,7 +64,7 @@ export function createBuildPlanTracker({owner=null}={}) {
     if(s && d.owner && s.owner && s.owner!==d.owner)return null;
     if(!s && create) {
       if(bodies.size===BODY_CAP)return null; // Never evict an active body's custody.
-      s={body:d.body,owner:owner ?? d.owner ?? null,job:null,revision:0,cells:new Map(),parts:[],actions:new Map(),retired:new Set(),truncated:false,reportedTotal:null,nextCursor:null};
+      s={body:d.body,owner:owner ?? d.owner ?? null,job:null,revision:0,cells:new Map(),parts:[],actions:new Map(),retired:new Set(),direct:new Set(),recover:true,truncated:false,reportedTotal:null,nextCursor:null};
       bodies.set(d.body,s);
     }
     if(s && !s.owner && d.owner)s.owner=d.owner;
@@ -104,7 +104,8 @@ export function createBuildPlanTracker({owner=null}={}) {
     const before=JSON.stringify(summary(s)),changes=new Map();
     // A new structured plan is an explicit structure boundary, invalidating old actions.
     if(s.job)s.retired.add(s.job);
-    s.job=null;s.parts=normalized;s.cells=cells;s.actions.clear();s.truncated=false;s.reportedTotal=null;s.nextCursor=null;
+    s.job=null;s.parts=normalized;s.cells=cells;s.actions.clear();s.direct.clear();s.recover=false;s.truncated=false;s.reportedTotal=null;s.nextCursor=null;
+    if(s.retired.size>ACTION_CAP)s.retired.delete(s.retired.values().next().value);
     for(const [k,c] of cells)changes.set(k,c);
     return finish(s,changes,before,true);
   }
@@ -113,7 +114,7 @@ export function createBuildPlanTracker({owner=null}={}) {
     let reset=false;
     if(s.job!==r.job_id) {
       if(s.job) {
-        s.retired.add(s.job);s.cells.clear();s.parts=[];s.actions.clear();reset=true;
+        s.retired.add(s.job);s.cells.clear();s.parts=[];s.actions.clear();s.direct.clear();s.recover=false;s.truncated=false;reset=true;
       }
       if(s.retired.size>ACTION_CAP)s.retired.delete(s.retired.values().next().value);
       s.job=r.job_id;
@@ -122,6 +123,9 @@ export function createBuildPlanTracker({owner=null}={}) {
     for(const c of r.cells) {
       if(!position(c)||!resource(c.block))continue;
       const old=s.cells.get(key(c));
+      // Controller pages are historical, not fresh world observations. A later
+      // direct attempt owns the coordinate until the next structure boundary.
+      if(s.direct.has(key(c)))continue;
       const receipt=c.receipt, backed=text(receipt?.id)&&terminal.has(receipt.status);
       const confirmed=backed && receipt.status==='done' && ((c.outcome==='placed'&&receipt.op==='mc.place')||(c.outcome==='observed-already-correct'&&receipt.op==='mc.query'));
       const refused=backed && c.outcome==='failed';
@@ -134,7 +138,7 @@ export function createBuildPlanTracker({owner=null}={}) {
     }
     return reset;
   }
-  function applyReceipt(s,a,r,changes) {
+  function applyReceipt(s,a,r,changes,receiptId) {
     if(!r || !terminal.has(r.status)||!validateResult(a.op,r).ok)return false;
     const e=r.evidence;
     try {
@@ -158,8 +162,9 @@ export function createBuildPlanTracker({owner=null}={}) {
       if(a.started && old && old.action_id!==a.id)continue;
       const u=updates.get(key(p));
       const next={...(old ?? {...pos(p),block:a.block}),state:'planned'};delete next.action_id;
-      if(u)Object.assign(next,u,{receipt:{source:'adapter',id:a.id,op:a.op,status:r.status,code:r.code}});
+      if(u)Object.assign(next,u,{receipt:{source:'adapter',id:receiptId,action_id:a.id,op:a.op,status:r.status,code:r.code}});
       put(s,next,changes);
+      if(s.cells.has(key(p)))s.direct.add(key(p));
     }
     return true;
   }
@@ -178,22 +183,27 @@ export function createBuildPlanTracker({owner=null}={}) {
     }
     if(!text(String(data.id ?? '')))return null;
     const id=String(data.id);let a=s.actions.get(id);
+    if(a && a.op!==op)return null;
     if(!a) {
+      // Result-only recovery is safe only before any reset or correlation loss:
+      // otherwise an unrecognized result may belong to a retired structure.
+      if(type==='action.result'&&!s.recover)return null;
       const args=data.args ?? {}, cells=plan(op,args);if(!cells)return null;
       a={id,op,args:clone(args),cells,block:material(op,args),settled:false,started:type==='action.start'};
       s.actions.set(id,a);
-      while(s.actions.size>ACTION_CAP)s.actions.delete(s.actions.keys().next().value);
+      while(s.actions.size>ACTION_CAP){s.actions.delete(s.actions.keys().next().value);s.recover=false;}
       if(type==='action.start')for(const p of cells) {
         const old=s.cells.get(key(p));
         // Repeated plans do not downgrade already proven identical targets.
         if(old?.state==='confirmed'&&old.block===a.block)continue;
         put(s,{...pos(p),block:a.block,state:'inflight',action_id:id,...(old?.part?{part:old.part}:{})},changes);
+        if(s.cells.has(key(p)))s.direct.add(key(p));
       }
     }
     if(type==='action.result'&&!a.settled) {
       const wrapped=unwrap(data.receipt);
-      if(wrapped?.source==='adapter' && !wrapped.error) {
-        a.settled=applyReceipt(s,a,wrapped.result,changes);
+      if(wrapped?.source==='adapter' && text(wrapped.id) && !wrapped.error) {
+        a.settled=applyReceipt(s,a,wrapped.result,changes,wrapped.id);
       }
     }
     return finish(s,changes,before,reset);
