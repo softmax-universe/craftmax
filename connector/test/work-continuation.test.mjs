@@ -2,7 +2,7 @@
 // Exercise the real assembled hello and tool grounding used by Speaker/Factory.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { registration } from '../aide2.mjs';
+import { registration, fileCapabilityGap } from '../aide2.mjs';
 
 const body = 'h_roof';
 const ops = ['mc.query', 'mc.clear_area', 'mc.goto', 'mc.stop'];
@@ -58,14 +58,29 @@ test('reach and batch recovery keep the grounded roof/floor and reconcile uncert
 
 test('broken adapter capabilities escalate with evidence, not permission requests or success claims', () => {
   for (const text of clearContexts(catalog())) contains(text, [
-    'required adapter capability is missing, broken or persistently fails despite a safe bounded recovery',
-    'advertised Factory factory.ticket escalation',
+    'This actuator cannot file bugs for operations that are already advertised: it returns filed:false',
+    'advertised factory_ticket actuator with body and required_ops',
     'requested outcome, observed body/capabilities and source/status/code evidence',
-    'Do not ask the owner for permission to file the ticket or to keep working',
-    'Track the blocked task and ticket',
+    'Do not ask the owner for permission to file a missing-capability ticket or to keep working',
+    'Track the blocked task and any actual ticket',
     'a ticket is not a repair, physical progress or completion',
     'Never invent an unadvertised operation, a ticket receipt or a successful fix',
     'If Factory tools are unavailable, report that concrete blocker honestly',
+  ]);
+});
+
+test('advertised broken clear operation is honestly reported as a ticketing gap', () => {
+  const records=[];
+  const result=fileCapabilityGap({connector:{routes:new Map([[body,{capabilities:{ops}}]])},
+    bodies:new Map([[body,{owner:{player:'p_roof'}}]]),body,owner:'p_roof',
+    store:{record:r=>{records.push(r);return {ticket:'ticket'};}}},
+    {body,required_ops:['mc.clear_area']});
+  assert.equal(result.filed,false);
+  assert.deepEqual(records,[]);
+  for(const text of clearContexts(catalog()))contains(text,[
+    'Do not call factory_ticket expecting it to file an advertised-operation bug',
+    'in the existing Factory task and mark it blocked',
+    'report the concrete capability bug and the ticketing gap honestly',
   ]);
 });
 
@@ -77,8 +92,8 @@ test('missing capabilities retain escalation grounding without registering phant
     assert.equal(actuator(hello, 'mc_goto'), undefined);
     contains(hello.guide, ['Only live advertised actuators exist']);
     for (const text of [hello.guide, sensor(hello, 'mc_query').description]) contains(text, [
-      'required adapter capability is missing, broken',
-      'advertised Factory factory.ticket escalation',
+      'For a broken advertised operation or persistent failure despite safe bounded recovery',
+      'advertised factory_ticket actuator with body and required_ops',
       'Never invent an unadvertised operation',
     ]);
     assert.ok(hello.actuators.every(a => a.name.startsWith('mc_')), 'Factory is not a fake adapter capability');
