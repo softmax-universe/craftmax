@@ -6,7 +6,7 @@ import {sidecarHTML as html} from '../ui.mjs';
 
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const fixture = () => ({status:{body:'helper-a',busy:true}, bodies:[{body:'helper-a',name:'Oak'}], state:{body:'helper-a',data:{hp:18,pos:{x:0,y:64,z:0},owner:{player:'David',online:true,pos:{x:3,y:64,z:4}}}},tasks:[{id:'t',title:'Build shelter',status:'running'}],goals:[{title:'Stay safe',status:'active'}]});
-function harness({boot=fixture(),mobile=false,fetcher,clipboard,now=Date.now(),AbortSignal=globalThis.AbortSignal}={}) {
+function harness({boot=fixture(),mobile=false,fetcher,clipboard,requestAnimationFrame,now=Date.now(),AbortSignal=globalThis.AbortSignal}={}) {
   const nodes = new Map(), calls = [], streamEvents = new Map(), docEvents = new Map(), timers = [];
   let document;
   class Node {
@@ -52,8 +52,9 @@ function harness({boot=fixture(),mobile=false,fetcher,clipboard,now=Date.now(),A
     close(){this.readyState=2;}
   }
   const media={matches:mobile,addEventListener(name,fn){this.change=fn;}};
-  const context={document,EventSource,AbortSignal,navigator:{clipboard},window:{matchMedia:()=>media,addEventListener(){}},setInterval(fn){timers.push(fn);},fetch:async(path,options)=>{calls.push({path,...options,body:options.body?JSON.parse(options.body):undefined});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
+  const context={document,EventSource,AbortSignal,navigator:{clipboard},window:{matchMedia:()=>media,addEventListener(){}},setInterval(fn){timers.push(fn);},fetch:async(path,options={})=>{calls.push({path,...options,body:options.body?JSON.parse(options.body):undefined});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
   context.Date=class extends Date { static now() { return now; } };
+  if(requestAnimationFrame)context.requestAnimationFrame=requestAnimationFrame;
   vm.runInNewContext(script,context,{timeout:1000});
   return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),tick(ms){now+=ms;for(const fn of timers)fn();},event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id,time:new Date(now).toISOString()})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
 }
@@ -800,7 +801,7 @@ test('layout retains shrinkable grid, scrolling workspace and an opaque toggleab
 test('focused UI modules are dependency-free strings embedded exactly once',async()=>{
   const directory=new URL('../',import.meta.url);
   const modules=readdirSync(directory).filter(name=>/^ui-.+\.mjs$/.test(name)).sort();
-  assert.deepEqual(modules,['ui-chat.mjs','ui-dom.mjs','ui-messages.mjs','ui-running.mjs','ui-settings.mjs','ui-styles.mjs','ui-telemetry.mjs']);
+  assert.deepEqual(modules,['ui-chat.mjs','ui-dom.mjs','ui-messages.mjs','ui-models.mjs','ui-running.mjs','ui-settings.mjs','ui-styles.mjs','ui-telemetry.mjs']);
   for(const name of modules) {
     const url=new URL(name,directory), source=readFileSync(url,'utf8');
     assert.doesNotMatch(source,/\bimport\b\s*(?:[({*'"\w]|\()/,name+' must have no runtime dependencies');
@@ -810,4 +811,135 @@ test('focused UI modules are dependency-free strings embedded exactly once',asyn
       assert.equal(html.split(fragment).length-1,1,name+':'+key+' must be composed exactly once');
     }
   }
+});
+
+test('Settings preserves edits made while Apply is pending and publishes only accepted models',async()=>{
+  const initial={speaker_model:'initial/speaker',factory_model:'initial/factory',speaker_thinking:'off'};
+  const boot=fixture();boot.status={...boot.status,...initial};
+  let finish;
+  const h=harness({boot,fetcher:async(path,options)=>{
+    if(options.method==='POST')return new Promise(resolve=>{finish=()=>resolve({ok:true,text:async()=>JSON.stringify(JSON.parse(options.body))});});
+    return {ok:true,text:async()=>JSON.stringify(initial)};
+  }});
+  h.$('speaker-model-custom').value='first/speaker';await h.$('speaker-model-custom').fire('input');
+  const pending=h.$('model-settings').fire('submit');
+  assert.equal(h.$('settings-apply').disabled,true);
+  h.$('speaker-model-custom').value='second/speaker';await h.$('speaker-model-custom').fire('input');
+  h.$('factory-model-custom').value='second/factory';await h.$('factory-model-custom').fire('input');
+  h.$('speaker-thinking').value='medium';await h.$('speaker-thinking').fire('change');
+  finish();await pending;
+  assert.equal(h.calls.at(-1).body.speaker_model,'first/speaker');
+  assert.match(h.$('speaker-status').textContent,/Speaker · first\/speaker/);
+  assert.equal(h.$('speaker-model-custom').value,'second/speaker');
+  assert.equal(h.$('factory-model-custom').value,'second/factory');
+  assert.equal(h.$('speaker-thinking').value,'medium');
+  h.event('state.update',{status:{...initial,speaker_model:'first/speaker'}},'applied');
+  assert.equal(h.$('speaker-model-custom').value,'second/speaker');
+  assert.equal(h.$('settings-apply').disabled,false);
+});
+
+for(const heldFrame of [false,true])test('Settings ignores a delayed Apply response after newer SSE: '+heldFrame,async()=>{
+  const initial={speaker_model:'initial/speaker',factory_model:'initial/factory',speaker_thinking:'off'};
+  const updated={speaker_model:'newer/speaker',factory_model:'newer/factory',speaker_thinking:'medium'};
+  const boot=fixture();boot.status={...boot.status,...initial};let finish,frame;
+  const h=harness({boot,...(heldFrame?{requestAnimationFrame:fn=>{frame=fn;return 1;}}:{}),fetcher:async(path,options)=>new Promise(resolve=>{finish=()=>resolve({ok:true,text:async()=>options.body});})});
+  h.$('speaker-model-custom').value='submitted/speaker';await h.$('speaker-model-custom').fire('input');
+  const pending=h.$('model-settings').fire('submit');
+  h.event('state.update',{status:updated},'newer-accepted-selection');
+  finish();await pending;if(heldFrame)frame();
+  assert.match(h.$('speaker-status').textContent,/Speaker · newer\/speaker/);
+  assert.match(h.$('factory-status').textContent,/Factory · newer\/factory/);
+  assert.equal(h.$('speaker-model-custom').value,updated.speaker_model);
+  assert.equal(h.$('factory-model-custom').value,updated.factory_model);
+  assert.equal(h.$('speaker-thinking').value,'medium');
+});
+for(const lateFailure of [false,true])test('Settings ignores a stale load after Apply: '+(lateFailure?'error':'success'),async()=>{
+  const initial={speaker_model:'initial/speaker',factory_model:'initial/factory',speaker_thinking:'off'};
+  const boot=fixture();boot.status={...boot.status,...initial};
+  let finish;
+  const h=harness({boot,fetcher:async(path,options)=>{
+    if(options.method==='POST')return {ok:true,text:async()=>options.body};
+    return new Promise(resolve=>{finish=()=>resolve({ok:!lateFailure,text:async()=>JSON.stringify(lateFailure?{error:'old failure'}:initial)});});
+  }});
+  await h.$('tab-settings').fire('click');
+  h.$('speaker-model-custom').value='selected/speaker';await h.$('speaker-model-custom').fire('input');
+  await h.$('model-settings').fire('submit');
+  const feedback=h.$('settings-status').textContent;
+  assert.match(feedback,/Models applied/);
+  finish();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(h.$('speaker-model-custom').value,'selected/speaker');
+  assert.equal(h.$('settings-status').textContent,feedback);
+  assert.match(h.$('speaker-status').textContent,/Speaker · selected\/speaker/);
+  await h.$('model-settings').fire('submit');
+  assert.equal(h.calls.at(-1).body.speaker_model,'selected/speaker');
+});
+
+for(const lateFailure of [false,true])test('Settings ignores a stale GET after newer SSE: '+lateFailure,async()=>{
+  const initial={speaker_model:'initial/speaker',factory_model:'initial/factory',speaker_thinking:'off'};
+  const updated={speaker_model:'updated/speaker',factory_model:'updated/factory',speaker_thinking:'medium'};
+  const boot=fixture();boot.status={...boot.status,...initial};let finish;
+  const h=harness({boot,fetcher:async(path,options)=>{
+    if(options.method==='POST')return {ok:true,text:async()=>options.body};
+    return new Promise(resolve=>{finish=()=>resolve({ok:!lateFailure,text:async()=>JSON.stringify(lateFailure?{error:'stale error'}:initial)});});
+  }});
+  await h.$('tab-settings').fire('click');
+  h.event('state.update',{status:updated},'newer-models');
+  finish();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(h.$('speaker-model-custom').value,updated.speaker_model);
+  assert.equal(h.$('factory-model-custom').value,updated.factory_model);
+  assert.equal(h.$('speaker-thinking').value,'medium');
+  assert.doesNotMatch(h.$('settings-status').textContent,/stale error/);
+  await h.$('model-settings').fire('submit');
+  assert.deepEqual(h.calls.at(-1).body,updated);
+});
+for(const lateFailure of [false,true])test('Settings invalidates GET at SSE ingestion before held animation frame: '+lateFailure,async()=>{
+  const initial={speaker_model:'initial/speaker',factory_model:'initial/factory',speaker_thinking:'off'};
+  const updated={speaker_model:'updated/speaker',factory_model:'updated/factory',speaker_thinking:'medium'};
+  const boot=fixture();boot.status={...boot.status,...initial};let finish,frame;
+  const h=harness({boot,requestAnimationFrame:fn=>{frame=fn;return 1;},fetcher:async()=>new Promise(resolve=>{finish=()=>resolve({ok:!lateFailure,text:async()=>JSON.stringify(lateFailure?{error:'stale error'}:initial)});})});
+  await h.$('tab-settings').fire('click');
+  h.event('state.update',{status:updated},'held-frame');
+  finish();await new Promise(resolve=>setImmediate(resolve));
+  assert.doesNotMatch(h.$('settings-status').textContent,/stale error|Current workspace models loaded/);
+  frame();
+  assert.equal(h.$('speaker-model-custom').value,updated.speaker_model);
+  assert.equal(h.$('factory-model-custom').value,updated.factory_model);
+  assert.equal(h.$('speaker-thinking').value,'medium');
+});
+test('Settings loads, applies custom models and synchronizes telemetry without clobbering edits',async()=>{
+  const initial={speaker_model:'openrouter/anthropic/claude-haiku-4.5',factory_model:'local/custom',speaker_thinking:'low'};
+  const boot=fixture();boot.status={...boot.status,...initial};
+  const h=harness({boot,fetcher:async(path,options)=>({ok:true,text:async()=>JSON.stringify(options.method==='POST'?JSON.parse(options.body):initial)})});
+  assert.equal(h.$('speaker-model-preset').value,initial.speaker_model);
+  assert.equal(h.$('factory-model-preset').value,'custom');assert.equal(h.$('factory-model-custom').hidden,false);
+  await h.$('tab-settings').fire('click');await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(h.$('panel-settings').hidden,false);assert.equal(h.calls[0].path,'/api/settings');
+  assert.equal(h.$('inspector-dock').hidden,false);assert.equal(h.$('panel-chat').hidden,false);
+  assert.equal(h.$('tab-settings').attrs['aria-selected'],'true');
+  // Inspector clips its bounds: every tab needs the shared flex/scroll panel contract.
+  assert.equal(h.$('panel-settings').attrs.class,'panel');
+  assert.match(html,/#inspector-dock:has\(#panel-settings:not\(\[hidden\]\)\) \{min-height:180px\}/);
+  assert.match(html,/\.panel \{[^}]*min-height:0;[^}]*overflow:auto;[^}]*flex:1/s);
+  assert.equal([...html.matchAll(/id="panel-settings"/g)].length,1);
+  h.$('speaker-model-preset').value='custom';await h.$('speaker-model-preset').fire('change');
+  h.$('speaker-model-custom').value='vendor/new';await h.$('speaker-model-custom').fire('input');
+  h.$('speaker-thinking').value='medium';await h.$('speaker-thinking').fire('change');
+  h.event('state.update',{status:initial},'models');assert.equal(h.$('speaker-model-custom').value,'vendor/new');
+  await h.$('model-settings').fire('submit');
+  assert.deepEqual(h.calls.at(-1).body,{...initial,speaker_model:'vendor/new',speaker_thinking:'medium'});
+  assert.match(h.$('settings-status').textContent,/Models applied/);
+  assert.match(h.$('speaker-status').textContent,/Speaker · vendor\/new/);
+  assert.match(h.$('factory-status').textContent,/Factory · local\/custom/);
+  assert.equal(h.$('settings-apply').disabled,false);
+  h.event('state.update',{status:{...initial,factory_model:'other/model'}},'updated');
+  assert.equal(h.$('factory-model-custom').value,'other/model');
+});
+test('Settings rejects blank models locally and retains edits on server refusal',async()=>{
+  const h=harness({fetcher:async()=>({ok:false,text:async()=>JSON.stringify({error:'Wait for Speaker and Factory work to finish'})})});
+  h.$('speaker-model-preset').value='custom';await h.$('speaker-model-preset').fire('change');
+  h.$('speaker-model-custom').value='   ';await h.$('model-settings').fire('submit');
+  assert.equal(h.calls.length,0);assert.match(h.$('settings-status').textContent,/nonempty/);
+  h.$('speaker-model-custom').value='custom/model';h.$('factory-model-preset').value='factory/model';h.$('speaker-thinking').value='off';
+  await h.$('model-settings').fire('submit');assert.match(h.$('settings-status').textContent,/Not applied: Wait/);
+  assert.equal(h.$('speaker-model-custom').value,'custom/model');assert.equal(h.$('settings-apply').disabled,false);
 });
