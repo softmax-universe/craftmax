@@ -84,7 +84,7 @@
 - Storage replay: require real alias write/readback, clean-session continuity and nested direct receipts; hauling alone is insufficient. Test observer faults before persistence/effects and late receipts.
 
 
-- Creative figures: `minds/test/creative-design.test.js`; reject one-box/all-one-material cow and deleted legs/head/wings/canopy/back, not just render hashes. Draft palette≠stock/approval. CB-3: verify part-label digest tampering before projection, explicit-origin approval bounds and `mc.preview` SHA-256 schema parity. Run `connector/test/creative-build.test.mjs` + `driver/test/creative-build-custody.test.mjs`; require receipt-linked outcomes and late-Stop/successor races. Fixtures≠Paper proof.
+- Figures: `minds/test/creative-design.test.js`; reject box/one-material cow, missing legs/head/wings/canopy/back, not only render hashes. Palette≠stock/approval. CB-3: digest/part tamper, origin bounds, preview SHA-256, receipts/late-Stop successors: `connector/test/creative-build.test.mjs`, `driver/test/creative-build-custody.test.mjs`. Fixtures≠Paper.
 
 ## Required owner delivery
 
