@@ -213,6 +213,22 @@ test('nonregular policy files cannot block the projector', {skip:process.platfor
     {timeout:3000,stdio:['ignore','pipe','pipe']});
 });
 
+test('nonregular SQLite paths return unavailable without blocking', {skip:process.platform==='win32'}, t=>{
+  const {root,write}=fixture(t);
+  const file=write('data/speaker/speaker.sqlite','');
+  const module=new URL('../slow-xray.mjs',import.meta.url).href;
+  const script=`import {projectSlowLoopXRay} from ${JSON.stringify(module)};
+    const result=projectSlowLoopXRay({workspaceDir:process.argv[1],sanitize:v=>v});
+    if(result.layers[4].available!==false)process.exit(1);`;
+  for(const kind of ['fifo','directory']) {
+    rmSync(file,{recursive:true,force:true});
+    if(kind==='fifo')execFileSync('mkfifo',[file]);else mkdirSync(file);
+    // Isolate a blocking-open regression from the node:test event loop.
+    execFileSync(process.execPath,['--input-type=module','-e',script,root],
+      {timeout:3000,stdio:['ignore','pipe','pipe']});
+  }
+});
+
 test('world memory instance respects selected body owner; unsupported snapshots never substitute live state',t=>{
   const memory=new WorldMemory({world:'test',owner:'alice'});
   memory.remember({name:'Home',fact:'Owner-private fact'});

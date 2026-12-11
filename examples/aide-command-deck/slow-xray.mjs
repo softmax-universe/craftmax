@@ -1,7 +1,7 @@
 // Read-only observation, never command admission or Minecraft authority.
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-import {constants,openSync,closeSync,fstatSync,readSync,realpathSync,opendirSync} from 'node:fs';
+import {constants,openSync,closeSync,fstatSync,readSync,realpathSync,opendirSync,statSync} from 'node:fs';
 import {join,relative,isAbsolute,sep} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {playProfile,replyModeForBody} from '../../connector/play-profile.mjs';
@@ -116,6 +116,8 @@ function inbox(root,thread,clean) {
   let db;
   try {
     const path=contained(root,join(root,'data/speaker/speaker.sqlite'));
+    // SQLite opens synchronously: busy_timeout cannot bound opening a FIFO/device.
+    if(!statSync(path).isFile())return unavailable;
     db=new DatabaseSync(path,{readOnly:true});
     db.exec('PRAGMA busy_timeout=50; BEGIN');
     const where=thread?' WHERE conversation = ?':'', args=thread?[thread]:[];
