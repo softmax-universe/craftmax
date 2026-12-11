@@ -31,8 +31,8 @@ const scenarios = {
   'guard-friend': { params: { stop: true }, check: io => assert.ok(io.calls.some(c => c.name === 'fixture_stop')) },
   seal_lava: { setup: io => { io.blocks.set('4,64,0', 'minecraft:lava'); io.blocks.set('4,65,0', 'minecraft:air'); }, check: io => assert.equal(io.blocks.get('4,65,0'), 'minecraft:cobblestone') },
 };
-test('library has exactly 21 strategies and all 13 Wave 2 source phrase headers', () => {
-  assert.equal(Object.keys(skills).length, 21); assert.equal(names.length, 13);
+test('library has exactly 23 strategies and all 13 Wave 2 source phrase headers', () => {
+  assert.equal(Object.keys(skills).length, 23); assert.equal(names.length, 13);
   for (const name of names) assert.ok(loadPhraseIndex().some(e => e.skill === name), name);
 });
 for (const name of names) {
