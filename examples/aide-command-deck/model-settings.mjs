@@ -182,7 +182,10 @@ export function modelSettings({directory,env=process.env,sidecar,controller}) {
       if(closed)return;closed=true;
       startup?.reject(Error('Model settings are closed'));
       try {
-        if(pendingSource) {writeFileSync(path,JSON.stringify(pendingSource,null,2)+'\n');unlinkSync(recovery);}
+        if(pendingSource) {
+          writeFileSync(path,JSON.stringify(pendingSource,null,2)+'\n');
+          try{unlinkSync(recovery);}catch(error){if(error.code!=='ENOENT')throw error;}
+        }
       } finally {
         for(const [key,value] of Object.entries(before)) {if(value===undefined)delete process.env[key];else process.env[key]=value;}
       }

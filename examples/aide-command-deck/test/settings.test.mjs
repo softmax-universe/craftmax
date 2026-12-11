@@ -204,6 +204,14 @@ test('builders admitted during Speaker startup consume only accepted models thro
     if(fails)assert.deepEqual(f.registrations[1].factory.members.builder,f.registrations[0].factory.members.builder);
   }
 });
+test('close during qualified rollback wait tolerates an already removed recovery journal',async t=>{
+  const f=fixture(t);f.mode('starting');
+  const applying=f.settings.apply(next),rejected=assert.rejects(applying,/failed to start/);
+  f.settings.observe({kind:'event',name:'controller',event:{type:'coglet.failing',params:{coglet:'speaker'}}});
+  await Promise.resolve();assert.equal(f.reloads(),2);
+  assert.doesNotThrow(()=>f.settings.close());
+  await rejected;assert.deepEqual(f.settings.get(),initial);
+});
 test('close fences pending Apply, deferred delivery and late startup success or failure',async t=>{
   for(const type of ['coglet.started','coglet.failing']) {
     const before=Object.fromEntries(['AIDE_SPEAKER_MODEL','AIDE_PI_MODEL','AIDE_SPEAKER_THINKING'].map(key=>[key,process.env[key]]));
