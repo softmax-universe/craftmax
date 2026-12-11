@@ -24,6 +24,7 @@ import { policy as fight } from './fight-hostile.js';
 import { policy as flee } from './flee-and-return.js';
 import { policy as guard } from './guard-friend.js';
 import { policy as seal } from './seal_lava.js';
+import { policy as sortChests } from './sort-chests.js';
 const defs = contract('defs.json').$defs;
 const int = (minimum, maximum) => ({ type: 'integer', minimum, maximum });
 const pos = defs.pos;
@@ -36,6 +37,7 @@ const builtinSkills = Object.freeze({
   'follow-friend': { policy: follow, params: object({ player: defs.player_id, r: int(2, 8), seconds: int(1, 3600), stop: { type: 'boolean' } }) },
   unstick: { policy: unstick, params: object({}) },
   'scout-stash': { policy: stash, params: object({ mode: { enum: ['stash', 'fetch'] }, item: defs.resource_id, count, chest: pos }) },
+  'sort-chests': { policy: sortChests, params: object({ radius: int(1, 16), maxMoves: int(1, 64) }) },
   haul: { policy: haul, params: object({ source: pos, destination: pos, item: defs.resource_id, count }) },
   'craft-tools': { policy: tools, params: object({ tier: { enum: ['wooden', 'stone', 'iron', 'diamond'] }, kinds: { type: 'array', minItems: 1, maxItems: 5, items: { enum: ['pickaxe', 'axe', 'sword', 'shovel', 'hoe'] } } }) },
   'mine-stone': { policy: stone, params: object({ count: int(1, 256), total: int(1, 256) }) },
