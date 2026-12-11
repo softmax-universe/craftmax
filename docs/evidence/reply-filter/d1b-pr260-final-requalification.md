@@ -110,3 +110,25 @@ after each invocation. Only the six active rows were replaced. Previous active
 rows remain in immutable commit `a23d9f9ae9cc8b471dff7e71311a0e28fd31954b`;
 all historical records are unchanged. No live inference or inference-key export.
 
+## Mining query compatibility integration
+
+Hosted `evals-unit` on `afdccceec8c6cdda7b61e9c0a704224c6ed6da3b`
+failed the explicit current-source assertion at
+`evals/test/d1b-product-evidence.test.mjs:172` on `minds/core/mine.js`.
+The source was frozen at that commit and the adapter rebuilt with Java21.
+Only the six active CLI commands listed above were executed again, serially
+on owned loopback Paper1.21.8-60 with fill_area enabled and ports
+28665/28675/28680. Each exited zero with empty stderr and a passed story
+summary; the complete 713-path manifest was unchanged before and after each
+subprocess. The active rows contain these actual outputs, not refreshed hashes
+on previous outputs. All historical files remain untouched; the preceding active
+rows remain in immutable commit `afdccce`.
+
+Fresh focused Java tests, strict observation/consumer tests, driver acceptance,
+driver typecheck and SDK production-package/type tests passed. The native
+block-state smoke passed in separate survival and creative fixture launches;
+survival stock was consumed and furniture stayed refused, while creative stock
+was preserved and furniture placement succeeded. The fixture was stopped and
+all three owned ports verified closed. This is reference Paper proof, not
+production deployment or live-model proof. No inference key was exported.
+
