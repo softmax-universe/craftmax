@@ -1,8 +1,6 @@
 # Worker notes
 
-- Terminal wake: Node24, `test/terminal-wake.integration.mjs` (Deck); external v4/PR36. Stop intent≠terminal.
-- Routes: `connector/skill-controller.README.md`; Node≠Paper.
-- Trace: Deck `test/trace.test.mjs`; local≠adapter outcome.
+- Terminal wake: Node24, Deck `test/terminal-wake.integration.mjs`; Stop intent≠terminal. Routes: `connector/skill-controller.README.md`; Node≠Paper. Trace: Deck `test/trace.test.mjs`; local≠adapter.
 - Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles: owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: ActionBar packet, not system-chat overlay.
 - Profiles: strip metadata, latch revocation, cancel with Stop receipts.
 - ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
@@ -14,7 +12,7 @@
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
 - Clear: `connector/area-clear.README.md`, `--suite optional`; floor before reads/flight, cap/fallback parity. `clearAir`: authorized loaded no-op, not dig authority; recheck during flight. Sparse absence≠air; ≤32 exact receipts.
 - Head bubbles: `HelperBubblesTest`; private before spawn. Mocks≠rendering.
-- FSF: `node --test examples/aide-command-deck/test/fsf-*.test.mjs`; bind before start; opaque wire JSON preserves floats; leases: `fsf-body.md`. Native Stop owns admission through Paper receipt and committed `host.cancel`: coalesce observations and fence models/helper selection/direct work while `pausing`; regressions `native-{product,stop-admission}.test.mjs`.
+- FSF: `test/fsf-*.test.mjs`, `fsf-body.md`; bind before start; opaque JSON preserves floats. Stop fences admission through receipt + `host.cancel`; `test/native-stop-admission.test.mjs`.
 
 - Usage: `minds/model-port/USAGE.md`; preserve metering/replies/replay. Run its tests + `driver/test/quickstart-usage-package.test.mjs`; align Docker allowlist/writable `/usage`.
 - Keep creative hand through completion.
@@ -107,7 +105,7 @@
 - Activity: 8 public text/tool events; window-scoped counts, byte truncation, unknown slow-loop counts. Pair Controller/relay; retain repeated tool starts. Tests: deck `test/{activity,ui}.test.mjs`.
 
 
-- Native Deck: README; `test/native-*.test.mjs`, release companion/`CRAFTMAX_INIT=1`. Persist four models; Slow plans. HUD→bubbles. Node≠Paper/acoustics. CI counts ceil(chars/4), not doctor’s estimate.
+- Native Deck: README + `test/native-*.test.mjs`; release/`CRAFTMAX_INIT=1`; four models, Slow plans, HUD→bubbles. Node≠Paper/acoustics; notes cap ceil(chars/4).
 - Voice: deck README; server-only keys, pinned chat, opt-in replies, no replay. Fence response-ID cancel/late audio/permission; close tracks/context. Mic mute sets audio-track `enabled` even after late permission; independent of TTS/jobs. Pip filter gates completed turns (ignored IDs stay consumed), not acoustic privacy. `outcome.mjs` inner status owns stream/boot code/note chips; RPC/follow observations≠completion.
 
 - CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.
