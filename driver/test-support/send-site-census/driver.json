@@ -1320,7 +1320,7 @@
   },
   "driver/kit/build.mjs": {
     "classification": "reviewed-tooling",
-    "executableSignature": "9f89662f4fe38a1a1483792efc14c453455fd5995cf19e28575071b7c1207d06",
+    "executableSignature": "0b51708771aacf22f8e5514362cfee19e963f8b244b4e2c8d9ac31f02ec5ad2c",
     "callsSignature": "10bfd906e9d370ef6d5594cbd55ad8a93e12ba0160b7614461bf30a2cdd34168",
     "callCount": 144,
     "sendSites": [],
@@ -3898,9 +3898,9 @@
   },
   "driver/src/agent-session.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "c1bcb902ad8d734fafdf3a7e73ad75e93a02aec95e6fcc33bc9dbd2415ac5655",
-    "callsSignature": "704320bdf735416eae086d332c71525109b8f42fb4d5ec81ce81e9fe15575211",
-    "callCount": 304,
+    "executableSignature": "9620bf28cab22dec98b2f6407b5a43cf48f3b3d119b46c18cc707c4d69b66ee2",
+    "callsSignature": "7795850431daba23d79f971ebaf8214ae66606a6a13c811b27dbd0b2a3da5148",
+    "callCount": 336,
     "sendSites": [
       {
         "context": "<module>/AgentSession/request/response",
@@ -3913,6 +3913,12 @@
         "callee": "this.connector.act",
         "type": "CallExpression",
         "signature": "1cf5be570d7214083824a52e924a674018e1e5684191af614e2225ad71993db1"
+      },
+      {
+        "context": "<module>/AgentSession/createBasementMeshHost/routes",
+        "callee": "s.#deliverProducer",
+        "type": "CallExpression",
+        "signature": "ca79b6d19077c2a2324383633a4b7dcfc8a3ea9d1e6505e316ed7891bdb0fce8"
       },
       {
         "context": "<module>/AgentSession/createVillagerHost/host",
@@ -4065,6 +4071,12 @@
         "specifier": "./native-tasks.mjs",
         "target": "driver/src/native-tasks.mjs",
         "signature": "7c3a9611e43446918b7c632d9688c425af515de8762f0d386782bfd82db1a4b4"
+      },
+      {
+        "kind": "ImportExpression",
+        "specifier": "./basement-mesh-host.mjs",
+        "target": "driver/src/basement-mesh-host.mjs",
+        "signature": "253789a8649eb9f7d840387e7047a4bdd57d1c1b073736e198867aab05664abe"
       },
       {
         "kind": "ImportExpression",
@@ -4666,8 +4678,8 @@
   },
   "driver/src/native-tasks.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "6005f601232eb0bfe5e88b59b8c3b30a4e9856c00dae6739c5116000b9db32f6",
-    "callsSignature": "806c584a5b2a8a0bea25e17ee24e110400f079a9c61cf0f80b7b278cc0b1a11c",
+    "executableSignature": "d472c639a3af938100e4fd343f67c94f80148bbc1b40c83a28247a049256d0f7",
+    "callsSignature": "216abd447364f072dcb55e18a2b96b3e6e8b72c46fbc01f4a542dd6d4acd441b",
     "callCount": 58,
     "sendSites": [
       {
@@ -5528,6 +5540,64 @@
         "specifier": "../src/client.mjs",
         "target": "driver/src/client.mjs",
         "signature": "ba035ae7a3c61996e0cbda2049adb40c0e3a5e7566c7b2fb4e7e9bf8dd5b7285"
+      }
+    ]
+  },
+  "driver/src/basement-mesh-host.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "8e4df54fc1adfa894a33cd5a0a46b68d224d63a214d8085495cce5aa18b8bd79",
+    "callsSignature": "ef2f80118b3fbec76e9805d7586efcdeb141797ffe97a272ced5541b32726d73",
+    "callCount": 118,
+    "sendSites": [
+      {
+        "context": "<module>/BasementMeshHost/#effect/admit",
+        "callee": "dispatchable",
+        "type": "CallExpression",
+        "signature": "d66da6726887267a484bdecd1588dbd8ffde23313f44dd6cbe00b8224dd75496"
+      },
+      {
+        "context": "<module>/BasementMeshHost/#effect/e",
+        "callee": "this.#port.dispatch",
+        "type": "CallExpression",
+        "signature": "2d40561af30cb754615c44c1cf2f92b31c720e775a8cdd07384c5f25bef9cf7d"
+      },
+      {
+        "context": "<module>/BasementMeshHost/#effect/event",
+        "callee": "route.deliver",
+        "type": "CallExpression",
+        "signature": "598aad36bd29a5b3e57e2a69a0e38c7f50b9548942bbc7794dbee83dfeb02675"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:util",
+        "target": null,
+        "signature": "4c9a552e36b0167e3349188dac669ae2ea57a843f8e580bb35082ff8d65b4c3d"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/basement-mesh/index.js",
+        "target": "minds/basement-mesh/index.js",
+        "signature": "6fb0cb0ead5a302f5018d1292f54541f6fb31dde443f2c3a0b6517ba4e1edf7b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/basement-owner/index.js",
+        "target": "minds/basement-owner/index.js",
+        "signature": "608f7059c4ea6b86f57e21331624905be9d77bda025431cee238b29f2ca4a3e7"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/reply-filter/index.js",
+        "target": "minds/reply-filter/index.js",
+        "signature": "ee9954dfc3fc0150baf9c84d8971fa7494a9c8c49971d4c34c93f7b61f71739d"
       }
     ]
   }
