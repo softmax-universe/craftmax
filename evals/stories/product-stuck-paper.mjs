@@ -14,19 +14,23 @@ export async function collectPaperStuck({dataClass='minor',signal=AbortSignal.ti
  signal.throwIfAborted();
  const cleanup=[];
  try{
-  const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass});
+  const f=await productFixture({after:fn=>cleanup.push(fn)},{dataClass,signal});
   let host;
   return await withTeamHost({close(){host?.close();if(signal.aborted)f.session.close();}},signal,async()=>{
   const pos=f.e.position,x=Math.floor(pos.x),y=Math.floor(pos.y),z=Math.floor(pos.z);
   await f.r.run(`fill ${x-1} ${y-1} ${z-1} ${x+1} ${y+2} ${z+1} glass hollow`);
+  signal.throwIfAborted();
   await until(()=>f.o.blockAt(x+1,y,z)==='glass');
+  signal.throwIfAborted();
   assert.match(await f.r.run(`execute if block ${x+1} ${y} ${z} glass`),/Test passed/);
   const auditFile=path.join(process.env.CRAFTMAX_STATE,'paper/plugins/CraftmaxAdapter/actions.jsonl');
   const offset=rows(auditFile).length;
   const replans=[];
+  signal.throwIfAborted();
   host=await f.session.createMindHost(f.body,{replan:request=>{
    replans.push(structuredClone(request));return {plan:[]};
   }});
+  signal.throwIfAborted();
   const start=Date.now();
   const pending=host.start({id:'actual-native-stuck',kind:'move-block',params:{
    from:{x:16,y,z},to:{x:18,y,z},block:'minecraft:dirt'}});
