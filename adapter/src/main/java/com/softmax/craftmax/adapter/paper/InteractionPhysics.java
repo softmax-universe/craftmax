@@ -32,7 +32,9 @@ final class InteractionPhysics {
             notify.setAccessible(true);
             Object level=block.getClass().getMethod("getHandle").invoke(block);
             Object pos=block.getClass().getMethod("getPosition").invoke(block);
-            block.setBlockData(next,true);
+            // Observer shape updates schedule other observers outside this write.
+            // Keep source shapes quiet; explicit native output still powers dust.
+            block.setBlockData(next,!observer);
             if (comparator || observer) notify.invoke(nativeBlock,level,pos,state);
             else notify.invoke(nativeBlock,state,level,pos);
         } catch (ReflectiveOperationException e) {

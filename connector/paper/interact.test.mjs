@@ -64,12 +64,32 @@ test('Paper modern interactions have native before/after and bounded releases', 
   assert.equal(r.evidence.before.powered,false);assert.equal(r.evidence.after.powered,true);
   assert.ok(await observerDust(15),'observer output must power dust through its solid neighbour');
   await until(()=>isBlock('observer[powered=false]'));await until(()=>observerDust(0));
+  await f.r.run('setblock -1 78 0 observer[facing=east,powered=false]');
+  await sleep(1000);
+  await f.r.run('setblock -2 78 0 tnt');
+  r=await act({action:'ignite'});assert.equal(r.status,'done',JSON.stringify(r));
+  await sleep(1200);
+  const dustChainTnt=await isBlock('tnt',{x:-2,y:78,z:0});
+  await f.r.run('kill @e[type=minecraft:tnt]');
+  assert.ok(dustChainTnt,'dust observer chain must preserve TNT');
+  await f.r.run('fill -2 78 0 -1 78 0 air');
   await f.r.run('setblock 1 78 0 tnt');
   r=await act({action:'ignite'});assert.equal(r.status,'done',JSON.stringify(r));
   assert.ok(await isBlock('tnt',{x:1,y:78,z:0}),'observer activation must preserve output-side TNT');
   await until(()=>isBlock('observer[powered=false]'));
   assert.ok(await isBlock('tnt',{x:1,y:78,z:0}),'observer release must preserve output-side TNT');
   assert.match(await f.r.run('execute if entity @e[type=minecraft:tnt]'),/Test failed/);
+  await f.r.run('fill 0 78 0 1 78 0 air');
+  await f.r.run('setblock 1 78 0 observer[facing=east,powered=false]');
+  await sleep(1000);
+  await f.r.run('setblock 0 78 0 tnt');
+  r=await act({action:'ignite'});assert.equal(r.status,'done',JSON.stringify(r));
+  await sleep(1200);
+  const chainTnt=await isBlock('tnt',{x:0,y:78,z:0});
+  const chainPrime=await f.r.run('execute if entity @e[type=minecraft:tnt]');
+  await f.r.run('kill @e[type=minecraft:tnt]');
+  assert.ok(chainTnt,'observer chain must preserve TNT');
+  assert.match(chainPrime,/Test failed/);
   // A delayed native edge outlives the synchronous observer write guard.
   // Keep this acceptance assertion: a direct-output pass is not TNT safety.
   await f.r.run('fill 0 78 0 1 78 0 air');

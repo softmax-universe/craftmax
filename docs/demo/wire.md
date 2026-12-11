@@ -175,7 +175,8 @@ arguments are `{x,y,z,action?}`: omit `action` for `toggle`, or request `pulse` 
 `ignite`. Creative `ignite` is only a safe observer pulse: it never creates fire
 or primes TNT and its receipt still says `action: "ignite"`, not `"pulse"`.
 Immediate native dust output is retained; observer-action updates do not schedule
-repeaters or comparators. Ordinary world/player diode updates remain unaffected.
+repeaters or comparators, nor fan out observer/dust shape updates into additional
+observer pulses. Ordinary world/player updates remain unaffected.
 This is distinct from the optional portal operation `mc.ignite` above.
 
 Modern done evidence is `{pos,action,before,after,changed}`. Pulse receipts snapshot
