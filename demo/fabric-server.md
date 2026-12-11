@@ -20,6 +20,40 @@ processes/ports without credentials. `wipe` stops both owned processes before
 deleting only marked fixture server/proxy directories. Downloads and secrets are
 retained; use `wipe` before `up` when a fresh world is required.
 
+## One-command creative Deck loop
+
+```sh
+./demo/run-fabric-demo.sh --verify
+```
+
+This is a separate **headless, creative-only** path. It dispatches directly to
+`node demo/verify-live-loop.mjs` from the repository root and returns that
+process's exit status. `--verify --mode survival` is rejected before startup.
+No installed Minecraft world or client is required; it never reaches the
+interactive launcher's Docker/token-broker, Minecraft GUI, or macOS PTT code.
+`--no-client` and `--no-ptt` are unnecessary in verification mode.
+
+The verifier owns setup and cleanup of the complete disposable stack: the
+packaged Fabric 26.3 adapter, the existing `fabric-server.sh` fixture and its
+pinned ViaProxy, a connected 1.21.8 test owner, and the real Command Deck. The
+owner connects through ViaProxy (`MC_PORT`), not directly to the 26.3 server
+(`FABRIC_MC_PORT`). The fixture's conformance defaults are survival/claims-on;
+creative verification must explicitly select creative player **and helper**
+behavior before exercising the loop. A listening server or an HTTP admission
+ACK alone is not a passing live-loop result.
+
+Use the same Linux/Python pidfd, JDK 25, and dependency prerequisites as the
+fixture below. This mode is portable across supported headless Linux hosts,
+not a claim of macOS fixture support: the existing process-custody implementation
+requires Linux pidfds. Keep disposable state outside the checkout and never
+publish credentials or whole state directories. The verifier must stop its
+owned Deck, owner, ViaProxy, and Fabric processes on failure as well as success;
+stop failures must not be reported as a pass.
+
+The non-`--verify` command remains the separate interactive, installed-world
+macOS launcher. Its `--rebuild` flag belongs to that path; verification setup is
+owned by the verifier rather than that launcher's build/cache logic.
+
 ## Isolation and custody
 
 The default state is `$XDG_CACHE_HOME/craftmax/fabric-server` (or
