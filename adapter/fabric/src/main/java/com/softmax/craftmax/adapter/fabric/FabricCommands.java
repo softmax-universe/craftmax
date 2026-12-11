@@ -74,7 +74,7 @@ final class FabricCommands {
                 ServerPlayer p=source.getPlayer(); UUID owner=p==null?null:p.getUUID();
                 String message;
                 switch(op) {
-                    case "help" -> message="/helper claim | spawn [name] [allay] | dismiss [name] | status | away off"+(staff(source)?" | open all|none|share <percent>|list <player|uuid...>|status | class <player|uuid> minor|adult | kill|release <name|id|all>":"");
+                    case "help" -> message="/helper claim | spawn [name] [allay] | dismiss [name] | status | away off"+(staff(source)?" | open all|none|share <percent>|list <player|uuid...>|status | class <player|uuid> minor|adult | hud <bodyId> [--mood <mood>] <text|clear> | kill|release <name|id|all>":"");
                     case "claim" -> {
                         if(p==null) throw new IllegalArgumentException("player required");
                         r.state.claim(owner,new FabricState.Claim(p.level().dimension().identifier().toString(),p.blockPosition().getX(),p.blockPosition().getZ()));
@@ -99,6 +99,11 @@ final class FabricCommands {
                         message="helper: dismissed";
                     }
 
+                    case "hud" -> {
+                        var request=FabricHud.parse(args);var body=r.bodies.get(request.body());
+                        if(body==null || !r.current(body) || !r.visible(body) || body.owner()==null)throw new IllegalArgumentException("helper: HUD body unavailable");
+                        body.hud.set(request);message="helper: HUD updated";
+                    }
                     case "status" -> message="CraftMax: "+(r.endpoint.connected()?"connected":"disconnected")+", safety="+(r.healthy && r.audit.healthy()?"healthy":"locked")+", helpers="+r.state.helpers.values().stream().filter(h->staff(source) || h.owner().equals(owner)).map(h->h.name()+" ("+h.id()+")"+(r.state.kills.killed(h.id())?" killed":"")).toList();
                     case "away" -> {if(p==null || a.length!=1 || !Set.of("on","off").contains(a[0])) throw new IllegalArgumentException("away on|off");r.away(owner,a[0].equals("on"));message="Away work "+a[0];}
                     case "kill", "release" -> {
@@ -115,11 +120,6 @@ final class FabricCommands {
                     case "open" -> {
                         if(a.length==0 || a.length==1 && a[0].equals("status")) message=openingStatus(r.state.opening);
                         else {StagedOpening next=parseOpening(source,a);r.opening(next);message=openingStatus(next);}
-                    }
-                    case "hud" -> {
-                        if(a.length<2) throw new IllegalArgumentException("hud <id> <text|clear>");
-                        r.setHud(a[0], args.strip().substring(a[0].length()).strip());
-                        return 1;
                     }
                     default -> throw new IllegalArgumentException("unknown command");
                 }
