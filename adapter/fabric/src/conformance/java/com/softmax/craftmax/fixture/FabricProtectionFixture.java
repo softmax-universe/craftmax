@@ -1,7 +1,7 @@
 package com.softmax.craftmax.fixture;
 
 import com.softmax.craftmax.adapter.fabric.FabricContainerEvents;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
@@ -23,8 +23,8 @@ public final class FabricProtectionFixture implements DedicatedServerModInitiali
     @Override public void onInitializeServer() {
         CommandRegistrationCallback.EVENT.register((dispatcher,registries,environment)->dispatcher.register(
             Commands.literal("cmprotect").requires(s->s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER))
-                .then(Commands.argument("mode",StringArgumentType.word()).executes(c->{
-                    String next=StringArgumentType.getString(c,"mode");
+                .then(Commands.argument("mode",StringArgument.word()).executes(c->{
+                    String next=StringArgument.getString(c,"mode");
                     if(!next.equals("status")) {mode=next;last="none";}
                     c.getSource().sendSuccess(()->Component.literal("protection mode="+mode+" last="+last),false); return 1;
                 }))));

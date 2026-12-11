@@ -1,4 +1,4 @@
-# Disposable Fabric 26.3 fixture
+# Disposable Fabric 26.4 fixture
 
 This is an offline-mode, loopback-only test server, not a production launcher.
 It accepts the Minecraft EULA for this disposable fixture. Do not point it at
@@ -53,9 +53,9 @@ interactive launcher's Docker/token-broker, Minecraft GUI, or macOS PTT code.
 `--no-client` and `--no-ptt` are unnecessary in verification mode.
 
 The verifier owns setup and cleanup of the complete disposable stack: the
-packaged Fabric 26.3 adapter, the existing `fabric-server.sh` fixture and its
+packaged Fabric 26.4 adapter, the existing `fabric-server.sh` fixture and its
 pinned ViaProxy, a connected 1.21.8 test owner, and the real Command Deck. The
-owner connects through ViaProxy (`MC_PORT`), not directly to the 26.3 server
+owner connects through ViaProxy (`MC_PORT`), not directly to the 26.4 server
 (`FABRIC_MC_PORT`). The fixture's conformance defaults are survival/claims-on;
 creative verification must explicitly select creative player **and helper**
 behavior before exercising the loop. A listening server or an HTTP admission
@@ -82,7 +82,7 @@ must not enter source checkpoints. CI uses `$RUNNER_TEMP` and uploads only named
 logs, never generated properties or the whole state directory.
 
 Override the four distinct loopback ports with `MC_PORT` (25865, proxy),
-`FABRIC_MC_PORT` (25866, direct vanilla 26.3), `RCON_PORT` (25875), and
+`FABRIC_MC_PORT` (25866, direct vanilla 26.4), `RCON_PORT` (25875), and
 `ADAPTER_PORT` (25880). `env` exports the recorded ports and actual audit path
 (`CRAFTMAX_ACTION_LOG`), so config defaults also work with isolated state/ports.
 Use `FABRIC_XMX` to bound heap (default 2G).
@@ -96,11 +96,15 @@ SHA-256 before atomic publication, and rehash cached files on every use.
 
 ## Pinned owner bridge and native fixtures
 
-Fabric installer 1.1.2, loader 0.20.1, API 0.169.0+26.3, and ViaProxy 3.4.14
+Fabric installer 1.1.2, loader 0.20.1, API 0.169.3+26.4, and ViaProxy 3.5.0
 are SHA-256 pinned in `fabric-server.py`. Java 25 uses `demo/jdk.sh`'s pinned JDK.
+Loader 0.20.1 remains the latest stable loader published for 26.4. ViaProxy 3.5.0
+renames `--target-address`/`--target-version` to `--backend-address`/`--backend-version`
+and `--proxy-online-mode` to `--frontend-online-mode`; the fixture explicitly selects
+backend 26.4 (protocol 778), rather than falling back to auto-detection.
 ViaProxy includes ViaBackwards; the installed Mineflayer remains at 1.21.8.
 No files under `client-adapter/` are changed. Real players connect directly to
-`FABRIC_MC_PORT` using vanilla 26.3, without a client mod.
+`FABRIC_MC_PORT` using vanilla 26.4, without a client mod.
 
 The loopback ViaProxy frontend disables packet compression explicitly. In 3.4.14,
 compression and login write callbacks can race restoring backend auto-read,
@@ -131,7 +135,7 @@ See `adapter/fabric/README.md` for the native callback and claim invariants.
 Required invariant: all thirteen named suites execute and pass on the real
 packaged Fabric server with owner/world/audit views, native protection and
 inventory conservation. Startup, mock tests and protocol login alone do not
-establish acceptance. The CI `fabric-26-3-smoke` job runs the whole command above
+establish acceptance. The CI `fabric-26-4-smoke` job runs the whole command above
 with a bounded job timeout and always stops its owned JVMs. It is included in
 the required `demo` aggregate without extending the Paper smoke job.
 

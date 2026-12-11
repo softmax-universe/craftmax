@@ -5,7 +5,7 @@
   "name": "CraftMax Fabric Adapter",
   "environment": "server",
   "entrypoints": { "server": ["com.softmax.craftmax.adapter.fabric.CraftmaxFabric"] },
-  "depends": { "fabricloader": ">=0.20.1", "minecraft": "26.3", "java": ">=25", "fabric-api": "*" },
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": "26.4", "java": ">=25", "fabric-api": "*" },
   "mixins": ["craftmax.mixins.json"],
   "license": "MIT"
 }

@@ -1,4 +1,5 @@
 # CraftMax project notes
+- Fabric target: 26.4, API 0.169.3+26.4, published ViaProxy 3.5.0; Loader 0.20.1 remains current stable. Historical FB3 evidence remains labelled 26.3.
 - Preflight: `minds/core/build.README.md` (pins, draft fallback, no authority).
 - Deck restarts preserve Controller custody; rotate credentials. Ambiguous persisted custody fails closed.
 - Structure extent: shared `core/StructureQuery`, args-aware `BlockWork.Port.query`; TaskRunner resolves fresh owner pointing only without delegation. Required invariant: loaded+claimed before material reads, fixed floor exclusion, bounded six-face summary (64 offset/8192 candidates), no block mutations or action-authority grant. Suggested mechanism: gaze seed + confirmed floor; omitted floor is heuristic, `roof_y` max solid Y.

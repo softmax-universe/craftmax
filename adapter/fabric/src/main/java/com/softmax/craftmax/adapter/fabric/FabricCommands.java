@@ -1,7 +1,7 @@
 package com.softmax.craftmax.adapter.fabric;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import com.softmax.craftmax.adapter.core.StagedOpening;
 import com.softmax.craftmax.adapter.core.HelperMood;
 import java.util.*;
@@ -30,16 +30,16 @@ final class FabricCommands {
             // Authorization is checked at execution, never inferred from command-tree visibility.
             var node=Commands.literal(op)
                 .executes(c->execute(c.getSource(),op,"",runtime));
-            if(!Set.of("claim","help","status").contains(op)) node.then(Commands.argument("args",StringArgumentType.greedyString()).executes(c->execute(c.getSource(),op,StringArgumentType.getString(c,"args"),runtime)));
+            if(!Set.of("claim","help","status").contains(op)) node.then(Commands.argument("args",StringArgument.greedyString()).executes(c->execute(c.getSource(),op,StringArgument.getString(c,"args"),runtime)));
             root.then(node);
         }
         dispatcher.register(root);
         dispatcher.register(Commands.literal("villager").requires(FabricCommands::staff)
-            .then(Commands.argument("args",StringArgumentType.greedyString()).executes(c->{
+            .then(Commands.argument("args",StringArgument.greedyString()).executes(c->{
                 var source=c.getSource();var r=runtime.get();if(r==null || !staff(source))return 0;
                 source.getServer().execute(()->{
                     try {
-                        String raw=StringArgumentType.getString(c,"args").strip();
+                        String raw=StringArgument.getString(c,"args").strip();
                         String[] quest=raw.split("\\s+",3);
                         if(quest.length==3 && quest[0].equals("quest")) {
                             var player=r.server.getPlayerList().getPlayerByName(quest[1]);
