@@ -12,8 +12,8 @@ export async function provision({signal,ledger}){
  const port={mode:'live',async complete(request,{signal}={}){
   const hold=ledger.reserve(0);if(!hold)throw Error('spend cap reached');let cost=null;
   try{return await accountCall({component:'build-quality-judge',provider:request.provider,model:request.modelId,billing_mode:'subscription'},async report=>{
-   // This endpoint is OpenAI-compatible even for Anthropic models.
-   const content=request.images.map(im=>({type:'image_url',image_url:{url:`data:${im.mimeType};base64,${im.data}`}}));
+   // The pool passes content blocks through to each vendor's native API.
+   const content=request.images.map(im=>request.provider==='anthropic'?{type:'image',source:{type:'base64',media_type:im.mimeType,data:im.data}}:{type:'image_url',image_url:{url:`data:${im.mimeType};base64,${im.data}`}});
    content.push({type:'text',text:JSON.stringify(request.prompt)+'\nReturn only JSON. Images are in A, B order when two images are present.'});
    const res=await fetch(endpoint,{method:'POST',headers:{authorization:`Bearer ${key}`,'content-type':'application/json'},body:JSON.stringify({model:request.modelId,max_completion_tokens:3000,messages:[{role:'user',content}]}),signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(60000)])});
    if(!res.ok)throw Error(`subscription judge status ${res.status}`);
