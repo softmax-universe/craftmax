@@ -16,13 +16,13 @@ test('GOL01 bounded native public captures retain both classes without rewriting
   assert.equal(server.worlds,2);assert.equal(server.conserved,138);assert.equal(server.oneBody,true);
  }
 });
-test('GOL01 executable registration preserves MIN03 deferral and full35 execution requirement',()=>{
+test('GOL01 executable registration still requires every selected story/class execution',()=>{
  const map=loadStoryMap(),gol=map.stories.find(r=>r.id==='US-GOL-01');
  assert.equal(gol.productReadiness.status,'executable-on-product-path');
  assert.deepEqual(gol.productReadiness.blockers,[]);assert.equal(gol.profile,'basement-mesh');
  assert.equal(gol.measurementStatus,'not-run');
- let calls=0;const result=fullReadiness(map,{run(){calls++;throw Error('known incomplete scope must not start Paper');}});
- assert.equal(calls,0);assert.equal(result.gate,'failed');
- assert.deepEqual(result.remaining.map(r=>r.id),['US-MIN-03']);
+ let calls=0;const result=fullReadiness(map,{run(){calls++;throw Error('authored missing execution, not a native result');}});
+ assert.equal(calls,70);assert.equal(result.gate,'failed');
+ assert.equal(result.remaining.length,35);assert.equal(result.executions.length,70);
  assert.equal(result.selectedIds.length,35);assert.equal(result.moderatorMeasurement,'not-run');
 });
