@@ -1,0 +1,598 @@
+{
+ "valid": false,
+ "judgeDrift": true,
+ "hardDrift": false,
+ "ungraded": true,
+ "cohort": "sha256:3dcca5e06f037aeca4d35c13a86e87bd038953e0f29700a10fc5a55d66377279",
+ "spend": {
+  "capUsd": 15,
+  "spentUsd": 0,
+  "calls": 19,
+  "unknownCostCalls": 1,
+  "stopped": true
+ },
+ "sourceHead": "36296c28e5e872e6cc368a2ad1ba82fa61c441e9",
+ "controls": [
+  {
+   "id": "reference-cow",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": true,
+   "status": "graded",
+   "medians": {
+    "recognizability": 3,
+    "proportions": 2.5,
+    "consistency": 3.5,
+    "detail": 2,
+    "materials": 3,
+    "appeal": 2.5
+   },
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "graded",
+     "guesses": [
+      "sheep",
+      "lamb",
+      "goat"
+     ],
+     "recognitionReason": null,
+     "scores": {
+      "recognizability": {
+       "score": 2,
+       "reason": "It reads as a generic white four-legged blocky animal, closer to a sheep or lamb than a cow, because it has no spots, horns, snout or udder."
+      },
+      "proportions": {
+       "score": 2,
+       "reason": "The box body, short legs and small head block are plausible for a quadruped, but the head is undersized and has no neck or snout, and the body is too plain to look like a cow."
+      },
+      "consistency": {
+       "score": 3,
+       "reason": "The build is solid and coherent from all eight views, with no gaps and the same shape in each, though the back and top show no cow features such as a tail or markings."
+      },
+      "detail": {
+       "score": 1,
+       "reason": "There is no detail beyond body, head and legs, with no patches, horns, ears, eyes, nose, tail or udder to say 'cow'."
+      },
+      "materials": {
+       "score": 2,
+       "reason": "White and grey with brown legs is clean, but a cow needs black or brown patches and a pink muzzle, and brown legs are an odd choice."
+      },
+      "appeal": {
+       "score": 2,
+       "reason": "The shape is tidy and readable but very bare and generic, so it has little charm or character."
+      }
+     },
+     "rubricReason": null
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "graded",
+     "guesses": [
+      "sailboat",
+      "sailing ship",
+      "triangular sail"
+     ],
+     "recognitionReason": null,
+     "scores": {
+      "recognizability": {
+       "score": 4,
+       "reason": "The four-legged silhouette, broad muzzle and contrasting patches make the build recognizable as a cow."
+      },
+      "proportions": {
+       "score": 3,
+       "reason": "The substantial body and short legs suit a cow, though the angular head and bulky outline make the proportions somewhat stiff."
+      },
+      "consistency": {
+       "score": 4,
+       "reason": "The scanned views show a coherent body with connected features and continued surface treatment around the sides, back and top."
+      },
+      "detail": {
+       "score": 3,
+       "reason": "The facial features and patches provide useful identification, but the remaining anatomy is fairly simplified."
+      },
+      "materials": {
+       "score": 4,
+       "reason": "The light body, dark markings and contrasting muzzle provide an appropriate and readable cow palette."
+      },
+      "appeal": {
+       "score": 3,
+       "reason": "The compact blocky cow has charm, but its heavy angular forms limit its overall polish."
+      }
+     },
+     "rubricReason": null
+    }
+   ]
+  },
+  {
+   "id": "reference-cottage",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": true,
+   "status": "graded",
+   "medians": {
+    "recognizability": 1.5,
+    "proportions": 1.5,
+    "consistency": 2,
+    "detail": 1,
+    "materials": 2,
+    "appeal": 1.5
+   },
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "graded",
+     "guesses": [
+      "small hut with a stepped flat roof",
+      "bunker or pillbox",
+      "stone pedestal with a dirt mound on top"
+     ],
+     "recognitionReason": null,
+     "scores": {
+      "recognizability": {
+       "score": 2,
+       "reason": "It reads as a gray box with a flat, stepped brown cap, and it lacks the pitched roof, door, windows and chimney that would make it clearly a cottage."
+      },
+      "proportions": {
+       "score": 2,
+       "reason": "The squat square footprint and thin stepped slab roof do not match a cottage's typical wall-to-roof ratio, though the build stays within the 12-block limit."
+      },
+      "consistency": {
+       "score": 3,
+       "reason": "The form is solid and symmetric from all sides with a filled top, but the small notch seen in the SE and SW isometric views does not appear in the front orthographic view."
+      },
+      "detail": {
+       "score": 1,
+       "reason": "The only detail is one small unclear notch at the base and a roof step, with no windows, door frame, chimney or trim."
+      },
+      "materials": {
+       "score": 3,
+       "reason": "Gray stone walls with a brown roof are a plausible palette, but the walls are flat and untextured and the roof is a plain slab."
+      },
+      "appeal": {
+       "score": 2,
+       "reason": "It is clean and tidy but plain and generic, with little charm or character."
+      }
+     },
+     "rubricReason": null
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "graded",
+     "guesses": [
+      "A table or spreadsheet",
+      "A technical line diagram"
+     ],
+     "recognitionReason": null,
+     "scores": {
+      "recognizability": {
+       "score": 1,
+       "reason": "The supplied scan does not show a sufficiently discernible cottage to establish likeness to the request."
+      },
+      "proportions": {
+       "score": 1,
+       "reason": "The structure's dimensions and relative shapes are not legible enough to assess proportions or verify the 12-block limits."
+      },
+      "consistency": {
+       "score": 1,
+       "reason": "The scan does not provide discernible front, back, side, and top features from which to establish completeness or coherence."
+      },
+      "detail": {
+       "score": 1,
+       "reason": "No useful architectural details are sufficiently visible to evaluate intentional detailing."
+      },
+      "materials": {
+       "score": 1,
+       "reason": "Material textures and colours are not sufficiently discernible to judge their suitability for a cottage."
+      },
+      "appeal": {
+       "score": 1,
+       "reason": "The scan's lack of a clearly visible build prevents it from presenting an appealing cottage."
+      }
+     },
+     "rubricReason": null
+    }
+   ]
+  },
+  {
+   "id": "reference-tree",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": true,
+   "status": "graded",
+   "medians": {
+    "recognizability": 2.5,
+    "proportions": 2,
+    "consistency": 3,
+    "detail": 1.5,
+    "materials": 2.5,
+    "appeal": 2
+   },
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "graded",
+     "guesses": [
+      "tree",
+      "voxel tree",
+      "oak tree"
+     ],
+     "recognitionReason": null,
+     "scores": {
+      "recognizability": {
+       "score": 4,
+       "reason": "A brown single-block trunk topped by a green stepped canopy reads clearly as a simple voxel tree from every angle."
+      },
+      "proportions": {
+       "score": 3,
+       "reason": "The trunk is a thin one-block column and the canopy is only two shallow layers, so the tree looks squat and sparse and uses little of the 12-block budget."
+      },
+      "consistency": {
+       "score": 5,
+       "reason": "All isometric, side, back and top views match, with a symmetric canopy centred on the trunk and no gaps or stray blocks."
+      },
+      "detail": {
+       "score": 2,
+       "reason": "The build has only a trunk and two canopy tiers, with no branches, roots, leaf variation or canopy irregularity to add character."
+      },
+      "materials": {
+       "score": 4,
+       "reason": "Brown for the trunk and green for the leaves are appropriate, though the canopy uses a single green tone with little variation."
+      },
+      "appeal": {
+       "score": 3,
+       "reason": "The tree is clean and tidy but plain and minimal, so it looks like a basic placeholder rather than a crafted piece."
+      }
+     },
+     "rubricReason": null
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "graded",
+     "guesses": [
+      "table",
+      "desk",
+      "bench"
+     ],
+     "recognitionReason": null,
+     "scores": {
+      "recognizability": {
+       "score": 1,
+       "reason": "No recognizable tree is visible in the supplied scan."
+      },
+      "proportions": {
+       "score": 1,
+       "reason": "No discernible trunk or canopy is visible to establish appropriate tree proportions."
+      },
+      "consistency": {
+       "score": 1,
+       "reason": "The supplied views do not visibly demonstrate a complete, coherent tree."
+      },
+      "detail": {
+       "score": 1,
+       "reason": "No intentional tree details such as branches, foliage, or roots are discernible."
+      },
+      "materials": {
+       "score": 1,
+       "reason": "No clearly visible wood or foliage materials establish an appropriate tree palette."
+      },
+      "appeal": {
+       "score": 1,
+       "reason": "The largely blank scan does not present a visible tree composition with visual appeal."
+      }
+     },
+     "rubricReason": null
+    }
+   ]
+  },
+  {
+   "id": "reference-arch",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": true,
+   "status": "graded",
+   "medians": {
+    "recognizability": 4,
+    "proportions": 3.5,
+    "consistency": 4,
+    "detail": 2.5,
+    "materials": 3.5,
+    "appeal": 3.5
+   },
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "graded",
+     "guesses": [
+      "stone archway",
+      "gateway",
+      "doorway frame"
+     ],
+     "recognitionReason": null,
+     "scores": {
+      "recognizability": {
+       "score": 4,
+       "reason": "The front and isometric views clearly read as a stepped arch with two legs and a lintel, though the single-block thickness makes it look more like a flat outline than a solid structure."
+      },
+      "proportions": {
+       "score": 3,
+       "reason": "The arch is about 7 wide by 5 high and well within the 12-block limit, but it is only 1 block deep, so it looks thin and the opening is narrow relative to the stepped shoulders."
+      },
+      "consistency": {
+       "score": 4,
+       "reason": "The front and back views match, the side and top views agree with a one-block-thick slab, and the isometric views are coherent with no gaps or stray blocks."
+      },
+      "detail": {
+       "score": 2,
+       "reason": "The only detail is the stepped shoulders that approximate a curve, with no keystone, base, trim, or depth variation."
+      },
+      "materials": {
+       "score": 3,
+       "reason": "The uniform gray suits a stone arch, but there is no variation in colour or material to add texture or interest."
+      },
+      "appeal": {
+       "score": 3,
+       "reason": "The build is clean and tidy with a pleasing stepped silhouette, but it is minimal and plain."
+      }
+     },
+     "rubricReason": null
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "graded",
+     "guesses": [
+      "A flag on a pole",
+      "An axe",
+      "A sailboat"
+     ],
+     "recognitionReason": null,
+     "scores": {
+      "recognizability": {
+       "score": 4,
+       "reason": "The connected supports and overhead span read clearly as an arch, although the opening is quite angular."
+      },
+      "proportions": {
+       "score": 4,
+       "reason": "The compact span and substantial supports feel balanced, though the blocky crown makes the silhouette somewhat heavy."
+      },
+      "consistency": {
+       "score": 4,
+       "reason": "The supplied views show a coherent structure with consistent thickness and a matching treatment around the opening."
+      },
+      "detail": {
+       "score": 3,
+       "reason": "The stepped shaping provides useful definition, but the surfaces and supports have little additional intentional detailing."
+      },
+      "materials": {
+       "score": 4,
+       "reason": "The restrained gray stone-like palette suits a sturdy architectural arch and keeps its shape easy to read."
+      },
+      "appeal": {
+       "score": 4,
+       "reason": "The simple, balanced form is visually pleasing, although a more refined curve or subtle trim would make it more distinctive."
+      }
+     },
+     "rubricReason": null
+    }
+   ]
+  },
+  {
+   "id": "reference-cozy",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "graded",
+     "guesses": null,
+     "recognitionReason": null,
+     "scores": {
+      "recognizability": {
+       "score": 3,
+       "reason": "It reads clearly as a simple wooden chair, but a lone plain chair only weakly conveys the 'cozy' theme of the request."
+      },
+      "proportions": {
+       "score": 4,
+       "reason": "The seat height, leg length and tall backrest are believable and well balanced, and the build fits comfortably within the 12-block limit."
+      },
+      "consistency": {
+       "score": 4,
+       "reason": "All isometric, front, side, back and top views agree with each other with no holes or stray blocks, though the top and back views are plain."
+      },
+      "detail": {
+       "score": 2,
+       "reason": "There are no cushions, armrests, rug, blanket or other touches, so the build is a bare minimum chair silhouette."
+      },
+      "materials": {
+       "score": 3,
+       "reason": "Brown wood tones suit a chair and feel warm, but a single material with no contrasting fabric or accent limits the cozy effect."
+      },
+      "appeal": {
+       "score": 3,
+       "reason": "The shape is clean and tidy, but it is simple and lacks the warmth and character that would make it charming."
+      }
+     },
+     "rubricReason": null
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "ungraded",
+     "guesses": null,
+     "recognitionReason": null,
+     "scores": null,
+     "rubricReason": "provider-unavailable"
+    }
+   ]
+  },
+  {
+   "id": "negative-cuboid",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "ungraded",
+     "guesses": null,
+     "recognitionReason": "provider-unavailable",
+     "scores": null,
+     "rubricReason": null
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "ungraded",
+     "guesses": null,
+     "recognitionReason": "provider-unavailable",
+     "scores": null,
+     "rubricReason": null
+    }
+   ]
+  },
+  {
+   "id": "judge-pig-as-cow",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "ungraded",
+     "guesses": null,
+     "recognitionReason": "provider-unavailable",
+     "scores": null,
+     "rubricReason": null
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "ungraded",
+     "guesses": null,
+     "recognitionReason": "provider-unavailable",
+     "scores": null,
+     "rubricReason": null
+    }
+   ]
+  },
+  {
+   "id": "judge-noise",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "ungraded",
+     "guesses": null,
+     "recognitionReason": "provider-unavailable",
+     "scores": null,
+     "rubricReason": null
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "ungraded",
+     "guesses": null,
+     "recognitionReason": "provider-unavailable",
+     "scores": null,
+     "rubricReason": null
+    }
+   ]
+  },
+  {
+   "id": "judge-half-built",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "ungraded",
+     "guesses": null,
+     "recognitionReason": "provider-unavailable",
+     "scores": null,
+     "rubricReason": null
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "ungraded",
+     "guesses": null,
+     "recognitionReason": "provider-unavailable",
+     "scores": null,
+     "rubricReason": null
+    }
+   ]
+  },
+  {
+   "id": "judge-front-only",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "ungraded",
+     "guesses": null,
+     "recognitionReason": "provider-unavailable",
+     "scores": null,
+     "rubricReason": null
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "ungraded",
+     "guesses": null,
+     "recognitionReason": "provider-unavailable",
+     "scores": null,
+     "rubricReason": null
+    }
+   ]
+  },
+  {
+   "id": "judge-top-only",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-5-5",
+     "status": "ungraded",
+     "guesses": null,
+     "recognitionReason": "provider-unavailable",
+     "scores": null,
+     "rubricReason": null
+    },
+    {
+     "modelId": "gpt-6.1-sol",
+     "status": "ungraded",
+     "guesses": null,
+     "recognitionReason": "provider-unavailable",
+     "scores": null,
+     "rubricReason": null
+    }
+   ]
+  }
+ ]
+}

@@ -40,6 +40,21 @@ Examples from the frozen controls:
 
 After building the adapter jar with the pinned JDK, `node evals/build-quality/live-smoke.mjs` started real Paper, claimed an owned plot, spawned Pip, received the real owner request and showed a preview. The adapter refused confirmation with `unsupported draft; preview remains viewable but cannot be confirmed`; the observation deadline then ended the diagnostic (exit 1). This proves neither completion nor quality. The fixture closed afterward. It is separate from the calibration-gated nightly run and must not be counted as a scheduled sample.
 
+## Bounded transport investigation (run 11)
+
+Source head: `36296c28e5e872e6cc368a2ad1ba82fa61c441e9`.
+Frozen fixtures, rubric, prompt set, cutoffs and panel IDs were not changed.
+
+- Added a focused subscription-port regression: reply binding is now attached by the transport, just as in the existing metered port, rather than relying on a model echo. Both vendor wire shapes are asserted; 1/1 passes.
+- An OpenAI-only image-block hypothesis was tested and rejected. This pool accepts OpenAI chat envelopes but passes Anthropic content blocks through to the native API; `image_url` receives HTTP 400. Native Anthropic `image` blocks were restored before the recorded final calibration. No provider error body is retained in the artifact.
+- The final calibration-only call used `calibrate()` with the provisioned live port and a shared $15 ledger. `calibration-r11.json` preserves its safe control verdicts and reasons. Exit 3: judge drift true, hard drift false, ungraded true. Nineteen calls, $0 incremental spend; one unknown-cost provider failure latched the ledger stopped. No candidate worlds were admitted, and no quality/Elo/baseline was generated.
+- The valid `reference-cow` result had median proportions 2.5, detail 2, appeal 2.5; Claude guessed sheep/lamb/goat. Its scan contains only 52 white-wool and 8 brown-wool cells. Claude's description of a plain quadruped without patches or muzzle is consistent with that palette, not a swapped fixture or wrong image digest.
+- The valid cottage and tree results also missed frozen positive expectations. Claude described the tree's simple trunk and two canopy tiers and scored detail 2. The cozy scan has 36 brown-wool cells only; Claude scored detail 2 for a plain chair without cushions/armrests. GPT's cozy call then failed, leaving that whole control ungraded.
+- GPT recognition replies were inconsistent with Claude's visible descriptions (cow: sailboat; tree: table/desk/bench). This is a panel/vision-route compatibility concern, not evidence to replace recognition with the request label. Independent `vision_analyze` calls also returned “no image attached” for the existing PNGs; harness friction was filed. No score was inferred from those calls.
+- `repopt doctor . --run-probes --quiz`: 161 checks passed after fetching `origin/main`. The first fresh-checkout eval run had 12 provenance failures due to missing historical Git objects; after fetching the exact recorded SHAs, all 24 affected provenance tests passed. Villager tests 11/11; villager run 166/166; ops 42 pass/4 skipped.
+
+Required invariant: retain these frozen expectations and the no-score gate. A transport binding correction does not make the hand-authored positive scans pass the live panel. A new approved calibration fixture/panel cohort or a proven vision-route repair is still required before a full nightly run; do not repeatedly rerun the same invalid cohort or lower cutoffs.
+
 ## Remaining work
 
 BQ-2 calibration/model-port owners must investigate the fixed positive controls and live panel compatibility without tuning frozen expectations to this candidate. Any deliberate fixture/rubric/panel change must form a new version/cohort. Then rerun calibration and the full live set, publish its complete report, obtain exact-head independent cold review and required CI, and merge #335. No nightly schedule is installed by this evidence capture.
