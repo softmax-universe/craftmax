@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cogentGuides, structureGuide, typedBuildGuide, typedClearGuide, registration } from '../aide2.mjs';
+import { cogentGuides, structureGuide, typedBuildGuide, typedClearGuide, creativeClearGuide, registration } from '../aide2.mjs';
 
 test('structure planning is advertised in hello and the query pull, not routed by intent regex', () => {
   const hello=registration({routes:new Map()});
@@ -30,6 +30,13 @@ test('the cogent guide contains every operational guide string verbatim', () => 
       assert.ok(guide.includes(paragraph), `Missing conditional guide: ${paragraph}`);
     }
   }
+  connector.routes.get('h_guide').capabilities.creative = true;
+  assert.ok(!registration(connector).guide.includes(creativeClearGuide),'creative override is per-turn, preserving recorded prompt hashes');
+  assert.ok(registration(connector).guide.includes(typedClearGuide),'other bodies retain default confirmation');
+  connector.routes.get('h_guide').capabilities.creative = 'true';
+  assert.ok(!registration(connector).guide.includes(creativeClearGuide),'global registration never grants a creative override');
+  assert.match(creativeClearGuide,/selected body with play_profile === "creative-sandbox" and confirmed capabilities.creative === true/);
+  assert.ok(guide.includes(creativeClearGuide));
   assert.ok(!registration({ routes: new Map() }).guide.includes(typedClearGuide));
   // A partial capability set must not advertise the local clear controller guide.
   connector.routes.get('h_guide').capabilities.ops = ops.slice(1);

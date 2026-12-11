@@ -10,14 +10,13 @@ export function request(c) {
   // Replay the historical prompt unchanged. Current profile projection has
   // independent public-bridge tests; do not re-key authored recordings.
   app.guide=app.guide.replace(`${playProfileGuide}\n\n`,'');
-  const body = app.sensors.find(s=>s.name==='mc_state').value.properties.bodies.items;
-  delete body.properties.play_profile;
-  // The saved blocker prompts predate extended owner targeting. Preserve their
-  // exact schema, not a relabelled recording of the current 64-block sensor.
-  const snapshot = body.properties.data.properties.owner.properties.snapshot;
-  for (const target of ['looking_at', 'entity']) {
-    snapshot.properties[target].oneOf[0].properties.distance.maximum = 6;
-  }
+  const sensor=app.sensors.find(s=>s.name==='mc_state');
+  delete sensor.value.properties.bodies.items.properties.play_profile;
+  // This authored corpus predates the native 64-block owner gaze contract.
+  // Project only this request-local schema back to its recorded six-block
+  // limits; production registration and canonical schemas stay unchanged.
+  const snapshot=sensor.value.properties.bodies.items.properties.data.properties.owner.properties.snapshot.properties;
+  for(const field of ['looking_at','entity']) snapshot[field].oneOf[0].properties.distance.maximum=6;
   return {purpose:'owner-blocker-regression',schema,prompt:JSON.stringify({
     guide:app.guide,state_sensor:app.sensors.find(s=>s.name==='mc_state'),
     state:c.state,owner_line:c.line,
