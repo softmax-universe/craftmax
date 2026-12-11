@@ -1,0 +1,209 @@
+// Pure Node transport tests: fake committed host, not Wasm/live-model/Paper proof.
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { test } from 'node:test';
+import { NativeProduct, NATIVE_PRODUCT_SOURCES as sources } from '../native-product.mjs';
+
+const corr = '1'.repeat(32), requestId = '2'.repeat(32), actionId = '3'.repeat(32);
+const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
+const outcome = { id: 'wire-1', source: 'adapter', result: { status: 'done', code: 'arrived', evidence: { pos: { x: 1.25 } } } };
+
+function fixture(t, { dispatch, act, handle } = {}) {
+  const connector = new EventEmitter();
+  connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
+  const calls = [], events = [], outputs = [], modelCalls = [];
+  let emit, closed = false;
+  connector.act = async (op, body, args, options) => {
+    const call = { op, body, args, options }; calls.push(call);
+    if (act) return act(call, connector);
+    const final = options.admit();
+    assert.equal(typeof final === 'function' ? final() : final, true);
+    return structuredClone(outcome);
+  };
+  const output = (type, args, guest = 'product') => emit({ type, guest, record_hash: 'a'.repeat(64),
+    action: { id: actionId, correlation_id: corr, args } });
+  const model = () => emit({ type: 'llm.complete', guest: 'product', record_hash: 'b'.repeat(64),
+    request: { id: requestId, model: 'minecraft-planner', correlation_id: corr, input: { prompt: 'native prompt' } } });
+  const host = { boot: async () => ({ state: 'ready' }), close: () => { closed = true; }, trace: () => structuredClone(events),
+    event: async (guest, event) => {
+      events.push({ guest, ...event });
+      if (handle) return handle({ guest, event, model, output });
+      if (event.kind === 'user.request') model();
+      if (event.kind === 'model.result') {
+        const decision = JSON.parse(event.payload.decision_json);
+        if (decision.action) output('minecraft.act', { op: 'mc.goto', args_json: '{}' });
+        else output('face.say', { text: decision.reply });
+      }
+      if (event.kind === 'body.receipt') model();
+      if (guest === 'face') output('speech.speak_chunk', event.payload, 'face');
+    } };
+  const product = new NativeProduct({ connector, server: 'paper', body: 'h_pip', owner: 'p_owner',
+    modelPort: { dispatch: async (message, options) => {
+      modelCalls.push({ message, options });
+      const reply = dispatch ? await dispatch(message, options, modelCalls.length) : modelCalls.length === 1
+        ? { reply: '', action: { skill: 'come', args_json: '{}' } } : { reply: 'I arrived.', action: null };
+      return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply } };
+    } }, onOutput: o => outputs.push(o), createHost: options => { emit = options.onOutput; return host; } });
+  const notify = (method, data, from = 'paper') => connector.emit('notification', {
+    server: from, message: { method, params: { body: 'h_pip', data } },
+  });
+  notify('body.appeared', { owner: { player: 'p_owner', online: true } });
+  t.after(() => product.close());
+  return { product, connector, calls, events, outputs, modelCalls, notify, isClosed: () => closed };
+}
+
+test('model -> committed policy action -> FSF receipt -> next model -> committed Face', async t => {
+  const f = fixture(t);
+  await f.product.boot();
+  await f.product.chat('Come here, then tell me.', { correlation_id: corr });
+  assert.deepEqual(f.events.map(e => `${e.guest}:${e.kind}`), [
+    'product:user.request', 'product:model.result', 'product:body.receipt', 'product:model.result', 'face:face.say',
+  ]);
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.calls[0].op, 'mc.goto');
+  assert.equal(f.calls[0].body, 'h_pip');
+  assert.deepEqual(f.calls[0].args, {});
+  const receipt = f.events.find(e => e.kind === 'body.receipt');
+  assert.equal(receipt.source, sources.body);
+  assert.equal(receipt.payload.action_id, actionId);
+  assert.deepEqual(JSON.parse(receipt.payload.outcome_json), outcome);
+  assert.equal(f.modelCalls.length, 2);
+  assert.equal(f.modelCalls[0].message.payload.prompt, 'native prompt');
+  assert.deepEqual(f.modelCalls[0].message.payload.schema.required, ['reply', 'action']);
+  assert.equal(f.outputs[0].type, 'speech.speak_chunk');
+  assert.equal(f.outputs[0].action.args.text, 'I arrived.');
+  assert.ok(f.events.every(e => e.correlation_id === corr));
+  assert.ok(f.events.every((e, i, a) => !i || e.seq > a[i - 1].seq));
+});
+
+test('read-only model answer never calls body; only native Face publishes text', async t => {
+  const f = fixture(t, { dispatch: () => ({ reply: 'What would you like to build?', action: null }) });
+  await f.product.chat('Can we build something?', { correlation_id: corr });
+  assert.equal(f.calls.length, 0);
+  assert.equal(f.outputs[0].guest, 'face');
+  assert.equal(f.outputs[0].action.args.text, 'What would you like to build?');
+});
+
+test('coalesced fresh FSF observation reaches native policy before model result', async t => {
+  const wait = deferred(), entered = deferred();
+  const f = fixture(t, { dispatch: async () => { entered.resolve(); await wait.promise; return { reply: '', action: null }; } });
+  const pending = f.product.chat('Look around.', { correlation_id: corr });
+  await entered.promise;
+  for (let seq = 1; seq <= 2; seq++) {
+    assert.deepEqual(await f.product.deliver({ source: sources.world, kind: 'world.observation', seq,
+      correlation_id: corr, payload: { state: { wire_json: JSON.stringify({ x: seq + 0.25 }) } } }), { observation: 'coalesced' });
+  }
+  wait.resolve(); await pending;
+  const observations = f.events.filter(e => e.kind === 'world.observation');
+  assert.equal(observations.length, 1);
+  assert.equal(observations[0].payload.wire_json, '{"x":2.25}');
+  assert.ok(f.events.indexOf(observations[0]) < f.events.findIndex(e => e.kind === 'model.result'));
+  await assert.rejects(f.product.deliver({ source: sources.world, kind: 'world.observation', seq: 2, correlation_id: corr }), /ingress/);
+});
+
+test('custody loss during inference aborts and fences a provider ignoring cancellation', async t => {
+  const wait = deferred(), entered = deferred();
+  const f = fixture(t, { dispatch: async () => { entered.resolve(); return wait.promise; } });
+  const pending = f.product.chat('Come here.', { correlation_id: corr });
+  await entered.promise;
+  f.notify('mc.state', { owner: { player: 'p_owner', online: false } });
+  assert.equal(f.modelCalls[0].options.signal.aborted, true);
+  wait.resolve({ reply: '', action: { skill: 'come', args_json: '{}' } });
+  await assert.rejects(pending, /custody revoked/);
+  assert.equal(f.calls.length, 0);
+  assert.equal(f.events.filter(e => e.kind === 'model.result').length, 0);
+  assert.equal(f.isClosed(), true);
+});
+
+test('route replacement after body dispatch cannot publish a receipt or speech', async t => {
+  const wait = deferred(), entered = deferred();
+  const f = fixture(t, { act: () => { entered.resolve(); return wait.promise; } });
+  const pending = f.product.chat('Come here.', { correlation_id: corr });
+  await entered.promise;
+  f.connector.routes.set('h_pip', { server: 'paper', generation: 2 });
+  wait.resolve(outcome);
+  await assert.rejects(pending, /custody revoked/);
+  assert.equal(f.events.filter(e => e.kind === 'body.receipt').length, 0);
+  assert.equal(f.outputs.length, 0);
+});
+
+test('same-owner body reannouncement cannot move an in-flight model to a new route', async t => {
+  const wait = deferred(), entered = deferred();
+  const f = fixture(t, { dispatch: async () => { entered.resolve(); return wait.promise; } });
+  const pending = f.product.chat('Come here.', { correlation_id: corr });
+  await entered.promise;
+  f.connector.routes.set('h_pip', { server: 'paper', generation: 2 });
+  f.notify('body.appeared', { owner: { player: 'p_owner', online: true } });
+  wait.resolve({ reply: '', action: { skill: 'come', args_json: '{}' } });
+  await assert.rejects(pending, /custody revoked/);
+  assert.equal(f.calls.length, 0, 'a new same-owner route is not authority for the previous request');
+});
+
+test('reentrant owner-offline revocation rejects the final FSF action admission', async t => {
+  let admitted;
+  const f = fixture(t, { act: ({ options }, connector) => {
+    const final = options.admit();
+    connector.emit('notification', { server: 'paper', message: { method: 'mc.state',
+      params: { body: 'h_pip', data: { owner: { player: 'p_owner', online: false } } } } });
+    admitted = final();
+    return outcome;
+  } });
+  await assert.rejects(f.product.chat('Come here.', { correlation_id: corr }), /custody revoked/);
+  assert.equal(admitted, false, 'owner presence must be rechecked immediately before send');
+});
+
+test('busy requests refuse without replacing or closing the active request', async t => {
+  const wait = deferred(), entered = deferred();
+  const f = fixture(t, { dispatch: async () => { entered.resolve(); await wait.promise; return { reply: '', action: null }; } });
+  const pending = f.product.chat('Question one', { correlation_id: corr });
+  await entered.promise;
+  await assert.rejects(f.product.chat('Question two'), /busy/);
+  assert.equal(f.isClosed(), false);
+  wait.resolve(); await pending;
+  assert.equal(f.modelCalls.length, 1);
+});
+
+test('pause sends only existing FSF safety Stop and fences a late model', async t => {
+  const wait = deferred(), entered = deferred();
+  const f = fixture(t, { dispatch: async (_m, _o, n) => {
+    if (n === 1) return { reply: '', action: { skill: 'come', args_json: '{}' } };
+    entered.resolve(); return wait.promise;
+  }, act: ({ op }) => op === 'mc.stop' ? { source: 'adapter', result: { status: 'done', code: 'stopped' } } : outcome });
+  const pending = f.product.chat('Come here.', { correlation_id: corr });
+  await entered.promise;
+  assert.equal((await f.product.pause()).paused, true);
+  assert.equal(f.calls.at(-1).op, 'mc.stop');
+  assert.equal(f.calls.at(-1).options.safetyStop, true);
+  wait.resolve({ reply: 'Late', action: null });
+  await assert.rejects(pending, /custody revoked/);
+  assert.equal(f.outputs.length, 0);
+});
+
+test('unmatched model reply closes the native session without action or retry', async t => {
+  const f = fixture(t);
+  f.product.modelPort = { dispatch: async () => ({ kind: 'llm.reply', correlation_id: 'f'.repeat(32), payload: { reply: {} } }) };
+  await assert.rejects(f.product.chat('Come here.', { correlation_id: corr }), /unmatched/);
+  assert.equal(f.calls.length, 0);
+  assert.equal(f.isClosed(), true);
+});
+
+for (const type of ['body.advance', 'mc.goto', 'speech.speak_chunk']) {
+  test(`unbound ${type} output never gains effect authority`, async t => {
+    const f = fixture(t, { handle: ({ event, output }) => {
+      if (event.kind === 'user.request') output(type, {});
+    } });
+    await assert.rejects(f.product.chat('Come here.', { correlation_id: corr }), /unbound|uncommitted/);
+    assert.equal(f.calls.length, 0);
+    assert.equal(f.outputs.length, 0);
+    assert.equal(f.isClosed(), true);
+  });
+}
+
+test('close removes listeners and refuses any further input', async t => {
+  const f = fixture(t);
+  assert.equal(f.connector.listenerCount('notification'), 2);
+  f.product.close();
+  assert.equal(f.connector.listenerCount('notification'), 0);
+  assert.equal(f.connector.listenerCount('transport-closed'), 0);
+  await assert.rejects(f.product.chat('Hi'), /custody revoked/);
+});

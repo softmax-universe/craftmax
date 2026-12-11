@@ -41,7 +41,7 @@ test('exact loopback Origin, Host, method, consent and body guards precede minti
   assert.equal(count,0);assert.equal((await s.post('session',{consent:true})).status,200);assert.equal(count,1);
 });
 test('transcripts admit once through pinned chat; duplicate, invalid, expired and revoked turns never replay',async t=>{
-  let clock=Date.now();const sent=[];const s=await serve(t,{realtime:{mint},now:()=>clock,sessionMs:1000,chat:async text=>{sent.push(text);return {accepted:true,thread:'thread'};}});
+  let clock=Date.now();const sent=[];const s=await serve(t,{realtime:{mint},now:()=>clock,sessionMs:1000,chat:async (text,options)=>{assert.deepEqual(options,{source:'voice'});sent.push(text);return {accepted:true,thread:'thread'};}});
   const {id}=await (await s.post('session',{consent:true})).json();
   const turn={session:id,id:'input_1',text:'  follow me  '};
   assert.equal((await s.post('turn',turn)).status,200);assert.deepEqual(sent,['follow me']);

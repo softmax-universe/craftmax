@@ -1,0 +1,9 @@
+# PR268 merged-source D1b recapture
+
+Required invariant: retain actual six public CLI executions with unchanged complete current-source manifests. Never repair historical hashes or infer physical acceptance from offline tests.
+
+The assembled source at 539ff921e06ec6052d8d51d2e78cc6be18c5b32a was built using pinned Java21 and adapter Gradle jar (BUILD SUCCESSFUL). An owned disposable Paper1.21.8 build60 fixture used loopback ports30665/30675/30680 with CRAFTMAX_FILL_AREA=true. The capture wrapper executes US-OWN-05/07/20, each minor/adult, serially through `node evals/stories/run.mjs --id <ID> --data-class <class>`, validates checkStoryExecution and unchanged complete source hashes after every execution, and retains actual stdout/stderr/exitCode. The current JSONL is replaced only after all six validate; original records remain in Git at539ff921.
+
+Initial wrapper attempt failed before any CLI invocation because process.chdir received a URL rather than a filesystem string. It stopped its owned Paper; the corrected wrapper starts the same isolated fixture and executes all six from the beginning. No successful output or hash is synthesized.
+
+Merge readiness remains separate: exact539ff921 GitHub driver-unit and connector-unit succeeded, evals-unit failed only current-source D1b manifest, and required regression-gate-physical/demo failed. Physical logs report missing/nonfinite job metrics and OWN08 regression. Independent subscription cold review found no code defect and passed99 focused tests, but requested changes for incomplete mandatory qualification. Review telemetry was recorded. Nothing here waives these failures, establishes full physical-gate success, or approves landing. Focused32/32 passed locally but timings3.653s and3.044s did not meet the inherited under2s acceptance. Doctor153 checks passed.

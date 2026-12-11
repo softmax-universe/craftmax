@@ -7,9 +7,11 @@ import {once} from 'node:events';
 import {DeckClient} from './client.mjs';
 import {Session} from './state.mjs';
 import {childLifetime} from './process.mjs';
+import {reconnectStream} from './reconnect.mjs';
+import {terminalLog} from './output.mjs';
 
 if(process.platform!=='darwin')throw Error('This companion requires macOS; portable tests use node --test examples/macos-ptt/test/*.test.mjs');
-const log=text=>console.error(text);
+const log=terminalLog(process.stderr);
 const client=new DeckClient({origin:process.env.CRAFTMAX_DECK_ORIGIN});
 let player,native,stopNative,closing=false;
 const controller=new AbortController();
@@ -32,9 +34,8 @@ async function close(code=0) {
   await rm(directory,{recursive:true,force:true});process.exit(code);
 }
 for(const sig of ['SIGINT','SIGTERM','SIGHUP'])process.on(sig,()=>void close());
-// No reconnect: a new stream snapshot must never be treated as new speech.
-if(session.tts)void client.stream((type,value)=>session.event(type,value),controller.signal)
-  .catch(()=>{if(!closing){log('Deck stream lost. Relaunch to reconnect; no voice turns are replayed.');void close(1);}});
+if(session.tts)void reconnectStream({client,session,signal:controller.signal,log})
+  .catch(()=>{if(!closing){log('Deck stream recovery failed.');void close(1);}});
 try {
   if(!process.env.CRAFTMAX_PTT_NATIVE)throw Error('Use launch.sh to compile the native driver');
   native=spawn(process.env.CRAFTMAX_PTT_NATIVE,[],{stdio:['pipe','pipe','inherit']});

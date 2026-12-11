@@ -1,8 +1,20 @@
 // Trusted host-pinned controls. Admission is not world success; receipts stream separately.
 import { randomUUID } from 'node:crypto';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
+import { companionReplyGuide } from '../../connector/aide2.mjs';
+import { freshOwnerCommand } from '../../connector/owner-grounding.mjs';
 export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
-  let inventory;
+  let inventory, warming, submissionGeneration=0;
+  bridge?.on?.('grounding-result',event=>{
+    const r=event.result, result=r?.result, c=event.custody;
+    if(event.body!==body || !c || c.body!==body || c.owner!==owner || c.epoch!==bridge.epoch ||
+        c.route!==connector.routes.get(body) || c.thread!==relay.thread || c.thread!==bridge.thread ||
+        !bridge.ready || !relay.ready || bridge.bodies.get(body)?.owner?.player!==owner || !c.thread ||
+        r?.source!=='adapter' || result?.status!=='done' || result.code!=='shown' ||
+        typeof result.evidence?.shown!=='string')return;
+    sidecar.shown({id:`shown:${r.id}`,thread:c.thread,role:'cogent',
+      text:result.evidence.shown,source:'adapter',command_id:event.command_id,at:Date.now()});
+  });
   const live = () => {
     if(!bridge.ready || !connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player !== owner) throw Error('Pinned helper/owner is not live');
   };
@@ -11,19 +23,40 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
     const id = randomUUID();
     // Never wait for Speaker completion or hold a per-turn UI lock: mid-turn chat is steering.
     relay.request(method,params).catch(e=>sidecar.error({id,message:e.message}));
+
     return {accepted:true,id,thread:relay.thread};
   };
   const projectState = () => {
     const current = bridge.states.get(body);
-    if(!bridge.ready || !connector.routes.has(body)) {inventory = undefined;return null;}
+    if(!bridge.ready || !connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player!==owner ||
+        current?.data?.owner?.player!==owner) {inventory = undefined;return null;}
     if(inventory && (inventory.route !== connector.routes.get(body) || inventory.epoch !== bridge.epoch ||
         (current?.data?.inventory !== undefined && Number.isSafeInteger(current.seq) && current.seq > inventory.seq))) inventory = undefined;
     return inventory && current ? {...current,data:{...current.data,inventory:inventory.value}} : current ?? null;
   };
   return {
     projectState,
-    chat:text=>admit('chat.send',{text,context:{body,owner}}),
-    cancel:()=>admit('chat.cancel',{}),
+    async chat(text,{source}={}) {
+      const generation=submissionGeneration;
+      const command=await freshOwnerCommand({connector,bridge,relay,body,owner,valid:()=>generation===submissionGeneration});
+      if(!command.current())throw Error('Owner context changed during command; not delivered');
+      return command.send(context=>admit('chat.send',{text,context:{...context,reply_guidance:companionReplyGuide,...(source==='voice'?{source:'voice'}:{})}}));
+    },
+    cancel:()=>{
+      const admission=admit('chat.cancel',{});
+      submissionGeneration++; // Only an admitted Cancel fences pending submissions.
+      bridge.cancelGrounding?.();
+      return admission;
+    },
+    prewarm() {
+      live();
+      if(warming)return {accepted:true,coalesced:true};
+      // Read-only owner/gaze capture also prompts a fresh mc.state publication.
+      // Do not wait for Paper, synthesize state, interrupt work or retry a miss.
+      warming=Promise.resolve(connector.act('mc.query',body,{what:'owner'},{deadline_s:2}));
+      warming.catch(e=>sidecar.error({message:e.message})).finally(()=>{warming=undefined;});
+      return {accepted:true};
+    },
     history:async()=>{
       let after_seq=0,result,messages=[];
       for(let page=0;page<1000;page++) {
@@ -44,6 +77,11 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
     action(op,args={}) {
       live();
       if(!['mc.follow','mc.goto','mc.stop','mc.query'].includes(op))throw Error('Unknown direct action');
+      if(bridge.skillController?.active(body)) {
+        if(op==='mc.stop')bridge.skillController.cancel(body);
+        else if(op!=='mc.query')throw Error('Live skill trial owns this body; Stop before replacing it');
+      }
+      if(op!=='mc.stop' && bridge.builds?.active(body))throw Error('Build is active; Stop it before direct actions');
       if(op==='mc.follow' && args.player!==owner)throw Error('Follow is pinned to the owner');
       if(op==='mc.goto') {
         const pos = bridge.states.get(body)?.data?.owner?.pos;
@@ -51,14 +89,15 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
       }
       const route = connector.routes.get(body), epoch = bridge.epoch;
       const id = randomUUID(), started = performance.now();
-      sidecar.emit('action.start',{id,op,args,wait_for:op==='mc.follow'?'started':'completed',direction:'-> Paper',status:'admitted'});
+      sidecar.emit('action.start',{id,op,body,args,wait_for:op==='mc.follow'?'started':'completed',direction:'-> Paper',status:'admitted'});
       let confirmation;
       const observed = new Promise(resolve=>{confirmation=resolve;});
-      const terminal = connector.act(op,body,args,{deadline_s:op==='mc.follow'?60:10,
+      const terminal = op==='mc.stop' && bridge.builds ? bridge.builds.stop(body) : connector.act(op,body,args,{deadline_s:op==='mc.follow'?60:10,
+        ...(op==='mc.stop'?{safetyStop:true}:{}),
         ...(op==='mc.follow'?{onStarted:confirmation}:{})});
       const report = (receipt,phase) => {
         const outcome=actionOutcome(receipt);
-        sidecar.emit('action.result',{id,op,receipt,phase,...outcome,latency_ms:performance.now()-started,direction:'<- Paper'});
+        sidecar.emit('action.result',{id,op,body,receipt,phase,...outcome,latency_ms:performance.now()-started,direction:'<- Paper'});
         if(unsuccessful(outcome.status))sidecar.error({op,receipt});
         if(op==='mc.query' && args.what==='inventory' && receipt.source==='adapter' && receipt.result?.status==='done' &&
             bridge.ready && connector.routes.get(body) === route && bridge.epoch === epoch) {

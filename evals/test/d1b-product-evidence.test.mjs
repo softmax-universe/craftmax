@@ -69,6 +69,95 @@ test('D1b preserves pre-recipe eddd1b3 executions with their complete original s
   }
  }
 });
+test('D1b preserves pre-HUD executions with their complete original source identity',()=>{
+ const sha='1a9a4bb9c001e530a4db94f8ddc0bbe22e72369d';
+ const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-main-1a9a4bb-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
+ assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
+ const manifest=execFileSync('git',['ls-tree','-r','--name-only',sha,'adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
+ const hashes=new Map();
+ for(const r of rows){
+  assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
+  assert.deepEqual(Object.keys(r.sourceSha256).sort(),manifest,'complete historical source manifest');
+  for(const [p,hash] of Object.entries(r.sourceSha256)){
+   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`${sha}:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
+   assert.equal(hashes.get(p),hash,p);
+  }
+ }
+});
+test('D1b preserves pre-instant-dig executions with their complete original source identity',()=>{
+ const sha='e4951a6017a9ed80d54a48170abf163e142087c6';
+ const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-main-e4951a6-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
+ assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
+ const manifest=execFileSync('git',['ls-tree','-r','--name-only',sha,'adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
+ const hashes=new Map();
+ for(const r of rows){
+  assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
+  assert.deepEqual(Object.keys(r.sourceSha256).sort(),manifest,'complete historical source manifest');
+  for(const [p,hash] of Object.entries(r.sourceSha256)){
+   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`${sha}:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
+   assert.equal(hashes.get(p),hash,p);
+  }
+ }
+});
+test('D1b preserves pre-MCP-resource executions with their complete original source identity',()=>{
+ const sha='2670ec1bb45aaa59fb22a6105a3c31c9e4b28ee4';
+ const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-2670ec1b-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
+ assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
+ const manifest=execFileSync('git',['ls-tree','-r','--name-only',sha,'adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
+ const hashes=new Map();
+ for(const r of rows){
+  assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
+  assert.deepEqual(Object.keys(r.sourceSha256).sort(),manifest,'complete historical source manifest');
+  for(const [p,hash] of Object.entries(r.sourceSha256)){
+   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`${sha}:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
+   assert.equal(hashes.get(p),hash,p);
+  }
+ }
+});
+test('D1b preserves pre-bubble executions with their complete original source identity',()=>{
+ const sha='78ac388c92c21a61d06e4dff3e7100bc3818b10f';
+ const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-78ac388c-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
+ assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
+ const manifest=execFileSync('git',['ls-tree','-r','--name-only',sha,'adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
+ const hashes=new Map();
+ for(const r of rows){
+  assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
+  assert.deepEqual(Object.keys(r.sourceSha256).sort(),manifest,'complete historical source manifest');
+  for(const [p,hash] of Object.entries(r.sourceSha256)){
+   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`${sha}:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
+   assert.equal(hashes.get(p),hash,p);
+  }
+ }
+});
+for(const [label,sha,file] of [
+ ['PR313-before-latest-main','dc4433b6b7bb897a66d1acb5737425c2cd8e4d18','d1b-dc4433b-product-stories.jsonl'],
+ ['main-before-latest-PR313','62700dd3e068d4c0b2c0cdda60bfc171ebe5f53c','d1b-62700dd-product-stories.jsonl'],
+ ['PR313-before-presence-integration','d6350d9d28d4a6cd92df38bed7cdc03bc1b5d427','d1b-d6350d9-product-stories.jsonl'],
+ ['main-before-PR313-integration','04d07d79313faf227ffb81354170294966196641','d1b-04d07d7-product-stories.jsonl'],
+ ['pre-PR313-live-loop','e7facd4dcb81baebf0dbdf4c363eaf3a8c9b7471','d1b-e7facd4-product-stories.jsonl'],
+ // Historical Git object identity, not a credential (git show 233de3a8).
+ ['pre-connector-and-presence','233de3a8a384d67f9c5c2025f5c376d83a567892','d1b-233de3a-product-stories.jsonl'],
+ ['pre-creative-held','64e08e4f8fffe6f1c9ad91aeed4b79b936d30b91','d1b-pre-creative-held-product-stories.jsonl'],
+ ['pre-survival-break-main-repair','731a78156b8a2f3069a63e791e312f65012f1e1d','d1b-731a7815-product-stories.jsonl'],
+ ['pre-claim-radius-main-repair','a6c6ba91c037fda38796a9ca2b89644d1f782d79','d1b-a6c6ba91-product-stories.jsonl'],
+ ['PR182-before-main','000722abb770332f1ca9276b35d197b7c1c0ea40','d1b-pr182-pre-main-product-stories.jsonl'],
+ ['pre-clear-air-repair','eb93706114481139504066a04cd9c49123a145e7','d1b-eb937061-product-stories.jsonl'],
+ ['pre-MCP-resource-repair','eb4ce3d3ed69bb97221f073992f4c3a59964ed3c','d1b-eb4ce3d-product-stories.jsonl'],
+ ['pre-bubbles-and-placement-repair','a9b3eac4b0ae80f71f7375f8b01304821cb8e237','d1b-a9b3eac-product-stories.jsonl'],
+])test(`D1b preserves ${label} executions with their complete original source identity`,()=>{
+ const rows=fs.readFileSync(new URL(`docs/evidence/reply-filter/${file}`,root),'utf8').trim().split('\n').map(JSON.parse);
+ assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
+ const manifest=execFileSync('git',['ls-tree','-r','--name-only',sha,'adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
+ const hashes=new Map();
+ for(const r of rows){
+  assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
+  assert.deepEqual(Object.keys(r.sourceSha256).sort(),manifest,'complete historical source manifest');
+  for(const [p,hash] of Object.entries(r.sourceSha256)){
+   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`${sha}:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
+   assert.equal(hashes.get(p),hash,p);
+  }
+ }
+});
 test('D1b retains exact-source product executions for all three IDs and both authenticated classes',()=>{
  const manifest=execFileSync('git',['ls-files','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
  const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);

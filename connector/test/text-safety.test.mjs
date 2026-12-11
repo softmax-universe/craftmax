@@ -173,7 +173,7 @@ test('logger revocation is rechecked after logging but before the text socket ef
   let allowed=true;
   const {c,e}=await setup(t,{textSafety:safety(t,()=>({...context(),available:allowed})),
     log:row=>{if(row.direction==='to_adapter' && row.message.method==='mc.reply')allowed=false;}});
-  assert.equal((await c.act('mc.reply',bodyId(1),{text:'Hello'})).result.code,'text_safety_error');
+  assert.equal((await c.act('mc.reply',bodyId(1),{text:'Hello'})).result.code,'text_suppressed');
   assert.equal(e.applications.length,0);
 });
 
@@ -186,7 +186,7 @@ for (const mode of ['logger','final-context']) {
       if(mode==='logger' && row.direction==='to_adapter' && row.message.method==='mc.reply')nest();
     }});c=f.c;
     const pending=c.act('mc.reply',bodyId(1),{text:'Hello'});
-    assert.equal((await pending).result.code,'text_safety_error');
+    assert.equal((await pending).result.code,'paced');
     c.stop();await nested;
     await until(()=>f.e.applications.length===1);
     assert.deepEqual(f.e.applications.map(m=>m.method),['mc.stop']);
@@ -198,7 +198,7 @@ test('approving action admission cannot bypass a revoked text context',async t=>
   const {c,e}=await setup(t,{textSafety:safety(t,()=>({...context(),available:allowed}))});
   const r=await c.act('mc.reply',bodyId(1),{text:'Hello'},
     {admit:()=>{allowed=false;return true;}});
-  assert.equal(r.result.code,'text_safety_error');assert.equal(e.applications.length,0);
+  assert.equal(r.result.code,'text_suppressed');assert.equal(e.applications.length,0);
 });
 
 test('boolean admission is prepared once before final text verification',async t=>{
@@ -214,5 +214,5 @@ test('boolean admission is prepared once before final text verification',async t
 
 test('public Connector send API inventory has no request/raw/filter-bypass method',()=>{
   // actionObservation and pendingTask are read-only receipt/task lookups, not send paths.
-  assert.deepEqual(Object.getOwnPropertyNames(Connector.prototype).sort(),['act','actionObservation','constructor','health','pendingTask','reconcileServers','start','stop']);
+  assert.deepEqual(Object.getOwnPropertyNames(Connector.prototype).sort(),['act','actionObservation','canGround','constructor','groundingEnabled','health','pendingTask','receiptSequence','reconcileServers','start','stop']);
 });

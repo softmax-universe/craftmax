@@ -91,6 +91,7 @@ class FixtureTests(unittest.TestCase):
             self.assertEqual((mods / protection.name).read_bytes(), b'fixture')
             self.assertEqual((mods / 'fabric-api.jar').read_bytes(), b'api')
             properties = (state / 'fabric/config/craftmax/adapter.properties').read_text()
+            self.assertIn('enforce-claims=true\n', properties)
             self.assertIn('demo-overlapping-claims=true\n', properties)
             self.assertIn('bind=127.0.0.1\n', properties)
             proxy_command = launch.call_args_list[1].args[1]
@@ -148,6 +149,45 @@ class FixtureTests(unittest.TestCase):
                 if child.poll() is None:
                     child.kill()
                 child.wait(timeout=5)
+
+    def test_supervisor_allows_both_resistant_fixtures_to_escalate(self):
+        import time
+        root = Path(__file__).resolve().parent.parent
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):
+            children = []
+            other = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(180)'])
+            try:
+                for name in ['proxy', 'fabric']:
+                    ready = Path(tmp) / (name + '.ready')
+                    source = ('import signal,time; from pathlib import Path; '
+                              'signal.signal(signal.SIGTERM, signal.SIG_IGN); '
+                              f'Path({str(ready)!r}).touch(); time.sleep(180)')
+                    children.append(fixture.launch(name, [sys.executable, '-c', source], tmp))
+                    deadline = time.monotonic() + 5
+                    while not ready.exists() and time.monotonic() < deadline:
+                        time.sleep(.01)
+                    self.assertTrue(ready.exists())
+                shutdown = ('import importlib.util; from pathlib import Path; '
+                            f's=importlib.util.spec_from_file_location("fixture", {str(root / "demo/fabric-server.py")!r}); '
+                            'm=importlib.util.module_from_spec(s); s.loader.exec_module(m); '
+                            f'm.STATE=Path({tmp!r}); m.stop()')
+                config = {'worker': {'file': 'node', 'args': ['-e', 'process.exit(0)']},
+                          'shutdown': {'file': sys.executable, 'args': ['-c', shutdown]}, 'grace': 10}
+                program = (f'import {{supervise}} from {json.dumps((root / "demo/verify-supervisor.mjs").as_uri())}; '
+                           f'await supervise({json.dumps(config)});')
+                result = subprocess.run(['node', '--input-type=module', '-e', program],
+                                        capture_output=True, text=True, timeout=125)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for child in children:
+                    child.wait(timeout=5)
+                    self.assertEqual(child.returncode, -fixture.signal.SIGKILL)
+                self.assertIsNone(other.poll(), 'unrelated fixture must survive')
+                self.assertFalse(list(Path(tmp).glob('*.pid')))
+            finally:
+                for child in children + [other]:
+                    if child.poll() is None:
+                        child.kill()
+                    child.wait(timeout=5)
 
     def test_pid_reuse_after_term_never_signals_replacement(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):

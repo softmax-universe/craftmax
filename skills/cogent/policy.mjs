@@ -5,9 +5,10 @@ import { pathToFileURL } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { AideCLI } from './aide-cli.mjs';
 import { MinecraftRunner } from './runner.mjs';
+import { recordInterruptedRun } from './verification.mjs';
 import { checkConfig, registration, capability, ALL_OPERATIONS } from './adapter.mjs';
 import { checkTask, skills, loadPhraseIndex, reloadSynthesizedSkills, defaultSynthesizedDir } from './library.mjs';
-import { advertisedOperations } from './capabilities.mjs';
+import { advertisedOperations, advertisedReadOperations } from './capabilities.mjs';
 import { classifyRequest } from './gap-classifier.mjs';
 import { synthesizeSkill } from './synthesizer.mjs';
 import { createTicketSink, fileFactoryTicket, refreshFactoryTickets } from '../../connector/ticket-sink.mjs';
@@ -71,7 +72,12 @@ export async function runPolicy({ io, config, taskFile, dataDir, once = false, s
     if (active) {
       if (typeof active.id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(active.id)) throw new Error('invalid active-task pointer');
       const saved = await readJSON(join(tasksDir, `${active.id}.json`));
-      if (['in_flight', 'outcome_unknown'].includes(saved.status)) throw new Error('outcome unknown: inspect checkpoint and reconcile body before clearing current.json');
+      if (['in_flight', 'outcome_unknown'].includes(saved.status)) {
+        if (saved.task?.id !== active.id) throw new Error('outcome unknown: checkpoint task does not match active pointer');
+        recordInterruptedRun(saved);
+        await atomicJSON(join(tasksDir, `${active.id}.json`), saved);
+        throw new Error('outcome unknown: inspect checkpoint and reconcile body before clearing current.json');
+      }
       active.saved = saved;
     }
     const app = registration(await io.registry(config.app), config);
@@ -81,7 +87,7 @@ export async function runPolicy({ io, config, taskFile, dataDir, once = false, s
     // and the runner independently gate it against the live registration.
     await reloadSynthesizedSkills({ synthesizedDir, advertisedOps: ALL_OPERATIONS });
     const requestsFile = join(dataDir, 'requests.json'), ticketsFile = join(dataDir, 'pending-tickets.json');
-    const identity = { app: config.app, body: config.body, owner: config.owner, operations: config.operations, state: config.state, query: config.query, survival: config.survival, capabilityMappings: config.factory?.capabilityMappings };
+    const identity = { app: config.app, body: config.body, owner: config.owner, operations: config.operations, state: config.state, query: config.query, ...(config.container ? { container: config.container } : {}), survival: config.survival, capabilityMappings: config.factory?.capabilityMappings };
     const requests = await readJSON(requestsFile, true) ?? { identity, entries: {} };
     Object.setPrototypeOf(requests.entries, null);
     if (JSON.stringify(requests.identity) !== JSON.stringify(identity)) throw new Error('policy request identity changed');
@@ -117,12 +123,13 @@ export async function runPolicy({ io, config, taskFile, dataDir, once = false, s
           // Structured tasks already carry parameter-sensitive requirements. Do
           // not infer prose like "follow" for an explicit stop variant.
           const requiredOps = [...(command.requiredOps ?? []), ...(recalled?.skill === 'eat-when-hungry' && !advertisedOps.includes('mc.survival') ? ['mc.survival'] : [])];
-          const gap = classifyRequest({ request: { ...(command.text === undefined ? {} : { text: command.text }), requiredOps }, recallResult: recalled, advertisedOps, skills });
+          const gap = classifyRequest({ request: { ...(command.text === undefined ? {} : { text: command.text }), requiredOps }, recallResult: recalled ? { ...recalled, coversIntent: true } : null, advertisedOps, skills });
           entry = { command, status: 'preparing', gap }; requests.entries[command.id] = entry;
           await atomicJSON(requestsFile, requests);
           if (gap.kind === 'matched') task = checkTask({ id: command.id, skill: gap.skillId, params: recalled.params });
           else if (gap.kind === 'missing_skill') {
-            const result = await synthesizeSkill({ request: command, advertisedOps, provider, simulator, synthesizedDir });
+            const advertisedReads = advertisedReadOperations(await io.registry(config.app), config);
+            const result = await synthesizeSkill({ request: command, advertisedOps, advertisedReads, provider, simulator, synthesizedDir });
             if (result.kind === 'synthesized') task = checkTask({ id: command.id, skill: result.skillId });
             else entry.gap = result;
           }
@@ -158,8 +165,8 @@ export async function runPolicy({ io, config, taskFile, dataDir, once = false, s
         const snapshotFile = join(tasksDir, `${task.id}.json`);
         const snapshot = await readJSON(snapshotFile, true);
         runner = new MinecraftRunner({ io, config, task, snapshot, save: state => atomicJSON(snapshotFile, state) });
-        if (runner.result().unknown) throw new Error('outcome unknown: reconcile the existing task checkpoint');
         await runner.checkpoint(); // The active pointer must never name a missing checkpoint.
+        if (runner.result().unknown) throw new Error('outcome unknown: reconcile the existing task checkpoint');
         await atomicJSON(currentFile, { id: task.id });
         active = { id: task.id };
       } else if (runner && task && JSON.stringify(task) !== JSON.stringify(runner.task)) throw new Error('task IDs are immutable; use a new ID');

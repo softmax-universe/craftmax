@@ -29,7 +29,7 @@ The order to build these in, and what each depends on, is in [roadmap.md](../roa
 
 | Idea | Status | Priority | Issue | Source Inspiration |
 | --- | --- | --- | --- | --- |
-| [Add Voyager-style self-verification and skill retrieval to helper skills](voyager-skill-library.md) | `idea` | high | [#1](https://github.com/softmax-universe/craftmax/issues/1) | [MineDojo/Voyager](https://github.com/MineDojo/Voyager) |
+| [Add Voyager-style self-verification and skill retrieval to helper skills](voyager-skill-library.md) | `shipped` | high | [#1](https://github.com/softmax-universe/craftmax/issues/1) | [MineDojo/Voyager](https://github.com/MineDojo/Voyager) |
 | [Define the allay skill API from coworld-minecraft's acts (Mindcraft already mapped)](mindcraft-command-layer.md) | `idea` | medium | [#2](https://github.com/softmax-universe/craftmax/issues/2) | [kolbytn/mindcraft](https://github.com/kolbytn/mindcraft) |
 | [Survey Mineflayer bots and tools for pieces coworld-minecraft doesn't have yet](mineflayer-ecosystem-survey.md) | `shipped` | low | [#3](https://github.com/softmax-universe/craftmax/issues/3) | [Mineflayer README "Projects"](https://github.com/PrismarineJS/mineflayer) |
 | [Rename wire v0.1 and its schemas to the interface's action names](align-wire-names.md) | `shipped` | high | [#23](https://github.com/softmax-universe/craftmax/issues/23) | [roadmap](../roadmap.md) M0 |
@@ -126,6 +126,13 @@ The order to build these in, and what each depends on, is in [roadmap.md](../roa
 | [Run model-written programs as one act, over the wire](program-act-sandbox.md) | `idea` | low | [#140](https://github.com/softmax-universe/craftmax/issues/140) | [coworld-minecraft](https://github.com/softmax-universe/coworld-minecraft) |
 | [Export server tick health so helper slowness is not confused with server lag](server-tick-health-metric.md) | `idea` | low | [#143](https://github.com/softmax-universe/craftmax/issues/143) | [cocraft-coworld-factory](https://github.com/softmax-universe/cocraft-coworld-factory) |
 | [Keep players connected through restarts, and control game time during evals](zero-disconnect-restarts-and-tick-control.md) | `idea` | low | [#147](https://github.com/softmax-universe/craftmax/issues/147) | [cocraft-coworld-factory](https://github.com/softmax-universe/cocraft-coworld-factory) |
+| [Execution-grounded skill capsules for parameterized `minds/programs/` templates](execution-grounded-skill-capsules.md) | `idea` | high | [#295](https://github.com/softmax-universe/craftmax/issues/295) | SkillCache (Ni et al., NeurIPS 2026 AgenticOS, [arXiv:2611.10022](https://arxiv.org/abs/2611.10022)) |
+| [Independent live-state admission, Evidence/Policy isolation, and 1-RT adapter handshake](independent-admission-and-evidence-policy-isolation.md) | `idea` | high | [#303](https://github.com/softmax-universe/craftmax/issues/303) | CHARON, ClawMMU ([arXiv:2610.28093](https://arxiv.org/abs/2610.28093)), Authority Lifecycle, AC-Saga, Handshake ([arXiv:2610.30151](https://arxiv.org/abs/2610.30151)), Layered Protocol ([arXiv:2511.19699](https://arxiv.org/abs/2511.19699)) |
+| [First-error recovery evals and frozen golden-rejection NUCR lock for guards](first-error-recovery-evals-and-guard-nucr-lock.md) | `idea` | high | [#304](https://github.com/softmax-universe/craftmax/issues/304) | AndroidFlux ([arXiv:2610.34384](https://arxiv.org/abs/2610.34384)), VerifierContractBench ([WuZnubsLcv](https://openreview.net/forum?id=WuZnubsLcv)) |
+| [Flightdeck: Look-and-Talk gaze target routing, live `macos-ptt` partial bridge, warm PTT mic & streaming PCM TTS](flightdeck-gaze-ptt-and-voice-bridge.md) | `idea` | high | [#309](https://github.com/softmax-universe/craftmax/issues/309) | Flightdeck gameplay UX audit (`voice-ui.mjs`, `macos-ptt`, `owner_snapshot.entity`) |
+| [Flightdeck: Interactive `Build Plan` spatial controls, `mc.preview` ghost approval bar & pre-flight `claim`/`floor_y` overlay](flightdeck-spatial-controls-and-constraint-overlay.md) | `idea` | high | [#310](https://github.com/softmax-universe/craftmax/issues/310) | Flightdeck spatial UX audit (`build-plan.mjs`, `build-approval.mjs`, `adapter/preview.md`) |
+| [Flightdeck: Receipt-backed per-part and last-task Creative Undo (`Revert Part & Re-Steer`)](flightdeck-creative-part-undo.md) | `idea` | medium | [#311](https://github.com/softmax-universe/craftmax/issues/311) | Flightdeck creative building UX audit (`build-plan.mjs` + adapter receipts) |
+| [Flightdeck: Loopback 1-click `[+ Helper]` spawning and body-class picker (`Allay` / `Silicon Golem` / `Villager`)](flightdeck-helper-spawn-and-class-picker.md) | `idea` | medium | [#312](https://github.com/softmax-universe/craftmax/issues/312) | Flightdeck multi-helper UX audit (`FD-1`, `FabricRuntime`, `HelperBodies`) |
 
 ## Source catalogs
 
@@ -140,6 +147,7 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 
 | Idea | Status | Priority | Subsystem | Summary |
 | --- | --- | --- | --- | --- |
+| [flightdeck-redesign](../specs/active/2026-12-11-flightdeck-redesign.md) | in-progress | high | examples, connector, adapter, minds | 2-column multi-helper Flightdeck: persistent Chat + `[Ops][Tools][HUD]` filter pills, builder burst rollups, progressive PTT target lock, and 4 minimizable single-line-summary panels (3D/2D Build Plan, unified Work & Factory, 3-chip Slow Prompt X-Ray, responsive Coglets & Bus); five FD slices |
 | [creative-build](../specs/active/2026-12-09-creative-build.md) | in-progress | high | minds, adapter, connector, driver, evals | Creative voxel design → render/critique → owner-confirmed ghost → typed build; seven scheduled CB slices, recorded replies only |
 | [build-quality-evals](../specs/active/2026-12-09-build-quality-evals.md) | in-progress | high | evals, driver | Ask → build on Paper → scan → eight-view render → hard checks + blind vision recognition/rubric/pairwise (Claude+GPT, calibrated); recorded per PR, live nightly with spend cap; four BQ slices |
 | [coglet-duplex-village](coglet-duplex-village.md) | in-progress | high | adapter, connector, minds, examples | Full-duplex laptop voice + multi-Coglet Living Village |

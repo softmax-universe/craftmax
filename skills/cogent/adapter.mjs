@@ -8,7 +8,7 @@ export function checkConfig(config) {
   if (!config || typeof config.app !== 'string' || !config.app) throw new Error('an explicit app ID is required');
   validate(config.body, contract('defs.json').$defs.body_id);
   validate(config.owner, contract('defs.json').$defs.player_id);
-  if (!NAME.test(config.state) || (config.query !== undefined && !NAME.test(config.query)) || (config.survival !== undefined && !NAME.test(config.survival))) throw new Error('use explicit AIDE-safe sensor names; dotted CraftMax methods are not AIDE names');
+  if (!NAME.test(config.state) || (config.query !== undefined && !NAME.test(config.query)) || (config.container !== undefined && !NAME.test(config.container)) || (config.survival !== undefined && !NAME.test(config.survival))) throw new Error('use explicit AIDE-safe sensor names; dotted CraftMax methods are not AIDE names');
   const names = new Set();
   for (const [op, name] of Object.entries(config.operations || {})) {
     if (!ALL_OPERATIONS.includes(op) || !NAME.test(name) || names.has(name)) throw new Error('invalid or ambiguous operation mapping');
@@ -69,6 +69,8 @@ export function normalize(state, queries, { body, owner, task, last = null, sequ
   return {
     connected: true, sequence, own: { pos: { ...d.pos }, hp: d.hp }, items,
     near: blocks(q.nearest_blocks?.blocks ?? d.near), view: blocks(d.scan),
+    // Policy convenience projection must not discard contradictory raw world evidence.
+    observedBlocks: blocks([...d.scan, ...d.near, ...(q.nearest_blocks?.blocks ?? [])]),
     entities: (q.entities?.entities ?? d.entities).map(e => ({ ...e, ...relative(e.pos), name: e.player, isPlayer: !!e.player, isOwner: !!owner && e.player === owner })),
     owner: { ...d.owner, away_work: d.owner.away_work ?? 'off' },
     // CraftMax supplies observation time, not Minecraft daylight, yaw, food or collision data.

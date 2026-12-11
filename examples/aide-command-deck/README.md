@@ -37,6 +37,36 @@ routing removed. The harness remains coworld-neutral.
   match the loopback URL. Never expose the port through a tunnel or proxy.
   Event/error/chat/notice buffers and terminal-builder transcript cache are bounded.
 
+## Face presence
+
+[Face presence & narrator](face-presence.md) projects live phases and bounded
+milestones into the HUD pill, optional head bubble and Deck chat.
+
+## Session trace
+
+GET `/api/trace` returns `{thread,body,entries}` for the pinned session. GET
+`/api/trace?format=md` renders the same interleaved observations as a compact
+transcript. Both share the overview endpoint's exact loopback Host/Origin guards
+and `no-store` policy. The header's Copy trace button copies Markdown; denied or
+unavailable clipboard access displays selectable text locally, never HTML.
+
+The trace retains at most 500 entries and 512 KiB of serialized entry JSON;
+oversize payloads are explicitly omitted, and existing `sanitize` redacts secrets
+before retention. Sequence and timestamp reflect observation order, not peer
+clocks (history backfill retains its original message time separately). Repeated
+unchanged history/task polls do not append new entries. Restart clears the trace.
+
+Command `dispatch-attempt` is a pre-admission Connector observation, not proof of
+execution. The later result retains its actual `source`: only `adapter` is an
+authoritative receipt. Local disconnect/refusal never invents mutation counts.
+Changed/skipped counts come only from adapter evidence arrays; missing evidence
+is unknown, not zero. Duration measures observed dispatch-attempt to outcome.
+The launcher observes every pinned-body Connector path, not only Controller bus
+calls, and records `hud.update` after successful HUD RCON transport. This is
+operator diagnostics, not a persistent audit or a proof of player-visible HUD.
+
+Fast pure-Node coverage: `node --test examples/aide-command-deck/test/trace.test.mjs`.
+
 ## UI module ownership
 
 Required invariant: `ui.mjs` exports one self-contained `sidecarHTML` document;
@@ -90,10 +120,56 @@ trusted live discovery (not display names or account UUIDs). The private relay
 bootstrap is temporary, mode 0600, and never replaces the workspace bootstrap.
 SIGINT/SIGTERM closes the owned Controller, bridge, SSE clients and relay.
 
+For trusted local creative/Command Deck sessions only, explicitly set
+`CRAFTMAX_AUTO_APPROVE_BUILD=1` before launch to grant standing build consent
+for the pinned owner. Off by default: other launchers and the normal connector
+retain exact ghost-preview approval. The opt-in catalog instructs the builder
+to use `approval: "local-auto"` with `mc_build` after the owner asks in chat/voice;
+this marker is local policy, not a preview receipt. It starts a typed stock-backed
+job immediately, not free creative inventory. Native claim, protection, reach,
+support and stock checks still apply; the bounded controller planning envelope
+is not a discovered claim or terrain map. Owner offline/identity changes, Stop,
+body replacement and bridge/route changes revoke the lease. Stop cancels through
+the controller; other direct controls are refused during a build. Poll
+`mc_build_status`: only `done:true` means all cells are verified.
+
+The loop strip attributes builder actions to FACTORY and Speaker/slow-loop
+actions to SLOW, including `mc.fill_area`/`mc.build` aliases. FAST is reserved
+for direct reflex/read routing, never a claim that a build finished in <50ms.
+
 The cockpit has a persistent Current Task / Active Goal strip, HP/position/owner
 and distance HUD, inventory sync, chat, running work, bus/actions and diagnostics.
 At 1440px it is split-stage; at 900px it is compact; below 860px helper controls
 move into an opaque focus-trapped drawer with a dismissible backdrop.
+
+Optional persisted World-Memory (disabled unless `CRAFTMAX_WORLD` is set):
+
+    export CRAFTMAX_WORLD=private-server-overworld
+    # Optional; defaults to $AIDE_WORKSPACE/world-memory, NOT temporary relay storage.
+    export CRAFTMAX_WORLD_MEMORY_DIR=/private/persistent/craftmax-world-memory
+
+The host must supply a stable world/dimension identity and change it when changing
+worlds; the adapter does not currently attest this identity. Never infer it from
+model text or coordinates. Files are keyed by world + pinned owner (not helper),
+written mode 0600, and survive Deck restarts. Different owners/worlds use separate
+files; an invalid or mismatched file refuses startup rather than leaking context.
+Do not reuse the same identity for different worlds or run concurrent writers.
+
+The app adds `data.blackboard` alongside `data.owner` in `mc_state` for the pinned
+helper only: the last 10 confirmed builds and up to 32 explicitly taught facts,
+with bounded nearby/gaze candidates. It is advisory, never fresh visibility or
+build/clear authority. Optional envelope `landmark:{name,kind}` on `mc_build`,
+`mc_blueprint`, `mc_fill_area` and `mc_clear_area` names a structure; metadata is
+stripped before native validation/transport. Typed builds record one job landmark
+from confirmed placed/already-correct cells, including honest partial outcomes;
+direct composite receipts update memory and confirmed clears shrink/remove builds.
+`mc_remember {body,name,fact,at?:"here"|"gaze"}` is a local-only tool restricted
+to the live pinned helper/owner. Use it only for explicit owner teaching; without
+`at` it pins a fact, `here` uses the cached owner cell, and `gaze` requires a native
+block target (never a ray estimate). No spatial database or Minecraft protocol
+changes are involved. Native owner snapshots, action guards and preview approval
+remain authoritative. Memory write errors surface as `world-memory-write-failed`
+bridge status; no action or chat is retried because of a memory error.
 
 Direct reflex controls: Follow owner, Go to observed owner XYZ, Stop, Inventory.
 The operation's accepted ID links to streamed outcomes. `/api/history` retrieves
@@ -101,6 +177,49 @@ and projects public shared-thread history; it never sends history to the bridge.
 Factory observation is read-only and optional when its SQLite store is absent.
 Terminal transcript projections are cached; active transcripts remain live.
 
+Optional Paper ActionBar intent: configure both `RCON_PORT` and `RCON_PASSWORD`
+in the launcher's environment (`MC_HOST` defaults to `127.0.0.1`). Without both,
+the Deck works normally and opens no RCON connection. Keep RCON private; these
+are staff credentials, never browser settings. Only `helper hud <pinned-body>`
+is sent; direct controls still use Connector. The 150 ms debounce coalesces
+updates and sends only changed labels (Factory is polled each second). An active
+non-housekeeping Factory task title wins; a busy Speaker without a task title
+shows `Thinking…`, never a raw user prompt. All formatted labels are capped at
+48 characters with word-boundary ellipsis, including quotes and progress.
+Explicit numeric `progress_pct`, `progress_percent`, or
+`progress` in 0..100 adds a percentage; no progress is inferred from loop phase.
+Registration-memory tasks under `shared/{general,coworlds/<id>}/apps/*.md` and
+explicit housekeeping markers are excluded. Idle and graceful shutdown clear
+the external label; failed sends retry on the next update, without blocking work.
+Face-driven external status takes precedence over Paper's micro-action labels.
+The loopback-only `POST /api/voice/hud` hook accepts JSON `{state, text?, turn?}`:
+`listening`, `partial`, `sending`, or `clear`. Exact Host and Origin are required;
+text is single-line/control-free and the rendered voice label is capped at 48
+characters. Voice temporarily overrides task intent, refreshes while PTT is held,
+and expires after 3 seconds without updates. Clear or chat/STT admission restores
+the latest task intent. The companion supplies an optional opaque turn ID, also
+sent in `X-Craftmax-Voice-Turn` on admission, to fence delayed HUD requests.
+
+The SLOW cell and mission strip show receipt-driven block progress for clear,
+fill, blueprint, place, dig and collect. Planned blocks are the denominator;
+only confirmed changed blocks count toward completion (a terminal receipt may
+remain below 100%). Unknown plans display “progress unknown”, not success.
+Running, Messages, Errors and Helper Vitals live in the collapsed top inspector.
+Expand it with the toolbar button, drag the horizontal separator, or focus the
+separator and use arrows/Home/End or Enter. Chat stays live below every tab;
+short viewports can scroll the workspace to reach the composer.
+Fast Node checks: `node --test examples/aide-command-deck/test/inspector.test.mjs`
+and `node --test examples/aide-command-deck/test/progress.test.mjs`.
+
+Successful HUD writes publish `hud.update` (`{text, source, at}`; source is
+`voice`, `task`, or `clear`) and project the text into `status.hud`. Command Deck
+shows the current label in telemetry and compact `HUD · <text>` chips in Chat.
+Identical labels, including refresh/reconnect writes, do not add duplicate chips;
+clear is an empty string in the event and appears as `HUD · clear`. Failed writes
+do not publish a displayed label. This mirrors the external HUD label, not
+Minecraft micro-action status or proof that a player saw it.
+
+Fast, dependency-free HUD regression: `node --test examples/aide-command-deck/test/hud.test.mjs`.
 Click the phase/elapsed/activity line in the mission strip to open Introspection
 inside Chat. It updates from builder sessions and the shared-thread slow loop,
 retaining only eight tool events/public summaries per source. Private thinking,
@@ -135,10 +254,11 @@ Optional server-only settings:
 | Variable | Default |
 | --- | --- |
 | `VOICE_STT_ENDPOINT` | `https://api.openai.com/v1/audio/transcriptions` |
-| `VOICE_STT_MODEL` | `whisper-1` |
+| `VOICE_STT_MODEL` | `gpt-4o-mini-transcribe` |
 | `VOICE_TTS_ENDPOINT` | `https://api.openai.com/v1/audio/speech` |
 | `VOICE_TTS_MODEL` | `gpt-4o-mini-tts` |
 | `VOICE_TTS_VOICE` | `alloy` |
+| `VOICE_TTS_SPEED` | `1.25` (finite number, clamped to `0.5..2.0`) |
 
 Endpoints must be HTTPS and redirects are refused. `POST /api/voice/stt` takes
 raw `audio/webm;codecs=opus` or native `audio/wav` (maximum 1 MB), transcribes server-side, and admits a
@@ -148,7 +268,26 @@ takes JSON `{ "id": "retained-helper-message-id" }` and returns `audio/mpeg`;
 it only speaks retained `cogent`/`assistant` replies in the pinned conversation,
 never arbitrary browser-supplied text. Each route allows one in-flight request;
 uploads have a five-second deadline and provider calls a 15-second deadline.
-MP3 output is bounded to 2 MB. All voice responses are `no-store`.
+MP3 remains the default (also selectable with `"format":"mp3"`) for browser
+`<audio>` clients. Add `"format":"pcm"` to stream raw 24 kHz signed 16-bit
+little-endian mono PCM as `audio/pcm;rate=24000;channels=1;format=s16le` (no WAV
+header). PCM chunks are forwarded as they arrive, with backpressure and no full
+audio buffering. Both formats are bounded to 2 MB. Disconnects and the deadline
+cancel upstream PCM; partial failures terminate the connection, not a successful
+audio EOF. All voice responses are `no-store`.
+
+Voice transcripts (including Duplex) and `/api/chat` turns with `source: "voice"`
+carry per-turn Speaker guidance: 1–2 short, natural sentences, a direct
+acknowledgement plus action or necessary clarification, without spoken IDs or
+numeric coordinates. Typed chat is unchanged. This is model guidance, not an
+enforced sentence limit or evidence of a measured latency reduction.
+
+PTT key-down also sends a best-effort `POST /api/voice/prewarm` with empty JSON
+`{}`. Exact loopback Host and Origin are required. The endpoint returns `202`
+admission immediately, coalesces an in-flight read-only `mc.query owner` (two-second
+deadline), and lets the adapter publish fresh owner/gaze state through normal
+`mc.state` notifications. It does not admit chat, interrupt jobs, retry a miss,
+or certify that state is fresh; recording and STT never wait for prewarm.
 
 For a global macOS hotkey inside unmodified vanilla Minecraft, see the
 [macOS PTT companion](../macos-ptt/README.md). It uses the same pinned chat
@@ -232,7 +371,8 @@ deck session; closing WebRTC stops the provider stream. All voice routes are
 
     node --test examples/aide-command-deck/test/*.test.mjs
     npm --prefix connector test
-    AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/*.test.mjs
+    AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/v4.integration.mjs
+    AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs
     repopt doctor . --run-probes --quiz
 
 The default suite runs offline real HTTP/WS + real Connector/Aide2Bridge fixtures,
@@ -244,7 +384,8 @@ mute, serial audio drain, and cleanup controls. They do not prove live provider 
 speaker acoustics, and require no inference credentials or network provider.
 Timing assertions measure local chat admission (<15ms) and warmed loopback direct
 admission (<50ms), not Speaker inference or Paper completion; host load affects
-latency. The opt-in v4 test exercises the actual Controller and message-router
+latency. The separate opt-in `v4.integration.mjs` test exercises the actual Controller and message-router
 with a fake adapter and no inference. It proves shared history for deck/in-game
 owner messages, not live model behavior, physical Minecraft movement or launch
-readiness. CI runs the default suite in `driver-unit`.
+readiness. The separate `terminal-wake.integration.mjs` test verifies real Router/Speaker
+job wake admission with the same private harness. CI runs the default suite in `driver-unit`.

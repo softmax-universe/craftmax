@@ -8,12 +8,14 @@ import {createArtifact} from '../../minds/design/index.js';
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===[...keys].sort().join(',');
 export const BUILD_OPS=Object.freeze(['mc.query','mc.goto','mc.view_container','mc.take','mc.store','mc.place','mc.stop','mc.reply']);
 const fail=code=>Object.assign(Error(code),{code});
-export function buildRequest(args,capabilities={}) {
+export function buildRequest(args,capabilities={}, {direct=false}={}) {
   const creative=capabilities.creative===true;
+  const approvalOptional=creative&&direct===true;
   if(!args||!['placements','design'].some(k=>Object.hasOwn(args,k)))throw fail('invalid');
   const form=Object.hasOwn(args,'design')?'design':'placements';
-  if(!exact(args,['source',form,'approval']) && !(creative&&exact(args,[form,'approval'])))throw fail('invalid');
-  if(typeof args.approval!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(args.approval))throw fail('invalid');
+  const fields=[...('source' in args?['source']:[]),form,...('approval' in args?['approval']:[])];
+  if(!exact(args,fields)||(!creative&&!('source' in args))||(!approvalOptional&&!('approval' in args)))throw fail('invalid');
+  if('approval' in args&&(typeof args.approval!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(args.approval)))throw fail('invalid');
   let placements=args.placements,revision=null;
   if(form==='design') {
     const d=args.design;
@@ -66,6 +68,9 @@ export class CreativeBuildJob {
   get active(){return !this.#settled||!!this.#memory.stop;}
   // Called synchronously before an external Stop, disconnect or replacement.
   halt(code='cancelled'){this.#halt??=code;this.#wake?.();}
+  confirmStop() {
+    this.#memory.stop=null;this.#settled=true;clearTimeout(this.#expiryTimer);
+  }
   #barrier(internal=true) {
     if(this.#stopTask&&(internal||!this.#stopInternal))return this.#stopTask;
     this.#stopInternal=internal;
@@ -76,7 +81,7 @@ export class CreativeBuildJob {
     const task=Promise.resolve().then(()=>this.#deliver({kind:'mc.stop',body:this.body,payload:{}},()=>true,true,internal))
       .then(outcome=>{
         if(outcome?.source==='adapter'&&outcome.result?.status==='done'&&outcome.result.code==='stopped') {
-          this.#memory.stop=null;this.#settled=true;clearTimeout(this.#expiryTimer);
+          this.confirmStop();
         }
         return outcome;
       }).catch(()=>({source:'local'})).finally(()=>{if(this.#stopTask===task)this.#stopTask=null;});
@@ -88,7 +93,7 @@ export class CreativeBuildJob {
     this.#expiryTimer=setTimeout(()=>{
       // Confirmed cancellation relinquishes this body's custody even if an old
       // child receipt is held. Its deadline must never Stop successor work.
-      if(this.#settled&&!this.#memory.stop)return;
+      if(this.#settled&&!this.#memory.stop||this.#halt==='owner_stopped')return;
       this.halt('timeout');void this.#barrier();
     },Math.max(0,this.#deadline-performance.now()));
     try {
@@ -131,7 +136,7 @@ export class CreativeBuildJob {
         this.#memory.history=this.#memory.history.slice(-8);
         queue.push(...more);
       }
-      if(this.#halt&&!['cancelled','disconnected'].includes(this.#halt)) {
+      if(this.#halt&&!['cancelled','disconnected','owner_stopped'].includes(this.#halt)) {
         // A reserved Stop is available even after the ordinary action budget.
         if(this.#memory.stop||!this.#settled)await this.#barrier();
       }

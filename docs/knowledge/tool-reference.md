@@ -3407,7 +3407,14 @@ Kind: instant. Done code: `stopped`. Source: `spec/v0.1/ops/mc.stop.json`.
   "properties": {
     "args": {
       "additionalProperties": false,
-      "properties": {},
+      "properties": {
+        "owner_stop_epoch": {
+          "description": "Optional restrictive fence from the adapter owner snapshot. Refuses before any cancellation or menu/preview mutation if native owner Stop or body replacement changed the epoch. Omit for explicit emergency Stop. Grants no permissions.",
+          "maxLength": 36,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
       "type": "object"
     },
     "body": {
@@ -5380,7 +5387,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           "$ref": "#/$defs/resource_id"
         },
         "distance": {
-          "maximum": 6,
+          "maximum": 64,
           "minimum": 0,
           "type": "number"
         },
@@ -5424,7 +5431,7 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "additionalProperties": false,
       "properties": {
         "distance": {
-          "maximum": 6,
+          "maximum": 64,
           "minimum": 0,
           "type": "number"
         },

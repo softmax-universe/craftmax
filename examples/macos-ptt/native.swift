@@ -2,6 +2,7 @@
 import AppKit
 import AVFoundation
 import CoreGraphics
+import Speech
 
 func emit(_ value: [String: Any]) {
     if let data = try? JSONSerialization.data(withJSONObject: value) {
@@ -29,7 +30,24 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
     var tap: CFMachPort?
     var observer: NSObjectProtocol?
     var poll: Timer?
+    var recognizer: SFSpeechRecognizer?
+    var engine: AVAudioEngine?
+    var request: SFSpeechAudioBufferRecognitionRequest?
+    var recognition: SFSpeechRecognitionTask?
+    var latest = ""
+    var speechComplete = false
+    var finalizing = false
+    var finalTimer: Timer?
+    var backupFile: AVAudioFile?
+    var backupDir: URL?
+    var backupUrl: URL?
+    let earcons = ProcessInfo.processInfo.environment["CRAFTMAX_PTT_EARCON"] != "0"
     init(key: CGKeyCode) { self.key = key }
+    func cue(_ name: String) {
+        guard earcons, let sound = NSSound(named: NSSound.Name(name)) else { return }
+        sound.volume = 0.15
+        sound.play() // asynchronous; never wait for playback
+    }
     func focus() {
         let now = allowedFrontmost()
         if now != active {
@@ -67,9 +85,83 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         start()
     }
     func start() {
-        guard recorder == nil, allowedFrontmost() else { return }
+        guard allowedFrontmost() else { return }
+        // A fresh press retires any previous turn still waiting for its final callback.
+        finish(send: false)
         sequence += 1
         do {
+            if let recognizer = recognizer, recognizer.isAvailable,
+               recognizer.supportsOnDeviceRecognition,
+               SFSpeechRecognizer.authorizationStatus() == .authorized {
+                try startSpeech(recognizer)
+            } else {
+                try startCloud()
+            }
+            emit(["type": "start", "id": sequence])
+            cue("Tink")
+            timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: false) { [weak self] _ in
+                self?.finish(send: allowedFrontmost())
+            }
+        } catch {
+            diagnostic("Microphone recording failed; turn discarded.")
+            finish(send: false)
+        }
+    }
+    func startSpeech(_ recognizer: SFSpeechRecognizer) throws {
+        let audioEngine = AVAudioEngine()
+        let input = audioEngine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            throw NSError(domain: "Microphone unavailable", code: 1)
+        }
+        let audioRequest = SFSpeechAudioBufferRecognitionRequest()
+        audioRequest.requiresOnDeviceRecognition = true
+        audioRequest.shouldReportPartialResults = true
+        audioRequest.addsPunctuation = true
+        audioRequest.taskHint = .dictation
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("craftmax-ptt-speech-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false,
+            attributes: [.posixPermissions: 0o700])
+        let wavUrl = dir.appendingPathComponent("turn.wav")
+        let wavFile = try? AVAudioFile(forWriting: wavUrl, settings: [
+            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: format.sampleRate,
+            AVNumberOfChannelsKey: Int(format.channelCount), AVLinearPCMBitDepthKey: 16,
+            AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false
+        ], commonFormat: format.commonFormat, interleaved: format.isInterleaved)
+        backupDir = dir; backupUrl = wavUrl; backupFile = wavFile
+        latest = ""; speechComplete = false; finalizing = false
+        engine = audioEngine; request = audioRequest
+        let id = sequence
+        recognition = recognizer.recognitionTask(with: audioRequest) { [weak self] result, error in
+            // Speech callbacks are not guaranteed to arrive on the event-tap run loop.
+            DispatchQueue.main.async {
+                guard let self = self, self.sequence == id, self.request === audioRequest else { return }
+                guard allowedFrontmost() else { self.finish(send: false); return }
+                if let result = result {
+                    let text = result.bestTranscription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !text.isEmpty, text != self.latest {
+                        self.latest = text
+                        emit(["type": "partial", "id": id, "text": text])
+                    }
+                    if result.isFinal { self.speechComplete = true }
+                }
+                if let error = error {
+                    self.speechComplete = true
+                    if self.latest.isEmpty {
+                        diagnostic("On-device speech note: \(error.localizedDescription)")
+                    }
+                }
+                if self.finalizing && self.speechComplete { self.deliverSpeech() }
+            }
+        }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak wavFile] buffer, _ in
+            audioRequest.append(buffer)
+            try? wavFile?.write(from: buffer)
+        }
+        audioEngine.prepare()
+        try audioEngine.start()
+    }
+    func startCloud() throws {
             let dir = FileManager.default.temporaryDirectory.appendingPathComponent("craftmax-ptt-" + UUID().uuidString)
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false,
                 attributes: [.posixPermissions: 0o700])
@@ -82,17 +174,61 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
             recorder = r
             r.delegate = self
             guard r.record(forDuration: 10) else { throw NSError(domain: "Recording could not start", code: 1) }
-            emit(["type": "start", "id": sequence])
-            timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: false) { [weak self] _ in
-                self?.finish(send: allowedFrontmost())
-            }
-        } catch {
-            diagnostic("Microphone recording failed; turn discarded.")
-            finish(send: false)
+    }
+    func stopEngine() {
+        if let engine = engine {
+            engine.stop()
+            engine.inputNode.removeTap(onBus: 0)
+            self.engine = nil
         }
+    }
+    func clearSpeech(removeBackup: Bool = true) {
+        finalTimer?.invalidate(); finalTimer = nil
+        stopEngine()
+        backupFile = nil
+        if removeBackup {
+            if let dir = backupDir { try? FileManager.default.removeItem(at: dir) }
+            backupDir = nil; backupUrl = nil
+        }
+        let task = recognition
+        recognition = nil; request = nil; finalizing = false; latest = ""
+        task?.cancel() // detach first: queued callbacks cannot publish after cancellation
+    }
+    func deliverSpeech() {
+        guard request != nil, finalizing else { return }
+        let text = latest
+        let dir = backupDir, url = backupUrl
+        clearSpeech(removeBackup: false)
+        backupDir = nil; backupUrl = nil
+        defer { if let dir = dir { try? FileManager.default.removeItem(at: dir) } }
+        if allowedFrontmost() && !text.isEmpty {
+            emit(["type": "transcript", "id": sequence, "text": text])
+        } else if allowedFrontmost(), let url = url, let data = try? Data(contentsOf: url), data.count > 44, data.count <= 1_000_000 {
+            diagnostic("On-device speech returned empty; falling back to cloud STT for this turn.")
+            emit(["type": "audio", "id": sequence, "audio": data.base64EncodedString()])
+        } else { emit(["type": "cancel", "id": sequence]) }
     }
     func finish(send: Bool) {
         timer?.invalidate(); timer = nil
+        if let request = request {
+            if !send || !allowedFrontmost() {
+                clearSpeech()
+                emit(["type": "cancel", "id": sequence])
+                return
+            }
+            guard !finalizing else { return }
+            finalizing = true
+            stopEngine()
+            request.endAudio()
+            cue("Pop")
+            if speechComplete { deliverSpeech() }
+            else {
+                finalTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: false) { [weak self] _ in
+                    self?.deliverSpeech()
+                }
+            }
+            return
+        }
         guard let r = recorder else {
             if let dir = directory { try? FileManager.default.removeItem(at: dir) }; directory = nil
             return
@@ -100,6 +236,7 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         recorder = nil // detach before delegate callbacks from stop()
         r.delegate = nil
         r.stop()
+        if send { cue("Pop") }
         defer {
             if let dir = directory { try? FileManager.default.removeItem(at: dir) }
             directory = nil
@@ -117,8 +254,25 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
     }
     func shutdown(_ code: Int32 = 0) -> Never {
         finish(send: false)
+        poll?.invalidate(); poll = nil
+        if let observer = observer { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
         if let tap = tap { CGEvent.tapEnable(tap: tap, enable: false) }
+        // Cleanup precedes termination of any AppKit run loop.
+        if code == 0 { NSApp?.terminate(nil) }
         exit(code)
+    }
+    func installSignalHandlers() {
+        for sig in [SIGINT, SIGTERM, SIGHUP] {
+            signal(sig, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: sig, queue: .main)
+            source.setEventHandler { self.shutdown() }
+            source.resume(); signals.append(source)
+        }
+        // Watch stdin even while macOS permission UI is pending.
+        DispatchQueue.global().async {
+            while !FileHandle.standardInput.availableData.isEmpty {}
+            DispatchQueue.main.async { self.shutdown() }
+        }
     }
     func run() {
         held = CGEventSource.keyState(.combinedSessionState, key: key)
@@ -138,17 +292,6 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         observer = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification,
             object: nil, queue: .main) { [weak self] _ in self?.focus() }
         poll = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.focus() }
-        // Parent holds stdin open. EOF releases the microphone even if Node crashes.
-        DispatchQueue.global().async {
-            while !FileHandle.standardInput.availableData.isEmpty {}
-            DispatchQueue.main.async { self.shutdown() }
-        }
-        for sig in [SIGINT, SIGTERM, SIGHUP] {
-            signal(sig, SIG_IGN)
-            let source = DispatchSource.makeSignalSource(signal: sig, queue: .main)
-            source.setEventHandler { self.shutdown() }
-            source.resume(); signals.append(source)
-        }
         diagnostic("PTT ready. Hold \(key == 61 ? "Right Option" : "V") in Minecraft (maximum 10 seconds).")
         RunLoop.main.run()
     }
@@ -158,15 +301,39 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
 if CommandLine.arguments.contains("--check") { diagnostic("Native imports OK (no device access)."); exit(0) }
 let keyName = ProcessInfo.processInfo.environment["CRAFTMAX_PTT_KEY"] ?? "right-option"
 guard ["right-option", "v"].contains(keyName) else { diagnostic("CRAFTMAX_PTT_KEY must be right-option or v"); exit(1) }
+let driver = Driver(key: keyName == "v" ? 9 : 61)
+driver.installSignalHandlers()
+// CI exercises real dispatch signals without asking for device permissions.
+if CommandLine.arguments.contains("--signal-check") {
+    diagnostic("Native signal handlers ready (no device access).")
+    RunLoop.main.run()
+    exit(1)
+}
 // Ask before registering the key, never asynchronously during an in-flight hold.
 let permission = AVCaptureDevice.authorizationStatus(for: .audio)
 if permission == .notDetermined {
-    let semaphore = DispatchSemaphore(value: 0)
-    AVCaptureDevice.requestAccess(for: .audio) { _ in semaphore.signal() }
-    semaphore.wait()
+    var settled = false
+    AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { settled = true } }
+    // Keep main-queue signal/EOF cleanup responsive during permission prompts.
+    while !settled { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05)) }
 }
 guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
     diagnostic("Microphone denied. Enable your terminal in Privacy & Security > Microphone, then relaunch."); exit(1)
 }
-let driver = Driver(key: keyName == "v" ? 9 : 61)
-driver.run()
+if ProcessInfo.processInfo.environment["CRAFTMAX_PTT_STT"] == "cloud" {
+    diagnostic("Cloud STT selected.")
+    driver.run()
+} else {
+    // Permission is settled before keys are registered, never during a hold.
+    SFSpeechRecognizer.requestAuthorization { status in
+        DispatchQueue.main.async {
+            if status == .authorized, let recognizer = SFSpeechRecognizer(locale: Locale.current),
+               recognizer.supportsOnDeviceRecognition {
+                driver.recognizer = recognizer
+                diagnostic("On-device streaming STT enabled.")
+            } else { diagnostic("On-device speech unavailable or denied; using cloud STT.") }
+            driver.run()
+        }
+    }
+    RunLoop.main.run()
+}

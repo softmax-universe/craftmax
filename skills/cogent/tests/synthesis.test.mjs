@@ -54,6 +54,26 @@ test('explicitly rejected recall cannot add unrelated missing body capabilities'
   }
 });
 
+test('trusted intent requirements override strategy hints without granting capabilities', () => {
+  const library = { marker: { requiredOps:['mc.place'] } };
+  const base = {advertisedOps:['mc.place'], skills:library};
+  for (const recallResult of [null, {skill:'marker'}, {skillId:'marker',coversIntent:true}]) {
+    const input = {...base, request:{text:'build marker',requiredOps:['mc.place']}, recallResult};
+    const before = JSON.stringify(input);
+    const gap = classifyRequest(input);
+    assert.equal(gap.kind, recallResult ? 'matched' : 'missing_skill');
+    if (!recallResult) assert.deepEqual(gap.requiredOps, ['mc.place']);
+    assert.equal(JSON.stringify(input), before);
+    assert.deepEqual(classifyRequest({...input,advertisedOps:[]}).missingOps, ['mc.place']);
+  }
+  // An exact recall is a stronger description of its strategy than the word build.
+  assert.deepEqual(classifyRequest({...base,request:'build marker',recallResult:{skill:'marker',coversIntent:true}}), {kind:'matched',skillId:'marker'});
+  // Explicit body requests remain requirements even with a trusted recall.
+  assert.deepEqual(classifyRequest({...base,request:'build marker using mc.trade',recallResult:{skill:'marker',coversIntent:true}}).missingOps, ['mc.trade']);
+  // A rejected recall must not suppress prose hints or contribute its own needs.
+  assert.deepEqual(classifyRequest({...base,request:'trade with villagers',recallResult:{skill:'marker',coversIntent:false}}).missingOps, ['mc.trade']);
+});
+
 for (const bad of [
   ...['fs','node:fs','node:path','child_process','net','http','https','./other.mjs'].map(name => `import x from '${name}'; ${source()}`),
   source('bad', `eval('1'); return {done:true};`),
@@ -114,7 +134,10 @@ test('bounded provider timeout/retries and real LLM hook receives contract and f
   await reset(t);
   const timeout=await synthesizeSkill({advertisedOps:ops,provider:()=>new Promise(()=>{}),synthesizedDir:dir,providerTimeoutMs:5});
   assert.equal(timeout.attempts,2); assert.match(timeout.failures[0].reason,/deadline/);
-  for (const settings of [{maxAttempts:3},{maxTicks:201},{maxTicks:0},{maxAttempts:0}]) {
+  let boundedCalls = 0;
+  const bounded = await synthesizeSkill({provider:async () => { boundedCalls++; return 'invalid JS'; },maxAttempts:3,synthesizedDir:dir});
+  assert.equal(bounded.attempts,3); assert.equal(boundedCalls,3);
+  for (const settings of [{maxAttempts:4},{maxTicks:201},{maxTicks:0},{maxAttempts:0}]) {
     const r=await synthesizeSkill({provider:fixtureProvider([source()]),...settings,synthesizedDir:dir});
     assert.equal(r.kind,'synthesis_failed'); assert.equal(r.attempts,0);
   }
@@ -146,6 +169,21 @@ test('missing skill -> verified publication -> live recall, commandTask, runner 
   const revoked=new MinecraftRunner({io,config,task:{...task,id:'revoked'}});
   assert.ok((await revoked.tick()).failed);
   await reset(t);
+});
+
+test('daemon exact recall uses the verified strategy rather than generic build hints', async t => {
+  await reset(t); const dir = await temp(t);
+  t.after(() => reset(t));
+  const candidate = source('build-marker').replace('visit marker', 'build marker');
+  const result = await synthesizeSkill({request:'build marker',advertisedOps:ops,provider:fixtureProvider([candidate]),simulator,synthesizedDir:dir});
+  assert.equal(result.kind, 'synthesized', JSON.stringify(result));
+  const taskFile = join(dir, 'command.json');
+  await writeFile(taskFile, JSON.stringify({id:'build-marker-request',text:'build marker',requester:config.owner}));
+  const io = new FixtureAide();
+  const done = await runPolicy({io,config:{...config,intervalMs:1},taskFile,dataDir:join(dir,'state'),synthesizedDir:dir,once:true});
+  assert.equal(done.done, true, JSON.stringify(done));
+  assert.equal(io.position.x, 7);
+  assert.equal(io.position.z, 3);
 });
 
 test('reload is atomic, replays edited source, removes deleted skills and pins in-flight definitions', async t => {

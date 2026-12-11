@@ -7,6 +7,7 @@ import {deckControls} from '../controls.mjs';
 import {configuredVoice} from '../voice.mjs';
 import {providerSTT} from '../../../connector/voice/sidecar.mjs';
 import {providerTTS} from '../../../connector/voice/tts.mjs';
+import {companionReplyGuide} from '../../../connector/aide2.mjs';
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
 async function serve(t,voice={},chat=()=>({accepted:true})) {
   const store=new Sidecar();store.pinThread('shared-thread');
@@ -24,14 +25,19 @@ test('STT reuses server multipart transport and admits transcript through the pi
   const transcribe=providerSTT({key:'server-only-key',transport:async(url,p)=>{
     requests.push({url,p});return Response.json({text:'  Follow me  '});
   }});
-  const s=await serve(t,{transcribe},text=>controls.chat(text));
+  const s=await serve(t,{transcribe},(...args)=>controls.chat(...args));
   const relay={ready:true,thread:'shared-thread',request:(method,params)=>{calls.push({method,params});return Promise.resolve({});}};
-  const controls=deckControls({sidecar:s.store,relay,body:'h_pinned',owner:'p_pinned',bridge:{ready:true,bodies:new Map([['h_pinned',{owner:{player:'p_pinned'}}]])},connector:{routes:new Map([['h_pinned',{}]])}});
+  const queries=[];
+  const controls=deckControls({sidecar:s.store,relay,body:'h_pinned',owner:'p_pinned',bridge:{ready:true,bodies:new Map([['h_pinned',{owner:{player:'p_pinned'}}]])},
+    connector:{routes:new Map([['h_pinned',{server:'paper'}]]),act:async(...args)=>{
+      queries.push(args);return {source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:null}}};
+    }}});
   const r=await s.post('stt',Buffer.from('mock webm bytes'));
   assert.equal(r.status,200);const receipt=await r.json();assert.equal(receipt.text,'Follow me');assert.equal(receipt.accepted,true);assert.equal(receipt.thread,'shared-thread');
-  assert.deepEqual(calls,[{method:'chat.send',params:{text:'Follow me',context:{body:'h_pinned',owner:'p_pinned'}}}]);
+  assert.deepEqual(queries,[['mc.query','h_pinned',{what:'owner'},{deadline_s:10}]]);
+  assert.deepEqual(calls,[{method:'chat.send',params:{text:'Follow me',context:{body:'h_pinned',owner:'p_pinned',server:'paper',owner_snapshot:null,reply_guidance:companionReplyGuide,source:'voice'}}}]);
   const {url,p}=requests[0];assert.equal(url,'https://api.openai.com/v1/audio/transcriptions');assert.equal(p.headers.Authorization,'Bearer server-only-key');assert.equal(p.redirect,'error');
-  assert.equal(p.body.get('file').name,'turn.webm');assert.equal(p.body.get('file').type,'audio/webm');assert.equal(p.body.get('model'),'whisper-1');assert.ok(p.signal instanceof AbortSignal);
+  assert.equal(p.body.get('file').name,'turn.webm');assert.equal(p.body.get('file').type,'audio/webm');assert.equal(p.body.get('model'),'gpt-4o-mini-transcribe');assert.ok(p.signal instanceof AbortSignal);
   assert.doesNotMatch(JSON.stringify(await fetch(s.origin+'/api/overview').then(r=>r.json())),/server-only-key/);
 });
 test('native WAV reaches multipart STT with the correct MIME and filename under existing bounds',async t=>{
@@ -48,7 +54,7 @@ test('TTS uses server-retained cogent reply ID, returns bounded MP3 and never re
   const s=await serve(t,{speak});
   const r=await s.post('tts',JSON.stringify({id:'reply',text:'attacker text',key:'browser key',voice:'attacker'}));
   assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'audio/mpeg');assert.equal(r.headers.get('cache-control'),'no-store');assert.equal(await r.text(),'mock MP3');
-  const {p}=requests[0];assert.equal(p.headers.Authorization,'Bearer tts-private');assert.deepEqual(JSON.parse(p.body),{model:'gpt-4o-mini-tts',voice:'alloy',input:'Hello, owner.',response_format:'mp3'});
+  const {p}=requests[0];assert.equal(p.headers.Authorization,'Bearer tts-private');assert.deepEqual(JSON.parse(p.body),{model:'gpt-4o-mini-tts',voice:'alloy',speed:1.25,input:'Hello, owner.',response_format:'mp3',instructions:'Speak briskly, naturally, and concisely.'});
   s.store.emit('chat.message',{thread:'shared-thread',id:'user',role:'user',text:'private input'});
   for(const body of [{text:'arbitrary'},{id:'user'},{id:'unknown'}])assert.equal((await s.post('tts',JSON.stringify(body))).status,400);
   assert.equal(requests.length,1);

@@ -165,6 +165,10 @@ def up():
     require_pidfds()
     if os.environ.get('BIND', '127.0.0.1') != '127.0.0.1':
         raise RuntimeError('Fabric fixture is offline-mode and loopback-only; BIND must be 127.0.0.1')
+    profile = os.environ.get('CRAFTMAX_FABRIC_PROFILE', 'conformance')
+    if profile not in ('conformance', 'creative-sandbox'):
+        raise RuntimeError('invalid CRAFTMAX_FABRIC_PROFILE')
+    creative = profile == 'creative-sandbox'
     p = ports()
     if any(process(n) and alive(process(n)) for n in ['fabric', 'proxy']):
         raise RuntimeError('fixture already running (or partially running); use down before up')
@@ -205,7 +209,7 @@ def up():
              'white-list': 'false', 'enforce-whitelist': 'false', 'pause-when-empty-seconds': 0,
              'enable-rcon': 'true', 'rcon.port': p['RCON_PORT'], 'rcon.password': (STATE / 'rcon.secret').read_text(),
              'broadcast-rcon-to-ops': 'false', 'enforce-secure-profile': 'false', 'spawn-protection': 0,
-             'view-distance': 8, 'simulation-distance': 6, 'difficulty': 'peaceful', 'gamemode': 'survival',
+             'view-distance': 8, 'simulation-distance': 6, 'difficulty': 'peaceful', 'gamemode': 'creative' if creative else 'survival',
              'pvp': 'false', 'level-type': 'minecraft\\:flat', 'level-seed': 1,
              'generator-settings': generator, 'generate-structures': 'false', 'max-players': 20}
     properties = SERVER / 'server.properties'
@@ -215,7 +219,9 @@ def up():
     # operator directory names containing backslashes or spaces.
     shutil.copyfile(STATE / 'adapter.token', config / 'token')
     (config / 'token').chmod(0o600)
-    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\ndemo-overlapping-claims=true\n')
+    claims = 'false' if creative else 'true'
+    helper = 'true' if creative else 'false'
+    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\nenforce-claims={claims}\ndemo-overlapping-claims={claims}\ncreative-helper={helper}\noptional-area-acts={helper}\n')
     (STATE / 'ports.json').write_text(json.dumps(p))
     try:
         server = launch('fabric', [java, '-Xms512M', '-Xmx' + os.environ.get('FABRIC_XMX', '2G'),

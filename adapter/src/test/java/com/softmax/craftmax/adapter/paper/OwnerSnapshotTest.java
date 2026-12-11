@@ -30,7 +30,7 @@ class OwnerSnapshotTest {
         when(w.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);
         Block below=block(-113,76,-47,Material.GRASS_BLOCK); when(w.getBlockAt(-113,76,-47)).thenReturn(below);
         Block log=block(-114,78,-47,Material.OAK_LOG);
-        when(w.rayTraceBlocks(any(Location.class),any(Vector.class),eq(6.0),eq(FluidCollisionMode.NEVER),eq(false)))
+        when(w.rayTraceBlocks(any(Location.class),any(Vector.class),eq(OwnerSnapshot.MAX_RAY),eq(FluidCollisionMode.NEVER),eq(false)))
             .thenReturn(new RayTraceResult(new Vector(-114,78.5,-46.5),log,BlockFace.EAST));
         var a=OwnerSnapshot.capture(p,e->"e_target");
         var mapper=new ObjectMapper();var schemas=Schemas.load();
@@ -42,7 +42,7 @@ class OwnerSnapshotTest {
         assertEquals(Map.of("x",-113,"y",76,"z",-47,"block","minecraft:grass_block"),a.get("under_feet"));
         assertNull(a.get("entity"));
         feet.setYaw(-40);feet.setPitch(-60);
-        when(w.rayTraceBlocks(any(Location.class),any(Vector.class),eq(6.0),eq(FluidCollisionMode.NEVER),eq(false))).thenReturn(null);
+        when(w.rayTraceBlocks(any(Location.class),any(Vector.class),eq(OwnerSnapshot.MAX_RAY),eq(FluidCollisionMode.NEVER),eq(false))).thenReturn(null);
         var b=OwnerSnapshot.capture(p,e->"e_target");assertNull(b.get("looking_at"));
         assertNotEquals(a.get("look"),b.get("look"));assertEquals(-40.0,((Number)b.get("yaw")).doubleValue());
         assertEquals(List.of(),schemas.validate("defs.json#/$defs/owner_snapshot",mapper.valueToTree(b)));
@@ -61,7 +61,7 @@ class OwnerSnapshotTest {
         var below=block(0,76,0,Material.STONE);var target=block(0,78,2,Material.STONE);
         when(w.getBlockAt(0,76,0)).thenReturn(below);
         var hit=new Vector(0,78.62,2);
-        when(w.rayTraceBlocks(any(Location.class),any(Vector.class),eq(6.0),eq(FluidCollisionMode.NEVER),eq(false)))
+        when(w.rayTraceBlocks(any(Location.class),any(Vector.class),eq(OwnerSnapshot.MAX_RAY),eq(FluidCollisionMode.NEVER),eq(false)))
             .thenReturn(new RayTraceResult(hit,target,BlockFace.NORTH));
         LivingEntity e=mock(LivingEntity.class);when(e.getType()).thenReturn(EntityType.COW);
         when(p.canSee(e)).thenReturn(true);

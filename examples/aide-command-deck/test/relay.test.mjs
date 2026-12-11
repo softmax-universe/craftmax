@@ -62,7 +62,8 @@ test('authenticated local relay shares real bridge thread for UI and mc.heard, i
   const e=await endpoint(t);
   const owner=JSON.parse((await import('node:fs')).readFileSync(new URL('../../../spec/v0.1/examples/valid/event.body.appeared.json',import.meta.url))).message.params.data.owner.player;
   const connector=new Connector({servers:[e.config],minIntervalMs:1});
-  const bridge=new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:bodyId(1),chatOwner:owner});
+  const bridge=new Aide2Bridge({connector,platformURL:origin,workspaceId:workspace,token,chatBody:bodyId(1),chatOwner:owner,
+    ownerChat:{send:p=>relay.request('chat.send',p),live:t=>relay.ready && relay.thread===t}});
   t.after(()=>bridge.stop());bridge.start();
   const received=[];bridge.ws.on('message',data=>received.push(JSON.parse(data)));
   await wait(()=>bridge.ready && bridge.bodies.size===1);
@@ -72,6 +73,21 @@ test('authenticated local relay shares real bridge thread for UI and mc.heard, i
   await wait(()=>frames.filter(f=>f.message.method==='chat.send').length===2);
   const chats=frames.filter(f=>f.message.method==='chat.send');
   assert.equal(chats[0].frontend_id,chats[1].frontend_id);
+  // Arrival at the backend is not settlement. Drain its ACK/notice before
+  // deliberately filling all 64 pending slots (otherwise only 63 are free).
+  await wait(()=>relay.notices.some(n=>n.params?.message?.text==='in-game steering'));
+  const prior=bridge.grounding.latest.get(bodyId(1));
+  const pending=Array.from({length:64},()=>relay.request('chat.history'));
+  connector.emit('notification',{server:e.config.id,message:{method:'mc.heard',params:{body:bodyId(1),at:Date.now(),data:{player:owner,text:'refused game'}}}});
+  assert.equal(bridge.grounding.latest.get(bodyId(1)),prior,'backend-facing refusal must preserve prior authority');
+  await Promise.all(pending);
+  assert.equal(frames.some(f=>f.message.params?.text==='refused game'),false);
+  const start=frames.length;
+  connector.emit('notification',{server:e.config.id,message:{method:'mc.heard',params:{body:bodyId(1),at:Date.now(),data:{player:owner,text:'before cancel'}}}});
+  const cancelled=relay.request('chat.cancel');bridge.cancelGrounding();await cancelled;
+  await wait(()=>frames.slice(start).some(f=>f.message.method==='chat.send'));
+  assert.deepEqual(frames.slice(start).filter(f=>['chat.send','chat.cancel'].includes(f.message.method)).map(f=>f.message.method),['chat.send','chat.cancel']);
+  assert.equal(bridge.grounding.latest.has(bodyId(1)),false,'no delayed game ingress revives cancelled authority');
   const history=await relay.request('chat.history');assert.equal(history.messages[0].text.length,100000);
   assert.deepEqual(await relay.request('chat.cancel'),{cancelled:true});
   await new Promise(r=>setTimeout(r,20));assert.equal(bridge.ready,true);

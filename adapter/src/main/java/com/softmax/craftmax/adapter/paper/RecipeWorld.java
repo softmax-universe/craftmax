@@ -41,7 +41,8 @@ final class RecipeWorld implements RecipeWork.Port {
         if (body.getLocation().distanceSquared(target) > 16 || eye.distanceSquared(target) > 16) return false;
         Vector delta = target.toVector().subtract(eye.toVector()); double length = delta.length();
         if (length < .001) return true;
-        RayTraceResult hit = world.rayTraceBlocks(eye, delta.normalize(), length, FluidCollisionMode.ALWAYS, false);
+        // Grass, flowers and other blocks a body passes through do not hide a workstation.
+        RayTraceResult hit = world.rayTraceBlocks(eye, delta.normalize(), length, FluidCollisionMode.ALWAYS, true);
         return hit == null || block.equals(hit.getHitBlock());
     }
     private Block station(Material type) {
