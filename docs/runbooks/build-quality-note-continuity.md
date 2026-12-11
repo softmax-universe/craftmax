@@ -69,3 +69,16 @@ Source: `59bb82ce` merged notes; instructions remain active verbatim.
 - Trace: `examples/aide-command-deck/test/trace.test.mjs`; attempts≠receipts, missing counts≠zero.
 - FSF adapters != native: pin routes; fresh reconnect; no replay. Pause needs same-route adapter Stop receipt. FSF-3 != Work; terminal IDs never revive; no builder claims. `examples/aide-command-deck/fsf-{body,intent}.md`.
 - Deck HUD: active-task/housekeeping filters, busy-only Speaker fallback, send-success dedupe, retry/idle clear, serialized teardown. Voice: exact Host/Origin, 48-char single-line labels, 3s TTL, blur/cancel clear, cross-request admission/gesture fences (also late listening). Node tests != live Paper HUD proof.
+
+## Project relocated 2026-12-11
+
+Required invariant: verbatim relocation for the note cap.
+
+- `mc.*` wraps `coworld-minecraft` act kinds (`goto/dig/place/take/store/...`); collect/clear_area/fill_area/blueprint optional, disabled by default. Helpers launch on AIDE; next transition Wasm coglets (`softmax-universe/coglet`), pure fast-loop/model replies as events. `driver/test/fixtures/coworld-act-kinds.mjs` is a frozen naming reference: coworld `bot/` is retired for server-hosted worlds in favour of CraftMax (`docs/CRAFTMAX-MIGRATION.md` upstream); do not keep tracking it as a dependency. Consult upstream `docs/{OSS-SKILLS,CAPABILITIES}.md`; place product-neutral protocol/runtime in coglet. MIT/Apache-2.0 only; `adapter/core/`/`wire/` zero Bukkit/Paper imports (`./gradlew check`). Reference `adapter/` + `docs/demo/` disposable Paper1.21.8 fixture, never shipped to host.
+
+## Worker relocated 2026-12-11
+
+Required invariant: verbatim relocation for the note cap.
+
+- Voice: deck README; server-only keys, pinned chat, opt-in replies, no replay. Fence response-ID cancel/late audio/permission; close tracks/context. Mic mute sets audio-track `enabled` even after late permission; independent of TTS/jobs. Pip filter gates completed turns (ignored IDs stay consumed), not acoustic privacy. `outcome.mjs` inner status owns stream/boot code/note chips; RPC/follow observations≠completion.
+- Physical stories: `evals/test/replay-roof.test.mjs`, `small-jobs-product`, `product-owner-replies`. Roof200: both classes/Paper/fill_area, shown-receipt rate. Retain pre-effect host/script captures, checkpoints/ACK IDs, real parent fsync before effects, late-receipt fences/source assertions; failed/private prefixes≠world/story pass. Keep DirectMindHost/core Stop/replan captures/product text gates.

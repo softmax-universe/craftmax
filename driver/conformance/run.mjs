@@ -37,6 +37,21 @@ if (transport !== undefined) {
   if (!['ws','wss','tls'].includes(transport)) { console.error('transport must be ws, wss or tls'); process.exit(2); }
   process.env.CRAFTMAX_TRANSPORT = transport;
 }
+if (only.includes('build-quality')) {
+  // Heavy owned-world qualification is explicit-only, never a default smoke suite.
+  if (only.length !== 1 || transparent || transport || testNamePattern !== undefined || args.includes('--config')) {
+    console.error('build-quality owns fresh Paper fixtures; run it alone without endpoint/proxy overrides');
+    process.exit(2);
+  }
+  if (planOnly) {
+    console.log('CONFORMANCE PLAN ONLY - build-quality (fresh owned Paper); no suites executed');
+    process.exit(0);
+  }
+  const child = spawn(process.execPath, ['--test', join(here, '../../evals/build-quality/paper.test.mjs')], {
+    stdio: 'inherit', env: {...process.env, CRAFTMAX_BQ_PAPER:'1'},
+  });
+  process.exit(await new Promise(resolve => { child.on('exit', code => resolve(code ?? 1)); child.on('error', () => resolve(1)); }));
+}
 for (const s of only) if (!SUITES.includes(s)) {
   console.error(`unknown suite ${s}; suites: ${SUITES.join(', ')}`);
   process.exit(2);
