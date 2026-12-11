@@ -178,12 +178,26 @@ both exited 0 and all three owned ports were closed. Its raw `baseCommit`
 records the observed advancing main `dc497dc7`, not the integrated base:
 `testedCommit` `c31308fb` actually integrates main `9466eef8`.
 
-A fresh complete wrapper run integrates main `04d07d79` at `6eec8f28` and is
-owned by bounded native `craftmax-slice6-run8.service`. It captures the actual
-merge-base, retains source/logs outside the disposable session, runs the
-independent held-tailnet denial/movement probe only after wrapper success, and
-always tears down. A running service or published outcome is not itself
-acceptance; full acceptance and landing remain pending.
+The [complete native worker run](../docs/evidence/faults/reference-demo-2026-12-11-worker-a3-run8.json)
+passed on worker-a3 from 05:35:46 to 06:28:40 UTC on 2026-12-11. Its tested
+commit `6eec8f28a5ba0ed636f8510910787ec5a72604ca` integrates then-current main
+`04d07d79313faf227ffb81354170294966196641`; later documentation does not
+change that tested source. Bounded native `craftmax-slice6-run8.service` ran
+`demo/run.sh --hold` with tailnet binding and retained source/logs outside the
+disposable session. The full wrapper exited 0: driver 1,907 passed, zero failed,
+one existing skip (1,908 total); Paper conformance 203/203; demo smoke 8/8.
+The adapter Gradle build and tests also succeeded. No model calls were used.
+
+After the held success marker, the independent real-listener probe passed
+1/1: `NotAllowedProbe` was refused by the whitelist, while the allowed owner
+observed `[AI] Pip` arrive. The wire reported `done/arrived` at (43,80,40),
+and the owner's entity observation and independent server position agreed
+within normal movement precision (raw coordinates are retained in the record).
+The hold was then released; wrapper, probe, teardown and final status each
+exited 0, and owned ports 28665, 28675 and 28680 were all verified closed.
+This completes the bounded worker and held-tailnet acceptance, not production
+readiness or a new vanilla-client observation. Exact-head PR checks and review
+remain the landing gate.
 
 ## Manual acceptance record
 
