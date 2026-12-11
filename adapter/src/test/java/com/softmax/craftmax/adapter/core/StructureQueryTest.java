@@ -66,6 +66,18 @@ class StructureQueryTest {
         assertEquals(List.of(),r.get("materials"));
         w.loaded=p->false;w.reads.clear();assertEquals(false,w.query(64).get("found"));assertTrue(w.reads.isEmpty());
     }
+    @Test void unavailableSeedAndUnknownFloorArePartial() {
+        World w=new World();w.loaded=p->false;
+        assertEquals(true,w.query(64).get("truncated"));
+        w.loaded=p->true;w.put(0,65,0,"oak_planks");
+        assertEquals(true,StructureQuery.observe(SEED,Map.of("seed",SEED.wire()),w).get("truncated"));
+    }
+    @Test void defaultSelectionAndFloorSearchShareTheVisitBudget() {
+        World w=new World();
+        for(int x=-25;x<=25;x++)for(int y=0;y<90;y++)for(int z=-25;z<=25;z++)w.put(x,y,z,"oak_planks");
+        var r=StructureQuery.observe(SEED,Map.of(),w);
+        assertEquals(true,r.get("truncated"));assertTrue(w.reads.size()<=StructureQuery.MAX_VISITED);
+    }
     @Test void extremeCoordinatesCannotWrapAndDistantSeedDoesNotRead() {
         World w=new World();var extreme=new StructureQuery.Cell(Integer.MAX_VALUE,65,0);
         w.blocks.put(extreme,"minecraft:stone_bricks");

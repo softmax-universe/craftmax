@@ -30,24 +30,47 @@ public final class StructureQuery {
     private static String read(Port port, Cell p) {
         return port.available(p.x,p.y,p.z) ? port.solidBlock(p.x,p.y,p.z) : null;
     }
+    /** One shared distinct-cell budget includes seed selection, floor search, air and boundaries. */
+    private static final class BoundedPort implements Port {
+        private record Sample(boolean available, String block) {}
+        private final Port source;
+        private final Map<Cell,Sample> samples = new HashMap<>();
+        boolean incomplete;
+        BoundedPort(Port source) { this.source=source; }
+        public boolean available(int x,int y,int z) {
+            Cell p=new Cell(x,y,z);
+            Sample sample=samples.get(p);
+            if (sample==null) {
+                if (samples.size()>=MAX_VISITED) { incomplete=true; return false; }
+                boolean available=source.available(x,y,z);
+                sample=new Sample(available,available?source.solidBlock(x,y,z):null);
+                samples.put(p,sample);
+                if (!available) incomplete=true;
+            }
+            return sample.available;
+        }
+        public String solidBlock(int x,int y,int z) { return samples.get(new Cell(x,y,z)).block; }
+    }
     /** Explicit/owner-pointed seeds do not silently fall back to a different structure. */
-    public static Map<String,Object> observe(Cell feet, Map<String,Object> args, Port port) {
+    public static Map<String,Object> observe(Cell feet, Map<String,Object> args, Port source) {
+        BoundedPort port=new BoundedPort(source);
         Integer floor = args.get("floor_y") instanceof Number n ? n.intValue() : null;
         Cell seed;
         if (args.get("seed") instanceof Map<?,?> p) seed = cell(p);
         else seed = nearest(feet, floor, port);
         if (seed == null || floor != null && seed.y <= floor || !within(seed,feet,MAX_OFFSET)
-            || read(port,seed) == null) return empty(false);
+            || read(port,seed) == null) return empty(port.incomplete);
         // Default is deliberately a terrain-material heuristic, not a natural-ground oracle.
         // Callers must supply a confirmed floor for demolition, stone buildings or slopes.
-        boolean incomplete = false;
+        boolean incomplete = port.incomplete;
         if (floor == null) {
+            incomplete=true;
             floor = (int)Math.max(Integer.MIN_VALUE,(long)seed.y-MAX_OFFSET);
             for (long y=(long)seed.y-1; y>=floor; y--) {
                 Cell p = new Cell(seed.x,(int)y,seed.z);
                 if (!port.available(p.x,p.y,p.z)) { incomplete=true; break; }
                 if (TERRAIN.contains(Objects.toString(port.solidBlock(p.x,p.y,p.z),""))) {
-                    floor=(int)y; break;
+                    floor=(int)y; incomplete=port.incomplete; break;
                 }
             }
         }
