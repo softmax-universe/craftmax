@@ -29,6 +29,7 @@ export function recordedPaperPort({partialDoneControl=false}={}){
   await exec('bash',['demo/server.sh','down'],{cwd:root,env:f.env,timeout:60000});
  }
  return {
+  mode:'authored-recorded-paper',
   async freshFixture({sample,caseSpec,signal}){
    if(!RECORDED_CASES.includes(sample.caseId))throw Error('no authored helper fixture for case');
    const state=mkdtempSync(join(tmpdir(),'bq-paper-')),[mc,rcon,adapter]=await freePorts();

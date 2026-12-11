@@ -1,6 +1,6 @@
 import {performance} from 'node:perf_hooks';
 import {promptSet} from './prompts.mjs';
-import {axes,bounds,position,block,inside,key,scanToGrid} from './scan.mjs';
+import {axes,bounds,position,block,inside,key,scanToGrid,digest} from './scan.mjs';
 import {checkCapture} from './checks.mjs';
 import {captureScan} from './capture.mjs';
 import {calibrate} from './calibration.mjs';
@@ -112,12 +112,26 @@ export async function runPaperRun({runId,scheduled,physicalPort,port,panel=defau
       judged=await judgeCase({caseSpec:clone(caseSpec),hard:physical.hard,capture:physical.capture,
         baseline:sample.baseline,baselineIdentity:sample.baselineIdentity,...config});
     } catch {judged={status:'ungraded',passed:false,reason:'judge-error'};}
-    // Defend the lifecycle invariant independently of visual scoring policy.
-    results.push({...physical,...judged,...identity,passed:judged.passed===true&&physical.completion==='done'&&physical.hard.pass,
+    // Deterministic physical failure is a scored failure even if vision is
+    // unavailable. Keep visual coverage separately; never invent judge scores.
+    const physicalFailure=physical.completion!=='done'||!physical.hard.pass;
+    results.push({...physical,...judged,...identity,
+      status:physicalFailure?'graded':judged.status,visualStatus:judged.status,
+      passed:judged.passed===true&&!physicalFailure,
       reason:physical.failureReason??judged.reason??null});
   }
-  const report=summarize({runId,cohort:cohortId,scheduled:inventory,results,calibration});
-  return {calibration,results,report};
+  const summary=summarize({runId,cohort:cohortId,scheduled:inventory,results,calibration});
+  const counts=new Map();for(const s of scheduled)counts.set(s.caseId,(counts.get(s.caseId)??0)+1);
+  const promptSetComplete=cases.size===counts.size&&new Set(counts.values()).size===1;
+  const provenance=physicalPort.mode??'unspecified';
+  // Fixture grades are useful assertions, never model-quality/promotion evidence.
+  const diagnostic=summary.diagnostic||!promptSetComplete||provenance!=='live-paper'||port.mode!=='live';
+  const {contentDigest:_,...report}=summary;
+  Object.assign(report,{provenance,promptSetComplete,diagnostic,
+    visualUngraded:results.filter(r=>r.visualStatus==='ungraded').length,
+    baselineEligible:summary.baselineEligible&&!diagnostic,
+    quality:diagnostic?null:summary.quality,aggregateElo:diagnostic?null:summary.aggregateElo});
+  return {calibration,results,report:{...report,contentDigest:digest(report)}};
 }
 
 async function captureCase({physicalPort:physical,sample,caseSpec,worlds,caseTimeoutMs,operationTimeoutMs}) {

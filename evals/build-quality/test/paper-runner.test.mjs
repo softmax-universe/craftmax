@@ -191,11 +191,40 @@ test('calibrated lifecycle: scan-only grading, timeout, refusal/question, barrie
     assert.equal(result.report.counts.scheduled,Object.keys(scenarios).length);
     assert.equal(result.report.counts.missing,0);
     assert.equal(result.report.counts.errored,errors.length);
-    assert.equal(result.report.counts.ungraded,2,'empty scan has no invented judge recordings');
+    assert.equal(result.report.counts.ungraded,0,'deterministic physical failures remain scored');
+    assert.equal(result.report.visualUngraded,2,'missing empty-scan judge recordings remain explicit');
     assert.equal(result.report.complete,false);assert.equal(result.report.baselineEligible,false);
     assert.equal(result.report.quality,null);
     assert.equal(result.report.passRate,2/Object.keys(scenarios).length);
   });
+});
+
+test('authored/subset reports cannot promote and judge outage cannot erase physical failures',async()=>{
+  const empty=structuredClone(reference);empty.after=structuredClone(empty.before);empty.receipts=[];
+  const scenarios={complete:{},refused:{capture:empty,events:[{type:'refused'}]},
+    question:{capture:empty,events:[{type:'question'}]},timeout:{capture:partial,events:[preview(partial),'hang']}};
+  const physical=physicalDouble(scenarios);physical.mode='authored-recorded-paper';
+  const base=recordedJudgePort(records);
+  const port={mode:'recorded',complete(req,opts){
+    if(physical.log.length)throw Error('candidate judge unavailable');
+    return base.complete(req,opts);
+  }};
+  const result=await runPaperRun({...config,scheduled:Object.keys(scenarios).map(id=>({id,caseId:'cow'})),
+    physicalPort:physical,port,caseTimeoutMs:1000});
+  assert.equal(result.report.counts.failed,3);assert.equal(result.report.counts.ungraded,1);
+  assert.equal(result.report.visualUngraded,4);
+  for(const row of result.results.filter(r=>r.id!=='complete')){
+    assert.equal(row.status,'graded');assert.equal(row.passed,false);assert.equal(row.visualStatus,'ungraded');
+  }
+  assert.equal(result.report.baselineEligible,false);assert.equal(result.report.diagnostic,true);
+  assert.equal(result.report.quality,null);assert.equal(result.report.provenance,'authored-recorded-paper');
+  const positive=await runPaperRun({...config,scheduled:[{id:'complete',caseId:'cow'}],
+    physicalPort:physicalDouble({complete:{}}),port:base});
+  assert.equal(positive.results[0].passed,true);
+  assert.equal(positive.report.complete,true);assert.equal(positive.report.promptSetComplete,false);
+  assert.equal(positive.report.baselineEligible,false);assert.equal(positive.report.diagnostic,true);
+  assert.equal(positive.report.quality,null);assert.equal(positive.report.aggregateElo,null);
+  const {contentDigest,...report}=positive.report;assert.equal(contentDigest,digest(report));
 });
 
 test('invalid calibration is fail-closed; all scheduled cases remain visible without physical/judge candidate calls',async()=>{

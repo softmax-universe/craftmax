@@ -3,7 +3,11 @@
 This suite is additional to CB-7, not its acceptance or a live-model quality
 measurement. `paper.test.mjs` uses an explicitly authored reference helper and
 scripted image-bound judge replies. No provider is called, and the reported
-fixture rubric scores must not be promoted as observed model quality.
+  fixture rubric scores must not be promoted as observed model quality.
+Reports enforce `diagnostic:true`, `baselineEligible:false` and null aggregate
+quality/Elo for authored or incomplete-prompt runs; per-case fixture assertions
+remain visible. Physical refusal/question/timeout failures remain scored even
+when vision is unavailable (`visualStatus` and `visualUngraded` retain that gap).
 
 Run from the repository root (Java 21, Node 22+):
 

@@ -18,7 +18,10 @@ test('BQ-3 real owner chat, native preview confirmation, survival build, world s
  if(out){mkdirSync(out,{recursive:true});for(const r of result.results){if(r.capture)writeFileSync(join(out,`${r.caseId}-${r.capture.imageDigest.slice(7)}.png`),r.capture.png);}
   writeFileSync(join(out,'results.json'),JSON.stringify(result,(key,value)=>key==='png'?undefined:value,2)+'\n');}
  console.log(JSON.stringify({mode:'authored-recorded-paper',report:result.report,cases:result.results.map(r=>({id:r.caseId,status:r.status,passed:r.passed,reason:r.reason,hard:r.hard,completion:r.completion}))}));
- assert.equal(result.calibration.valid,true);
+  assert.equal(result.calibration.valid,true);
+ assert.equal(result.report.provenance,'authored-recorded-paper');
+ assert.equal(result.report.diagnostic,true);assert.equal(result.report.baselineEligible,false);
+ assert.equal(result.report.quality,null);
  assert.equal(result.results.length,selected.length);
  for(const r of result.results){assert.equal(r.completion,'done',JSON.stringify(r));assert.equal(r.hard?.pass,true,JSON.stringify(r));assert.equal(r.passed,true,`${r.caseId}: ${r.reason}`);}
 });
