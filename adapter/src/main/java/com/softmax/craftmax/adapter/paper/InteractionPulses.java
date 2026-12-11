@@ -87,6 +87,7 @@ final class InteractionPulses implements Listener {
         BlockData target=event.getBlock().getBlockData();
         if(target instanceof org.bukkit.block.data.type.Repeater
                 || target instanceof org.bukkit.block.data.type.Comparator
+                || target.getMaterial()==org.bukkit.Material.DISPENSER
                 || (target instanceof org.bukkit.block.data.type.RedstoneWire
                     && event.getBlock().equals(event.getSourceBlock())))
             event.setCancelled(true);

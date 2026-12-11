@@ -168,7 +168,7 @@ class InteractWorldTest {
         Block partner=mock(Block.class);when(partner.getBlockData()).thenReturn(top);
         port=new InteractWorld(a->((Number)a.args().get("y")).intValue()==65?refusal:null,
             a->((Number)a.args().get("y")).intValue()==64?block:partner,()->player,()->creative,
-            e->{refusal="not_in_claim";clearInvocations(partner);},this::pulse,()->null);
+            e->{refusal="not_in_claim";clearInvocations(partner);},this::pulse,()->null,(b,d)->b.setBlockData(d,true));
         assertEquals("not_in_claim",port.commit(action("toggle"),()->active).code());
         verify(partner,never()).getBlockData();verify(block,never()).setBlockData(any(),anyBoolean());
     }
@@ -177,7 +177,32 @@ class InteractWorldTest {
         when(bottom.getHalf()).thenReturn(Bisected.Half.BOTTOM);when(top.getHalf()).thenReturn(Bisected.Half.TOP);install(bottom);
         Block partner=mock(Block.class);when(partner.getBlockData()).thenReturn(top);
         port=new InteractWorld(a->null,a->((Number)a.args().get("y")).intValue()==64?block:partner,
-            ()->player,()->creative,e->{if(e.getClickedBlock()==partner)e.setUseInteractedBlock(Event.Result.DENY);},this::pulse,()->null);
+            ()->player,()->creative,e->{if(e.getClickedBlock()==partner)e.setUseInteractedBlock(Event.Result.DENY);},this::pulse,()->null,(b,d)->b.setBlockData(d,true));
+        assertEquals("protected",port.commit(action("toggle"),()->active).code());
+        verify(block,never()).setBlockData(any(),anyBoolean());verify(partner,never()).setBlockData(any(),anyBoolean());
+    }
+    @Test void survivalCannotHandOpenIronDoorOrTrapdoor() {
+        creative=false;
+        for(Material material:List.of(Material.IRON_DOOR,Material.IRON_TRAPDOOR)) {
+            BlockData data=material==Material.IRON_DOOR?data(Door.class,material,"closed"):data(TrapDoor.class,material,"closed");
+            install(data);
+            assertEquals("unsupported",port.commit(action("toggle"),()->active).code());
+            verify(block,never()).setBlockData(any(),anyBoolean());
+        }
+    }
+    @Test void nativeAuthorityGuardRechecksAfterCallbacksAndBothDoorHalves() {
+        Door bottom=data(Door.class,Material.OAK_DOOR,"bottom"),top=data(Door.class,Material.OAK_DOOR,"top");
+        when(bottom.getHalf()).thenReturn(Bisected.Half.BOTTOM);when(top.getHalf()).thenReturn(Bisected.Half.TOP);install(bottom);
+        Block partner=mock(Block.class);when(partner.getBlockData()).thenReturn(top);
+        java.util.function.Function<Action,Block> targets=a->((Number)a.args().get("y")).intValue()==64?block:partner;
+        Set<Block> denied=new HashSet<>();
+        var guard=InteractionAuthority.guard(a->null,targets,()->player,(p,b)->!denied.contains(b));
+        port=new InteractWorld(guard,targets,()->player,()->creative,e->callback.accept(e),this::pulse,()->null,(b,d)->b.setBlockData(d,true));
+        denied.add(block);assertEquals("protected",port.commit(action("toggle"),()->active).code());
+        denied.clear();denied.add(partner);assertEquals("protected",port.commit(action("toggle"),()->active).code());
+        denied.clear();callback=e->denied.add(partner);
+        assertEquals("protected",port.commit(action("toggle"),()->active).code());
+        denied.clear();callback=e->denied.add(block);
         assertEquals("protected",port.commit(action("toggle"),()->active).code());
         verify(block,never()).setBlockData(any(),anyBoolean());verify(partner,never()).setBlockData(any(),anyBoolean());
     }

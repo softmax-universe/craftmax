@@ -30,7 +30,7 @@ final class InteractWorld {
 
     InteractWorld(Function<Action,String> check, Function<Action,Block> target, Supplier<Player> owner,
                   BooleanSupplier creative, Consumer<PlayerInteractEvent> events, InteractionPulses.Port release, Supplier<ItemStack> flint) {
-        this(check,target,owner,creative,events,release,flint,InteractionPhysics::write);
+        this(InteractionAuthority.guard(check,target,owner),target,owner,creative,events,release,flint,InteractionPhysics::write);
     }
     InteractWorld(Function<Action,String> check, Function<Action,Block> target, Supplier<Player> owner,
                   BooleanSupplier creative, Consumer<PlayerInteractEvent> events, InteractionPulses.Port release,
@@ -51,6 +51,8 @@ final class InteractWorld {
         return out;
     }
     static boolean supported(BlockData data) {
+        // Vanilla hand interaction cannot open metal doors/trapdoors, even in creative.
+        if(data.getMaterial()==Material.IRON_DOOR || data.getMaterial()==Material.IRON_TRAPDOOR) return false;
         return data instanceof Switch || data instanceof Door || data instanceof TrapDoor || data instanceof Gate
             || data instanceof NoteBlock || data instanceof org.bukkit.block.data.type.Comparator || data instanceof Repeater
             || data instanceof Observer;

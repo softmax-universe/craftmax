@@ -110,6 +110,28 @@ test('Paper modern interactions have native before/after and bounded releases', 
   assert.match(await f.r.run('execute if entity @e[type=minecraft:tnt]'),/Test passed/);
   await f.r.run('kill @e[type=minecraft:tnt]');
   await f.r.run('fill 0 78 0 1 78 0 air');
+  // A dispenser also schedules effects beyond the synchronous action guard.
+  // Keep ammunition intact for observer writes, but preserve ordinary world power.
+  for(const item of ['tnt','flint_and_steel']) {
+    await set('observer[facing=east,powered=false]');await sleep(1000);
+    await f.r.run('setblock 1 78 0 dispenser[facing=west]');
+    await f.r.run(`item replace block 1 78 0 container.0 with minecraft:${item} 1`);
+    r=await act({action:'ignite'});assert.equal(r.status,'done',JSON.stringify(r));
+    await sleep(1200);
+    assert.match(await f.r.run('data get block 1 78 0 Items[0].id'),new RegExp(`minecraft:${item}`));
+    assert.ok(await isBlock('air',{x:0,y:78,z:0}),'observer must not dispatch delayed dispenser fire');
+    assert.match(await f.r.run('execute if entity @e[type=minecraft:tnt]'),/Test failed/);
+    await f.r.run('setblock 2 78 0 redstone_block');
+    if(item==='tnt') await until(async()=>/Test passed/.test(await f.r.run('execute if entity @e[type=minecraft:tnt]')));
+    else await until(()=>isBlock('fire',{x:0,y:78,z:0}));
+    await f.r.run('kill @e[type=minecraft:tnt]');
+    await f.r.run('fill 0 78 0 1 78 0 air');
+  }
+  for(const material of ['iron_door','iron_trapdoor']) {
+    await set(`${material}[open=false]`);
+    r=await act();assert.equal(r.code,'unsupported',JSON.stringify(r));
+    assert.ok(await isBlock(`${material}[open=false]`));
+  }
   for(const material of ['oak_trapdoor','oak_fence_gate']) {
     await set(`${material}[open=false]`);r=await act();assert.equal(r.status,'done');
     assert.equal(r.evidence.before.open,false);assert.equal(r.evidence.after.open,true);assert.ok(await isBlock(`${material}[open=true]`));
