@@ -142,7 +142,7 @@ for(const [label,sha,file] of [
  ['roof-before-live-skill-integration','0d8f59e515f1d4a50bce480598abb691254d91c4','d1b-0d8f59e5-product-stories.jsonl'],
  ['live-skill-before-roof-integration','039843ad868bb2235ed61c40574d1300e1728808','d1b-039843ad-product-stories.jsonl'],
  ['pre-roof-approach-repair','64e08e4f8fffe6f1c9ad91aeed4b79b936d30b91','d1b-64e08e4f-product-stories.jsonl'],
- ['pre-connector-auth-and-presence','233de3a8a384d67f9c5c2025f5c376d83a567892','d1b-233de3a-product-stories.jsonl'],
+ ['pre-connector-auth-and-presence','233de3a8','d1b-233de3a-product-stories.jsonl'],
  ['main-before-roof-integration','04d07d79313faf227ffb81354170294966196641','d1b-main-04d07d79-product-stories.jsonl'],
  ['PR313-before-latest-main','dc4433b6b7bb897a66d1acb5737425c2cd8e4d18','d1b-dc4433b-product-stories.jsonl'],
  ['main-before-latest-PR313','62700dd3e068d4c0b2c0cdda60bfc171ebe5f53c','d1b-62700dd-product-stories.jsonl'],
@@ -150,7 +150,7 @@ for(const [label,sha,file] of [
  ['main-before-PR313-integration','04d07d79313faf227ffb81354170294966196641','d1b-04d07d7-product-stories.jsonl'],
  ['pre-PR313-live-loop','e7facd4dcb81baebf0dbdf4c363eaf3a8c9b7471','d1b-e7facd4-product-stories.jsonl'],
  // Historical Git object identity, not a credential (git show 233de3a8).
- ['pre-connector-and-presence','233de3a8a384d67f9c5c2025f5c376d83a567892','d1b-233de3a-product-stories.jsonl'],
+ ['pre-connector-and-presence','233de3a8','d1b-233de3a-product-stories.jsonl'],
  ['pre-creative-held','64e08e4f8fffe6f1c9ad91aeed4b79b936d30b91','d1b-pre-creative-held-product-stories.jsonl'],
  ['roof-before-creative-held-integration','6cba453d10926ba92c36f5c4463f82b41bcfb8cd','d1b-6cba453d-product-stories.jsonl'],
  ['creative-held-before-roof-integration','e7facd4dcb81baebf0dbdf4c363eaf3a8c9b7471','d1b-pre-roof-integration-product-stories.jsonl'],
