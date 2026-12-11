@@ -25,6 +25,7 @@ import { localBuildApproval, localBuildConsentGuide } from './build-approval.mjs
 import {configuredWorldMemory} from './world-memory.mjs';
 import {observeTraceConnector} from './trace.mjs';
 import {redactor} from '../../connector/security.mjs';
+import {workspaceIdentity} from './workspace.mjs';
 
 export async function launch(env = process.env) {
   const harness = resolve(required(env,'AIDE2_HARNESS_V4'));
@@ -37,7 +38,8 @@ export async function launch(env = process.env) {
   if (registry.craftmax) throw Error('Remove the retired native craftmax registry entry first');
   const sidecar = new Sidecar();
   const traceConnector=observeTraceConnector(sidecar,body);
-  const workspace = randomUUID(), token = randomUUID();
+  const controllerName = env.AIDE_COGLET_NAME ?? process.env.AIDE_COGLET_NAME ?? 'controller';
+  const workspace = workspaceIdentity(directory, controllerName), token = randomUUID();
   const privateDir = mkdtempSync(join(tmpdir(),'craftmax-deck-'));
   let handler, controller, bridge, relay, refreshTimer, hud, settings;
   const beforeBootstrap=process.env.AIDE_BOOTSTRAP;
@@ -117,10 +119,14 @@ export async function launch(env = process.env) {
       getState:()=>sidecar.snapshot().state,getTasks:()=>sidecar.snapshot().tasks,
       selectHelper:requested=>{if(requested!==body)throw Error('This deck is host-pinned; restart with another CRAFTMAX_BODY');return {body};}});
     const { Controller } = await import(pathToFileURL(join(harness,'controller/controller.ts')));
+    const beforeName = process.env.AIDE_COGLET_NAME;
     const observe = observeController(sidecar);
     // Replacement Speaker and future builders also need the private bootstrap.
     process.env.AIDE_BOOTSTRAP = bootstrap;
-    controller = new Controller(directory,event=>{settings.observe(event);observe(event);syncHud();});
+    try {process.env.AIDE_COGLET_NAME = controllerName;controller = new Controller(directory,event=>{settings.observe(event);observe(event);syncHud();});}
+    finally {
+      if(beforeName===undefined)delete process.env.AIDE_COGLET_NAME;else process.env.AIDE_COGLET_NAME=beforeName;
+    }
     // Relay credentialSource reads the private bootstrap on reconnect; never overwrite the user's file.
     bridge.on('status', status=>{
       syncHud();

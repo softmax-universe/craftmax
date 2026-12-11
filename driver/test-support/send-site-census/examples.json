@@ -542,8 +542,8 @@
   },
   "examples/aide-command-deck/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "751a864f818c074e41517d4472e9a652fe782cc545288e23756f2f2c3f9812f9",
-    "callsSignature": "8b573bb0deff4a75e6bb00bc1aa61dc0dee27c3ae09ededd7a7abc38a9b167a9",
+    "executableSignature": "c39d6535673d3fa92d924e2321dcdbd025d57ef12cb9862bef93e93fed66cebc",
+    "callsSignature": "00db38f78c6fd7bd682808c36415714f7e8020af47b049fb8dde8458184152b5",
     "callCount": 150,
     "sendSites": [
       {
@@ -709,6 +709,12 @@
         "specifier": "../../connector/security.mjs",
         "target": "connector/security.mjs",
         "signature": "671482943ca97ad3b506dd6b69166dbc3057f02473b18d2236ad865caecafbd5"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./workspace.mjs",
+        "target": "examples/aide-command-deck/workspace.mjs",
+        "signature": "e774fee24c0d5470551cf1790fdf6f4b77b53a60eac0b5127a050a996acddb93"
       },
       {
         "kind": "ImportExpression",
@@ -1146,6 +1152,39 @@
     "callCount": 94,
     "sendSites": [],
     "imports": []
+  },
+  "examples/aide-command-deck/workspace.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "0b4b29672a78cbb6c7ea19b9d8e661ae02f8f967f11f6f56305e620f208f44bc",
+    "callsSignature": "297ea1473f8e89a4e32e10a062f90e28475e703202a4d17a24a1b623c3dc67aa",
+    "callCount": 19,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "715e9c5f039bc9849a5db12637f5d5802e55de9a83bbe5f8daf4fd844c283e30"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "d8d7599739025cce7c268d174f2fcdc42a190f1391b3b883a64ecff7f787f6a8"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:sqlite",
+        "target": null,
+        "signature": "4a5a54140a272443bbba800f4c62ddadc307a284ea5b9b5f94eeeeeb1a546859"
+      }
+    ]
   },
   "examples/aide-command-deck/world-memory.mjs": {
     "classification": "reviewed-runtime",
