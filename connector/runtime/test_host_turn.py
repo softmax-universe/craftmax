@@ -1,5 +1,6 @@
 """Progress checkpoints service the real 400ms child lease, never a timer thread."""
 import json
+import os
 from pathlib import Path
 import sys
 import subprocess
@@ -139,12 +140,70 @@ runpy.run_path(sys.argv[0], run_name='__main__')
                 self.assertTrue(message['accepted'])
                 accepts += 1
             elif message.get('kind') == 'action.outcome':
-                outcomes[message['payload']['id']] = message['payload']['status']
+                outcomes[message['payload']['id']] = message['payload']
         self.assertEqual(accepts, len(ids))
         self.assertGreater(now() - started, 600_000)
-        self.assertEqual(outcomes, {aid: 'succeeded'})
+        self.assertEqual({key: value['status'] for key, value in outcomes.items()},
+                         {aid: 'succeeded'}, json.dumps(outcomes, sort_keys=True))
         self.assertEqual(len(f.control(type='stats')['applications']), 1)
         self.assertIsNone(f.proc.poll())
+
+    def test_coalesced_distinct_actions_retain_local_pacing_failure_custody(self):
+        f = self.fixture
+        # A long local gap makes the disposition independent of disk/scheduler
+        # jitter. The separate lease batch must not require eight distinct sends
+        # to succeed merely because their parent SDK calls were delayed.
+        f.config['minIntervalMs'] = 10_000
+        f.save()
+        surface = f.direct_binding()
+        endpoint = f.binding.endpoint
+        send = endpoint.send
+        packets = []
+        def coalesce(message):
+            if message['type'] != 'act':
+                return send(message)
+            raw = json.dumps(message, separators=(',', ':')).encode()
+            packets.append(len(raw).to_bytes(4, 'big') + raw)
+        ids = [uuid.uuid4().hex for _ in range(2)]
+        with patch.object(endpoint, 'send', side_effect=coalesce):
+            for aid in ids:
+                surface.receive(encode_profile(dict(type='act', body=dict(grant_epoch=endpoint.epoch,
+                    action=dict(id=aid, coglet=test_binding.COGLET, capability='mc.stop', args={},
+                                deadline=now() + 5_000_000, correlation_id=aid)))))
+        self.assertEqual(len(packets), 2)
+        # Deliver both real parent commands in one pipe write, representing a
+        # child scheduled after multiple IPC frames accumulated. No clock,
+        # Connector result, endpoint application or SDK completion is mocked.
+        endpoint.heartbeat(force=True)
+        packet = b''.join(packets)
+        self.assertEqual(os.write(endpoint.process.stdin.fileno(), packet), len(packet))
+        outcomes, accepts = {}, []
+        end = time.monotonic() + 3
+        while len(outcomes) < len(ids):
+            f.binding.poll()
+            for raw in surface.drain():
+                message = decode_profile(raw)
+                if message['type'] == 'accept':
+                    accepts.append(message['body'])
+                elif message['type'] == 'event' and message['body']['kind'] == 'action.outcome':
+                    payload = message['body']['payload']
+                    outcomes[payload['id']] = payload
+            self.assertLess(time.monotonic(), end, json.dumps(outcomes, sort_keys=True))
+            time.sleep(.01)
+        self.assertEqual(len(accepts), 2)
+        self.assertTrue(all(a['accepted'] for a in accepts), accepts)
+        self.assertEqual(outcomes[ids[0]]['status'], 'succeeded', outcomes)
+        failed = outcomes[ids[1]]
+        self.assertEqual(failed['status'], 'failed', outcomes)
+        self.assertEqual(failed['error']['code'], 'unavailable', failed)
+        self.assertFalse(failed['error']['retryable'], failed)
+        self.assertEqual(failed['error']['details']['source'], 'local', failed)
+        self.assertEqual(failed['error']['details']['result']['code'], 'paced', failed)
+        rows = {aid: decode_profile(outcome) for aid, outcome in surface.db.execute(
+            'SELECT id,outcome FROM actions').fetchall()}
+        self.assertEqual(outcomes, rows)
+        self.assertEqual(len(f.control(type='stats')['applications']), 1)
+        self.assertIsNone(endpoint.process.poll())
 
     def test_sdk_operation_and_frame_validation_have_progress_boundary(self):
         surface, endpoint = self.state_batch(1)
