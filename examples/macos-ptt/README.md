@@ -49,7 +49,7 @@ CRAFTMAX_PTT_KEY=v CRAFTMAX_PTT_TTS=1 bash examples/macos-ptt/launch.sh
 | --- | --- | --- |
 | `CRAFTMAX_PTT_KEY` | `right-option` | `right-option` or physical `v` (mac keycode 9) |
 | `CRAFTMAX_DECK_ORIGIN` | `http://127.0.0.1:25800` | Exact HTTP loopback origin, no trailing slash/path; must match deck Host/Origin configuration |
-| `CRAFTMAX_PTT_TTS` | off | Set `1` to speak new streamed helper replies via deck TTS and native `afplay` |
+| `CRAFTMAX_PTT_TTS` | off | Set `1` to stream new helper replies as 24 kHz PCM into native AVAudioEngine playback |
 | `CRAFTMAX_PTT_STT` | on-device when available | Set `cloud` to skip Speech Recognition and use the existing deck WAV STT path |
 | `CRAFTMAX_PTT_EARCON` | on | Set `0` to disable quiet system start/stop sounds |
 
@@ -103,12 +103,13 @@ or world success. Timeout/disconnect/refusal is never automatically retried.
 Focus loss aborts pending HTTP but cannot undo a turn the deck already admitted.
 A new physical press is a new explicit turn, not an uncertain-turn replay.
 
-Each admitted key-down also starts one best-effort `/api/voice/prewarm` request
+Each fresh focused key-down also fires a best-effort `POST /api/voice/prewarm`
 with empty JSON and the exact loopback Origin. The deck refreshes owner/gaze
 observations while you speak; failure or a slow read never gates recording or
 upload. Voice turns request 1–2 short, natural Speaker sentences rather than
 spoken coordinates or IDs. Neither prewarm admission nor reply guidance proves
 freshness, completion, or a measured end-to-end latency improvement.
+The request never retries and is aborted on focus loss, a new hold, or exit.
 
 The companion has no provider credentials. On-device audio stays on this Mac;
 the transcript goes to the deck's normal chat/model pipeline. Cloud fallback
@@ -121,10 +122,17 @@ file is created. It does not continuously listen or send ambient audio.
 
 TTS is opt-in. It consumes `/api/stream`, ignores the initial snapshot/history,
 deduplicates new assistant/cogent message IDs, and calls `/api/voice/tts` with
-only a retained reply ID. The deck verifies the pinned conversation and returns
-bounded MP3 (the endpoint buffers synthesis; this is not token/audio streaming).
-Playback is serial, with at most five queued replies. A new hold/focus loss
-interrupts speech and discards late synthesis. Replies received while recording
+
+`{"id":"<retained reply ID>","format":"pcm"}`. The deck verifies the pinned
+conversation and streams raw 24 kHz signed-16 little-endian mono PCM. Complete
+samples are forwarded immediately over the native driver's stdin; AVAudioEngine
+and AVAudioPlayerNode play them without MP3 files or a playback subprocess.
+Playback is serial, with at most five queued replies. The bridge schedules at
+most three 100 ms buffers, using played-back receipts for backpressure and final
+drain. No whole-reply buffering or minimum prebuffer is required. A new hold or
+focus loss flushes the native player immediately on its own run loop and changes
+a generation fence, so late Node commands cannot restart stale audio. It also
+aborts synthesis and discards queued replies. Replies received while recording
 or uploading are silent. Stream loss discards recording, pending upload and
 queued speech, then reconnects with 250 ms–5 s capped exponential backoff and
 clear reconnecting/reconnected status lines. Each connection waits up to 20 s
@@ -132,6 +140,7 @@ for a fresh snapshot; snapshot history is remembered but never spoken. Only
 post-snapshot new replies qualify for speech. No chat/STT request is retried:
 a new physical press after reconnection starts a new turn, and a hold begun
 before/during the outage cannot submit on release.
+
 Speech interruption never stops Minecraft jobs; use the existing deck Cancel
 or in-game Stop separately. Text replies remain available if audio fails.
 
@@ -167,3 +176,8 @@ microphone indicator. The 400 ms bound is a finalize deadline, not a measured
 50–120 ms latency guarantee; recognition accuracy/latency require a real mic.
 No claim
 of physically testing all listed Minecraft versions is implied by CI.
+
+PCM tests prove first-chunk delivery before HTTP EOF, split-sample decoding,
+bounded scheduling/drain, cancellation, provider truncation and prewarm isolation.
+They do not measure speaker latency. Roughly 250 ms time-to-first-audio is a
+target, not a measured guarantee; it depends on provider/network/engine startup.
