@@ -24,7 +24,7 @@ const TOOL_TEXT='Generate an organic shape (animal, statue, creature, plant) wit
 // Model-facing descriptors. Choosing between them is the model's tool call; this
 // module contains no keyword/regex router. Both only produce drafts.
 export const DESIGN_TOOLS=Object.freeze([
-  Object.freeze({name:'design_dsl',description:'Compose a build from the CB-1 voxel design DSL: buildings, walls, roofs, symmetric or geometric structures. Fast, free, deterministic.',inputSchema:Object.freeze({type:'object',required:['program'],additionalProperties:false,properties:Object.freeze({program:{type:'array'}})})}),
+  Object.freeze({name:'design_dsl',description:'Compose a build from the CB-1 voxel design DSL: buildings, walls, roofs, symmetric or geometric structures. Fast, free, deterministic.',inputSchema:Object.freeze({type:'object',required:['program'],additionalProperties:false,properties:Object.freeze({program:{type:'object'}})})}),
   Object.freeze({name:'text_to_3d',description:TOOL_TEXT,inputSchema:Object.freeze({type:'object',required:['prompt'],additionalProperties:false,properties:Object.freeze({prompt:{type:'string',maxLength:DEFAULT_CAPS.promptChars},size:{type:'array',items:{type:'integer',minimum:1,maximum:128},minItems:3,maxItems:3},hollow:{type:'boolean'}})})}),
 ]);
 
