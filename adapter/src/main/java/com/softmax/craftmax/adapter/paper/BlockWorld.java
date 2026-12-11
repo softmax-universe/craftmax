@@ -38,8 +38,11 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         this.plugin=plugin; this.entity=entity; this.inventory=inventory; this.owner=owner; this.claimed=claimed; this.playerId=playerId; this.dataClass=dataClass;
         this.terrain=terrain; this.terrainPort=terrainPort; this.terrainFailure=terrainFailure;
         combat=new HelperCombat(plugin,entity,inventory,owner,claimed,this::visible);
+        interactions=new HelperInteractions(entity,inventory,owner,claimed,
+            b->entity.getLocation().distanceSquared(b.getLocation().add(.5,.5,.5))<=reach()*reach() && survivalVisible(b,reach()));
     }
     private final HelperCombat combat;
+    private final HelperInteractions interactions;
     private Block at(Action a) {
         return entity.getWorld().getBlockAt(((Number)a.args().get("x")).intValue(),
             ((Number)a.args().get("y")).intValue(), ((Number)a.args().get("z")).intValue());
@@ -467,6 +470,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     }
     public Result commit(Action a,BooleanSupplier active) {
         if(a.op().equals("mc.attack")) return combat.tick(a,active);
+        if(a.op().equals("mc.interact") || a.op().equals("mc.ignite")) return interactions.commit(a,active);
         survivalAction=a; survivalHarvested=0; survivalReplanted=0;
         if(!active.getAsBoolean()) return null;
         if(a.op().equals("mc.torch")) {

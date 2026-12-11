@@ -126,6 +126,9 @@ The order to build these in, and what each depends on, is in [roadmap.md](../roa
 | [Run model-written programs as one act, over the wire](program-act-sandbox.md) | `idea` | low | [#140](https://github.com/softmax-universe/craftmax/issues/140) | [coworld-minecraft](https://github.com/softmax-universe/coworld-minecraft) |
 | [Export server tick health so helper slowness is not confused with server lag](server-tick-health-metric.md) | `idea` | low | [#143](https://github.com/softmax-universe/craftmax/issues/143) | [cocraft-coworld-factory](https://github.com/softmax-universe/cocraft-coworld-factory) |
 | [Keep players connected through restarts, and control game time during evals](zero-disconnect-restarts-and-tick-control.md) | `idea` | low | [#147](https://github.com/softmax-universe/craftmax/issues/147) | [cocraft-coworld-factory](https://github.com/softmax-universe/cocraft-coworld-factory) |
+| [Execution-grounded skill capsules for parameterized `minds/programs/` templates](execution-grounded-skill-capsules.md) | `idea` | high | [#295](https://github.com/softmax-universe/craftmax/issues/295) | SkillCache (Ni et al., NeurIPS 2026 AgenticOS, [arXiv:2611.10022](https://arxiv.org/abs/2611.10022)) |
+| [Independent live-state admission, Evidence/Policy isolation, and 1-RT adapter handshake](independent-admission-and-evidence-policy-isolation.md) | `idea` | high | [#303](https://github.com/softmax-universe/craftmax/issues/303) | CHARON, ClawMMU ([arXiv:2610.28093](https://arxiv.org/abs/2610.28093)), Authority Lifecycle, AC-Saga, Handshake ([arXiv:2610.30151](https://arxiv.org/abs/2610.30151)), Layered Protocol ([arXiv:2511.19699](https://arxiv.org/abs/2511.19699)) |
+| [First-error recovery evals and frozen golden-rejection NUCR lock for guards](first-error-recovery-evals-and-guard-nucr-lock.md) | `idea` | high | [#304](https://github.com/softmax-universe/craftmax/issues/304) | AndroidFlux ([arXiv:2610.34384](https://arxiv.org/abs/2610.34384)), VerifierContractBench ([WuZnubsLcv](https://openreview.net/forum?id=WuZnubsLcv)) |
 
 ## Source catalogs
 
@@ -140,6 +143,7 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 
 | Idea | Status | Priority | Subsystem | Summary |
 | --- | --- | --- | --- | --- |
+| [flightdeck-redesign](../specs/active/2026-12-11-flightdeck-redesign.md) | in-progress | high | examples, connector, adapter, minds | 2-column multi-helper Flightdeck: persistent Chat + `[Ops][Tools][HUD]` filter pills, live PTT target lock, and 5 minimizable single-line-summary panels (3D/2D Build Plan, Workers What/Why/How, Factory DAG, Slow Prompt X-Ray, Coglet Mesh & Bus); five FD slices |
 | [creative-build](../specs/active/2026-12-09-creative-build.md) | in-progress | high | minds, adapter, connector, driver, evals | Creative voxel design → render/critique → owner-confirmed ghost → typed build; seven scheduled CB slices, recorded replies only |
 | [build-quality-evals](../specs/active/2026-12-09-build-quality-evals.md) | in-progress | high | evals, driver | Ask → build on Paper → scan → eight-view render → hard checks + blind vision recognition/rubric/pairwise (Claude+GPT, calibrated); recorded per PR, live nightly with spend cap; four BQ slices |
 | [coglet-duplex-village](coglet-duplex-village.md) | in-progress | high | adapter, connector, minds, examples | Full-duplex laptop voice + multi-Coglet Living Village |

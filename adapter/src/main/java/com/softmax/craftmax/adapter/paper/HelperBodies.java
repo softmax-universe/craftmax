@@ -362,7 +362,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             } else if (persistedOwner != null && !opening.allows(UUID.fromString(persistedOwner))) {
                 audited.accept(Result.rejected("switched_off", "owner outside staged opening"));
             } else if (persistedOwner != null && a.op().equals("mc.stop")) {
-                audited.accept(a.previewLease().isEmpty() ? new Result("done", "stopped", "", Collections.singletonMap("cancelled", null)) : Result.rejected("authority_revoked","unloaded helper has no current preview lease"));
+                audited.accept(a.previewLease().isEmpty() && !a.args().containsKey("owner_stop_epoch") ? new Result("done", "stopped", "", Collections.singletonMap("cancelled", null)) : Result.rejected("authority_revoked","unloaded helper has no current Stop scope"));
             } else if (persistedOwner != null && Bukkit.getPlayer(UUID.fromString(persistedOwner)) == null) {
                 if (Set.of("mc.reply", "menu.open").contains(a.op())) {
                     audited.accept(Result.rejected("no_owner_online", "owner offline")); return;
@@ -394,6 +394,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (gate == null && reqOwner) gate = a.op().equals("mc.query") && "owner".equals(a.args().get("what")) ? b.away.admitObservation() : b.away.admit();
             if (gate != null) { audited.accept(Result.rejected(gate, "away work or task admission refused")); return; }
         }
+        if (a.op().equals("mc.stop") && a.args().containsKey("owner_stop_epoch") && !b.stopEpoch.equals(a.args().get("owner_stop_epoch"))) { audited.accept(Result.rejected("authority_revoked","owner Stop epoch changed")); return; }
         if (a.op().equals("mc.preview")) { previews.track(b.id); audited.accept(previews.act(a)); return; }
         if (previews!=null&&!previews.permits(a)) { audited.accept(Result.rejected("authority_revoked","preview lease revoked or different cells")); return; }
         if (a.op().equals("mc.stop")&&!a.previewLease().isEmpty()&&b.runner.activeId()!=null&&!a.previewLease().equals(b.previewLease)) { audited.accept(Result.rejected("authority_revoked","Stop belongs to a different task lease")); return; }
@@ -453,8 +454,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             else b.runner.tick();
             if (b.visual != null && bodies.containsKey(b.id)) b.visual.tick(working && b.workRefusal() == null && !kills.killed(b.id) && opening.allows(b.owner) && audit.healthy());
             if (!bodies.containsKey(b.id)) continue;
-            if (!b.walker() && b.runner.activeId() == null && b.entity.getLocation().distanceSquared(b.anchor) > 0.0001)
-                b.entity.teleport(b.anchor);
+            if (!b.walker() && b.runner.activeId() == null)
+                HelperBubbles.animateIdle(b.entity, b.anchor, b.externalStatus, ticks);
             b.entity.setVelocity(new Vector());
             b.trackChunk();
             bubbles.update(b.entity, b.player(), HelperHud.status(b.runner.activeId() != null, b.statusText, b.externalStatus),
