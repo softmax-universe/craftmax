@@ -109,6 +109,17 @@ class FabricPresenceTest {
         }
     }
 
+    @Test void vetoedClearSettlementRetriesWithoutRebasingTheCosmeticOffset() {
+        presence.status("Thinking", HelperMood.THINKING); ticks(10);
+        Vec3 displaced = position.get(); presence.clear();
+        when(fixture.level.noCollision(eq(fixture.entity), any(AABB.class))).thenReturn(false);
+        ticks(1); assertEquals(displaced, position.get());
+        assertEquals(new Vec3(0,64,0), presence.anchor);
+        when(fixture.level.noCollision(eq(fixture.entity), any(AABB.class))).thenReturn(true);
+        ticks(1); assertEquals(new Vec3(0,64,0), position.get());
+        ticks(1); assertEquals(new Vec3(0,64,0), presence.anchor);
+    }
+
     @Test void activeCompletionIsConsumedRatherThanReplayedAfterCancellation() {
         body.runner.submit(new Action("follow","mc.follow",body.helper.id(),60,
             Map.of("player",body.ownerId())), r -> {});

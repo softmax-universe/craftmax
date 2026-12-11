@@ -50,6 +50,7 @@ final class FabricPresence {
 
     void anchor() {
         anchor = body.entity.position(); anchorYaw = body.entity.getYRot(); anchorLevel = body.level();
+        settling = false; // Legitimate work/world custody supersedes any pending cosmetic return.
     }
 
     void tick() {
@@ -82,6 +83,7 @@ final class FabricPresence {
                 && body.level() == level && body.entity.position().equals(current)
                 && body.runner.activeId() == null && !body.admitting()) {
                 body.entity.snapTo(target.x(), target.y(), target.z());
+                settling = false;
             }
             if (!body.runtime.current(body) || body.generation() != generation || body.runner.activeId() != null
                 || body.admitting() || body.owner() != owner || body.level() != level || !body.runtime.visible(body)) { bubble.close(); anchor(); return; }
@@ -96,7 +98,6 @@ final class FabricPresence {
             body.entity.setYRot(bodyYaw); body.entity.setYHeadRot(yaw); body.entity.setYBodyRot(bodyYaw); body.entity.setXRot(pitch);
             if (displayed == HelperMood.DONE && !celebrated) { celebrate(owner); celebrated = true; }
         }
-        settling = false;
         if (!text.isEmpty()) {
             if ((clock % 10 == 1 || statusRecipient != owner) && owner.connection != null) {
                 owner.connection.send(new ClientboundSetActionBarTextPacket(Component.literal("[AI] " + body.helper.name() + ": " + text)));
