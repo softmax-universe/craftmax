@@ -125,6 +125,30 @@ test('coalesced fresh FSF observation reaches native policy before model result'
   await assert.rejects(f.product.deliver({ source: sources.world, kind: 'world.observation', seq: 2, correlation_id: corr }), /ingress/);
 });
 
+test('large Paper state is capped for the native guest with grounding intact', async t => {
+  const f = fixture(t);
+  const pos = { x: 1.25, y: 78, z: -0.5 };
+  const data = { pos, owner: { player: 'p_owner', online: true, pos }, task: null, hp: 10,
+    inventory: [{ item: 'minecraft:dirt', count: 1 }], entities: [], near: [],
+    scan: Array.from({ length: 1000 }, (_, x) => ({ pos: { ...pos, x }, block: 'minecraft:stone' })) };
+  const message = { jsonrpc: '2.0', method: 'mc.state', params: { body: 'h_pip', seq: 12, at: 1, data } };
+  const wire = JSON.stringify(message);
+  assert.ok(Buffer.byteLength(wire) > 16384);
+  await f.product.deliver({ source: sources.world, kind: 'world.observation', seq: 1,
+    correlation_id: corr, payload: { state: { wire_json: wire } } });
+  const projected = f.events[0].payload.wire_json;
+  assert.ok(Buffer.byteLength(projected) <= 16384);
+  const state = JSON.parse(projected);
+  const { data: projectedData, ...params } = state.params;
+  assert.deepEqual({ ...state, params }, { ...message, params: { body: 'h_pip', seq: 12, at: 1 } });
+  const { scan, truncated, ...mandatory } = projectedData;
+  assert.equal(truncated, true);
+  assert.ok(scan.length > 0 && scan.length < data.scan.length);
+  const { scan: originalScan, ...original } = data;
+  assert.deepEqual(mandatory, original);
+  assert.equal(originalScan.length, 1000);
+});
+
 test('custody loss during inference aborts and fences a provider ignoring cancellation', async t => {
   const wait = deferred(), entered = deferred();
   const f = fixture(t, { dispatch: async () => { entered.resolve(); return wait.promise; } });

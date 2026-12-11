@@ -14,7 +14,7 @@ test('actual launcher recovers accepted registry before its first parse and safe
   // its first registry parse, without a model, harness, adapter or listener.
   const accepted=JSON.stringify({craftmax:{},speaker:{command_deck_models:{speaker_model:'accepted/speaker',factory_model:'accepted/builder',speaker_thinking:'off'}}});
   writeFileSync(token,'fixture-only');writeFileSync(path,'{"partial":');writeFileSync(recovery,accepted);
-  await assert.rejects(launch({AIDE2_HARNESS_V4:directory,AIDE_WORKSPACE:directory,CRAFTMAX_BODY:'fixture',CRAFTMAX_OWNER:'owner',ADAPTER_TOKEN_FILE:token}),/Remove the retired native craftmax registry entry first/);
+  await assert.rejects(launch({AIDE2_HARNESS_V4:directory,AIDE_WORKSPACE:directory,CRAFTMAX_BODY:'h_fixture',CRAFTMAX_OWNER:'p_owner',ADAPTER_TOKEN_FILE:token}),/Remove the retired native craftmax registry entry first/);
   assert.equal(readFileSync(path,'utf8'),accepted);
   assert.equal(existsSync(recovery),false);
   assert.deepEqual(readdirSync(directory).sort(),['registry.json','token']);

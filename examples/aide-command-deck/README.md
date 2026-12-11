@@ -13,9 +13,11 @@ Controller, relay, workspace registry or orchestrator database is used.
   outcomes cannot continue planning as if Minecraft succeeded.
 - `Sidecar.pinThread(thread)` rejects foreign/unpinned message and busy-state
   events with diagnostics. A changed thread requires an explicit deck restart.
-- The host pins `CRAFTMAX_BODY` and `CRAFTMAX_OWNER` to observed `h_...` / `p_...`
-  identifiers. Helper selection accepts only another live helper of that owner,
-  while idle; each helper retains separate native state and lease identity.
+- The host pins `CRAFTMAX_OWNER` to an observed `p_...` ID. Set `CRAFTMAX_BODY`
+  to an observed `h_...` ID to choose the starting helper, or omit it to select
+  the first live owned helper. The roster shows only owned helpers on current
+  routes. Change the lock while idle or prefix chat with a helper name to address
+  it once. Each helper retains separate native state and lease identity.
   Connector schema, capability, pacing, text-safety and adapter moderation remain
   authoritative. Direct controls never use RCON or bypass the Connector.
 - HTTP success means local admission, not model completion or world success.
@@ -110,12 +112,12 @@ From the CraftMax root:
     # OPENAI_BASE_URL may point at your existing OpenAI-compatible model gateway.
     export ADAPTER_TOKEN_FILE=/private/path/to/adapter.token
     export ADAPTER_URL=ws://127.0.0.1:25680
-    export CRAFTMAX_BODY=h_observed_body
+    export CRAFTMAX_BODY=h_observed_body # optional starting helper
     export CRAFTMAX_OWNER=p_observed_owner
     node examples/aide-command-deck/run.mjs
 
 Open the printed `http://127.0.0.1:25800` URL. `COMMAND_DECK_PORT=0` selects a free
-port. Join Paper and claim/spawn the pinned helper normally. Obtain IDs from
+port. Join Paper and claim/spawn the helper normally. Obtain IDs from
 trusted live discovery (not display names or account UUIDs). SIGINT/SIGTERM closes
 the native companion, FSF bindings, HUD, Connector and SSE clients. Existing
 native state is reopened, never deleted/reset after an uncertain failure.

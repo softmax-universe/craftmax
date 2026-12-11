@@ -22,13 +22,13 @@ export const blackboardSchema={type:'object',description:'App-only remembered co
   required:['world','advisory','recentBuilds','pinned','landmarks'],properties:{world:{type:'string'},advisory:{type:'string'},
     recentBuilds:{type:'array',maxItems:10,items:{type:'object'}},pinned:{type:'array',maxItems:32,items:{type:'object'}},landmarks:{type:'object'}}};
 function pinned(bridge,memory,body) {
-  return body===bridge.chatBody&&bridge.chatOwner===memory.owner&&bridge.owners.get(body)===memory.owner&&bridge.connector.routes.has(body);
+  return bridge.chatOwner===memory.owner&&bridge.owners.get(body)===memory.owner&&bridge.connector.routes.has(body);
 }
 export function buildLandmarkOutcome(bridge,memory,e) {
   // The host captured this owner at job admission; cells already passed the
   // controller's original route/lease and receipt guards. Keep honest partial
   // history even when disconnect/Stop retired the route before job settlement.
-  if(!memory||e.body!==bridge.chatBody||bridge.chatOwner!==memory.owner||e.owner!==memory.owner)return;
+  if(!memory||bridge.chatOwner!==memory.owner||e.owner!==memory.owner)return;
   try {
     if(memory.register({id:e.id,name:e.landmark?.name??'built structure',kind:e.landmark?.kind??'structure',cells:e.cells,complete:e.complete}))bridge.refreshBlackboard();
   } catch {bridge.emit('status',{state:'world-memory-write-failed'});}
@@ -54,10 +54,10 @@ export function remember(bridge,memory,p) {
 }
 export function bindWorldMemory(bridge,memory) {
   if(!memory)return ()=>{};
-  if(!bridge.chatBody||bridge.chatOwner!==memory.owner)throw Error('World-Memory requires pinned owner/body');
+  if(bridge.chatOwner!==memory.owner)throw Error('World-Memory requires pinned owner');
   const listener=e=>{
     const route=bridge.connector.routes.get(e.body);
-    if(e.body!==bridge.chatBody||bridge.owners.get(e.body)!==memory.owner||route?.server!==e.server||route?.generation!==e.generation)return;
+    if(bridge.owners.get(e.body)!==memory.owner||route?.server!==e.server||route?.generation!==e.generation)return;
     try {if(memory.observe(e))bridge.refreshBlackboard();}
     catch {bridge.emit('status',{state:'world-memory-write-failed'});}
   };

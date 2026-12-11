@@ -1,5 +1,6 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
-- Deck: scoped thread/history, read-only WAL; ambiguous scope rejected. Projection restore≠effects. `test/native-launch.test.mjs`: restart/removal/Duplex.
+- Deck: same scope/thread/history and read-only WAL reuse; missing or ambiguous scope rejected. Projection restore≠effects. `test/native-launch.test.mjs`: restart/removal/Duplex.
+- Fabric upgrades: verify published proxy digest and explicit 26.4 (778), not auto-detect fallback; native full-suite proof remains required.
 - Fabric live-loop: `demo/fabric-server.md#one-command-creative-deck-loop`; require native gaze/HUD, distant chat admission, fill receipt+client blocks and reconnect. Status fixture≠LLM grounding.
 - BQ-1: `evals/build-quality/README.md` owns scan-only capture, raw receipts and halo validation. Scans≠Paper proof.
 - Mandatory repaired-main review instructions: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`; all remain active.

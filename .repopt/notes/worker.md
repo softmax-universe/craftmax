@@ -1,24 +1,24 @@
 # Worker notes
 
-- Deck wake: `test/{terminal-wake.integration,trace.test}.mjs`; Node24/WAL, no reset; pending≠terminal≠Paper. Routes: `connector/skill-controller.README.md`.
-- Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles (`HelperBubblesTest`): owner-only before spawn, nonpersistent; mocks≠visual. HUD: ActionBar packet, not system-chat overlay.
-- BQ-3: `evals/build-quality/PAPER.md` owns fixture scope/setup.
-- Profiles: strip metadata, latch revocation, cancel with Stop receipts.
+- Deck wake: README, Node24, named WAL/no reset; pending≠terminal≠Paper. Trace: `test/trace.test.mjs`, local≠adapter. Routes: `connector/skill-controller.README.md`.
+- Fabric claims OFF; fixtures set `enforce-claims=true`. Creative retains protection. `HelperBubblesTest`: owner-only before spawn, nonpersistent; mocks≠visual. HUD uses ActionBar packets.
+- BQ-3: `evals/build-quality/PAPER.md`.
+- FD-1 v4: explicit mc_reply; prose stays in Deck. Hello uses owned routes; mc_heard uses owner speaker. Native: optional startup body, owned routes, per-command prefixes, fenced voice/HUD.
+- Profiles: strip metadata, latch revocation, confirm Stop.
 - Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`.
-- Required: `docs/runbooks/build-quality-note-continuity.md#worker-relocated-2026-12-11`; relocated verbatim, all remain active.
+- Required: `docs/runbooks/build-quality-note-continuity.md#worker-relocated-2026-12-11`; all active.
 
-- CB-4: `minds/design/critique.README.md`; custody abort, four ordered identity-bound PNGs, recorded-only/no drift refresh.
-- Creative: live `capabilities.creative === true` skips source/chests only; retain hand/preview/digest/bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
+- CB-4: `minds/design/critique.README.md`; abort on custody loss, four ordered identity-bound PNGs, recordings only, no drift refresh.
+- Creative: live `capabilities.creative === true` skips source/chests only. Keep hand/preview/digest/support order/reach/receipts. Survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
 - Clear: `connector/area-clear.README.md`, `--suite optional`; floor before reads/flight, cap/fallback parity. `clearAir`: authorized loaded no-op, not dig authority; recheck during flight. Sparse absence≠air; ≤32 exact receipts.
-- FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind pre-start; preserve JSON floats; epoch fences old turns; fresh chat cancels, never replays. Mutations reserve until terminal/Stop/body.gone; Follow60s. Transport loss keeps uncertainty; reads release. Inventory pins route/epoch/seq; trace follows selection. Paper HUD needs exact shown. Validate IDs early.
+- FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind pre-start, preserve floats, fence old epochs, cancel without replay. Mutations reserve until terminal/Stop/body.gone; Follow60s. Lost transport keeps uncertainty; reads release. Inventory pins route/epoch/seq; query traces pin owned routes. Paper HUD requires exact shown. Validate IDs early.
 
-- Usage: `minds/model-port/USAGE.md` + tests, `driver/test/quickstart-usage-package.test.mjs`; preserve metering/replies/replay, Docker allowlist/writable `/usage`.
-- Census: review AST/import/call deltas; refresh changed modules only (`driver/test-support/review-send-site-census.mjs`). Tests don't refresh.
+- Usage: `minds/model-port/USAGE.md`, `driver/test/quickstart-usage-package.test.mjs`; preserve metering/replies/replay, Docker allowlist/writable `/usage`.
+- Census: review AST/import/call deltas; refresh changed modules with `driver/test-support/review-send-site-census.mjs`.
 - HUD: Deck `test/{hud-mirror,hud,voice-hud,ui}.test.mjs`, macos-ptt `test/*hud*.test.mjs`; cap48, successful-write events, reconnect/turn fences; Node≠Paper.
 
-
-- Grounding: admission commits tokens; pin receipt epoch/route/owner/thread; only host shown labels receipts.
+- Grounding: commit tokens on admission; pin receipt epoch/route/owner/thread; host marks shown.
 - Required: [fixture notes](../../docs/worker-fixture-notes.md).
 
 - Pose: fresh owner-only OUTLINE/loaded index. Pin queued socket+Player/menu-view through callbacks; identity-release tokens. Presence epoch retains quit/return, separate Stop; both reach native post-moderation display.
@@ -30,22 +30,21 @@
 - `docs/adr/001-connector-security.md`: redact credentials/no env logs. `spec/v0.1/` schemas/examples/codes together (Node22+/networknt2020-12). Sends need trusted `textSafety`; raw probes: fixture-client. Test extracted-kit + `driver/test/text-safety.test.mjs`; AST review before census refresh.
 
 - Text #71 (policy in `project.md`): shared `~/.craftmax-text-safety`, no tool templates; validate before next()/last-hop, session/body ABA fences. Logical≠wire IDs; click≠revocation lease; `too_late` terminal/no retry. Facts only, live recovery producer, non-demo packs/vocabulary fail closed. `product-owner-wall` pre-effect clarification/receipts/nested core; receive faults latch flush.
-- Uncertain POST/transfers/text never retry (`connector/README.md`). Trusted delegation envelope + final admission, durable grants/immediate revocation; preserve parked work, never replay uncertainty (`docs/ideas/wayfolk-owner-delegation.md`).
+- Never retry uncertain POST/transfers/text (`connector/README.md`). Delegation: trusted envelope/final admission, durable grants/immediate revocation, preserve parked work (`docs/ideas/wayfolk-owner-delegation.md`).
 - Ratchet: `scripts/file_size_ratchet.py`, `CONTRIBUTING.md#source-size-ratchet`; source≤1000/minds500, shrink-only; checker/tests before npm. Install driver/minds/evals; `CRAFTMAX_GATE_BASE`=base SHA. Full needs fresh owned Paper/jobs consent; physical skip prose-only, bad refs/unknown paths refuse. Model faults→trace/prompt/schema/grounding/eval, never regex/weakened safety/auth. actionlint; no runner in job-env.
 
 ## Paper, transport and clients
 
 - Kit: tunnels down/unaddressed/unrouted; retain network-none/cap-drop. Sight: predicate-wait; draining misses in-flight states.
 
-- Paper setup/cleanup/ports: `demo/run.sh [--hold]`, `AGENTS.md`; retain suite deadlines/watchdogs. Tailnet+WHITELIST≠auth; no Git secrets. Fabric: `demo/fabric-server.md`.
-- Conformance: await RCON; compare slots individually (SNBT truncates). Paper1.21.8 lowercase `lock`, summons `+0.5`; separate protection jar. Resolve inventories after snapshot/access/deadline gates.
+- Paper: `demo/run.sh [--hold]`, `AGENTS.md`; retain deadlines/watchdogs. Tailnet+WHITELIST≠auth; no Git secrets. Fabric26.4/proxy3.5: `demo/fabric-server.md`.
+- Conformance: await RCON/cmp slots individually (SNBT truncates). Paper1.21.8 lowercase `lock`, summons `+0.5`, separate protection jar. Inventory after snapshot/access/deadline gates.
 - Creative digging: `BlockWorld.breakMillis`=1ms/next tick under `creative-helper=true`; survival guards/timing unchanged. `CreativeDigTimingTest`: config/core cadence≠Paper latency.
 - `BlockWork`: tick/post-protection generation/cancel checks; count-only hand edits need `sendEquipmentChange`. TaskRunner `stuck`: monotonic 3s. Give: pure StackSlots.transfer, post-callback inventory rechecks; TransferInteraction skips UI only, not protection; full storage never writes/drops. Collection needs delivery capabilities; close controller before Stop grading (follow renewal).
 - Menu: fence window/choices; cancel bottom/shift/number/drop/drag; Stop online/offline. Driver `ws`1s handshake destroys TCP/wakes requests, no retry.
 - Opening: persist identity/policy, rotate stop/delegation epochs; clean both latches/reset audit baseline. Retain `CRAFTMAX_CLOSE_EVIDENCE`. Tokens/runtime closure/optional/limit fences: `docs/demo/wire.md`.
 - TLS (`OutboxTest`/`SecureEndpointTest`): drain<2s; replacement blocked despite pongs; force-close250ms/independent close/one ping. NDJSON line/write+TCP_NODELAY, retain tests. WSS: `demo/close-diagnostic.md`; EPIPE: `ops/image/PRODUCT.md`.
 - Runtime: `connector/runtime/README.md`; arm lease in the ready-consuming turn; retain watchdog/SDK pins.
-
 
 - `minds/core/build.README.md`: frozen RGB/membership; survival intact. Tests: `creative-palette.test.js`, `BuildPaletteTest`, `--suite build`, `scripts/test-palette-packaging.py`. Dry: zero `mc.*`/scans; absent/stale stock unknown.
 - Grounding: `minds/README.md`; session+sequence receipts, trusted typed hints/owner aliases only. Text: `minds/test/{reply-filter,owner-reply-gate,owner-text-gate,limits}.test.js`, `evals/{replies,limits}/`; owner-wide reservations/Stop, pre-effect ACK/unsent retirement.
@@ -66,7 +65,6 @@
 - `connector/README.md`: `--suite wire-log` final-attempt audit equality, uncertainty≠receipt; separate log/endpoint examples. Hour (`#actual-wall-hour-measurement`): `paper:hour`3600s/`verify-hour.mjs`, smoke≠hour; detached durable host/every-exit raw evidence commit/push, not worker lease; no text bypass/retry.
 
 - Ops: `ops/{timeline,inspector,fleet,load,metrics,oncall}/README.md`, `project.md`; trusted journals/digests/native proof.
-
 
 - Preemption: `connector/owner-preemption.README.md`; cancel→producer fence→terminal Stop→replacement. Pre-send refusal releases own reservation only; uncertainty retains. Regress Cancel→same target/fresh shown.
 
@@ -94,30 +92,27 @@
 
 ## Deck voice
 
-- PCM TTS: pre-EOF, ≤2MB, cancel reads on disconnect/deadline, hide provider errors; MP3 buffered. Deck `test/voice-pcm.test.mjs`: offline≠acoustic latency.
-- Deck tests: `*.test.mjs`; private v4: `v4.integration.mjs`.
+- PCM pre-EOF ≤2MB; cancel reads on disconnect/deadline, redact provider errors. MP3 buffered. `test/voice-pcm.test.mjs`≠acoustic latency.
+- Deck: `test/*.test.mjs`; private v4: `v4.integration.mjs`.
 
+- Deck `test/{progress,inspector,ui}.test.mjs`: counts≠ACKs. Select tab before expanding; only visible Errors read. UI/ARIA: README#ui-module-ownership.
 
+- Native Deck: README, `test/native-*.test.mjs`; release/`CRAFTMAX_INIT=1`. Node≠Paper/acoustics. Final Stop pins owner/route; reconnect drops old inventory.
+- Native Paper: guest state≤16 KiB, full Deck state and grounding. Prose proof needs adult custody and committed observation. Cold WAMR setup may time out before compute.
 
-- Deck: `test/{progress,inspector,ui}.test.mjs`; counts≠ACKs. Select tab before expanding; only visible Errors read. Self-contained UI/ARIA: README#ui-module-ownership.
-
-
-- Native Deck: README, `test/native-*.test.mjs`; release/`CRAFTMAX_INIT=1`. Node≠Paper/acoustics. Stop pins owner/route through final admission; reconnect drops old inventory.
-
-
-- Deck: README#ui-module-ownership. Inventory epoch fences inventory/snapshots/helper ABA, not position-only updates. POST timeout65s uncertain; never auto-retry.
-- Voice: Deck README; pinned chat/server keys/opt-in/no replay; response-ID/late audio/permission fences, close tracks/context. Mute track `enabled` after late permission, independent TTS/jobs. Pip consumes ignored IDs≠privacy. `outcome.mjs` inner status owns chips; RPC/follow≠completion.
+- Inventory epochs fence snapshots/helper ABA; position updates preserve custody. POST timeout65s uncertain; never auto-retry.
+- Voice: Deck README; pinned chat/server keys/opt-in/no replay; response-ID/late audio/permission fences, close tracks/context. Mute track `enabled` after late permission, independent TTS/jobs. Consume ignored Pip IDs≠privacy. `outcome.mjs` inner status owns chips; RPC/follow≠completion.
 - PTT: `examples/macos-ptt/README.md`+tests; smoke≠acoustics. Partials display-only; release≤1.5s/latest nonempty else same-turn WAV≤1MB (cloud WAV). Fence callbacks/focus/permission; no retry/client keys. Silent reconnect/loss cancels. Signals/EOF+timed SIGKILL; atomic lock/no blind PID kill.
-- Activity: 8 public text/tool events; window-scoped counts/byte truncation/unknown slow loops; pair Controller/relay, repeated starts. Deck `test/{activity,ui}.test.mjs`.
-- Legacy Deck: `connector/paper/command-deck.md`, run-v4.mjs; Node24.12+, `AIDE2_HARNESS_V4`. Pin thread/body/owner; no shadow hello/turn lock. Recorded Pi≠world.
+- Activity: 8 public text/tool events, windowed counts/byte caps/unknown slow loops, pair Controller/relay and repeated starts. `test/{activity,ui}.test.mjs`.
+- Legacy Deck: `connector/paper/command-deck.md`, run-v4.mjs, Node24.12+, `AIDE2_HARNESS_V4`. Pin thread/body/owner; no shadow hello/turn lock. Pi≠world.
 
 - CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.
 - BQ evidence: `evals/build-quality/README.md`; refused/question may lack a target. Match specified target properties to world state; identifier-only receipts never attest property transitions.
 - BQ entrance: inspect recesses; sealed frames divide inside/outside; narrow lintels need material below both jamb tops, not ground infill/roof-only. Guard: `node --test evals/build-quality/test/capture.test.mjs`.
 
-- Deck/World-Memory integration: fresh command queries≠voice prewarm; strip only flat app `landmark` metadata, never receipt-confirmed mutations.
-- Deck local-auto: opt-in+marker; custody/presence revokes work; original owner/Stop-epoch cancellation survives presence loss only; no model epochs.
+- Deck/World-Memory: fresh command queries≠voice prewarm; strip only flat app `landmark` metadata; keep receipt-confirmed mutations.
+- Deck local-auto: opt-in+marker; custody/presence revokes work. Only original owner/Stop-epoch cancellation survives presence loss; no model epochs.
 
 - Homestead: `skills/cogent/README.md`; Node tests≠Paper qualification.
-- Deck settings: native drafts survive SSE/saves; IDs roundtrip sanitization; same-route rejoin never resumes old work. Legacy: run-v4.mjs.
-- Fabric epochs match Paper; snapshot fallback is observation-local; only owner Stop rotates stop_epoch.
+- Deck models: drafts survive SSE/saves, sanitize IDs. Same-route rejoin never resumes old work.
+- Fabric/Paper epoch parity; observation-local snapshot fallback. Only owner Stop rotates stop_epoch.

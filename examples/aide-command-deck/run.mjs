@@ -12,20 +12,20 @@ import { nativeSidecarHTML } from './ui.mjs';
 import { configuredVoice } from './voice.mjs';
 import { createHudSync } from './hud.mjs';
 import { Rcon } from '../../driver/src/rcon.mjs';
-import { observeTraceConnector } from './trace.mjs';
+import { ownerTraceConnector } from './trace.mjs';
 import { redactor } from '../../connector/security.mjs';
 import { nativeDeck } from './native-deck.mjs';
 import { restoreNativeConversation } from './native-conversation.mjs';
 
 export async function launch(env = process.env, dependencies = {}) {
-  const body = required(env, 'CRAFTMAX_BODY'), owner = required(env, 'CRAFTMAX_OWNER');
+  const body = env.CRAFTMAX_BODY || undefined, owner = required(env, 'CRAFTMAX_OWNER');
   const directory = resolve(env.CRAFTMAX_STATE_ROOT ?? '.craftmax-deck');
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   const adapterToken = readFileSync(required(env, 'ADAPTER_TOKEN_FILE'), 'utf8').trim();
   const adapter = env.ADAPTER_URL ?? `ws://127.0.0.1:${env.ADAPTER_PORT ?? 25680}`;
   const sidecar = new Sidecar();
-  const trace = observeTraceConnector(sidecar, () => sidecar.view.status?.body ?? body);
   let deck, handler, refreshTimer, closing;
+  const trace = ownerTraceConnector(sidecar, target => deck?.ownedRoute(target));
   const connector = new Connector({ log: trace.log,
     servers: [{ id: 'paper', url: adapter, token: adapterToken }],
     textSafety: { root: join(directory, 'owner-text'), context: id => deck?.textContext(id) ?? { available: false } } });

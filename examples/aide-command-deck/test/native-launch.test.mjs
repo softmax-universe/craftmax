@@ -426,8 +426,14 @@ for (const change of ['selection', 'route']) test('HTTP STT discards a transcrip
     boot: async () => {}, close() {}, trace: () => events,
     async event(_guest, event) { events.push(event); },
   }), { voice: { transcribe: () => { started = true; return transcription.promise; } } });
+  const start = await fetch(runtime.origin + '/api/voice/stt', {
+    method: 'POST', headers: { origin: runtime.origin, 'X-CraftMax-PTT': 'start' },
+  });
+  assert.equal(start.status, 200);
+  const { id } = await start.json();
   const pending = fetch(runtime.origin + '/api/voice/stt', {
-    method: 'POST', headers: { origin: runtime.origin, 'content-type': 'audio/wav' }, body: Buffer.from('fixture'),
+    method: 'POST', headers: { origin: runtime.origin, 'content-type': 'audio/wav', 'X-CraftMax-PTT': id },
+    body: Buffer.from('fixture'),
   });
   await until(() => started);
   if (change === 'selection') {

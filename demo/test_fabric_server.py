@@ -95,8 +95,15 @@ class FixtureTests(unittest.TestCase):
             self.assertIn('demo-overlapping-claims=true\n', properties)
             self.assertIn('bind=127.0.0.1\n', properties)
             proxy_command = launch.call_args_list[1].args[1]
-            self.assertEqual(proxy_command[proxy_command.index('--compression-threshold') + 1], '-1',
-                             'loopback owner bridge must avoid ViaProxy compression/login auto-read race')
+            self.assertEqual(proxy_command[proxy_command.index('--backend-version') + 1], '"26.4"',
+                             'ViaProxy parses CLI values as YAML; preserve the version as a string')
+            self.assertIn('--backend-address', proxy_command)
+            self.assertEqual(proxy_command[proxy_command.index('--frontend-online-mode') + 1], 'false')
+            self.assertNotIn('--target-version', proxy_command)
+            self.assertNotIn('--target-address', proxy_command)
+            self.assertNotIn('--proxy-online-mode', proxy_command)
+            self.assertIn('--compression-threshold=-1', proxy_command,
+                          'ViaProxy requires equals syntax for negative values; avoid compression/login auto-read race')
             for name in ['adapter.token', 'rcon.secret']:
                 self.assertEqual((state / name).stat().st_mode & 0o777, 0o600)
                 self.assertNotIn((state / name).read_text(), output.getvalue())

@@ -3,10 +3,10 @@ import { readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export function restoreNativeConversation(sidecar, directory, { body, owner, adapter }) {
-  if (!/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
+  if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   const file = join(directory, 'conversation.json');
-  const scope = { body, owner, adapter };
+  const scope = { body: body ?? null, owner, adapter };
   let source;
   try { source = readFileSync(file, 'utf8'); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }

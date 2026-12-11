@@ -51,3 +51,42 @@ for (const replace of [false, true]) test(`late helper selection seeds only its 
     assert.equal(events.filter(e => e.kind === 'user.request').length, 2);
   } else await assert.rejects(deck.controls.chat('No fresh appearance'), /unavailable/);
 });
+
+test('native discovery and named chat keep the helper lock and voice custody independent', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'native-helper-discovery-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const connector = new EventEmitter(), requests = [];
+  const pip = 'h_pip', dot = 'h_dot', foreign = 'h_foreign';
+  connector.routes = new Map([pip, dot, foreign].map(body => [body, { server: 'paper', generation: 1 }]));
+  connector.act = async () => { throw Error('unexpected action'); };
+  let view;
+  const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, owner: 'p_owner',
+    sidecar: { thread: 'discovery', view: {}, emit(type, data) { if (type === 'state.update') view = data; },
+      projectPresence() {}, error(e) { assert.fail(e.message); } },
+    modelPort: { dispatch: async () => { throw Error('unexpected inference'); } },
+    createHost: ({ stateRoot }) => ({ boot: async () => {}, close() {}, trace: () => [],
+      async event(_guest, event) {
+        if (event.kind === 'user.request') requests.push([stateRoot, event.payload.intent]);
+      } }),
+  });
+  t.after(() => deck.close());
+  const appear = (body, name, player) => connector.emit('notification', { server: 'paper',
+    message: { method: 'body.appeared', params: { body, seq: 1, data: { name, owner: { player, online: true } } } } });
+  appear(foreign, 'Foreign', 'p_other');
+  assert.equal(view.status.body, undefined);
+  appear(pip, '[AI] Pip', 'p_owner');
+  appear(dot, 'Dot', 'p_owner');
+  await new Promise(setImmediate);
+  assert.equal(view.status.body, pip);
+  assert.deepEqual(view.bodies.map(b => b.body), [pip, dot]);
+  assert.equal((await deck.controls.chat('Dot, hello')).accepted, true);
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, [[join(directory, dot), 'Dot, hello']]);
+  assert.equal(view.status.body, pip);
+
+  const voice = deck.controls.captureVoiceChat();
+  connector.routes.set(dot, { server: 'paper', generation: 2 });
+  appear(dot, 'Dot', 'p_owner');
+  await assert.rejects(voice('Dot, come here'), /route changed/);
+  assert.equal(requests.length, 1);
+});

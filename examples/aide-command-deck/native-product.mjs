@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { capState } from '../../driver/src/adapter-limits.mjs';
 import { CogletHost } from './coglet-host.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
 
@@ -10,6 +11,7 @@ const skills = ['come', 'goto', 'query', 'dig', 'place', 'give', 'stop'];
 const ops = new Set(['mc.goto', 'mc.query', 'mc.dig', 'mc.place', 'mc.give', 'mc.stop']);
 const id = () => randomBytes(16).toString('hex');
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
+const observationBytes = 16384; // Matches the Minecraft product guest's wire_json limit.
 export const NATIVE_DECISION_SCHEMA = Object.freeze({
   type: 'object', additionalProperties: false, required: ['reply', 'action'],
   properties: {
@@ -171,8 +173,16 @@ export class NativeProduct {
     if (!Number.isSafeInteger(input?.seq) || input.seq <= this.ingressSeq ||
       !/^[a-f0-9]{32}$/.test(input.correlation_id)) throw Error('invalid native product ingress');
     if (input.kind === 'world.observation' && input.source === NATIVE_PRODUCT_SOURCES.world) {
-      const wire = input.payload?.state?.wire_json;
-      if (typeof wire !== 'string' || Buffer.byteLength(wire) > 16384) throw Error('invalid native product observation');
+      let wire = input.payload?.state?.wire_json;
+      if (typeof wire !== 'string') throw Error('invalid native product observation');
+      if (Buffer.byteLength(wire) > observationBytes) {
+        // Paper can advertise a larger state frame than the native guest accepts.
+        // Keep the envelope, owner and mandatory state. Drop optional samples
+        // in adapter priority order and carry the existing truncated marker.
+        const message = JSON.parse(wire);
+        if (message?.method !== 'mc.state') throw Error('oversized native product observation');
+        wire = JSON.stringify(capState(message, observationBytes));
+      }
       this.ingressSeq = input.seq;
       this.observation = wire;
       if (this.busy || this.turnBusy || this.pausing || this.needsCancel || !this.live) return { observation: 'coalesced' };
@@ -294,8 +304,12 @@ export class NativeProduct {
       if (this.busy) await this.idle;
       this.check(epoch);
       if (this.needsCancel && this.lease) {
-        const stopped = await this.pause();
-        if (!stopped.paused) throw Error('native recovery Stop unconfirmed');
+        const recovery = this.recoveryStop = { cancelled: false };
+        try {
+          const stopped = await this.pause();
+          if (recovery.cancelled) throw Error('Native recovery chat cancelled by Stop');
+          if (!stopped.paused) throw Error('native recovery Stop unconfirmed');
+        } finally { this.recoveryStop = undefined; }
         epoch = this.epoch;
       }
       this.check(epoch);
@@ -311,9 +325,10 @@ export class NativeProduct {
       }, epoch);
     } finally { this.turnBusy = false; }
   }
-  pause(authority) {
+  pause(authority, { explicit = false } = {}) {
     // Revocation/abort is synchronous, before a pending model can publish. Stop
     // is a separate safety transport and only its exact adapter receipt confirms.
+    if (explicit && this.recoveryStop) this.recoveryStop.cancelled = true;
     if (this.pausing) return this.pausing;
     const route = authority?.route ?? this.route;
     const permitted = authority?.admit ?? (() => this.live && this.route === route);
@@ -331,7 +346,8 @@ export class NativeProduct {
     }
     this.check();
     const idle = this.idle;
-    this.lease ??= this.bodyBinding.acquire('slow');
+    const binding = this.bodyBinding;
+    this.lease ??= binding.acquire('slow');
     const lease = this.lease;
     this.epoch++;
     this.dispatchAbort.abort();
@@ -340,12 +356,18 @@ export class NativeProduct {
     const epoch = this.epoch;
     const operation = async () => {
       // Stop also covers direct-control work, before any wait for native I/O.
-      const result = await this.bodyBinding.pause(lease);
+      if (binding !== this.bodyBinding) return { paused: false, superseded: true };
+      const result = await binding.pause(lease);
+      // In-game Stop retires the binding even if matching state has already
+      // restored the route. Its successor still needs to commit cancellation.
+      if (binding !== this.bodyBinding) return { ...result, paused: false, superseded: true };
       if (!result.paused) { this.close(); return result; } // uncertainty never grants a new lease
       this.lease = undefined;
       await idle;
       this.check(epoch);
       await this.run(() => this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id()), epoch);
+      this.check(epoch);
+      this.needsCancel = false;
       this.needsRecovery = false;
       return result;
     };

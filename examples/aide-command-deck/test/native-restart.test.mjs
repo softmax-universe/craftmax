@@ -32,6 +32,7 @@ for (const interrupt of ['model', 'action']) test('real Wasm restarts with a ret
   const start = async () => {
     runtime = await launch(env, { modelPort });
     await until(() => {
+      assert.deepEqual(runtime.sidecar.view.errors, [], 'Native Deck reported a restart readiness error');
       const product = runtime.deck.products.get(body);
       return runtime.deck.isLive(body) && product?.current(product.epoch) && !product.busy;
     });

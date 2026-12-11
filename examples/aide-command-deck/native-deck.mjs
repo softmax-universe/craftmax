@@ -8,30 +8,37 @@ import { fileURLToPath } from 'node:url';
 import { NativeProduct, NATIVE_PRODUCT_SOURCES } from './native-product.mjs';
 import { nativeModels } from './native-models.mjs';
 import { bindFsfEvents } from './fsf-events.mjs';
+import { addressedHelper } from './helper-address.mjs';
 import { actionOutcome } from './outcome.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
 
 export async function nativeDeck({ env, directory, connector, sidecar, body, owner, modelPort,
   createHost, createHud = () => null }) {
-  if (!/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
+  if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   const port = await nativeModels({ env, directory, modelPort });
   const bodies = new Map(), states = new Map(), stateRoutes = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
-  let activeBody = body, selection = {}, closed = false, currentTurn, faceLabel, transitioning = false;
-  let chatAdmission = {};
-  let hud = createHud(body, () => pinSelected(body)), hudCustody;
-  const directWork = new Map(), inventories = new Map();
+  let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
+  let chatAdmission = {}, autoSelect = body === undefined;
+  const voiceTurns = new Map();
+  let hud = body ? createHud(body, () => pinSelected(body)) : null, hudCustody;
+  const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
   const occupied = () => directWork.size > 0 || [...products.values()].some(p => p.turnBusy || p.pausing);
   const stop = (target, { recovery = false } = {}) => {
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
     if (!recovery) chatAdmission = {}; // Fence queued recovery chat even when Paper Stop is already pending.
     const route = connector.routes.get(target);
     directWork.delete(target); // Retire queued direct admission before awaiting Paper.
-    return products.get(target).pause({ route, admit: () => isLive(target) && connector.routes.get(target) === route });
+    return products.get(target).pause({ route, admit: () => isLive(target) && connector.routes.get(target) === route },
+      { explicit: !recovery });
   };
   const fail = error => sidecar.error({ message: error.message });
-  const isLive = target => !closed && connector.routes.has(target) && bodies.get(target)?.owner?.player === owner &&
-    appearances.get(target)?.route === connector.routes.get(target) &&
+  const ownedRoute = target => {
+    const route = connector.routes.get(target);
+    if (!closed && route && appearances.get(target)?.route === route && bodies.get(target)?.owner?.player === owner) return route;
+  };
+  const roster = () => [...bodies.values()].filter(b => ownedRoute(b.body));
+  const isLive = target => !!ownedRoute(target) &&
     appearances.get(target)?.stoppedEpoch === undefined && bodies.get(target)?.owner?.online === true && states.get(target)?.data?.owner?.online !== false;
   function pinSelected(target) {
     const selected = selection, route = connector.routes.get(target), product = products.get(target), epoch = product?.epoch;
@@ -47,8 +54,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   }
   function refresh() {
     if (closed) return;
-    const metadata = bodies.get(activeBody), product = products.get(activeBody);
-    const current = metadata?.owner?.player === owner && stateRoutes.get(activeBody) === connector.routes.get(activeBody)
+    const metadata = ownedRoute(activeBody) ? bodies.get(activeBody) : undefined, product = products.get(activeBody);
+    const current = metadata && stateRoutes.get(activeBody) === connector.routes.get(activeBody)
       ? states.get(activeBody) : undefined, inventory = inventories.get(activeBody);
     if (inventory && (!isLive(activeBody) || inventory.route !== connector.routes.get(activeBody) ||
       inventory.epoch !== product?.epoch || (current?.data?.inventory !== undefined && current.seq > inventory.seq)))
@@ -56,17 +63,17 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const projected = inventories.has(activeBody) && current
       ? { ...current, data: { ...current.data, inventory: inventory.value } } : current;
     sidecar.emit('state.update', { status: { body: activeBody, mode: 'coglet', connected: isLive(activeBody),
-      busy: product?.turnBusy === true || !!product?.pausing || directWork.has(activeBody) || transitioning, adapter: env.ADAPTER_URL ?? 'local Paper',
+      busy: product?.turnBusy === true || !!product?.pausing || directWork.has(activeBody), adapter: env.ADAPTER_URL ?? 'local Paper',
       speaker_model: port.snapshot().selected.slow, factory_model: 'native Factory', models: port.snapshot(),
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
-      bodies: [...bodies.values()].filter(b => b.owner?.player === owner), state: projected ?? null });
+      bodies: roster(), state: projected ?? null });
     sidecar.projectPresence('tick');
     if (hudCustody && !hudCustody()) {
       hud?.invalidate();
       faceLabel = undefined;
       hudCustody = undefined;
     }
-    if (faceLabel?.body === activeBody && faceLabel.until > Date.now() && isLive(activeBody))
+    if (faceLabel && faceLabel.body === activeBody && faceLabel.until > Date.now() && isLive(activeBody))
       sidecar.emit('presence.update', { mood: 'done', label: faceLabel.text, detail: '', milestoneText: null });
     if (isLive(activeBody)) {
       hudCustody ??= pinSelected(activeBody);
@@ -118,6 +125,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       // never deleted, retried or treated as approved recovered history.
       await promisify(execFile)(bin, ['--init', '--approve-bootstrap', stateRoot], { timeout: 30000, maxBuffer: 32768 });
     }
+    if (closed) throw Error('Native Deck closed during helper startup');
     const product = new NativeProduct({ connector, server: 'paper', body: target, owner, modelPort: port,
       stateRoot, bin, needsRecovery: retained, ...(createHost ? { createHost } : {}), onOutput: output(target),
       onAction: (type, value) => { sidecar.emit(type, { ...value,
@@ -125,6 +133,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     products.set(target, product);
     try { await product.boot(); }
     catch (error) { products.delete(target); product.close(); throw error; }
+    if (closed) throw Error('Native Deck closed during helper startup');
     // A helper selected after startup inherits only its retained authenticated
     // announcement, never another helper's lease, pending request or journal.
     const appearance = appearances.get(target);
@@ -147,8 +156,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   async function admit(target, text, correlation = randomBytes(16).toString('hex'), turn) {
     const product = products.get(target);
     const check = () => {
-      if (target !== activeBody || !isLive(target)) throw Error('Pinned helper/owner is not live or selected');
-      if (transitioning || directWork.size || !product || !product.current(product.epoch) || product.turnBusy || product.pausing)
+      if (!isLive(target)) throw Error('Pinned helper/owner is not live');
+      if (transitioning || occupied() || !product || !product.current(product.epoch))
         throw Error('Native product unavailable or busy');
     };
     check();
@@ -164,7 +173,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       check();
     }
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now() });
-    currentTurn = correlation;
+    currentTurns.set(target, correlation);
     faceLabel = undefined;
     const pending = product.chat(text, { correlation_id: correlation });
     hud?.admitTurn(turn);
@@ -208,11 +217,34 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     }
     if (message.method === 'body.gone') { bodies.delete(target); states.delete(target); stateRoutes.delete(target); appearances.delete(target); }
     refresh();
+    if (autoSelect && isLive(target)) {
+      autoSelect = false;
+      controls.selectHelper(target).catch(fail);
+    }
   };
   connector.on('notification', notification);
   const disconnected = () => refresh();
   connector.on('transport-closed', disconnected);
-  await productFor(body);
+  if (body) await productFor(body);
+  async function chat(text, turn, voiceRoster, voiceRoutes) {
+    if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 4096) throw Error('Invalid native owner chat');
+    const target = addressedHelper(text, voiceRoster ?? roster()) ?? activeBody;
+    if (voiceRoutes && voiceRoutes.get(target) !== ownedRoute(target))
+      throw Error('Addressed helper route changed; discarded transcript');
+    if (!isLive(target)) throw Error('Pinned helper/owner is not live');
+    if (!products.has(target)) {
+      if (transitioning || occupied()) throw Error('Native product unavailable or busy');
+      const route = ownedRoute(target), admission = chatAdmission;
+      transitioning = true;
+      try {
+        const product = await productFor(target);
+        await product.idle;
+        if (!isLive(target) || ownedRoute(target) !== route || chatAdmission !== admission)
+          throw Error('Helper custody changed during startup');
+      } finally { transitioning = false; refresh(); }
+    }
+    return admit(target, text, undefined, turn);
+  }
   const controls = {
     getModels: () => port.snapshot(),
     setModels: async value => {
@@ -221,45 +253,57 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       try { return await port.update(value); }
       finally { transitioning = false; refresh(); }
     },
-    chat: (text, _options, turn) => admit(activeBody, text, undefined, turn),
+    chat: (text, _options, turn) => chat(text, turn),
     captureVoiceChat: () => {
       const target = activeBody, live = pinSelected(target);
       if (!live() || transitioning) throw Error('Selected helper unavailable');
+      const helpers = roster().filter(b => isLive(b.body));
+      const routes = new Map(helpers.map(b => [b.body, ownedRoute(b.body)]));
       return (text, _options, turn) => {
         if (!live()) throw Error('Helper selection or route changed; discarded transcript');
-        return admit(target, text, undefined, turn);
+        return chat(text, turn, helpers, routes);
       };
     },
     history: async () => ({ thread: sidecar.thread, messages: sidecar.snapshot().chat, more: false }),
     selectHelper: async target => {
       if (!isLive(target)) throw Error('Helper/owner is not live');
       if (transitioning || occupied()) throw Error('Stop active work before switching helper');
+      if (target === activeBody) return { body: target };
+      const route = ownedRoute(target);
+      const stillAvailable = () => isLive(target) && ownedRoute(target) === route && !occupied();
       transitioning = true;
       try {
         const selected = await productFor(target);
         await selected.idle; // Initial retained observation is read-only boot work.
-        if (!isLive(target) || occupied()) throw Error('Helper unavailable or Stop active work before switching helper');
+        if (!stillAvailable()) throw Error('Helper unavailable or Stop active work before switching helper');
         await hud?.close();
-        if (!isLive(target) || occupied()) throw Error('Helper unavailable or Stop active work before switching helper');
+        if (!stillAvailable()) {
+          const previous = activeBody;
+          hudCustody = undefined;
+          hud = previous ? createHud(previous, () => pinSelected(previous)) : null;
+          throw Error('Helper unavailable or Stop active work before switching helper');
+        }
         activeBody = target; selection = {}; hudCustody = undefined; faceLabel = undefined;
         hud = createHud(target, () => pinSelected(target));
         return { body: target };
       } finally { transitioning = false; refresh(); }
     },
     cancel: async () => {
-      const result = await stop(activeBody);
+      const target = [...products.values()].find(p => p.turnBusy || p.pausing)?.body ?? activeBody;
+      const result = await stop(target);
       refresh(); return { accepted: true, ...result };
     },
     prewarm: () => {
-      if (!isLive(activeBody)) throw Error('Helper/owner is not live');
-      connector.act('mc.query', activeBody, { what: 'owner' }, { deadline_s: 2 }).catch(fail);
+      const target = activeBody, live = pinSelected(target);
+      if (!live()) throw Error('Helper/owner is not live');
+      connector.act('mc.query', target, { what: 'owner' }, { deadline_s: 2, admit: () => live() ? live : false }).catch(fail);
       return { accepted: true };
     },
     action: (op, args = {}) => {
       const target = activeBody, product = products.get(target);
       if (!isLive(target)) throw Error('Helper/owner is not live');
       if (!['mc.follow', 'mc.goto', 'mc.stop', 'mc.query'].includes(op)) throw Error('Unknown direct action');
-      if (op !== 'mc.stop' && (transitioning || directWork.size || product.closed || product.needsRecovery || product.turnBusy || product.pausing)) throw Error('Native product owns this body; Stop before replacing work');
+      if (op !== 'mc.stop' && (transitioning || occupied() || product.closed || product.needsRecovery)) throw Error('Native product owns this body; Stop before replacing work');
       if (op === 'mc.follow' && args.player !== owner) throw Error('Follow is pinned to owner');
       if (op === 'mc.goto') {
         const pos = states.get(target)?.data?.owner?.pos;
@@ -272,9 +316,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const live = () => ownsReservation() && product.current(epoch) && !product.pausing &&
         isLive(target) && connector.routes.get(target) === reservation.route;
       if (op !== 'mc.stop') directWork.set(target, reservation);
-      sidecar.emit('action.start', { id, op, args, body: target, message_id: currentTurn, status: 'admitted', direction: '-> Paper' });
+      sidecar.emit('action.start', { id, op, args, body: target, message_id: currentTurns.get(target), status: 'admitted', direction: '-> Paper' });
       const run = async () => {
-        const receipt = op === 'mc.stop' ? (await stop(target)).outcome
+        let receipt = op === 'mc.stop' ? (await stop(target)).outcome
           : await connector.act(op, target, args, { deadline_s: op === 'mc.follow' ? 60 : 10,
             ...(op === 'mc.follow' ? { onStarted: receipt => {
               if (live()) sidecar.emit('action.result', {
@@ -288,6 +332,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
           (receipt?.source === 'adapter' &&
           ['done', 'rejected', 'failed', 'stuck', 'cancelled', 'timed_out'].includes(receipt.result?.status) &&
           receipt.result?.code !== 'started'))) directWork.delete(target);
+        if (op === 'mc.query' && (!product.current(epoch) || !isLive(target) || ownedRoute(target) !== route))
+          receipt = { error: { code: 'not_found', message: 'Pinned helper/owner is not live' } };
         if (op === 'mc.query' && args.what === 'inventory' && receipt?.source === 'adapter' &&
           receipt.result?.status === 'done' && product.current(epoch) && isLive(target) && connector.routes.get(target) === route)
           inventories.set(target, { route, epoch, seq: connector.receiptSequence?.(receipt) ?? admittedSeq,
@@ -305,8 +351,18 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       return { accepted: true, id };
     },
   };
-  return { controls, refresh, isLive, textContext, products,
-    voiceHud: value => hud?.voiceHud(value),
+  return { controls, refresh, isLive, ownedRoute, textContext, products,
+    voiceHud(value) {
+      if (!isLive(activeBody) || transitioning) return;
+      if (value.turn) {
+        if (!voiceTurns.has(value.turn)) {
+          voiceTurns.set(value.turn, pinSelected(activeBody));
+          if (voiceTurns.size > 256) voiceTurns.delete(voiceTurns.keys().next().value);
+        }
+        if (!voiceTurns.get(value.turn)()) return;
+      }
+      hud?.voiceHud(value);
+    },
     async close() {
       if (closed) return;
       await hud?.close(); closed = true;

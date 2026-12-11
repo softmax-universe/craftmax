@@ -56,7 +56,7 @@ export function voiceHudLabel(value) {
 }
 
 export function createHudSync({body,send,capture=()=>()=>true,supportsMood=false,onUpdate=()=>{},delayMs=150,minDwellMs=2000,voiceTtlMs=3000,now=Date.now,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
-  if (!/^h_[\w-]+$/.test(body)) throw Error('Invalid HUD body');
+  if (body !== undefined && !/^h_[\w-]+$/.test(body)) throw Error('Invalid HUD body');
   let desired, sent, displayed, desiredMood, sentMood, displayedMood, taskMood='idle', timer, flight, closed=false, taskLabel='', voiceLabel='', expiry, admitted=false, voiceTurn, lastTaskSentAt=0;
   const publish = (label,source,mood='idle') => {
     if(label===displayed && mood===displayedMood)return;
@@ -64,9 +64,9 @@ export function createHudSync({body,send,capture=()=>()=>true,supportsMood=false
   };
   const retired=new Set();
   const retire=turn=>{if(turn){retired.add(turn);if(retired.size>256)retired.delete(retired.values().next().value);}};
-  let fence;
+  let fence, retargeting, targetGeneration=0;
   const project = (immediate=false) => {
-    fence=capture();
+    fence=capture(body);
     desired=voiceLabel || taskLabel;desiredMood=voiceLabel?'listening':taskMood;
     if(timer)unschedule(timer);timer=undefined;
     if(immediate)flush();else if(desired !== sent || desiredMood !== sentMood)arm();
@@ -76,13 +76,14 @@ export function createHudSync({body,send,capture=()=>()=>true,supportsMood=false
   };
   const flush = () => {
     timer=undefined;
-    if (closed || flight || desired === undefined || desired === sent && desiredMood === sentMood) return;
+    if (closed || !body || retargeting || flight || desired === undefined || desired === sent && desiredMood === sentMood) return;
     const label=desired, mood=desiredMood, source=!label?'clear':voiceLabel?'voice':'task';
-    const pinned=fence, admit=()=>!closed && pinned();
+    const target=body, generation=targetGeneration, pinned=fence;
+    const admit=()=>!closed && generation===targetGeneration && pinned();
     flight=Promise.resolve().then(async()=>{
-      const plain=`helper hud ${body} ${label || 'clear'}`;
+      const plain=`helper hud ${target} ${label || 'clear'}`;
       if(!supportsMood || !label)return send(plain,admit);
-      try {await send(`helper hud ${body} --mood ${mood} ${label}`,admit);}
+      try {await send(`helper hud ${target} --mood ${mood} ${label}`,admit);}
       catch(error) {if (!admit()) throw error; supportsMood=false;await send(plain,admit);}
     })
       .then(()=>{if(!admit())return;sent=label;sentMood=mood;if(source==='task')lastTaskSentAt=now();else if(source==='clear')lastTaskSentAt=0;publish(label,source,mood);}).catch(onError).finally(()=>{
@@ -98,6 +99,18 @@ export function createHudSync({body,send,capture=()=>()=>true,supportsMood=false
     timer=schedule(flush,wait);
   };
   return {
+    retarget(next) {
+      if(!/^h_[\w-]+$/.test(next))throw Error('Invalid HUD body');
+      if(closed || next===body)return;
+      const previous=body, admit=capture(previous);
+      body=next;targetGeneration++;sent=sentMood=undefined;lastTaskSentAt=0;
+      taskLabel='';taskMood='idle';project();
+      const switching=Promise.resolve(retargeting ?? flight).then(async()=>{
+        if(previous && admit())try {await send(`helper hud ${previous} clear`,admit);}catch(error){onError(error);}
+      });
+      retargeting=switching;
+      switching.finally(()=>{if(retargeting===switching){retargeting=undefined;project(true);}});
+    },
     syncHud(view) {
       if (closed) return;
       taskLabel=hudLabel(view);taskMood=view.presence?.mood ?? (taskLabel?'thinking':'idle');
@@ -126,10 +139,11 @@ export function createHudSync({body,send,capture=()=>()=>true,supportsMood=false
       retire(voiceTurn);voiceLabel='';desired=sent=undefined;
     },
     async close() {
-      const admit=capture();
-      closed=true;if(timer)unschedule(timer);if(expiry)unschedule(expiry);await flight;
+      if(closed)return;
+      const admit=capture(body);
+      closed=true;if(timer)unschedule(timer);if(expiry)unschedule(expiry);await retargeting;await flight;
       // Clear after any in-flight update, so teardown cannot leave a stale intent.
-      try {await send(`helper hud ${body} clear`,admit);if(admit())publish('','clear');} catch(error) {onError(error);}
+      try {if(body && admit())await send(`helper hud ${body} clear`,admit);if(admit())publish('','clear');} catch(error) {onError(error);}
     },
   };
 }
