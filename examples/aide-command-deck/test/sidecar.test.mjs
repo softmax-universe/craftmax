@@ -154,6 +154,23 @@ test('query inventory survives unchanged refreshes, yields only to newer state/c
   refresh();assert.deepEqual(store.snapshot().state.data.inventory,old.data.inventory);
 });
 
+test('admitted inventory queries cannot supersede a newer streamed inventory',async()=>{
+  for(const newerInventory of [true,false]) {
+    const store=new Sidecar(),old={body:'h',seq:10,data:{owner:{player:'p'},inventory:['dirt']}};
+    let finish;
+    const bridge={ready:true,epoch:1,bodies:new Map([['h',{owner:{player:'p'}}]]),states:new Map([['h',old]])};
+    const connector={routes:new Map([['h',{}]]),act:()=>new Promise(resolve=>{finish=resolve;})};
+    const controls=deckControls({sidecar:store,relay:{},connector,bridge,body:'h',owner:'p'});
+    assert.equal(controls.action('mc.query',{what:'inventory'}).accepted,true);
+    bridge.states.set('h',{...old,seq:11,data:{owner:{player:'p'},...(newerInventory?{inventory:['oak_log']}:{pos:{x:1,y:2,z:3}})}});
+    store.emit('state.update',{state:controls.projectState()});
+    finish({source:'adapter',result:{status:'done',evidence:{inventory:['stone']}}});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.deepEqual(store.snapshot().state.data.inventory,newerInventory?['oak_log']:['stone']);
+    assert.equal(store.snapshot().recent_events.filter(event=>event.type==='action.result').length,1);
+  }
+});
+
 test('controller action receipts override successful RPC acknowledgements',()=>{
   for (const status of ['done','rejected','failed','stuck','cancelled']) {
     for (const type of ['act','pull']) {
