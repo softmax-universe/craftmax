@@ -151,11 +151,11 @@ test('CI runs offline and physical gates before landing; retains full shards',as
     const actual=spawnSync('bash',['-e','-c',script],{encoding:'utf8'});
     assert.equal(actual.status,result==='success'?0:1,`${result}: ${actual.stderr}`);
   }
-  const fabric=workflow.jobs['fabric-26-3-smoke'];
+  const fabric=workflow.jobs['fabric-26-4-smoke'];
   assert.ok(fabric['timeout-minutes']<=20);
-  assert.ok(workflow.jobs.demo.needs.includes('fabric-26-3-smoke'));
+  assert.ok(workflow.jobs.demo.needs.includes('fabric-26-4-smoke'));
   for(const result of ['failure','cancelled','']) {
-    const script=aggregate.replace(/\$\{\{ needs\.fabric-26-3-smoke\.result \}\}/g,result)
+    const script=aggregate.replace(/\$\{\{ needs\.fabric-26-4-smoke\.result \}\}/g,result)
       .replace(/\$\{\{ needs\.[a-z0-9-]+\.result \}\}/g,'success');
     assert.equal(spawnSync('bash',['-e','-c',script],{encoding:'utf8'}).status,1);
   }
