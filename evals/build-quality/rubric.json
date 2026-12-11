@@ -1,0 +1,12 @@
+{
+  "version": "1.0.0",
+  "scale": "Integer 1 (poor) to 5 (excellent); give one sentence of reason per dimension.",
+  "dimensions": {
+    "recognizability": "Likeness to the request.",
+    "proportions": "Relative scale and shape of parts.",
+    "consistency": "Complete and coherent from every view, including back and top.",
+    "detail": "Useful intentional detail, not noise.",
+    "materials": "Appropriate material and colour choice.",
+    "appeal": "Overall visual appeal."
+  }
+}

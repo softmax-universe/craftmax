@@ -81,6 +81,7 @@ export class Session {
     } catch {if(epoch===this.speechEpoch)this.log('Speech unavailable; the text reply remains in the deck.');}
     finally {if(epoch===this.speechEpoch){this.speaking=false;this.speechAbort=null;void this.pump();}}
   }
+  streamLost(){if(this.closed)return;this.ready=!this.tts;this.cancel();}
   close(){this.closed=true;this.cancel();}
 }
 // Recognition/provider text cannot inject terminal control sequences or new lines.

@@ -11,17 +11,20 @@ function fixture(t){
  t.after(()=>{if(old===undefined)delete process.env.CRAFTMAX_KIT_TRACE;else process.env.CRAFTMAX_KIT_TRACE=old;fs.rmSync(dir,{recursive:true,force:true});});return file;
 }
 const state={jsonrpc:'2.0',method:'mc.state',params:{body:'test',data:{scan:'x'.repeat(30000)}}};
-test('SDK cap records request but silently omits its subsequent receipt',t=>{
+test('SDK cap marks incomplete evidence instead of partially recording a request',t=>{
  const file=fixture(t);
- // The outgoing request crosses the SDK bound; its real incoming receipt is
- // subsequently dropped from diagnostics, not from the runtime/world.
+ // A request that cannot fit is replaced with an explicit overflow marker;
+ // its receipt is subsequently dropped from diagnostics, not the runtime.
  while(!fs.existsSync(file)||fs.statSync(file).size<4*1024*1024-40000)trace('in',state);
  assert.ok(fs.statSync(file).size<4*1024*1024);
  trace('out',{id:'last-action',method:'mc.query',params:{padding:'x'.repeat(45000)}});
  trace('in',{id:'last-action',result:{status:'done'}});
  const rows=readStoryWireTrace(file);
- assert.equal(rows.filter(r=>r.direction==='out'&&r.message.id==='last-action').length,1);
+ assert.equal(rows.filter(r=>r.direction==='out'&&r.message.id==='last-action').length,0);
  assert.equal(rows.filter(r=>r.direction==='in'&&r.message.id==='last-action').length,0);
+ assert.equal(rows.at(-1).message.type,'trace_overflow');
+ assert.equal(rows.at(-1).message.incomplete,true);
+ assert.equal(fs.statSync(file).size,4*1024*1024);
 });
 test('rotation retains every actual SDK frame beyond 4 MiB across serial runtimes',t=>{
  const file=fixture(t);let count=0;

@@ -1,4 +1,4 @@
-// Loopback-only client: no credentials, redirects, automatic retries or history replay.
+// Loopback-only client: no credentials, redirects, admission retries or history replay.
 // HTTP chunks may split a sample. Forward complete samples immediately, in <=100ms
 // frames, retaining at most one odd byte rather than buffering the whole reply.
 export async function* pcmChunks(body,signal) {
@@ -16,6 +16,7 @@ export async function* pcmChunks(body,signal) {
   if(!bytes || tail.length)throw Error('Empty or truncated PCM');
   } finally {await body.cancel().catch(()=>{});}
 }
+
 export function deckOrigin(value='http://127.0.0.1:25800') {
   const u=new URL(value);
   if(u.protocol!=='http:' || !['127.0.0.1','localhost','[::1]'].includes(u.hostname) ||
@@ -96,6 +97,6 @@ export class DeckClient {
         if(type && data)onEvent(type,JSON.parse(data));
       }
     }} finally {await r.body?.cancel().catch(()=>{});}
-    if(!signal.aborted)throw Error('Deck stream closed; relaunch to reconnect (no replay)');
+    if(!signal.aborted)throw Error('Deck stream closed');
   }
 }

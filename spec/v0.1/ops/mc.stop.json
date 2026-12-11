@@ -20,7 +20,14 @@
     "args": {
       "type": "object",
       "additionalProperties": false,
-      "properties": {}
+      "properties": {
+        "owner_stop_epoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 36,
+          "description": "Optional restrictive fence from the adapter owner snapshot. Refuses before any cancellation or menu/preview mutation if native owner Stop or body replacement changed the epoch. Omit for explicit emergency Stop. Grants no permissions."
+        }
+      }
     },
     "delegation": {
       "$ref": "../defs.json#/$defs/delegation"

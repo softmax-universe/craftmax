@@ -6,7 +6,7 @@ import Speech
 import Darwin
 
 // read(2) returns available pipe bytes, unlike FileHandle's fill-to-count read.
-// Kept device-free so --check can exercise the real incremental stdin path.
+// Kept device-free so --check-pipe can exercise the real incremental stdin path.
 func readCommands(_ receive: ([String: Any]) -> Void) throws {
     var pending = Data()
     var bytes = [UInt8](repeating: 0, count: 8192)
@@ -190,7 +190,6 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         fencePlayback()
         finish(send: false)
         sequence += 1
-        emit(["type": "start", "id": sequence, "gate": playbackGate])
         do {
             if let recognizer = recognizer, recognizer.isAvailable,
                recognizer.supportsOnDeviceRecognition,
@@ -199,6 +198,7 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
             } else {
                 try startCloud()
             }
+            emit(["type": "start", "id": sequence, "gate": playbackGate])
             cue("Tink")
             timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: false) { [weak self] _ in
                 self?.finish(send: allowedFrontmost())
@@ -206,7 +206,6 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         } catch {
             diagnostic("Microphone recording failed; turn discarded.")
             finish(send: false)
-            emit(["type": "cancel", "id": sequence])
         }
     }
     func startSpeech(_ recognizer: SFSpeechRecognizer) throws {
@@ -357,8 +356,33 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
     func shutdown(_ code: Int32 = 0) -> Never {
         fencePlayback()
         finish(send: false)
+        poll?.invalidate(); poll = nil
+        if let observer = observer { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
         if let tap = tap { CGEvent.tapEnable(tap: tap, enable: false) }
+        // Cleanup precedes termination of any AppKit run loop.
+        if code == 0 { NSApp?.terminate(nil) }
         exit(code)
+    }
+    func installSignalHandlers() {
+        for sig in [SIGINT, SIGTERM, SIGHUP] {
+            signal(sig, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: sig, queue: .main)
+            source.setEventHandler { self.shutdown() }
+            source.resume(); signals.append(source)
+        }
+        // One bounded stdin reader, including while permission UI is pending.
+        // Main-loop delivery serializes playback with capture/focus fences; sync
+        // backpressure prevents a command flood from growing the main queue.
+        DispatchQueue.global().async {
+            do {
+                try readCommands { value in
+                    DispatchQueue.main.sync { self.playback(value) }
+                }
+            } catch {
+                DispatchQueue.main.async { self.shutdown(1) }; return
+            }
+            DispatchQueue.main.async { self.shutdown() }
+        }
     }
     func run() {
         held = CGEventSource.keyState(.combinedSessionState, key: key)
@@ -379,23 +403,6 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         observer = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification,
             object: nil, queue: .main) { [weak self] _ in self?.focus() }
         poll = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.focus() }
-        // Bounded playback commands only. EOF releases devices if Node crashes.
-        DispatchQueue.global().async {
-            do {
-                try readCommands { value in
-                    DispatchQueue.main.async { self.playback(value) }
-                }
-            } catch {
-                DispatchQueue.main.async { self.shutdown(1) }; return
-            }
-            DispatchQueue.main.async { self.shutdown() }
-        }
-        for sig in [SIGINT, SIGTERM, SIGHUP] {
-            signal(sig, SIG_IGN)
-            let source = DispatchSource.makeSignalSource(signal: sig, queue: .main)
-            source.setEventHandler { self.shutdown() }
-            source.resume(); signals.append(source)
-        }
         diagnostic("PTT ready. Hold \(key == 61 ? "Right Option" : "V") in Minecraft (maximum 10 seconds).")
         RunLoop.main.run()
     }
@@ -409,17 +416,25 @@ if CommandLine.arguments.contains("--check-pipe") {
 if CommandLine.arguments.contains("--check") { diagnostic("Native imports OK (no device access)."); exit(0) }
 let keyName = ProcessInfo.processInfo.environment["CRAFTMAX_PTT_KEY"] ?? "right-option"
 guard ["right-option", "v"].contains(keyName) else { diagnostic("CRAFTMAX_PTT_KEY must be right-option or v"); exit(1) }
+let driver = Driver(key: keyName == "v" ? 9 : 61)
+driver.installSignalHandlers()
+// CI exercises real dispatch signals without asking for device permissions.
+if CommandLine.arguments.contains("--signal-check") {
+    diagnostic("Native signal handlers ready (no device access).")
+    RunLoop.main.run()
+    exit(1)
+}
 // Ask before registering the key, never asynchronously during an in-flight hold.
 let permission = AVCaptureDevice.authorizationStatus(for: .audio)
 if permission == .notDetermined {
-    let semaphore = DispatchSemaphore(value: 0)
-    AVCaptureDevice.requestAccess(for: .audio) { _ in semaphore.signal() }
-    semaphore.wait()
+    var settled = false
+    AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { settled = true } }
+    // Keep main-queue signal/EOF cleanup responsive during permission prompts.
+    while !settled { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05)) }
 }
 guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
     diagnostic("Microphone denied. Enable your terminal in Privacy & Security > Microphone, then relaunch."); exit(1)
 }
-let driver = Driver(key: keyName == "v" ? 9 : 61)
 if ProcessInfo.processInfo.environment["CRAFTMAX_PTT_STT"] == "cloud" {
     diagnostic("Cloud STT selected.")
     driver.run()

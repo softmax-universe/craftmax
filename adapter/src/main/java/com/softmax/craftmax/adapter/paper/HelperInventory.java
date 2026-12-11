@@ -7,16 +7,20 @@ import org.bukkit.entity.*;
 import org.bukkit.inventory.*;
 import org.bukkit.persistence.PersistentDataType;
 
-/** Slot zero is real equipment; the other eight are component-preserving entity PDC.
+/** Slot zero is real equipment; the reserve slots are component-preserving entity PDC.
+ * A golem has eight reserves; an allay has `allay-inventory-stacks` minus one (none by default).
  * Read fresh on every snapshot so protection callbacks cannot hide reserve edits. */
 final class HelperInventory {
     private final Mob body;
     private final NamespacedKey[] reserves;
     HelperInventory(AdapterPlugin plugin, Mob body) {
         this.body=body;
-        reserves=new NamespacedKey[body instanceof IronGolem ? 8 : 0];
+        reserves=new NamespacedKey[stacks(body instanceof IronGolem,plugin.getConfig().getInt("allay-inventory-stacks",1))-1];
         for(int i=0;i<reserves.length;i++) reserves[i]=new NamespacedKey(plugin,"inventory_"+(i+1));
     }
+    /** Host policy: a walker always carries nine stacks; an allay one to nine, one unless configured. */
+    static int stacks(boolean walker,int configuredAllay) { return walker?9:Math.max(1,Math.min(9,configuredAllay)); }
+    int size() { return reserves.length+1; }
     static boolean empty(ItemStack s) { return s==null || s.getType().isAir() || s.getAmount()<=0; }
     static ItemStack copy(ItemStack s) { return empty(s)?null:s.clone(); }
     ItemStack[] snapshot() {
