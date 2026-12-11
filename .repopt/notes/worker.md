@@ -27,9 +27,6 @@
 
 ## Required invariants
 
-- Required: `project.md`, `judge.md`, `session-gotchas.md`; never repair recordings, reconstruct tapes or pass `notRun`.
-- Synthesis: `skills/cogent/README.md`, `connector/ticket-sink.mjs`. Default proof needs act+host objective checks; preserve requiredOps, compound prose refuses pre-effect.
-- Security/schema: `docs/adr/001-connector-security.md`; redact credentials, no env logs. Update `spec/v0.1/` schemas/examples/codes together (Node22+/networknt draft2020-12). Product sends require trusted `textSafety`; raw probes use fixture-client. Guard: extracted-kit + `driver/test/text-safety.test.mjs`; review AST before census refresh.
 - Boundaries `project.md`; acceptance `judge.md`; setup/resume/unknown-write reconciliation and failure triage: `session-gotchas.md`. Never repair recordings/reconstruct tapes/count `notRun` as pass.
 - Skills: `skills/cogent/README.md`; sink `connector/ticket-sink.mjs`. Keep requiredOps; refuse compound prose pre-effect. Default proof: act+host objectives; build/haul world proof. Retrieval≠authority.
 - `docs/adr/001-connector-security.md`: redact credentials/no env logs. `spec/v0.1/` schemas/examples/codes together (Node22+/networknt2020-12). Sends need trusted `textSafety`; raw probes: fixture-client. Test extracted-kit + `driver/test/text-safety.test.mjs`; AST review before census refresh.
@@ -40,10 +37,10 @@
 
 ## Paper, transport and clients
 
-- Paper: `AGENTS.md`, `demo/run.sh [--hold]`; owned cleanup/ports, retain all suites/action deadlines and bounded watchdogs. Tailnet+WHITELIST≠auth; no Git secrets. Conformance `connector-endpoint.mjs` bridges locally; production remote-WSS policy stays. Fabric: `demo/fabric-server.md`.
-- Conformance: drain initial state, await RCON before marker; structural comparisons/per-slot reads (SNBT truncates). Paper1.21.8 `lock` lowercase, summons `+0.5`. Separate protection jar. Resolve live inventories after final snapshot/access/deadline gates.
 - Kit: tunnels down/unaddressed/unrouted; retain network-none/cap-drop. Sight: predicate-wait; draining misses in-flight states.
 
+- Paper: `demo/run.sh [--hold]`, `AGENTS.md`; retain suites/deadlines/cleanup. Tailnet+WHITELIST≠auth; no secrets. `connector-endpoint.mjs` bridges locally; production WSS stays. Fabric: `demo/fabric-server.md`.
+- Conformance: await RCON; compare slots individually (SNBT truncates). Paper1.21.8 lowercase `lock`, summons `+0.5`; separate protection jar. Resolve inventories after snapshot/access/deadline gates.
 - Creative digging: `BlockWorld.breakMillis`=1ms/next tick under `creative-helper=true`; survival guards/timing unchanged. `CreativeDigTimingTest`: config/core cadence≠Paper latency.
 - `BlockWork`: tick/post-protection generation/cancel checks; count-only hand edits need `sendEquipmentChange`. TaskRunner `stuck`: monotonic 3s. Give: pure StackSlots.transfer, post-callback inventory rechecks; TransferInteraction skips UI only, not protection; full storage never writes/drops. Collection needs delivery capabilities; close controller before Stop grading (follow renewal).
 - Menu: fence window/choices; cancel bottom/shift/number/drop/drag; Stop online/offline. Driver `ws`1s handshake destroys TCP/wakes requests, no retry.
@@ -63,9 +60,6 @@
 
 ## Physical and replay acceptance
 
-- Replay: `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`. Census≠execution≠world; all-ID/both-class journals/exact guarded commands, no failed prefixes. Tapes outside Git/artifacts; offline/late-reply fences. Linux/shared lease; pin scene/results/plot/pose/health, final NBT clone. CI ceil(chars/4)+doctor.
-- Product: `evals/replies/story-map.json`, `evals/stories/product-*.mjs`. Private AgentSession/both classes; Stop before inference/quotas; receipt/audit/client/world proof, intact corpus, fail-closed capture/restock. Reviewed ask/decline else redirect; numeric `until`, request→envelope, act→result.
-- Stories: `evals/test/replay-roof.test.mjs`, `small-jobs-product`, `product-owner-replies`. Roof200: both classes/Paper/fill_area/shown-receipt rate. Pre-effect host/script captures, checkpoints/ACK IDs, parent fsync before effects, late-receipt fences/source assertions; failed/private prefixes≠pass. Retain DirectMindHost/core Stop/replan captures/product text gates.
 - `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`: census≠execution≠world pass; all-ID/both-class journals + exact guarded commands, exclude failed prefixes. Private tapes outside Git/artifacts; offline/late-reply fences. World: Linux/shared lease, pinned scenes/results/plot/pose/health, final NBT clone. Check CI ceil(chars/4) budget + doctor.
 - Product replay: `evals/replies/story-map.json`, `evals/stories/product-*.mjs`; private AgentSession/both classes, Stop before inference/quotas, receipt/audit/client/world proof, intact corpus, fail-closed capture/restock. Reviewed ask/decline else redirect; numeric `until`, request→envelope, act→result.
 - Physical stories: `evals/test/replay-roof.test.mjs`, `small-jobs-product`, `product-owner-replies`. Roof200: both classes/Paper/fill_area/shown receipts. Keep pre-effect host/script captures, checkpoints/ACKs, real parent fsync before effects, late-receipt/source guards and DirectMindHost/core Stop/replan/text gates. Private/failed prefixes≠world pass.
@@ -80,8 +74,8 @@
 
 ## Suggested mechanisms
 
-- Pip: outgoing ID-bearing `mc.*`≠notifications; feedback ignores seq, canonicalizes scenario IDs/retains causality. `action-outcome`≠receipt. `transport-closed` once/authenticated generation, not deliberate stop/drain. Suppress only open owned AIDE teardown sockets.
-- Pip E2E: `evals/pip-e2e/README.md`; `node --test evals/test/pip-e2e*.test.mjs`. Fixture≠live. Owned host/usage/EULA; after bridge stop, RCON `helper status` disconnected/idle. Publish digests only; no raw traces/keys in Actions.
+- Pip requests are outgoing ID-bearing `mc.*`, not notifications. Feedback ignores envelope seq and canonicalizes IDs per scenario, retaining causal links. Local `action-outcome`≠adapter receipt. Count `transport-closed` once/authenticated generation, excluding deliberate stop/drain. Suppress only still-open owned AIDE teardown sockets.
+- Pip E2E: `evals/pip-e2e/README.md`; `node --test evals/test/pip-e2e*.test.mjs`. Fixture≠live. Live needs owned host/usage/EULA; after bridge stop, `helper status` must be disconnected/idle (RCON corroborates). Publish digests only, no raw traces/inference keys in Actions.
 
 - Gateway: `connector/gateway/README.md`; `node scripts/test-pack-connector.mjs` (Node24+): isolated package. Keep host links/text ledgers; mirror `cogentGuides` in `docs/cogent-guide.md`.
 - Coglet village CI: `coglets/`, `driver/`, `connector/`, `minds/`, `spec/`, own workflow; otherwise manual dispatch. Align Rust caches with `check.py`; local-runtime/SDK qualifier share `host/target`.
@@ -93,7 +87,7 @@
 
 - Image: `ops/image/PRODUCT.md`; AIDE2/v4 Node24.12, controller lock, dereference pinned links; Paper≠synthetic, socket-only EPIPE.
 - Custody: `minds/memory/custody.README.md`. Status/stock bypass accept/drain; synchronous stock only (query also emits state). Reconnect/resume request fresh state. Controls fence epochs/outbox before stop; recheck after reentrant authorization.
-- Owner-offline stops every family; explicit resume required. Confirmed cancel releases context, not ledger/IDs; test cross-family successors.
+- Owner-offline stops all families; explicit resume required. Confirmed cancel releases context but retains ledger/IDs; test cross-family successors.
 - D1b: six real CLIs, never hash-only refresh. Small-jobs: pre-effect follow/collect/give captures; receive faults latch flush; close fences late receipts.
 
 - Fast-loop: `examples/aide-fast-loop/DAEMON.md`; canonical-spec tests. Reserve owner/body before discovery; concurrent commands (Stop too) refuse/no queue. Idle Stop accepts stale observations. Hash local daemon.
@@ -105,19 +99,12 @@
 - PCM TTS: pre-EOF, ≤2MB, cancel reads on disconnect/deadline, hide provider errors; MP3 buffered. Deck `test/voice-pcm.test.mjs`: offline≠acoustic latency.
 - Deck offline: `*.test.mjs`; private v4: `v4.integration.mjs`.
 
-- PCM: forward pre-EOF, ≤2MB, cancel on disconnect/deadline, hide provider errors; buffer MP3. `node --test examples/aide-command-deck/test/voice-pcm.test.mjs`: lifecycle≠acoustics.
-
-
-- Deck: `test/{progress,inspector,ui}.test.mjs`; counts≠ACKs. Select tab before expanding; only visible Errors read. Self-contained UI/ARIA: README#ui-module-ownership.
-- PTT: `examples/macos-ptt/README.md`+tests; smoke≠acoustics. Display-only partials, release-bound chat/≤400ms final; identity/focus fences/no retry. Denied Speech/cloud: WAV≤1MB/server-only keys. Silent reconnect snapshots; loss cancels. Signals/EOF→timed SIGKILL; atomic lock/no blind PID kill.
-- Activity: 8 public text/tool events; window-scoped counts, byte truncation, unknown slow-loop counts. Pair Controller/relay; retain repeated tool starts. Tests: deck `test/{activity,ui}.test.mjs`.
 
 
 - Deck UI ownership/tests: `examples/aide-command-deck/README.md#ui-module-ownership`. Inventory epoch fences live inventory/snapshots/helper ABA, not position-only updates. POST fetch/body timeout65s is uncertain; never auto-retry.
 - PTT: `examples/macos-ptt/README.md`, tests; smoke≠acoustics. Partials display-only until release: ≤1.5s final wait, latest nonempty transcript else same-turn WAV≤1MB; cloud uses WAV. Fence late callbacks/focus/permission. No retry; server-only keys. Silent reconnect snapshots; loss cancels turns. Signals/EOF + timed SIGKILL; atomic lock, no blind PID kill.
 - Activity: eight public text/tool events; window-scoped builder counts, explicit byte truncation, unknown slow-loop counts. Pair Controller/relay, retain repeated starts. Deck `test/{activity,ui}.test.mjs`.
 - Deck: `connector/paper/command-deck.md`; Node24.12+, `AIDE2_HARNESS_V4`. Pin thread/body/owner; no shadow hello/turn lock. Recorded Pi≠world.
-- Voice: deck README; server-only keys/pinned chat/opt-in replies/no replay. Fence cancel/late audio/permission by response ID; close tracks/context. Mute audio-track `enabled` after late permission too, independent of TTS/jobs. Pip completed-turn gate consumes ignored IDs≠acoustic privacy. `outcome.mjs` inner status owns stream/boot code/note chips; RPC/follow≠completion.
 
 - CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.
 - BQ evidence: `evals/build-quality/README.md`; refused/question may lack a target. Match specified target properties to world state; identifier-only receipts never attest property transitions.
