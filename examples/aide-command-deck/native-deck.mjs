@@ -240,6 +240,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         if (!pos || ['x','y','z'].some(k => !Number.isFinite(pos[k]) || pos[k] !== args[k])) throw Error('Goto requires observed owner XYZ');
       }
       const id = randomUUID(), route = connector.routes.get(target), epoch = product.epoch;
+      const admittedSeq = states.get(target)?.seq ?? -1;
       const reservation = { route };
       const ownsReservation = () => directWork.get(target) === reservation;
       const live = () => ownsReservation() && product.current(epoch) && !product.pausing &&
@@ -263,7 +264,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
           receipt.result?.code !== 'started'))) directWork.delete(target);
         if (op === 'mc.query' && args.what === 'inventory' && receipt?.source === 'adapter' &&
           receipt.result?.status === 'done' && product.current(epoch) && isLive(target) && connector.routes.get(target) === route)
-          inventories.set(target, { route, epoch, seq: states.get(target)?.seq ?? -1,
+          inventories.set(target, { route, epoch, seq: connector.receiptSequence?.(receipt) ?? admittedSeq,
             value: receipt.result.evidence?.inventory ?? receipt.result.evidence });
         sidecar.emit('action.result', { id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Paper' });
         refresh();

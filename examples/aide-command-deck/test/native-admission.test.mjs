@@ -134,6 +134,22 @@ test('locally refused inventory read releases only its read reservation', async 
   await new Promise(setImmediate);
 });
 
+test('inventory receipt cannot overwrite a newer state delivered before its promise continuation', async t => {
+  const pending = deferred();
+  const { deck, connector, events } = await setup(t, { act: () => pending.promise });
+  connector.receiptSequence = () => 2;
+  const state = (seq, inventory) => connector.emit('notification', { server: 'paper', message: {
+    method: 'mc.state', params: { body: 'h_pip', seq, data: {
+      inventory, owner: { player: 'p_owner', online: true } } } } });
+  state(1, ['old']);
+  deck.controls.action('mc.query', { what: 'inventory' });
+  pending.resolve({ source: 'adapter', result: { status: 'done', code: 'queried',
+    evidence: { inventory: ['receipt'] } } });
+  state(3, ['newer']);
+  await new Promise(setImmediate);
+  assert.deepEqual(events.filter(e => e.type === 'state.update').at(-1).data.state.data.inventory, ['newer']);
+});
+
 test('inventory query projects exact receipt until newer authoritative inventory or route change', async t => {
   const inventory = [{ item: 'minecraft:dirt', count: 3 }];
   const { deck, connector, events } = await setup(t, { act: async () => ({ source: 'adapter',
