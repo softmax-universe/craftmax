@@ -1,0 +1,147 @@
+// Model selection is a workspace setting, not an inference credential.
+import {readFileSync,writeFileSync,renameSync,unlinkSync} from 'node:fs';
+import {join} from 'node:path';
+
+const fallback = 'openrouter/anthropic/claude-sonnet-5.5';
+const keys = {speaker_model:'AIDE_SPEAKER_MODEL',speaker_thinking:'AIDE_SPEAKER_THINKING',factory_model:'AIDE_PI_MODEL'};
+export function validateSettings(value) {
+  if(!value || typeof value !== 'object' || Array.isArray(value))throw Error('Expected model settings object');
+  const result = {};
+  for(const key of ['speaker_model','factory_model']) {
+    if(typeof value[key] !== 'string' || !value[key].trim() || value[key].length>512 || /[\x00-\x1f\x7f]/.test(value[key]))throw Error('Expected nonempty '+key+' (at most 512 characters)');
+    result[key] = value[key].trim();
+  }
+  if(!['off','low','medium'].includes(value.speaker_thinking))throw Error('Expected speaker_thinking: off, low or medium');
+  result.speaker_thinking = value.speaker_thinking;
+  return result;
+}
+export function modelSettings({directory,env=process.env,sidecar,controller}) {
+  const path=join(directory,'registry.json'), pending=new Set(), builders=new Set(), busyThreads=new Set(), admissions=new Set();
+  let reloading=false, speakerStarted=false, startup, unavailable;
+  const startupEvent=event=>event?.params?.coglet==='speaker' && event?.params?.instance===undefined;
+  const read=()=>JSON.parse(readFileSync(path,'utf8'));
+  const registry=read();
+  let current=validateSettings(registry.speaker?.command_deck_models ?? {
+    speaker_model:env.AIDE_SPEAKER_MODEL ?? env.AIDE_PI_MODEL ?? fallback,
+    speaker_thinking:env.AIDE_SPEAKER_THINKING ?? 'off',factory_model:env.AIDE_PI_MODEL ?? fallback});
+  const before=Object.fromEntries(Object.values(keys).map(key=>[key,process.env[key]]));
+  const setEnv=value=>{for(const [key,name] of Object.entries(keys))process.env[name]=value[key];};
+  const publish=()=>sidecar.emit('state.update',{status:{...sidecar.view.status,...current}});
+  // Controller reads the parent's env, even when launch received a separate env object.
+  setEnv(current);publish();
+  return {
+    get:()=>({...current}),
+    admit(id) {
+      if(unavailable)throw Error(unavailable);
+      if(reloading)throw Error('Model settings are being applied; send chat after completion');
+      admissions.add(id);
+      return ()=>admissions.delete(id);
+    },
+    observe({kind,name,call_id,health,event}) {
+      if(name==='speaker' && kind==='event' && event?.type==='chat.state') {
+        const {thread,busy}=event.params ?? {};
+        if(typeof thread==='string' && busy===true)busyThreads.add(thread);
+        else if(busy===false)busyThreads.delete(thread);
+      }
+      if(reloading && kind==='coglet.status' && name==='speaker' && health==='running')speakerStarted=true;
+      // Only Controller-owned readiness counts, not the spawn-attempt status.
+      if(reloading && speakerStarted && kind==='event' && name==='controller' && startupEvent(event)) {
+        if(event.type==='coglet.started')startup?.resolve();
+        if(event.type==='coglet.failing')startup?.reject(Error('Replacement Speaker failed to start'));
+      }
+      if(name==='speaker' || name?.startsWith('factory/')) {
+        if(kind==='call.start') {
+          pending.add(call_id);
+          if(name==='speaker')admissions.delete(event?.id);
+        }
+        if(kind==='call.result')pending.delete(call_id);
+      }
+      if(name?.startsWith('factory/builder/')) {
+        if(kind==='coglet.status') {
+          if(['stopped','exited','failed'].includes(health))builders.delete(name);else builders.add(name);
+        }
+      }
+    },
+    async apply(value) {
+      const next=validateSettings(value);
+      if(unavailable)throw Error(unavailable);
+      if(reloading)throw Error('Model settings are already being applied');
+      if(JSON.stringify(next)===JSON.stringify(current))return {...current};
+      // Reload fences/replaces Speaker's warm Pi. Never deliberately interrupt admitted work.
+      if(admissions.size || sidecar.view.status.busy || busyThreads.size || pending.size || builders.size || sidecar.view.tasks.some(t=>['pending','running','working','in_progress'].includes(t.status)))throw Error('Wait for Speaker and Factory work to finish before applying models');
+      const runtime=controller();
+      if(typeof runtime?.reload!=='function')throw Error('Live model settings require an AIDE Controller with Registry reload support');
+      const source=read(), updated=structuredClone(source);
+      if(!updated.speaker || !updated.factory?.members?.builder)throw Error('Expected v4 Speaker and Factory registry');
+      // A registration-local revision changes Controller reload identity without
+      // changing namespace config (which would restart orchestrator and memory).
+      updated.speaker.command_deck_models=next;
+      updated.factory.members.builder.command_deck_models={factory_model:next.factory_model};
+      for(const [record,names] of [[updated.speaker,Object.values(keys)],[updated.factory.members.builder,['AIDE_PI_MODEL']]]) {
+        record.environment=[...new Set([...(record.environment ?? []),...names])];
+      }
+      const temporary=path+'.command-deck.tmp';
+      try {
+        writeFileSync(temporary,JSON.stringify(updated,null,2)+'\n',{flag:'wx',mode:0o600});
+        renameSync(temporary,path);
+      } catch(error) {try{unlinkSync(temporary);}catch{}throw error;}
+      // Speaker needs tentative settings to qualify its replacement. Factory
+      // builders may still start during that wait: keep their accepted model
+      // until commit, so a refused Apply never launches work on a rejected model.
+      setEnv({...next,factory_model:current.factory_model});
+      // A spawn attempt is synchronous; readiness is a separate Controller event.
+      reloading=true;speakerStarted=false;
+      // Other producers (e.g. housekeeping) may call Speaker during startup.
+      // Keep these calls admitted but undispatched until commit or rollback.
+      const originalCall=runtime.call;
+      let release;
+      const settled=new Promise(resolve=>{release=resolve;});
+      let rollbackFailure;
+      if(originalCall)runtime.call=function(name,...args) {
+        if(name==='speaker')return settled.then(()=>{
+          // Controller.call resolves a Reply even when delivery is unavailable;
+          // publication consumers do not install rejection handlers.
+          if(rollbackFailure)return {error:{code:-32000,message:'Speaker is unavailable after model settings rollback',data:{code:'unavailable'}}};
+          return originalCall.call(this,name,...args);
+        });
+        return originalCall.call(this,name,...args);
+      };
+      let timer;
+      try {
+        const ready=new Promise((resolve,reject)=>{startup={resolve,reject};});
+        runtime.reload();
+        if(!speakerStarted)throw Error('Controller did not restart Speaker with the selected models');
+        timer=setTimeout(()=>startup?.reject(Error('Timed out waiting for replacement Speaker')),8000);
+        await ready;
+      }
+      catch(error) {
+        // Builders may have been admitted while Speaker readiness was pending.
+        // Keep their registration identity: rolling it back would kill that work.
+        // The marker is only a reload identity; restored env owns future models.
+        source.factory.members.builder=updated.factory.members.builder;
+        setEnv(current);clearTimeout(timer);speakerStarted=false;
+        try {
+          writeFileSync(path,JSON.stringify(source,null,2)+'\n');
+          const restored=new Promise((resolve,reject)=>{startup={resolve,reject};});
+          runtime.reload();
+          if(speakerStarted) {
+            timer=setTimeout(()=>startup?.reject(Error('Timed out waiting for restored Speaker')),8000);
+            await restored;
+          } else rollbackFailure=Error('Restored Speaker is unavailable');
+        } catch(failure) {rollbackFailure=failure;}
+        throw error;
+      } finally {
+        clearTimeout(timer);startup=undefined;reloading=false;
+        // Failed restoration leaves the qualified runtime unknown. Keep the
+        // delivery fence for future calls too, not only calls already waiting.
+        if(rollbackFailure) {
+          unavailable='Speaker unavailable after settings rollback; restart the Command Deck to recover';
+          sidecar.emit('state.update',{status:{...sidecar.view.status,settings_error:unavailable}});
+        } else if(originalCall)runtime.call=originalCall;
+        release();
+      }
+      setEnv(next);current=next;publish();return {...current};
+    },
+    close() {for(const [key,value] of Object.entries(before)) {if(value===undefined)delete process.env[key];else process.env[key]=value;}}
+  };
+}
