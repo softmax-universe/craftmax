@@ -1,0 +1,204 @@
+// Read-only, bounded spatial projection; never grants build or observation authority.
+import {readFileSync} from 'node:fs';
+import {planOptional,validateCompositeReceipt} from '../../driver/src/optional-acts.mjs';
+import {validateParams,validateResult} from '../../driver/src/schema.mjs';
+
+const palette=JSON.parse(readFileSync(new URL('../../minds/core/build-palette.json',import.meta.url),'utf8')).blocks;
+const CAP=4096, ACTION_CAP=512, BODY_CAP=32;
+const composites=new Set(['mc.fill_area','mc.blueprint','mc.clear_area']);
+const primitives=new Set(['mc.place','mc.dig']);
+const builds=new Set(['mc.build','mc.build_status']);
+const axes=['x','y','z'];
+const key=p=>`${p.x},${p.y},${p.z}`;
+const air=b=>['minecraft:air','minecraft:cave_air','minecraft:void_air'].includes(b);
+const resource=b=>typeof b==='string' && b.length<=128 && /^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(b);
+const text=v=>typeof v==='string' && v.length>0 && v.length<=256;
+const position=p=>p && axes.every(k=>Number.isSafeInteger(p[k])) && Math.abs(p.x)<=30000000 && Math.abs(p.z)<=30000000 && p.y>=-2048 && p.y<=2047;
+const pos=p=>Object.fromEntries(axes.map(k=>[k,p[k]]));
+const clone=v=>structuredClone(v);
+const terminal=new Set(['done','failed','rejected','stuck','cancelled','timed_out']);
+function unwrap(value) {
+  for(let i=0;i<8 && value && typeof value==='object';i++) {
+    if(value.error)return null;
+    if(value.source)return value;
+    value=value.result ?? value.value;
+  }
+  return null;
+}
+function plan(op,args) {
+  if(!validateParams(op,{body:'h_plan',deadline_s:60,args}).ok)return null;
+  try{return composites.has(op)?planOptional(op,args):[pos(args)];}catch{return null;}
+}
+function material(op,args) {return op==='mc.dig'||op==='mc.clear_area'?'minecraft:air':args.block;}
+function summary(s) {
+  const counts={planned:0,inflight:0,confirmed:0,refused:0}, bill=new Map();
+  for(const c of s.cells.values()) {
+    counts[c.state]++;
+    const m=bill.get(c.block) ?? {block:c.block,rgb:clone(palette[c.block] ?? null),placed:0,total:0,observed:0};
+    m.total++;if(c.state==='confirmed') {if(c.outcome==='placed')m.placed++;else m.observed++;}
+    bill.set(c.block,m);
+  }
+  return {body:s.body,owner:s.owner,job_id:s.job,revision:s.revision,parts:clone(s.parts),
+    total:s.cells.size,done:counts.confirmed,counts,materials:[...bill.values()].sort((a,b)=>a.block.localeCompare(b.block)),
+    truncated:s.truncated,reported_total:s.reportedTotal,next_cursor:s.nextCursor};
+}
+
+/**
+ * consume accepts sidecar action.start/action.result (also trace.action) envelopes.
+ * Bind an owner with {owner:'p_...'} or setParts({body,owner},parts); subsequent
+ * explicit foreign owners are rejected. Host must supply authenticated body scope.
+ * snapshot(body) is a detached full projection; consume/setParts return the latest
+ * delta or null for a no-op. delta is a detached latest `voxel.delta` payload:
+ * {body,owner,base_revision,revision,reset,upserts,...summary}. Apply reset first,
+ * then upsert by x,y,z; all other fields replace metadata. No implicit drain.
+ * Local errors do not mutate voxels. Inflight means attempt, not world mutation.
+ * Bodies (32), action correlations (512/body), cells and part metadata are bounded.
+ */
+export function createBuildPlanTracker({owner=null}={}) {
+  if(owner!==null && !text(owner))throw Error('Invalid owner');
+  const bodies=new Map();let latest=null;
+  function scope(value,create=true) {
+    const d=typeof value==='string'?{body:value}:value;
+    if(!text(d?.body) || (d.owner!=null && !text(d.owner)) || (owner && d.owner && d.owner!==owner))return null;
+    let s=bodies.get(d.body);
+    if(s && d.owner && s.owner && s.owner!==d.owner)return null;
+    if(!s && create) {
+      if(bodies.size===BODY_CAP)return null; // Never evict an active body's custody.
+      s={body:d.body,owner:owner ?? d.owner ?? null,job:null,revision:0,cells:new Map(),parts:[],actions:new Map(),retired:new Set(),truncated:false,reportedTotal:null,nextCursor:null};
+      bodies.set(d.body,s);
+    }
+    if(s && !s.owner && d.owner)s.owner=d.owner;
+    return s;
+  }
+  function put(s,c,changes) {
+    const k=key(c), previous=s.cells.get(k);
+    if(!previous && s.cells.size===CAP){s.truncated=true;return;}
+    if(JSON.stringify(previous)===JSON.stringify(c))return;
+    s.cells.set(k,c);changes.set(k,c);
+  }
+  function finish(s,changes,before,reset=false) {
+    if(!reset && !changes.size && before===JSON.stringify(summary(s)))return null;
+    const base=s.revision;s.revision++;
+    latest={...summary(s),base_revision:base,reset,upserts:clone([...changes.values()])};
+    return clone(latest);
+  }
+  function setParts(body,parts) {
+    latest=null;
+    if(!Array.isArray(parts) || parts.length>CAP)throw Error('Invalid parts');
+    const normalized=[], cells=new Map(), ids=new Set();
+    // Validate before allocating any box volume; oversized regions refuse atomically.
+    for(const p of parts) {
+      if(!text(p?.id)||ids.has(p.id)||!text(p.name)||!resource(p.block)||!position(p.min)||!position(p.max)||axes.some(k=>p.min[k]>p.max[k]))throw Error('Invalid part');
+      ids.add(p.id);
+      const volume=axes.reduce((n,k)=>n*(p.max[k]-p.min[k]+1),1);
+      if(volume>CAP)throw Error('Part exceeds 4096 cells');
+      normalized.push({id:p.id,name:p.name,block:p.block,min:pos(p.min),max:pos(p.max)});
+      for(let y=p.min.y;y<=p.max.y;y++)for(let x=p.min.x;x<=p.max.x;x++)for(let z=p.min.z;z<=p.max.z;z++) {
+        const c={x,y,z,block:p.block,state:'planned',part:p.id};
+        if(cells.has(key(c)))throw Error('Overlapping parts');
+        if(cells.size===CAP)throw Error('Plan exceeds 4096 cells');
+        cells.set(key(c),c);
+      }
+    }
+    const s=scope(body);if(!s)return null;
+    const before=JSON.stringify(summary(s)),changes=new Map();
+    // A new structured plan is an explicit structure boundary, invalidating old actions.
+    if(s.job)s.retired.add(s.job);
+    s.job=null;s.parts=normalized;s.cells=cells;s.actions.clear();s.truncated=false;s.reportedTotal=null;s.nextCursor=null;
+    for(const [k,c] of cells)changes.set(k,c);
+    return finish(s,changes,before,true);
+  }
+  function jobSnapshot(s,r,changes) {
+    if(!text(r.job_id)||!Array.isArray(r.cells)||r.cells.length>CAP||!Number.isSafeInteger(r.total)||r.total<0||r.total>CAP||s.retired.has(r.job_id))return false;
+    let reset=false;
+    if(s.job!==r.job_id) {
+      if(s.job) {
+        s.retired.add(s.job);s.cells.clear();s.parts=[];s.actions.clear();reset=true;
+      }
+      if(s.retired.size>ACTION_CAP)s.retired.delete(s.retired.values().next().value);
+      s.job=r.job_id;
+    }
+    s.reportedTotal=r.total;s.nextCursor=Number.isSafeInteger(r.next_cursor)?r.next_cursor:null;
+    for(const c of r.cells) {
+      if(!position(c)||!resource(c.block))continue;
+      const old=s.cells.get(key(c));
+      const receipt=c.receipt, backed=text(receipt?.id)&&terminal.has(receipt.status);
+      const confirmed=backed && receipt.status==='done' && ((c.outcome==='placed'&&receipt.op==='mc.place')||(c.outcome==='observed-already-correct'&&receipt.op==='mc.query'));
+      const refused=backed && c.outcome==='failed';
+      // Stale pending pages cannot erase proven per-cell outcomes or active attempts.
+      if(!confirmed && !refused && old && old.state!=='planned')continue;
+      const next={...pos(c),block:c.block,state:confirmed?'confirmed':refused?'refused':'planned',...(old?.part?{part:old.part}:{})};
+      if(confirmed||refused)Object.assign(next,{outcome:c.outcome,receipt:{source:'adapter',id:receipt.id,op:receipt.op,status:receipt.status,code:String(receipt.code ?? '').slice(0,128)}});
+      if(refused)next.reason=String(receipt.reason ?? receipt.code ?? 'failed').slice(0,128);
+      put(s,next,changes);
+    }
+    return reset;
+  }
+  function applyReceipt(s,a,r,changes) {
+    if(!r || !terminal.has(r.status)||!validateResult(a.op,r).ok)return false;
+    const e=r.evidence;
+    try {
+      if(composites.has(a.op))validateCompositeReceipt(a.op,a.args,a.cells,r);
+      else {
+        if(!Array.isArray(e.changed)||e.changed.length>(r.status==='done'?1:0))return false;
+        if(r.status==='done'&&e.changed.length!==1)return false;
+        for(const c of e.changed)if(!position(c.pos)||key(c.pos)!==key(a.cells[0])||c.from===c.to||!resource(c.from)||!resource(c.to)||
+          (a.op==='mc.place'?!air(c.from)||c.to!==a.block:air(c.from)||!air(c.to)||(a.args.expectedBlock&&c.from!==a.args.expectedBlock)))return false;
+      }
+    }catch{return false;}
+    const updates=new Map();
+    for(const c of e.changed ?? [])updates.set(key(c.pos),{state:'confirmed',outcome:'placed',block:c.to});
+    for(const c of e.skipped ?? [])updates.set(key(c.pos),{state:'refused',reason:c.code});
+    // Rejected primitives/composites have no processed prefix. Attribute the
+    // refusal to their known targets; never infer a changed block from status.
+    if(r.status==='rejected')for(const c of a.cells)updates.set(key(c),{state:'refused',reason:r.code});
+    for(const p of a.cells) {
+      const old=s.cells.get(key(p));
+      if(old?.action_id && old.action_id!==a.id)continue; // Late overlapping action cannot overwrite a successor.
+      if(a.started && old && old.action_id!==a.id)continue;
+      const u=updates.get(key(p));
+      const next={...(old ?? {...pos(p),block:a.block}),state:'planned'};delete next.action_id;
+      if(u)Object.assign(next,u,{receipt:{source:'adapter',id:a.id,op:a.op,status:r.status,code:r.code}});
+      put(s,next,changes);
+    }
+    return true;
+  }
+  function consume(type,data) {
+    latest=null;
+    if(type==='trace.action')type=data?.phase==='result'?'action.result':'action.start';
+    if(!['action.start','action.result'].includes(type)||!data)return null;
+    const op=String(data.op ?? '').replace(/^mc_/, 'mc.');
+    if(!composites.has(op)&&!primitives.has(op)&&!builds.has(op))return null;
+    const s=scope(data);if(!s)return null;
+    const before=JSON.stringify(summary(s)),changes=new Map();let reset=false;
+    if(builds.has(op)) {
+      const r=type==='action.result'?unwrap(data.receipt):null;
+      if(r?.source==='controller')reset=jobSnapshot(s,r,changes);
+      return finish(s,changes,before,reset);
+    }
+    if(!text(String(data.id ?? '')))return null;
+    const id=String(data.id);let a=s.actions.get(id);
+    if(!a) {
+      const args=data.args ?? {}, cells=plan(op,args);if(!cells)return null;
+      a={id,op,args:clone(args),cells,block:material(op,args),settled:false,started:type==='action.start'};
+      s.actions.set(id,a);
+      while(s.actions.size>ACTION_CAP)s.actions.delete(s.actions.keys().next().value);
+      if(type==='action.start')for(const p of cells) {
+        const old=s.cells.get(key(p));
+        // Repeated plans do not downgrade already proven identical targets.
+        if(old?.state==='confirmed'&&old.block===a.block)continue;
+        put(s,{...pos(p),block:a.block,state:'inflight',action_id:id,...(old?.part?{part:old.part}:{})},changes);
+      }
+    }
+    if(type==='action.result'&&!a.settled) {
+      const wrapped=unwrap(data.receipt);
+      if(wrapped?.source==='adapter' && !wrapped.error) {
+        a.settled=applyReceipt(s,a,wrapped.result,changes);
+      }
+    }
+    return finish(s,changes,before,reset);
+  }
+  return {consume,setParts,snapshot(body) {
+    const s=scope(body,false);return s?{...summary(s),voxels:clone([...s.cells.values()])}:null;
+  },get delta(){return clone(latest);}};
+}
