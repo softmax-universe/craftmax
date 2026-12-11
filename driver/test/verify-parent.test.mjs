@@ -5,7 +5,8 @@ import {mkdtempSync,writeFileSync,readFileSync,existsSync,rmSync} from 'node:fs'
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {setTimeout as sleep} from 'node:timers/promises';
-import {pathToFileURL} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+const root=fileURLToPath(new URL('../../',import.meta.url));
 const running=pid=>{try {process.kill(pid,0);return !/^.*\) Z /.test(readFileSync(`/proc/${pid}/stat`,'utf8'));}catch(e){if(['ESRCH','ENOENT'].includes(e.code))return false;throw e;}};
 async function until(label,check,ms=10000) {const end=Date.now()+ms;while(Date.now()<end){if(check())return;await sleep(10);}assert.fail(`bounded observation expired: ${label}`);}
 test('parent disappearance reaps stalled worker descendants and exact fixture, not unrelated fixture',{timeout:30000},async t=>{
@@ -17,7 +18,7 @@ test('parent disappearance reaps stalled worker descendants and exact fixture, n
  const child=`process.on('SIGTERM',()=>{});require('node:fs').writeFileSync(${JSON.stringify(descendant)},String(process.pid));setInterval(()=>{},100);`;
  const worker=`require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(child)}],{stdio:'ignore'});require('node:fs').writeFileSync(${JSON.stringify(ready)},String(process.pid));setInterval(()=>{},100);`;
  const stop=`process.kill(${own.pid},'SIGTERM');setTimeout(()=>{process.kill(${own.pid},'SIGKILL');require('node:fs').writeFileSync(${JSON.stringify(down)},'stopped');},50);`;
- const module=pathToFileURL(join(process.cwd(),process.env.VERIFY_DIRECT?'demo/verify-supervisor.mjs':'demo/verify-parent.mjs')).href;
+ const module=pathToFileURL(join(root,process.env.VERIFY_DIRECT?'demo/verify-supervisor.mjs':'demo/verify-parent.mjs')).href;
  const exported=process.env.VERIFY_DIRECT?'supervise':'superviseAttached';
  const config={worker:{file:process.execPath,args:['-e',worker]},shutdown:{file:process.execPath,args:['-e',stop]},timeout:10000,grace:50};
  const source=`import {${exported} as superviseAttached} from ${JSON.stringify(module)};await superviseAttached({...${JSON.stringify(config)},env:process.env});`;
