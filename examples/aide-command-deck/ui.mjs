@@ -64,7 +64,7 @@ ${[
 ].join('')}  function renderAll() { renderIdentity(); renderModels(); renderChat(); renderRunning(); renderMessages(); renderErrors(); updateBadge(); } function ingest(event, type) { const payload = JSON.parse(event.data);
   return payload && typeof payload === 'object' && payload.type && Object.prototype.hasOwnProperty.call(payload, 'data') ? payload : {id:event.lastEventId || undefined, type, time:undefined, data:payload}; }
   function snapshot(event) { try { const entry = ingest(event, 'snapshot');
-  overview = object(entry.data); modelState++; voice.seed(overview.chat); messages = list(overview.recent_events).slice(-LIMIT); seen = new Set(messages.filter(item => item.id !== undefined).map(item => String(item.id)));
+  observeModels(object(entry.data).status); overview = object(entry.data); modelState++; voice.seed(overview.chat); messages = list(overview.recent_events).slice(-LIMIT); seen = new Set(messages.filter(item => item.id !== undefined).map(item => String(item.id)));
   errors = []; for (const item of list(overview.errors)) { const normalized = typeof item === 'string' ? {type:'error',data:{message:item}} : item;
   if (!errors.some(previous => errorKey(previous) === errorKey(normalized))) errors.push(normalized); } errors = errors.slice(-LIMIT);
   actions = new Map(); for (const item of messages) { if (item.type === 'action.start' || item.type === 'action.result') recordAction(item);
@@ -92,7 +92,7 @@ ${[
   const entry = ingest(event, type); if (entry.id !== undefined && seen.has(String(entry.id))) return; if (entry.id !== undefined) seen.add(String(entry.id));
       // Keep replay protection bounded along with the visible event buffer.
   if (seen.size > LIMIT * 4) seen = new Set(messages.filter(item => item.id !== undefined).map(item => String(item.id))); messages.push(entry); messages = messages.slice(-LIMIT); lastEventAt = Date.now(); const data = object(entry.data);
-  switch (entry.type) { case 'state.update': if (data.status !== undefined) {modelState++;overview.status = {...object(overview.status), ...object(data.status)};}
+  switch (entry.type) { case 'state.update': if (data.status !== undefined) {observeModels(data.status);modelState++;overview.status = {...object(overview.status), ...object(data.status)};}
   for (const key of ['bodies','state']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; if (data.state !== undefined && selectedState().inventory !== undefined) inventoryReading = null; scheduleRender(1 | 2 | 4 | 8); break;
   case 'coglet.status': { const items = list(overview.coglets).filter(item => item.name !== data.name); overview.coglets = [...items, data]; scheduleRender(2); break;
   } case 'task.update': for (const key of ['tasks','goals']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; scheduleRender(2 | 8); break; case 'chat.message': {

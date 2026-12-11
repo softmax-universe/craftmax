@@ -299,7 +299,7 @@ export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,h
         else if (path === '/api/settings') json(200,await getSettings());
         else throw Error('Method not allowed');
       } else if (req.method === 'POST') {
-        if (!(req.headers['content-type'] ?? '').startsWith('application/json')) throw Error('Expected application/json');
+        if ((req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase() !== 'application/json') throw Error('Expected application/json');
         const chunks=[];let bytes=0;
         for await(const chunk of req) {const buffer=Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk);bytes+=buffer.length;if(bytes>16384)throw Error('Request too large');chunks.push(buffer);}
         const p = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));

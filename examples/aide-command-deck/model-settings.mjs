@@ -24,7 +24,7 @@ export function validateSettings(value) {
   if(!value || typeof value !== 'object' || Array.isArray(value))throw Error('Expected model settings object');
   const result = {};
   for(const key of ['speaker_model','factory_model']) {
-    if(typeof value[key] !== 'string' || !value[key].trim() || value[key].length>512 || /[\x00-\x1f\x7f]/.test(value[key]))throw Error('Expected nonempty '+key+' (at most 512 characters)');
+    if(typeof value[key] !== 'string' || !value[key].isWellFormed() || !value[key].trim() || value[key].length>512 || /[\x00-\x1f\x7f]/.test(value[key]))throw Error('Expected nonempty well-formed '+key+' (at most 512 characters)');
     result[key] = value[key].trim();
     if(sanitize(result[key])!==result[key])throw Error('Model identifiers must not contain credentials or credential-like text');
   }

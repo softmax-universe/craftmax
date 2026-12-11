@@ -20,7 +20,10 @@ export const modelsStyles = `
 @media(max-width:600px){.model-settings{grid-template-columns:1fr}}
 `;
 export const modelsScript = String.raw`
-  let modelDirty = false, modelSaving = false, modelLoading = false, modelEdit = 0, modelState = 0;
+  let modelDirty = false, modelSaving = false, modelLoading = false, modelEdit = 0, modelState = 0, modelSelection = 0;
+  function observeModels(value) {
+    if(['speaker_model','factory_model','speaker_thinking'].some(key=>Object.prototype.hasOwnProperty.call(object(value),key) && value[key]!==object(overview.status)[key]))modelSelection++;
+  }
   const modelPresets = ${JSON.stringify(presets)};
   function showCustom(name) {
     const custom = $(name + '-preset').value === 'custom';
@@ -59,11 +62,12 @@ export const modelsScript = String.raw`
     const selected=name=>($(name+'-preset').value==='custom'?$(name+'-custom').value:$(name+'-preset').value).trim();
     const value={speaker_model:selected('speaker-model'),factory_model:selected('factory-model'),speaker_thinking:$('speaker-thinking').value};
     if(!value.speaker_model || !value.factory_model){$('settings-status').textContent='Enter a nonempty model for both Speaker and Factory.';return;}
-    const submittedEdit=++modelEdit; // Invalidate earlier loads even after Apply settles.
+    const submittedEdit=++modelEdit, submittedSelection=modelSelection; // Invalidate earlier loads even after Apply settles.
     modelSaving=true;$('settings-apply').disabled=true;$('settings-status').textContent='Applying models…';
     try {
       const applied=await post('/api/settings',value);
-      overview.status={...object(overview.status),...applied};modelDirty=modelEdit!==submittedEdit;
+      if(modelSelection===submittedSelection)overview.status={...object(overview.status),...applied};
+      modelDirty=modelEdit!==submittedEdit;
       renderIdentity();$('settings-status').textContent='Models applied. Subsequent turns use these settings.';
     } catch(error) {$('settings-status').textContent='Not applied: '+error.message;}
     finally {modelSaving=false;$('settings-apply').disabled=false;renderModels();}

@@ -783,6 +783,21 @@ test('Settings preserves edits made while Apply is pending and publishes only ac
   assert.equal(h.$('settings-apply').disabled,false);
 });
 
+for(const heldFrame of [false,true])test('Settings ignores a delayed Apply response after newer SSE: '+heldFrame,async()=>{
+  const initial={speaker_model:'initial/speaker',factory_model:'initial/factory',speaker_thinking:'off'};
+  const updated={speaker_model:'newer/speaker',factory_model:'newer/factory',speaker_thinking:'medium'};
+  const boot=fixture();boot.status={...boot.status,...initial};let finish,frame;
+  const h=harness({boot,...(heldFrame?{requestAnimationFrame:fn=>{frame=fn;return 1;}}:{}),fetcher:async(path,options)=>new Promise(resolve=>{finish=()=>resolve({ok:true,text:async()=>options.body});})});
+  h.$('speaker-model-custom').value='submitted/speaker';await h.$('speaker-model-custom').fire('input');
+  const pending=h.$('model-settings').fire('submit');
+  h.event('state.update',{status:updated},'newer-accepted-selection');
+  finish();await pending;if(heldFrame)frame();
+  assert.match(h.$('speaker-status').textContent,/Speaker · newer\/speaker/);
+  assert.match(h.$('factory-status').textContent,/Factory · newer\/factory/);
+  assert.equal(h.$('speaker-model-custom').value,updated.speaker_model);
+  assert.equal(h.$('factory-model-custom').value,updated.factory_model);
+  assert.equal(h.$('speaker-thinking').value,'medium');
+});
 for(const lateFailure of [false,true])test('Settings ignores a stale load after Apply: '+(lateFailure?'error':'success'),async()=>{
   const initial={speaker_model:'initial/speaker',factory_model:'initial/factory',speaker_thinking:'off'};
   const boot=fixture();boot.status={...boot.status,...initial};

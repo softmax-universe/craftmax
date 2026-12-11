@@ -23,7 +23,8 @@ function fixture(t) {
 }
 test('settings validate both models and thinking, trim model whitespace and reject malformed input',()=>{
   assert.deepEqual(validateSettings({...initial,speaker_model:' vendor/speaker '}),initial);
-  for(const value of [null,[],{},'model',...['', ' ',4,'a\nb','x'.repeat(513)].flatMap(model=>[{...initial,speaker_model:model},{...initial,factory_model:model}]),...['high','',null,4].map(speaker_thinking=>({...initial,speaker_thinking}))])assert.throws(()=>validateSettings(value));
+  for(const value of [null,[],{},'model',...['', ' ',4,'a\nb','vendor/\ud800model','vendor/\udc00model','x'.repeat(513)].flatMap(model=>[{...initial,speaker_model:model},{...initial,factory_model:model}]),...['high','',null,4].map(speaker_thinking=>({...initial,speaker_thinking}))])assert.throws(()=>validateSettings(value));
+  assert.equal(validateSettings({...initial,speaker_model:'vendor/🚀'}).speaker_model,'vendor/🚀');
 });
 test('apply updates child env, registry identity and live SSE status, preserving unrelated config',async t=>{
   const f=fixture(t),res=new EventEmitter(),frames=[];
@@ -261,11 +262,20 @@ test('GET/POST settings validate at the HTTP boundary and publish live status',a
   const f=fixture(t),origin=await serve(t,f);
   const get=await fetch(origin+'/api/settings');assert.equal(get.status,200);assert.equal(get.headers.get('cache-control'),'no-store');assert.deepEqual(await get.json(),initial);
   const post=value=>fetch(origin+'/api/settings',{method:'POST',headers:{'content-type':'application/json',origin},body:JSON.stringify(value)});
-  for(const bad of [null,{},[],{...next,speaker_model:''},{...next,factory_model:4},{...next,speaker_thinking:'high'},{...next,speaker_model:'custom/sk-model'},{...next,factory_model:'custom/ghp_model'}])assert.equal((await post(bad)).status,400);
+  for(const bad of [null,{},[],{...next,speaker_model:''},{...next,factory_model:4},{...next,speaker_thinking:'high'},{...next,speaker_model:'custom/sk-model'},{...next,factory_model:'custom/ghp_model'},{...next,speaker_model:'vendor/\ud800model'},{...next,factory_model:'vendor/\udc00model'}])assert.equal((await post(bad)).status,400);
   assert.deepEqual(f.settings.get(),initial);const response=await post(next);assert.equal(response.status,200);assert.deepEqual(await response.json(),next);
   assert.deepEqual(await fetch(origin+'/api/settings').then(r=>r.json()),next);assert.equal(f.sidecar.view.status.factory_model,next.factory_model);
   assert.equal((await fetch(origin+'/api/settings',{method:'POST',headers:{'content-type':'text/plain'},body:'{}'})).status,400);
   assert.equal((await fetch(origin+'/api/settings',{method:'PUT'})).status,400);
+});
+test('settings require exact JSON media type, with case-insensitive type and optional parameters',async t=>{
+  const f=fixture(t),origin=await serve(t,f),original=readFileSync(f.path,'utf8');
+  for(const type of ['application/json-invalid','application/jsonp','application/json garbage','text/plain']) {
+    const response=await fetch(origin+'/api/settings',{method:'POST',headers:{'content-type':type,origin},body:JSON.stringify(next)});
+    assert.equal(response.status,400);assert.equal(readFileSync(f.path,'utf8'),original);assert.equal(f.reloads(),0);
+  }
+  const response=await fetch(origin+'/api/settings',{method:'POST',headers:{'content-type':'Application/JSON; charset=utf-8',origin},body:JSON.stringify(next)});
+  assert.equal(response.status,200);assert.deepEqual(await response.json(),next);
 });
 test('settings GET and POST reject foreign Host and Origin before invoking controls',async t=>{
   const f=fixture(t),origin=await serve(t,f);
@@ -326,7 +336,8 @@ for(const loss of ['timeout','backend','frontend'])test('lost chat '+loss+' expo
   const {localRelay,chatEventId}=await import('../../../connector/local-relay.mjs');
   const server=createServer();await once(server.listen(0,'127.0.0.1'),'listening');
   const origin=`ws://127.0.0.1:${server.address().port}`,workspace='settings-loss',token='private-fixture';
-  const relay=localRelay(server,workspace,token,{admitChat:id=>f.settings.admit(id),timeoutMs:50});
+  let uncertain=0;
+  const relay=localRelay(server,workspace,token,{admitChat:id=>{const settle=f.settings.admit(id);const mark=settle.uncertain;settle.uncertain=()=>{uncertain++;mark();};return settle;},timeoutMs:50});
   const peers=[];t.after(()=>{for(const peer of peers)peer.terminate();relay.close();server.close();});
   const wait=async predicate=>{const end=Date.now()+3000;while(!predicate()){if(Date.now()>end)throw Error('Timed out');await new Promise(r=>setTimeout(r,5));}};
   let chatId;
@@ -343,6 +354,7 @@ for(const loss of ['timeout','backend','frontend'])test('lost chat '+loss+' expo
   await wait(()=>chatId);
   if(loss==='backend')backend.close();if(loss==='frontend')frontend.close();
   await rejected;
+  assert.equal(uncertain,1);relay.close();assert.equal(uncertain,1,'timeout must release relay callbacks without retiring settings custody');
   await assert.rejects(f.settings.apply(next),/Chat outcome unknown.*restart the Command Deck/);
   f.settings.observe({kind:'call.start',name:'speaker',call_id:'recovered',event:{id:chatId}});
   f.settings.observe({kind:'call.result',name:'speaker',call_id:'recovered'});
