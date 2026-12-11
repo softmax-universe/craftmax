@@ -77,9 +77,9 @@
   },
   "connector/aide2.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "5c9bbcdc013c8dc13fa47843edc60e05f929b470383ac58fa1adfd50142d73c6",
-    "callsSignature": "88c11f960bdacf7af995c1677e97f7c75e50ea0e83ba2d47fddd5487f166c12c",
-    "callCount": 612,
+    "executableSignature": "69f4bf24a6c7331e3c8ac6f14ae7ea44f2b5c346000c78558b88000714710eac",
+    "callsSignature": "93135f9fc7572a9b53b6ed2561f624e61c253fd3b3ed5a82d9122a0037d1d044",
+    "callCount": 634,
     "sendSites": [
       {
         "context": "<module>/Aide2Bridge/#send",
@@ -2772,8 +2772,8 @@
   },
   "connector/world-memory-bridge.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "662a2171546f8a9dd53b305dbf6080bc3004701ce11e40361a8533fe3bdfb256",
-    "callsSignature": "378023bc23347cf8a7b57a308b594f1a62713b5a112a46402290e586b43ef9e6",
+    "executableSignature": "15f9036f1072d355e3c529cb7e8bbd3c8635b40697f3ebd760f3f297fdd60555",
+    "callsSignature": "37d60701505b5b83ecd531bb8c3d39213a73caf95be2d55782feeefb15a31499",
     "callCount": 53,
     "sendSites": [],
     "imports": []

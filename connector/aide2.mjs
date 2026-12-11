@@ -784,7 +784,7 @@ export class Aide2Bridge extends EventEmitter {
     const { method, params } = message;
     // Native Stop/lifecycle and loss of the pinned owner are admission barriers,
     // including held Deck queries. Returning online cannot revive older tokens.
-    const wasOwned=this.owners.get(params.body)===this.chatOwner;
+    const wasOwned=this.chatOwner ? this.owners.get(params.body)===this.chatOwner : params.body===this.chatBody;
     if((wasOwned || params.data?.owner?.player===this.chatOwner) && (['body.stopped','body.appeared','body.gone'].includes(method) ||
       method==='mc.state' && (params.data.owner.online!==true || params.data.owner.player && params.data.owner.player!==this.chatOwner)))this.cancelGrounding(params.body);
     if (method === 'body.appeared' || method === 'body.gone')this.builds?.gone(params.body);
