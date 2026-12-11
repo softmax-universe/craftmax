@@ -24,7 +24,7 @@ export async function launch(env = process.env, dependencies = {}) {
   const adapterToken = readFileSync(required(env, 'ADAPTER_TOKEN_FILE'), 'utf8').trim();
   const sidecar = new Sidecar();
   sidecar.pinThread(randomUUID());
-  const trace = observeTraceConnector(sidecar, body);
+  const trace = observeTraceConnector(sidecar, () => sidecar.view.status?.body ?? body);
   let deck, handler, refreshTimer, closing;
   const connector = new Connector({ log: trace.log,
     servers: [{ id: 'paper', url: env.ADAPTER_URL ?? `ws://127.0.0.1:${env.ADAPTER_PORT ?? 25680}`, token: adapterToken }],

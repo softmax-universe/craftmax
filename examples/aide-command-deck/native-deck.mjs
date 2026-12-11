@@ -13,6 +13,8 @@ import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs'
 
 export async function nativeDeck({ env, directory, connector, sidecar, body, owner, modelPort,
   createHost, createHud = () => null }) {
+  if (!/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
+    throw Error('Invalid native body/owner identity');
   const port = await nativeModels({ env, directory, modelPort });
   const bodies = new Map(), states = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, hud = createHud(body), closed = false, currentTurn, faceLabel, transitioning = false;
@@ -63,13 +65,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (!live()) return;
       const message = { id: value.action.id, thread: sidecar.thread, role: 'cogent', text,
         body: target, at: Date.now(), message_id: value.action.correlation_id };
-      if (receipt?.source === 'adapter' && receipt.result?.status === 'done' && receipt.result.code === 'shown' &&
-        typeof receipt.result.evidence?.shown === 'string') {
+      const shown = receipt?.source === 'adapter' && receipt.result?.status === 'done' && receipt.result.code === 'shown' &&
+        typeof receipt.result.evidence?.shown === 'string';
+      if (shown) {
         message.text = receipt.result.evidence.shown;
         sidecar.shown({ ...message, source: 'adapter' });
       } else sidecar.emit('chat.message', message);
       sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Paper' });
-      if (target === activeBody) {
+      if (shown && target === activeBody) {
         faceLabel = { body: target, text: message.text, until: Date.now() + 3000 };
         sidecar.emit('presence.update', { mood: 'done', label: message.text, detail: '', milestoneText: null });
         hud?.syncHud(sidecar.view);
@@ -189,14 +192,17 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       sidecar.emit('action.start', { id, op, args, body: target, message_id: currentTurn, status: 'admitted', direction: '-> Paper' });
       const run = async () => {
         const receipt = op === 'mc.stop' ? (await stop(target)).outcome
-          : await connector.act(op, target, args, { deadline_s: 10,
+          : await connector.act(op, target, args, { deadline_s: op === 'mc.follow' ? 60 : 10,
+            ...(op === 'mc.follow' ? { onStarted: receipt => sidecar.emit('action.result', {
+              id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Paper' }) } : {}),
             admit: () => directWork.get(target) === id && product.current(epoch) && !product.pausing &&
               isLive(target) && connector.routes.get(target) === route });
         // Follow's `started` receipt acknowledges an ongoing adapter task, not
         // completion. Keep it reserved until explicit Stop; uncertainty also
         // stays reserved. Terminal reads/goto may release only their own slot.
         if (directWork.get(target) === id && (op === 'mc.query' || (receipt?.source === 'adapter' &&
-          receipt.result?.status === 'done' && receipt.result?.code !== 'started'))) directWork.delete(target);
+          ['done', 'rejected', 'failed', 'stuck', 'cancelled'].includes(receipt.result?.status) &&
+          receipt.result?.code !== 'started'))) directWork.delete(target);
         if (op === 'mc.query' && args.what === 'inventory' && receipt?.source === 'adapter' &&
           receipt.result?.status === 'done' && product.current(epoch) && isLive(target) && connector.routes.get(target) === route)
           inventories.set(target, { route, epoch, seq: states.get(target)?.seq ?? -1,

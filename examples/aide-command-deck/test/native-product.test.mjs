@@ -52,6 +52,30 @@ function fixture(t, { dispatch, act, handle } = {}) {
   return { product, connector, calls, events, outputs, modelCalls, notify, isClosed: () => closed };
 }
 
+test('reconnect retires held inference and commits cancellation before a fresh turn without replay', async t => {
+  const waiting = deferred(), entered = deferred();
+  const f = fixture(t, { dispatch: async (_message, _options, count) => {
+    if (count === 1) { entered.resolve(); await waiting.promise; }
+    return { reply: count === 1 ? 'Old answer' : 'Fresh answer', action: null };
+  } });
+  const old = f.product.chat('Old request', { correlation_id: corr });
+  const rejected = assert.rejects(old, /custody revoked/);
+  await entered.promise;
+  f.connector.emit('transport-closed', { server: 'paper', generation: 1 });
+  await rejected;
+  assert.equal(f.isClosed(), false);
+  f.connector.routes.set('h_pip', { server: 'paper', generation: 2 });
+  f.notify('body.appeared', { owner: { player: 'p_owner', online: true } });
+  await f.product.chat('New request', { correlation_id: '4'.repeat(32) });
+  waiting.resolve(); await new Promise(setImmediate);
+  assert.deepEqual(f.events.filter(e => ['user.request','host.cancel'].includes(e.kind)).map(e => e.kind),
+    ['user.request', 'host.cancel', 'user.request']);
+  assert.equal(f.events.filter(e => e.kind === 'model.result').length, 1);
+  assert.equal(f.outputs.length, 1);
+  assert.equal(f.outputs[0].action.args.text, 'Fresh answer');
+  assert.equal(f.calls.length, 0);
+});
+
 test('model -> committed policy action -> FSF receipt -> next model -> committed Face', async t => {
   const f = fixture(t);
   await f.product.boot();
@@ -112,7 +136,8 @@ test('custody loss during inference aborts and fences a provider ignoring cancel
   await assert.rejects(pending, /custody revoked/);
   assert.equal(f.calls.length, 0);
   assert.equal(f.events.filter(e => e.kind === 'model.result').length, 0);
-  assert.equal(f.isClosed(), true);
+  assert.equal(f.isClosed(), false); // The turn is retired; healthy native state is retained.
+  assert.equal(f.product.current(f.product.epoch), false);
 });
 
 test('route replacement after body dispatch cannot publish a receipt or speech', async t => {

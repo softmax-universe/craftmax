@@ -12,7 +12,7 @@ const tick = () => new Promise(setImmediate);
 async function setup(t, reply) {
   const directory = mkdtempSync(join(tmpdir(), 'native-face-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const connector = new EventEmitter(), calls = [], sidecar = new Sidecar();
+  const connector = new EventEmitter(), calls = [], hudLabels = [], sidecar = new Sidecar();
   sidecar.pinThread('native-face');
   connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
   connector.act = async (op, body, args, options) => {
@@ -22,6 +22,7 @@ async function setup(t, reply) {
   };
   const deck = await nativeDeck({ env: { LLM_MODEL: 'one' }, directory, connector, sidecar,
     body: 'h_pip', owner: 'p_owner', modelPort: { dispatch() { throw Error('unexpected inference'); } },
+    createHud: () => ({ syncHud(view) { hudLabels.push(JSON.stringify(view.presence)); }, admitTurn() {}, invalidate() {}, close() {} }),
     createHost: options => ({ boot: async () => {}, close() {}, trace: () => [],
       async event(_guest, event) {
         if (event.kind === 'user.request') options.onOutput({ type: 'speech.speak_chunk', guest: 'face',
@@ -32,7 +33,7 @@ async function setup(t, reply) {
   const appear = () => connector.emit('notification', { server: 'paper', message: { method: 'body.appeared',
     params: { body: 'h_pip', data: { owner: { player: 'p_owner', online: true } } } } });
   appear();
-  return { deck, connector, sidecar, calls, appear };
+  return { deck, connector, sidecar, calls, appear, hudLabels };
 }
 
 test('only exact adapter shown evidence is projected with a receipt badge', async t => {
@@ -48,6 +49,7 @@ test('only exact adapter shown evidence is projected with a receipt badge', asyn
   assert.equal(message.text, 'Moderated Paper text');
   assert.equal(message.receipt, true);
   assert.equal(message.source, 'adapter');
+  assert.ok(f.hudLabels.some(label => label?.includes('Moderated Paper text')));
 });
 
 test('a local text refusal is not retried and browser text never claims shown', async t => {
@@ -56,6 +58,8 @@ test('a local text refusal is not retried and browser text never claims shown', 
   assert.equal(f.calls.length, 1);
   assert.equal(f.sidecar.view.chat.at(-1).text, 'Face authored text');
   assert.equal(f.sidecar.view.chat.at(-1).receipt, undefined);
+  f.deck.refresh();
+  assert.ok(f.hudLabels.every(label => !label?.includes('Face authored text')));
 });
 
 test('Stop retires in-flight Face send admission and prevents late receipt projection', async t => {

@@ -112,6 +112,8 @@ export class NativeProduct {
     this.presenceRevoked = false;
     this.live = false;
     this.epoch++;
+    this.needsCancel = true;
+    this.lease = undefined;
     this.abort?.abort();
   }
   current(epoch) {
@@ -163,6 +165,7 @@ export class NativeProduct {
     this.idle = new Promise(resolve => { settled = resolve; });
     try {
       await start();
+      this.check(epoch);
       let steps = 0;
       while (this.outputs.length) {
         this.check(epoch);
@@ -220,6 +223,14 @@ export class NativeProduct {
         this.outputs.length = 0;
         throw error;
       }
+      // A transport/owner epoch change retires only this turn. Keep the healthy
+      // journal owner open; a later explicitly admitted request first commits
+      // host.cancel, never resumes or replays the interrupted model/effects.
+      if (!this.closed && epoch !== undefined && epoch !== this.epoch) {
+        this.outputs.length = 0;
+        this.needsCancel = true;
+        throw error;
+      }
       // There is no uncertain retry/reopen. The launcher may explicitly stop the
       // body using its control plane; never convert this error into completion.
       this.close();
@@ -234,6 +245,11 @@ export class NativeProduct {
     const epoch = this.epoch;
     this.check(epoch);
     return this.run(async () => {
+      if (this.needsCancel) {
+        await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id());
+        this.check(epoch);
+        this.needsCancel = false;
+      }
       await this.flushObservation(correlation_id);
       await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request', { intent: text }, correlation_id);
     }, epoch);

@@ -24,6 +24,18 @@ test('real Connector socket captures non-Controller commands and authoritative/l
   connector.stop();assert.equal((await connector.act('mc.stop',bodyId(1))).source,'local');
   assert.equal(sidecar.trace.entries().at(-1).source,'local');assert.equal(e.applications.length,1);
 });
+test('selection-aware Connector trace retains new helper receipts and late old pending outcomes',()=>{
+  const s=new Sidecar();let body='h_pip';const observer=observeTraceConnector(s,()=>body);
+  const send=(id,target)=>observer.log({direction:'to_adapter',message:{id,method:'mc.query',params:{body:target,args:{what:'inventory'}}}});
+  const result=(id,target)=>observer.outcome({id,body:target,op:'mc.query',source:'adapter',result:{status:'done',code:'queried'}});
+  send('old','h_pip');body='h_dot';send('new','h_dot');send('foreign','h_other');
+  result('old','h_pip');result('new','h_dot');result('foreign','h_other');
+  const rows=s.trace.entries();
+  assert.deepEqual(rows.map(r=>[r.id,r.body,r.phase]),[
+    ['old','h_pip','dispatch-attempt'],['new','h_dot','dispatch-attempt'],
+    ['old','h_pip','result'],['new','h_dot','result'],
+  ]);
+});
 test('trace ring bounds count and UTF-8 JSON bytes, omits oversize payloads, clones snapshots',()=>{
   const trace=createTrace({sanitize,limit:3,maxBytes:512});
   for(let n=0;n<20;n++)trace.append('hud',{text:'🧱'.repeat(30),n});

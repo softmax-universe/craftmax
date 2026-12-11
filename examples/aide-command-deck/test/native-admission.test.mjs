@@ -32,7 +32,7 @@ test('direct Follow reserves admission before receipt and until Stop, which reti
   const pending = deferred(), calls = []; let admit;
   const { deck } = await setup(t, { act: async (op, body, args, options) => {
     calls.push(op);
-    if (op === 'mc.follow') { admit = options.admit; return pending.promise; }
+    if (op === 'mc.follow') { assert.equal(options.deadline_s, 60); admit = options.admit; return pending.promise; }
     return done('stopped');
   } });
   const c = deck.controls;
@@ -52,6 +52,27 @@ test('direct Follow reserves admission before receipt and until Stop, which reti
   assert.equal((await c.chat('After Stop')).accepted, true);
   await new Promise(setImmediate);
   assert.deepEqual(calls, ['mc.follow', 'mc.stop']);
+});
+
+test('authoritative terminal failures release direct admission; uncertain mutation results do not', async t => {
+  let receipt;
+  const { deck } = await setup(t, { act: async () => receipt });
+  for (const status of ['rejected', 'failed', 'stuck', 'cancelled']) {
+    receipt = { source: 'adapter', result: { status, code: 'terminal' } };
+    deck.controls.action('mc.follow', { player: 'p_owner' }); await new Promise(setImmediate);
+    assert.equal((await deck.controls.chat('Fresh turn')).accepted, true);
+    await new Promise(setImmediate);
+  }
+  receipt = { source: 'local', result: { status: 'failed', code: 'uncertain' } };
+  deck.controls.action('mc.follow', { player: 'p_owner' }); await new Promise(setImmediate);
+  await assert.rejects(deck.controls.chat('No replay'), /busy/);
+});
+
+test('bootstrap rejects malformed configured identities before creating a host or state path', async () => {
+  let booted = false;
+  await assert.rejects(nativeDeck({ env: { CRAFTMAX_INIT: '1' }, directory: '/not-used',
+    body: '../outside', owner: 'p_owner', createHost() { booted = true; } }), /identity/);
+  assert.equal(booted, false);
 });
 
 test('late direct receipt after Stop cannot release a newer reservation', async t => {
