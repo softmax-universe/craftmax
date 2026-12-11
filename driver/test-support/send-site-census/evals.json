@@ -7692,15 +7692,15 @@
   },
   "evals/build-quality/pool-paper-host.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "3360872929785d08c143fdcf7534ae5310d39fe1011748e4c1d7c3ed1a2ee359",
-    "callsSignature": "2bc62dd0a47582b23c9ad9bb350670eb160fcc723c9fb6adfdb45ba90f4c9ad8",
-    "callCount": 22,
+    "executableSignature": "1e3335f6e9169e36339617096e49eec7c0486d8eb9200c7c0e87edc705bd093b",
+    "callsSignature": "ce82faaba9b38c687d037b8333c65141660abde135f4c6108d56835db174c5c1",
+    "callCount": 28,
     "sendSites": [
       {
         "context": "<module>/provision/port/res",
         "callee": "fetch",
         "type": "CallExpression",
-        "signature": "2294881c542457cbfc83dad21f42be7578468c56385c635469eba40bf96ac5ff"
+        "signature": "0b7ddffaf0b95f2838e73987282bc9245f8ed405eb4692a3dd97742a6bda77cb"
       }
     ],
     "imports": [
@@ -7778,5 +7778,50 @@
     "callCount": 7,
     "sendSites": [],
     "imports": []
+  },
+  "evals/build-quality/vision-diagnostic.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "e6ccb4e140f55e38b501e468cdacbb458d6cfc0ee96b6fe63e8fe709d0361799",
+    "callsSignature": "ac3c6d80ee002678efa7e08ddf9a1808e968bc5bd87718cda4d23982d0d67ab0",
+    "callCount": 22,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "2b8fa91fd4b48c0a36c116209b198c788a7b2dfc75e97e65371b024bedf40a6b"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:path",
+        "target": null,
+        "signature": "c632dec73c94f0493f547c62cf447a7ef66d0a8fed4f11bd042746e593930609"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:url",
+        "target": null,
+        "signature": "533c2c1bdd76d51d716ce94663d876eec18e3b6d893338cacbfded968ff8184e"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./capture.mjs",
+        "target": "evals/build-quality/capture.mjs",
+        "signature": "2510eecdc00c3b52da32d7111776c45b2567ad05fe39bedf6a988c095949d139"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./pool-paper-host.mjs",
+        "target": "evals/build-quality/pool-paper-host.mjs",
+        "signature": "271abd0830c69ac9b6952a5fcb414c55ab593b1dbb16c35ee1ecfd0a48ded7ed"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./spend.mjs",
+        "target": "evals/build-quality/spend.mjs",
+        "signature": "1ccfeecd94a7bc116f25c7a61cc00cdcd4e116e70d1ff253ca6833b2e98cd5a7"
+      }
+    ]
   }
 }
