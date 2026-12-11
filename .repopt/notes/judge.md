@@ -31,23 +31,11 @@
 - CM-1: require sparse ops-array rejection and repo validation before duplicate-cache lookup. Dedupe proof includes closed GitHub issues/page two, receiver restart keys and actual child file writers; loopback HTTP/WS is not physical Paper proof.
 
 
-- Product image review requires config-only actual backend/Paper execution, matching image IDs and packaged source hashes for both placements, full inventory/owner/claim/audit/receipt attribution. Startup/canary stop does not prove US-SRV-06 mid-job or US-OPS-05 rollback/no-lost-job; recovery remains product-unreachable.
+- Product image review requires config-only actual backend
 
-## Physical and native proof
+... [OUTPUT TRUNCATED - 3,431 chars omitted out of 15,359 total] ...
 
-- Pip E2E: fixture captures cannot pass live acceptance. Verify every scenario ID, trace provenance, lossless sparse-air coverage, ground/roof/door geometry and terminal adapter receipts; busy-to-idle is not world success. Reject unknown HUD/spend and malformed Claude output. Offline bridge tests are not a full Paper/AIDE run.
-
-- Fabric: full13 on real `demo/fabric-server.sh`; require protection jar/replacement-position proof, physics-enabled owners. Unload/cross-half/snapshot fences stay native; max Y inclusive.
-
-- OWN17 capture: distinguish current `product-away` full volatile checkpoints from historical `reference-away` durable projection. Require both classes, real return summary, then stopped ports and exact guarded commands; matching failed prefixes are not story passes.
-
-- Quickstart: prove fresh Compose/all54 cells/source counts, not mock construction. Owner-wide class/presence revocation stops physical work; explicit Stop survives class changes, not body replacement. Plain build never picks up drops; recheck source type after navigation. Remote HTTP refused. D1 CLIs have deterministic stdout: retain real capture-run output alongside refreshed hashes, never rewrite hashes alone.
-
-- Offline multi-helper Paper fixtures must explicitly provision host capacity; team construction needs cap 2 because its third spawn is a refusal control. Keep host default 1 / Village 3 and never bypass caps through spawn-team. Follow position witnesses must parse signed scientific exponents, including near-zero E-4 SNBT doubles.
-- Smelt tests must exercise actual native transfer with deferred replies and actual release-use; synchronous fake frames hide native continuation failure. Physical proof includes output/material RCON and mid-source Stop/deadline/revocation actor retirement.
-- Client proof: serialized bounded Paper via `client-conformance.sh`; native callbacks retain ClientProof/authorize both double halves; GoalFollow tracks authenticated live entity. Use upstream Mineflayer factory/postinstall, not observer deps; `native-owner.mjs` pins observer hash. Withdrawal needs real clicks and authoritative slot/cursor reconciliation before continuation; uncertainty fences reuse. Replacement snapshots require menu release/fixture-proven committed swap. Partial pickup needs raw metadata, real observer re-tracking/count-free tracker refresh, and unchanged server Item before/after. Never replace caches/synthesize collect. Evidence: `docs/evidence/client-adapter/`; no upstream patch, synthetic success or six-suite waiver.
-- Table crafting needs real Vec3 activation and native menu layout/reopen tests; reject held-item/sneak authority after look. Interrupted opened menus require permanent native retirement unless the pinned lexical craft continuation is independently reconciled; actual cursor/grid return alone is insufficient.
-- Village: require recorded alternation/memory, late-reply interruption, product gate/drop custody and graph rejection of disposable hosts. Privacy stories need a no-click socket window, clicker positive control, real shown/audit match and nearby silence. Finite selection is not unconstrained prose; synthetic receipts are not Paper proof.
+ot unconstrained prose; synthetic receipts are not Paper proof.
 
 
 - Owner preemption: authored plans≠live accuracy; require retired publication rejection and actual Paper views. Shared-thread confirmation≠moderated Minecraft text or Deck button qualification.
@@ -57,16 +45,12 @@
 
 - Roof gate: reject duplicate/missing changed cells, partial stock, native refusal fallback, stale-custody completion, or receipt-only world proof. Benchmark/core130 regression and approved product120/optional150 at150ms are different gates.
 
-- Blind-first: before author prose, read acceptance and run subsystem fast_checks via `repopt review-bundle`. Score AXIS_1_FAITHFUL/AXIS_2_IMPACT/AXIS_3_REPO on exact final HEAD; reapprove after fixes/base merges.
+- Blind-first: read idea/spec acceptance, run subsystem fast_checks via `repopt review-bundle` before author prose. Score AXIS_1_FAITHFUL, AXIS_2_IMPACT, AXIS_3_REPO on exact final HEAD; fixes/base merges require fresh approval.
 - Gate/portal: require native consecutive gate state changes, empty-hand/packet fences, ten native obsidian placements and all six inbound portal cells plus flint damage. Foreign-build admission ends at the one final input; generated portal cells never acquire synthetic ownership. Late dimension change or pending internal look must deny effects and retire uncertainty.
 - Merchant: test ≤.05 physics/packet movement after revocation/Stop/deadline and permanent retirement, prediction rollback, and synchronous target/LOS/packet mutation. Native input-autofill faults must preserve inventory independently via RCON and refuse actor reuse; no Paper claim weakening.
 - Optional combat: require native LOS even when upstream close-entity `visible` skips occlusion, final post-policy target/packet validation, and installed native attachment semantics; mocks alone can miss leash projections. `docs/survival-body-ops.md` distinguishes the narrow profiles from full survival support.
 - Optional harvest: test the installed native digging timer/prediction path, raw single/section updates and final upstream no-grief custody after look. Denied finish must not crash Node or leave reusable predicted air; exact native evidence and whole-composite unwind remain required.
 - Discovery: goto endpoints never prove edges; test adjacent but unwalked branch shortcuts, stair/riser dig refusal, resume reservations and walking pickups versus pre-dig baseline. Reference traversal tapes are not a live producer.
-- **Partner & boundary audit:**
-  1. Reject any change that leaks internal architecture into `docs/integration.md`, `docs/interface.md`, or `docs/demo/wire.md`, re-adds the host server-facing duplicates to `docs/design.md`, or copies partner-confidential text without authorization.
-  2. Reject designs that place Softmax runtime state inside the host server's server process, bypass `mc.*` capability advertisement (`body.appeared`), allow x-ray / unseen-block cheating, or introduce GPL/LGPL dependencies.
-  3. Require zero-error/warning `repopt doctor . --run-probes --quiz`: synced idea index, valid YAML, notes <=4,000 tokens; preserve rationalized dead ends (`passed|weak-evidence|rejected`). Require 1-PR leaf cards (never bundle 3–6 PRs/reviews/deploys), leaf max_runs6–10, thin rollup/cutover16–20 only when unavoidable. Queued PRs use native merge_queue waits with >=3h backstop, never 30–60m timers. Complete leaves on main merge, uncoupled from live daemon/release deploys.
 - Required partner/boundary audit and landing rules: [preflight review boundaries](../../docs/runbooks/preflight-review-boundaries.md); all remain binding.
 
 
