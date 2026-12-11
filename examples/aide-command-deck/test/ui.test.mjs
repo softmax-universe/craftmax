@@ -688,10 +688,58 @@ test('each production module is under 1000 physical lines; no HTML injection API
     assert.ok(physicalLines<1000,name+' must remain under 1000 physical lines, got '+physicalLines);
   }
   assert.doesNotMatch(source,/innerHTML|outerHTML|insertAdjacentHTML|document\.write|https?:\/\/|@import|<link\b|<script[^>]+src=/i);
-  assert.match(html,/\.action\.bad summary \{ color:var\(--danger\); \}/);
-  assert.match(html,/@media\(max-width:859px\)/);assert.match(html,/@media\(min-width:860px\) and \(max-width:1100px\)/);
-  assert.match(html,/grid-template-columns:320px minmax\(0,1fr\)/);assert.match(html,/background:#[0-9a-f]{6}; transform:translateX/i);
-  const mission=html.indexOf('id="mission-strip"'), chat=html.indexOf('id="panel-chat"');assert.ok(mission<chat);
+});
+test('layout retains shrinkable grid, scrolling workspace and an opaque toggleable drawer',()=>{
+  const css=html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  // Declaration structure only: palette, spacing and breakpoint tuning are not
+  // behavior. This is a static guard, not a claim of browser layout execution.
+  const assertLayout=css=>{
+  const rules=[...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([,selector,body])=>({
+    selectors:selector.trim().split(',').map(s=>s.trim()),
+    declarations:Object.fromEntries(body.split(';').filter(s=>s.includes(':')).map(s=>{const at=s.indexOf(':');return [s.slice(0,at).trim(),s.slice(at+1).trim()];}))
+  }));
+  const has=(selector,predicate)=>rules.some(r=>r.selectors.includes(selector)&&predicate(r.declarations));
+  assert.ok(has('.sidecar',d=>d.display==='grid' && /minmax\(\s*0\s*,\s*1fr\s*\)/.test(d['grid-template-columns']) && d['grid-template-columns'].trim().split(/\s+(?![^()]*\))/).length===2));
+  assert.ok(has('.workspace',d=>d['min-height']==='0' && d.display==='flex' && d['flex-direction']==='column'));
+  assert.ok(has('.panel',d=>d['min-height']==='0' && d.overflow==='auto' && d.flex==='1'));
+  const opaque=value=>{
+    const variable=value?.match(/^var\((--[\w-]+)\)$/)?.[1];
+    if(variable)value=rules.find(r=>r.selectors.includes(':root'))?.declarations[variable];
+    if(/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(value))return true;
+    if(/^#(?:[\da-f]{3}f|[\da-f]{6}ff)$/i.test(value))return true;
+    const color=value?.match(/^(rgba?|hsla?)\(([^)]+)\)$/i);
+    if(!color)return false;
+    const parts=color[2].trim().split(/\s*[,/]\s*|\s+/);
+    return parts.length===3 || (parts.length===4 && ['1','100%'].includes(parts[3]));
+  };
+  const translate=value=>value?.match(/^translateX\(\s*([-+]?[\d.]+)(%|px|rem|em)?\s*\)$/);
+  assert.ok(has('.identity',d=>d.position==='fixed' && opaque(d.background) && Number(translate(d.transform)?.[1])<=-100 && translate(d.transform)?.[2]==='%' && d.visibility==='hidden'),'closed drawer is opaque and off screen');
+  assert.ok(has('body.drawer-open .identity',d=>Number(translate(d.transform)?.[1])===0 && d.visibility==='visible'),'open drawer is on screen');
+  assert.ok(has('body.drawer-open #drawer-scrim',d=>d.position==='fixed' && d.display==='block'));
+  assert.ok(has('.action.bad summary',d=>d.color==='var(--danger)'));
+  assert.match(css,/@media\s*\([^)]*max-width\s*:/);
+  };
+  assertLayout(css);
+  const change=(selector,property,value)=>{
+    let changed=false;
+    const mutant=css.replace(/([^{}]+)\{([^{}]*)\}/g,(rule,selectors,body)=>{
+      if(!selectors.trim().split(',').map(s=>s.trim()).includes(selector) || (selector==='.identity'&&!body.includes('position:fixed')))return rule;
+      const declaration=new RegExp(`(^|;)\\s*${property}\\s*:[^;]+`);
+      if(!declaration.test(body))return rule;
+      changed=true;
+      return selectors+'{'+body.replace(declaration,(_,prefix)=>prefix+property+':'+value)+'}';
+    });
+    assert.ok(changed,selector+' '+property+' mutation applied');
+    return mutant;
+  };
+  assert.throws(()=>assertLayout(change('body.drawer-open .identity','transform','translateX(-100%)')),/open drawer is on screen/);
+  for(const color of ['transparent','rgba(0,0,0,0)','rgb(20 30 40 / 50%)','#1234'])
+    assert.throws(()=>assertLayout(change('.identity','background',color)),/closed drawer is opaque/);
+  // Palette, units and dimensions can change without changing these invariants.
+  assertLayout(change('.identity','background','rgb(30 40 50)'));
+  assertLayout(change('.identity','width','min(25rem,85vw)'));
+  assertLayout(change('body.drawer-open .identity','transform','translateX(0px)'));
+  const mission=html.indexOf('id="mission-strip"'), chat=html.indexOf('id="panel-chat"');assert.ok(mission>=0 && mission<chat);
 });
 
 test('focused UI modules are dependency-free strings embedded exactly once',async()=>{
