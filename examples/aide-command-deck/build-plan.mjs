@@ -64,7 +64,7 @@ export function createBuildPlanTracker({owner=null}={}) {
     if(s && d.owner && s.owner && s.owner!==d.owner)return null;
     if(!s && create) {
       if(bodies.size===BODY_CAP)return null; // Never evict an active body's custody.
-      s={body:d.body,owner:owner ?? d.owner ?? null,job:null,revision:0,cells:new Map(),parts:[],actions:new Map(),retired:new Set(),direct:new Set(),recover:true,truncated:false,reportedTotal:null,nextCursor:null};
+      s={body:d.body,owner:owner ?? d.owner ?? null,job:null,revision:0,epoch:0,requests:new Map(),cells:new Map(),parts:[],actions:new Map(),retired:new Set(),direct:new Set(),recover:true,truncated:false,reportedTotal:null,nextCursor:null};
       bodies.set(d.body,s);
     }
     if(s && !s.owner && d.owner)s.owner=d.owner;
@@ -104,7 +104,7 @@ export function createBuildPlanTracker({owner=null}={}) {
     const before=JSON.stringify(summary(s)),changes=new Map();
     // A new structured plan is an explicit structure boundary, invalidating old actions.
     if(s.job)s.retired.add(s.job);
-    s.job=null;s.parts=normalized;s.cells=cells;s.actions.clear();s.direct.clear();s.recover=false;s.truncated=false;s.reportedTotal=null;s.nextCursor=null;
+    s.epoch++;s.job=null;s.parts=normalized;s.cells=cells;s.actions.clear();s.direct.clear();s.recover=false;s.truncated=false;s.reportedTotal=null;s.nextCursor=null;
     if(s.retired.size>ACTION_CAP)s.retired.delete(s.retired.values().next().value);
     for(const [k,c] of cells)changes.set(k,c);
     return finish(s,changes,before,true);
@@ -113,8 +113,9 @@ export function createBuildPlanTracker({owner=null}={}) {
     if(!text(r.job_id)||!Array.isArray(r.cells)||r.cells.length>CAP||!Number.isSafeInteger(r.total)||r.total<0||r.total>CAP||s.retired.has(r.job_id))return false;
     let reset=false;
     if(s.job!==r.job_id) {
-      if(s.job) {
-        s.retired.add(s.job);s.cells.clear();s.parts=[];s.actions.clear();s.direct.clear();s.recover=false;s.truncated=false;reset=true;
+      if(s.job || !s.parts.length) {
+        if(s.job)s.retired.add(s.job);
+        s.epoch++;s.cells.clear();s.parts=[];s.actions.clear();s.direct.clear();s.recover=false;s.truncated=false;reset=true;
       }
       if(s.retired.size>ACTION_CAP)s.retired.delete(s.retired.values().next().value);
       s.job=r.job_id;
@@ -144,9 +145,10 @@ export function createBuildPlanTracker({owner=null}={}) {
     try {
       if(composites.has(a.op))validateCompositeReceipt(a.op,a.args,a.cells,r);
       else {
-        if(!Array.isArray(e.changed)||e.changed.length>(r.status==='done'?1:0))return false;
-        if(r.status==='done'&&e.changed.length!==1)return false;
-        for(const c of e.changed)if(!position(c.pos)||key(c.pos)!==key(a.cells[0])||c.from===c.to||!resource(c.from)||!resource(c.to)||
+        const changed=e.changed ?? [];
+        if(!Array.isArray(changed)||changed.length>(r.status==='done'?1:0))return false;
+        if(r.status==='done'&&changed.length!==1)return false;
+        for(const c of changed)if(!position(c.pos)||key(c.pos)!==key(a.cells[0])||c.from===c.to||!resource(c.from)||!resource(c.to)||
           (a.op==='mc.place'?!air(c.from)||c.to!==a.block:air(c.from)||!air(c.to)||(a.args.expectedBlock&&c.from!==a.args.expectedBlock)))return false;
       }
     }catch{return false;}
@@ -177,6 +179,15 @@ export function createBuildPlanTracker({owner=null}={}) {
     const s=scope(data);if(!s)return null;
     const before=JSON.stringify(summary(s)),changes=new Map();let reset=false;
     if(builds.has(op)) {
+      const id=String(data.id ?? '');
+      if(type==='action.start') {
+        if(!text(id)||s.requests.has(id))return null;
+        s.requests.set(id,{epoch:s.epoch,op});
+        while(s.requests.size>ACTION_CAP)s.requests.delete(s.requests.keys().next().value);
+        return null;
+      }
+      const request=s.requests.get(id);
+      if(request && (request.epoch!==s.epoch||request.op!==op))return null;
       const r=type==='action.result'?unwrap(data.receipt):null;
       if(r?.source==='controller')reset=jobSnapshot(s,r,changes);
       return finish(s,changes,before,reset);
