@@ -4,6 +4,7 @@ import {randomUUID,createHash} from 'node:crypto';
 import {initialMemory,step} from '../../minds/core/index.js';
 import {expandBuild,cellKey,cell} from '../../minds/core/build-shapes.js';
 import {validBuildContext} from '../../minds/core/build-access.js';
+import {checkPreflight,billOfMaterials} from '../../minds/core/build-plan.js';
 import {createArtifact} from '../../minds/design/index.js';
 const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===[...keys].sort().join(',');
 export const BUILD_OPS=Object.freeze(['mc.query','mc.goto','mc.view_container','mc.take','mc.store','mc.place','mc.stop','mc.reply']);
@@ -46,15 +47,22 @@ export function buildRequest(args,capabilities={}, {direct=false}={}) {
     dimensions[k]=Math.max(...placements.map(p=>p[k]))-origin[k]+1;
   }
   const digest=createHash('sha256').update(JSON.stringify({source,placements,revision,origin,dimensions})).digest('hex');
-  return {source,placements,revision,origin,dimensions,digest,approval:args.approval};
+  return {source,placements,revision,origin,designOrigin:form==='design'?{...args.design.origin}:origin,dimensions,digest,approval:args.approval};
 }
 
 export class CreativeBuildJob {
   #memory;#deliver;#valid;#deadline;#cells;#failure=null;#halt=null;#calls=0;#maxActions;#wake;#running=false;#settled=false;#stopTask=null;#stopInternal=true;#expiryTimer;
-  constructor({body,request,context,valid,deliver,deadline_s=300,maxActions=32768}) {
+  constructor({body,request,context,preflight,valid,deliver,deadline_s=300,maxActions=32768}) {
     if(!validBuildContext(context)||typeof valid!=='function'||typeof deliver!=='function'
       ||!Number.isInteger(deadline_s)||deadline_s<1||deadline_s>3600
       ||!Number.isInteger(maxActions)||maxActions<1||maxActions>32768)throw fail('invalid');
+    if(preflight?.report?.complete===true) {
+      const expected={revision:request.revision??request.digest,origin:request.designOrigin};
+      const design=preflight.current?.design;
+      if(design?.revision!==expected.revision||!['x','y','z'].every(k=>design?.origin?.[k]===expected.origin[k]))throw fail('preflight_mismatch');
+      const refusal=checkPreflight({source:request.source,placements:request.placements},preflight.report,preflight.current);
+      if(refusal.code)throw Object.assign(fail(refusal.code),{diagnostics:refusal.cells??[]});
+    }
     this.body=body;this.id=randomUUID();this.digest=request.digest;this.revision=request.revision;
     this.#memory=initialMemory(body);this.#deliver=deliver;this.#valid=valid;
     this.#deadline=performance.now()+deadline_s*1000;this.#maxActions=maxActions;
@@ -152,7 +160,7 @@ export class CreativeBuildJob {
   snapshot(cursor=0) {
     if(!Number.isInteger(cursor)||cursor<0||cursor>this.#cells.length)throw fail('invalid');
     const j=this.#memory.job,remaining=this.#cells.filter(c=>!['placed','observed-already-correct'].includes(c.outcome));
-    const counts={};for(const p of remaining)counts[p.block]=(counts[p.block]??0)+1;
+    const counts=remaining.length?billOfMaterials(remaining).needs:{};
     const missing=j.status==='waiting-material'&&j.target?[{block:j.target.block,count:Math.max(0,(counts[j.target.block]??0)-(j.held?.item===j.target.block?j.held.count:0))}]:[];
     const done=this.#settled&&!this.#halt&&j.status==='done'&&j.completed.length===this.#cells.length&&!this.#memory.stop;
     const cells=this.#cells.slice(cursor,cursor+64).map(c=>structuredClone(c));

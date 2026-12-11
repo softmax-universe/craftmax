@@ -67,6 +67,7 @@
   1. Reject any change that leaks internal architecture into `docs/integration.md`, `docs/interface.md`, or `docs/demo/wire.md`, re-adds the host server-facing duplicates to `docs/design.md`, or copies partner-confidential text without authorization.
   2. Reject designs that place Softmax runtime state inside the host server's server process, bypass `mc.*` capability advertisement (`body.appeared`), allow x-ray / unseen-block cheating, or introduce GPL/LGPL dependencies.
   3. Require zero-error/warning `repopt doctor . --run-probes --quiz`: synced idea index, valid YAML, notes <=4,000 tokens; preserve rationalized dead ends (`passed|weak-evidence|rejected`). Require 1-PR leaf cards (never bundle 3–6 PRs/reviews/deploys), leaf max_runs6–10, thin rollup/cutover16–20 only when unavoidable. Queued PRs use native merge_queue waits with >=3h backstop, never 30–60m timers. Complete leaves on main merge, uncoupled from live daemon/release deploys.
+- Required partner/boundary audit and landing rules: [preflight review boundaries](../../docs/runbooks/preflight-review-boundaries.md); all remain binding.
 
 
 ## Packaging and replay
@@ -84,6 +85,7 @@
 - Storage replay: require real alias write/readback, clean-session continuity and nested direct receipts; hauling alone is insufficient. Test observer faults before persistence/effects and late receipts.
 
 
+- Creative: `minds/test/creative-design.test.js`; reject one-box/monomaterial cow, deleted legs/head/wings/canopy/back, not just render drift. Draft palette≠acceptance/stock/approval; test origin/revision/bill tampering. Preflight: `minds/core/build.README.md`; unknown≠missing/correct; exact pins, zero-send dry path, legacy+runtime guards.
 - Figures: `minds/test/creative-design.test.js`; reject box/one-material cow, missing legs/head/wings/canopy/back. Palette≠stock/approval. CB-3 tamper/bounds/SHA-256/receipt/late-Stop tests: `connector/test/creative-build.test.mjs`, `driver/test/creative-build-custody.test.mjs`. Fixtures≠Paper.
 
 ## Required owner delivery

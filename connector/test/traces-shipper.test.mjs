@@ -4,6 +4,7 @@ import {
   appendFileSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   renameSync,
   rmSync,
   statSync,
@@ -14,6 +15,7 @@ import path from 'node:path';
 import { exportJWK, exportPKCS8, generateKeyPair, jwtVerify } from 'jose';
 import { deriveOtelTraceId, deriveSpanId } from '@softmax-universe/traces-sdk/otel';
 import { Connector } from '../index.mjs';
+import { archiveWireLog, recoverArchivedWireLogs } from '../gateway/wire-log-recovery.mjs';
 import { WireLog } from '../wire-log.mjs';
 import {
   WireLogTracesShipper,
@@ -230,6 +232,55 @@ test('WireLogTracesShipper ships real wire-log records, resumes across restarts,
   appendFileSync(wireLogPath, `${validLines[0]}\n${validLines[1]}\n`);
   const rAfterTrunc = await shipper2.shipOnce();
   assert.equal(rAfterTrunc.shipped, 2);
+});
+
+test('gateway recovers the unshipped suffix of a prior log after a Traces outage', async t => {
+  const wireLogPath = path.join(makeTempDir(t), 'wire.jsonl');
+  const log = new WireLog(wireLogPath);
+  const append = id => log.wire({
+    server: 'archive-test', generation: 1, direction: 'to_adapter',
+    message: { jsonrpc: '2.0', id, method: 'mc.stop', params: { body: bodyId(1), deadline_s: 10, args: {} } },
+  });
+  const prefix = append('prefix');
+  const accepted = [];
+  const attempts = [];
+  let unavailable = false;
+  const fetch = withTokenExchange('http://127.0.0.1:9443', 'test-service-access-token', async (_url, init) => {
+    const { events } = JSON.parse(init.body);
+    attempts.push(...events.map(event => event.eventId));
+    if (unavailable) {
+      unavailable = false;
+      return Response.json({ code: 'unavailable' }, { status: 503 });
+    }
+    accepted.push(...events.map(event => event.eventId));
+    return Response.json({ accepted: events.length, deduplicated: 0, traceIds: [events[0].traceId], objectKeys: [] });
+  });
+  const env = makeServiceJwtEnv('http://127.0.0.1:9999');
+  const createShipper = wireLogPath => new WireLogTracesShipper({ wireLogPath, env, fetch, batchSize: 1, sinkOptions: { maxRetries: 0 } });
+  await createShipper(wireLogPath).shipOnce();
+  const suffix = append('suffix');
+  log.close();
+  appendFileSync(wireLogPath, '{"torn":');
+  const original = readFileSync(wireLogPath);
+  archiveWireLog(wireLogPath);
+  new WireLog(wireLogPath).close();
+
+  unavailable = true;
+  let failed = 0;
+  const recover = () => recoverArchivedWireLogs({
+    wireLogPath, createShipper, pollMs: 10, signal: AbortSignal.timeout(1000),
+    onError: error => { assert.equal(error.status, 503); failed++; },
+  });
+  await recover();
+
+  const prefixId = `wire-${prefix.session}-${prefix.seq}`;
+  const suffixId = `wire-${suffix.session}-${suffix.seq}`;
+  assert.equal(failed, 1);
+  assert.deepEqual(accepted, [prefixId, suffixId]);
+  await recover(); // Rediscovery on a later restart must not post any events again.
+  assert.deepEqual(attempts, [prefixId, suffixId, suffixId]);
+  const archive = readdirSync(path.dirname(wireLogPath)).find(name => /^wire\.jsonl\.prev-\d+-[a-f0-9]{8}$/.test(name));
+  assert.deepEqual(readFileSync(path.join(path.dirname(wireLogPath), archive)), original);
 });
 
 test('WireLogTracesShipper flushes incrementally under tight sink capacity and scrubs reflected secrets in errors', async t => {

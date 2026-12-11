@@ -27,7 +27,9 @@ test('standing consent is exact opt-in; default schema and guide stay strict',()
   const actuator=local.actuators.find(a=>a.name==='mc_build');
   assert.match(local.guide,/approval:"local-auto"/);
   assert.match(actuator.args.properties.approval.description,/local policy marker/);
-  assert.ok(actuator.args.required.includes('approval'));
+  assert.deepEqual(actuator.args.allOf.at(-1),{
+    if:{properties:{dry:{const:true}},required:['dry']},then:{},else:{required:['approval']},
+  }); // Only snapshot-only dry planning may omit the standing-consent marker.
   assert.match(strict.actuators.find(a=>a.name==='mc_build').description,/Survival and public-minor profiles still require exact owner approval/);
 });
 

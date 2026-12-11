@@ -151,3 +151,20 @@ test('road starts/ends must be safe and known, including source and border headr
   s.claim.max.y=3;s.blocks=s.blocks.filter(b=>b.pos.y<=3);
   assert.equal(planRoad({source,start,end,block},s),null);
 });
+test('complete preflight must match the selected survey origin',async()=>{
+ const {preflightBuild}=await import('../core/build-plan.js');
+ const {snapshotsFor}=await import('../test-support/build-plan.js');
+ const survey=snapshot(),selected=prepareSurveyBuild(params,survey);
+ for(const offset of [0,50]) {
+  const current=snapshotsFor(selected.placements);
+  for(const p of current.survey.cells)if(p.y===0)p.block='minecraft:stone';
+  current.design.origin={...origin,x:origin.x+offset};
+  const report=preflightBuild({source,placements:selected.placements},current);
+  const memory=step({kind:'build.survey',body:'pip',payload:survey},initialMemory('pip')).memory;
+  const event=start(params);event.payload.preflight={report,current};
+  const out=step(event,memory);
+  if(offset){assert.equal(out.code,'preflight_mismatch');assert.deepEqual(out.actions,[]);}
+  else assert.equal(out.actions[0].kind,'mc.query');
+ }
+});
+
