@@ -6,7 +6,8 @@ import { freshOwnerCommand } from '../../connector/owner-grounding.mjs';
 
 export function deckControls({sidecar,relay,connector,bridge,body:initialBody,owner,settings,getBody=()=>initialBody}) {
   const inventories=new Map(), warming=new Set();
-  let inventoryQuery=0, submissionGeneration=0;
+  const inventoryQueries=new Map();
+  let submissionGeneration=0;
   const roster=()=>[...bridge.bodies.values()].filter(b=>connector.routes.has(b.body) && b.owner?.player===owner);
   const addressedBody=text=>{
     const matches=roster().filter(b=>{
@@ -60,7 +61,7 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
       const target=bridge.commandTarget?.(body) ?? bridge;
       const command=await freshOwnerCommand({connector,bridge:target,relay,body,owner,valid:()=>generation===submissionGeneration});
       if(!command.current())throw Error('Owner context changed during command; not delivered');
-      return command.send(context=>admit('chat.send',{text,context:{...context,reply_guidance:companionReplyGuide+(roster().length>1?' With multiple owner helpers, deliver every player-facing acknowledgement, update and completion using mc_reply with this command context.body; conversation send_message is Deck-only and is never forwarded to Minecraft.':''),...(source==='voice'?{source:'voice'}:{})}},body));
+      return command.send(context=>admit('chat.send',{text,context:{...context,reply_guidance:bridge.replyGuidance?.() ?? companionReplyGuide,...(source==='voice'?{source:'voice'}:{})}},body));
     },
     cancel:()=>{
       const admission=admit('chat.cancel',{});
@@ -109,7 +110,8 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
         if(!pos || ['x','y','z'].some(k=>!Number.isFinite(pos[k]) || pos[k]!==args[k]))throw Error('Goto requires the observed owner XYZ');
       }
       const route = connector.routes.get(body), epoch = bridge.epoch, seq = bridge.states.get(body)?.seq ?? -1;
-      const id = randomUUID(), started = performance.now(), query = op==='mc.query' && args.what==='inventory' ? ++inventoryQuery : null;
+      const id = randomUUID(), started = performance.now(), query = op==='mc.query' && args.what==='inventory' ? (inventoryQueries.get(body)??0)+1 : null;
+      if(query !== null)inventoryQueries.set(body,query);
       sidecar.emit('action.start',{id,op,body,args,wait_for:op==='mc.follow'?'started':'completed',direction:'-> Paper',status:'admitted'});
       let confirmation;
       const observed = new Promise(resolve=>{confirmation=resolve;});
@@ -122,7 +124,7 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
         if(unsuccessful(outcome.status))sidecar.error({op,receipt});
         if(query !== null)projectState();
         const inventory=inventories.get(body);
-        if(query !== null && query === inventoryQuery && (inventory?.seq ?? -1) <= seq && receipt.source==='adapter' && receipt.result?.status==='done' &&
+        if(query !== null && query === inventoryQueries.get(body) && (inventory?.seq ?? -1) <= seq && receipt.source==='adapter' && receipt.result?.status==='done' &&
             bridge.ready && connector.routes.get(body) === route && bridge.epoch === epoch) {
           inventories.set(body,{route,epoch,seq,value:receipt.result.evidence.inventory ?? receipt.result.evidence});
           sidecar.emit('state.update',{state:projectState(),inventory_at:new Date().toISOString()});

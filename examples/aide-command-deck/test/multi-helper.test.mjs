@@ -58,6 +58,24 @@ function fixture() {
   const controls=deckControls({connector,bridge,relay,sidecar,owner,getBody:()=>bridge.chatBody});
   return {connector,bridge,controls,sidecar,acts,sent,select:body=>({body:selectOwnerHelper(bridge,owner,body)})};
 }
+test('reply guidance stays explicit after a sibling leaves',async()=>{
+  const f=fixture();await f.controls.chat('Pip, hello');
+  assert.equal(f.bridge.explicitReplies,true);
+  f.connector.routes.delete(dot);f.bridge.bodies.delete(dot);
+  await f.controls.chat('hello again');
+  assert.match(f.sent.at(-1).params.context.reply_guidance,/mc_reply with this command context.body/);
+  assert.match(f.bridge.replyGuidance(),/send_message is Deck-only/);
+});
+test('inventory receipts remain independent across helper switches',async()=>{
+  const f=fixture(),pending=new Map();
+  f.connector.act=(op,body)=>new Promise(resolve=>pending.set(body,resolve));
+  f.controls.action('mc.query',{what:'inventory'});
+  f.select(dot);f.controls.action('mc.query',{what:'inventory'});
+  for(const [body,count] of [[pip,1],[dot,2]])pending.get(body)({source:'adapter',result:{status:'done',code:'queried',evidence:{inventory:[{count}]}}});
+  await tick();
+  assert.deepEqual(f.controls.projectState().data.inventory,[{count:2}]);
+  f.select(pip);assert.deepEqual(f.controls.projectState().data.inventory,[{count:1}]);
+});
 test('Cancel fences prefixed sibling custody rather than only the selected helper',async()=>{
   const f=fixture();await f.controls.chat('Dot, come here');
   const before=f.bridge.admittedCommands.get(dot);f.controls.cancel();

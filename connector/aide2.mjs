@@ -293,6 +293,10 @@ export class Aide2Bridge extends EventEmitter {
   }
   // Compatibility observation for the initially pinned target; custody is per body.
   get admittedCommand() { return this.admittedCommands?.get(this.chatBody); }
+  replyGuidance() {
+    this.explicitReplies ||= [...this.bodies.values()].filter(b=>b.owner?.player===this.chatOwner && this.connector.routes.has(b.body)).length>1;
+    return companionReplyGuide+(this.explicitReplies?' Deliver every player-facing acknowledgement, update and completion using mc_reply with this command context.body; conversation send_message is Deck-only and is never forwarded to Minecraft.':'');
+  }
   beginCommand() { return this.commandSequence=(this.commandSequence??0)+1; }
   commandCurrent(order,body=this.chatBody) { return order>(this.admittedCommands?.get(body)??0); }
   prepareCommand(snapshot,order=this.beginCommand(),originLive=()=>true,body=this.chatBody) {
@@ -857,7 +861,7 @@ export class Aide2Bridge extends EventEmitter {
       const command=this.prepareCommand(params.data.owner_snapshot ?? null,undefined,()=>!this.ownerChat || this.ownerChat.live(thread),params.body);
       this.#ownerChat({ text: params.data.text, context: { body: params.body, owner: this.chatOwner, server, at: params.at,
         owner_snapshot: structuredClone(params.data.owner_snapshot ?? null),
-        command_id:command.command_id, reply_guidance:companionReplyGuide } },command.commit)
+        command_id:command.command_id, reply_guidance:this.replyGuidance() } },command.commit)
         .catch(e => this.emit('status', { state: 'chat-not-delivered', code: e.code }));
       } catch(e) {this.emit('status',{state:'chat-not-delivered',code:e.code});}
     }
