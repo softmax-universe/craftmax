@@ -263,7 +263,7 @@ export class Aide2Bridge extends EventEmitter {
       throw Error('invalid relay credential');
     }
     if (!connector?.routes || typeof connector.act !== 'function') throw Error('Connector required');
-    if (typeof chatOwner !== 'string' || !/^p_[\w-]+$/.test(chatOwner)) throw Error('pin chatOwner');
+    if (chatOwner !== undefined && (typeof chatOwner !== 'string' || !/^p_[\w-]+$/.test(chatOwner))) throw Error('pin chatOwner');
     if (chatBody !== undefined && (typeof chatBody !== 'string' || !/^h_[\w-]+$/.test(chatBody))) throw Error('invalid chatBody');
     for (const n of [reconnectMs, timeoutMs, maxRequests]) if (!Number.isSafeInteger(n) || n < 1) throw Error('invalid bridge limit');
     if (!Number.isSafeInteger(emptyCatalogGraceMs) || emptyCatalogGraceMs < 0) throw Error('invalid bridge limit');
@@ -774,7 +774,7 @@ export class Aide2Bridge extends EventEmitter {
     if(preview)this.builds?.previewResult(p.body,preview,result);
     return method === 'pull' ? { value: result } : { result };
   }
-  #inOwnerScope(body) {return this.connector.routes.has(body) && this.owners.get(body)===this.chatOwner;}
+  #inOwnerScope(body) {return this.connector.routes.has(body) && (this.chatOwner ? this.owners.get(body)===this.chatOwner : body===this.chatBody);}
   #prune() {
     let changed = false;
     for (const body of this.states.keys()) if (!this.connector.routes.has(body)) { this.states.delete(body); changed = true; }
