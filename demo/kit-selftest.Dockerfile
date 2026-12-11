@@ -24,13 +24,13 @@ RUN ADAPTER_JAR=/jars/craftmax-adapter.jar CRAFTMAX_STATE=/warm-mesh demo/server
     CRAFTMAX_STATE=/warm-mesh demo/server.sh down --mesh && rm -rf /warm-mesh
 
 FROM node:22-bookworm
-RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates curl && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates curl iproute2 && rm -rf /var/lib/apt/lists/*
 COPY --from=build /root/.cache/craftmax /root/.cache/craftmax
 COPY --from=build /jars /fixture/jars
 COPY --from=build /jars/craftmax-protection-fixture.jar /fixture/adapter/build/libs/craftmax-protection-fixture.jar
 COPY --from=build /paper-assets /fixture/paper-assets
 COPY demo/jdk.sh demo/server.sh demo/mesh.sh demo/validate-bind.py /fixture/demo/
-COPY demo/kit-selftest-run.sh demo/kit-selftest-verify.mjs demo/kit-shards.mjs /fixture/
+COPY demo/kit-selftest-run.sh demo/kit-isolation.py demo/kit-selftest-verify.mjs demo/kit-shards.mjs /fixture/
 COPY dist/craftmax-conformance-0.1.0.tar.gz /tmp/kit.tar.gz
 RUN mkdir /kit && tar -xzf /tmp/kit.tar.gz --strip-components=1 -C /kit && rm /tmp/kit.tar.gz && \
     npm --prefix /kit/driver ci --ignore-scripts --no-audit --no-fund

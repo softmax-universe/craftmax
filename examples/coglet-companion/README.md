@@ -162,6 +162,30 @@ have separate inbox contracts; normalized FSF input to those targets is refused.
 Upstream Fast still contains the reference counter policy and fixed body skill
 bindings, not a qualified CraftMax policy. No body capability is dispatched.
 
+## Minecraft product composition (separate from reference Fast/Slow)
+
+`coglets/minecraft-product` is CraftMax-owned Rust policy embedded by `build.sh`.
+`../aide-command-deck/native-product.mjs` pumps its committed `llm.complete`
+requests through an injected host model port, then delivers completions back to
+Wasm. Only installed `minecraft.act` outputs obtain an FSF body lease; the exact
+Connector outcome returns to the guest before further inference. Owner-facing
+text passes through the real Face guest. There is no canned success reply,
+reference `body.advance` dispatch, or model-to-Connector shortcut. Model selection
+and credentials remain host-only (`modelPort` injection or the existing live
+model adapter/SSE helper); this does not replace Fast/Slow/Face/Factory settings.
+
+```sh
+cargo +1.100.0 test --locked --manifest-path ../../coglets/minecraft-product/Cargo.toml
+node --test ../aide-command-deck/test/native-product*.test.mjs
+node --test product_smoke.mjs
+```
+
+The first two are offline policy/transport checks. The optional smoke uses real
+Wasm with an authored model port and fake adapter, not live inference or Paper.
+It deliberately retains all guest wall gates: cold Fast bootstrap (and product
+admission) can exceed 50ms on this host and fail closed. Such a failure is a
+native acceptance blocker, not permission to raise budgets or retry effects.
+
 ## Scope and evidence
 
 `python3 smoke.py` executes real init/submit/duplicate/building/trial/result,
