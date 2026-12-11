@@ -10,9 +10,10 @@ def object_id(kind, content):
     return hashlib.sha256(f"{kind} {len(content)}\0".encode() + content).digest()
 
 
-def source_tree(root):
+def source_tree(root, paths=None):
     directories = {"": []}
-    paths = subprocess.check_output(["git", "-C", str(root), "ls-files", "-z"]).split(b"\0")
+    if paths is None:
+        paths = subprocess.check_output(["git", "-C", str(root), "ls-files", "-z"]).split(b"\0")
     for raw in filter(None, paths):
         path = "/code/" + raw.decode("utf-8")
         parent, name = path.rsplit("/", 1)
@@ -34,4 +35,5 @@ def source_tree(root):
 
 
 if __name__ == "__main__":
-    print(source_tree(pathlib.Path(sys.argv[1])))
+    explicit = [p.encode() for p in sys.argv[2:]] or None
+    print(source_tree(pathlib.Path(sys.argv[1]), explicit))

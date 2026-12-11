@@ -31,5 +31,8 @@ for guest in fast-loop fast-loop-work face memory; do
   cp "target/factory/wasm32-wasip1/release/$artifact" ".build/$guest.wasm"
 done
 python3 source_tree.py "$source_dir" > .build/source-tree.txt
+cargo build --locked --release --target wasm32-wasip1 --manifest-path ../../coglets/minecraft-product/Cargo.toml >&2
+cp target/factory/wasm32-wasip1/release/craftmax_minecraft_product.wasm .build/minecraft-product.wasm
+python3 source_tree.py ../../coglets/minecraft-product Cargo.toml Cargo.lock catalog.json manifest.json upstream.revision src/lib.rs > .build/product-source-tree.txt
 unset CARGO_TARGET_DIR RUSTFLAGS CARGO_PROFILE_RELEASE_LTO CARGO_PROFILE_RELEASE_CODEGEN_UNITS CARGO_PROFILE_RELEASE_OPT_LEVEL
 cargo build --locked "$@" >&2

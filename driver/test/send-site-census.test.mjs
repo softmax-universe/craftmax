@@ -324,6 +324,35 @@ test('native host and router remain inventoried while native smoke is product-un
   assert(audit(changed, snapshot(changed)).some(error => error.includes('product reaches fixture-only:')));
 });
 
+test('native product stays reviewed ingress and rejects fixture or dynamic capability routes after refresh', () => {
+  const file = 'examples/aide-command-deck/native-product.mjs';
+  assert.equal(census.modules.get(file)?.classification, 'reviewed-runtime');
+  assert(census.reachable.has(file), 'native product must remain a product root');
+  assert(reviewed[file], 'missing exact native product inventory');
+  for (const dependency of ['examples/aide-command-deck/coglet-host.mjs', 'examples/aide-command-deck/fsf-body.mjs']) {
+    assert(census.reachable.has(dependency), `missing native product dependency: ${dependency}`);
+  }
+  rejected(mutate({[file]: 'export const escapedProduct = socket => socket.send("raw");'}),
+    /unreviewed calls: examples\/aide-command-deck\/native-product.mjs/);
+  const dynamic = mutate({[file]: 'export const escapedImport = moduleName => import(moduleName);'});
+  assert(audit(dynamic, snapshot(dynamic)).some(error => error.includes(`product unresolved dynamic import: ${file}:`)));
+  for (const fixture of ['examples/coglet-companion/product_smoke.mjs', 'driver/src/rcon.mjs']) {
+    const changed = mutate({[file]: `import '../../${fixture}';`});
+    assert(audit(changed, snapshot(changed)).some(error => error.includes('product reaches fixture-only:') && error.includes(fixture)));
+  }
+});
+
+test('native product smoke is exactly inventoried as a fixture, not a directory-wide exemption', () => {
+  const file = 'examples/coglet-companion/product_smoke.mjs';
+  assert.equal(census.modules.get(file)?.classification, 'fixture-only');
+  assert(!census.reachable.has(file), 'authored smoke must not become product ingress');
+  assert(reviewed[file], 'missing exact product smoke inventory');
+  assert.equal(classification('examples/coglet-companion/product.mjs'), 'reviewed-runtime');
+  assert.equal(classification('examples/coglet-companion/product_smoke_extra.mjs'), 'reviewed-runtime');
+  rejected(mutate({[file]: 'export const escapedSmoke = socket => socket.send("raw");'}),
+    /unreviewed calls: examples\/coglet-companion\/product_smoke.mjs/);
+});
+
 test('fast-loop daemon and bridge verifier stay fixture-only even after snapshot refresh', () => {
   for (const file of ['examples/aide-fast-loop/daemon.mjs', 'examples/aide-fast-loop/verify-minecraft-bridge.mjs']) {
     assert.equal(census.modules.get(file)?.classification, 'fixture-only');

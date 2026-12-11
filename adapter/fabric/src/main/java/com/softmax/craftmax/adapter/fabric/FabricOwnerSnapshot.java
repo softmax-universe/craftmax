@@ -19,6 +19,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 
 /** Native server-thread owner ray, not a pose supplied by a frontend. */
 final class FabricOwnerSnapshot {
+    static final double MAX_RAY = 64.0;
     private FabricOwnerSnapshot() {}
     static Map<String,Object> capture(ServerPlayer player, Function<Entity,String> entityId) {
         var eye=player.getEyePosition(); var look=player.getViewVector(1);
@@ -28,14 +29,14 @@ final class FabricOwnerSnapshot {
         double distance=ray.distance();
         if(ray.hit()!=null) {
             target=block(player,ray.hit().getBlockPos());
-            target.put("face",ray.hit().getDirection().getName()); target.put("distance",Math.min(6,distance));
+            target.put("face",ray.hit().getDirection().getName()); target.put("distance",Math.min(MAX_RAY,distance));
         }
         Entity selected=null; double nearest=distance;
         var entityEnd=eye.add(look.scale(distance));
         for(var e:distance==0?List.<Entity>of():player.level().getEntities(player,player.getBoundingBox().expandTowards(look.scale(distance)).inflate(1),
             e->e instanceof LivingEntity && !e.isSpectator() && !e.isInvisible())) {
             var crossing=e.getBoundingBox().clip(eye,entityEnd);
-            double d=e.getBoundingBox().contains(eye)?0:crossing.map(eye::distanceTo).orElse(7.0);
+            double d=e.getBoundingBox().contains(eye)?0:crossing.map(eye::distanceTo).orElse(MAX_RAY+1.0);
             if(d<nearest) {selected=e;nearest=d;}
         }
         Map<String,Object> result=new LinkedHashMap<>();
@@ -43,7 +44,7 @@ final class FabricOwnerSnapshot {
         result.put("pos",xyz(player.position())); result.put("yaw",(((double)player.getYRot()%360+540)%360)-180);
         result.put("pitch",(double)player.getXRot()); result.put("look",xyz(look)); result.put("looking_at",target);
         result.put("entity",selected==null?null:Map.of("id",entityId.apply(selected),
-            "type",BuiltInRegistries.ENTITY_TYPE.getKey(selected.getType()).toString(),"distance",Math.min(6,nearest)));
+            "type",BuiltInRegistries.ENTITY_TYPE.getKey(selected.getType()).toString(),"distance",Math.min(MAX_RAY,nearest)));
         var below=BlockPos.containing(player.getX(),player.getY()-.01,player.getZ());
         var feetBlocks=new LoadedBlocks((ServerLevel)player.level());
         result.put("under_feet",player.level().isInWorldBounds(below)&&feetBlocks.loaded(below)?block(player,below):null);
@@ -52,12 +53,12 @@ final class FabricOwnerSnapshot {
     record Ray(BlockHitResult hit,double distance) {}
     /** Shared by the outline snapshot and legacy collider target; neither may load chunks. */
     static Ray trace(ServerPlayer player,ClipContext.Block blockMode,CollisionContext collisionContext) {
-        var eye=player.getEyePosition(); var look=player.getViewVector(1); var end=eye.add(look.scale(6));
+        var eye=player.getEyePosition(); var look=player.getViewVector(1); var end=eye.add(look.scale(MAX_RAY));
         var blocks=new LoadedBlocks((ServerLevel)player.level());
         // Level.clip reads through getBlockState/getChunk and can synchronously load.
         // Find the known prefix without reading states; unknown space is not air or a hit.
         double limit=BlockGetter.traverseBlocks(eye,end,blocks,
-            (view,p)->view.loaded(p)?null:entryDistance(eye,end,p),view->6.0);
+            (view,p)->view.loaded(p)?null:entryDistance(eye,end,p),view->MAX_RAY);
         var knownEnd=eye.add(look.scale(limit));
         var context=new ClipContext(eye,knownEnd,blockMode,ClipContext.Fluid.NONE,collisionContext);
         return limit==0?new Ray(null,0):BlockGetter.traverseBlocks(eye,knownEnd,context,(c,p)->{

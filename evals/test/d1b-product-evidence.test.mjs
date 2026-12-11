@@ -132,6 +132,7 @@ test('D1b preserves pre-bubble executions with their complete original source id
 for(const [label,sha,file] of [
  ['pre-connector-routing-and-presence','233de3a8a384d67f9c5c2025f5c376d83a567892','d1b-233de3a-product-stories.jsonl'],
  ['main-before-PR263-interaction','04d07d79313faf227ffb81354170294966196641','d1b-main-04d07d79-product-stories.jsonl'],
+ ['PR263-before-gaze-integration','9dfb126d6623ce28b41459699e9f58d07442c3f5','d1b-pr263-9dfb126-product-stories.jsonl'],
  ['pre-creative-held','64e08e4f8fffe6f1c9ad91aeed4b79b936d30b91','d1b-pre-creative-held-product-stories.jsonl'],
  ['pre-survival-break-main-repair','731a78156b8a2f3069a63e791e312f65012f1e1d','d1b-731a7815-product-stories.jsonl'],
  ['pre-claim-radius-main-repair','a6c6ba91c037fda38796a9ca2b89644d1f782d79','d1b-a6c6ba91-product-stories.jsonl'],
