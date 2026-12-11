@@ -2,11 +2,8 @@
 
 - Terminal wake: Node24, Deck `test/terminal-wake.integration.mjs`; Stop intent≠terminal. Routes: `connector/skill-controller.README.md`; Node≠Paper. Trace: Deck `test/trace.test.mjs`; local≠adapter.
 - Restart/wake: Deck README; named WAL scope, no custody reset; pending≠terminal.
-- Routes: `connector/skill-controller.README.md`; Node≠Paper.
-- Trace: `examples/aide-command-deck/test/trace.test.mjs`; local≠adapter outcomes.
 - Fabric claims default OFF; boundary fixtures: `enforce-claims=true`. Creative opt-in retains protection. Bubbles (`HelperBubblesTest`): owner-only before spawn, nonpersistent; mocks≠visual proof. HUD: ActionBar packet, not system-chat overlay.
 - Profiles: strip metadata, latch revocation, cancel with Stop receipts.
-- ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
 - Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`.
 
 - CB-4: `minds/design/critique.README.md`; custody abort, four ordered identity-bound PNGs, recorded-only/no drift refresh.
