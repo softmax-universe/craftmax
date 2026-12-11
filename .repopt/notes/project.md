@@ -1,6 +1,7 @@
 # CraftMax project notes
 
 - Mandatory active preamble: [project continuity](../../docs/runbooks/pr86-project-preamble-continuity.md). All relocated instructions remain in force.
+- Mandatory active instructions: [CI note continuity addendum](../../docs/runbooks/pr86-ci-note-continuity.md#project-addendum-relocated-from-current-main-integration). All relocated instructions remain in force.
 - Deck restarts preserve Controller custody; rotate credentials. Ambiguous persisted custody fails closed.
 - Structure extent: shared `core/StructureQuery`, args-aware `BlockWork.Port.query`; TaskRunner resolves fresh owner pointing only without delegation. Required invariant: loaded+claimed before material reads, fixed floor exclusion, bounded six-face summary (64 offset/8192 candidates), no block mutations or action-authority grant. Suggested mechanism: gaze seed + confirmed floor; omitted floor is heuristic, `roof_y` max solid Y.
 - Face presence: `examples/aide-command-deck/face-presence.md`; pure observation reducer, authenticated FSF projection + Loop/Connector edge, bounded phase milestones. HUD moods require explicit supported-adapter opt-in; plain text remains compatible.
@@ -69,13 +70,7 @@
 - Pip E2E: `evals/pip-e2e/README.md`: six NL scenarios, fresh host-provisioned AIDE workspace per scenario, live AIDE2/Paper capture, independent Claude scorecards and deduplicated repair issues. Fixture provenance never qualifies live behavior or files tickets; missing HUD/spend remains unknown.
 
 - Landing/CI/DAG: `OPTIMIZE.md` §§1,3–4, `.repopt/repo-loop.yaml`. After loop/idea/spec edits: `repopt doctor . --run-probes --quiz`. Friction/accounting/holds/fix-main ownership/exact-worker skills: `session-gotchas.md`; repo-manager never `raise_caps`.
-- Regression #70 `evals/gate/README.md`: `bash scripts/check.sh fast` offline always; required physical gate on non-prose/unknown diffs, known prose-only cheap success. PR explicit pr-smoke enumerates heavy D2 IDs as unmeasured/fullReadiness=false; default/local/main retain full metrics. D2 requires separate full35/both-class gate before landing. `demo/kit.sh --selftest`: fixture outside archive; border external `CRAFTMAX_MESH_MANIFEST`, warm Velocity assets at image build/fresh mesh worlds from asset-only caches per variant/retain logs; never package launchers or excuse extra failing suite.
 - `bash coglets/minecraft-helper/check.sh` (`coglets/minecraft-helper/README.md`, isolated WASI/command-seat+actuator); `bash ops/image/check.sh`; `node --test ops/report/report.test.mjs`; owned Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs` (driver/Connector/minds deps).
 - Offline Wasm packaging only: `minds/wasm/README.md`, `docs/evidence/wasm-spike/`; deterministic/sibling-policy Cogent E2E `examples/cogent-e2e/`; SDK ws/ajv only `sdk/js/README.md`; voice `examples/voice-companion/`; quickstart `EULA=TRUE docker compose up --build`, disposable loopback/mandatory text gate.
 
 ## D2 product readiness
-
-- `docs/evidence/reply-filter/d2-{assembled-product,positive-producers}.md`: MIN01/MIN03/GOL01 deferred; subset≠corpus, basement≠mesh. Program/fixed positive controls are source-pinned diagnostics, not exhaustive MIN01. SamePR86/full35 both classes0skips/defaultgateexit0/finalreview+CI+merge required; no leaf release/rates claim.
-- Legacy shim retired; native/WAMR guest and binding/adapter-kill coverage: `connector/runtime/`.
-- Retained-goal controls: `minds/memory/custody.README.md`; reference host/API, not production #296. Public custody lifecycle is separate from family reducer phases.
-- Transfer replay OWN07/20 uses actual small-jobs-product collect/give transitions, not helper-core. Historical aggregate excludes these hosts; no world-delivery claim.
