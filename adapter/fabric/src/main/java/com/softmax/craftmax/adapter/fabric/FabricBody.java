@@ -34,6 +34,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     final FabricCargo cargo;
     final FabricGroundNavigation navigation;
     FabricGolemRig rig;
+    final FabricHud hud;
     final TaskRunner runner;
     final AwayWork away;
     String presenceEpoch=UUID.randomUUID().toString(),stopEpoch=UUID.randomUUID().toString();
@@ -56,9 +57,11 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         away=new AwayWork(runtime.state.away.getOrDefault(helper.owner(),false),protectionActor!=null,
             runtime.awayMillis,runtime.awayActions,()->System.nanoTime()/1_000_000);
         runner = new TaskRunner(this, () -> System.nanoTime() / 1_000_000, (task, pos) -> runtime.emit("mc.stuck", this, Map.of("task", task, "pos", pos, "reason", "no_progress")));
+        hud=new FabricHud(this);
         configure();
     }
     void cancel(String reason) {
+        hud.clear();
         generation++;stopEpoch=UUID.randomUUID().toString();
         if(admitting) admissionCancellation=reason;
         runner.cancel(reason);
@@ -79,6 +82,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     void submit(Action action,java.util.function.Consumer<Result> done) {
         if(action.op().equals("mc.stop")) {
+            hud.clear();
             generation++;stopEpoch=UUID.randomUUID().toString();
             if(admitting) admissionCancellation="stopped";
             runner.submit(action,done);
@@ -109,55 +113,14 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         }
     }
     @Override public boolean walks(){return helper.kind().equals("golem");}
-    @Override public void navigate(Vec3 target,double radius,long now,BooleanSupplier active){navigation.tick(target,radius,now,active);}
-    String externalStatus = "";
-    private int hudTick = 0;
-    private net.minecraft.world.phys.Vec3 idleAnchor;
-    void setExternalStatus(String raw) {
-        String s = raw == null ? "" : raw.strip();
-        externalStatus = s.equalsIgnoreCase("clear") ? "" : s;
-        ServerPlayer p = owner();
-        if (p != null) {
-            String shown = externalStatus.isEmpty() ? "waiting for orders." : externalStatus;
-            p.sendSystemMessage(net.minecraft.network.chat.Component.literal("[AI] " + helper.name() + ": " + shown), true);
-        }
-    }
     @Override public int maxAreaCells() { return runtime.areaMaxCells; }
     @Override public boolean creativeClear() { return runtime.creativeHelper; }
+    @Override public void navigate(Vec3 target,double radius,long now,BooleanSupplier active){navigation.tick(target,radius,now,active);}
     void tickBody(){
         if(walks()){
             long originGeneration=generation;Object originSession=runtime.connection;
             navigation.fall(()->custody(originGeneration,originSession));
             if(rig==null)rig=new FabricGolemRig(this);rig.tick();
-        } else if (runner.activeId() == null) {
-            if (idleAnchor == null) idleAnchor = entity.position();
-            String st = externalStatus;
-            boolean listening = st.equals("Listening…") || st.equals("Listening...") || st.startsWith("Listening:");
-            if (listening) {
-                ServerPlayer p = owner();
-                if (p != null && p.level() == level() && p.distanceToSqr(entity) <= 64.0) {
-                    var d = p.getEyePosition().subtract(entity.getEyePosition());
-                    if (d.lengthSqr() > 1.0e-8) {
-                        float yaw = (float)(Math.atan2(-d.x, d.z) * 180.0 / Math.PI);
-                        float pitch = (float)(Math.atan2(-d.y, Math.sqrt(d.x*d.x + d.z*d.z)) * 180.0 / Math.PI);
-                        entity.setYRot(yaw); entity.setYHeadRot(yaw); entity.setXRot(pitch);
-                    }
-                }
-            } else if (!st.isEmpty() && !st.equalsIgnoreCase("waiting for orders.")) {
-                double bob = Math.sin(hudTick * 0.35) * 0.22;
-                var next = idleAnchor.add(0, bob, 0);
-                var bp = BlockPos.containing(next.x, next.y, next.z);
-                if (!level().getBlockState(bp).isAir()) next = idleAnchor;
-                float yaw = (entity.getYRot() + 14.0f) % 360.0f;
-                entity.snapTo(next.x, next.y, next.z, yaw, 0.0f);
-                entity.setYHeadRot(yaw);
-            }
-        } else {
-            idleAnchor = null;
-        }
-        if (++hudTick % 20 == 0 && !externalStatus.isEmpty()) {
-            ServerPlayer p = owner();
-            if (p != null) p.sendSystemMessage(net.minecraft.network.chat.Component.literal("[AI] " + helper.name() + ": " + externalStatus), true);
         }
     }
     void removeRig(){if(rig!=null){runtime.retiredRigs.add(rig);rig=null;}}
@@ -183,14 +146,14 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if (runtime.state.kills.killed(helper.id()) || !runtime.audit.healthy() || !runtime.healthy) return "killed";
         if (!runtime.state.opening.allows(helper.owner())) return "switched_off";
         refreshOwner();
-        return away.runningRefusal();
+        return runtime.requireOwnerOnline ? away.runningRefusal() : null;
     }
     void refreshOwner() {
         ServerPlayer current=owner();
         if(current!=null) {protectionActor=current;if(!away.online()) away.returned();}
         else if(away.online()) away.left(runner.activeId()!=null);
     }
-    ServerPlayer actor() {refreshOwner();return owner()!=null?owner():away.runningRefusal()==null?protectionActor:null;}
+    ServerPlayer actor() {refreshOwner();return owner()!=null?owner():!runtime.requireOwnerOnline || away.runningRefusal()==null?protectionActor:null;}
     boolean claimed(BlockPos pos) {
         return runtime.claimed(helper.owner(), dimension(), new Vec3(pos.getX(),pos.getY(),pos.getZ())) && level().isInWorldBounds(pos)
             && level().hasChunkAt(pos) && level().getWorldBorder().isWithinBounds(pos);
@@ -276,11 +239,10 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         BlockPos p = at(a); String refusal = access(p); if (refusal != null) return refusal;
         BlockState current = level().getBlockState(p);
         if (original != null && !current.toString().equals(original)) return "target_changed";
-        boolean creative = runtime.creativeHelper;
         if (a.op().equals("mc.dig")) {
             if (a.args().containsKey("expectedBlock") && !a.args().get("expectedBlock").equals(blockId(current))) return "target_changed";
-            if (creative) {
-                if (current.isAir() || current.is(Blocks.BEDROCK) || current.hasBlockEntity()) return "unbreakable";
+            if (runtime.creativeHelper) {
+                if(current.isAir() || current.is(Blocks.BEDROCK) || current.hasBlockEntity()) return "unbreakable";
             } else {
                 if (!simple(current) || current.hasBlockEntity()) return "unbreakable";
                 ItemStack item = new ItemStack(current.getBlock());
@@ -288,22 +250,17 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             }
         } else {
             Block b = requested(a);
-            if (creative) {
-                if (b == null || b.defaultBlockState().isAir()) return "no_item";
-            } else {
-                if (b == null || !simple(b.defaultBlockState()) || FabricCargo.select(cargo.snapshot(),BuiltInRegistries.ITEM.getKey(b.asItem()).toString())<0) return "no_item";
-            }
-            if (!current.isAir() || !level().getEntities(entity, new AABB(p), e -> !(e instanceof net.minecraft.world.entity.Display)).isEmpty() || entity.getBoundingBox().intersects(new AABB(p))) return "occupied";
-            if (!creative) {
-                BlockPos supporting = support(a);
-                if (supporting == null) return "no_support";
-                if (!nativeInteraction(supporting)) return "not_in_claim";
-            }
+            if (b == null || b.defaultBlockState().isAir()) return "no_item";
+            if (!runtime.creativeHelper && (!simple(b.defaultBlockState()) || FabricCargo.select(cargo.snapshot(),BuiltInRegistries.ITEM.getKey(b.asItem()).toString())<0)) return "no_item";
+            if (!current.isAir() || level().getEntities(entity, new AABB(p)).stream().anyMatch(e -> !(e instanceof net.minecraft.world.entity.Display)) || entity.getBoundingBox().intersects(new AABB(p))) return "occupied";
+            BlockPos supporting = support(a);
+            if (supporting == null && !runtime.creativeHelper) return "no_support";
+            if (supporting != null && !nativeInteraction(supporting)) return "not_in_claim";
         }
         return null;
     }
     @Override public long breakMillis(Action a) {
-        if (runtime.creativeHelper) return 1;
+        if(runtime.creativeHelper) return 1; // BlockWork commits on the next server tick.
         BlockState block=level().getBlockState(at(a));
         return Math.max(1,(long)(block.getDestroySpeed(level(),at(a))*1500*(block.requiresCorrectToolForDrops()?5:1)));
     }
@@ -321,12 +278,14 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if (!active.getAsBoolean()) return interrupted("cancelled");
         BlockPos p = at(a); BlockState before = level().getBlockState(p); ItemStack[] oldCargo = cargo.snapshot();
         boolean dig = a.op().equals("mc.dig");
-        boolean creative = runtime.creativeHelper;
         // Fabric's player break hook attributes the native protection veto to the owner.
         if (dig && !net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(level(), actor(), p, before, level().getBlockEntity(p))) return interrupted("protected");
-        BlockPos supporting = (dig || creative) ? null : support(a);
+        BlockPos supporting = dig ? null : support(a);
+        // Floating creative placement still invokes owner-attributed protection on
+        // the target. Never fabricate an unclaimed/unloaded support block.
+        if(!dig && supporting==null && runtime.creativeHelper) supporting=p;
         BlockState supportBefore = supporting == null ? null : level().getBlockState(supporting);
-        if (!dig && !creative && (supporting == null || !useAllowed(supporting, Direction.getApproximateNearest(p.getX()-supporting.getX(), p.getY()-supporting.getY(), p.getZ()-supporting.getZ())))) return interrupted("protected");
+        if (!dig && (supporting == null || !useAllowed(supporting, Direction.getApproximateNearest(p.getX()-supporting.getX(), p.getY()-supporting.getY(), p.getZ()-supporting.getZ())))) return interrupted("protected");
         if (!active.getAsBoolean() || check(a, original) != null || !cargo.matches(oldCargo)
             || !level().getBlockState(p).equals(before)
             || supporting != null && (!nativeInteraction(supporting) || !level().getBlockState(supporting).equals(supportBefore))) return interrupted("world changed during callback");
@@ -334,12 +293,12 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         // spend its remaining deadline, so custody must be checked AFTER it too.
         if (!active.getAsBoolean()) return interrupted("cancelled during validation");
         BlockState after = dig ? Blocks.AIR.defaultBlockState() : requested(a).defaultBlockState();
-        if (!creative) {
+        if(!runtime.creativeHelper) {
             if(dig) FabricCargo.insert(oldCargo,new ItemStack(before.getBlock()),1);
             else oldCargo[FabricCargo.select(oldCargo,BuiltInRegistries.ITEM.getKey(requested(a).asItem()).toString())].shrink(1);
         }
         if (!level().setBlock(p, after, Block.UPDATE_CLIENTS)) return interrupted("world refused change");
-        if (!creative) cargo.write(oldCargo);
+        if(!runtime.creativeHelper) cargo.write(oldCargo);
         Map<String,Object> evidence = new LinkedHashMap<>(); evidence.put("changed", List.of(Map.of("pos",pos(p),"from",blockId(before),"to",blockId(after)))); evidence.put("held",held());
         return new Result("done",dig?"broken":"placed","",evidence);
     }
@@ -395,7 +354,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         Map<String,Object> result = new LinkedHashMap<>(); result.put("pos",TaskRunner.pos(position())); result.put("hp",entity.getHealth()); result.put("inventory",inventory());
         Map<String,Object> owner = new LinkedHashMap<>(); owner.put("player",ownerId()); owner.put("online",owner()!=null); owner.put("away_work",away.setting());
         if(owner()!=null && visible(owner().getEyePosition(),null,16)) owner.put("pos",TaskRunner.pos(ownerPosition()));
-        refreshOwner(); boolean online=owner()!=null || away.runningRefusal()==null;
+        refreshOwner(); boolean online=owner()!=null || !runtime.requireOwnerOnline || away.runningRefusal()==null;
         owner.put("delegates",List.of()); owner.put("delegation_epoch",runtime.delegationEpoch);owner.put("presence_epoch",presenceEpoch);
         var snapshot=ownerSnapshot(); if(snapshot!=null)owner.put("snapshot",snapshot);
         result.put("owner",owner); result.put("near",online?scan(4,128):List.of()); result.put("scan",online?scan(16,Integer.MAX_VALUE):List.of()); result.put("entities",online?entities():List.of()); result.put("task",runner.activeId()); return result;
