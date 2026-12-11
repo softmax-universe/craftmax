@@ -13,8 +13,9 @@ export async function provision({signal,ledger}){
   const hold=ledger.reserve(0);if(!hold)throw Error('spend cap reached');let cost=null;
   try{return await accountCall({component:'build-quality-judge',provider:request.provider,model:request.modelId,billing_mode:'subscription'},async report=>{
    // The pool passes content blocks through to each vendor's native API.
-   const content=request.images.map(im=>request.provider==='anthropic'?{type:'image',source:{type:'base64',media_type:im.mimeType,data:im.data}}:{type:'image_url',image_url:{url:`data:${im.mimeType};base64,${im.data}`}});
-   content.push({type:'text',text:JSON.stringify(request.prompt)+'\nReturn only JSON. Images are in A, B order when two images are present.'});
+   const labels=request.layer==='pairwise'?['Image A:','Image B:']:['Scanned build contact sheet (eight labelled views):'];
+   const content=request.images.flatMap((im,i)=>[{type:'text',text:labels[i]},request.provider==='anthropic'?{type:'image',source:{type:'base64',media_type:im.mimeType,data:im.data}}:{type:'image_url',image_url:{url:`data:${im.mimeType};base64,${im.data}`}}]);
+   content.push({type:'text',text:JSON.stringify(request.prompt)+'\nReply with ONLY one JSON object matching "output". No prose, no code fence.'});
    const res=await fetch(endpoint,{method:'POST',headers:{authorization:`Bearer ${key}`,'content-type':'application/json'},body:JSON.stringify({model:request.modelId,max_completion_tokens:3000,messages:[{role:'user',content}]}),signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(60000)])});
    if(!res.ok)throw Error(`subscription judge status ${res.status}`);
    const json=await res.json();if(json.model!==request.modelId)throw Error('subscription judge identity mismatch');
