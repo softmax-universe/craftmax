@@ -57,6 +57,8 @@ const glbUrl=(spec,out)=>{const u=spec.version===MODELS.fallback.version?out?.me
  */
 export async function textTo3D({prompt,policy,provider,size=[16,16,16],hollow=false,seed=7,banned=[],caps={},log=()=>{},now=Date.now,tmp=tmpdir()}) {
   const cap={...DEFAULT_CAPS,...caps};
+  for(const k of ['maxUsd','maxMs','maxGlbBytes'])if(!Number.isFinite(cap[k])||cap[k]<=0||cap[k]>DEFAULT_CAPS[k])throw fail('bad_caps');
+  if(!Array.isArray(size)||size.length!==3||size.some(n=>!Number.isInteger(n)||n<1||n>128)||size.reduce((a,b)=>a*b,1)>4096||typeof hollow!=='boolean')throw fail('bad_args');
   if(!provider||['submit','poll','download'].some(k=>typeof provider[k]!=='function'))throw fail('bad_provider');
   if(!Number.isInteger(seed))throw fail('bad_args','seed must be an integer');
   admitPrompt(prompt,policy,banned);
@@ -70,7 +72,7 @@ export async function textTo3D({prompt,policy,provider,size=[16,16,16],hollow=fa
     if(deadlineAt-now()<=0)throw fail('deadline','time cap exhausted');
     const t0=now();let predictionId=null;
     try {
-      const sub=await provider.submit({version:spec.version,input});predictionId=sub.id;
+      const sub=await provider.submit({version:spec.version,input},deadlineAt);predictionId=sub.id;
       const p=await provider.poll(sub.id,deadlineAt);
       if(p.status!=='succeeded')throw fail('provider_'+p.status,`${stage} ${p.status}`);
       const url=pick(p.output);
@@ -78,7 +80,7 @@ export async function textTo3D({prompt,policy,provider,size=[16,16,16],hollow=fa
       return url;
     } catch(e) {
       // A submitted prediction may have been billed; count it unless refused before submit.
-      record(stage,spec,{predictionId,status:e.code??'error',ms:now()-t0,predictSeconds:null,estimatedUsd:predictionId?spec.usd:0});
+      record(stage,spec,{predictionId,status:e.code??'error',ms:now()-t0,predictSeconds:null,estimatedUsd:spec.usd});
       throw e;
     }
   }
@@ -88,13 +90,15 @@ export async function textTo3D({prompt,policy,provider,size=[16,16,16],hollow=fa
     url=await run('mesh',MODELS.primary,{images:[image],generate_model:true,generate_color:true,randomize_seed:false,seed,texture_size:512,mesh_simplify:0.95},o=>glbUrl(MODELS.primary,o));
   } catch(e) {
     // Fall back only for provider-side failure; never past a cap, quota or missing token.
-    if(['cost_cap','deadline','quota','no_token','bad_args'].includes(e.code))throw e;
+    if(!['provider_failed','provider_canceled'].includes(e.code))throw e;
     used=MODELS.fallback;
     url=await run('mesh-fallback',MODELS.fallback,{image,seed,steps:30,octree_resolution:256,remove_background:true},o=>glbUrl(MODELS.fallback,o));
   }
   const t0=now();
   const glb=await provider.download(url,{maxBytes:cap.maxGlbBytes,deadlineAt});
   record('download',used,{status:'ok',ms:now()-t0,bytes:glb.length,estimatedUsd:0});
+  if(now()>deadlineAt)throw fail('deadline');
+  if(glb.length>cap.maxGlbBytes)throw fail('size_cap');
   if(glb.length<20||!glb.subarray(0,4).equals(MAGIC))throw fail('bad_glb','download is not a GLB');
   const dir=await mkdtemp(path.join(tmp,'craftmax-text3d-'));
   try {

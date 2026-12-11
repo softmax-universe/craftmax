@@ -36,9 +36,13 @@ export function createReplicateProvider({ token, fetch: f = globalThis.fetch, sl
   return {
     name: 'replicate',
     /** Pinned model version + JSON input. Only the request body leaves the host. */
-    async submit({ version, input }) {
+    async submit({ version, input }, deadlineAt) {
       if (!/^[0-9a-f]{64}$/.test(version) || !input || typeof input !== 'object') throw ProviderError('bad_args');
-      const p = await call('POST', `${API}/predictions`, { version, input });
+      if (!Number.isFinite(deadlineAt) || deadlineAt <= now()) throw ProviderError('deadline');
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(15000, deadlineAt - now()));
+      let p;
+      try { p = await call('POST', `${API}/predictions`, { version, input }, ctl.signal); }
+      finally { clearTimeout(timer); }
       if (typeof p.id !== 'string' || !/^[a-z0-9]{8,40}$/.test(p.id)) throw ProviderError('bad_response', 'missing prediction id');
       return view(p);
     },
@@ -47,7 +51,12 @@ export function createReplicateProvider({ token, fetch: f = globalThis.fetch, sl
       if (!/^[a-z0-9]{8,40}$/.test(id)) throw ProviderError('bad_args');
       for (;;) {
         const left = deadlineAt - now();
-        if (left <= 0) { await call('POST', `${API}/predictions/${id}/cancel`).catch(() => {}); throw ProviderError('deadline', 'prediction deadline exceeded'); }
+        if (left <= 0) {
+          const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 1000);
+          try { await call('POST', `${API}/predictions/${id}/cancel`, undefined, ctl.signal).catch(() => {}); }
+          finally { clearTimeout(timer); }
+          throw ProviderError('deadline', 'prediction deadline exceeded');
+        }
         const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(left, 15000));
         let p; try { p = view(await call('GET', `${API}/predictions/${id}`, undefined, ctl.signal)); } finally { clearTimeout(timer); }
         if (['succeeded', 'failed', 'canceled'].includes(p.status)) return p;
