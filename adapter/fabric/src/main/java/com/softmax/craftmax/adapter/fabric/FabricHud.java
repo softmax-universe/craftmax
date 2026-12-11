@@ -83,6 +83,9 @@ final class FabricHud {
         ServerPlayer owner=body.owner();
         if(owner==null || !body.runtime.visible(body) || !body.runtime.current(body)
             || body.runtime.connection==null || !body.runtime.endpoint.connected(body.runtime.connection)) {clear();return;}
+        // Explicit Face presence owns its packet-only bubble, ActionBar and pose.
+        // Preserve the action/idle fallback without double rendering or movement.
+        if(!body.presence.text.isEmpty()) {removeBubble();language.reset();lastHud="";return;}
         String status=status();
         if(!status.equals(lastHud) || ticks%20==0) {
             // Match Paper's ActionBar transport; sendOverlayMessage uses system chat.
