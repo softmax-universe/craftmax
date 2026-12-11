@@ -114,5 +114,3 @@
 
 - Deck/World-Memory integration: fresh command queries≠voice prewarm; strip only flat app `landmark` metadata, never receipt-confirmed mutations.
 - Deck local-auto: opt-in+marker; custody/presence revokes work; original owner/Stop-epoch cancellation survives presence loss only; no model epochs.
-
-- Companion: per-turn `reply_guidance`; legacy hello frozen for replays. Deck `test/companion-reply.test.mjs` is a prompt contract, not live style proof.
