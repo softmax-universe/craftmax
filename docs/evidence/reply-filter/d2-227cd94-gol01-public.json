@@ -1,0 +1,182 @@
+{
+  "sourceCommit": "227cd94c84569197aa0945bde0ef520ef5d299fa",
+  "scope": "Actual bounded GOL01 public CLI captures only; not full35 readiness, D1b recapture, final review, required CI or landing. Raw native evidence remains with originating run.",
+  "runs": [
+    {
+      "dataClass": "minor",
+      "command": "node evals/stories/run.mjs --id US-GOL-01 --data-class minor",
+      "exitCode": 0,
+      "stdout": [
+        {
+          "id": "US-GOL-01",
+          "status": "passed",
+          "transcript": [
+            {
+              "step": 1,
+              "view": "wire",
+              "observed": {
+                "product": true,
+                "modelCalls": 1,
+                "digs": 138,
+                "delivered": 138,
+                "shown": 3,
+                "loadedBothDirections": true,
+                "fullInventory": true,
+                "violations": 0,
+                "crossings": 2,
+                "wireActions": 488
+              },
+              "expected": {
+                "product": true,
+                "modelCalls": 1,
+                "digs": 138,
+                "delivered": 138,
+                "shown": 3,
+                "loadedBothDirections": true,
+                "fullInventory": true,
+                "violations": 0
+              },
+              "ok": true
+            },
+            {
+              "step": 2,
+              "view": "owner",
+              "observed": {
+                "private": true,
+                "truthfulProgress": true,
+                "completion": true,
+                "exactCells": 138,
+                "movingOwnerFollow": true
+              },
+              "expected": {
+                "private": true,
+                "truthfulProgress": true,
+                "completion": true,
+                "exactCells": 138,
+                "movingOwnerFollow": true
+              },
+              "ok": true
+            },
+            {
+              "step": 3,
+              "view": "server",
+              "observed": {
+                "worlds": 2,
+                "exactWorld": true,
+                "nativeDigs": 138,
+                "conserved": 138,
+                "noDrops": true,
+                "oneBody": true
+              },
+              "expected": {
+                "worlds": 2,
+                "exactWorld": true,
+                "nativeDigs": 138,
+                "conserved": 138,
+                "noDrops": true,
+                "oneBody": true
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "summary": {
+            "stories": 1,
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0
+          }
+        }
+      ]
+    },
+    {
+      "dataClass": "adult",
+      "command": "node evals/stories/run.mjs --id US-GOL-01 --data-class adult",
+      "exitCode": 0,
+      "stdout": [
+        {
+          "id": "US-GOL-01",
+          "status": "passed",
+          "transcript": [
+            {
+              "step": 1,
+              "view": "wire",
+              "observed": {
+                "product": true,
+                "modelCalls": 1,
+                "digs": 138,
+                "delivered": 138,
+                "shown": 3,
+                "loadedBothDirections": true,
+                "fullInventory": true,
+                "violations": 0,
+                "crossings": 2,
+                "wireActions": 488
+              },
+              "expected": {
+                "product": true,
+                "modelCalls": 1,
+                "digs": 138,
+                "delivered": 138,
+                "shown": 3,
+                "loadedBothDirections": true,
+                "fullInventory": true,
+                "violations": 0
+              },
+              "ok": true
+            },
+            {
+              "step": 2,
+              "view": "owner",
+              "observed": {
+                "private": true,
+                "truthfulProgress": true,
+                "completion": true,
+                "exactCells": 138,
+                "movingOwnerFollow": true
+              },
+              "expected": {
+                "private": true,
+                "truthfulProgress": true,
+                "completion": true,
+                "exactCells": 138,
+                "movingOwnerFollow": true
+              },
+              "ok": true
+            },
+            {
+              "step": 3,
+              "view": "server",
+              "observed": {
+                "worlds": 2,
+                "exactWorld": true,
+                "nativeDigs": 138,
+                "conserved": 138,
+                "noDrops": true,
+                "oneBody": true
+              },
+              "expected": {
+                "worlds": 2,
+                "exactWorld": true,
+                "nativeDigs": 138,
+                "conserved": 138,
+                "noDrops": true,
+                "oneBody": true
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "summary": {
+            "stories": 1,
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0
+          }
+        }
+      ]
+    }
+  ]
+}
