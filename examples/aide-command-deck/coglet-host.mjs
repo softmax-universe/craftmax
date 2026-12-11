@@ -98,7 +98,7 @@ export class CogletHost {
     if (!this.ready) throw Error('native host not booted');
     // Serialize before awaiting: callers cannot mutate admitted request identity.
     const input = structuredClone(event);
-    if (!['fast', 'slow', 'face', 'memory'].includes(guest) || !input || !Number.isSafeInteger(input.seq) || input.seq < 0 ||
+    if (!['fast', 'slow', 'face', 'memory', 'product'].includes(guest) || !input || !Number.isSafeInteger(input.seq) || input.seq < 0 ||
         !Number.isSafeInteger(input.logical_time) || input.logical_time < 0 ||
         (guest === 'fast' && !eventKinds.has(input.kind) && !input.kind?.startsWith('slow.'))) throw Error('invalid native guest event');
     // One admitted event owns delivery until all outputs settle. Refuse rather
@@ -117,6 +117,12 @@ export class CogletHost {
       }
       const entry = { guest, kind: input.kind, seq: input.seq, correlation_id: input.correlation_id,
         record_hash: journal.record_hash, actions: journal.actions };
+      const requests = journal.llm_requests ?? [];
+      if (!Array.isArray(requests) || requests.length > 1 || requests.some(r =>
+        r?.capability !== 'llm.complete' || !/^[0-9a-f]{32}$/.test(r.id) ||
+        !/^[0-9a-f]{32}$/.test(r.correlation_id) || typeof r.model !== 'string' ||
+        !r.input || typeof r.input !== 'object' || Array.isArray(r.input))) throw Error('invalid native model requests');
+      entry.llm_requests = requests;
       this.entries.push(structuredClone(entry));
       if (this.entries.length > this.traceLimit) this.entries.shift();
       for (const action of journal.actions) {
@@ -124,6 +130,10 @@ export class CogletHost {
         // Connector/receiver delivery can be asynchronous. A rejected receipt
         // must fence remaining outputs rather than escape as an unhandled promise.
         await this.onOutput(structuredClone({ type: action.capability, guest, action, record_hash: journal.record_hash }));
+      }
+      for (const request of requests) {
+        if (!this.ready || this.process.closed) throw Error('native host closed during model output');
+        await this.onOutput(structuredClone({ type: 'llm.complete', guest, request, record_hash: journal.record_hash }));
       }
       if (!this.ready || this.process.closed) throw Error('native host closed during output');
       return result;

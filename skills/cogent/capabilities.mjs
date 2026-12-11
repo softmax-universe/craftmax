@@ -21,8 +21,11 @@ export const wave2Requirements = Object.freeze({
   'guard-friend': ['mc.attack', 'mc.follow', 'mc.stop'],
   seal_lava: ['mc.place'],
 });
+export const homesteadRequirements = Object.freeze({
+  'sort-chests': ['mc.goto', 'mc.view_container', 'mc.take', 'mc.store'],
+});
 export function skillRequirements(skill, params = {}, library = skills) {
-  let required = library[skill]?.requiredOps || wave2Requirements[skill] || wave1Requirements[skill];
+  let required = library[skill]?.requiredOps || homesteadRequirements[skill] || wave2Requirements[skill] || wave1Requirements[skill];
   if (!required) return null;
   if (skill === 'get-food') required = [params.how === 'sow' ? 'mc.till_sow' : params.how === 'cook' ? 'mc.smelt' : 'mc.harvest'];
   if (skill === 'guard-friend' && params.stop) required = ['mc.stop'];
@@ -70,4 +73,9 @@ export function advertisedOperations(registry, config) {
   const sensors = app.sensors?.filter(s => s.name === config.survival) ?? [];
   if (config.survival && sensors.length === 1 && sensors[0].pull?.args) ops.push('mc.survival');
   return ops.sort();
+}
+export function advertisedReadOperations(registry, config) {
+  const app = registration(registry, config);
+  const containers = app.sensors?.filter(s => s.name === config.container) ?? [];
+  return config.container && containers.length === 1 && containers[0].pull?.args ? ['mc.view_container'] : [];
 }

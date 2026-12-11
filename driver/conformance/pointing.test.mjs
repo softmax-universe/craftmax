@@ -69,14 +69,25 @@ test('owner ray and position on chat, whisper and click agree with client and se
   await agree(f,at,.15);
 });
 
-test('no block or a block beyond six blocks produces explicit null, not guessed ground',async t=>{
+test('native owner gaze reaches beyond six blocks but not beyond 64, with explicit null for sky',async t=>{
   const f=await fixture(t,{extensions:['owner_snapshot_v1']});
   await aim(f,0,100,0);
-  assert.equal(f.o.bot.blockAtCursor(6),null);
+  assert.equal(f.o.bot.blockAtCursor(64),null);
   {const data=await heard(f);assert.equal(data.looking_at,null);assert.equal(data.owner_snapshot.looking_at,null);}
   await f.r.run('setblock 0 79 10 dirt'); await until(()=>f.o.blockAt(0,79,10)==='dirt');
   await aim(f,.5,79.5,10.5); assert.equal(f.o.bot.blockAtCursor(6),null);
+  {const data=await heard(f);
+    assert.deepEqual(data.looking_at,{x:0,y:79,z:10,block:'minecraft:dirt'});
+    assert.equal(data.owner_snapshot.looking_at.block,'minecraft:dirt');
+    assert.ok(data.owner_snapshot.looking_at.distance>6 && data.owner_snapshot.looking_at.distance<=64);
+  }
+  await f.r.run('setblock 0 79 10 air');
+  await f.r.run('forceload add 0 64');
+  await f.r.run('setblock 0 79 70 dirt');
+  assert.match(await f.r.run('execute if block 0 79 70 dirt'),/Test passed/);
+  await aim(f,.5,79.5,70.5);
   {const data=await heard(f);assert.equal(data.looking_at,null);assert.equal(data.owner_snapshot.looking_at,null);}
+  await f.r.run('forceload remove 0 64');
   await agree(f,await serverPos(f),.15);
 });
 
