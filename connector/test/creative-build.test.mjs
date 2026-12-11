@@ -11,6 +11,8 @@ import {Connector} from '../index.mjs';
 import {Aide2Bridge,registration} from '../aide2.mjs';
 import {BUILD_OPS} from '../../driver/src/creative-build-job.mjs';
 import {CreativeBuilds} from '../creative-build.mjs';
+import {buildRequest} from '../../driver/src/creative-build-job.mjs';
+import {createArtifact,validateArtifact} from '../../minds/design/index.js';
 import {localBuildApproval} from '../../examples/aide-command-deck/build-approval.mjs';
 import {world,placements,source,body,contextFor} from '../../driver/test-support/creative-build-fixture.mjs';
 import {endpoint,until} from './endpoint.mjs';
@@ -50,6 +52,33 @@ async function setup(t,{approve,buildConsentGuide,nativeApproval=false,maxReques
   const status=id=>relay.request('pull',{sensor:'mc_build_status',args:{body,job_id:id}});
   return {c,e,w,worlds,b,relay,start,status};
 }
+test('4096-cell CB-1 artifact crosses the actual AIDE socket within bounded ingress',async t=>{
+  const artifact=createArtifact(Array.from({length:4096},(_,i)=>({x:i%64,y:0,z:Math.floor(i/64),block:'minecraft:stone',part:'body'})));
+  const design={revision:artifact.revision,origin:{x:0,y:78,z:0},cells:artifact.cells};
+  let seen;
+  const {relay}=await setup(t,{approve:({request})=>{seen=request;return null;}});
+  const args={body,source,design,approval:'owner-approved'};
+  assert.ok(Buffer.byteLength(JSON.stringify(args))>65_536);
+  const out=await relay.request('act',{actuator:'mc_build',args});
+  assert.equal(out.error.data.code,'approval_required');
+  assert.equal(seen.placements.length,4096,'admitted to exact artifact validation, not disconnected');
+});
+test('confirmed Stop retires a held child lane before successor dispatch',async t=>{
+  const {start,b,e,relay}=await setup(t,{approve:()=>({context:contextFor(placements),valid:()=>true})});
+  const respond=e.respond;let release,held=false;
+  e.respond=async(ws,m)=>{
+    if(m.method==='mc.query'&&!held){held=true;await new Promise(r=>release=r);}
+    return respond(ws,m);
+  };
+  const old=(await start()).result.result;await until(()=>release);
+  const stopped=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+  assert.equal(stopped.result.result.result.code,'stopped');
+  const successor=(await start()).result.result;
+  assert.notEqual(successor.job_id,old.job_id);
+  await until(()=>e.applications.some(a=>a.method==='mc.place'));
+  assert.equal(b.builds.status({body,job_id:old.job_id}).done,false);
+  release();
+});
 test('model Stop rejects trusted epochs in flat and nested shapes, including saturated ingress',async t=>{
   const {relay,e,b}=await setup(t,{maxRequests:1});
   // Saturation must not let a scoped model Stop use the emergency reserve.
@@ -209,6 +238,44 @@ test('real AIDE WebSocket starts typed job, polls exact receipt-linked cells, an
   assert.equal(e.applications.filter(a=>a.method==='mc.place').length,24);
   assert.equal((await start()).error.data.code,'approval_required');
   const wrong=await relay.request('pull',{sensor:'mc_build_status',args:{body:'h_00000002',job_id:r.job_id}});assert.equal(wrong.error.data.code,'not_found');
+});
+test('CB-1 validated artifact keeps exact revision through AIDE and ordinary receipt-linked acts',async t=>{
+  const artifact=validateArtifact(createArtifact(placements.map(p=>({...p,y:0,part:p.block==='minecraft:stone'?'rim':'body'}))));
+  const design={revision:artifact.revision,origin:{x:0,y:78,z:0},cells:artifact.cells};
+  const approved=buildRequest({source,design,approval:'owner-approved'});
+  let consumed=false;
+  const {status,w,e,relay}=await setup(t,{approve:({request})=>{
+    if(consumed||request.digest!==approved.digest)return null;
+    consumed=true;return {context:contextFor(request.placements),valid:()=>true};
+  }});
+  const envelope={body,source,design,approval:'owner-approved'};
+  const tool=relay.hello.actuators.find(a=>a.name==='mc_build');
+  assert.equal(new Ajv({strict:false}).compile(tool.args)(envelope),true);
+  const first=await relay.request('act',{actuator:'mc_build',args:envelope});
+  const r=first.result.result;assert.equal(r.done,false);assert.equal(r.revision,artifact.revision);
+  let out;
+  for(let n=0;n<300;n++){out=(await status(r.job_id)).result.value;if(out.done)break;await new Promise(r=>setTimeout(r,5));}
+  assert.equal(out.done,true);assert.equal(out.digest,approved.digest);assert.equal(out.revision,artifact.revision);
+  assert.equal(out.placed,artifact.cells.length);assert.equal(w.held,null);
+  assert.ok(out.cells.every(c=>e.applications.some(a=>a.id===c.receipt.id&&a.method==='mc.place')));
+  assert.equal(e.applications.some(a=>a.method==='mc.build'),false);
+  assert.equal((await relay.request('act',{actuator:'mc_build',args:envelope})).error.data.code,'approval_required');
+});
+test('cleanup rejection reserves execution slot until native emergency Stop',async t=>{
+  const {start,b,relay}=await setup(t,{approve:()=>({context:contextFor(placements),valid:()=>true,release:async()=>{throw Error('uncertain cleanup');}})});
+  const r=(await start()).result.result;
+  await until(()=>b.builds.status({body,job_id:r.job_id}).status==='cleanup_failed');
+  assert.equal(b.builds.active(body),true);assert.equal((await start()).error.data.code,'busy');
+  const stop=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+  assert.equal(stop.result.result.result.code,'stopped');assert.equal(b.builds.active(body),false);
+});
+test('throwing approval refresh dispatches scoped Stop through real connector',async t=>{
+  const lease='12345678-1234-1234-1234-123456789012';
+  const {start,b,e}=await setup(t,{approve:()=>({context:contextFor(placements),valid:()=>true,previewLease:lease,refresh:async()=>{throw Error('refresh transport failed');}})});
+  const r=(await start()).result.result;
+  await until(()=>!b.builds.active(body));
+  const out=b.builds.status({body,job_id:r.job_id});assert.equal(out.status,'uncertain');assert.equal(out.done,false);
+  assert.deepEqual(e.applications.map(a=>a.method),['mc.stop']);assert.equal(e.applications[0].params.preview_lease,lease);
 });
 for (const expected of ['done','failed','cancelled','stopped']) {
   test(`build ${expected} waits for physical settlement and cleanup, then emits once`, async t => {
