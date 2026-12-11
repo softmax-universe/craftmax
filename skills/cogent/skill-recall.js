@@ -10,7 +10,8 @@ export function skillRequest(line, { requester, owner, registry, config } = {}) 
   if (!owner || requester !== owner || typeof line !== 'string' || line.length > 240) return null;
   // Normalize spacing/case for matching phrases, but preserve case-sensitive resource/player IDs.
   const text = line.trim().replace(/^please\s+/i, '').replace(/[.!]+$/, '').replace(/\s+/g, ' ');
-  if (/[?"'“”`]/.test(text) || /\b(?:not|never|don't|stop|cancel|and|then|or|after|before|unless|if|without)\b/i.test(text)) return null;
+  const replant = /^(?:farm and replant|harvest and replant|fell and replant|chop and replant)(?: \d+)?$/i.test(text);
+  if ((!replant && /\band\b/i.test(text)) || /[?"'“”`]/.test(text) || /\b(?:not|never|don't|stop|cancel|then|or|after|before|unless|if|without)\b/i.test(text)) return null;
   const hits = [];
   for (const { skill, phrase } of loadPhraseIndex()) {
     if (text.slice(0, phrase.length).toLowerCase() !== phrase || (text.length > phrase.length && text[phrase.length] !== ' ')) continue;
@@ -18,6 +19,8 @@ export function skillRequest(line, { requester, owner, registry, config } = {}) 
     let params = {}, m;
     if (['gather-wood', 'mine-stone', 'mine-iron'].includes(skill)) {
       if (tail) { m = /^(?:(total) )?(\d+)$/.exec(tail); if (!m) continue; params[m[1] || 'count'] = Number(m[2]); }
+    } else if (['farm-and-replant', 'fell-and-replant'].includes(skill)) {
+      if (tail) { if (!/^\d+$/.test(tail)) continue; params[skill === 'farm-and-replant' ? 'count' : 'maxLogs'] = Number(tail); }
     } else if (skill === 'go-to') {
       if (tail) {
         m = new RegExp(`^${XYZ}$`).exec(tail);

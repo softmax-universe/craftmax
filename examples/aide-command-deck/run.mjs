@@ -19,6 +19,7 @@ import {createCapabilityTicketStore} from './factory-tickets.mjs';
 import { deckControls } from './controls.mjs';
 import { configuredVoice } from './voice.mjs';
 import { createHudSync } from './hud.mjs';
+import { modelSettings, recoverModelSettings } from './model-settings.mjs';
 import { Rcon } from '../../driver/src/rcon.mjs';
 import { localBuildApproval, localBuildConsentGuide } from './build-approval.mjs';
 import {configuredWorldMemory} from './world-memory.mjs';
@@ -32,6 +33,7 @@ export async function launch(env = process.env) {
   const body = required(env,'CRAFTMAX_BODY'), owner = required(env,'CRAFTMAX_OWNER');
   const worldMemory=configuredWorldMemory(env,directory,owner);
   const adapterToken = readFileSync(required(env,'ADAPTER_TOKEN_FILE'),'utf8').trim();
+  recoverModelSettings(directory);
   const registry = JSON.parse(readFileSync(join(directory,'registry.json'),'utf8'));
   if (registry.craftmax) throw Error('Remove the retired native craftmax registry entry first');
   const sidecar = new Sidecar();
@@ -39,7 +41,8 @@ export async function launch(env = process.env) {
   const controllerName = env.AIDE_COGLET_NAME ?? process.env.AIDE_COGLET_NAME ?? 'controller';
   const workspace = workspaceIdentity(directory, controllerName), token = randomUUID();
   const privateDir = mkdtempSync(join(tmpdir(),'craftmax-deck-'));
-  let handler, controller, bridge, relay, refreshTimer, hud;
+  let handler, controller, bridge, relay, refreshTimer, hud, settings;
+  const beforeBootstrap=process.env.AIDE_BOOTSTRAP;
   const syncHud = () => {
     sidecar.projectPresence('tick');
     if(bridge?.ready && bridge.connector.routes.has(body) && bridge.bodies.get(body)?.owner?.player === owner) hud?.syncHud(sidecar.view);
@@ -70,14 +73,17 @@ export async function launch(env = process.env) {
   if (!Number.isSafeInteger(port) || port < 0 || port > 65535) throw Error('Invalid COMMAND_DECK_PORT');
   let closing;
   const close = () => closing ??= (async() => {
-    clearInterval(refreshTimer);await hud?.close();sidecar.close();bridge?.skillController?.close();bridge?.stop();controller?.stop();relay?.close();
+    clearInterval(refreshTimer);
+    try {settings?.close();} catch {console.error('Could not restore pending model settings during shutdown');}
+    await hud?.close();sidecar.close();bridge?.skillController?.close();bridge?.stop();controller?.stop();relay?.close();
+    if(beforeBootstrap===undefined)delete process.env.AIDE_BOOTSTRAP;else process.env.AIDE_BOOTSTRAP=beforeBootstrap;
     server.closeAllConnections();await new Promise(resolve => server.close(resolve));
     rmSync(privateDir,{recursive:true,force:true});
   })();
   try {
     await once(server.listen(port,'127.0.0.1'),'listening');
     const origin = `http://127.0.0.1:${server.address().port}`;
-    relay = localRelay(server,workspace,token,{onThread:t=>sidecar.pinThread(t),onNotice:m=>{sidecar.notice(m);syncHud();}});
+    relay = localRelay(server,workspace,token,{admitChat:id=>settings.admit(id),onThread:t=>sidecar.pinThread(t),onNotice:m=>{sidecar.notice(m);syncHud();}});
     const bootstrap = join(privateDir,'bootstrap.json');
     writeFileSync(bootstrap,JSON.stringify({workspace_id:workspace,credential:token,platform_url:origin}),{mode:0o600});
     const connector = new Connector({log:traceConnector.log,servers:[{id:'paper',url:env.ADAPTER_URL ?? `ws://127.0.0.1:${env.ADAPTER_PORT ?? 25680}`,token:adapterToken}],
@@ -104,7 +110,8 @@ export async function launch(env = process.env) {
 
     // Observation only: admission is not proof of a model reply or world success.
     bridge.on('job-ended',event=>sidecar.emit('controller.job.ended',event));
-    const controls = deckControls({sidecar,relay,connector,bridge,body,owner});
+    settings = modelSettings({directory,env,sidecar,controller:()=>controller});
+    const controls = deckControls({sidecar,relay,connector,bridge,body,owner,settings});
     handler = createSidecarHandler(sidecar,{html:sidecarHTML,origin,...controls,
       voiceHud:value=>hud?.voiceHud(value),
       chat:async (text,options,turn)=>{const receipt=await controls.chat(text,options);if(receipt.accepted===true)hud?.admitTurn(turn);return receipt;},
@@ -112,11 +119,12 @@ export async function launch(env = process.env) {
       getState:()=>sidecar.snapshot().state,getTasks:()=>sidecar.snapshot().tasks,
       selectHelper:requested=>{if(requested!==body)throw Error('This deck is host-pinned; restart with another CRAFTMAX_BODY');return {body};}});
     const { Controller } = await import(pathToFileURL(join(harness,'controller/controller.ts')));
-    const before = process.env.AIDE_BOOTSTRAP, beforeName = process.env.AIDE_COGLET_NAME;
+    const beforeName = process.env.AIDE_COGLET_NAME;
     const observe = observeController(sidecar);
-    try {process.env.AIDE_BOOTSTRAP = bootstrap;process.env.AIDE_COGLET_NAME = controllerName;controller = new Controller(directory,event=>{observe(event);syncHud();});}
+    // Replacement Speaker and future builders also need the private bootstrap.
+    process.env.AIDE_BOOTSTRAP = bootstrap;
+    try {process.env.AIDE_COGLET_NAME = controllerName;controller = new Controller(directory,event=>{settings.observe(event);observe(event);syncHud();});}
     finally {
-      if(before===undefined)delete process.env.AIDE_BOOTSTRAP;else process.env.AIDE_BOOTSTRAP=before;
       if(beforeName===undefined)delete process.env.AIDE_COGLET_NAME;else process.env.AIDE_COGLET_NAME=beforeName;
     }
     // Relay credentialSource reads the private bootstrap on reconnect; never overwrite the user's file.
@@ -134,7 +142,7 @@ export async function launch(env = process.env) {
         const metadata = live ? bridge.bodies.get(body) : undefined;
         const nextState = {status:{...sidecar.view.status,body,connected:!!live,mode:'aide2',
           play_profile:metadata ? playProfile(metadata) : null,reply_mode:metadata ? replyModeForBody(metadata) : null,
-          adapter:env.ADAPTER_URL ?? 'local Paper',speaker_model:env.AIDE_SPEAKER_MODEL ?? 'workspace configured',factory_model:env.AIDE_PI_MODEL ?? 'workspace configured'},
+          adapter:env.ADAPTER_URL ?? 'local Paper',...settings.get()},
           bodies:live?[...bridge.bodies.values()]:[],state:controls.projectState()};
         const stateJson = JSON.stringify(nextState);
         if (stateJson !== lastStateJson) { lastStateJson = stateJson; sidecar.emit('state.update', nextState); }
