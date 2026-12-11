@@ -32,7 +32,7 @@ test('goal window survives sequential completed jobs and ticks with no retained 
   assert.equal(s.sidecar.view.status.watchdog.consecutive,15);
 });
 
-for(const status of ['paused','done','failed','cancelled','missing'])test(`goal ${status} transition clears receipts even when resumed before the next tick`,async t=>{
+for(const status of ['paused','done','failed','cancelled'])test(`goal ${status} transition clears receipts even when resumed before the next tick`,async t=>{
   const s=setup(t);
   for(let i=0;i<14;i++)s.action('old'+i);
   s.update([],status==='missing'?[]:[{...goal,status}]);

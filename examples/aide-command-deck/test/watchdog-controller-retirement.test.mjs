@@ -50,6 +50,7 @@ test('watchdog passes receipt-correlated typed jobs to retirement',async t=>{
   const calls=[];
   const w=startWatchdog({sidecar,body:'body',schedule:()=>0,unschedule:()=>{},pause:async p=>{calls.push(p);return {paused:true};}});
   t.after(()=>{w.close();sidecar.close();});
+  sidecar.emit('action.result',{id:'admission',task_id:'task',body:'body',op:'mc.clear',receipt:{value:{source:'controller',job_id:'job',status:'running',removed:0}}});
   for(let i=0;i<20;i++)sidecar.emit('action.result',{id:'poll'+i,task_id:'task',body:'body',op:'mc.clear_status',receipt:{value:{source:'controller',job_id:'job',status:'running',removed:0}}});
   await w.tick();
   assert.deepEqual(calls,[{kind:'task',id:'task',jobs:[{controller:'clears',id:'job'}]}]);

@@ -58,7 +58,7 @@ function completedReceipt(receipt,op) {
 }
 
 export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterval,unschedule=clearInterval}) {
-  const histories=new Map(), pending=new Map(), flights=new Map();let closed=false;
+  const histories=new Map(), pending=new Map(), flights=new Map(), jobOwners=new Map();let closed=false;
   const original=sidecar.emit;
   const key=target=>`${target.kind}:${target.id}`;
   function targetFor(task) {
@@ -70,15 +70,15 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     // Receipt histories already establish thread correlation. Task projections
     // are bounded: an active goal must survive even after its last job rolls out.
     for(const goal of sidecar.view.goals)if(goal.status==='active')active.add(key({kind:'goal',id:goal.id}));
+    for(const [id,h] of histories)if(h.target.kind==='goal' && !sidecar.view.goals.some(g=>g.id===h.target.id && g.status!=='active'))active.add(id);
     return active;
   }
   function reconcileTargets() {
-    const active=new Set(sidecar.view.goals.filter(g=>g.status==='active').map(g=>g.id));
-    for(const [id,h] of histories)if(h.target.kind==='goal' ? !active.has(h.target.id) : !sidecar.view.tasks.some(t=>t.id===h.target.id && t.status==='in_progress' && t.conversation_id===sidecar.thread)) {
+    for(const [id,h] of histories)if(h.target.kind==='goal' ? sidecar.view.goals.some(g=>g.id===h.target.id && g.status!=='active') : sidecar.view.tasks.some(t=>t.id===h.target.id && (t.status!=='in_progress' || t.conversation_id!==sidecar.thread))) {
       // Observe inactive transitions immediately, not only on the 20s tick:
       // pause/resume between ticks must start a new receipt window. Keep only
       // unacknowledged retirement custody so inactive producers still retry.
-      if(pending.has(id)){h.receipts=[];h.owners=[];h.last.clear();h.seen.clear();}
+      if(pending.has(id)){h.receipts=[];h.owners=[];h.seen.clear();}
       else histories.delete(id);
     }
   }
@@ -100,7 +100,7 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     }
     if(!task || task.conversation_id!==sidecar.thread)return;
     const target=targetFor(task), id=key(target);
-    if(target.kind==='task' && task.status!=='in_progress')return;
+    if(target.kind==='task' && task.status!=='in_progress' && !pending.has(id))return;
     let history=histories.get(id);
     if(!history)histories.set(id,history={target,task_id:task.id,seen:new Set(),totals:new Map(),receipts:[],owners:[],last:new Map(),jobs:new Map()});
     if(history.seen.has(data.id))return;
@@ -110,8 +110,14 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     for(let depth=0;depth<8 && receipt && typeof receipt==='object';depth++) {
       if(receipt.source==='controller' && typeof receipt.job_id==='string') {
         const controller=data.op?.startsWith('mc.build')?'builds':data.op?.startsWith('mc.clear')?'clears':null;
-        // The task that admitted a job owns it; a sibling's later status poll never reassigns it.
-        if(controller && !history.jobs.has(receipt.job_id))history.jobs.set(receipt.job_id,{controller,id:receipt.job_id,task_id:task.id});
+        // Admission is the ownership witness, shared across all task/goal windows.
+        // A status poll never grants Stop authority over another producer's job.
+        const jobKey=`${controller}:${receipt.job_id}`;
+        if(controller && ['mc.build','mc.clear'].includes(data.op) && !jobOwners.has(jobKey)) {
+          jobOwners.set(jobKey,task.id);
+          if(jobOwners.size>500)jobOwners.delete(jobOwners.keys().next().value);
+        }
+        if(controller && jobOwners.get(jobKey)===task.id)history.jobs.set(receipt.job_id,{controller,id:receipt.job_id,task_id:task.id});
         break;
       }
       receipt=receipt.result ?? receipt.value;
