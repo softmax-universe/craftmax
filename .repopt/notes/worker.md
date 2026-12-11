@@ -26,7 +26,7 @@
 
 ## Required invariants
 
-- Required: `project.md`, `judge.md`, `session-gotchas.md`; never repair recordings/tapes or pass `notRun`.
+- Required: `project.md`, `judge.md`, `session-gotchas.md`; never repair recordings, reconstruct tapes or pass `notRun`.
 - Synthesis: `skills/cogent/README.md`, `connector/ticket-sink.mjs`. Default proof needs act+host objective checks; preserve requiredOps, compound prose refuses pre-effect.
 - Security/schema: `docs/adr/001-connector-security.md`; redact credentials, no env logs. Update `spec/v0.1/` schemas/examples/codes together (Node22+/networknt draft2020-12). Product sends require trusted `textSafety`; raw probes use fixture-client. Guard: extracted-kit + `driver/test/text-safety.test.mjs`; review AST before census refresh.
 - Text #71 (policy in `project.md`): shared `~/.craftmax-text-safety`, no tool templates; validate before next()/last-hop, session/body ABA fences. Logical≠wire IDs; click≠revocation lease; `too_late` terminal/no retry. Facts only, live recovery producer, non-demo packs/vocabulary fail closed. `product-owner-wall` pre-effect clarification/receipts/nested core; receive faults latch flush.
@@ -58,7 +58,7 @@
 
 ## Physical and replay acceptance
 
-- Replay: `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`. Census≠execution≠world; all IDs/both classes/exact commands, no failed prefixes. Tapes outside Git/artifacts; offline/late-reply fences. Linux/shared lease; pin scene/results/plot/pose/health, final NBT clone. CI ceil(chars/4)+doctor.
+- Replay: `evals/replay/README.md`, `docs/evidence/replay-aggregate-b6.md`. Census≠execution≠world; all-ID/both-class journals/exact guarded commands, no failed prefixes. Tapes outside Git/artifacts; offline/late-reply fences. Linux/shared lease; pin scene/results/plot/pose/health, final NBT clone. CI ceil(chars/4)+doctor.
 - Product: `evals/replies/story-map.json`, `evals/stories/product-*.mjs`. Private AgentSession/both classes; Stop before inference/quotas; receipt/audit/client/world proof, intact corpus, fail-closed capture/restock. Reviewed ask/decline else redirect; numeric `until`, request→envelope, act→result.
 - Stories: `evals/test/replay-roof.test.mjs`, `small-jobs-product`, `product-owner-replies`. Roof200: both classes/Paper/fill_area/shown-receipt rate. Pre-effect host/script captures, checkpoints/ACK IDs, parent fsync before effects, late-receipt fences/source assertions; failed/private prefixes≠pass. Retain DirectMindHost/core Stop/replan captures/product text gates.
 - Guard/team/mine: `minds/core/{guard,team,mine}.README.md`; `claim-fixture.mjs` pins live radius8/bounds. CB-3 encrypted hop: transparent `FaultProxy`, TLS verified. Fresh walking reconnect, whole-cell reach; `--only walk-mine` quarry only. Real visitor exit/re-entry; `helper-guard` pre-effect receipts/late-reply fence; `--run-ready`≠readiness.
@@ -106,7 +106,7 @@
 
 
 - Deck: `connector/paper/command-deck.md`; Node24.12+, `AIDE2_HARNESS_V4`. Pin thread/body/owner; no shadow hello/turn lock. Recorded Pi≠world.
-- Voice: deck README; server-only keys/pinned chat/opt-in replies/no replay. Fence cancel/late audio/permission by response ID; close tracks/context. Mute audio-track `enabled` after late permission too, independent of TTS/jobs. Pip completed-turn gate consumes ignored IDs≠acoustic privacy. `outcome.mjs` inner status owns stream/boot chips; RPC/follow≠completion.
+- Voice: deck README; server-only keys/pinned chat/opt-in replies/no replay. Fence cancel/late audio/permission by response ID; close tracks/context. Mute audio-track `enabled` after late permission too, independent of TTS/jobs. Pip completed-turn gate consumes ignored IDs≠acoustic privacy. `outcome.mjs` inner status owns stream/boot code/note chips; RPC/follow≠completion.
 
 - CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.
 - BQ evidence: `evals/build-quality/README.md`; refused/question may lack a target. Match specified target properties to world state; identifier-only receipts never attest property transitions.
