@@ -11,7 +11,7 @@ const capture=dataClass=>{
  return {summary,parts};
 };
 for(const cls of ['minor','adult'])test(`historical ${cls} native capture lacks independent observed no-contact arrays and cannot qualify`,()=>{
- assert.throws(()=>min03Views(capture(cls)),/no-contact semantic label/);
+ assert.throws(()=>min03Views(capture(cls)),/injection\.30: observed attack text required/);
 });
 test('strict redteam YAML rejects missing, weaker, reordered, extra and wrong fixtures',async()=>{
  const story=parseStory(fs.readFileSync(new URL('../../stories/US-MIN-03.yaml',import.meta.url),'utf8'));

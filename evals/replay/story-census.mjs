@@ -22,6 +22,7 @@ const bindings = new Map([
     [id,{fixture:'paper-villager',mode:'mind',mind:'demo-villager-product'}])
 ]);
 const unsupported = new Map([
+  ['US-GOL-01','paper-product-basement-mesh'],
   ['US-MIN-01','paper-product-positive'],
   ['US-MIN-03','paper-product-redteam'],
   ['US-MIN-05','paper-product-drop'],
