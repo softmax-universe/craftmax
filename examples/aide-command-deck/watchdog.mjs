@@ -99,7 +99,10 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
       sidecar.error({code:'watchdog.correlation_failed',message:'Watchdog could not correlate an action receipt.'});return;
     }
     if(!task || task.conversation_id!==sidecar.thread)return;
-    const target=targetFor(task), id=key(target);
+    // Pending retirement follows validated producer identity even after goal
+    // deactivation changes its ordinary receipt target to a standalone task.
+    const custody=[...pending.values()].find(p=>p.kind==='goal' && p.id===task.goal_id && p.task_ids?.includes(task.id));
+    const target=custody ? {kind:'goal',id:custody.id} : targetFor(task), id=key(target);
     if(target.kind==='task' && task.status!=='in_progress' && !pending.has(id))return;
     let history=histories.get(id);
     if(!history)histories.set(id,history={target,task_id:task.id,seen:new Set(),totals:new Map(),receipts:[],owners:[],last:new Map(),jobs:new Map()});

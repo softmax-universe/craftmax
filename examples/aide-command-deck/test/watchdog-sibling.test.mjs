@@ -104,6 +104,17 @@ test('blocked producer late progress cannot release unconfirmed retirement',asyn
   r.fail(false);await r.w.tick();assert.equal(r.calls.length,3);
 });
 
+test('inactive goal retains late typed admissions in its pending producer scope',async t=>{
+  const r=await rig(t);r.fail(true);
+  for(let i=0;i<15;i++)r.send('z'+i,'a',receipt(0));
+  await r.w.tick();
+  r.sidecar.emit('task.update',{tasks:[{...task('a'),status:'blocked'},task('b')],goals:[{id:'goal',status:'paused'}]});
+  r.send('late','a',job('late-job','running'),'mc.build');
+  r.fail(false);await r.w.tick();
+  assert.deepEqual(r.calls.at(-1).jobs,[{controller:'builds',id:'late-job'}]);
+  assert.deepEqual(r.calls.at(-1).task_ids,['a']);
+});
+
 test('acknowledging one producer preserves a sibling zero streak',async t=>{
   const r=await rig(t);r.fail(true);
   for(let i=0;i<15;i++)r.send('a'+i,'a',receipt(0));
