@@ -90,6 +90,15 @@ Required invariant: invalid calibration continues to suppress all quality/promot
 
 Required invariant: keep calibration fail-closed, PR #335 draft, and quality/Elo/baseline absent. The demonstrated panel-input incompatibility at `pool-paper-host.mjs:17-21` needs a route-level diagnosis outside this eval-owned slice; do not rewrite frozen controls or treat diagnostic-only reports as acceptance.
 
+## Native-image route qualification (run 26)
+
+See [run26.md](run26.md) and `calibration-r26.json`. The repaired native GPT
+image path makes the cow control pass, but unchanged calibration still fails:
+cottage/tree expose unmapped oak-log magenta rendering, exact recognition
+expectations fail other controls, and four controls have unavailable Claude
+pairwise replies. Full local acceptance checks pass; no candidate or quality
+result was admitted. This is not a completed nightly run.
+
 ## Remaining work
 
 BQ-2 calibration/model-port owners must investigate the fixed positive controls and live panel compatibility without tuning frozen expectations to this candidate. Any deliberate fixture/rubric/panel change must form a new version/cohort. Then rerun calibration and the full live set, publish its complete report, obtain exact-head independent cold review and required CI, and merge #335. No nightly schedule is installed by this evidence capture.
