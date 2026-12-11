@@ -131,3 +131,35 @@ test('HUD serializes old in-flight write, old clear, then current target sync',a
   assert.deepEqual(commands.slice(0,3),[`helper hud ${pip} Listening…`,`helper hud ${pip} clear`,`helper hud ${dot} Listening…`]);
   await hud.close();assert.equal(commands.at(-1),`helper hud ${dot} clear`);
 });
+test('switching to idle Dot clears Pip work even while Pip is still placing',async()=>{
+  const {sidecar,select}=fixture(),commands=[],timers=new Set();
+  let release;
+  const hud=createHudSync({body:pip,send:command=>{
+    commands.push(command);
+    if(commands.length===1)return new Promise(resolve=>{release=resolve;});
+  },schedule:fn=>{timers.add(fn);return fn;},unschedule:fn=>timers.delete(fn)});
+  sidecar.emit('state.update',{status:{body:pip,connected:true}});
+  const action={id:'pip-place',body:pip,op:'mc.place',args:{block:'stone'},progress:{placed:0}};
+  sidecar.emit('trace.action',{...action,phase:'dispatch-attempt'});
+  hud.syncHud(sidecar.view);
+  for(const flush of timers){timers.delete(flush);flush();}
+  await tick();
+  assert.deepEqual(commands,[`helper hud ${pip} Building (stone) · 0 blocks`]);
+
+  const {body}=select(dot);
+  hud.retarget(body);
+  sidecar.emit('state.update',{status:{...sidecar.view.status,body}});
+  assert.equal(sidecar.view.presence.mood,'idle');
+  hud.syncHud(sidecar.view);
+  release();await tick();
+  assert.deepEqual(commands,[`helper hud ${pip} Building (stone) · 0 blocks`,`helper hud ${pip} clear`,`helper hud ${dot} clear`]);
+
+  sidecar.emit('trace.action',{...action,phase:'result',source:'adapter',status:'failed'});
+  assert.equal(sidecar.view.presence.mood,'idle');
+  sidecar.emit('trace.action',{...action,id:'dot-place',body:dot,phase:'dispatch-attempt',args:{block:'dirt'}});
+  hud.syncHud(sidecar.view);
+  for(const flush of timers){timers.delete(flush);flush();}
+  await tick();
+  assert.equal(commands.at(-1),`helper hud ${dot} Building (dirt) · 0 blocks`);
+  await hud.close();
+});

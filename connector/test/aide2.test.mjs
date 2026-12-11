@@ -12,7 +12,6 @@ import { actionSchema, opNames, validateMessage } from '../../driver/src/schema.
 import Ajv from '../../driver/node_modules/ajv/dist/2020.js';
 import { endpoint, until, bodyId } from './endpoint.mjs';
 import { playProfile } from '../play-profile.mjs';
-
 // Loopback AIDE 2 relay/backend peer. Every frame traverses real WebSockets;
 // Adapter endpoint below validates requests and emits spec-conforming receipts.
 async function relay(t, { holdHello = false } = {}) {
@@ -154,10 +153,15 @@ test('owner-wide roster accepts siblings, rejects foreign pulls, acts and notifi
   assert.deepEqual(bodies.map(b=>b.body),[bodyId(1),bodyId(2)]);
   await r.request('subscribe',{sensor:'mc_state',interval_ms:50});
   await r.request('subscribe',{sensor:'mc_heard',interval_ms:50});
-  event(e,'mc.state',p=>{p.body=bodyId(2);});
-  event(e,'mc.state',p=>{p.body=bodyId(3);p.data.owner.player='p_foreign';});
+  const connections=r.connections, foreign=(p,i)=>{p.body=bodyId(i);p.data.owner.player='p_foreign';};
+  for(let i=3;i<260;i++){
+    if(i!==3)event(e,'body.appeared',p=>foreign(p,i));
+    event(e,'mc.state',p=>foreign(p,i));
+  }
   event(e,'mc.heard',p=>{p.body=bodyId(3);p.data.player='p_foreign';});
-  await until(()=>b.states.size===2);
+  event(e,'mc.state',p=>{p.body=bodyId(2);}); // Same socket, after the foreign flood.
+  await until(()=>b.states.has(bodyId(2))&&b.ready);
+  assert.equal(r.connections,connections);assert.equal(b.states.size,1);
   const state=(await r.request('pull',{sensor:'mc_state',args:{}})).result.value.bodies;
   assert.deepEqual(state.map(s=>s.body),[bodyId(2)]);
   assert.ok((await r.request('act',{actuator:'mc_stop',args:{body:bodyId(3)}})).error);
@@ -179,24 +183,25 @@ test('grounding availability blips preserve one registration, native owner loss 
   await until(()=>!b.grounding.latest.has(bodyId(1)));
   assert.equal(requests(r).length,hellos,'revocation is independent of catalog churn');
 });
-
-
 test('authoritative owner change removes old adult profile from App and Face metadata',async t=>{
   const {e,b,r}=await setup(t);
   event(e,'body.appeared',p=>{p.data.owner.data_class='adult';p.data.capabilities.creative=true;});
   await until(()=>b.bodies.get(bodyId(1))?.play_profile==='creative-sandbox');
+  event(e,'mc.state');await until(()=>b.states.has(bodyId(1)));
+  await r.request('subscribe',{sensor:'mc_state',interval_ms:50});
+  await until(()=>r.messages.some(m=>m.method==='sense'&&m.params.value?.bodies.length===1));
   event(e,'mc.state',p=>{p.data.owner.player='p_newowner';});
-  await until(()=>b.ready&&b.states.get(bodyId(1))?.play_profile==='public-minor');
+  await until(()=>b.ready&&b.owners.get(bodyId(1))==='p_newowner');
+  assert.equal(b.states.has(bodyId(1)),false);
+  await until(()=>r.messages.some(m=>m.method==='sense'&&m.params.value?.bodies.length===0));
   const projected=(await r.request('pull',{sensor:'mc_bodies',args:{}})).result.value.bodies;
   assert.deepEqual(projected,[],'foreign-owner body is revoked from the pinned conversation');
   assert.equal(b.bodies.get(bodyId(1)).owner.data_class,null);
   assert.equal(playProfile(b.bodies.get(bodyId(1))),'public-minor');
-  event(e,'mc.state',p=>{p.data.owner.player='p_oldowner';}); // Returning never restores classification.
-  await until(()=>b.bodies.get(bodyId(1)).owner.player!=='p_newowner');
+  event(e,'mc.state',p=>{p.data.owner.player=b.chatOwner;}); // Returning never restores classification.
+  await until(()=>b.states.get(bodyId(1))?.play_profile==='public-minor');
   assert.equal(b.bodies.get(bodyId(1)).play_profile,'public-minor');
 });
-
-
 test('App discovery and state project independent profiles without changing adapter events', async t => {
   const {e,r,b} = await setup(t);
   await r.request('subscribe', {sensor:'body_appeared',interval_ms:50});
@@ -238,7 +243,7 @@ test('pinned conversation scopes owner pose across state pull, push, events and 
   event(e,'body.appeared',p=>{p.body=bodyId(2);p.data.owner.player='p_otherowner';});
   for(const [body,player] of [[bodyId(1),owner],[bodyId(2),'p_otherowner']])
     event(e,'mc.state',p=>{p.body=body;p.data.owner.player=player;p.data.owner.snapshot=structuredClone(snapshot);});
-  await until(()=>b.states.size===2);
+  await until(()=>b.states.has(bodyId(1)));
   for(const args of [{},{body:bodyId(1)},{body:bodyId(2)}]) {
     const response=await r.request('pull',{sensor:'mc_state',args});
     assert.deepEqual(response.result.value.bodies.map(s=>s.body),args.body===bodyId(2)?[]:[bodyId(1)]);
@@ -350,7 +355,6 @@ test('recorded whole-clear tool reply starts one job, polls real progress and pr
   assert.equal(status.result.value.status,'cancelled');assert.equal(status.result.value.cells_done,0);
   assert.equal(b.clears.active(recorded.body),false);
 });
-
 for (const terminal of ['done','failed','cancelled','stopped']) test(`settled ${terminal} clear crosses authenticated bridge exactly once`, async t => {
   const {r,e,b}=await setup(t);
   event(e,'body.appeared',p=>{p.data.owner.stop_epoch='fixture-epoch';p.data.capabilities.ops=['mc.clear_area','mc.stop','mc.query'];});
@@ -380,9 +384,7 @@ for (const terminal of ['done','failed','cancelled','stopped']) test(`settled ${
   assert.equal(r.messages.filter(m=>m.method==='controller.job.ended').length,1);
   assert.equal(r.messages.filter(m=>m.method==='chat.send').length,0,'terminal observation is not owner prose');
 });
-
 const terminalRequests = r => r.messages.filter(m => m.method === 'controller.job.ended');
-
 for (const mode of ['lost ack', 'busy', 'reconnect', 'other thread', 'other app', 'missing capability']) {
   test(`terminal outbox fences retry after ${mode}`, async t => {
     const { r, e, b } = await setup(t, { bridge: { timeoutMs: 400 },
@@ -408,7 +410,6 @@ for (const mode of ['lost ack', 'busy', 'reconnect', 'other thread', 'other app'
     const [first] = terminalRequests(r);
     assert.deepEqual(first.params, {job_id:created.result.result.job_id,status:'done',kind:'clear',code:'done'});
     assert.equal(observed.length, 0);
-
     if (mode === 'busy') r.reply(first, {busy:true});
     if (['reconnect', 'other thread', 'other app', 'missing capability'].includes(mode)) {
       const before = r.messages.length;
@@ -446,7 +447,6 @@ for (const mode of ['lost ack', 'busy', 'reconnect', 'other thread', 'other app'
     assert.equal(r.messages.filter(m => m.method === 'chat.send').length, 0);
   });
 }
-
 test('recorded pip come here needs only mc_state; wrong target retries without owner denial', async t => {
   const { createModelPort, recordedBackend } = await import('../../minds/model-port/index.js');
   const { followRequest } = await import('./owner-follow-recording.mjs');
@@ -484,7 +484,6 @@ test('recorded pip come here needs only mc_state; wrong target retries without o
   assert.equal(e.applications[2].params.args.player, owner, 'retry uses observed real owner');
   assert.ok(!e.applications.some(m => m.method === 'mc.reply'), 'no owner-denial chat');
 });
-
 
 test('mc_recipe is local, read-only, available without bodies, and uses normal duplicate-ID custody', async t => {
   const { r, e, c, b } = await setup(t);

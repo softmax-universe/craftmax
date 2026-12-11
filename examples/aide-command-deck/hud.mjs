@@ -100,6 +100,7 @@ export function createHudSync({body,send,supportsMood=false,onUpdate=()=>{},dela
       if(!/^h_[\w-]+$/.test(next))throw Error('Invalid HUD body');
       if(closed || next===body)return;
       const previous=body;body=next;targetGeneration++;sent=sentMood=undefined;lastTaskSentAt=0;
+      taskLabel='';taskMood='idle';project();
       const pending=retargeting ?? flight;
       const switching=Promise.resolve(pending).then(async()=>{
         if(previous)try {await send(`helper hud ${previous} clear`);}catch(error){onError(error);}

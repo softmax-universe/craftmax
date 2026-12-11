@@ -823,25 +823,32 @@ export class Aide2Bridge extends EventEmitter {
     }
     if (method === 'body.appeared' || method === 'body.gone') this.#prune();
     if (method === 'mc.state') {
-      const presence=params.data.owner.presence_epoch;
-      if(presence!==undefined) {
-        if(presence!==this.ownerPresence.get(params.body))this.cancelGrounding(params.body);
-        this.ownerPresence.set(params.body,presence);
-      }
-      if (this.states.size >= 256 && !this.states.has(params.body)) { this.#disconnect(); return; }
       const metadata=this.bodies.get(params.body),owner=params.data.owner;
       if(metadata&&owner) {
         const changed=owner.player&&owner.player!==metadata.owner.player;
         metadata.owner={...metadata.owner,...structuredClone(owner),...(changed?{data_class:null}:{})};
         metadata.play_profile=playProfile(metadata);
       }
-      const state = {server, ...structuredClone(params), play_profile: playProfile(metadata)};
-      if (params.data.task !== null) state.activity = this.connector.pendingTask(params.body,params.data.task)
-        ?? {task_id:params.data.task};
-      this.states.set(params.body, state);
-      if (params.data.owner.player) this.owners.set(params.body, params.data.owner.player);
-      if(this.worldMemory && params.body===this.chatBody && params.data.owner.player===this.worldMemory.owner)
-        state.data.blackboard=this.worldMemory.blackboard(state.data.owner.snapshot??{pos:state.data.owner.pos});
+      if (owner.player) this.owners.set(params.body, owner.player);
+      // Apply authoritative ownership before accounting for state capacity.
+      if (!this.#inOwnerScope(params.body)) {
+        this.ownerPresence.delete(params.body);
+        const removed=this.states.delete(params.body);
+        if (!wasOwned && !removed) return;
+      } else {
+        const presence=owner.presence_epoch;
+        if(presence!==undefined) {
+          if(presence!==this.ownerPresence.get(params.body))this.cancelGrounding(params.body);
+          this.ownerPresence.set(params.body,presence);
+        }
+        if (this.states.size >= 256 && !this.states.has(params.body)) { this.#disconnect(); return; }
+        const state = {server, ...structuredClone(params), play_profile: playProfile(metadata)};
+        if (params.data.task !== null) state.activity = this.connector.pendingTask(params.body,params.data.task)
+          ?? {task_id:params.data.task};
+        this.states.set(params.body, state);
+        if(this.worldMemory && params.body===this.chatBody && owner.player===this.worldMemory.owner)
+          state.data.blackboard=this.worldMemory.blackboard(state.data.owner.snapshot??{pos:state.data.owner.pos});
+      }
     }
     const sensor = aideName(method), held = this.subscriptions.get(sensor);
     if (held) {
