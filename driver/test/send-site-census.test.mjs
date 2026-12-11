@@ -241,7 +241,7 @@ test('Command Deck stays inventoried and product-unreachable even after snapshot
 });
 
 test('native PTT companion stays fixture-only and product-unreachable after snapshot refresh',()=>{
-  for(const name of ['client','companion','process','state']) {
+  for(const name of ['client','companion','process','state','instance','reconnect']) {
     const file=`examples/macos-ptt/${name}.mjs`;
     assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
     assert(!census.reachable.has(file),file);
