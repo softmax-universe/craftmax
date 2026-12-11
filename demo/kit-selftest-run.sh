@@ -1,23 +1,7 @@
 #!/usr/bin/env bash
 # Internal fixture: runs only the extracted kit, never repository test imports.
 set -euo pipefail
-python3 - <<'PY'
-import socket
-from pathlib import Path
-names = sorted(p.name for p in Path('/sys/class/net').iterdir())
-assert names == ['lo'], f'not loopback-only: {names}'
-s = socket.socket()
-s.settimeout(1)
-try:
-    s.connect(('192.0.2.1', 443))
-except OSError:
-    pass
-else:
-    raise SystemExit('external networking unexpectedly available')
-finally:
-    s.close()
-print('isolation PASS: interfaces=lo; external connection refused', flush=True)
-PY
+python3 /fixture/kit-isolation.py
 mkdir -p /reports
 export CRAFTMAX_KIT_PUBLIC_REPORTS=1
 cp /kit/MANIFEST.json /reports/MANIFEST.json
