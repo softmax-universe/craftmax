@@ -38,12 +38,14 @@ export function watchdogControllerClass(Controller,control) {
 
 /** `getThread` must return the launcher's pinned relay conversation, never input from HTTP. */
 export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{}}) {
+  const prepared=new Set();
   return async ({kind,id,jobs=[],task_ids,resolveJobs}) => {
     const thread=getThread();
     if(!['goal','task'].includes(kind) || typeof id!=='string' || !id)throw Error('Expected a watchdog goal/task target');
     if(typeof thread!=='string' || !thread)throw Error('Watchdog cannot pause without a pinned conversation');
+    const scope=JSON.stringify([thread,kind,id,[...(task_ids??[])].sort()]);
     const ask=async confirm=>{
-      const reply=await controller.request({type:'deck.watchdog.pause',id:randomUUID(),params:{kind,id,thread,token,...(Array.isArray(task_ids)?{task_ids}:{}),...(confirm===undefined?{}:{confirm})}});
+      const reply=await controller.request({type:'deck.watchdog.pause',id:randomUUID(),params:{kind,id,thread,token,...(prepared.has(scope)?{retiring:true}:{}),...(Array.isArray(task_ids)?{task_ids}:{}),...(confirm===undefined?{}:{confirm})}});
       if(reply?.error) {
         const error=Error(reply.error.message);error.code=reply.error.data?.code ?? 'unavailable';throw error;
       }
@@ -55,9 +57,9 @@ export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{}
     if(!jobs.length && !resolveJobs)return ask();
     // Subscribers must not see paused:true until typed jobs are actually stopped:
     // block producers, Stop the receipt-correlated jobs, then publish the confirmation.
-    await ask(false);
+    await ask(false);prepared.add(scope);
     await retireJobs(resolveJobs ? resolveJobs() : jobs);
-    return ask(true);
+    const result=await ask(true);prepared.delete(scope);return result;
   };
 }
 

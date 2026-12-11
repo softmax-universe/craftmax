@@ -32,8 +32,9 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
     const p=event.params;
     if(!object(p) || !['goal','task'].includes(p.kind) || typeof p.id!=='string' || !p.id ||
       typeof p.thread!=='string' || !p.thread || typeof event.id!=='string' || !event.id ||
-      Object.keys(p).some(key=>!['token','kind','id','thread','task_ids','confirm'].includes(key)) ||
+      Object.keys(p).some(key=>!['token','kind','id','thread','task_ids','confirm','retiring'].includes(key)) ||
       Object.hasOwn(p,'confirm') && typeof p.confirm!=='boolean' ||
+      Object.hasOwn(p,'retiring') && p.retiring!==true ||
       Object.hasOwn(p,'task_ids') && (p.kind!=='goal' || !Array.isArray(p.task_ids) || !p.task_ids.length || p.task_ids.some(t=>typeof t!=='string' || !t)))
       refuse('invalid','Expected one goal/task ID and the pinned conversation thread');
     const listed=await ask('task.list',{include_finished:true});
@@ -43,10 +44,11 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
       const task=listed.tasks.find(task=>task.id===p.id);
       if(!task)refuse('not_found','Unknown watchdog task');
       if(task.conversation_id!==p.thread)refuse('out_of_scope','Task does not belong to the pinned deck conversation');
-      if(!['pending','in_progress','blocked'].includes(task.status))refuse('conflict','Task is already finished');
+      const terminal=!['pending','in_progress','blocked'].includes(task.status);
+      if(terminal && !p.retiring)refuse('conflict','Task is already finished');
       // Factory tasks have no paused status. blocked retires the producer without
       // cancellation/purge, and permits an explicit subsequent user resume.
-      updates=[task];
+      updates=terminal?[]:[task];
     } else {
       const goals=await ask('goal.list',{include_finished:true});
       const goal=goals.goals?.find(goal=>goal.id===p.id);
@@ -57,7 +59,9 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
       // unscoped requests still require at least one correlated child.
       if(!scoped && !children.length || children.some(task=>task.conversation_id!==p.thread))
         refuse('out_of_scope','Goal is not exclusively correlated to the pinned deck conversation');
-      if(!['active','paused'].includes(goal.status))refuse('conflict','Goal is already finished');
+      if(!['active','paused'].includes(goal.status) && !p.retiring)refuse('conflict','Goal is already finished');
+      if(p.retiring && (!scoped || [...scoped].some(id=>!listed.tasks.some(t=>t.id===id && t.goal_id===p.id && t.conversation_id===p.thread))))
+        refuse('out_of_scope','Retirement retry lost its pinned task correlation');
       // A goal has no conversation owner. Retire only the validated children,
       // never a global goal pause that could capture newly created foreign work.
       updates=children;

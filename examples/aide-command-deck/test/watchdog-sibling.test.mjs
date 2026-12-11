@@ -113,6 +113,26 @@ test('acknowledging one producer preserves a sibling zero streak',async t=>{
   assert.deepEqual(r.calls.map(p=>p.task_ids),[['a'],['a'],['b']]);
 });
 
+for(const kind of ['task','goal'])test(`${kind} terminal transition retains only prepared typed retirement`,async()=>{
+  const {watchdogPause}=await import('../watchdog-control.mjs');
+  const tasks=[task('spinner')],goal={id:'goal',status:'active'};let stops=0,updates=0;
+  const handle=controlHandler({token:'token',publish:async e=>{
+    const answer=e.type==='task.list'?{tasks:tasks.map(t=>({...t}))}:e.type==='goal.list'?{goals:[{...goal}]}:{};
+    if(e.type==='task.update'){updates++;tasks[0].status='blocked';}
+    return {result:{'factory/orchestrator':answer}};
+  }});
+  const controller={request:async e=>{try{return {result:await handle(e)};}catch(error){return {error:{message:error.message,data:{code:error.code}}};}}};
+  const pause=watchdogPause(controller,{token:'token',getThread:()=>'thread',retireJobs:async()=>{if(++stops===1)throw Error('Stop failed');}});
+  const request={kind,id:kind==='task'?'spinner':'goal',...(kind==='goal'?{task_ids:['spinner']}:{}),jobs:[{controller:'builds',id:'j'}]};
+  await assert.rejects(pause(request),/Stop failed/);
+  tasks[0].status='done';goal.status='done';
+  assert.equal((await pause(request)).paused,true);assert.equal(stops,2);assert.equal(updates,1);
+  assert.equal(tasks[0].status,'done');assert.equal(goal.status,'done');
+  // A new host pause has no prepared custody and must fail closed.
+  const fresh=watchdogPause(controller,{token:'token',getThread:()=>'thread',retireJobs:async()=>assert.fail('unprepared Stop')});
+  await assert.rejects(fresh(request),/already finished/);
+});
+
 test('typed Stop failure never publishes a confirmed pause; success confirms after Stop',async()=>{
   const {watchdogPause}=await import('../watchdog-control.mjs');
   for(const stops of [true,false]) {
