@@ -203,6 +203,16 @@ remain the landing gate. Full-wrapper CI for this tree is a separate explicit
 `demo/run.sh`, retains the source SHA, stdout and JUnit reports, and verifies
 closed fixture ports after cleanup; normal PR smoke keeps its existing budget.
 
+The [first hosted full-wrapper attempt](../docs/evidence/faults/reference-demo-2026-12-11-ci-wrapper.json)
+on `f7703898` failed with exit 124: the 40-minute catalog watchdog expired
+at 158 completed passing Paper checks. Driver tests and the adapter build
+passed; the catalog and demo smoke did not complete. Cleanup/closed-port
+verification and evidence upload succeeded. This is failed CI acceptance,
+not a pass. The catalog's outer watchdog is now 60 minutes for hosted-runner
+variance; all suites, individual action deadlines and other 15-minute step
+bounds remain unchanged. The workflow's 85-minute outer command and 90-minute
+job bounds remain in force. A fresh exact-head full-wrapper pass is required.
+
 The expanded complete catalog does not meet the spec's historical warm-cache
 under-five-minute target: this run took about 53 minutes, including about 39
 minutes of Paper conformance. No suite or deadline was removed to claim that

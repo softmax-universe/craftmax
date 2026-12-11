@@ -1,0 +1,20 @@
+{
+  "testedCommit": "f7703898bc9cd8f9b51c758b9b644532e99b86f6",
+  "runUrl": "https://github.com/softmax-universe/craftmax/actions/runs/48735833162",
+  "jobId": 149816145523,
+  "command": "demo/run.sh",
+  "wrapperExit": 124,
+  "accepted": false,
+  "driver": {"tests": 1908, "passed": 1907, "failed": 0, "skipped": 1},
+  "adapterBuild": "BUILD SUCCESSFUL in 3m",
+  "paperConformance": {
+    "completedChecks": 158,
+    "failedAssertionsObserved": 0,
+    "complete": false,
+    "reason": "40-minute catalog watchdog expired before completion"
+  },
+  "smokeExecuted": false,
+  "cleanupAndClosedPortsStep": "success",
+  "artifactUploadStep": "success",
+  "outcome": "Failed acceptance, not a pass or waiver. Increase only the bounded catalog watchdog to 60 minutes; retain all configured suites, individual action deadlines, other step bounds and original performance target. Rerun exact final head."
+}

@@ -73,7 +73,7 @@ test('run installs Connector before tests/build and the default conformance cata
   assert.ok(install < trace.indexOf('npm --prefix driver test'));
   assert.ok(install < trace.indexOf('gradle'));
   assert.ok(install < trace.indexOf('npm --prefix driver run conformance'));
-  assert.match(trace,/timeout --foreground --kill-after=10s 40m npm --prefix driver run conformance -- --config conformance\/config\.demo\.json\n/);
+  assert.match(trace,/timeout --foreground --kill-after=10s 60m npm --prefix driver run conformance -- --config conformance\/config\.demo\.json\n/);
   assert.match(trace,/timeout --foreground --kill-after=10s 15m npm --prefix driver test\n/);
   assert.match(trace,/timeout --foreground --kill-after=10s 15m node driver\/demo\/allay-demo\.mjs\n/);
   assert.doesNotMatch(trace,/--suite /); // Do not silently narrow the shipped catalog.
