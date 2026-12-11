@@ -147,6 +147,8 @@ export class NativeProduct {
   async run(start, epoch) {
     if (this.busy) throw Error('native product busy');
     this.busy = true;
+    let settled;
+    this.idle = new Promise(resolve => { settled = resolve; });
     try {
       await start();
       let steps = 0;
@@ -159,8 +161,10 @@ export class NativeProduct {
           const request = output.request;
           if (request.model !== 'minecraft-planner' || typeof request.input?.prompt !== 'string') throw Error('invalid native planner request');
           const abort = this.abort = new AbortController();
-          const reply = await this.modelPort.dispatch({ kind: 'llm.complete', correlation_id: request.id,
-            payload: { purpose: 'native-minecraft-plan', prompt: request.input.prompt, schema: structuredClone(NATIVE_DECISION_SCHEMA) } }, { signal: abort.signal });
+          const cancelled = new Promise((_, reject) => abort.signal.addEventListener('abort',
+            () => reject(Error('native product custody revoked')), { once: true }));
+          const reply = await Promise.race([cancelled, this.modelPort.dispatch({ kind: 'llm.complete', correlation_id: request.id,
+            payload: { purpose: 'native-minecraft-plan', prompt: request.input.prompt, schema: structuredClone(NATIVE_DECISION_SCHEMA) } }, { signal: abort.signal })]);
           this.check(epoch);
           if (this.abort === abort) this.abort = undefined;
           if (reply?.kind !== 'llm.reply' || reply.correlation_id !== request.id) throw Error('unmatched native model completion');
@@ -198,15 +202,21 @@ export class NativeProduct {
       }
       return this.trace();
     } catch (error) {
+      // Explicit local Stop retires this pump, not its durable host. host.cancel
+      // clears the guest job before a new request can be admitted.
+      if (this.pausing && !this.closed && epoch !== undefined && epoch !== this.epoch) {
+        this.outputs.length = 0;
+        throw error;
+      }
       // There is no uncertain retry/reopen. The launcher may explicitly stop the
       // body using its control plane; never convert this error into completion.
       this.close();
       throw error;
-    } finally { this.busy = false; }
+    } finally { this.busy = false; settled(); }
   }
   async chat(text, { correlation_id = id() } = {}) {
     this.check();
-    if (this.busy) throw Error('native product busy');
+    if (this.busy || this.pausing) throw Error('native product busy');
     if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 4096 ||
       !/^[a-f0-9]{32}$/.test(correlation_id)) throw Error('invalid native owner chat');
     const epoch = this.epoch;
@@ -216,12 +226,27 @@ export class NativeProduct {
       await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request', { intent: text }, correlation_id);
     }, epoch);
   }
-  async pause() {
+  pause() {
     // Revocation/abort is synchronous, before a pending model can publish. Stop
     // is a separate safety transport and only its exact adapter receipt confirms.
-    this.revoke();
-    if (!this.lease) return { paused: true, outcome: null };
-    return this.bodyBinding.pause(this.lease);
+    if (this.pausing) return this.pausing;
+    this.check();
+    const route = this.route, idle = this.idle;
+    this.epoch++;
+    this.abort?.abort();
+    const operation = async () => {
+      // Stop also covers direct-control work, before any wait for native I/O.
+      this.lease ??= this.bodyBinding.acquire('slow');
+      const result = await this.bodyBinding.pause(this.lease);
+      if (!result.paused) { this.close(); return result; } // uncertainty never grants a new lease
+      this.lease = undefined;
+      await idle;
+      if (this.closed || !this.live || this.connector.routes.get(this.body) !== route) throw Error('native product custody revoked');
+      await this.run(() => this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id()));
+      return result;
+    };
+    this.pausing = Promise.resolve().then(operation).finally(() => { this.pausing = undefined; });
+    return this.pausing;
   }
   trace() { return this.host.trace(); }
   close() {

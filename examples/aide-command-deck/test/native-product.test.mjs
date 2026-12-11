@@ -179,6 +179,46 @@ test('pause sends only existing FSF safety Stop and fences a late model', async 
   assert.equal(f.outputs.length, 0);
 });
 
+test('confirmed Stop cancels an uncooperative model, commits host.cancel, and admits the next turn', async t => {
+  const entered = deferred(), late = deferred();
+  const f = fixture(t, {
+    dispatch: async (_m, _o, n) => {
+      if (n === 1) { entered.resolve(); return late.promise; }
+      return { reply: 'Fresh answer', action: null };
+    },
+    act: () => ({ source: 'adapter', result: { status: 'done', code: 'stopped' } }),
+  });
+  const pending = f.product.chat('First', { correlation_id: corr });
+  const rejected = assert.rejects(pending, /custody revoked/);
+  await entered.promise;
+  const paused = f.product.pause();
+  assert.equal(f.product.pause(), paused, 'concurrent Stop shares one request');
+  await assert.rejects(f.product.chat('Too soon'), /busy/);
+  assert.equal((await paused).paused, true);
+  await rejected;
+  assert.equal(f.isClosed(), false);
+  assert.equal(f.calls.length, 1, 'Stop sends even before any body action');
+  assert.ok(f.events.some(e => e.kind === 'host.cancel'));
+  await f.product.chat('Second');
+  late.resolve({ reply: 'Stale answer', action: { skill: 'come', args_json: '{}' } });
+  await new Promise(setImmediate);
+  assert.deepEqual(f.outputs.map(o => o.action.args.text), ['Fresh answer']);
+  assert.equal(f.calls.length, 1, 'the late model cannot act');
+});
+
+test('idle Stop still reaches Paper, can repeat, and uncertain Stop never reopens', async t => {
+  let confirmed = true;
+  const f = fixture(t, { act: () => ({ source: confirmed ? 'adapter' : 'local',
+    result: { status: confirmed ? 'done' : 'failed', code: confirmed ? 'stopped' : 'timeout' } }) });
+  assert.equal((await f.product.pause()).paused, true);
+  assert.equal((await f.product.pause()).paused, true);
+  assert.equal(f.calls.length, 2);
+  confirmed = false;
+  assert.equal((await f.product.pause()).paused, false);
+  await assert.rejects(f.product.chat('Do not resume'), /custody revoked/);
+  assert.equal(f.isClosed(), true);
+});
+
 test('unmatched model reply closes the native session without action or retry', async t => {
   const f = fixture(t);
   f.product.modelPort = { dispatch: async () => ({ kind: 'llm.reply', correlation_id: 'f'.repeat(32), payload: { reply: {} } }) };

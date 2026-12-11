@@ -87,7 +87,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   async function admit(target, text, correlation = randomBytes(16).toString('hex'), turn) {
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
     const product = products.get(target);
-    if (!product || product.closed || product.busy) throw Error('Native product unavailable or busy');
+    if (!product || !product.current(product.epoch) || product.busy || product.pausing) throw Error('Native product unavailable or busy');
+    if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 4096) throw Error('Invalid native owner chat');
     currentTurn = correlation;
     faceLabel = undefined;
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now() });
@@ -149,9 +150,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const id = randomUUID(), route = connector.routes.get(target);
       sidecar.emit('action.start', { id, op, args, body: target, message_id: currentTurn, status: 'admitted', direction: '-> Paper' });
       const run = async () => {
-        if (op === 'mc.stop') await product.pause();
-        const receipt = await connector.act(op, target, args, { deadline_s: 10,
-          ...(op === 'mc.stop' ? { safetyStop: true } : { admit: () => isLive(target) && connector.routes.get(target) === route }) });
+        const receipt = op === 'mc.stop' ? (await product.pause()).outcome
+          : await connector.act(op, target, args, { deadline_s: 10,
+            admit: () => isLive(target) && connector.routes.get(target) === route });
         sidecar.emit('action.result', { id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Paper' });
         refresh();
       };
