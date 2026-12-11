@@ -129,7 +129,7 @@ export class NativeProduct {
       if (typeof wire !== 'string' || Buffer.byteLength(wire) > 16384) throw Error('invalid native product observation');
       this.ingressSeq = input.seq;
       this.observation = wire;
-      if (this.busy) return { observation: 'coalesced' };
+      if (this.busy || this.pausing) return { observation: 'coalesced' };
       return this.run(async () => this.flushObservation(input.correlation_id));
     }
     if (input.kind !== 'user.request' || input.source !== NATIVE_PRODUCT_SOURCES.user ||

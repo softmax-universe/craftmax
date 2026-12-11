@@ -116,14 +116,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const controls = {
     getModels: () => port.snapshot(),
     setModels: async value => {
-      if ([...products.values()].some(p => p.busy)) throw Error('Wait for the active turn before changing models');
+      if ([...products.values()].some(p => p.busy || p.pausing)) throw Error('Wait for the active turn before changing models');
       const result = await port.update(value); refresh(); return result;
     },
     chat: (text, _options, turn) => admit(activeBody, text, undefined, turn),
     history: async () => ({ thread: sidecar.thread, messages: sidecar.snapshot().chat, more: false }),
     selectHelper: async target => {
       if (!isLive(target)) throw Error('Helper/owner is not live');
-      if ([...products.values()].some(p => p.busy)) throw Error('Stop active work before switching helper');
+      if ([...products.values()].some(p => p.busy || p.pausing)) throw Error('Stop active work before switching helper');
       await productFor(target); await hud?.close(); activeBody = target; hud = createHud(target); refresh();
       return { body: target };
     },
@@ -141,7 +141,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const target = activeBody, product = products.get(target);
       if (!isLive(target)) throw Error('Helper/owner is not live');
       if (!['mc.follow', 'mc.goto', 'mc.stop', 'mc.query'].includes(op)) throw Error('Unknown direct action');
-      if (op !== 'mc.stop' && product.busy) throw Error('Native product owns this body; Stop before replacing work');
+      if (op !== 'mc.stop' && (product.busy || product.pausing)) throw Error('Native product owns this body; Stop before replacing work');
       if (op === 'mc.follow' && args.player !== owner) throw Error('Follow is pinned to owner');
       if (op === 'mc.goto') {
         const pos = states.get(target)?.data?.owner?.pos;

@@ -206,6 +206,33 @@ test('confirmed Stop cancels an uncooperative model, commits host.cancel, and ad
   assert.equal(f.calls.length, 1, 'the late model cannot act');
 });
 
+test('observations coalesce throughout Stop receipt and host.cancel without stealing the pump', async t => {
+  const stopEntered = deferred(), stopReceipt = deferred(), cancelEntered = deferred(), cancelCommit = deferred();
+  const f = fixture(t, {
+    act: () => { stopEntered.resolve(); return stopReceipt.promise; },
+    handle: async ({ event }) => {
+      if (event.kind === 'host.cancel') { cancelEntered.resolve(); await cancelCommit.promise; }
+    },
+  });
+  const paused = f.product.pause();
+  await stopEntered.promise;
+  const observe = seq => f.product.deliver({ source: sources.world, kind: 'world.observation', seq,
+    correlation_id: corr, payload: { state: { wire_json: JSON.stringify({ x: seq }) } } });
+  assert.deepEqual(await observe(1), { observation: 'coalesced' });
+  assert.equal(f.product.busy, false, 'no observation pump may enter while awaiting Stop');
+  assert.equal(f.events.length, 0);
+  await assert.rejects(f.product.chat('Too soon'), /busy/);
+  stopReceipt.resolve({ source: 'adapter', result: { status: 'done', code: 'stopped' } });
+  await cancelEntered.promise;
+  assert.deepEqual(await observe(2), { observation: 'coalesced' });
+  cancelCommit.resolve();
+  assert.equal((await paused).paused, true);
+  assert.equal(f.isClosed(), false);
+  await f.product.chat('Next turn');
+  assert.deepEqual(f.events.map(e => e.kind), ['host.cancel', 'world.observation', 'user.request']);
+  assert.equal(f.events[1].payload.wire_json, '{"x":2}');
+});
+
 test('idle Stop still reaches Paper, can repeat, and uncertain Stop never reopens', async t => {
   let confirmed = true;
   const f = fixture(t, { act: () => ({ source: confirmed ? 'adapter' : 'local',
