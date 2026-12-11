@@ -127,7 +127,7 @@ export function normalizeEpisodeBinding(episode) {
 const HUMAN_INPUT_METHODS = new Set(['mc.heard', 'menu.chosen', 'villager.clicked']);
 
 /** Map one validated wire-log.mjs JSONL record into a canonical Softmax Traces v2 event. */
-export function mapWireLogRecordToTraceEvent(row, { appId = 'craftmax', episode = null } = {}) {
+export function mapWireLogRecordToTraceEvent(row, { appId = 'craftmax', episode = row?.episode ?? null } = {}) {
   if (!validateRecord(row).ok) throw new Error('invalid wire log record');
   const binding = normalizeEpisodeBinding(episode);
   const resolvedAppId = binding?.appId ?? appId;
@@ -608,7 +608,8 @@ export class WireLogTracesShipper {
               continue;
             }
             const row = JSON.parse(item.rawLine);
-            const rowEpisode = this.#episodeForSession(row.session);
+            const hasRecordedEpisode = Object.hasOwn(row, 'episode');
+            const rowEpisode = hasRecordedEpisode ? row.episode : this.#episodeForSession(row.session);
             const event = mapWireLogRecordToTraceEvent(row, {
               appId: this.appId,
               episode: rowEpisode,
@@ -625,7 +626,8 @@ export class WireLogTracesShipper {
             batchEndOffset = item.lineEndOffset;
             batchLastSession = row.session;
             batchLastSeq = row.seq;
-            batchEpisode = rowEpisode;
+            // Only the legacy per-session assignment belongs in a cursor.
+            batchEpisode = hasRecordedEpisode ? null : rowEpisode;
           }
 
           if (batchEvents > 0) {
