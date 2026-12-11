@@ -1,0 +1,32 @@
+{
+  "testedCommit": "c31308fb079b8cad471a4caea49c5243b730c524",
+  "baseCommit": "dc497dc7a0421f75fd8b05d9b02163a2ea015072",
+  "worker": "worker-a3",
+  "startedAt": "2026-12-11T04:39:09.993643+00:00",
+  "completedAt": "2026-12-11T04:49:54.144537+00:00",
+  "command": "demo/run.sh --hold",
+  "executionCustody": "native user systemd service craftmax-slice6-run7; durable source/state outside disposable session",
+  "wrapperExit": 1,
+  "tailnetProbeExit": null,
+  "teardownExit": 0,
+  "statusExit": 0,
+  "portsClosed": {
+    "28665": true,
+    "28675": true,
+    "28680": true
+  },
+  "failedTests": [
+    "not ok 122 - live state cap, per-body cadence, latest coalescing and replacement revoke timers"
+  ],
+  "tapSummaries": [
+    "# tests 1908",
+    "# pass 1906",
+    "# fail 1",
+    "# cancelled 0",
+    "# skipped 1",
+    "# duration_ms 624238.432148"
+  ],
+  "heldSuccessMarker": false,
+  "denialAndMovementProbe": "",
+  "accepted": false
+}
