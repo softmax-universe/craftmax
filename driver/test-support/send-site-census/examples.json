@@ -9,9 +9,9 @@
   },
   "examples/aide-command-deck/controls.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "990eaeac1dc4b2248c7904112b972ebd6f6d14be2ee5d54a585a5b1c3dac324f",
-    "callsSignature": "d087aea26429fd3496c11d84fdc166f0e92c7a5616c8dac60de8f9eff1b908a5",
-    "callCount": 75,
+    "executableSignature": "24ff24f6035cf8976d1dfd8a71041b971c7841d76964540725b9ba54dc444be1",
+    "callsSignature": "c936114f4298beecb71239d34c2e1b18844e00c31fda4a6c414240b549f283e3",
+    "callCount": 78,
     "sendSites": [
       {
         "context": "<module>/deckControls/admit",

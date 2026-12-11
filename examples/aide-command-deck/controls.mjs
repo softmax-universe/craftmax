@@ -30,10 +30,13 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
     const current = bridge.states.get(body);
     if(!bridge.ready || !connector.routes.has(body) || bridge.bodies.get(body)?.owner?.player!==owner ||
         current?.data?.owner?.player!==owner) {inventory = undefined;return null;}
-    if(inventory && (inventory.route !== connector.routes.get(body) || inventory.epoch !== bridge.epoch ||
-        (current?.data?.inventory !== undefined && Number.isSafeInteger(current.seq) && current.seq > inventory.seq))) inventory = undefined;
+    const route=connector.routes.get(body), epoch=bridge.epoch;
+    if(inventory && (inventory.route !== route || inventory.epoch !== epoch)) inventory = undefined;
+    if(current?.data?.inventory !== undefined && Number.isSafeInteger(current.seq) && (!inventory || current.seq > inventory.seq))
+      inventory = {route,epoch,seq:current.seq,value:current.data.inventory};
     return inventory && current ? {...current,data:{...current.data,inventory:inventory.value}} : current ?? null;
   };
+  connector?.on?.('notification',({message})=>{if(message.method==='mc.state' && message.params.body===body)projectState();});
   return {
     projectState,
     async chat(text,{source}={}) {
@@ -93,7 +96,8 @@ export function deckControls({sidecar,relay,connector,bridge,body,owner}) {
         const outcome=actionOutcome(receipt);
         sidecar.emit('action.result',{id,op,body,receipt,phase,...outcome,latency_ms:performance.now()-started,direction:'<- Paper'});
         if(unsuccessful(outcome.status))sidecar.error({op,receipt});
-        if(query !== null && query === inventoryQuery && receipt.source==='adapter' && receipt.result?.status==='done' &&
+        if(query !== null)projectState();
+        if(query !== null && query === inventoryQuery && (inventory?.seq ?? -1) <= seq && receipt.source==='adapter' && receipt.result?.status==='done' &&
             bridge.ready && connector.routes.get(body) === route && bridge.epoch === epoch) {
           inventory = {route,epoch,seq,value:receipt.result.evidence.inventory ?? receipt.result.evidence};
           sidecar.emit('state.update',{state:projectState(),inventory_at:new Date().toISOString()});

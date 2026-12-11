@@ -191,6 +191,22 @@ test('overlapping HTTP inventory admissions retain the newest query, not the las
   assert.equal(store.snapshot().recent_events.filter(event=>event.type==='action.result').length,4);
 });
 
+test('inventory notifications survive position-only updates before a pending receipt',async()=>{
+  const store=new Sidecar(),old={body:'h',seq:10,data:{owner:{player:'p'},inventory:['dirt']}};
+  let finish;
+  const bridge={ready:true,epoch:1,bodies:new Map([['h',{owner:{player:'p'}}]]),states:new Map([['h',old]])};
+  const connector=Object.assign(new EventEmitter(),{routes:new Map([['h',{}]]),act:()=>new Promise(resolve=>{finish=resolve;})});
+  const controls=deckControls({sidecar:store,relay:{},connector,bridge,body:'h',owner:'p'});
+  controls.action('mc.query',{what:'inventory'});
+  for(const [seq,data] of [[11,{owner:{player:'p'},inventory:['oak_log']}],[12,{owner:{player:'p'},pos:{x:1,y:2,z:3}}]]) {
+    bridge.states.set('h',{...old,seq,data});
+    connector.emit('notification',{message:{method:'mc.state',params:{body:'h'}}});
+  }
+  finish({source:'adapter',result:{status:'done',evidence:{inventory:['stone']}}});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(controls.projectState().data.inventory,['oak_log']);
+});
+
 test('controller action receipts override successful RPC acknowledgements',()=>{
   for (const status of ['done','rejected','failed','stuck','cancelled']) {
     for (const type of ['act','pull']) {
