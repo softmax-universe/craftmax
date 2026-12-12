@@ -38,7 +38,6 @@
 
 ## Paper, transport and clients
 
-- Paper 26.4: Java25, owners via ViaProxy 3.5.0 bridge (`MC_PORT`; Paper at `+1`), tick_end required; evidence `docs/evidence/paper-26.4-upgrade.md`.
 - Kit: tunnels down/unaddressed/unrouted; retain network-none/cap-drop. Sight: predicate-wait; draining misses in-flight states.
 
 - Paper: `AGENTS.md`, `demo/run.sh [--hold]`; retain deadlines/watchdogs. Tailnet/WHITELIST≠auth; no Git secrets. Fabric26.4/proxy3.5: `demo/fabric-server.md`. Await RCON; compare slots (SNBT truncates). Paper1.21.8: lowercase `lock`, summon `+0.5`, separate protection jar; gate inventory by snapshot/access/deadline.
