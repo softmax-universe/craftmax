@@ -30,7 +30,7 @@ final class InteractionPhysics {
                     ? nativeBlock.getClass().getDeclaredMethod("updateNeighborsInFront",levelType,posType,stateType)
                     : nativeBlock.getClass().getDeclaredMethod("updateNeighbours",stateType,levelType,posType);
             notify.setAccessible(true);
-            Object level=block.getClass().getMethod("getHandle").invoke(block);
+            Object level=block.getClass().getMethod("getLevel").invoke(block);
             Object pos=block.getClass().getMethod("getPosition").invoke(block);
             // Observer shape updates schedule other observers outside this write.
             // Keep source shapes quiet; explicit native output still powers dust.
