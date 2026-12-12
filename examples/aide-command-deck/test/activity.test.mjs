@@ -4,7 +4,6 @@ import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {builderActivity,slowActivity,correlateToolActivity,correlateBusActivity,attributePublisher,classifyStreamItem} from '../activity.mjs';
-import {builderDetail} from '../factory.mjs';
 import {Sidecar,observeController} from '../sidecar.mjs';
 const at='2026-12-09T00:00:00.000Z';
 const later='2026-12-09T00:00:00.125Z';
@@ -188,25 +187,4 @@ test('actual cogent notices add public summaries; dual-source delivery pairs onl
  assert.equal(s.snapshot().status.live_activity.last_thought,'Checking nave walls');
  s.notice(notice('chat.state',{busy:false}));s.notice(notice('chat.state',{busy:true}));
  assert.equal(s.snapshot().status.live_activity.activity_tail.length,0);
-});
-test('factory projects live sessions and reports oversized records instead of claiming a complete empty window',()=>{
- const root=mkdtempSync(join(tmpdir(),'deck-activity-'));
- try {
-  const data=join(root,'data/factory/builder/task');mkdirSync(join(data,'sessions'),{recursive:true});
-  writeFileSync(join(data,'state.json'),JSON.stringify({loop:{phase:'work'}}));
-  const path=join(data,'sessions/a.jsonl'), header={type:'session',timestamp:at};
-  const write=records=>writeFileSync(path,[header,...records.map(r=>r.record)].map(JSON.stringify).join('\n')+'\n');
-  write([start('a'),result('a')]);
-  const a=builderDetail(root,{id:'task',status:'running'}).live_activity;
-  assert.equal(a.started_at,at);assert.equal(a.last_tool,'mc.query');assert.equal(a.counts.succeeded,1);
-  for(const role of ['toolResult','assistant']) {
-   write([start('a'),record({role,toolCallId:'a',content:[{type:'text',text:'x'.repeat(40000)}]})]);
-   const b=builderDetail(root,{id:'task',status:'running'}).live_activity;
-   assert.equal(b.truncated,true);assert.match(b.counts.scope,/partial.*truncated/);
-   assert.ok(JSON.stringify(b).length<1000);
-  }
-  write([start('a'),record({role:'assistant',content:[{type:'text',text:'x'.repeat(40000)}]}),result('a')]);
-  const c=builderDetail(root,{id:'task',status:'running'}).live_activity;
-  assert.equal(c.counts.succeeded,1);assert.equal(c.last_tool,'mc.query');assert.equal(c.truncated,true);
- }finally{rmSync(root,{recursive:true,force:true});}
 });

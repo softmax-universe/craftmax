@@ -1,11 +1,11 @@
-import {companionReplyGuide} from '../aide2.mjs';
+import {companionReplyGuide} from '../capability-catalog.mjs';
 // One player's helper, offered to that player's cogent.
 //
 // The AIDE SDK (@softmax-universe/aide) holds the connection to the cogent's
 // workspace: the credential, the registration, reconnecting, subscriptions
 // and the chat. This file says what is registered with it. The names,
 // descriptions and schemas of the helper's actions and readings are
-// craftmax's own (`registration` in its connector/aide2.mjs); what each one
+// craftmax's own (`registration` in its connector/capability-catalog.mjs); what each one
 // does is a call on craftmax's Connector, which talks to the adapter in
 // Paper. Nothing of craftmax's own relay client is used.
 //

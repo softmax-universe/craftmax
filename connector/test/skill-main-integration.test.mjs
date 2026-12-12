@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {registration} from '../aide2.mjs';
+import {registration} from '../capability-catalog.mjs';
 
 test('main grounding and PR live learning/Factory coexist without weakening grounding admission',()=>{
   const connector={routes:new Map(),canGround:(body,owner)=>body==='h_1'&&owner==='p_1'};

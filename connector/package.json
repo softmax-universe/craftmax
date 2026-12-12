@@ -14,7 +14,6 @@
     "paper:hour-smoke": "node paper/hour-smoke.mjs",
     "paper:restart": "node paper/restart.mjs",
     "paper:faults": "node --test --test-concurrency=1 paper/faults.test.mjs",
-    "paper:build-liveness": "node --test paper/ws-build-probe.test.mjs",
     "paper:area-cap": "node --test paper/area-cap.test.mjs"
   },
   "dependencies": {

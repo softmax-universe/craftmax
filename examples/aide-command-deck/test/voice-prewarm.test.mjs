@@ -4,7 +4,7 @@ import {createServer,request} from 'node:http';
 import {once} from 'node:events';
 import {Sidecar,createSidecarHandler} from '../sidecar.mjs';
 import {deckControls} from '../controls.mjs';
-import {registration,conciseReplyGuide,voiceReplyGuide,companionReplyGuide} from '../../../connector/aide2.mjs';
+import {registration,conciseReplyGuide,voiceReplyGuide,companionReplyGuide} from '../../../connector/capability-catalog.mjs';
 const tick=()=>new Promise(r=>setImmediate(r));
 function fixture() {
   const sidecar=new Sidecar();sidecar.pinThread('thread');

@@ -1,5 +1,5 @@
 // Authored synthetic regression decisions, not a live-model accuracy claim.
-import { groundingGuide } from '../aide2.mjs';
+import { groundingGuide } from '../capability-catalog.mjs';
 export const outputSchema={type:'object',additionalProperties:false,required:['kind','reply','op','args','selection'],properties:{
   selection:{enum:['block','owner','adjacent','ask']},kind:{enum:['action','ask']},reply:{type:'string'},op:{enum:['mc.dig','mc.goto','mc.fill_area',null]},
   args:{type:'object',additionalProperties:false,properties:Object.fromEntries([

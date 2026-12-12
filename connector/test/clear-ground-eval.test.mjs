@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import Ajv from '../../driver/node_modules/ajv/dist/2020.js';
-import {registration} from '../aide2.mjs';
+import {registration} from '../capability-catalog.mjs';
 import {executeOptional} from '../../driver/src/optional-acts.mjs';
 const tape=JSON.parse(readFileSync(new URL('../../driver/conformance/clear-ground.recording.json',import.meta.url)));
 

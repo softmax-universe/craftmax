@@ -7,9 +7,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Sidecar,createSidecarHandler,sanitize,observeController} from '../sidecar.mjs';
 import {sidecarHTML} from '../ui.mjs';
-import {builderDetail,cachedBuilderDetail} from '../factory.mjs';
 import {deckControls} from '../controls.mjs';
-import {launch} from '../run-v4.mjs';
+import {launch} from '../run.mjs';
 import {DatabaseSync} from 'node:sqlite';
 
 async function serve(t,store,controls={}) {
@@ -411,20 +410,6 @@ test('direct actions admit first, then expose adapter rejection, failure and stu
     assert.equal(action.status,status);assert.equal(action.code,'test_code');assert.equal(action.note,'test note');
   }
 });
-test('bounded builder transcript projection and terminal caching',t=>{
-  const root=mkdtempSync(join(tmpdir(),'sidecar-factory-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
-  const data=join(root,'data/factory/builder/task1');mkdirSync(join(data,'sessions/s1'),{recursive:true});
-  writeFileSync(join(data,'state.json'),JSON.stringify({loop:{phase:'ended'}}));
-  const path=join(data,'sessions/s1/turn.jsonl');
-  writeFileSync(path,JSON.stringify({message:{content:[{type:'text',text:'worker output'}]}})+'\n');
-  const task={id:'task1',status:'done'};
-  assert.deepEqual(builderDetail(root,task).log_tail,['worker output']);
-  const first=cachedBuilderDetail(root,task);rmSync(path);
-  assert.deepEqual(cachedBuilderDetail(root,task),first);
-  first.log_tail.push('mutation');assert.deepEqual(cachedBuilderDetail(root,task).log_tail,['worker output']);
-  assert.deepEqual(builderDetail(root,{id:'../escape'}),{id:'../escape'});
-});
-
 test('reconnect trims all histories by UTF-8 bytes without mutating retained state',()=>{
   for(const type of ['chat.message','error','bus']) {
     const store=new Sidecar();store.pinThread('one');
@@ -637,23 +622,20 @@ test('FD-5 prompt inbox is unavailable before pinning and scoped before any comm
   assert.deepEqual(xray.layers[4].recent.map(r=>r.conversation),['one']);
   assert.ok(!JSON.stringify(xray).includes('foreign'));
 });
-test('FD-5 launcher binds prompt reads to its env workspace and owner memory',async t=>{
-  const root=mkdtempSync(join(tmpdir(),'deck-launch-xray-')),directory=join(root,'workspace'),harness=join(root,'harness');
-  mkdirSync(join(directory,'instances/speaker'),{recursive:true});mkdirSync(join(harness,'controller'),{recursive:true});
-  writeFileSync(join(directory,'registry.json'),'{}');writeFileSync(join(root,'token'),'fixture-token');
-  writeFileSync(join(directory,'instances/speaker/workspace.ts'),'export const prompt = `launch-bound policy`;');
-  // A stopped observation-only harness: no provider requests or fabricated world actions.
-  writeFileSync(join(harness,'controller/controller.ts'),'export class Controller { stop() {} }');
+test('FD-5 native launcher serves diagnostics without reading retired harness workspace',async t=>{
+  const root=mkdtempSync(join(tmpdir(),'deck-launch-xray-')),directory=join(root,'workspace');
+  mkdirSync(join(directory,'instances/speaker'),{recursive:true});
+  writeFileSync(join(root,'token'),'fixture-token');
+  writeFileSync(join(directory,'instances/speaker/workspace.ts'),'export const prompt = `retired harness policy`;');
   let runtime;
   t.after(async()=>{await runtime?.close();rmSync(root,{recursive:true,force:true});});
-  runtime=await launch({AIDE2_HARNESS_V4:harness,AIDE_WORKSPACE:directory,CRAFTMAX_OWNER:'p_owner',
-    ADAPTER_TOKEN_FILE:join(root,'token'),ADAPTER_URL:'ws://127.0.0.1:1',COMMAND_DECK_PORT:'0',CRAFTMAX_WORLD:'launch-world'});
-  runtime.sidecar.pinThread('thread');
-  runtime.sidecar.emit('state.update',{status:{body:'h_a'},bodies:[{body:'h_a',owner:{player:'p_owner'}}]});
+  runtime=await launch({CRAFTMAX_STATE_ROOT:directory,CRAFTMAX_OWNER:'p_owner',
+    ADAPTER_TOKEN_FILE:join(root,'token'),ADAPTER_URL:'ws://127.0.0.1:1',COMMAND_DECK_PORT:'0'},
+    {modelPort:{dispatch:async()=>{throw Error('unexpected inference');}},voice:{}});
   const response=await fetch(runtime.origin+'/api/introspect/slow-loop');
   assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');
-  const xray=await response.json();assert.equal(xray.layers[0].policy.text,'launch-bound policy');
-  assert.equal(xray.layers[3].blackboard.world,'launch-world');
+  const xray=await response.json();assert.equal(xray.layers[0].policy.available,false);
+  assert.ok(!JSON.stringify(xray).includes('retired harness policy'));
 });
 test('FD-5 prompt uses acknowledged hello and admitted command-time gaze only',()=>{
   const store=new Sidecar();store.pinThread('thread');
