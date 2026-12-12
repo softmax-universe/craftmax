@@ -190,13 +190,27 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (section != null) for (String id : section.getKeys(false)) {
             String path = "helpers." + id;
             World w = Bukkit.getWorld(UUID.fromString(index.getString(path + ".world")));
-            if (w != null) w.getChunkAt(index.getInt(path + ".cx"), index.getInt(path + ".cz"));
+            if (w == null) continue;
+            Chunk c = w.getChunkAt(index.getInt(path + ".cx"), index.getInt(path + ".cz"));
+            // Paper 26.x loads a chunk's entities after getChunkAt returns and unloads an unticketed
+            // chunk again, so the sweep below can miss a persisted helper. Hold a startup ticket
+            // until a connector attaches and sees the adopted body (or 20 s pass), then release it.
+            String key = startupKey(c);
+            if (!startupHeld.containsKey(key)) {
+                startupHeld.put(key, c);
+                plugin.chunkTickets().acquire(c);
+                plugin.getServer().getScheduler().runTaskLater(plugin, () -> releaseStartup(c), 400L);
+            }
         }
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         bubbles.start();
         for (World w : Bukkit.getWorlds()) sweepParts(w.getEntities());
         for (World w : Bukkit.getWorlds()) for (Entity e : w.getEntities()) adopt(e);
     }
+    private final Map<String, Chunk> startupHeld = new HashMap<>();
+    private static String startupKey(Chunk c) { return c.getWorld().getUID() + ":" + c.getX() + ":" + c.getZ(); }
+    private void releaseStartupAll() { for (Chunk c : new ArrayList<>(startupHeld.values())) releaseStartup(c); }
+    private void releaseStartup(Chunk c) { Chunk held = startupHeld.remove(startupKey(c)); if (held != null) plugin.chunkTickets().release(held); }
     VoiceBridge.Port voicePort() {
         return new VoiceBridge.Port() {
             public VoiceAuthority.Context context(UUID player, String body) { return voiceContext(player, body); }
@@ -325,6 +339,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         CloseDiagnostic.record("paper-opened", c, "session=" + sessionId);
         villagers.opened(c);
         for (Body b : bodies.values()) { b.stateCadence.reset(); appeared(b); state(b); }
+        releaseStartupAll();
     }
     @Override public void closed(Object c) {
         CloseDiagnostic.record("paper-close-entry", c, "session=" + sessionId + " current=" + (connection == c));

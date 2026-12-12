@@ -171,7 +171,7 @@ if(!selected) test('CB-2: every full-cube palette block from chest stock, no fre
  // This catalog tests placement/conservation, not ambient vegetation growth:
  // batch two puts dirt directly beside grass, which can spread before readback.
  const tickRule=await f.r.run('gamerule random_tick_speed');
- const oldTickSpeed=tickRule.match(/: (\d+)$/)?.[1];assert.ok(oldTickSpeed,tickRule);
+ const oldTickSpeed=tickRule.match(/(\d+)\s*$/)?.[1];assert.ok(oldTickSpeed,tickRule);
  try {
  await f.r.run('gamerule random_tick_speed 0');
  for(let start=0;start<BUILD_BLOCKS.length;start+=27) {
