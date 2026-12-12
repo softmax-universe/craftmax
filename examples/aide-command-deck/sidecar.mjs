@@ -280,7 +280,8 @@ export class Sidecar {
     if(!admitted)xray.layers[2]={id:'L3',title:'Command-Time Envelope & Gaze Grounding',available:false,owner_snapshot:null};
     return xray;
   }
-  memorySnapshot() { return sanitize(projectMemory({view:this.view,...this.memoryContext})); }
+  memorySnapshot() { return {...sanitize(projectMemory({view:this.view,...this.memoryContext})),
+    'memory/timeline':this.view.memory?.['memory/timeline'] ?? {}}; }
   snapshot() {
     const memory=this.memorySnapshot();
     return structuredClone({...this.view,memory,coglets:[...this.view.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(memory)],build_plan:this.buildSnapshot()});
@@ -357,8 +358,8 @@ export class Sidecar {
     }
     if (type === 'presence.update') v.presence = d;
     if (type === 'memory.update') {
-      v.memory = d;
-      v.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(d)];
+      v.memory = {...d,'memory/timeline':v.memory?.['memory/timeline']};
+      v.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/') || c.name === 'memory/timeline'),...memoryCogletStatuses(d)];
     }
     // Fast Loop episodic timeline projection: latest bounded snapshot per body, keyed by coglet name.
     if (type === 'memory.timeline' && typeof d.body === 'string') {

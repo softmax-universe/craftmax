@@ -433,7 +433,7 @@ export class NativeProduct {
       return this.pausing ? Promise.all([this.closing, this.pausing.catch(() => {})]) : this.closing;
     }
     this.revoke(); this.closed = true; this.outputs.length = 0;
-    this.timeline?.close();
+    try { this.timeline?.close(); } catch { /* advisory persistence must not prevent teardown */ }
     this.connector.off('notification', this.notification);
     this.connector.off('transport-closed', this.disconnected);
     this.bodyBinding.close();

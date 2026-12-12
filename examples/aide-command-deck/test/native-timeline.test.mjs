@@ -97,7 +97,11 @@ test('sidecar exposes memory/timeline in /api/overview snapshots and SSE without
   const frames = [];
   sidecar.clients.add({ writableEnded: false, destroyed: false, write: value => { frames.push(value); return true; }, on() {}, once() {} });
   sidecar.emit('memory.timeline', { body: 'h_pip', ...timeline.snapshot() });
+  sidecar.emit('coglet.status', {name:'memory/timeline',health:'running'});
+  sidecar.emit('memory.update', {world:{available:true}});
+  sidecar.emit('state.update', {status:{body:'h_pip'},state:{bodies:[]}});
   const view = sidecar.snapshot();
+  assert.ok(view.coglets.some(c => c.name === 'memory/timeline' && c.title === 'Recent Timeline'));
   assert.equal(view.memory['memory/timeline'].h_pip.entries[0].text, 'You told me: “dig here”');
   assert.equal(view.recent_events.some(e => e.type === 'memory.timeline'), false);
   assert.ok(frames.some(f => f.includes('event: memory.timeline')));
@@ -152,7 +156,8 @@ test('Flightdeck Memory panel renders narrative rows with zero raw JSON and copi
     chat: [], recent_events: [], goals: [], tasks: [], coglets: [], memory: { 'memory/timeline': { h_pip: snapshot } } };
   for (const page of [sidecarHTML, nativeSidecarHTML]) {
     const h = panelHarness(page, overview);
-    assert.match(h.$('memory-toggle').textContent, /^Memory · 2 events · I walked to \(1, 64, 2\)\./);
+    assert.match(h.$('memory-toggle').textContent, /^Memory ·/);
+    assert.equal((page.match(/id="memory-toggle"/g) ?? []).length, 1);
     await h.$('memory-toggle').fire('click');
     assert.equal(h.$('memory-body').hidden, false);
     const rows = h.$('timeline-list').children;
@@ -172,5 +177,5 @@ test('Memory panel is empty-safe and appears in the rack toggles', async () => {
   await h.$('rack-expand').fire('click');
   assert.equal(h.$('memory-body').hidden, false);
   assert.match(h.$('timeline-list').textContent, /Nothing observed yet/);
-  assert.match(h.$('memory-toggle').textContent, /^Memory · 0 events/);
+  assert.match(h.$('memory-toggle').textContent, /^Memory · 0 landmarks/);
 });

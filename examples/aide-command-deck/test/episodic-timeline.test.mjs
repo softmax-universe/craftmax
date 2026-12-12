@@ -39,16 +39,16 @@ test('digging and placing blocks are summarised from near-frame diffs with count
   const stone = [[1, 64, 1, 'minecraft:stone'], [1, 65, 1, 'minecraft:stone'], [2, 64, 1, 'minecraft:stone'], [3, 64, 1, 'minecraft:dirt']];
   tl.observeState('h_a', state({ owner: { x: 2, y: 64, z: 2 }, near: stone }));
   c.tick(1000);
-  tl.observeState('h_a', state({ owner: { x: 2, y: 64, z: 2 }, near: stone.slice(1) }));
+  tl.observeState('h_a', state({ owner: { x: 2, y: 64, z: 2 }, near: [[1, 64, 1, 'minecraft:air'], ...stone.slice(1)] }));
   c.tick(1000);
-  tl.observeState('h_a', state({ owner: { x: 2, y: 64, z: 2 }, near: stone.slice(2) }));
+  tl.observeState('h_a', state({ owner: { x: 2, y: 64, z: 2 }, near: [[1, 64, 1, 'minecraft:air'], [1, 65, 1, 'minecraft:air'], [4, 64, 4, 'minecraft:air'], ...stone.slice(2)] }));
   const dug = tl.entries.filter(e => e.category === 'dig');
   assert.equal(dug.length, 1);
   assert.equal(dug[0].count, 2);
-  assert.match(dug[0].text, /You dug 2 stone near \(1, 65, 1\) \(2 blocks\)/);
+  assert.match(dug[0].text, /2 stone removed near \(1, 65, 1\)/);
   c.tick(1000);
   tl.observeState('h_a', state({ owner: { x: 2, y: 64, z: 2 }, near: [...stone.slice(2), [4, 64, 4, 'minecraft:oak_planks']] }));
-  assert.match(texts(tl).at(-1), /placed 1 oak planks near \(4, 64, 4\)/);
+  assert.match(texts(tl).at(-1), /1 oak planks added near \(4, 64, 4\)/);
 });
 
 test('truncated or helper-relative frames never produce phantom dig entries', () => {
@@ -59,6 +59,24 @@ test('truncated or helper-relative frames never produce phantom dig entries', ()
   tl.observeState('h_a', state({ near, helper: { x: 99, y: 64, z: 99 } }));
   tl.observeState('h_a', state({ near: [], helper: { x: 50, y: 64, z: 50 } }));
   assert.equal(tl.entries.length, 0);
+});
+
+test('slow walking accumulates past the noise threshold', () => {
+  const {tl} = make();
+  for (let x = 0; x <= 10; x++) tl.observeState('h_a', state({owner:{x,y:64,z:0}}));
+  assert.match(texts(tl)[0], /walked about 10 blocks east/);
+});
+
+test('visibility changes never become invented edits or owner authorship', () => {
+  const {tl} = make();
+  const stone = [1,64,1,'minecraft:stone'];
+  tl.observeState('h_a', state({near:[stone]}));
+  tl.observeState('h_a', state({near:[]}));
+  tl.observeState('h_a', state({near:[stone]}));
+  assert.equal(tl.entries.length,0);
+  tl.observeState('h_a', state({near:[[1,64,1,'minecraft:air']]}));
+  assert.match(texts(tl)[0], /stone removed/);
+  assert.doesNotMatch(texts(tl)[0], /You dug/);
 });
 
 test('gaze must dwell, then shifts coalesce into one bounded line', () => {

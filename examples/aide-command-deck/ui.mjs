@@ -148,7 +148,7 @@ ${diagnosticsHTML}
           else if (data.state !== undefined && selectedState().inventory !== undefined) invalidateInventory();
           break;
         }
-        case 'memory.update': overview.memory = data; break;
+        case 'memory.update': overview.memory = {...data,'memory/timeline':object(overview.memory)['memory/timeline']}; break;
         case 'coglet.status':
           overview.coglets = [...list(overview.coglets).filter(item => item.name !== data.name),data]; break;
         case 'memory.timeline': {
@@ -187,7 +187,7 @@ ${diagnosticsHTML}
   const stream = new EventSource('/api/stream');
   stream.addEventListener('open', () => { transport = 'Stream open'; scheduleRender(); });
   stream.addEventListener('snapshot', snapshot);
-  for (const type of ['state.update','coglet.status','task.update','chat.message','action.start','action.result','hud.update','presence.update','bus','voxel.delta','memory.update'])
+  for (const type of ['state.update','coglet.status','task.update','chat.message','action.start','action.result','hud.update','presence.update','bus','voxel.delta','memory.update','memory.timeline'])
     stream.addEventListener(type, event => receive(event, type));
   stream.addEventListener('error', event => {
     if (typeof event.data === 'string' && event.data.length) return receive(event,'error');

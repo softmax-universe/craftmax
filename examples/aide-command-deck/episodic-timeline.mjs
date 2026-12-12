@@ -120,7 +120,7 @@ export class EpisodicTimeline {
       this.notifying.unref?.();
     }
     if (!this.file || this.timer) return;
-    this.timer = setTimeout(() => { this.timer = undefined; this.flush(); }, this.saveDelayMs);
+    this.timer = setTimeout(() => { this.timer = undefined; try { this.flush(); } catch { /* advisory persistence failure must not crash the product */ } }, this.saveDelayMs);
     this.timer.unref?.();
   }
   flush() {
@@ -141,8 +141,9 @@ export class EpisodicTimeline {
     if (!data || typeof data !== 'object') return;
     const time = this.now(), before = this.prev.get(body), helper = cell(data.pos), owner = data.owner ?? {};
     const ownerPos = cell(owner.pos);
-    const near = Array.isArray(data.near) && data.truncated !== true
-      ? new Map(data.near.flatMap(b => cell(b?.pos) && typeof b.block === 'string' ? [[at(cell(b.pos)), { pos: cell(b.pos), block: b.block }]] : []))
+    const blocks = Array.isArray(data.scan) ? data.scan : data.near;
+    const near = Array.isArray(blocks) && data.truncated !== true
+      ? new Map(blocks.flatMap(b => cell(b?.pos) && typeof b.block === 'string' ? [[at(cell(b.pos)), { pos: cell(b.pos), block: b.block }]] : []))
       : null;
     if (before) {
       if (typeof owner.online === 'boolean' && typeof before.online === 'boolean' && owner.online !== before.online)
@@ -150,8 +151,8 @@ export class EpisodicTimeline {
       this.diffMove(before.ownerPos, ownerPos);
       this.diffBlocks(before, { helper, near }, ownerPos, time);
     }
-    this.diffGaze(body, owner.snapshot?.looking_at, time);
-    this.prev.set(body, { ownerPos: ownerPos ?? before?.ownerPos, helper, near, online: owner.online ?? before?.online });
+    this.diffGaze(body, owner.snapshot?.looking_at ?? owner.looking_at, time);
+    this.prev.set(body, { ownerPos: ownerPos && (!before?.ownerPos || Math.hypot(ownerPos.x - before.ownerPos.x, ownerPos.z - before.ownerPos.z) + Math.abs(ownerPos.y - before.ownerPos.y) * 0.5 >= MIN_STEP) ? ownerPos : before?.ownerPos, helper, near, online: owner.online ?? before?.online });
   }
   diffMove(from, to) {
     if (!from || !to) return;
@@ -167,21 +168,17 @@ export class EpisodicTimeline {
     if (!before.near || !now.near || !before.helper || !now.helper || at(before.helper) !== at(now.helper) ||
       this.active.size || time < this.settleUntil) return;
     const removed = {}, added = {}, spots = { dig: [], place: [] };
-    // A block that merely left the visible frame may be occluded, not removed. Treat disappearance as a
-    // dig only when no new block appeared this tick; a replaced cell is an explicit change either way.
-    const absent = [];
+    // Visibility/caps change even with a stationary helper. Absence is never air;
+    // narrate only changed cells explicitly present in both observations.
     for (const [key, b] of before.near) {
       const next = now.near.get(key);
       if (next?.block === b.block) continue;
-      if (!next) { if (!AIR.has(b.block)) absent.push(b); continue; }
+      if (!next) continue;
       if (!AIR.has(b.block)) { removed[name(b.block)] = (removed[name(b.block)] ?? 0) + 1; spots.dig.push(b.pos); }
       if (!AIR.has(next.block)) { added[name(next.block)] = (added[name(next.block)] ?? 0) + 1; spots.place.push(next.pos); }
     }
-    for (const [key, b] of now.near) if (!before.near.has(key) && !AIR.has(b.block)) {
-      added[name(b.block)] = (added[name(b.block)] ?? 0) + 1; spots.place.push(b.pos);
-    }
-    if (!Object.keys(added).length) for (const b of absent) { removed[name(b.block)] = (removed[name(b.block)] ?? 0) + 1; spots.dig.push(b.pos); }
-    const by = pos => ownerPos && pos && Math.hypot(ownerPos.x - pos.x, ownerPos.y - pos.y, ownerPos.z - pos.z) <= 8 ? 'owner' : 'unknown';
+    // A nearby owner is not proof of authorship (physics/other players also edit blocks).
+    const by = () => 'unknown';
     for (const [category, blocks] of [['dig', removed], ['place', added]]) {
       const where = spots[category][0];
       if (!where) continue;

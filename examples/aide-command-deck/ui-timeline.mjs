@@ -11,7 +11,7 @@ export const timelineScript = String.raw`
     const latest = entries.at(-1);
     // The shared Memory panel owns its summary; this section renders only timeline rows.
     if (!panelOpen.memory) return;
-    const key = JSON.stringify([snapshot.revision,entries.length,latest?.id,latest?.until]);
+    const key = JSON.stringify([selectedId(),snapshot,streamStale]);
     if (key === timelinePaint) return;
     timelinePaint = key;
     const target = $('timeline-list');
