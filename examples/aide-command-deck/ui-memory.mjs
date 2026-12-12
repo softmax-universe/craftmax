@@ -199,13 +199,13 @@ export const memoryScript = String.raw`
 
     // World & Builds
     const worldPane = pane('world','World & Builds','memory/world · read-only host projection',world);
-    worldPane.append(make('small',(streamStale ? 'Last observed' : 'Live') + ' · ' + (world.world ?? 'world not observed') + (world.source ? ' · ' + scalar(world.source) : ''),'mem-meta'));
+    worldPane.append(make('small',(streamStale ? 'Last observed' : 'Live') + ' · ' + (world.world ?? 'No world loaded') + (world.source ? ' · ' + scalar(world.source) : ''),'mem-meta'));
     group(worldPane,'Landmarks',landmarks,place('📍'),'world');
     group(worldPane,'Recent builds',builds,place('🏗'),'world');
     group(worldPane,'Gaze-grounded references',candidates,place('👁'),'world');
     if (gaze.selected) worldPane.append(make('p','Selected reference · ' + scalar(gaze.selected),'mem-meta'));
     if (gaze.question) worldPane.append(make('p',scalar(gaze.question),'mem-meta'));
-    if (!counts.world) worldPane.append(emptyState('🗺',world.available ? 'Nothing remembered yet' : 'World not observed'));
+    if (!counts.world) worldPane.append(emptyState('🗺',world.available ? 'Nothing remembered yet' : 'No World-Memory exposed by this runtime'));
 
     // Skills: every skill is one auto-collapsed line; details open on click.
     const skillsPane = pane('skills','Skills','memory/skills · read-only host projection',skills);

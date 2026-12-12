@@ -114,7 +114,7 @@ export const rackScript = String.raw`
     const captured = command.owner_snapshot?.captured_at;
     const ageLabel = prewarm != null ? 'prewarm ' + age(Date.now()-stamp({at:prewarm})) :
       'prewarm —' + (captured != null ? ' · snapshot ' + age(Date.now()-stamp({at:captured})) : '');
-    const model = overview.status?.speaker_model ?? slowData?.model ?? 'Model unknown';
+    const model = overview.status?.speaker_model ?? slowData?.model ?? 'Model —';
     rackSummary('slow',[model, slowData ? slowData.total?.estimate?.count + ' est. tok' :
       slowUnavailable ? 'X-ray unavailable' : 'Awaiting X-ray', gazeLabel,
       changedLayers.size + ' changed', inbox.counts ? steer.length + ' steer queued' : 'steer —'].join(' · '));
@@ -171,7 +171,7 @@ export const rackScript = String.raw`
     for (const layer of list(prompt.layers)) {
       const section = make('details'), title = layer.id + ' · ' + layer.title;
       section.dataset.key = 'native-layer:' + layer.id;
-      section.append(make('summary',title),structured(layer.available === false ? 'Not observed in native planner input' : layer.content ?? 'No content reported'));
+      section.append(make('summary',title),(layer.available === false || layer.content == null) ? make('p',layer.available === false ? 'Not part of the native planner input' : 'No content reported') : structured(layer.content,'content'));
       xray.append(section);
     }
     $('loop-context').replaceChildren(make('h3','Fast Loop'),fastRows,make('h3','Slow Loop'),slowRows,xray);

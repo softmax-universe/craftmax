@@ -4,7 +4,7 @@
 
 export const domScript = String.raw`  const expanded = new Map(); const list = value => Array.isArray(value) ? value : []; const object = value => value && typeof value === 'object' ? value : {};
   const json = value => JSON.stringify(value === undefined ? null : value, null, 2);
-  const text = value => value === undefined || value === null || value === '' ? 'unknown' :
+  const text = value => value === undefined || value === null || value === '' ? '—' : typeof value === 'boolean' ? (value ? 'yes' : 'no') :
     Array.isArray(value) ? value.length + (value.length === 1 ? ' item' : ' items') :
     typeof value === 'object' ? Object.keys(value).length + (Object.keys(value).length === 1 ? ' field' : ' fields') : String(value);
   const make = (tag, value, className) => {
@@ -45,7 +45,8 @@ export const domScript = String.raw`  const expanded = new Map(); const list = v
       }
       return prose;
     }
-    const entries = Object.entries(value);
+    // Absent (null/undefined) fields are omitted, never rendered as a placeholder value.
+    const entries = Object.entries(value).filter(([,item]) => Array.isArray(value) || (item !== undefined && item !== null));
     if (!entries.length) return make('span',Array.isArray(value) ? 'No items' : 'No fields','muted');
     if (key === 'blocks' && Array.isArray(value) && value.every(item => item && typeof item === 'object' && typeof (item.block ?? item.type) === 'string')) {
       const groups = new Map(), root = make('div',undefined,'block-evidence');
@@ -131,9 +132,9 @@ export const detailsScript = String.raw`
   for (const node of target.querySelectorAll('details[data-key]')) expanded.set(node.dataset.key, node.open); while (expanded.size > LIMIT * 8) expanded.delete(expanded.keys().next().value); }
   function details(title, value, key) { const node = make('details'); if (key !== undefined) { node.dataset.key = String(key); node.open = expanded.get(String(key)) === true; }
   node.append(make('summary', title), inspection(value)); return node; }
-  function empty(target, message) { target.replaceChildren(make('p', message, 'empty')); } function age(ms) { if (ms === null || !Number.isFinite(ms)) return 'unknown';
+  function empty(target, message) { target.replaceChildren(make('p', message, 'empty')); } function age(ms) { if (ms === null || !Number.isFinite(ms)) return '—';
   return Math.floor(Math.max(0, ms) / 1000) + 's'; } function time(value) {
-  if (value === undefined || value === null) return 'time unknown'; const date = new Date(value); return Number.isNaN(date.getTime()) ? text(value) : date.toLocaleTimeString();
+  if (value === undefined || value === null) return '—'; const date = new Date(value); return Number.isNaN(date.getTime()) ? text(value) : date.toLocaleTimeString();
   } function fields(target, values, definition) { target.replaceChildren();
-  for (const [label, value] of values) { const cell = make(definition ? 'dd' : 'div'); cell.append(structured(value,label)); target.append(make(definition ? 'dt' : 'span', label),cell); }
+  for (const [label, value] of values) { if (value === undefined || value === null || value === '') continue; const cell = make(definition ? 'dd' : 'div'); cell.append(structured(value,label)); target.append(make(definition ? 'dt' : 'span', label),cell); }
   } `;
