@@ -6,7 +6,7 @@ export let now = 1797000000000;
 export function setNow(value) { now = value; }
 const iso = ms => new Date(now + ms).toISOString();
 export const fixture = () => ({
-  status:{body:'h_a',connected:true,mode:'aide2',adapter:'Fabric',speaker_model:'model/speaker'},
+  status:{body:'h_a',connected:true,mode:'coglet',adapter:'Fabric',speaker_model:'model/speaker'},
   bodies:[{body:'h_a',name:'Oak',verb:'Building'},{body:'h_b',name:'Pip'}],
   state:{bodies:[{body:'h_a',data:{hp:18,pos:{x:0,y:64,z:0},owner:{player:'David',online:true,pos:{x:3,y:64,z:4}}}}]},
   chat:[], recent_events:[], goals:[], tasks:[]
@@ -92,6 +92,7 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
   }
   // Preserve the static Timeline nesting used by Memory search traversal.
   nodes.get('memory-timeline').append(nodes.get('timeline-list'));
+  nodes.get('memory-minecraft').append(nodes.get('memory-minecraft-entries'));
   nodes.get('voice-mode').value = 'off';
   document = {
     activeElement:null, getElementById:id => nodes.get(id) ?? null,

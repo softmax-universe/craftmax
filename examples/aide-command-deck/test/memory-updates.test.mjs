@@ -56,3 +56,9 @@ test('Sidecar surfaces timeline, skill and chat mutations in memory/updates',() 
   const coglets = new Set(s.snapshot().memory['memory/updates'].map(u => u.coglet));
   assert.deepEqual([...coglets].sort(),['memory/profile','memory/skills','memory/timeline']);
 });
+test('stable-id landmark renames are logged',() => {
+  const log=new MemoryUpdateLog();
+  const projection=name=>({...empty,world:{available:true,landmarks:[{id:'place',name}]}});
+  log.observe('h_a',projection('Old')); log.observe('h_a',projection('New'));
+  assert.match(log.list('h_a').at(-1).diff,/name: Old → New/);
+});

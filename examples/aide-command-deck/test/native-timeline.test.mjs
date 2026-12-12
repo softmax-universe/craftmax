@@ -194,7 +194,7 @@ test('Flightdeck Memory panel renders narrative rows with zero raw JSON and copi
 
 test('Memory panel is empty-safe and appears in the rack toggles', async () => {
   const h = panelHarness(sidecarHTML, { status: { body: 'h_pip' }, bodies: [{ body: 'h_pip' }], state: { bodies: [] }, chat: [], recent_events: [], coglets: [] });
-  await h.$('rack-expand').fire('click');
+  await h.$('memory-toggle').fire('click');
   assert.equal(h.$('memory-body').hidden, false);
   assert.match(h.$('timeline-list').textContent, /Nothing observed yet/);
   assert.match(h.$('memory-toggle').textContent, /^Memory · 0 landmarks/);

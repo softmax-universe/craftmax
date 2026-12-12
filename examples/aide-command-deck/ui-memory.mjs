@@ -1,4 +1,5 @@
 import {timelineHTML} from './ui-timeline.mjs';
+import {minecraftKbHTML} from './ui-minecraft-kb.mjs';
 
 // Tabs: Timeline · World & Builds · Skills · Profile · Updates. The Timeline pane is static
 // (ui-timeline.mjs paints it); the other panes are painted by renderMemory().
@@ -10,6 +11,7 @@ export const memoryHTML = `<div class="row mem-head"><small>Read-only · remembe
     <button id="memory-search-clear" type="button">Clear</button><span id="memory-search-count" role="status" aria-live="polite"></span></div>
   <div id="memory-tabs" class="mem-tabs" role="tablist" aria-label="Memory sections"></div>
   <section id="memory-timeline" class="mem-pane" data-mem="timeline" role="tabpanel" aria-label="Timeline"><small>memory/timeline · observed events</small>${timelineHTML}</section>
+  <section id="memory-minecraft" class="mem-pane" data-mem="minecraft" role="tabpanel" aria-label="Minecraft KB">${minecraftKbHTML}<div id="memory-minecraft-entries"></div></section>
   <div id="memory-content"></div>`;
 
 // Uses text nodes only: no raw JSON, even for nested bounds/materials.
@@ -98,7 +100,18 @@ export const memoryScript = String.raw`
     const inbox = list(slowData?.layers).find(l => l.id === 'L5');
     const key = JSON.stringify([memory,inbox,streamStale,selectedId()]);
     if (key === memoryPaint) return;
-    const target = $('memory-content'); rememberDetails(target); target.replaceChildren();
+    const target = $('memory-content');
+    const focused = document.activeElement;
+    const walk = node => [node,...Array.from(node.children ?? []).flatMap(walk)];
+    const focusables = node => walk(node).filter(n => ['SUMMARY','BUTTON'].includes(n.tagName));
+    const focusIdentity = node => {
+      if (!node) return null;
+      const detail = node.closest?.('details[data-key]');
+      const pane = node.closest?.('.mem-pane');
+      return [node.tagName,detail?.dataset.key ?? pane?.id ?? '',node.textContent].join('|');
+    };
+    const focusKey = focusables(target).includes(focused) ? focusIdentity(focused) : null;
+    rememberDetails(target); target.replaceChildren();
     const scalar = value => ['string','number','boolean'].includes(typeof value) ? String(value) : '—';
     const point = value => value && ['x','y','z'].every(k => Number.isFinite(value[k]))
       ? ['x','y','z'].map(k => value[k]).join(', ') : '—';
@@ -166,7 +179,7 @@ export const memoryScript = String.raw`
     const inboxRows = inbox?.available ? list(inbox.recent) : [];
     const counts = {timeline:timelineCount,world:landmarks.length + builds.length,skills:skillRows.length,
       profile:prefs.length + rules.length + requests.length + episodes.length + inboxRows.length,minecraft:list(object(memory.minecraft).entries).length,updates:updates.length};
-    const tabs = $('memory-tabs'); tabs.replaceChildren();
+    const tabs = $('memory-tabs'), focusedTab = Array.from(tabs.children).includes(document.activeElement) ? document.activeElement.id : null; tabs.replaceChildren();
     MEMORY_TABS.forEach(([id,label,icon],index) => {
       const tab = make('button',undefined,'mem-tab'); tab.type = 'button'; tab.id = 'memory-tab-' + id; tab.dataset.mem = id;
       tab.setAttribute('role','tab'); tab.setAttribute('aria-controls','memory-' + id);
@@ -180,6 +193,7 @@ export const memoryScript = String.raw`
       });
       tabs.append(tab);
     });
+    if (focusedTab) $(focusedTab)?.focus();
     if (streamStale) target.append(make('p','Stream stale · showing last observed memory','mem-status'));
 
     // World & Builds
@@ -249,8 +263,8 @@ export const memoryScript = String.raw`
     if (!counts.profile) profilePane.append(emptyState('👤','No profile or requests yet'));
 
     const minecraft = object(memory.minecraft);
-    const minecraftPane = pane('minecraft','Minecraft KB','memory/minecraft · version-pinned reference, not action authority',minecraft);
-    group(minecraftPane,'Planning reference',list(minecraft.entries),entry => card('minecraft','⛏',entry.title,[pill(entry.version,'minecraft')],[meta('Source',entry.source),markdown(entry.text)]),'minecraft');
+    const minecraftPane = $('memory-minecraft-entries'); minecraftPane.replaceChildren();
+    group(minecraftPane,'Offline reference',list(minecraft.entries),entry => card('minecraft','⛏',entry.title,[pill(entry.category,'minecraft'),pill(entry.version,'minecraft')],[meta('',entry.summary),meta('',entry.text)]),'minecraft');
     if (!list(minecraft.entries).length) minecraftPane.append(emptyState('⛏','Minecraft reference not exposed'));
 
     // Updates: newest first
@@ -269,6 +283,7 @@ export const memoryScript = String.raw`
       updatesPane.append(log);
     } else updatesPane.append(emptyState('📝','No memory updates yet'));
     applyMemoryTab();
+    if (focusKey) focusables(target).find(node => focusIdentity(node) === focusKey)?.focus();
     memoryPaint = key; filterMemory();
   }
 `;

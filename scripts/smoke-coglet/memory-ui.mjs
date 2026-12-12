@@ -34,12 +34,21 @@ try {
   const colors = await page.$$eval('#memory-tabs .mem-count', n => n.map(x => getComputedStyle(x).color));
   assert.equal(new Set(colors).size, 6, 'each tab count pill has a distinct color: ' + colors);
   assert.ok(await page.isVisible('#memory-timeline')); assert.ok(!(await page.isVisible('#memory-skills')));
-  await page.click('#memory-tab-skills');
+  await page.focus('#memory-tab-timeline'); await page.keyboard.press('ArrowRight');
+  sidecar.emit('memory.timeline',{body:'h_a',entries:[{id:'t1',at:Date.now(),text:'Updated observation',count:2}]});
+  await page.waitForFunction(() => document.querySelector('#memory-timeline')?.textContent.includes('Updated observation'));
+  assert.equal(await page.evaluate(() => document.activeElement.id),'memory-tab-world');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.getAttribute('#memory-tab-skills','aria-selected'),'true');
   const rows = await page.$$eval('#memory-skills details.skill-row', d => d.map(n => ({ open: n.open, h: n.getBoundingClientRect().height, op: n.querySelector('.op-pill').innerText, name: n.querySelector('b').innerText, badge: n.querySelector('.verify-badge').innerText })));
   assert.equal(rows.length, catalog.length); assert.ok(rows.every(r => !r.open && r.h < 40), 'collapsed one-line rows: ' + JSON.stringify(rows.map(r => r.h)));
   assert.ok(rows.some(r => r.op === 'mc.fill_area' && /verified/.test(r.badge)) && rows.some(r => r.op === 'mc.goto' && /installed/.test(r.badge)) && rows.some(r => r.op === 'mc.query'));
   assert.ok((await page.$$eval('#memory-skills .op-pill', n => new Set(n.map(x => getComputedStyle(x).color)).size)) >= 5, 'op pills are color-coded');
-  await page.click('#memory-skills details.skill-row[data-op=build] summary');
+  await page.focus('#memory-skills details.skill-row[data-op=build] summary');
+  sidecar.emit('memory.timeline',{body:'h_a',entries:[{id:'t1',text:'Focus remains in skill',count:3}]});
+  await page.waitForFunction(() => document.querySelector('#memory-timeline')?.textContent.includes('Focus remains in skill'));
+  assert.equal(await page.evaluate(() => document.activeElement.parentElement.dataset.op),'build');
+  await page.keyboard.press('Enter');
   const detail = await page.$eval('#memory-skills details.skill-row[open]', n => n.innerText);
   assert.match(detail, /Version\s+v1/); assert.match(detail, /Description/); assert.match(detail, /Args schema/); assert.match(detail, /Verification/);
   await page.click('#memory-tab-updates');
@@ -71,6 +80,15 @@ try {
   const body = await page.$eval('#memory-body', n => n.innerText);
   assert.doesNotMatch(body, /\{"|\[object Object\]/); assert.equal(await page.$$eval('#memory-body pre', n => n.length), 0);
   assert.ok((await page.$$eval('#memory-body .badge', n => n.filter(b => b.innerText.includes('Copy JSON')).length)) >= 1);
+  // Inserting a row before the focused skill must not redirect keyboard action.
+  await page.click('#memory-tab-skills');
+  await page.focus('[data-key="memskill:fill_area"] summary');
+  sidecar.memoryContext.skills = [{id:'aaa_inserted',op:'mc.query',description:'Inserted skill',version:1},...catalog];
+  sidecar.emit('memory.timeline',{body:'h_a',entries:[{id:'t2',text:'Inserted skill',count:1}]});
+  await page.waitForSelector('[data-key="memskill:aaa_inserted"]');
+  assert.equal(await page.evaluate(() => document.activeElement.closest('details')?.dataset.key),'memskill:fill_area');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('[data-key="memskill:fill_area"][open]').count(),1);
   assert.deepEqual(deck.pageErrors, []);
   if (process.argv[2]) { await page.click('#memory-tab-skills'); await page.$eval('#memory-skills details.skill-row[data-op=query] summary', n => n.click()); await page.locator('#memory-body').screenshot({ path: process.argv[2] }); }
   console.log('memory-ui ok', JSON.stringify({ tabs, rows: rows.length, updates: log.length }));
