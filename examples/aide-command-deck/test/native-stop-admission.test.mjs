@@ -1,6 +1,7 @@
 // Pure Node composition: Stop owns admission until its committed cancellation.
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,7 +12,10 @@ const deferred = () => { let resolve; const promise = new Promise(r => { resolve
 
 async function setup(t, { retained = false } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'native-stop-admission-'));
-  if (retained) mkdirSync(join(directory, 'h_pip'));
+  if (retained) {
+    const scope = createHash('sha256').update(JSON.stringify({ world: 'default-local', owner: 'p_owner' })).digest('hex');
+    mkdirSync(join(directory, 'coworld', scope, 'h_pip'), { recursive: true });
+  }
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const connector = new EventEmitter(), calls = [], events = [];
   const stopEntered = deferred(), receipt = deferred(), cancelEntered = deferred(), commit = deferred();
