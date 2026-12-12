@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { capState } from '../../driver/src/adapter-limits.mjs';
+import { playProfile } from '../../connector/play-profile.mjs';
 import { CogletHost } from './coglet-host.mjs';
 import { validNativeChat } from './native-chat-text.mjs';
 import { guestReceipt } from './native-receipt.mjs';
@@ -11,8 +12,10 @@ export const NATIVE_PRODUCT_SOURCES = Object.freeze({
   user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
   planner: 'hub:' + 'd'.repeat(64), body: 'surface:' + 'f'.repeat(64),
 });
-const skills = ['come', 'goto', 'query', 'dig', 'place', 'give', 'stop'];
-const ops = new Set(['mc.goto', 'mc.query', 'mc.dig', 'mc.place', 'mc.give', 'mc.stop']);
+const baselineOps = ['mc.goto', 'mc.query', 'mc.dig', 'mc.place', 'mc.give', 'mc.stop', 'mc.follow'];
+const ops = new Set([...baselineOps, 'mc.fill_area', 'mc.clear_area', 'mc.blueprint']);
+const skills = ['come', ...Array.from(ops, op => op.slice(3))];
+const maxArgsBytes = 4096;
 const id = () => randomBytes(16).toString('hex');
 // Which graph node sends each guest event kind (telemetry only).
 const TELEMETRY_SOURCES = { 'user.request': 'deck', 'host.cancel': 'deck', 'world.observation': 'paper',
@@ -23,15 +26,26 @@ const observationBytes = 16384; // Matches the Minecraft product guest's wire_js
 // plus their arguments in one prompt. The companion's input frame stays 32 KiB.
 const plannerResponseBytes = 1024 * 1024;
 export const NATIVE_DECISION_SCHEMA = Object.freeze({
-  type: 'object', additionalProperties: false, required: ['reply', 'action'],
+  type: 'object', additionalProperties: false, required: ['action'],
   properties: {
-    reply: { type: 'string', maxLength: 1024 },
+    thought: { description: 'Brief internal operational status, without detailed reasoning.', anyOf: [{ type: 'string', minLength: 1, maxLength: 160 }, { type: 'null' }] },
+    reply: { description: 'Explicit owner-facing speech, or null for silent steps.', anyOf: [{ type: 'string', maxLength: 1024 }, { type: 'null' }] },
     action: { anyOf: [{ type: 'null' }, {
       type: 'object', additionalProperties: false, required: ['skill', 'args_json'],
-      properties: { skill: { type: 'string', enum: skills }, args_json: { type: 'string', maxLength: 2048 } },
+      properties: { skill: { type: 'string', enum: skills }, args_json: { type: 'string', maxLength: maxArgsBytes } },
     }] },
   },
 });
+
+function decisionSchema(advertisedOps) {
+  const allowed = advertisedOps ?? baselineOps;
+  const available = skills.filter(skill => allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
+  const schema = structuredClone(NATIVE_DECISION_SCHEMA);
+  const [noAction, action] = schema.properties.action.anyOf;
+  if (available.length) action.properties.skill.enum = available;
+  else schema.properties.action = noAction;
+  return schema;
+}
 
 /** Explicit host-side live provider composition. No fake/recorded fallback and
  * no credentials in native prompts, argv or guest state. Custom hosts may supply
@@ -46,9 +60,16 @@ export async function nativeModelPortFromConfig({ env = process.env, fetchImpl =
   const model = env.LLM_MODEL ?? env.OPENAI_MODEL;
   if (!env.OPENAI_API_KEY || !model) throw Error('Native product requires OPENAI_API_KEY and LLM_MODEL (or an explicit live model adapter)');
   const base = (env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, '');
-  const backend = streamingModelBackend({ url: `${base}/chat/completions`, model,
+  const provider = streamingModelBackend({ url: `${base}/chat/completions`, model,
     headers: { authorization: `Bearer ${env.OPENAI_API_KEY}` }, fetchImpl,
     inactivityTimeoutMs: 30_000, maxWallMs: 120_000 });
+  // Strict provider schemas require every property. Null represents omission
+  // on that wire, while the guest and model-port also accept absent text fields.
+  const backend = { ...provider, stream(request, options) {
+    return provider.stream({ ...request, schema: {
+      ...request.schema, required: Object.keys(request.schema.properties),
+    } }, options);
+  } };
   return createModelPort({ mode: 'live', backend, usageLogger, inactivityTimeoutMs: 30_000, maxWallMs: 120_000 });
 }
 
@@ -110,6 +131,8 @@ export class NativeProduct {
           this.lease = undefined; // A retired-route lease cannot authorize replacement-route Stop.
         }
         this.route = route?.server === server && data?.owner?.player === owner ? route : undefined;
+        this.advertisedOps = this.route?.capabilities?.ops?.filter(op => ops.has(op));
+        this.playProfile = this.route ? playProfile(data) : undefined;
         this.live = !!this.route && data.owner.online === true;
         if (!this.live) {
           this.revoke();
@@ -281,7 +304,8 @@ export class NativeProduct {
           const cancelled = new Promise((_, reject) => abort.signal.addEventListener('abort',
             () => reject(Error('native product custody revoked')), { once: true }));
           const reply = await Promise.race([cancelled, this.modelPort.dispatch({ kind: 'llm.complete', correlation_id: request.id,
-            payload: { purpose: 'native-minecraft-plan', prompt, schema: structuredClone(NATIVE_DECISION_SCHEMA) } }, { signal: abort.signal })]);
+            payload: { purpose: 'native-minecraft-plan', prompt,
+              schema: decisionSchema(this.advertisedOps) } }, { signal: abort.signal })]);
           this.check(epoch);
           if (this.abort === abort) this.abort = undefined;
           const modelMs = performance.now() - modelStarted;
@@ -299,20 +323,26 @@ export class NativeProduct {
           if (payload.decision_json) this.tel('planned', this.body, payload.decision_json, modelMs);
         } else if (output.type === 'minecraft.act') {
           if (output.guest !== 'product' || !ops.has(output.action.args?.op) ||
-            typeof output.action.args.args_json !== 'string') throw Error('unbound native Minecraft action');
+            typeof output.action.args.args_json !== 'string' ||
+            Buffer.byteLength(output.action.args.args_json) > maxArgsBytes) throw Error('unbound native Minecraft action');
           this.check(epoch);
-          this.lease ??= this.bodyBinding.acquire('slow');
           const { op, args_json } = output.action.args;
           const args = JSON.parse(args_json);
           if (!object(args)) throw Error('invalid native action arguments');
+          if (op === 'mc.follow' && (Object.hasOwn(args, 'player') ||
+            !Number.isInteger(args.seconds) || args.seconds < 1 || args.seconds > 60)) {
+            throw Error('invalid native follow arguments');
+          }
+          this.lease ??= this.bodyBinding.acquire('slow');
           this.observeAction('action.start', { id: output.action.id, op, args });
           this.onAction('action.start', { id: output.action.id, op, args, body: this.body,
             message_id: output.action.correlation_id, status: 'running', direction: '-> Paper' });
           this.tel('actionStart', this.body, { id: output.action.id, op, args });
           this.check(epoch);
+          const deadline_s = op === 'mc.follow' ? Math.max(10, args.seconds) : 10;
           const actStarted = performance.now();
           let outcome;
-          try { outcome = await this.bodyBinding.act(this.lease, op, args, { deadline_s: 10 }); }
+          try { outcome = await this.bodyBinding.act(this.lease, op, args, { deadline_s }); }
           finally { this.timeline?.active?.delete(output.action.id); }
           this.tel('actionResult', this.body, { id: output.action.id, op, receipt: outcome, ms: performance.now() - actStarted });
           this.check(epoch);
@@ -336,7 +366,7 @@ export class NativeProduct {
           if (output.guest !== 'face') throw Error('uncommitted product speech');
           try { this.timeline?.observeChat('self', output.action?.args?.text); } catch { /* memory is best effort */ }
           await this.onOutput(structuredClone(output));
-        } else if (output.type === 'product.report' && output.guest === 'product') {
+        } else if (['product.report', 'product.thought'].includes(output.type) && output.guest === 'product') {
           await this.onOutput(structuredClone(output));
         } else throw Error('unbound native product effect');
       }
@@ -384,7 +414,7 @@ export class NativeProduct {
     return `${prompt}\n\n## Recent Timeline (memory/timeline)\n${TIMELINE_INSTRUCTION}\n` +
       recent.map(e => `- [${e.ago_s}s ago] ${e.text}`).join('\n');
   }
-  async chat(text, { correlation_id = id() } = {}) {
+  async chat(text, { correlation_id = id(), ownerSnapshotJson } = {}) {
     this.check();
     if (this.turnBusy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');
     if (!validNativeChat(text) ||
@@ -417,7 +447,10 @@ export class NativeProduct {
         await this.flushObservation(correlation_id);
         this.check(epoch);
         this.tel('goal', this.body, text, correlation_id);
-        await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request', { intent: text }, correlation_id);
+        const advertised_ops = this.advertisedOps;
+        await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request',
+          { intent: text, play_profile: this.playProfile, ...(advertised_ops && { advertised_ops }),
+            ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) }, correlation_id);
       }, epoch);
     } finally { this.turnBusy = false; this.tel('turnEnded', this.body); }
   }

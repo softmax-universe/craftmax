@@ -164,11 +164,18 @@ ${diagnosticsHTML}
         case 'task.update':
           for (const key of ['tasks','goals']) if (Object.hasOwn(data,key)) overview[key] = data[key];
           break;
-        case 'chat.message': {
-          const chat = [...list(overview.chat)];
+        case 'chat.message': case 'chat.thought': {
+          const key = type === 'chat.thought' ? 'thoughts' : 'chat';
+          const chat = [...list(overview[key])];
           const index = chat.findIndex(item => data.id != null && item.id === data.id);
           if (index < 0) chat.push(data); else chat[index] = data;
-          overview.chat = chat.slice(-LIMIT); if (data.role === 'user') clearMirror(); voice.reply(data); refreshSlow(); break;
+          overview[key] = chat.slice(-LIMIT);
+          if (type === 'chat.message') {
+            if (data.role === 'user') clearMirror();
+            voice.reply(data);
+            refreshSlow();
+          }
+          break;
         }
         case 'action.start': projectWatchdog(overview,entry.type,data);
         case 'action.result': recordAction(entry); break;
@@ -193,7 +200,7 @@ ${diagnosticsHTML}
   const stream = new EventSource('/api/stream');
   stream.addEventListener('open', () => { transport = 'Stream open'; scheduleRender(); });
   stream.addEventListener('snapshot', snapshot);
-  for (const type of ['state.update','coglet.status','task.update','native.context','chat.message','action.start','action.result','hud.update','presence.update','watchdog.stall','watchdog.clear','bus','voxel.delta','memory.update','memory.timeline'])
+  for (const type of ['state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','watchdog.stall','watchdog.clear','bus','voxel.delta','memory.update','memory.timeline'])
     stream.addEventListener(type, event => receive(event, type));
   stream.addEventListener('error', event => {
     if (typeof event.data === 'string' && event.data.length) return receive(event,'error');
