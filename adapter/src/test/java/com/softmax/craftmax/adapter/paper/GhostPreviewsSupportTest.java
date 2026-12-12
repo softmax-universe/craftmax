@@ -183,24 +183,32 @@ class GhostPreviewsSupportTest {
         assertEquals("cancelled",preview(Map.of("op","cancel","approval",grant.get("approval"))).get("state"));
         var next = show();command(next,"confirm");var successor = status();
         assertEquals("cancelled",preview(Map.of("op","cancel","approval",grant.get("approval"))).get("state"));
-        assertEquals(successor,status());
+        assertSamePreview(successor,status());
         var lease = preview(Map.of("op","consume","approval",successor.get("approval"),"digest",successor.get("digest")));
         previews.cancel("body");
         assertEquals("cancelled",preview(Map.of("op","cancel","lease",lease.get("lease"))).get("state"));
         var third = show();
         assertEquals("cancelled",preview(Map.of("op","cancel","lease",lease.get("lease"))).get("state"));
-        assertEquals(third,status());
+        assertSamePreview(third,status());
         var upload = preview(Map.of("op","begin","source",Map.of("x",-6,"y",78,"z",7),"revision","upload","count",1));
         previews.stopDraft("body");show();var before = status();
         assertEquals("cancelled",preview(Map.of("op","cancel","upload",upload.get("upload"))).get("state"));
-        assertEquals(before,status());
+        assertSamePreview(before,status());
+    }
+
+    private void assertSamePreview(Map<String,Object> expected, Map<String,Object> actual) {
+        var left=new HashMap<>(expected);var right=new HashMap<>(actual);
+        long first=((Number)left.remove("expires_at")).longValue();
+        long second=((Number)right.remove("expires_at")).longValue();
+        assertEquals(left,right,"all custody fields remain exact");
+        assertTrue(Math.abs(first-second)<=100,"epoch projection tolerates clock sampling jitter");
     }
 
     @Test void exactDraftCancellationUsesNativeIdentityAndMetadata() {
-        long before = System.nanoTime()/1_000_000L;
+        long before = System.currentTimeMillis();
         var first = show();
         long expires = ((Number)first.get("expires_at")).longValue();
-        assertTrue(expires >= before + 10_000 && expires <= System.nanoTime()/1_000_000L + 10_000);
+        assertTrue(expires >= before + 10_000 - 2 && expires <= System.currentTimeMillis() + 10_000 + 2);
         assertEquals("stop",first.get("owner_stop_epoch"));
         assertEquals(Map.of("min",Map.of("x",0,"y",78,"z",0),"max",Map.of("x",1,"y",78,"z",0)), first.get("bbox"));
         var exact = new HashMap<String,Object>(Map.of("op","cancel","preview_id",first.get("id"),
@@ -213,7 +221,7 @@ class GhostPreviewsSupportTest {
         exact.put("digest",successor.get("digest"));
         exact.put("owner_stop_epoch","old-stop");
         assertEquals("authority_revoked",act(exact).code());
-        assertEquals(successor,status());
+        assertSamePreview(successor,status());
         exact.put("owner_stop_epoch","stop");
         assertEquals("cancelled",preview(exact).get("state"));
         assertEquals("authority_revoked",act(Map.of("op","status")).code());
@@ -222,7 +230,7 @@ class GhostPreviewsSupportTest {
         exact.put("preview_id",later.get("id"));
         var lease = consume(later);
         assertEquals("authority_revoked",act(exact).code());
-        assertEquals(lease,status());
+        assertSamePreview(lease,status());
     }
 
     @Test void confirmedDraftRejectsUnscopedCancelAndReplacementButKeepsOwnerControl() {
@@ -230,7 +238,7 @@ class GhostPreviewsSupportTest {
         assertEquals("authority_revoked",act(Map.of("op","cancel")).code());
         assertThrows(AssertionError.class,this::show);
         assertEquals("authority_revoked",act(Map.of("op","begin","source",Map.of("x",-6,"y",78,"z",7),"revision","replacement","count",1)).code());
-        assertEquals(grant,status());
+        assertSamePreview(grant,status());
         command(p,"cancel");assertEquals("draft",show().get("state"));
     }
 
@@ -295,7 +303,7 @@ class GhostPreviewsSupportTest {
         assertFalse(previews.valid("body",id));assertFalse(previews.permits(internal));
         var successor=show();
         assertFalse(previews.permits(internal),"old automatic Stop is rejected before runner or preview cleanup");
-        assertEquals(successor,status());
+        assertSamePreview(successor,status());
         previews.stop(new Action("emergency","mc.stop","body",10,Map.of()));
         assertEquals("authority_revoked",act(Map.of("op","status")).code());
     }
