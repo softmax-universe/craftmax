@@ -92,7 +92,8 @@ export const memoryScript = String.raw`
     }
     return null;
   }
-  function renderMemory() {
+  function renderMemory() { return retainUI($('memory-body'),paintMemory); }
+  function paintMemory() {
     const memory = object(overview.memory), world = object(memory.world), skills = object(memory.skills);
     const landmarks = list(world.landmarks), builds = list(world.builds), known = list(skills.known);
     rackSummary('memory',landmarks.length + ' landmarks · ' + builds.length + ' builds · ' + known.length + ' installed skills');
