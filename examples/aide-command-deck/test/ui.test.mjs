@@ -911,3 +911,14 @@ test('macos-ptt voice.hud partials mirror in the composer preview without becomi
   const savedNow = now; setNow(now + 10_000);h.tick();setNow(savedNow);assert.equal(h.$('voice-mirror').hidden,true);
   send({state:'partial',turn:'t4',text:'x'});h.event('snapshot',{chat:[]});assert.equal(h.$('voice-mirror').hidden,true);
 });
+
+test('a snapshot from a new server session clears stale unread errors; the same session keeps them',() => {
+  const h = harness({});
+  h.event('snapshot',{server_session:'s1',chat:[],errors:[]});
+  h.event('error',{message:'old failure'});
+  assert.match(h.$('unread-errors').getAttribute('aria-label'),/1 unread/);
+  h.event('snapshot',{server_session:'s1',chat:[],errors:[]});
+  assert.match(h.$('unread-errors').getAttribute('aria-label'),/1 unread/,'reconnect to the same server keeps errors');
+  h.event('snapshot',{server_session:'s2',chat:[],errors:[]});
+  assert.match(h.$('unread-errors').getAttribute('aria-label'),/0 unread/,'restarted server drops stale errors');
+});
