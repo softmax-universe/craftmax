@@ -270,9 +270,9 @@
   },
   "examples/aide-command-deck/coworld-memory.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "0f2a065f9227150153f7bcf796a82912d79eb929b38b7cb740cdef2146afcddb",
-    "callsSignature": "7fccca1ec1299d2df5e4a12a304a45fa4ca1e9c76fec9224de4e05f492148ded",
-    "callCount": 255,
+    "executableSignature": "e846b14cf1c163db512f72f7e8d969872d86ef97dfc494ca7f1bc1527b00f1f9",
+    "callsSignature": "4eefccb455803bd7fc2873d7b2ef9dc938578249376aa7f20a6a9db1781ea729",
+    "callCount": 270,
     "sendSites": [
       {
         "context": "<module>/CoworldMemoryBridge/#write/reply",
@@ -1058,8 +1058,8 @@
   },
   "examples/aide-command-deck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "0a0c02f350dee3bde1baa761c292600325b8fcd6ec984dfdc54caa3ff384dd53",
-    "callsSignature": "eb40b4436cddbd17894d203f6c61cc4c627d6ceef5b38104cb3c1c1117ca8204",
+    "executableSignature": "cae4c5d68ae8bea87aa290eb266a75665c9d50950691af05cf1d40863af36c6f",
+    "callsSignature": "58ccc44d02652a67060d874b76b4a4103f8b9aa794da6bc7d5866b12af1bbe31",
     "callCount": 521,
     "sendSites": [
       {

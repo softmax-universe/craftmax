@@ -312,7 +312,18 @@ impl Host {
         }
         let result = call(request("manage.step", json!({})))?;
         if result["receipt"]["state"] != "applied" {
-            return Err(format!("guest step not applied: {result}"));
+            let diagnostic = receiver
+                .handler
+                .share_service(&receiver.target)
+                .and_then(|s| {
+                    let locked = s.lock().ok()?;
+                    locked.records().last().map(
+                        |r| json!({"status":r["status"],"failure":r["failure"],"usage":r["usage"]}),
+                    )
+                });
+            return Err(format!(
+                "guest step not applied: {result}; journal={diagnostic:?}"
+            ));
         }
         let service = receiver
             .handler

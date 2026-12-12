@@ -287,7 +287,7 @@ export class NativeProduct {
       throw Error('coworld memory unavailable; initialize a new scoped state root');
     this.coworldMemory.restoreSafety(reply.memory_reply.value);
     const records = craftmaxMemoryCatalog(ops);
-    await this.coworldMemory.indexSkills(records);
+    await this.coworldMemory.indexSkills(records, { reuse: this.coworldMemory.revision > 0 });
     return result;
   }
   async flushMemory() {

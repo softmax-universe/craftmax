@@ -47,6 +47,25 @@ const mk = (g, extra = {}) => new CoworldMemoryBridge({ coworld: 'arena', source
 const scanRow = (x, y, z, block) => ({ pos: { x, y, z }, block });
 const flat = (n, y = 63) => Array.from({ length: n * n }, (_, i) => scanRow(i % n, y, Math.floor(i / n), 'minecraft:grass_block'));
 
+test('reopen reuses identical blueprints despite object key order, but replaces changed data', async () => {
+  const g = fakeGuest(), first = mk(g);
+  const skill = blueprintSkill('tree', { cells: [{ x: 0, y: 0, z: 0, block: 'minecraft:stone' }] });
+  await first.indexSkills([skill]);
+  // Rust canonical JSON sorts object keys, unlike the JavaScript constructors.
+  g.skills.set(skill.id, Object.fromEntries(Object.entries(skill).reverse()));
+  const reopened = mk(g, { startRevision: g.revision });
+  const before = g.revision;
+  assert.deepEqual((await reopened.indexSkills([skill], { reuse: true })).skipped, []);
+  assert.equal(g.revision, before);
+  g.fail = true;
+  assert.equal((await reopened.lookupSkills('tree', ['mc.place'])).skills[0].id, 'tree');
+  g.fail = false;
+  const changed = { ...skill, description: 'changed tree' };
+  await reopened.indexSkills([changed], { reuse: true });
+  assert.equal(g.revision, before + 1);
+  assert.equal(g.skills.get('tree').description, 'changed tree');
+});
+
 test('mc.state scan diffs are incremental and infer the ground plane', async () => {
   const g = fakeGuest(), m = mk(g);
   const first = await m.observeState({ data: { scan: flat(3), near: [scanRow(1, 64, 1, 'minecraft:air')] } });

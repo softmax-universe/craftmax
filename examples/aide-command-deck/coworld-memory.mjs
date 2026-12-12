@@ -252,12 +252,27 @@ export class CoworldMemoryBridge {
   }
 
   /** Install/replace Skill-Memory records. Oversized or invalid records are reported, not truncated. */
-  indexSkills(records) { return this.#serial(() => this.#indexSkills(records)); }
-  async #indexSkills(records) {
+  indexSkills(records, { reuse = false } = {}) { return this.#serial(() => this.#indexSkills(records, reuse)); }
+  async #indexSkills(records, reuse) {
     const indexed = [], skipped = [];
     for (const skill of records) {
       if (this.#skills.size >= LIMITS.maxSkills && !this.#skills.has(skill.id)) { skipped.push(skill.id); continue; }
-      try { await this.#write({ kind: 'skill', skill }); this.#skills.set(skill.id, skill); indexed.push(skill.id); }
+      try {
+        // Reopening must not rewrite an unchanged large blueprint: a write
+        // clones/validates the whole retained catalog as well as its replacement.
+        // A bounded query verifies equality; safety exclusions stay authoritative.
+        let unchanged = false;
+        if (reuse && skill.data?.kind === 'blueprint' && !this.#aside.has(skill.id)) {
+          const hits = await this.#query({ kind: 'skills', intent: skill.id, capabilities: skill.requires, k: 1 });
+          const retained = hits?.find(s => s.id === skill.id);
+          const canonical = v => Array.isArray(v) ? v.map(canonical) : v && typeof v === 'object'
+            ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canonical(v[k])])) : v;
+          unchanged = retained && JSON.stringify(canonical(retained)) === JSON.stringify(canonical(skill));
+        }
+        if (!unchanged && !(reuse && this.#aside.has(skill.id))) await this.#write({ kind: 'skill', skill });
+        this.#skills.set(skill.id, skill);
+        indexed.push(skill.id);
+      }
       catch (error) {
         // A refused CAS means the memory moved: stop rather than guess at later revisions.
         if (/revision mismatch/.test(error.message)) throw error;
