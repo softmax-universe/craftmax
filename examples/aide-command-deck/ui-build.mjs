@@ -138,16 +138,21 @@ export const buildScript = String.raw`
       });
       return {cell,polygons:[...sides,{points:roof,shade:1}]};
     });
-    const claim = !iso && constraints?.claim, floorY = !iso && constraints?.floor_y;
-    const floorBounds = !iso && constraints?.floor_bounds;
+    const claim = !iso && constraints?.claim, floorY = constraints?.floor_y;
+    const floorBounds = Number.isInteger(floorY) ? constraints?.floor_bounds : null;
     context.clearRect(0,0,width,height);
     drawing.set(canvas,[]);
-    if (!faces.length && (iso || (!fleet?.length && !gaze && !claim && !floorBounds))) return;
+    if (!faces.length && !floorBounds && (iso || (!fleet?.length && !gaze && !claim))) return;
     let center, scale;
     if (iso) {
       const all = frame?.length ? frame : cells;
       const lo = [Math.min(...all.map(c => c.x)),Math.min(...all.map(c => c.y)),Math.min(...all.map(c => c.z))];
       const hi = [Math.max(...all.map(c => c.x))+1,Math.max(...all.map(c => c.y))+1,Math.max(...all.map(c => c.z))+1];
+      if (floorBounds) {
+        lo[0] = Math.min(lo[0],floorBounds.min.x); hi[0] = Math.max(hi[0],floorBounds.max.x + 1);
+        lo[1] = Math.min(lo[1],floorY); hi[1] = Math.max(hi[1],floorY);
+        lo[2] = Math.min(lo[2],floorBounds.min.z); hi[2] = Math.max(hi[2],floorBounds.max.z + 1);
+      }
       const mid = lo.map((n,i) => (n+hi[i])/2);
       const reach = Math.hypot(hi[0]-lo[0],hi[2]-lo[2])/2, lift = (hi[1]-lo[1])/2;
       center = project(...mid);
@@ -157,7 +162,7 @@ export const buildScript = String.raw`
       const points = faces.flatMap(face => face.polygons.flatMap(polygon => polygon.points.map(point => project(...point))));
       for (const helper of fleet ?? []) points.push([helper.x - 4,helper.z - 4],[helper.x + 4,helper.z + 4]);
       if (floorBounds) points.push([floorBounds.min.x,floorBounds.min.z],[floorBounds.max.x + 1,floorBounds.max.z + 1]);
-      if (claim && !points.length && claim.max.x-claim.min.x<=128 && claim.max.z-claim.min.z<=128)
+      if (claim)
         points.push([claim.min.x,claim.min.z],[claim.max.x + 1,claim.max.z + 1]);
       if (gaze) points.push([gaze.x + 0.5,gaze.z + 0.5]);
       const minX = Math.min(...points.map(p => p[0])), maxX = Math.max(...points.map(p => p[0]));
@@ -166,6 +171,19 @@ export const buildScript = String.raw`
       scale = Math.min(42,(width-24)/Math.max(1,maxX-minX),(height-24)/Math.max(1,maxY-minY));
     }
     const screen = point => [(point[0]-center[0])*scale+width/2,(point[1]-center[1])*scale+height/2];
+    if (iso && floorBounds) {
+      const {min,max} = floorBounds;
+      const corners = [[min.x,min.z],[max.x + 1,min.z],[max.x + 1,max.z + 1],[min.x,max.z + 1]];
+      context.beginPath();
+      corners.forEach(([x,z],i) => {
+        const [px,py] = screen(project(x,floorY,z));
+        if (i) context.lineTo(px,py);
+        else context.moveTo(px,py);
+      });
+      context.closePath();
+      context.strokeStyle = '#b48cff';
+      context.setLineDash([2,2]); context.stroke(); context.setLineDash([]);
+    }
     const hits = drawing.get(canvas);
     for (const face of faces) {
       const paint = paintColor(face.cell,colors);
@@ -190,7 +208,7 @@ export const buildScript = String.raw`
       context.setLineDash([6,3]); context.strokeStyle = '#ffd178'; context.strokeRect(x0,y0,x1-x0,y1-y0); context.setLineDash([]);
       context.fillStyle = '#ffd178'; context.fillText('claim ' + [claim.min.x,claim.min.z].join(',') + '..' + [claim.max.x,claim.max.z].join(','),Math.max(3,x0 + 3),Math.max(11,y0 + 11));
     }
-    if (Number.isInteger(floorY) && floorBounds) {
+    if (!iso && floorBounds) {
       const [x0,y0] = screen([floorBounds.min.x,floorBounds.min.z]), [x1,y1] = screen([floorBounds.max.x + 1,floorBounds.max.z + 1]);
       context.strokeStyle = '#b48cff'; context.setLineDash([2,2]);
       context.strokeRect(x0,y0,x1-x0,y1-y0); context.setLineDash([]);
@@ -376,7 +394,7 @@ export const buildScript = String.raw`
     if (key === buildPaint) return;
     buildPaint = key;
     const colors = new Map(materials.map(item => [item.block,item.rgb]));
-    canvasProjection($('build-iso'),byPart.filter(cell => cell.y <= buildY),colors,true,undefined,undefined,byPart);
+    canvasProjection($('build-iso'),byPart.filter(cell => cell.y <= buildY),colors,true,undefined,undefined,byPart,constraints);
     canvasProjection($('build-floor'),byPart.filter(cell => cell.y === buildY),colors,false,fleet,gaze,undefined,constraints);
   }
 `;

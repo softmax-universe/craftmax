@@ -120,3 +120,45 @@ test('floorplan draws every roster helper reach circle plus claim and floor_y, a
   assert.doesNotMatch(h.$('slow-toggle').textContent,/outside claim/);
   assert.equal(walk(h.$('grounding')).some(node => node.dataset.badge === 'gaze-claim'),false);
 });
+
+test('a centered helper and all four claim edges fit on the floorplan', () => {
+  const boot = spatialFixture();
+  boot.bodies = boot.bodies.slice(0,1);
+  boot.state.data.pos = {x:16,y:64,z:16};
+  boot.state.data.owner.snapshot = null;
+  const h = harness({boot});
+  h.event('voxel.delta',roofDelta);
+  const canvas = h.$('build-floor');
+  canvas.canvasCalls.length = 0;
+  h.event('spatial.update',{body:'h_a',claim:{min:{x:0,y:60,z:0},max:{x:31,y:90,z:31}}});
+  const [,x,y,w,height] = canvas.canvasCalls.find(call => call[0] === 'strokeRect');
+  assert.ok(w > 0 && height > 0);
+  assert.ok(x > 0 && y > 0 && x + w < canvas.width && y + height < canvas.height);
+  assert.ok(canvas.canvasCalls.some(call => call[0] === 'arc' && call[3] > 4));
+});
+
+test('isometric floor datum projects at its actual elevation while the 2D footprint stays fixed', () => {
+  const h = harness({boot:spatialFixture()});
+  h.event('voxel.delta',roofDelta);
+  const iso = h.$('build-iso'), floor = h.$('build-floor');
+  const bounds = {min:{x:0,y:64,z:0},max:{x:0,y:65,z:0}};
+  const draw = y => {
+    iso.canvasCalls.length = floor.canvasCalls.length = 0;
+    h.event('spatial.update',{body:'h_a',floor_y:y,floor_bounds:bounds});
+    const calls = iso.canvasCalls;
+    const datumEnd = calls.findIndex(call => call[0] === 'setLineDash' && call[1].join() === '2,2');
+    assert.ok(datumEnd > 0);
+    const datum = calls.slice(0,datumEnd).filter(call => ['moveTo','lineTo'].includes(call[0]));
+    assert.equal(datum.length,4);
+    for (const [,x,y] of datum) assert.ok(x > 0 && x < iso.width && y > 0 && y < iso.height);
+    const roofEnd = calls.findLastIndex(call => call[0] === 'fill');
+    const roofStart = calls.findLastIndex((call,i) => i < roofEnd && call[0] === 'beginPath');
+    const roof = calls.slice(roofStart,roofEnd).filter(call => ['moveTo','lineTo'].includes(call[0]));
+    const meanY = points => points.reduce((sum,point) => sum + point[2],0) / points.length;
+    return {gap:meanY(datum)-meanY(roof), footprint:floor.canvasCalls.find(call => call[0] === 'strokeRect')};
+  };
+  const surface = draw(64), lower = draw(56);
+  assert.ok(lower.gap > surface.gap + 10);
+  assert.ok(surface.footprint);
+  assert.deepEqual(lower.footprint,surface.footprint);
+});

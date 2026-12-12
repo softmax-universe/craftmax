@@ -172,7 +172,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const route = ownedRoute(activeBody), generation = custody.get(activeBody);
     const stopEpoch = liveState(activeBody)?.data?.owner?.stop_epoch;
     if (steering.route !== route || steering.selection !== selection || steering.generation !== generation || steering.stopEpoch !== stopEpoch)
-      steering = {route,selection,generation,stopEpoch,scope:randomUUID(),used:new Set()};
+      steering = {route,selection,generation,stopEpoch,scope:randomUUID(),used:new Set(),pending:new Set()};
     const fleet = roster().map(item => {
       const live = isLive(item.body), data = liveState(item.body)?.data;
       if (live) observedRoutes.set(item.body,ownedRoute(item.body));
@@ -633,12 +633,18 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         ? `[Retry from stance ${context}] Retry these exact out_of_reach cells from a closer stance within 4.0 m. Preserve the design.`
         : `[Steer ${context}] ${text}`;
       if (!validNativeChat(message)) throw Error('Invalid native owner chat');
-      if (request.mode === 'retry') {
-        const key = JSON.stringify([plan.job_id,plan.revision,actual.cells]);
-        if (scope.used.has(key) || scope.used.size>=128) throw Error('Retry already requested for this target');
+      const deliver = () => queueWhileBusy(target,message) ??
+        admit(target,message,undefined,undefined,stillCurrent);
+      if (request.mode !== 'retry') return deliver();
+      const key = JSON.stringify([plan.job_id,plan.revision,actual.cells]);
+      if (scope.used.has(key) || scope.pending.has(key) || scope.used.size + scope.pending.size >= 128)
+        throw Error('Retry already requested for this target');
+      scope.pending.add(key);
+      try {
+        const admission = await deliver();
         scope.used.add(key);
-      }
-      return admit(target,message,undefined,undefined,stillCurrent);
+        return admission;
+      } finally { scope.pending.delete(key); }
     },
     captureVoiceChat: () => {
       const target = activeBody, live = pinSelected(target);
