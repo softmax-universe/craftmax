@@ -20,6 +20,7 @@ const id = () => randomBytes(16).toString('hex');
 // Which graph node sends each guest event kind (telemetry only).
 const TELEMETRY_SOURCES = { 'user.request': 'deck', 'host.cancel': 'deck', 'world.observation': 'paper',
   'body.receipt': 'paper', 'model.result': 'model-port', 'face.say': 'product' };
+const recoverableGuestError = error => /recovered pending guest events|coglet deadline/.test(error.message);
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 const observationBytes = 16384; // Matches the Minecraft product guest's wire_json limit.
 // The planner reply can carry a JSON-escaped observation and up to 15 receipts
@@ -217,6 +218,7 @@ export class NativeProduct {
       this.tel('guestEvent', { guest, from, kind, ms: performance.now() - started, correlation_id: correlation, summary });
       return result;
     } catch (error) {
+      if (recoverableGuestError(error)) this.guestFailed = error;
       this.tel('guestEvent', { guest, from, kind, ms: performance.now() - started, ok: false, error: error.message, correlation_id: correlation, summary });
       throw error;
     }
@@ -267,9 +269,17 @@ export class NativeProduct {
   }
   async flushObservation(correlation) {
     const wire_json = this.observation, epoch = this.epoch;
-    if (wire_json === undefined || wire_json === this.committedObservation) return;
+    if (wire_json === undefined) return;
+    // Envelope seq/timestamp advance every tick even when the world is unchanged.
+    // Keep the latest full wire for the planner, but journal only changed data.
+    const data = JSON.parse(wire_json).params.data;
+    if (data?.owner?.snapshot) delete data.owner.snapshot.captured_at;
+    const canonical = value => Array.isArray(value) ? value.map(canonical)
+      : object(value) ? Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])])) : value;
+    const state = JSON.stringify(canonical(data));
+    if (state === this.committedObservation) return;
     await this.native('product', NATIVE_PRODUCT_SOURCES.world, 'world.observation', { wire_json }, correlation);
-    if (this.current(epoch)) this.committedObservation = wire_json;
+    if (this.current(epoch)) this.committedObservation = state;
   }
   async cancelGuest() {
     await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id());
@@ -277,10 +287,23 @@ export class NativeProduct {
   }
   async confirmGuestCancellation(epoch, stopFence) {
     this.check(epoch, stopFence);
-    await this.run(() => this.cancelGuest(), epoch, stopFence);
+    try {
+      if (this.guestFailed) throw this.guestFailed;
+      await this.run(() => this.cancelGuest(), epoch, stopFence);
+    } catch (error) {
+      if (!recoverableGuestError(error) || !this.host.resetProduct) throw error;
+      // Caller has already confirmed adapter Stop. Discard the old session,
+      // never replay its pending event, model request or effects.
+      this.check(epoch, stopFence);
+      await this.host.resetProduct(() => this.check(epoch, stopFence));
+      this.check(epoch, stopFence);
+      this.outputs.length = 0;
+      this.committedObservation = undefined;
+    }
     this.check(epoch, stopFence);
     this.needsCancel = false;
     this.needsRecovery = false;
+    this.guestFailed = undefined;
   }
   async run(start, epoch, stopFence) {
     if (this.busy) throw Error('native product busy');
@@ -404,6 +427,13 @@ export class NativeProduct {
       // host.cancel, never resumes or replays the interrupted model/effects.
       if (!this.closed && epoch !== undefined && epoch !== this.epoch) {
         this.outputs.length = 0;
+        this.needsCancel = true;
+        throw error;
+      }
+      if (recoverableGuestError(error)) {
+        this.guestFailed = error;
+        this.outputs.length = 0;
+        this.needsRecovery = true;
         this.needsCancel = true;
         throw error;
       }

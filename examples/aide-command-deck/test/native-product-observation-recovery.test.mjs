@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { test } from 'node:test';
+import { NativeProduct, NATIVE_PRODUCT_SOURCES as sources } from '../native-product.mjs';
+
+function fixture(t, fail, {failKind, stopConfirmed = true} = {}) {
+  const connector = new EventEmitter(), events = [], stops = [];
+  connector.routes = new Map([['h_pip', {server:'paper',generation:1}]]);
+  connector.act = async (op, body, args, options) => {
+    assert.equal(options.admit()(), true);
+    stops.push(op);
+    return stopConfirmed ? {source:'adapter',result:{status:'done',code:'stopped'}} : {source:'connector',result:{status:'timed_out',code:'deadline'}};
+  };
+  let broken = !!fail, resets = 0;
+  const product = new NativeProduct({connector,server:'paper',body:'h_pip',owner:'p_owner',
+    modelPort:{dispatch(){assert.fail('unexpected model');}},
+    createHost: () => ({boot:async()=>{},close(){},trace:()=>events,
+      async event(guest,event) { events.push(event); if(broken && (!failKind || event.kind === failKind)) throw Error(fail); },
+      async resetProduct() { assert.deepEqual(stops,['mc.stop']); broken=false; resets++; },
+    })});
+  product.notification({server:'paper',message:{method:'body.appeared',params:{body:'h_pip',data:{owner:{player:'p_owner',online:true}}}}});
+  t.after(()=>product.close());
+  const observe = (seq, x=1) => product.deliver({source:sources.world,kind:'world.observation',seq,
+    correlation_id:'1'.repeat(32),payload:{state:{wire_json:JSON.stringify({jsonrpc:'2.0',method:'mc.state',
+      params:{body:'h_pip',seq,timestamp:seq,data:{pos:{x,y:70,z:2},owner:{player:'p_owner',online:true,pos:{x:4,y:70,z:2},snapshot:{captured_at:seq,pos:{x:4,y:70,z:2}}}}}})}}});
+  return {product,events,stops,observe,resets:()=>resets};
+}
+
+test('600 unchanged 1Hz envelopes journal one observation, changed position reaches policy', async t => {
+  const f=fixture(t);
+  for(let seq=1;seq<=600;seq++) await f.observe(seq);
+  assert.equal(f.events.length,1);
+  assert.equal(JSON.parse(f.product.observation).params.seq,600);
+  await f.observe(601,2);
+  assert.equal(f.events.length,2);
+  await f.product.chat('Hello');
+  assert.deepEqual(f.events.map(e=>e.kind),['world.observation','world.observation','user.request']);
+});
+
+test('unconfirmed Paper Stop cannot reset a failed guest', async t => {
+  const f=fixture(t,'coglet deadline; effects uncertain',{stopConfirmed:false});
+  await assert.rejects(f.observe(1), /deadline/);
+  assert.equal((await f.product.pause()).paused,false);
+  assert.equal(f.resets(),0);
+});
+
+test('host.cancel reconciliation error is recovered within the same Stop', async t => {
+  const f=fixture(t,'recovered pending guest events require explicit reconciliation',{failKind:'host.cancel'});
+  await f.observe(1);
+  assert.equal((await f.product.pause()).paused,true);
+  assert.equal(f.resets(),1);
+  await f.product.chat('Fresh request');
+  assert.equal(f.events.at(-1).kind,'user.request');
+});
+
+for(const error of ['recovered pending guest events require explicit reconciliation; no implicit replay','coglet deadline; effects uncertain']) {
+  test('Stop explicitly recovers '+error, async t => {
+    const f=fixture(t,error);
+    await assert.rejects(f.observe(1), /recovered pending|coglet deadline/);
+    assert.equal(f.product.closed,false);
+    assert.equal(f.product.needsRecovery,true);
+    assert.equal((await f.product.pause()).paused,true);
+    assert.equal(f.resets(),1);
+    assert.equal(f.product.busy,false);
+    assert.equal(f.product.needsRecovery,false);
+    await f.product.chat('Fresh request');
+    assert.equal(f.events.at(-1).kind,'user.request');
+  });
+}
