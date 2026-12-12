@@ -27,7 +27,7 @@
 - Partner: host owns server adapter/Java pathfinding/economy/moderation/kill/minor-contact rules; Softmax owns helper runtime/connector/schemas/conformance worlds. Same WebSocket/TLS interface on Softmax or host machines; never co-located Unix socket, server-process runtime or Java SDK. Keep `docs/{integration,interface}.md` and `docs/demo/wire.md` free of internal runtime names.
 - Required: `docs/runbooks/build-quality-note-continuity.md#project-relocated-2026-12-11`; relocated verbatim, all remain active.
 - Evidence: reference≠production, fixture≠physical/scale, census/coverage≠execution, replay/prefix≠world. Never regenerate recordings to mask drift. Operations `worker.md`; client proof `judge.md`, `docs/evidence/client-adapter/`.
-- Movement: omitted follow/goto targets default to body owner; explicit entity/player IDs resolve live same-world targets. State/query entity rows include bounded custom names and e_UUID IDs. Creative-helper with claims disabled permits long-range goto; r is arrival tolerance, not travel range. Host world/work policy remains authoritative. Recorded replay is not live speaker accuracy.
+- Movement: omitted target follows owner; entity/player IDs resolve live same-world targets. State/query include bounded custom names + e_UUID. Creative goto ignores claims, not protection/roam/world limits. `driver/smoke/entity-movement.test.mjs` verifies Dot +256-block travel.
 - Hello/tickets: `connector/README.md`; advertised pulls only. Command Deck: `examples/aide-command-deck/README.md`, single craftmax frontend/thread; local admission is not completion. Duplex VAD cancels speech only, never jobs; Realtime has no action tools.
 
 ## Safety, bodies and fixtures

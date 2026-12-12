@@ -85,9 +85,9 @@ test('follow and reply descriptions teach start versus completion and actual sho
   const reg = registration(connector());
   const follow = actuator(reg, 'mc_follow'), reply = actuator(reg, 'mc_reply');
   for (const text of [reg.guide, follow.description]) contains(text, [
-    '{player, dist, seconds}', 'not duration_s', 'deadline_s >= seconds', 'maximum 60',
+    '{entity?, player?, dist, seconds}', 'not duration_s', 'deadline_s >= seconds', 'maximum 60',
     'source: "observation", status: "started"', 'not completion',
-    'wait_for: "completed"', 'terminal Connector outcome', 'mc_stop with args: {}', 'player is optional', 'never invent IDs', 'read mc_state and retry', 'only after that explicit target-mismatch rejection', 'not identity errors', 'never tell the user they are not the owner']);
+    'wait_for: "completed"', 'terminal Connector outcome', 'mc_stop with args: {}', 'omit both', 'never invent IDs', 'at most one observed entity or player ID', '[AI] Dot', 'arrival tolerance, not a travel-distance cap']);
   for (const text of [reg.guide, reply.description]) contains(text, [
     '{text}', 'Minecraft chat', 'distinct from AIDE conversation send_message',
     'do not duplicate', 'OwnerTextGate and moderation', 'suppress, drop or rewrite',
@@ -96,7 +96,8 @@ test('follow and reply descriptions teach start versus completion and actual sho
   contains(actuator(reg, 'mc_stop').description, ['args: {}', 'terminal receipt']);
   for (const branch of follow.args.anyOf) {
     const fields = branch.properties.args?.properties ?? branch.properties;
-    contains(fields.player.description, ['Observed owner.player p_...', 'never a name or guessed ID']);
+    contains(fields.player.description, ['observed p_...', 'never a name or guessed ID']);
+    contains(fields.entity.description, ['observed e_...', '[AI] Dot', 'Do not combine with player']);
     contains(fields.seconds.description, ['1..60', 'not duration_s', 'deadline_s >= seconds']);
     contains(fields.dist.description, ['2..8']);
     contains(branch.properties.wait_for.description, ['not completion', 'terminal outcome', 'Neither permits replay']);
