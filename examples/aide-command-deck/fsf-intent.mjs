@@ -42,6 +42,7 @@ export function createFsfIntentProjection({ missionSource, routerSource, now=()=
   const face=createFacePresence({now});
   let closed = false, focus, report, routerSeq = 0, missionSeq = 0;
   const missions = new Set(); // Native Slow bounds lifetime mission IDs at 128.
+  function reset() { focus = undefined; report = undefined; face.consume('reset'); }
   function accept(event) {
     if (closed || !object(event) || !uint(event.seq) || event.seq === 0 ||
         !uint(event.logical_time) || !/^[0-9a-f]{32}$/.test(event.correlation_id)) return false;
@@ -58,7 +59,11 @@ export function createFsfIntentProjection({ missionSource, routerSource, now=()=
           value.audience !== 'user' || !id(value.mission) ||
           (value.feature_request != null && !id(value.feature_request))) return false;
       const intent = prose(value.intent, 96);
-      if (!intent || missions.has(value.mission) || missions.size >= 128) return false;
+      if (!intent || missions.has(value.mission)) return false;
+      if (missions.size >= 128) {
+        reset();
+        return false;
+      }
       // Every switch is a new mission. Never reset terminal/retired IDs, even if
       // a caller tries to change the label or refocus a previously unseen report.
       missions.add(value.mission);
@@ -87,6 +92,6 @@ export function createFsfIntentProjection({ missionSource, routerSource, now=()=
       { id: 'factory', title: 'Factory', status: 'idle' },
     ], chat: null };
   }
-  function close() { closed = true; focus = undefined; report = undefined; face.consume('reset'); }
-  return Object.freeze({ accept, snapshot, close });
+  function close() { closed = true; reset(); }
+  return Object.freeze({ accept, snapshot, close, get focused() { return !!focus; } });
 }

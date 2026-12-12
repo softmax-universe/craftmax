@@ -1,13 +1,13 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
-- Deck Factory proof: native Memory WAL commit and next planner prompt with patched guidance. Unsupported promotion rejects.
-- Boot Stop: dispatch pre-boot, dedupe, reject stale route, cancel guest before work. Factory CI: release restart on loopback, physical Deck on owned Paper.
-- Deck: match scope/thread/history, read-only WAL reuse; reject absent/ambiguous scope. Projection restore≠effects. `test/native-launch.test.mjs`: restart/removal/Duplex.
+- Boot Stop: pre-boot dispatch/dedup/stale-route refusal/cancel before work. Factory CI: release restart/loopback+Deck/Paper.
+- Deck: scope/thread/history, read-only WAL, reject absent/ambiguous scope. Restore≠effects. `test/native-launch.test.mjs`: restart/removal/Duplex.
+- Factory: native Memory WAL commit + patched next-planner prompt; reject unsupported promotion.
+- CB-7: four exact PNG/request/rubric bindings, independent full-plot server/client equality, chest+hand+drop conservation, consumed-approval rejection. Authored judgments=fixed-case regression.
+- Fabric: verify published proxy digest, explicit 26.4 (778), no auto-detect fallback; native full-suite proof required.
+- Fabric live: `demo/fabric-server.md#one-command-creative-deck-loop`; native gaze/HUD, distant chat admission, fill receipt+client blocks, reconnect. Status fixture≠LLM grounding.
 - Steering: policy tests fence batches/drafts; Node tests fence ingress/Stop; `s9-steering` checks held-op DOM chat→next prompt/timeline. Mock≠Fabric.
-- CB-7: require four exact PNG/request/rubric bindings, independent full-plot server/client equality, chest+hand+drop conservation and consumed-approval rejection. Authored judgments are fixed-case regression only.
-- Fabric upgrades: verify published proxy digest and explicit 26.4 (778), not auto-detect fallback; native full-suite proof remains required.
-- Fabric live-loop: `demo/fabric-server.md#one-command-creative-deck-loop`; require native gaze/HUD, distant chat admission, fill receipt+client blocks and reconnect. Status fixture≠LLM grounding.
 - BQ: `evals/build-quality/README.md`; scan-only, raw receipts + halo. Scans≠Paper proof. Catalog routes use only ground-layer path voxels.
-- Mandatory repaired-main review instructions: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`; all remain active.
+- Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions` (all active).
 
 - Required Deck HUD/trace/FSF review instructions: `docs/runbooks/build-quality-note-continuity.md#judge-deck-hud-trace-and-fsf`; all remain active.
 
@@ -80,7 +80,8 @@
 - Cogent E2E: deterministic provider is not live inference; require exact shown receipts and real registration refresh. Paper restart must restore the owner before discovery wakes ticket chat; test delayed/failed rejoin, never retry rejected chat. Use the in-repo `skills/cogent/` pack; historical source pins are labelled in EVIDENCE.md.
 - Wall replay must retain clarification and nested build checkpoints, real receipts and host IDs, not core-only output.
 - Recovery: retain killed-process prefixes and real initialization; never splice checkpoints or invent undispatched receipts. Factory restart must reject missing/older WAL before receipt-ID reuse.
-- Custody controls: assert unchanged durable pointer/goal/outbox on reads, a real effect with lost receipt followed by fresh-state/query reconciliation, and delayed model admission after pause/cancel including idle-before-first-job. Reference callback proof is not production #296.
+- Deck intent: receipts, pre-action report, atomic selection, runtime loss, overflow clear.
+- Custody controls: verify reads preserve pointer/goal/outbox, reconcile lost receipts from fresh state/query, and fence delayed model admission after pause/cancel, including initial idle. Reference callback proof is not production #296.
 - Voice: interleave tool-receipt responses with new VAD input, delay native rounds beyond two seconds, and enqueue fresh ambient audio during user speech; none may drop Stop, lose accepted input or restart TTS over the speaker.
 - Deck duplex: run `examples/aide-command-deck/test/`; require response-ID cancel + audio clear with pending jobs unchanged, once-only transcripts before speech completion, exact-Origin mint and late-resource cleanup. Mock WebRTC is not acoustic proof.
 - Storage replay: require real alias write/readback, clean-session continuity and nested direct receipts; hauling alone is insufficient. Test observer faults before persistence/effects and late receipts.
@@ -95,3 +96,4 @@
 
 - Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring≠Paper proof; no partner approval prerequisite (David authorization).
 - Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone.
+- Stop: hold Paper receipt; verify dispatch fence, working presence on refusal, confirmation clear. Rust: speech dedup across silence.
