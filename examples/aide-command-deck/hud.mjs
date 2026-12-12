@@ -123,7 +123,7 @@ export function createHudSync({body,send,capture=()=>()=>true,supportsMood=false
     },
     admitTurn(turn, text) {
       // The admitted transcript is authoritative even if it beats its HUD POST.
-      if(turn && retired.has(turn) && voiceTurn!==turn)return;
+      if(turn && retired.has(turn) && !(voiceTurn===turn && finalized))return;
       if(turn && voiceTurn && voiceTurn!==turn && voiceLabel && !finalized){retire(turn);return;}
       if(typeof text==='string' && text.trim() && voiceHudLabel({state:'final',text})!==voiceLabel) {
         retire(voiceTurn);voiceTurn=turn ?? voiceTurn;

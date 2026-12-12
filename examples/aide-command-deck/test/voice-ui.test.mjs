@@ -6,7 +6,7 @@ import {mountVoice} from '../voice-ui.mjs';
 const released=t=>t.stopped||t.enabled===false;
 const flush=()=>new Promise(r=>setImmediate(r));
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
-function harness({permission,fetcher,prewarmer=async()=>Response.json({accepted:true}),supported=true,recordError=false,mode='ptt',createDuplex}={}) {
+function harness({permission,fetcher,hudFetcher,prewarmer=async()=>Response.json({accepted:true}),supported=true,recordError=false,mode='ptt',createDuplex}={}) {
   // Element blur is not window blur, and changing a select does not move focus.
   // Model these browser semantics explicitly; an event-only stub missed both bugs.
   class Target {
@@ -40,7 +40,7 @@ function harness({permission,fetcher,prewarmer=async()=>Response.json({accepted:
       recordingStarts.push({path,...options});
       return Response.json({id:'recording-'+recordingStarts.length});
     }
-    if(path==='/api/voice/hud'){hudUpdates.push(JSON.parse(options.body));return Response.json({accepted:true});}
+    if(path==='/api/voice/hud'){hudUpdates.push(JSON.parse(options.body));return hudFetcher?hudFetcher(JSON.parse(options.body)):Response.json({accepted:true});}
     if(path==='/api/voice/prewarm'){prewarms.push({path,...options});return prewarmer();}
     if(path==='/api/voice/stt' && options.headers?.['X-CraftMax-PTT']==='start')return Response.json({id:'test-recording'});
     calls.push({path,...options});return fetcher?fetcher(path,options):path.endsWith('stt')?Response.json({text:'Follow me',accepted:true}):new Response('mock mp3');
@@ -52,6 +52,18 @@ function harness({permission,fetcher,prewarmer=async()=>Response.json({accepted:
     down(){return nodes.get('voice-record').fire('pointerdown');},up(){nodes.get('voice-record').fire('pointerup');},
     enable(){nodes.get('voice-mute').fire('click');},reply(id,role='cogent'){voice.reply({id,role,text:'Hello'});}};
 }
+test('subtitle POSTs preserve listening, partial and clear order under network delay',async()=>{
+  const listening=deferred(),partial=deferred();let recognition;
+  const h=harness({hudFetcher:v=>v.state==='listening'?listening.promise:v.state==='partial'?partial.promise:Response.json({accepted:true})});
+  h.window.SpeechRecognition=class {constructor(){recognition=this;}start(){}stop(){}};
+  h.down();await flush();assert.deepEqual(h.hudUpdates.map(v=>v.state),['listening']);
+  recognition.onresult({results:[[{transcript:'build tower'}]]});await flush();
+  assert.equal(h.hudUpdates.length,1,'partial waits for listening response');
+  listening.resolve(Response.json({accepted:true}));await flush();assert.deepEqual(h.hudUpdates.map(v=>v.state),['listening','partial']);
+  h.window.fire('blur');await flush();assert.equal(h.hudUpdates.length,2,'clear waits for partial response');
+  partial.resolve(Response.json({accepted:true}));await flush();assert.deepEqual(h.hudUpdates.map(v=>v.state),['listening','partial','clear']);h.window.fire('pagehide');
+});
+
 test('select retains focus on change; only PTT automatically blurs the selector',()=>{
   const h=harness({mode:'off'}),selector=h.$('voice-mode');
   assert.equal(h.$('voice-record').disabled,true);
@@ -247,9 +259,9 @@ test('PCM TTS plays chunks before EOF, decodes s16le, and barge-in stops sources
  test('browser PTT immediately publishes listening, optional live partials, then final subtitles',async()=>{
   const h=harness();let recognition;
   h.window.SpeechRecognition=class {constructor(){recognition=this;}start(){}stop(){}};
-  h.down();assert.equal(h.hudUpdates.at(-1).state,'listening');
+  h.down();await flush();assert.equal(h.hudUpdates.at(-1).state,'listening');
   const turn=h.hudUpdates.at(-1).turn;await flush();
-  recognition.onresult({results:[[{transcript:'follow'}],[{transcript:'me'}]]});
+  recognition.onresult({results:[[{transcript:'follow'}],[{transcript:'me'}]]});await flush();
   assert.deepEqual(h.hudUpdates.at(-1),{state:'partial',text:'follow me',turn});
   h.up();await flush();assert.deepEqual(h.hudUpdates.at(-1),{state:'final',text:'Follow me',turn});
   assert.equal(h.calls[0].headers['X-CraftMax-Voice-Turn'],turn);

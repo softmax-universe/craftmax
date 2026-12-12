@@ -44,10 +44,10 @@ export function mountVoice({window,document,fetch,onError,createDuplex,meter={st
     if(audioURL){window.URL.revokeObjectURL(audioURL);audioURL=null;}
     speaking=false;
   }
-  let subtitleTurn, recognition, subtitleHeartbeat, subtitlePreview;
+  let subtitleTurn, recognition, subtitleHeartbeat, subtitlePreview, subtitleFlight=Promise.resolve();
   const subtitle=(state,text,turn=subtitleTurn)=>{
     if(!turn)return;
-    void fetch('/api/voice/hud',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({state,text,turn})}).catch(()=>{});
+    subtitleFlight=subtitleFlight.then(()=>fetch('/api/voice/hud',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({state,text,turn})})).catch(()=>{});
   };
   function stop(discard=false) {
     recognition?.stop();recognition=null;clearInterval(subtitleHeartbeat);

@@ -42,6 +42,21 @@ test('S8: PTT listening -> partial -> final -> blank, with no helper fallback or
   }
 });
 
+test('retired turns never resurrect on late admission, but final admission may correct preview',async()=>{
+  for(const retire of ['clear','expiry','invalidate']){
+    const c=clock(),commands=[],hud=createHudSync({body:'h_pip',send:async x=>commands.push(x),...c});
+    hud.voiceHud({state:'listening',turn:'old'});await tick();
+    if(retire==='clear')hud.voiceHud({state:'clear',turn:'old'});
+    else if(retire==='expiry')await c.advance(3000);
+    else {hud.invalidate();hud.syncHud({});await c.advance(150);}
+    await tick();hud.admitTurn('old','late words');await tick();assert.ok(!commands.some(x=>x.includes('late words')));await hud.close();
+  }
+  const c=clock(),commands=[],hud=createHudSync({body:'h_pip',send:async x=>commands.push(x),...c});
+  hud.voiceHud({state:'sending',turn:'new',text:'preview'});await tick();
+  hud.voiceHud({state:'clear',turn:'new'});hud.admitTurn('new','corrected words');await tick();
+  assert.match(commands.at(-1),/corrected words$/);await c.advance(2000);assert.match(commands.at(-1),/ clear$/);await hud.close();
+});
+
 test('subtitle formatting is bounded, Unicode-safe and strips controls',()=>{
   assert.equal(voiceHudLabel({state:'partial',text:'build\n\0§\u202e a\t tower'}),'🎙️ build a tower ▌');
   for(const text of ['word '.repeat(80),'X'.repeat(100),'🌲'.repeat(80)])for(const state of ['partial','final']){
