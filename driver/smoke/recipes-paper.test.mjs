@@ -97,7 +97,7 @@ for(const [station,input,output] of [['furnace','raw_iron','iron_ingot'],['blast
     assert.deepEqual((await query(f,'inventory')).evidence.inventory,[item(output)]);
     await handViews(f,item(output));
     assert.match(await f.r.run('data get block 1 78 -1 Items'),/\[\]/,'shared furnace slots are never borrowed');
-    assert.match(await f.r.run('data get block 1 78 -1 lit_time_remaining'),/0s/);
+    assert.match(await f.r.run('data get block 1 78 -1 lit_time_remaining'),/block data: 0s?$/);
     await until(()=>f.o.blockAt(1,78,-1)===station);
     assert.deepEqual(f.c.violations,[]);
   });
