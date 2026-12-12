@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { addressedHelper } from './helper-address.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
-import { companionReplyGuide } from '../../connector/aide2.mjs';
+import { companionReplyGuide } from '../../connector/capability-catalog.mjs';
 import { freshOwnerCommand } from '../../connector/owner-grounding.mjs';
 
 export function deckControls({sidecar,relay,connector,bridge,body:initialBody,owner,settings,getBody=()=>initialBody}) {

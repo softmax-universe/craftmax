@@ -1,5 +1,5 @@
 // Authored synthetic tool replies, not a live speaker accuracy measurement.
-import { registration } from '../aide2.mjs';
+import { registration } from '../capability-catalog.mjs';
 import { playProfileGuide } from '../play-profile.mjs';
 export const outputSchema = { type: 'object', additionalProperties: false,
   required: ['actuator', 'args'], properties: {

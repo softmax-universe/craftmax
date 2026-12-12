@@ -6,7 +6,7 @@ import {readFile} from 'node:fs/promises';
 import {request,grade,directory} from '../../evals/blockers/run.mjs';
 import {cases,expected,invented} from '../../evals/blockers/cases.mjs';
 import {recordingKey} from '../../minds/model-port/index.js';
-import {registration} from '../aide2.mjs';
+import {registration} from '../capability-catalog.mjs';
 
 test('historical blocker schema projection never mutates production long-range gaze', () => {
   const limits=sensor=>{

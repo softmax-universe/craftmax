@@ -432,7 +432,7 @@ async function main() {
   const { Connector } = await import('../index.mjs')
   // The connection to each cogent is the AIDE SDK's. From craftmax's own
   // relay code only the list of what a helper offers is used.
-  const { registration, aideName } = await import('../aide2.mjs')
+  const { registration, aideName } = await import('../capability-catalog.mjs')
   const { opNames, validateParams } = await import('../../driver/src/schema.mjs')
   const sdk = await import('@softmax-universe/aide')
   const craftmax = { registration, aideName, opNames, validateParams }

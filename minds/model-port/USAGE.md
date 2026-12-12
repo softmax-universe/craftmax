@@ -84,6 +84,6 @@ Verification (no paid model):
 
 The HTTP mock verifies exact 1,000 prompt / 200 completion / 50 reasoning tokens
 and $0.00027 per call, including a resolved snapshot model ID. It is not Paper
-proof or real paid-provider billing evidence. Changes to aide-harness-v4's UI or
+proof or real paid-provider billing evidence. Changes to external UI or
 untracked live scripts require separate deployment; this source PR does not
 retroactively meter already-running code.

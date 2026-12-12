@@ -137,14 +137,9 @@ Fast test: `node --test examples/aide-command-deck/test/native-launch.test.mjs`.
 Real Wasm composition: `node examples/coglet-companion/product_smoke.mjs`.
 These offline proofs do not claim live inference, acoustic or rendered Paper proof.
 
-## Historical v4 integration reference (not used by run.mjs)
+## Build consent, World-Memory and operator controls
 
-`run-v4.mjs` is the explicit compatibility entry point for the pre-cutover Fabric
-demo and v4-only verification fixtures, pending their separate cutover. It is
-never imported by native `run.mjs`.
-
-The following legacy modules/tests remain for existing embedders; their v4 build,
-World-Memory and Controller behavior is not a native-launch feature claim.
+AIDE Harness V4 (`run-v4.mjs`, `relay.mjs`, `factory.mjs`) was removed; the Deck runs only on the native Coglet host (`run.mjs`). Launch it locally with `scripts/demo-coglet.sh`.
 
 For trusted local creative/Command Deck sessions only, explicitly set
 `CRAFTMAX_AUTO_APPROVE_BUILD=1` before launch to grant standing build consent
@@ -272,8 +267,7 @@ notices contain starts only, so their completion counts remain unavailable.
 The last-event age distinguishes quiet work from recent activity. Elapsed time
 is session/task elapsed, not an inferred per-phase duration.
 
-See also [AIDE fast loop](../aide-fast-loop/README.md) for the separate latency
-benchmark and its physical-proof boundaries, and [Connector](../../connector/README.md)
+See also [Connector](../../connector/README.md)
 for transport/owner-text custody. Do not attach two Connectors to one adapter:
 a second adapter connection replaces the first.
 
@@ -413,11 +407,9 @@ deck session; closing WebRTC stops the provider stream. All voice routes are
 
     node --test examples/aide-command-deck/test/*.test.mjs
     npm --prefix connector test
-    AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/v4.integration.mjs
-    AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs
     repopt doctor . --run-probes --quiz
 
-The default suite runs offline real HTTP/WS + real Connector/Aide2Bridge fixtures,
+The default suite runs offline real HTTP/WS + real Connector fixtures,
 safe-DOM execution tests and redaction/thread/escaping/buffer/cache regressions.
 Voice tests use mocked STT/TTS/Realtime HTTP transports and browser media/audio
 APIs, including VAD speech-only cancellation, once-only transcripts during pending
@@ -426,8 +418,4 @@ mute, serial audio drain, and cleanup controls. They do not prove live provider 
 speaker acoustics, and require no inference credentials or network provider.
 Timing assertions measure local chat admission (<15ms) and warmed loopback direct
 admission (<50ms), not Speaker inference or Paper completion; host load affects
-latency. The separate opt-in `v4.integration.mjs` test exercises the actual Controller and message-router
-with a fake adapter and no inference. It proves shared history for deck/in-game
-owner messages, not live model behavior, physical Minecraft movement or launch
-readiness. The separate `terminal-wake.integration.mjs` test verifies real Router/Speaker
-job wake admission with the same private harness. CI runs the default suite in `driver-unit`.
+latency. CI runs the default suite in `driver-unit`.

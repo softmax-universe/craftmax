@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Ajv from '../../driver/node_modules/ajv/dist/2020.js';
-import { registration, registrationDigest } from '../aide2.mjs';
+import { registration, registrationDigest } from '../capability-catalog.mjs';
 import { actionSchema, opNames, schemas } from '../../driver/src/schema.mjs';
 
 const connector = (ops = opNames()) => ({ routes: new Map([['fixture', { capabilities: { ops } }]]) });

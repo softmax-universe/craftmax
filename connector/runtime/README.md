@@ -216,10 +216,8 @@ endpoint diagnostics are NOT Paper stories or mid-job upgrades.
 
 ## AIDE 2 and retained native guest acceptance
 
-The AIDE 1.0.0 shim and its private harness fixtures are removed. Current AIDE
-integration is exclusively [AIDE 2 0.6.0](../README.md#aide-2-app-bridge), through
-`connector/aide2.mjs`; shipped product instructions live in
-[`ops/image/PRODUCT.md`](../../ops/image/PRODUCT.md).
+The AIDE 1.0.0 shim, the AIDE Harness V4 bridge and the product image target are
+removed; the Deck runs on the native Coglet host (`scripts/demo-coglet.sh`).
 
 The independent [native/WAMR guest](guest-fixture/README.md) and
 `paper.test.mjs` remain: after building that pinned guest, installing dependencies
