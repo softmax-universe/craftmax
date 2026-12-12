@@ -1095,8 +1095,8 @@
   },
   "examples/aide-command-deck/ui-chat.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f837a4519202d53edad01c4ba3c673129255221b5acd007f9759e7bdd08f74e2",
-    "callsSignature": "21ffe5c13f2198350b5691fdd36cc8d633ec3f0653f88487b122394340ec9777",
+    "executableSignature": "ec7c95b82c6151094b25004b237831dba3510f3508bf1821367425ae55554419",
+    "callsSignature": "caea44ce039aee0dffabbc73a7cbde9ae60069a1583ae471754f5fa59d278dd6",
     "callCount": 2,
     "sendSites": [],
     "imports": []
