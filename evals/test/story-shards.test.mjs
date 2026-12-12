@@ -29,6 +29,9 @@ test('single public CLI result rejects partial, extra, timeout and wrong exits',
 });
 test('workflow requires complete comparison; no serial mutation owner or deadline increase',()=>{
  const jobs=parse(readFileSync(new URL('../../.github/workflows/demo.yml',import.meta.url),'utf8')).jobs;
+ const ref=jobs.changes.steps[0].with.ref;
+ assert.match(ref,/github.event.pull_request.head.sha/);assert.match(ref,/github.event.merge_group.head_sha/);
+ for(const name of ['story-shard','story-comparison','paper-stories-and-soak'])assert.equal(jobs[name].steps[0].with.ref,ref);
  assert.equal(jobs['story-shard']['timeout-minutes'],35);
  assert.equal(jobs['story-shard'].strategy['fail-fast'],false);
  assert.ok(jobs['story-comparison'].needs.includes('story-shard'));

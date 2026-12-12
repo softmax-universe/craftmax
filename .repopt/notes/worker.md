@@ -8,6 +8,7 @@
 - Coach: `docs/skills/pip-coach/SKILL.md`.
 - Rack disclosure is user-owned localStorage state, never job state; guard: `ui-panels.test.mjs`.
 - Uncertain adapter receipt → Slow mc.query; discard batch, no replay. Face: one bubble; capped full text + exact shown_text, no full-reply badge.
+- Complete CI catalogs: `demo/story-shards.mjs plan/run/aggregate` partitions every executable ID across fresh baseline/claims-off/restored Paper fixtures under original per-story budgets. Planner and executors pin the same head. `CRAFTMAX_STORY_RESULTS` reuses aggregate baseline rows only after exact Git SHA, full membership and score validation; PR full-story reuse acquires no new Paper. Ordinary PR execution still requires explicit `pr-smoke`. Missing/stale artifacts fail closed; never refresh D1b hashes without six real public CLI qualifications.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 

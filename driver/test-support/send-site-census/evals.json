@@ -2176,7 +2176,7 @@
   },
   "evals/gate/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "723c54fc3281467c2a72e2bd3d9cb3f35b476b44379dd506bc7781560ff6a40e",
+    "executableSignature": "c6fbe31c6aa7ec89aa678e2975c5171a2ff70f5e6826f090ac24e543bd6f975b",
     "callsSignature": "64c393992aafd975e11ea433fb3be2f9140ca1e167b680f2a007e68e13fdf5b3",
     "callCount": 82,
     "sendSites": [],
