@@ -34,6 +34,7 @@ export CRAFTMAX_INIT=1 COMMAND_DECK_PORT="${COMMAND_DECK_PORT:-25800}"
 export COGLET_BIN="${COGLET_BIN:-$ROOT/examples/coglet-companion/target/release/craftmax-coglet-companion}"
 export BIND=127.0.0.1 CRAFTMAX_FABRIC_PROFILE=creative-sandbox
 export CRAFTMAX_CREATIVE_HELPER=true CRAFTMAX_FILL_AREA=true CRAFTMAX_CLEAR_AREA=true
+export CRAFTMAX_AWAY_WORK="${CRAFTMAX_AWAY_WORK:-on}"
 export JAVA_HOME="$(demo/jdk.sh --major "$MAJOR" home)"
 export JAVA="$JAVA_HOME/bin/java"
 export ADAPTER_JAR="$ROOT/$ADAPTER/build/libs/craftmax-${CRAFTMAX_SERVER_ADAPTER:-fabric}-adapter.jar"

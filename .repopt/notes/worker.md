@@ -1,4 +1,5 @@
 # Worker notes
+- Creative demo defaults away work on (`CRAFTMAX_AWAY_WORK=off` opts out); normal servers remain off. Deck work availability is online OR explicit offline+away:on, never Minecraft private-text/HUD/owner-position authority. Preserve Stop epochs, route identity and adapter caps. Guard: `node --test examples/aide-command-deck/test/away-work.test.mjs scripts/demo-coglet.test.mjs`.
 - Episodic Deck memory: `test/{episodic-timeline,native-timeline}.test.mjs`; `memory/timeline` is host advisory recall. Preserve it across memory/state projections and subscribe its SSE event. Block absence/nearby owner never proves air/authorship; need explicit same-cell changes.
 - Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
 - Stale product WAL: fresh deployment; keep old state.

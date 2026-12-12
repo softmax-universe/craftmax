@@ -127,6 +127,15 @@ class HelperBodiesCommandTest {
         helpers.handle(new Action("other-world","mc.query",body,5,Map.of("what","owner")),result::set);
         assertNull(result.get().evidence().get("owner_snapshot"));
     }
+    @Test @SuppressWarnings("unchecked") void demoAwayDefaultPreservesExplicitOwnerOptOut() throws Exception {
+        config.set("away-work.default","on");
+        var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
+        String id=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        Object body=((Map<String,Object>)field(helpers,"bodies")).get(id);
+        assertEquals("on",((com.softmax.craftmax.adapter.core.AwayWork)field(body,"away")).setting());
+        command(helpers,owner,"away","off");
+        assertEquals("off",((com.softmax.craftmax.adapter.core.AwayWork)field(body,"away")).setting());
+    }
     @Test @SuppressWarnings("unchecked") void coalescedOwnerQuitJoinRetainsPresenceEpochWithoutStoppingAwayWork() throws Exception {
         var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
         String id=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
