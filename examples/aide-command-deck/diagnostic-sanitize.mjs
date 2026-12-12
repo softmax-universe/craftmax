@@ -13,5 +13,13 @@ export function sanitize(value, env = process.env) {
       .replace(/(Bearer\s+)[^\s"',;}]+/gi,'$1[redacted]')
       .replace(/(["']?(?:api[_-]?key|token|password|credential|secret|authorization)["']?\s*[=:]\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,;}]+)/gi,'$1[redacted]');
   };
-  return JSON.parse(JSON.stringify(value,(key,item)=>/secret|token|password|credential|authorization|api.?key/i.test(key)?'[redacted]':typeof item==='string'?redact(item):item));
+  return JSON.parse(JSON.stringify(value,(key,item)=>{
+    if(/secret|token|password|credential|authorization|api.?key/i.test(key))return '[redacted]';
+    if(typeof item==='string')return redact(item);
+    // Native observations/receipts may carry arbitrary object keys too.
+    if(item && typeof item==='object' && !Array.isArray(item))
+      return Object.fromEntries(Object.entries(item).map(([name,value])=>[redact(name),
+        /secret|token|password|credential|authorization|api.?key/i.test(name)?'[redacted]':value]));
+    return item;
+  }));
 }
