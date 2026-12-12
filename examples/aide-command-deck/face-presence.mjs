@@ -119,6 +119,13 @@ export function createFaceObserver({now=()=>0}={}) {
   const face=createFacePresence({now});
   let selectedBody, slowBusy=false, taskStamps=new Map(), activeTask, activeJob, stopped=false;
   const jobs=new Map(), pending=new Set(), outstanding=new Set(), retired=new Set(), retiredTasks=new Set();
+  const workingMission=view=>view.status?.mode==='coglet' &&
+    view.intent?.inspectors?.some(i=>i.id==='slow' && i.status==='working');
+  function retireActions() {
+    for(const id of outstanding)retired.add(id);
+    while(retired.size>2000)retired.delete(retired.values().next().value);
+    pending.clear();outstanding.clear();
+  }
   const reconcileIdle=result=>!slowBusy && !activeTask && !activeJob && !pending.size && ['thinking','revising','working'].includes(result.mood)
     ?face.consume('loop.activity',{phase:'idle'}):result;
   function reset() {slowBusy=false;taskStamps.clear();activeTask=undefined;activeJob=undefined;jobs.clear();pending.clear();outstanding.clear();retired.clear();retiredTasks.clear();stopped=false;return face.consume('reset');}
@@ -140,9 +147,7 @@ export function createFaceObserver({now=()=>0}={}) {
     // A cleared native mission means its runtime lost custody: its in-flight action will never
     // report, so retire the pending lifetime too instead of leaving stale movement text.
     if(type==='state.update' && d.intent===null && !activeTask && !activeJob) {
-      for(const id of outstanding)retired.add(id);
-      while(retired.size>2000)retired.delete(retired.values().next().value);
-      pending.clear();outstanding.clear();
+      retireActions();
       return face.consume('reset');
     }
     if(type==='state.update' && typeof d.status?.busy==='boolean') {
@@ -150,7 +155,7 @@ export function createFaceObserver({now=()=>0}={}) {
       // Speaker may think again within an already-busy turn after a refusal.
       if(d.status.busy && face.snapshot().mood==='snag')return face.consume('loop.activity',{phase:'thinking'});
       if(started && !activeTask && !activeJob && !pending.size)return face.consume('loop.activity',{phase:'thinking'});
-      if(ended)return reconcileIdle(face.snapshot());
+      if(ended && !workingMission(view))return reconcileIdle(face.snapshot());
     }
     if(type==='task.update') {
       const tasks=(d.tasks ?? []).filter(t=>!retiredTasks.has(t.id) && !t.housekeeping && t.kind!=='housekeeping' && t.type!=='housekeeping' &&
@@ -181,6 +186,7 @@ export function createFaceObserver({now=()=>0}={}) {
     if(type==='action.start' || type==='action.result') {
       if(d.id!=null && retired.has(d.id))return face.snapshot();
       if(type==='action.start') {
+        if(d.op==='mc.stop' && workingMission(view))retireActions();
         if(d.id!=null)outstanding.add(d.id);
         while(outstanding.size>2000)outstanding.delete(outstanding.values().next().value);
         if(physical(d.op)) {stopped=false;if(d.id!=null)pending.add(d.id);}
@@ -188,13 +194,15 @@ export function createFaceObserver({now=()=>0}={}) {
       }
       pending.delete(d.id);
       outstanding.delete(d.id);
+      // Native Stop clears the mission through the custody projection once
+      // Paper confirms it. Trace and control results can arrive before that.
+      if(d.op==='mc.stop' && workingMission(view))return face.snapshot();
       if(d.op==='mc.stop' && d.status==='done') {
-        for(const id of outstanding)retired.add(id);
-        while(retired.size>2000)retired.delete(retired.values().next().value);
+        retireActions();
         for(const job of jobs.values())job.terminal=true;
         if(activeTask!=null)retiredTasks.add(activeTask);
         while(retiredTasks.size>2000)retiredTasks.delete(retiredTasks.values().next().value);
-        stopped=true;activeTask=undefined;activeJob=undefined;pending.clear();outstanding.clear();return face.consume(type,d);
+        stopped=true;activeTask=undefined;activeJob=undefined;return face.consume(type,d);
       }
       if(stopped)return face.snapshot();
       if(d.source==='controller' && d.job_id) {

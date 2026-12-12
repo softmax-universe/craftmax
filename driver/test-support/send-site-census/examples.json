@@ -58,9 +58,9 @@
   },
   "examples/aide-command-deck/coglet-host.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "8421d584c6f399d8c0ecef220a2b4ecaa384a23675cb46e4facf3c79dd027adf",
-    "callsSignature": "3274d4f887239da861a06fbe56dde7e3c9d92b91a88a17ec0aa6873980988563",
-    "callCount": 131,
+    "executableSignature": "fa08cb223e10239855f2e2769cd54883ca12b64978b0979ba2154c5300295ef8",
+    "callsSignature": "34a31a1431847984d7f4ebbb95868175d149cc2b36de6a98db227acc3013f29c",
+    "callCount": 132,
     "sendSites": [
       {
         "context": "<module>/CogletProcess/request",
@@ -282,9 +282,9 @@
   },
   "examples/aide-command-deck/face-presence.mjs": {
     "classification": "pure-reducer",
-    "executableSignature": "c30bdefc0be594d12cc6f36e9d6b9dc6e41b773cc3fe8672b42ce1248ea53fb5",
-    "callsSignature": "27096e9a069e363369c4bea0f2e030c418d0c39dc26e160fb87beb5d39435588",
-    "callCount": 209,
+    "executableSignature": "d188c2e7b288677aee69dbb955873f600ebbcf0e0c14337d1f0b77ffc59c7919",
+    "callsSignature": "b32c7e6aed509db01cb56eb04c4b805be00c4bd9a56497052f56288d25da1cdb",
+    "callCount": 211,
     "sendSites": [],
     "imports": []
   },
@@ -514,9 +514,9 @@
   },
   "examples/aide-command-deck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "15bf54b1a05c9db7af1b96ec1a98ea014cf33e70607c98b29c955f88bf858176",
-    "callsSignature": "e5bf84259eb959c674e6b0e16a82118eb01b3e8d8b0cde28fa3048b86120206b",
-    "callCount": 633,
+    "executableSignature": "9f7465210b1adbb9cf878c3909d1483d2d47a711727fe4683d3c162485af6873",
+    "callsSignature": "c2b8045b1e9a1a1ef375218df30c56a8e2c69671af61fe96e61d911b3a32a1fa",
+    "callCount": 636,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
@@ -753,9 +753,9 @@
   },
   "examples/aide-command-deck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e4a8b37a0abb3f1b88847766664d2826fa3e9c4ef9b75ccc3bc50a141fe8e9dd",
-    "callsSignature": "a4a62a00b64a7cafade4c95106eee599f815670746ffe93876d5a23c33e830a1",
-    "callCount": 310,
+    "executableSignature": "6c646d3397d238e7ea9f7574c1d4aa55653c97eaea3966fb412e672c5669ed51",
+    "callsSignature": "186a8df80831647fcce713423b7705e110d15356a13568135a5cf715288922ad",
+    "callCount": 318,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/constructor",

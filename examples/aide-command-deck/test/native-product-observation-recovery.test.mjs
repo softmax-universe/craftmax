@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
+import { COGLET_REVISION } from '../coglet-host.mjs';
 import { NativeProduct, NATIVE_PRODUCT_SOURCES as sources } from '../native-product.mjs';
 
 function fixture(t, fail, {failKind, stopConfirmed = true, gate} = {}) {
@@ -91,3 +92,48 @@ for(const error of ['recovered pending guest events require explicit reconciliat
     assert.equal(f.events.at(-1).kind,'user.request');
   });
 }
+
+test('a real companion process refusal allows recovery after confirmed Paper Stop', async t => {
+  const connector = new EventEmitter();
+  const route = { server: 'paper', generation: 1 };
+  connector.routes = new Map([['h_pip', route]]);
+  const stops = [];
+  connector.act = async (op, body, args, options) => {
+    assert.equal(options.admit()(), true);
+    stops.push(op);
+    return { source: 'adapter', result: { status: 'done', code: 'stopped' } };
+  };
+  const script = `
+    const { createInterface } = require('node:readline');
+    createInterface({ input: process.stdin }).on('line', line => {
+      const { id, op } = JSON.parse(line);
+      console.log(JSON.stringify({ id, ok: op !== 'event',
+        result: { revision: ${JSON.stringify(COGLET_REVISION)}, state: 'ready' },
+        error: 'recovered pending guest events' }));
+    });
+  `;
+  const product = new NativeProduct({ connector, server: 'paper', body: 'h_pip', owner: 'p_owner',
+    modelPort: { dispatch() { assert.fail('unexpected model'); } },
+    stateRoot: '/unused', bin: process.execPath, args: ['-e', script] });
+  t.after(() => product.close());
+  await product.boot();
+  connector.emit('notification', { server: 'paper', message: { method: 'body.appeared',
+    params: { body: 'h_pip', data: { owner: { player: 'p_owner', online: true } } } } });
+  const refused = product.host.process;
+  await assert.rejects(product.chat('Hello'), /recovered pending guest events/);
+  await refused.exited;
+  assert.equal(product.closed, false);
+  assert.equal(product.needsRecovery, true);
+  assert.equal(product.host.ready, false);
+
+  assert.equal((await product.pause()).paused, true);
+  assert.deepEqual(stops, ['mc.stop']);
+  assert.equal(product.closed, false);
+  assert.equal(product.needsRecovery, false);
+  assert.equal(product.host.ready, true);
+  assert.notEqual(product.host.process, refused);
+
+  product.host.process.child.kill();
+  await product.host.process.exited;
+  assert.equal(product.closed, true);
+});

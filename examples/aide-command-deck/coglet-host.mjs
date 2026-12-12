@@ -25,6 +25,10 @@ export class CogletProcess {
   }
 
   fail(error) {
+    if (this.shutdown(error)) this.onFailure(error);
+  }
+
+  shutdown(error) {
     if (this.closed) return;
     this.closed = true;
     for (const { reject, timer } of this.pending.values()) {
@@ -33,7 +37,7 @@ export class CogletProcess {
     }
     this.pending.clear();
     this.child.kill();
-    this.onFailure(error);
+    return true;
   }
 
   receive(chunk) {
@@ -72,7 +76,7 @@ export class CogletProcess {
   }
 
   close() {
-    this.fail(new Error('coglet process closed; effects uncertain'));
+    this.shutdown(new Error('coglet process closed; effects uncertain'));
     return this.exited;
   }
 }

@@ -596,7 +596,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 matches!(*op, "mc.goto" | "mc.stop" | "mc.follow")
                     && job.last_done.as_ref() == Some(&(op.to_string(), args.to_string()))
             });
-            if job.last_reply.as_deref() != Some(reply.as_str()) {
+            if !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
                 say(ctx, &reply, &job.correlation)?;
                 job.last_reply = Some(reply.clone());
             }

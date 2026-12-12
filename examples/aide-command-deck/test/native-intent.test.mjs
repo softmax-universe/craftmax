@@ -131,8 +131,9 @@ for (const [transition, revoke] of Object.entries({
     f.notify('mc.state', { owner });
     assert.equal(slow(f.sidecar.view).status, 'working');
     const pending = revoke(f);
-    assert.equal(f.sidecar.view.intent, null);
+    if (transition !== 'Deck Stop') assert.equal(f.sidecar.view.intent, null);
     await pending;
+    assert.equal(f.sidecar.view.intent, null);
   });
 }
 
@@ -543,4 +544,78 @@ test('a mismatched-correlation report is not downgraded by the refusal ledger', 
   await f.say(emit => { emit(report('planning', 'working', 0, 1, 'planning')); emit(say); emit(bad); });
   const bus = f.sidecar.view.recent_events.filter(e => e.type === 'bus' && e.data.event?.args?.intent_status);
   assert.equal(bus.at(-1).data.event.args.intent_status, 'done');
+});
+
+test('Deck Stop fences dispatch immediately and preserves work until Paper confirms', { timeout: 5000 }, async t => {
+  const f = await setup(t);
+  const move = Promise.withResolvers(), moveEntered = Promise.withResolvers();
+  const refused = Promise.withResolvers(), stopEntered = Promise.withResolvers();
+  const confirmed = Promise.withResolvers(), retryEntered = Promise.withResolvers();
+  const arrived = { source: 'adapter', result: { status: 'done', code: 'arrived' } };
+  const rejection = { source: 'adapter', result: { status: 'rejected', code: 'not_in_claim' } };
+  const stopped = { source: 'adapter', result: { status: 'done', code: 'stopped' } };
+  let stops = 0;
+  f.connector.act = async (op, _body, _args, options) => {
+    if (op === 'mc.goto') {
+      f.sidecar.emit('trace.action', { id: 10, body: 'h_pip', op, phase: 'dispatch-attempt' });
+      moveEntered.resolve(options.admit());
+      return move.promise;
+    }
+    assert.equal(op, 'mc.stop');
+    assert.equal(options.admit()(), true);
+    f.sidecar.emit('trace.action', { id: stops + 1, body: 'h_pip', op, phase: 'dispatch-attempt' });
+    if (++stops === 1) {
+      stopEntered.resolve();
+      return refused.promise;
+    }
+    retryEntered.resolve();
+    return confirmed.promise;
+  };
+  f.script.run = emit => {
+    emit(report('working', 'working', 0, 1));
+    emit({ type: 'minecraft.act', guest: 'product', action: { id: 'b'.repeat(32), correlation_id: mission,
+      args: { op: 'mc.goto', args_json: '{"x":1,"y":70,"z":1}' } } });
+  };
+  try {
+    await f.deck.controls.chat('Come here');
+    const admitMove = await moveEntered.promise;
+    assert.equal(admitMove(), true);
+    assert.equal(slow(f.sidecar.view).status, 'working');
+    const presence = f.sidecar.view.presence;
+    assert.equal(presence.mood, 'working');
+
+    const stop = f.deck.controls.cancel();
+    assert.equal(admitMove(), false);
+    await stopEntered.promise;
+    f.deck.refresh();
+    assert.equal(slow(f.sidecar.view).status, 'working');
+    assert.deepEqual(f.sidecar.view.presence, presence);
+
+    f.sidecar.emit('trace.action', { id: 1, body: 'h_pip', op: 'mc.stop', phase: 'result',
+      source: 'adapter', ...rejection.result });
+    assert.deepEqual(f.sidecar.view.presence, presence);
+    refused.resolve(rejection);
+    assert.equal((await stop).paused, false);
+    f.sidecar.emit('trace.action', { id: 10, body: 'h_pip', op: 'mc.goto', phase: 'result',
+      source: 'adapter', status: 'cancelled' });
+    move.resolve(arrived);
+    await f.deck.products.get('h_pip').idle;
+    f.deck.refresh();
+    assert.equal(admitMove(), false);
+    assert.equal(slow(f.sidecar.view).status, 'working');
+    assert.deepEqual(f.sidecar.view.presence, presence);
+    assert.equal(f.events.some(e => e.kind === 'host.cancel' || e.kind === 'body.receipt'), false);
+
+    const retry = f.deck.controls.cancel();
+    await retryEntered.promise;
+    confirmed.resolve(stopped);
+    assert.equal((await retry).paused, true);
+    assert.equal(f.sidecar.view.intent, null);
+    assert.equal(f.sidecar.view.presence.mood, 'idle');
+    assert.equal(f.events.filter(e => e.kind === 'host.cancel').length, 1);
+  } finally {
+    move.resolve(arrived);
+    refused.resolve(rejection);
+    confirmed.resolve(stopped);
+  }
 });

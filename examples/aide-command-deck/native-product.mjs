@@ -467,7 +467,7 @@ export class NativeProduct {
         this.needsCancel = true;
         throw error;
       }
-      if (recoverableGuestError(error)) {
+      if (!this.closed && recoverableGuestError(error)) {
         this.guestFailed = error;
         this.outputs.length = 0;
         this.needsRecovery = true;
@@ -568,7 +568,10 @@ export class NativeProduct {
       this.stopFence = pinned;
       const binding = this.stopBinding = bindFsfBody({ connector: this.fencedConnector, body: this.body });
       const lease = binding.acquire('slow');
-      this.pausing = Promise.resolve().then(() => binding.pause(lease))
+      this.pausing = Promise.resolve().then(() => binding.pause(lease)).then(result => {
+        if (result.paused && pinned()) authority.onConfirmed?.();
+        return result;
+      })
         .finally(() => { binding.close(); this.stopBinding = undefined; this.pausing = undefined; this.stopFence = undefined; });
       return this.pausing;
     }
@@ -591,10 +594,19 @@ export class NativeProduct {
       // restored the route. Its successor still needs to commit cancellation.
       if (binding !== this.bodyBinding) return { ...result, paused: false, superseded: true };
       if (!result.paused) {
-        if (this.deckOpen()) this.close(); // During drain, Deck owns host teardown.
+        if (stopFence() && result.outcome.source === 'adapter' && result.outcome.result?.status === 'rejected') {
+          // Retire the old lease and keep the mission visible. Only a fresh
+          // confirmed Stop can reconcile the guest before more work.
+          binding.close();
+          this.bodyBinding = bindFsfBody({ body: this.body, connector: this.fencedConnector });
+          this.lease = undefined;
+          this.needsRecovery = true;
+          this.needsCancel = true;
+        } else if (this.deckOpen()) this.close(); // During drain, Deck owns host teardown.
         return result;
       }
       this.lease = undefined;
+      if (stopFence()) authority?.onConfirmed?.();
       await idle;
       // Only this cancellation can finish during Deck drain. Its outputs still use the normal fence.
       await this.confirmGuestCancellation(epoch, stopFence);

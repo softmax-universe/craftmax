@@ -1,6 +1,6 @@
 # CraftMax project notes
-- Confirm mc.stop before guest cancel/HUD clear. Deadline/pending-event errors allow atomic WAL replacement without replay. Other errors discard Stop. Custody loss retires hosts; successors await close.
-- Deck restart preserves custody, rotates credentials and rejects ambiguity. Native chat pins owner/helper/adapter. Retained helpers need Paper Stop+guest cancellation before chat. HUD/STT/Duplex pin selection/route. In-game Stop retires work/leases. Resume requires authenticated owner state matching Stop epoch.
+- Stop fences dispatch immediately; retain working intent/presence pending or refused. Confirmation/custody loss clears; fresh confirmed Stop gates new work and recoverable WAL reset without replay. Successors await retired hosts.
+- Deck restart pins owner/helper/adapter and rotates credentials. Retained helpers need confirmed Stop+guest cancellation before chat. HUD/voice pin selection/route; resume requires authenticated owner state matching Stop epoch.
 - Fabric 26.4: API 0.169.3+26.4, ViaProxy 3.5.0, Loader 0.20.1. Label historical FB3 evidence 26.3.
 - CB-7 fixed recorded cow/castle/tree acceptance: `evals/creative-build/README.md`; authored image-bound judgments are not live-model recognition or launch proof.
 - Preflight: `minds/core/build.README.md` (pins, draft fallback, no authority).

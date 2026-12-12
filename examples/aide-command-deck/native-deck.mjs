@@ -67,10 +67,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (previous?.route === route && previous.generation === custody.get(target) &&
       (previous.pending || startups.has(target))) return previous.result;
     const priorGeneration = custody.get(target);
-    if (!recovery) {
-      custody.set(target, {});
-      intents.close(target);
-    }
+    if (!recovery) custody.set(target, {});
     const generation = custody.get(target);
     const admit = () => hasLiveOwner(target) && ownedRoute(target) === route &&
       custody.get(target) === generation;
@@ -98,9 +95,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       });
       bootStops.set(target, record);
       result = await record.result;
+      if (result.paused && admit()) intents.close(target);
     } else {
       result = await product.pause({
-        route, admit: () => hasLiveOwner(target) && ownedRoute(target) === route,
+        route, admit: () => hasLiveOwner(target) && ownedRoute(target) === route, onConfirmed: () => intents.close(target),
       }, { explicit: !recovery });
     }
     if (result.paused && directWork.get(target) === reservation) directWork.delete(target);
@@ -118,8 +116,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   }
   const isLive = target => !closing && hasLiveOwner(target);
   function pinIntent(target) {
-    const live = pinHelper(target, isLive, false), product = products.get(target);
-    return () => live() && !!product && products.get(target) === product && !product.closed;
+    // Stop rotates admission immediately. The read-only mission remains pinned
+    // to the live Paper route and journal owner until confirmation.
+    const route = ownedRoute(target), product = products.get(target);
+    return () => !!route && isLive(target) && ownedRoute(target) === route &&
+      !!product && products.get(target) === product && !product.closed;
   }
   function pinHelper(target, live = isLive, pinProduct = true) {
     const route = ownedRoute(target), generation = custody.get(target);

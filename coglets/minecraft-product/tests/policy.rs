@@ -614,3 +614,42 @@ fn manifest_wall_budget_tolerates_desktop_load() {
     let manifest: Value = serde_json::from_str(include_str!("../manifest.json")).unwrap();
     assert_eq!(manifest["budgets"]["wall_time_us"], 1_000_000);
 }
+
+#[test]
+fn silent_intermediate_step_does_not_reenable_duplicate_speech() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.request();
+    for (index, reply) in [Some("I am checking."), None, Some("I am checking.")]
+        .into_iter()
+        .enumerate()
+    {
+        let request_id = h.models.last().unwrap().id.clone();
+        let action = if index < 2 {
+            json!({"skill":"query","args_json":"{\"what\":\"ground\"}"})
+        } else {
+            Value::Null
+        };
+        let decision = json!({"reply":reply,"action":action});
+        h.event(
+            PLANNER,
+            "model.result",
+            json!({"request_id":request_id,"decision_json":decision.to_string()}),
+            &corr,
+        )
+        .unwrap();
+        if index < 2 {
+            let action_id = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+            h.event(
+                BODY,
+                "body.receipt",
+                json!({"action_id":action_id,"outcome_json":"{\"source\":\"adapter\",\"result\":{\"status\":\"done\",\"code\":\"queried\"}}"}),
+                &corr,
+            )
+            .unwrap();
+        }
+    }
+    let speech: Vec<_> = h.actions.iter().filter(|a| a.capability == "face.say").collect();
+    assert_eq!(speech.len(), 1);
+    assert_eq!(speech[0].args["text"].as_text(), Some("I am checking."));
+}
