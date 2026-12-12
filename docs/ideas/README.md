@@ -172,3 +172,4 @@ New proposals awaiting issue-linked intake retain `status: proposed`; omit `issu
 | [wayfolk-file-size-and-prompt-source-hygiene](wayfolk-file-size-and-prompt-source-hygiene.md) | shipped | medium | docs, ops | Base-validated source-size ratchet, shrink-only allowances & fix-model-at-source guidance |
 | [EvoBelief Falsifiable World-Model Hypothesis Ledger for Autonomous Minecraft Helpers](evobelief-falsifiable-world-model-ledger.md) | `proposed` | high | — | `neurips-2026-cl-workshops` |
 | [No-Reset Persistent Task-Sequence Harness & Competence-vs-Memory Architectural Split](no-reset-persistent-eval-and-competence-memory-split.md) | `proposed` | medium | — | `neurips-2026-cl-workshops` |
+| [Robo-Cortex Persistent Strategy-Layer Decision Principles Against Strategic Stasis](robo-cortex-strategy-layer-decision-principles.md) | `proposed` | high | — | `neurips-2026-cl-workshops-batch3` |
