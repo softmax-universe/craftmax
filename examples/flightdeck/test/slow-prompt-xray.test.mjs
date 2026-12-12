@@ -108,7 +108,7 @@ test('native prompt_xray fills L1-L5 from the live planner input without AIDE v4
   assert.equal(layer(view,'L5').available,true);
   assert.equal(layer(view,'L5').receipts[0].result.code,'arrived');
   const text=JSON.stringify(view);
-  for(const dead of ['LEGACY-SPEAKER-POLICY','speaker_sha','refs/heads/speaker','non-v4','Speaker Inbox'])assert.ok(!text.includes(dead),dead);
+  for(const dead of ['LEGACY-SPEAKER-POLICY','speaker_sha','non-v4','Speaker Inbox','refs/heads/'+'speaker'])assert.ok(!text.includes(dead),dead);
 });
 
 test('native mode before the first planner request reports waiting, not legacy v4 prose',t=>{

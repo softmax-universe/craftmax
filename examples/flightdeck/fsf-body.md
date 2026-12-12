@@ -2,7 +2,7 @@
 
 `bindFsfBody({connector, body})` is an opt-in, trusted-host boundary. It is not a
 Coglet runtime, planner, native body surface, or launcher cutover. The existing
-launcher still uses AIDE. Native Fast/Slow/Face embedding, IntentReport projection
+launcher is unchanged. Native Fast/Slow/Face embedding, IntentReport projection
 and Factory patch verification remain required parent integration work.
 
 Required invariants:
@@ -41,7 +41,7 @@ terminal task; reject it or create a new task. This module mutates no task store
 
 Verification (pure Node, no models/Paper):
 
-    node --test examples/aide-command-deck/test/fsf-*.test.mjs
+    node --test examples/flightdeck/test/fsf-*.test.mjs
 
 Real loopback Connector tests exercise receipt-gated preemption, reserved Stop,
 reentrant final admission and route ABA. These are not physical Paper or native

@@ -65,7 +65,7 @@ Offline:
 
     npm --prefix driver ci
     npm --prefix connector ci
-    node --test connector/test/area-clear*.test.mjs connector/test/aide2.test.mjs
+    node --test connector/test/area-clear*.test.mjs
 
 Owned disposable Paper (no live model): enable `CRAFTMAX_CLEAR_AREA=true`,
 `CRAFTMAX_CREATIVE_HELPER=true` and `CRAFTMAX_CLAIM_RADIUS=16` when starting `demo/server.sh`, load its environment,

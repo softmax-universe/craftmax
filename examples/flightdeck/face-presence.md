@@ -66,8 +66,8 @@ animation engine. RCON and live pinned body/owner checks are unchanged.
 
 ## Verification
 
-    node --test examples/aide-command-deck/test/face-presence.test.mjs
-    node --test examples/aide-command-deck/test/*.test.mjs
+    node --test examples/flightdeck/test/face-presence.test.mjs
+    node --test examples/flightdeck/test/*.test.mjs
 
 The first suite is deterministic and sub-two-second on the development host.
 The Deck suite covers safe DOM hydration, SSE updates, voice overlay restoration

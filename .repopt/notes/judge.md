@@ -82,7 +82,7 @@
 - Recovery: retain killed-process prefixes and real initialization; never splice checkpoints or invent undispatched receipts. Factory restart must reject missing/older WAL before receipt-ID reuse.
 - Custody controls: assert unchanged durable pointer/goal/outbox on reads, a real effect with lost receipt followed by fresh-state/query reconciliation, and delayed model admission after pause/cancel including idle-before-first-job. Reference callback proof is not production #296.
 - Voice: interleave tool-receipt responses with new VAD input, delay native rounds beyond two seconds, and enqueue fresh ambient audio during user speech; none may drop Stop, lose accepted input or restart TTS over the speaker.
-- Deck duplex: run `examples/aide-command-deck/test/`; require response-ID cancel + audio clear with pending jobs unchanged, once-only transcripts before speech completion, exact-Origin mint and late-resource cleanup. Mock WebRTC is not acoustic proof.
+- Deck duplex: run `examples/flightdeck/test/`; require response-ID cancel + audio clear with pending jobs unchanged, once-only transcripts before speech completion, exact-Origin mint and late-resource cleanup. Mock WebRTC is not acoustic proof.
 - Storage replay: require real alias write/readback, clean-session continuity and nested direct receipts; hauling alone is insufficient. Test observer faults before persistence/effects and late receipts.
 
 
@@ -91,7 +91,7 @@
 
 ## Required owner delivery
 
-- Settings acceptance: `examples/aide-command-deck/model-settings.md`.
+- Settings acceptance: `examples/flightdeck/model-settings.md`.
 
 - Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring≠Paper proof; no partner approval prerequisite (David authorization).
 - Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone.

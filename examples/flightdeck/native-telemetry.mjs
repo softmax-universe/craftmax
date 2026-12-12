@@ -150,7 +150,7 @@ export class NativeTelemetry {
   plannerRequest(body, prompt) {
     const ctx = this.ctx(body), bytes = Buffer.byteLength(String(prompt));
     ctx.prompt = { bytes, size_est: Math.ceil(bytes / 4), excerpt: clip(String(prompt).slice(-400), 400), at: this.clock() };
-    // Inspect the actual native planner input, not the optional legacy Speaker workspace.
+    // Inspect the actual native planner input, not an optional workspace.
     // Native product policy serializes these five sections in its llm.complete prompt.
     let input; try { input = JSON.parse(String(prompt)); } catch { /* Non-JSON/custom model input. */ }
     // The guest pins the original request across confirmations; show that as the goal.

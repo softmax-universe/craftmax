@@ -2,7 +2,7 @@
 
 A self-contained operator/observability sidecar for the native Coglet host.
 `run.mjs` composes Connector, FSF ingress/body leases, the native Minecraft
-product Wasm planner/catalog and committed Face output. No AIDE checkout,
+product Wasm planner/catalog and committed Face output. No external
 Controller, relay, workspace registry or orchestrator database is used.
 
 ## Required invariants
@@ -68,7 +68,7 @@ as placed; only normal adapter receipts can do that.
 
 Offline coverage: `cargo test --locked --manifest-path
 coglets/minecraft-product/Cargo.toml` and `node --test
-examples/aide-command-deck/test/*.test.mjs`. Authored decisions prove policy and
+examples/flightdeck/test/*.test.mjs`. Authored decisions prove policy and
 projection, not live-model adherence or the appearance of a Paper build.
 
 ## Face presence
@@ -99,7 +99,7 @@ The launcher observes every pinned-body Connector path, not only Controller bus
 calls, and records `hud.update` after successful HUD RCON transport. This is
 operator diagnostics, not a persistent audit or a proof of player-visible HUD.
 
-Fast pure-Node coverage: `node --test examples/aide-command-deck/test/trace.test.mjs`.
+Fast pure-Node coverage: `node --test examples/flightdeck/test/trace.test.mjs`.
 
 ## UI module ownership
 
@@ -121,7 +121,7 @@ These modules export `String.raw` strings, not browser-side ES modules. `ui.mjs`
 embeds them in the existing order inside a single browser IIFE; script names
 resolve in that shared scope. Keep state/stream orchestration in `ui.mjs` and
 preserve fragment boundary whitespace. The existing voice modules remain embedded
-via `toString()`. Run `node --test examples/aide-command-deck/test/*.test.mjs`.
+via `toString()`. Run `node --test examples/flightdeck/test/*.test.mjs`.
 
 ## Suggested setup mechanism
 
@@ -144,7 +144,7 @@ From the CraftMax root:
     export ADAPTER_URL=ws://127.0.0.1:25680
     export CRAFTMAX_BODY=h_observed_body # optional starting helper
     export CRAFTMAX_OWNER=p_observed_owner
-    node examples/aide-command-deck/run.mjs
+    node examples/flightdeck/run.mjs
 
 Open the printed `http://127.0.0.1:25800` URL. `COMMAND_DECK_PORT=0` selects a free
 port. Join Paper and claim/spawn the helper normally. Obtain IDs from
@@ -170,13 +170,13 @@ reported as inference. Settings apply only to later calls and refuse active turn
 Face answers flow to chat/SSE and existing PTT/Duplex TTS. Optional RCON HUD sync
 (`RCON_PORT`, `RCON_PASSWORD`) delivers only the player's PTT subtitles to ActionBar
 and the adapter's owner-private TextDisplay bubble; no Minecraft acts use RCON.
-Fast test: `node --test examples/aide-command-deck/test/native-launch.test.mjs`.
+Fast test: `node --test examples/flightdeck/test/native-launch.test.mjs`.
 Real Wasm composition: `node examples/coglet-companion/product_smoke.mjs`.
 These offline proofs do not claim live inference, acoustic or rendered Paper proof.
 
 ## Build consent, World-Memory and operator controls
 
-AIDE Harness V4 (`run-v4.mjs`, `relay.mjs`, `factory.mjs`) was removed; the Deck runs only on the native Coglet host (`run.mjs`). Launch it locally with `scripts/demo-coglet.sh`.
+The Deck runs only on the native Coglet host (`run.mjs`). Launch it locally with `scripts/demo-coglet.sh`.
 
 ### Factory patch API
 
@@ -260,7 +260,7 @@ Terminal transcript projections are cached; active transcripts remain live.
 Model selection lives in the native model panel (`native-models.mjs`, `POST /api/models`).
 
 Fast model/UI regression (no Paper or inference):
-`node --test examples/aide-command-deck/test/native-launch.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
+`node --test examples/flightdeck/test/native-launch.test.mjs examples/flightdeck/test/ui.test.mjs`.
 
 Optional Paper ActionBar subtitles: configure both `RCON_PORT` and `RCON_PASSWORD`
 in the launcher's environment (`MC_HOST` defaults to `127.0.0.1`). Without both,
@@ -301,8 +301,8 @@ Running, Messages, Errors and Helper Vitals live in the collapsed top inspector.
 Expand it with the toolbar button, drag the horizontal separator, or focus the
 separator and use arrows/Home/End or Enter. Chat stays live below every tab;
 short viewports can scroll the workspace to reach the composer.
-Fast Node checks: `node --test examples/aide-command-deck/test/inspector.test.mjs`
-and `node --test examples/aide-command-deck/test/progress.test.mjs`.
+Fast Node checks: `node --test examples/flightdeck/test/inspector.test.mjs`
+and `node --test examples/flightdeck/test/progress.test.mjs`.
 
 Successful HUD writes publish `hud.update` (`{text, source, at}`; source is
 `voice` or `clear`) and project the text into `status.hud`. Command Deck
@@ -312,7 +312,7 @@ clear is an empty string in the event and appears as `HUD · clear`. Failed writ
 do not publish a displayed label. This mirrors the external HUD label, not
 Minecraft micro-action status or proof that a player saw it.
 
-Fast, dependency-free HUD regression: `node --test examples/aide-command-deck/test/hud.test.mjs`.
+Fast, dependency-free HUD regression: `node --test examples/flightdeck/test/hud.test.mjs`.
 Click the phase/elapsed/activity line in the mission strip to open Introspection
 inside Chat. It updates from builder sessions and the shared-thread slow loop,
 retaining only eight tool events/public summaries per source. Private thinking,
@@ -476,7 +476,7 @@ deck session; closing WebRTC stops the provider stream. All voice routes are
 
 ### Offline checks
 
-    node --test examples/aide-command-deck/test/*.test.mjs
+    node --test examples/flightdeck/test/*.test.mjs
     npm --prefix connector test
     repopt doctor . --run-probes --quiz
 

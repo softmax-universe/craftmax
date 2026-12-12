@@ -150,7 +150,7 @@ debug-native execution can exceed that budget and is not a reason to raise it.
 an explicitly authored Slow intent, Fast lease acquisition, Slow step and the
 committed reference `body.advance` output. It does not dispatch it to Minecraft,
 claim the authored plan came from an LLM, or claim Face/Memory event integration.
-The bounded Node facade in `../aide-command-deck/coglet-host.mjs` selects the
+The bounded Node facade in `../flightdeck/coglet-host.mjs` selects the
 release companion (override with `COGLET_BIN`), checks the revision and committed
 journals before publishing structured outputs, retains a bounded trace, and
 never retries uncertain operations. Its fast offline test is separate from
@@ -173,7 +173,7 @@ bindings, not a qualified CraftMax policy. No body capability is dispatched.
 ## Minecraft product composition (separate from reference Fast/Slow)
 
 `coglets/minecraft-product` is CraftMax-owned Rust policy embedded by `build.sh`.
-`../aide-command-deck/native-product.mjs` pumps its committed `llm.complete`
+`../flightdeck/native-product.mjs` pumps its committed `llm.complete`
 requests through an injected host model port, then delivers completions back to
 Wasm. Only installed `minecraft.act` outputs obtain an FSF body lease; the exact
 Connector outcome returns to the guest before further inference. Owner-facing
@@ -184,7 +184,7 @@ model adapter/SSE helper); this does not replace Fast/Slow/Face/Factory settings
 
 ```sh
 cargo +1.100.0 test --locked --manifest-path ../../coglets/minecraft-product/Cargo.toml
-node --test ../aide-command-deck/test/native-product*.test.mjs
+node --test ../flightdeck/test/native-product*.test.mjs
 node --test product_smoke.mjs
 ```
 

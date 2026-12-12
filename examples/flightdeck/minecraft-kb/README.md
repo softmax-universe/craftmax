@@ -31,7 +31,7 @@ Server receipts remain the source of truth for actions and placement success.
 
 ## Verification
 
-`node --test examples/aide-command-deck/test/minecraft-kb.test.mjs` from repository
+`node --test examples/flightdeck/test/minecraft-kb.test.mjs` from repository
 root covers all bundled block/item references, 26.4 rename, exact state properties,
 search bounds/latency, recipes, local Slow round trip, HTTP lookups, projection
 health and structured Flightdeck cards. Rust policy tests validate guest arguments

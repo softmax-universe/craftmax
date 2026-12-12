@@ -1,7 +1,7 @@
 # FSF Connector ingress (first integration slice)
 
 `bindFsfEvents` in `fsf-events.mjs` is an opt-in pure-Node normalization boundary.
-It does not change `run.mjs`: the existing launcher still runs AIDE. No native
+It does not change `run.mjs`: the existing launcher is unchanged. No native
 Coglet runtime, Slow Loop, Face, Factory, body lease or IntentReport is installed
 by this module. Do not run both ingress consumers as independent world writers.
 
@@ -58,7 +58,7 @@ integration slice; this adapter does not claim sub-50ms native execution.
 
 ## Verification
 
-    node --test examples/aide-command-deck/test/fsf-events.test.mjs
+    node --test examples/flightdeck/test/fsf-events.test.mjs
 
 The focused suite is under two seconds locally and includes a real Connector
 with a loopback synthetic adapter, identity/sequence/reconnect rejection,

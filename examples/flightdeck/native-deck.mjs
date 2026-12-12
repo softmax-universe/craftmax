@@ -145,7 +145,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       policy: { data_class: metadata?.owner?.data_class, owner_online: metadata?.owner?.online === true,
         reply_allowed: metadata?.owner?.online === true && isLive(target), mode: replyModeForBody(metadata) } };
   }
-  // Native has no AIDE hello or Speaker inbox: project what the host actually advertises/admits.
+  // Project what the host actually advertises/admits.
   function nativeSlowContext() {
     const route = activeBody ? ownedRoute(activeBody) : undefined, product = products.get(activeBody);
     const ops = Array.isArray(route?.capabilities?.ops) ? route.capabilities.ops : [];

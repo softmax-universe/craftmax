@@ -1,6 +1,6 @@
 # GitHub Merge Queue for `main`
 
-Why: several PRs touching hotspot paths (`examples/aide-command-deck/*`) race to
+Why: several PRs touching hotspot paths (`examples/flightdeck/*`) race to
 merge and each one invalidates the others' green checks. The queue serializes
 landings and re-tests every entry on top of the queue base instead of forcing
 manual rebases.

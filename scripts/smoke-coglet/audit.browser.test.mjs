@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import test from 'node:test';
-import { nativeSidecarHTML } from '../../examples/aide-command-deck/ui.mjs';
+import { nativeSidecarHTML } from '../../examples/flightdeck/ui.mjs';
 import { auditFlightdeck } from './audit.mjs';
 import { openDeck } from './dom.mjs';
 
