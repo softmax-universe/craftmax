@@ -5229,9 +5229,9 @@
   },
   "evals/replies/capture.cjs": {
     "classification": "fixture-only",
-    "executableSignature": "1e0541cf73f8c353bdc5eaabcfaaea546bd6031292cce080767b81b31d899c43",
-    "callsSignature": "83fcaa378bacc6bb39210bb7fa2aa5c75ce3484640d660a93f84204e544fbf49",
-    "callCount": 12,
+    "executableSignature": "68f874f6aabaac997bdc46c7d28813e32328791300052cc2ce367c93f712a8c7",
+    "callsSignature": "c26293ad4ba1653d1403e56268fa2117e24f1163fb5a5945827e21fe21f04119",
+    "callCount": 14,
     "sendSites": [],
     "imports": [
       {
@@ -5308,9 +5308,9 @@
   },
   "evals/replies/stories-paper.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "db7e56550a79cb4b071788dc199e4f0a98d31f10fb524ef94f7844945841e0b4",
-    "callsSignature": "007ecf0366bcc40ad11419a9d591317eabb4ff58d6f43f200daf441fb74ebbd8",
-    "callCount": 92,
+    "executableSignature": "fa282d1d779e984b2fb5dae799888207c87ca250124f2e2d7a881a7ac5e7be3b",
+    "callsSignature": "303a05bef424cdbfa12dee810e328530a21d1333d02827a48c499f1947d16c70",
+    "callCount": 95,
     "sendSites": [],
     "imports": [
       {

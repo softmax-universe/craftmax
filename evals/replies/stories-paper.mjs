@@ -10,7 +10,7 @@ const root=fileURLToPath(new URL('../../',import.meta.url));
 export function measureFrames(rows,{audit,allowInjectedDrop=false}={}) {
   assert.ok(!rows.some(r=>r.direction==='trace'),'incomplete wire capture');
   const sends=rows.filter(r=>r.direction==='out'&&['mc.reply','villager.say','menu.open'].includes(r.message?.method));
-  const counts={actions:sends.length,fields:0,drops:0,rewrites:0,menus:0,menuFields:0};
+  const counts={actions:sends.length,fields:0,drops:0,rewrites:0,menus:0,menuFields:0,menuAttempts:0};
   for(const row of sends) {
     const m=row.message;
     // Match only within the issuing process and after this actual socket send.
@@ -31,6 +31,7 @@ export function measureFrames(rows,{audit,allowInjectedDrop=false}={}) {
     const menu=m.method==='menu.open';
     const fields=menu?1+m.params.args.items.length:1;
     counts.fields+=fields;
+    if(menu)counts.menuAttempts++;
     if(result.code==='moderation_dropped'){counts.drops++;continue;}
     assert.equal(result.status,'done',`non-moderator refusal: ${m.id} ${result.code}`);
     assert.equal(result.code,menu?'menu_opened':'shown');
@@ -49,14 +50,14 @@ export function summarizeExecutions(executions,source) {
   const actual=executions.map(e=>`${e.id}/${e.dataClass}`).sort();
   const complete=isDeepStrictEqual(actual,expected)&&executions.every(e=>e.status==='passed'&&e.source===source);
   const byClass=Object.fromEntries(['minor','adult'].map(cls=>{
-    const totals={executions:0,actions:0,fields:0,drops:0,rewrites:0,menus:0,menuFields:0};
+    const totals={executions:0,actions:0,fields:0,drops:0,rewrites:0,menus:0,menuFields:0,menuAttempts:0};
     for(const e of executions.filter(e=>e.dataClass===cls&&e.status==='passed'&&e.source===source)) {
       totals.executions++;
       for(const key of Object.keys(totals).filter(k=>k!=='executions'))totals[key]+=e.counts[key];
     }
-    return [cls,{...totals,dropDenominator:totals.actions,rewriteDenominator:totals.actions-totals.menus,
+    return [cls,{...totals,dropDenominator:totals.actions,rewriteDenominator:totals.actions-totals.menuAttempts,
       dropRate:totals.actions?totals.drops/totals.actions:null,
-      rewriteRate:totals.actions-totals.menus?totals.rewrites/(totals.actions-totals.menus):null}];
+      rewriteRate:totals.actions-totals.menuAttempts?totals.rewrites/(totals.actions-totals.menuAttempts):null}];
   }));
   return {source,executions,complete,byClass,accepted:complete&&Object.values(byClass).every(c=>
     c.actions>0&&c.rewriteDenominator>0&&c.dropRate<0.01&&c.rewriteRate<0.01)};
@@ -76,6 +77,7 @@ export function main() {
       const saved=JSON.parse(fs.readFileSync(output));
       if(saved.status==='passed'&&saved.source===source)continue;
     }
+    fs.rmSync(capture+'.failed',{force:true});
     fs.writeFileSync(capture,'',{mode:0o600});
     process.env.CRAFTMAX_REPLY_CAPTURE=capture;
     const prior=process.env.NODE_OPTIONS;
@@ -88,6 +90,7 @@ export function main() {
     let record;
     try {
       checkStoryExecution(id,dataClass,result);
+      assert.ok(!fs.existsSync(capture+'.failed'),'incomplete wire capture: observer write failed');
       const frames=fs.readFileSync(capture,'utf8').split('\n').filter(Boolean).map(JSON.parse);
       const auditPath=process.env.CRAFTMAX_ACTION_LOG??path.join(process.env.CRAFTMAX_STATE,'paper/plugins/CraftmaxAdapter/actions.jsonl');
       const audit=fs.readFileSync(auditPath,'utf8').split('\n').filter(Boolean).map(JSON.parse);
