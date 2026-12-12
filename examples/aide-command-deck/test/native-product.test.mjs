@@ -59,13 +59,14 @@ function fixture(t, { dispatch, act, handle, initiallyOnline = true } = {}) {
   return { product, connector, calls, events, outputs, modelCalls, actionResults, notify, isClosed: () => closed };
 }
 
-for (const mode of ['metadata', 'route', 'closed', 'closed-chat']) test(`Deck reacquires custody for the next chat (${mode})`, async t => {
+for (const mode of ['metadata', 'offline', 'route', 'closed', 'closed-chat']) test(`Deck reacquires custody for the next chat (${mode})`, async t => {
   const directory = mkdtempSync(join(tmpdir(), 'native-reannounce-'));
   const connector = new EventEmitter(), errors = [], calls = [], hosts = [];
   connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
   connector.act = async (op, body, args, options) => {
     assert.equal(options.admit()(), true);
     calls.push(op);
+    if (op === 'mc.follow') return { source: 'adapter', result: { status: 'done', code: 'started' } };
     return op === 'mc.stop' ? { source: 'adapter', result: { status: 'done', code: 'stopped' } } : outcome;
   };
   const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: 'h_pip', owner: 'p_owner',
@@ -89,10 +90,18 @@ for (const mode of ['metadata', 'route', 'closed', 'closed-chat']) test(`Deck re
   await deck.controls.chat('Come here.');
   await new Promise(setImmediate);
   const old = deck.products.get('h_pip'), fence = old.fencedConnector;
+  if (mode === 'metadata') {
+    assert.equal(deck.controls.action('mc.follow', { player: owner.player }).accepted, true);
+    await new Promise(setImmediate);
+    await assert.rejects(deck.controls.chat('Come here.'), /Native product busy/);
+  }
   if (mode === 'route') connector.routes.set('h_pip', { server: 'paper', generation: 2 });
   if (mode.startsWith('closed')) await old.close();
-  else notify('body.appeared', { owner: { ...owner, data_class: 'adult' }, play_profile: 'creative-sandbox' });
-  if (mode !== 'closed-chat') notify('mc.state', { owner: { ...owner, data_class: 'adult' } });
+  else if (mode === 'offline') {
+    notify('body.appeared', { owner: { ...owner, online: false } });
+    assert.equal(deck.products.has('h_pip'), false);
+  } else notify('body.appeared', { owner: { ...owner, data_class: 'adult' }, play_profile: 'creative-sandbox' });
+  if (mode !== 'closed-chat') notify('mc.state', { owner: mode === 'offline' ? owner : { ...owner, data_class: 'adult' } });
   assert.equal((await deck.controls.chat('Come here.')).accepted, true);
   await new Promise(setImmediate);
   assert.notEqual(deck.products.get('h_pip'), old);
@@ -100,7 +109,7 @@ for (const mode of ['metadata', 'route', 'closed', 'closed-chat']) test(`Deck re
   assert.equal(hosts[0].closed, true);
   assert.equal(old.current(old.epoch), false);
   assert.notEqual(deck.products.get('h_pip').fencedConnector, fence);
-  assert.deepEqual(calls, ['mc.goto', 'mc.stop', 'mc.goto']);
+  assert.deepEqual(calls, ['mc.goto', ...(mode === 'metadata' ? ['mc.follow'] : []), 'mc.stop', 'mc.goto']);
   assert.deepEqual(errors, []);
 });
 

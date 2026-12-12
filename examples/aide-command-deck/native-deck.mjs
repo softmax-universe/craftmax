@@ -368,19 +368,20 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       return;
     }
     if (message.method === 'body.appeared') {
-      // Changed authenticated metadata is a new body epoch, even when the
-      // transport object survived a class/profile change. Retire the journal
-      // owner before booting its successor; never revive old queued effects.
+      // Changed authenticated metadata or owner presence can revoke custody
+      // on the same route. Retire the journal owner before booting its successor.
       const previous = appearances.get(target);
       const route = connector.routes.get(target), product = products.get(target);
       const priorRoute = previous?.route ?? product?.route;
+      const metadataChanged = previous && JSON.stringify(previous.message.params.data) !== JSON.stringify(data);
       if (data?.owner?.player === owner && (
         (priorRoute && priorRoute !== route) ||
-        (data.owner.online === true && (product?.closed ||
-          (previous && JSON.stringify(previous.message.params.data) !== JSON.stringify(data)))))) {
+        data.owner.online === false ||
+        (data.owner.online === true && (product?.closed || metadataChanged)))) {
         custody.set(target, {});
         states.delete(target); stateRoutes.delete(target);
         retire(target);
+        if (data.owner.online === false || metadataChanged) directWork.delete(target);
       }
       if (!hasLiveOwner(target) || data?.owner?.online !== true || data.owner.player !== owner) custody.set(target, {});
       if (appearances.get(target)?.route !== connector.routes.get(target) || data?.owner?.player !== owner) {
