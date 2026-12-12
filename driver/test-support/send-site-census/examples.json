@@ -786,9 +786,9 @@
   },
   "examples/aide-command-deck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "bef7627538bf5f4e326b781a3827a61bf7b00dbe9f22de62335691b04e63948d",
-    "callsSignature": "048cd80fb2d86bb293c061505c56e3da5cf40e140008746feb072f62f8ad52b7",
-    "callCount": 300,
+    "executableSignature": "99a9a76f1ca9b2a730254da1f20f538a6b7dd05c31ff81407e1e7188d3348c2b",
+    "callsSignature": "76ba7728fe90c05c468f2e8c21f06442da21ec90e8a9f83790cf44a6fbf73c38",
+    "callCount": 301,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/constructor",
