@@ -13,7 +13,7 @@ for (const hold of ['commit', 'dispatch']) test(`steering fences old-plan action
   connector.act = async (op, body, args, options) => {
     const admit = options.admit();
     if (hold === 'dispatch') { entered.resolve(); await release.promise; }
-    if (!admit()) throw Error('admission refused');
+    if (!admit()) return { source: 'local', result: { status: 'refused', code: 'host_action_superseded' } };
     sent.push(op);
     return { source: 'adapter', result: { status: 'done' } };
   };

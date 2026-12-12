@@ -27,6 +27,8 @@ struct State {
     requests: Vec<String>,
     observation: Option<String>,
     active: Option<Job>,
+    #[serde(default)]
+    settled: Option<Job>,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -520,6 +522,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
         }
         "host.cancel" => {
             s.observation = None;
+            s.settled = None;
             if let Some(job) = s.active.take() {
                 report(ctx, &job, "cancelled")?;
             }
@@ -575,6 +578,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     snapshot.is_object().then_some(snapshot).ok_or_else(bad)
                 })
                 .transpose()?;
+            s.settled = None;
             s.requests.push(e.correlation_id.clone());
             let mut job = Job {
                 correlation: e.correlation_id.clone(),
@@ -602,7 +606,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 let parsed: Value = serde_json::from_str(raw).map_err(|_| bad())?;
                 parsed.is_object().then_some(parsed).ok_or_else(bad)
             }).transpose()?;
-            let Some(mut job) = s.active.take() else { return Ok(()); };
+            let Some(mut job) = s.active.take().or_else(|| s.settled.take()) else { return Ok(()); };
             if job.correlation != e.correlation_id {
                 s.active = Some(job);
                 return Ok(());
@@ -682,6 +686,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.active = Some(job);
             } else {
                 report(ctx, &job, "answered")?;
+                // Retain the settled goal for steering admitted during this commit.
+                // A fresh user.request replaces this dormant job.
+                s.settled = Some(job);
             }
         }
         "body.not_dispatched" => {

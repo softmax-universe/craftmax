@@ -120,7 +120,13 @@ export class NativeProduct {
             if (!options.safetyStop && goal !== this.activeGoal) { superseded = true; return false; }
             return final() === true && (options.safetyStop === true && this.stopFence ? this.stopFence() === true : this.current(epoch));
           };
-        } }).catch(error => {
+        } }).then(outcome => {
+          if (superseded && outcome?.source === 'local') {
+            const error = Error('steering suppressed undispatched action');
+            error.steeringNotDispatched = true; throw error;
+          }
+          return outcome;
+        }).catch(error => {
           if (superseded) error.steeringNotDispatched = true;
           throw error;
         });
@@ -141,7 +147,7 @@ export class NativeProduct {
     this.maxRequestBytes = hostOptions.maxBytes;
     this.host = createHost({ maxResponseBytes: hostOptions.maxBytes ?? plannerResponseBytes, ...hostOptions, onOutput: output => {
       if (this.closed || !this.busy || this.outputs.length >= 128) throw Error('native output outside bounded product pump');
-      this.outputs.push({ ...structuredClone(output), ...(output.type === 'minecraft.act' && { goal: this.emittingGoal }) });
+      this.outputs.push({ ...structuredClone(output), goal: this.emittingGoal });
     } });
     this.notification = ({ server: from, message }) => {
       if (this.closed || from !== server || message?.params?.body !== body) return;
@@ -238,10 +244,10 @@ export class NativeProduct {
   // Read-only telemetry never changes custody, ordering or errors.
   tel(method, ...args) { try { this.telemetry?.[method]?.(...args); } catch { /* observability only */ } }
   native(...args) {
-    const epoch = this.epoch;
+    const epoch = this.epoch, goal = this.activeGoal;
     const send = () => {
       if (args[2] === 'user.steer') this.check(epoch);
-      return this.nativeEvent(...args);
+      return this.nativeEvent(...args, goal);
     };
     const pending = this.nativeTail ? this.nativeTail.then(send) : send();
     const tail = pending.catch(() => {});
@@ -249,13 +255,13 @@ export class NativeProduct {
     tail.then(() => { if (this.nativeTail === tail) this.nativeTail = undefined; });
     return pending;
   }
-  async nativeEvent(guest, source, kind, payload, correlation) {
+  async nativeEvent(guest, source, kind, payload, correlation, goal) {
     this.check();
     const started = performance.now(), from = TELEMETRY_SOURCES[kind] ?? 'product';
     const summary = kind === 'user.request' ? payload.intent : kind === 'body.receipt' ? `receipt ${String(payload.action_id).slice(0, 8)}`
       : kind === 'face.say' ? payload.text : kind === 'model.result' ? (payload.error ?? 'planner decision') : kind;
     try {
-      this.emittingGoal = this.activeGoal;
+      this.emittingGoal = goal;
       const result = await this.host.event(guest, this.event(source, kind, payload, correlation));
       this.tel('guestEvent', { guest, from, kind, ms: performance.now() - started, correlation_id: correlation, summary });
       return result;
@@ -398,6 +404,7 @@ export class NativeProduct {
         if (!this.outputs.length) break;
         if (++steps > MAX_TURN_OUTPUTS) throw Error('native product step bound exceeded');
         const output = this.outputs.shift();
+        if (output.goal !== this.activeGoal && output.type !== 'minecraft.act') continue;
         if (output.type === 'llm.complete') {
           if (output.guest !== 'product') throw Error('unbound native planner');
           const request = output.request;

@@ -114,3 +114,36 @@ for (const op of ['mc.fill_area' , 'mc.follow']) test(`steering commits while ${
   assert.ok(f.events.indexOf(steer) < f.events.findIndex(e => e.kind === 'body.receipt'));
 });
 
+for (const mode of ['reply', 'rapid']) test(`steering fences obsolete ${mode} outputs from a held guest commit`, async t => {
+  const entered = deferred(), release = deferred();
+  const prompts = [];
+  let steers = 0;
+  const f = fixture(t, {
+    async handle({ event, model, output }) {
+      if (event.kind === 'user.request') model('initial');
+      if (mode === 'reply' && event.kind === 'model.result' && !steers) {
+        entered.resolve(); await release.promise;
+        output('face.say', { text: 'Obsolete reply' });
+      }
+      if (event.kind === 'user.steer') {
+        const n = ++steers;
+        if (mode === 'rapid' && n === 1) { entered.resolve(); await release.promise; }
+        model(event.payload.text);
+      }
+      if (event.guest === 'face') output('speech.speak_chunk', event.payload, 'face');
+    },
+    async dispatch(message) {
+      prompts.push(message.payload.prompt);
+      if (mode === 'rapid' && prompts.length === 1) return new Promise(() => {});
+      return { action: null };
+    },
+  });
+  const turn = f.product.chat('Build', { correlation_id: corr });
+  if (mode === 'rapid') { await until(() => prompts.length === 1); f.product.steer('first'); }
+  await entered.promise;
+  const latest = f.product.steer('latest');
+  release.resolve();
+  await latest; await turn;
+  assert.deepEqual(prompts, ['initial', 'latest']);
+  assert.equal(f.outputs.filter(o => o.type === 'speech.speak_chunk').length, 0);
+});

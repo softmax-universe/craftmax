@@ -25,7 +25,7 @@ export async function steeringSmoke(stack, { deck }) {
     assert.equal((await stack.post('/api/chat', { text: 'Build a town square with a park' })).status, 200);
     await until(() => entered, 'in-flight adapter query');
     const admitted = await stack.post('/api/chat', { text: adjustment });
-    assert.equal(admitted.status, 200);
+    assert.equal(admitted.status, 200, JSON.stringify(admitted.data));
     assert.equal(admitted.data.steering, true);
     const o = await stack.overview();
     assert.equal(o.status.busy, true, 'old op still held');

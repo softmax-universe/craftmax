@@ -58,6 +58,15 @@ fn steering_drops_batch_and_replans_after_inflight_receipt() {
     assert_eq!(prompt["command_owner_snapshot"], snapshot);
 }
 #[test]
+fn steering_after_reply_only_commit_replans_the_settled_goal() {
+    let mut h = MemoryHost::default(); let req = h.request(); let corr = "1".repeat(32);
+    h.event(PLANNER, "model.result", json!({"request_id":req,
+        "decision_json":json!({"reply":"Old reply","action":null}).to_string()}), &corr).unwrap();
+    h.event(USER, "user.steer", json!({"text":"Make the park larger"}), &corr).unwrap();
+    assert_eq!(h.models.len(), 2);
+    assert!(h.models.last().unwrap().input["prompt"].as_text().unwrap().contains("park larger"));
+}
+#[test]
 fn steering_invalidates_pending_model_and_rejects_foreign_source() {
     let mut h = MemoryHost::default();
     let req = h.request();
