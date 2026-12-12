@@ -6,7 +6,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SkillController, composeRoute } from '../skill-controller.mjs';
-import { registration } from '../aide2.mjs';
+import { registration } from '../capability-catalog.mjs';
 import { reloadSynthesizedSkills } from '../../skills/cogent/library.mjs';
 
 const body='h_route',owner='p_owner',origin={x:0,y:64,z:0};

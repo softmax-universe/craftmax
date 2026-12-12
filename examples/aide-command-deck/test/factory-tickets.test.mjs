@@ -5,9 +5,7 @@ import {mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawn} from 'node:child_process';
-import {DatabaseSync} from 'node:sqlite';
 import {createCapabilityTicketStore, capabilityTickets} from '../factory-tickets.mjs';
-import {factorySnapshot} from '../factory.mjs';
 
 const input = {owner:'owner-1', body:'body-1', op:'mc.smelt'};
 const moduleURL = new URL('../factory-tickets.mjs', import.meta.url).href;
@@ -115,31 +113,3 @@ test('parallel processes atomically publish exactly one complete immutable recor
   assert.equal(readdirSync(dir(root)).length, 1);
 });
 
-test('factory snapshot works without SQLite and never creates orchestrator state', async t => {
-  const root = fixture(t);
-  assert.deepEqual(await factorySnapshot(root), {tasks:[], goals:[]});
-  assert.equal(existsSync(join(root, 'data')), false);
-  const {ticket} = createCapabilityTicketStore(root).record(input);
-  assert.deepEqual(await factorySnapshot(root), {tasks:[ticket], goals:[]});
-  assert.equal(existsSync(join(root, 'data/factory/orchestrator')), false);
-});
-
-test('snapshot combines local requests and read-only orchestrator jobs within 200-task bound', async t => {
-  const root = fixture(t);
-  const {ticket} = createCapabilityTicketStore(root).record(input);
-  const externalDir = join(root, 'data/factory/orchestrator'); mkdirSync(externalDir);
-  const dbPath = join(externalDir, 'orchestrator.sqlite');
-  const db = new DatabaseSync(dbPath);
-  db.exec('CREATE TABLE tasks (id TEXT, title TEXT, status TEXT, created_at TEXT); CREATE TABLE goals (id TEXT, status TEXT)');
-  const insert = db.prepare('INSERT INTO tasks VALUES (?, ?, ?, ?)');
-  db.exec('BEGIN');
-  for (let i = 0; i < 205; i++) insert.run(`job-${i}`, 'External job', 'running', '2020-01-01T00:00:00.000Z');
-  db.exec("INSERT INTO goals VALUES ('goal-1', 'active'); COMMIT"); db.close();
-  const bytes = readFileSync(dbPath), snap = await factorySnapshot(root);
-  assert.equal(snap.tasks.length, 200);
-  assert.deepEqual(snap.tasks[0], ticket);
-  assert.equal(snap.tasks.filter(t => t.status === 'running').length, 199);
-  assert.deepEqual(snap.goals.map(g => g.id), ['goal-1']);
-  assert.deepEqual(readFileSync(dbPath), bytes);
-  assert.equal(readdirSync(externalDir).length, 1);
-});

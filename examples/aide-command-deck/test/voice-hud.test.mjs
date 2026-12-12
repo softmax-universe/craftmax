@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer,request} from 'node:http';
 import {once} from 'node:events';
-import {createHudSync,voiceHudLabel} from '../hud.mjs';
+import {createHudSync,voiceHudLabel,voiceHudMirror} from '../hud.mjs';
 import {Sidecar,createSidecarHandler} from '../sidecar.mjs';
 const tick=()=>new Promise(r=>setImmediate(r));
 function clock(){let time=0,seq=0;const timers=new Map();return {
@@ -10,9 +10,9 @@ function clock(){let time=0,seq=0;const timers=new Map();return {
   async advance(ms){time+=ms;for(const [id,v] of [...timers])if(v.at<=time){timers.delete(id);v.fn();}await tick();},timers,
 };}
 test('voice HUD is single-line, strips controls/formatting and caps the whole label at 48',()=>{
-  assert.equal(voiceHudLabel({state:'listening'}),'Listening…');
-  assert.equal(voiceHudLabel({state:'partial',text:'build\n\0§\u202e a\t tower'}),'Listening: "build a tower"');
-  assert.equal(voiceHudLabel({state:'sending',text:'tower'}),'Sending: "tower"');
+  assert.equal(voiceHudLabel({state:'listening'}),'🎧 Listening…');
+  assert.equal(voiceHudLabel({state:'partial',text:'build\n\0§\u202e a\t tower'}),'🎧 Listening: "build a tower"');
+  assert.equal(voiceHudLabel({state:'sending',text:'tower'}),'💭 Heard: "tower"');
   for(const state of ['partial','sending'])assert.equal(voiceHudLabel({state,text:'x'.repeat(200)}).length,48);
   for(const v of [null,{},[],{state:'bad'},{state:'partial',text:42}])assert.throws(()=>voiceHudLabel(v));
 });
@@ -61,4 +61,11 @@ test('HTTP HUD hook requires exact Host and Origin and valid bounded JSON POST; 
   for(const headers of [{origin:''},{origin:'null'},{origin:'https://evil.test'},{host:'evil.test'},{host:''},{'content-type':'text/plain'}])assert.equal(await post('{"state":"clear"}',headers),400,JSON.stringify(headers));
   for(const body of ['{','null','{"state":"bad"}','{"state":"partial","text":1}','x'.repeat(1025)])assert.equal(await post(body),400);
   assert.equal(await post('',{},'GET'),400);assert.equal(updates.length,1);
+});
+
+test('voiceHudMirror projects bounded sanitized words and rejects what voiceHudLabel rejects',()=>{
+  assert.deepEqual(voiceHudMirror({state:'partial',turn:'t1',text:'build\n\0§ a\ttower'}),{state:'partial',turn:'t1',text:'build a tower',source:'macos-ptt',key:'Right ⌥'});
+  assert.equal(voiceHudMirror({state:'clear',turn:'t1',text:'secret'}).text,'');
+  assert.ok(voiceHudMirror({state:'partial',text:'x'.repeat(500)}).text.length<=160);
+  for(const v of [null,{},{state:'bad'},{state:'partial',text:42},{state:'partial',turn:'../x'}])assert.throws(()=>voiceHudMirror(v));
 });

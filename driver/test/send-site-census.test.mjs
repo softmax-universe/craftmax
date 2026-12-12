@@ -167,14 +167,14 @@ test('vendored parser digest distinguishes original bytes with identical UTF-8 d
 test('vendored parser dependency edges retain fixture fences after snapshot refresh', () => {
   const vendor = 'skills/cogent/vendor/acorn.mjs';
   for (const edge of [
-    'import "../../../examples/cogent-e2e/run.mjs";',
-    'export * from "../../../examples/cogent-e2e/run.mjs";',
-    'if (false) import("../../../examples/cogent-e2e/run.mjs");',
-    'if (false) require("../../../examples/cogent-e2e/run.mjs");',
+    'import "../../../examples/coglet-companion/product_smoke.mjs";',
+    'export * from "../../../examples/coglet-companion/product_smoke.mjs";',
+    'if (false) import("../../../examples/coglet-companion/product_smoke.mjs");',
+    'if (false) require("../../../examples/coglet-companion/product_smoke.mjs");',
   ]) {
     const changed = mutate({ [host]: 'import "../../skills/cogent/vendor/acorn.mjs";', [vendor]: edge });
     assert(changed.reachable.has(vendor));
-    assert(changed.reachable.has('examples/cogent-e2e/run.mjs'));
+    assert(changed.reachable.has('examples/coglet-companion/product_smoke.mjs'));
     assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
   }
 });
@@ -267,7 +267,7 @@ test('recorded Pi transport is fixture-only and cannot enter a product host',()=
 });
 
 test('Command Deck stays inventoried and product-unreachable even after snapshot refresh',()=>{
-  for(const name of ['native-deck','native-models','run','controls','relay','sidecar','ui','ui-styles','ui-chat','ui-telemetry','ui-settings','ui-running','ui-messages','ui-dom','factory','voice','voice-ui','voice-session','duplex-ui','outcome']) {
+  for(const name of ['native-deck','native-models','run','controls','sidecar','ui','ui-styles','ui-chat','ui-telemetry','ui-settings','ui-running','ui-messages','ui-dom','voice','voice-ui','voice-session','duplex-ui','outcome']) {
     const file=`examples/aide-command-deck/${name}.mjs`;
     assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
     assert(!census.reachable.has(file),file);
@@ -285,19 +285,6 @@ test('native PTT companion stays fixture-only and product-unreachable after snap
     const changed=mutate({[host]:`import '../../${file}';`});
     assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
   }
-});
-
-test('Cogent demo files stay inventoried and product-unreachable even after snapshot refresh',()=>{
-  const files=['run','live','offline','aide-loopback','demo-scenarios','support'].map(n=>`examples/cogent-e2e/${n}.mjs`);
-  for(const file of files){
-    assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
-    assert(!census.reachable.has(file),file);
-    assert(reviewed[file],`missing exact inventory: ${file}`);
-  }
-  const changed=mutate({[host]:files.map(file=>`import '../../${file}';`).join('\n')});
-  assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
-  const changedSender=mutate({'examples/cogent-e2e/aide-loopback.mjs':'export const escaped = socket => socket.send("unreviewed");'});
-  rejected(changedSender,/unreviewed calls: examples\/cogent-e2e\/aide-loopback.mjs/);
 });
 
 test('build-quality judge modules remain exact reviewed fixtures, never product capabilities', () => {
@@ -355,16 +342,6 @@ test('native product smoke is exactly inventoried as a fixture, not a directory-
   assert.equal(classification('examples/coglet-companion/product_smoke_extra.mjs'), 'reviewed-runtime');
   rejected(mutate({[file]: 'export const escapedSmoke = socket => socket.send("raw");'}),
     /unreviewed calls: examples\/coglet-companion\/product_smoke.mjs/);
-});
-
-test('fast-loop daemon and bridge verifier stay fixture-only even after snapshot refresh', () => {
-  for (const file of ['examples/aide-fast-loop/daemon.mjs', 'examples/aide-fast-loop/verify-minecraft-bridge.mjs']) {
-    assert.equal(census.modules.get(file)?.classification, 'fixture-only');
-    assert(!census.reachable.has(file));
-    assert(reviewed[file], `missing exact inventory: ${file}`);
-    const changed = mutate({ [host]: `import '../../${file}';` });
-    assert(audit(changed, snapshot(changed)).some(error => error.includes('product reaches fixture-only:')));
-  }
 });
 
 test('load capture and stop-probe send sites remain fixture-only and product-unreachable', () => {

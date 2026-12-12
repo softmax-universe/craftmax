@@ -64,13 +64,3 @@ test('missing custody in an existing workspace and corrupt custody fail closed',
   assert.throws(() => workspaceIdentity(directory), /refusing a new scope/);
   assert.equal(readFileSync(path, 'utf8'), 'not sqlite');
 });
-
-test('scope reader never weakens the real Controller custody mismatch rejection', {
-  skip: !process.env.AIDE2_HARNESS_V4
-}, async t => {
-  const { directory, path } = fixture(t, [id]);
-  const { Custody } = await import(pathToFileURL(join(resolve(process.env.AIDE2_HARNESS_V4), 'controller/custody.ts')));
-  assert.equal(workspaceIdentity(directory), id);
-  assert.throws(() => new Custody(path, '28ca3d9f-8d7c-4dbc-9c63-d98749eac869'), /another workspace/);
-  assert.equal(workspaceIdentity(directory), id);
-});

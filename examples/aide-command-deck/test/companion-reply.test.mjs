@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {companionReplyGuide as guide,creativeClearGuide as typedClearGuide} from '../../../connector/aide2.mjs';
+import {companionReplyGuide as guide,creativeClearGuide as typedClearGuide} from '../../../connector/capability-catalog.mjs';
 import {deckControls} from '../controls.mjs';
-import {registration,typedClearGuide as defaultClearGuide} from '../../../connector/aide2.mjs';
+import {registration,typedClearGuide as defaultClearGuide} from '../../../connector/capability-catalog.mjs';
 
 test('mixed-body registration retains default clearing confirmation and scopes the creative override',()=>{
   const route=creative=>({capabilities:{creative,ops:['mc.clear_area','mc.stop','mc.query']}});

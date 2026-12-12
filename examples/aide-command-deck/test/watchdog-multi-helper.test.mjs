@@ -1,11 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Sidecar} from '../sidecar.mjs';
-import {readFileSync,writeFileSync,rmSync} from 'node:fs';
-import {join,resolve} from 'node:path';
-import {pathToFileURL} from 'node:url';
-import {endpoint,bodyId,until} from '../../../connector/test/endpoint.mjs';
-import {launch,selectOwnerHelper} from '../run-v4.mjs';
 import {ownerWatchdogs,watchdogPause} from '../watchdog-control.mjs';
 import {startWatchdog} from '../watchdog.mjs';
 import {hudLabel} from '../hud.mjs';
@@ -45,7 +40,7 @@ test('owner-only startup discovers watchdogs and a Deck switch retains per-body 
   for(const entry of roster){bridge.bodies.set(entry.body,entry);bridge.connector.routes.set(entry.body,{});}
   await watchdog.sync(roster);
   assert.deepEqual(started,[[pip,owner]]);
-  const select=body=>sidecar.emit('state.update',{status:{body:selectOwnerHelper(bridge,owner,body),connected:true}});
+  const select=body=>sidecar.emit('state.update',{status:{body,connected:true}});
   select(pip);
   sidecar.emit('task.update',{goals:[],tasks:['pip-task','dot-task','foreign-task'].map(id=>({id,conversation_id:'thread',status:'in_progress'}))});
   const receipt=(body,task_id,job_id,op,id)=>sidecar.emit('action.result',{body,task_id,op,id,args:{job_id},receipt:{source:'controller',job_id,status:'running',placed:0}});
@@ -64,14 +59,14 @@ test('owner-only startup discovers watchdogs and a Deck switch retains per-body 
   assert.deepEqual(stopped,[]);
 
   poll(pip,'pip-task','pip-build',14);
-  const presenceBeforeStall=sidecar.view.presence;
+  const presenceBeforeStall=sidecar.view.presence, hudBeforeStall=hudLabel(sidecar.view);
   await watchdog.tick();
   assert.deepEqual(stopped,[pip]);
   assert.equal(jobs.get(dot),'dot-build');
   assert.deepEqual(requests,[['pip-task',false],['pip-task',true]]);
   assert.equal(sidecar.view.status.watchdog,undefined);
   assert.equal(sidecar.view.presence,presenceBeforeStall);
-  assert.equal(hudLabel(sidecar.view),presenceBeforeStall.label);
+  assert.equal(hudLabel(sidecar.view),hudBeforeStall);
   select(pip);
   assert.equal(sidecar.view.status.watchdog.body,pip);
   select(dot);
@@ -88,38 +83,3 @@ test('owner-only startup discovers watchdogs and a Deck switch retains per-body 
   assert.deepEqual(unscheduled,[pip,dot]);
   assert.equal(sidecar.emit,original);
 });
-
-const harness=process.env.AIDE2_HARNESS_V4;
-test('launch without CRAFTMAX_BODY starts injected watchdogs as helpers arrive and closes each once',
-  {skip:!harness,timeout:15_000},async t=>{
-    const {workspace}=await import(pathToFileURL(join(resolve(harness),'controller/test/workspace.mjs')));
-    const directory=workspace(['message-router']);
-    const adapter=await endpoint(t,{bodies:[]});
-    const first=bodyId(1),second=bodyId(2),started=[],closed=[];
-    const owner=JSON.parse(readFileSync(new URL('../../../spec/v0.1/examples/valid/event.body.appeared.json',import.meta.url))).message.params.data.owner.player;
-    const registry=join(directory,'registry.json'), prepared=readFileSync(registry);
-    const tokenFile=join(directory,'adapter.token');
-    writeFileSync(tokenFile,adapter.config.token,{mode:0o600});
-    let runtime;
-    t.after(async()=>{await runtime?.close();rmSync(directory,{recursive:true,force:true});});
-    runtime=await launch({AIDE2_HARNESS_V4:harness,AIDE_WORKSPACE:directory,CRAFTMAX_OWNER:owner,
-      ADAPTER_TOKEN_FILE:tokenFile,ADAPTER_URL:adapter.config.url,COMMAND_DECK_PORT:'0'},
-    {startWatchdog:async ({body})=>{started.push(body);return {close:()=>closed.push(body)};}});
-    assert.deepEqual(started,[]);
-    await until(()=>adapter.latest?.seq===0 && adapter.messages.some(m=>m.method==='hello'));
-    adapter.announce(adapter.latest,first);
-    await until(()=>started.includes(first) && runtime.sidecar.view.status.body===first);
-    adapter.announce(adapter.latest,second);
-    await until(()=>runtime.bridge.bodies.has(second));
-    const response=await fetch(runtime.origin+'/api/helper',{method:'POST',
-      headers:{Origin:runtime.origin,'Content-Type':'application/json'},body:JSON.stringify({body:second})});
-    assert.equal(response.status,200);
-    assert.equal((await response.json()).body,second);
-    await until(()=>started.includes(second));
-    assert.deepEqual(started,[first,second]);
-    assert.deepEqual(closed,[]);
-    await runtime.close();
-    await runtime.close();
-    assert.deepEqual(closed,[first,second]);
-    assert.deepEqual(readFileSync(registry),prepared);
-  });

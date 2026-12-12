@@ -3,8 +3,8 @@ const presets = ['openrouter/anthropic/claude-sonnet-5.5','openrouter/anthropic/
 const modelControl = (name,label) => `<label for="${name}-preset">${label}</label>
   <select id="${name}-preset">${presets.map(model=>`<option value="${model}">${model}</option>`).join('')}<option value="custom">Custom model…</option></select>
   <label id="${name}-custom-label" for="${name}-custom" hidden>Custom model</label><input id="${name}-custom" type="text" maxlength="512" placeholder="provider/model" hidden>`;
-export const modelsHTML = `<section id="panel-settings" class="panel" role="tabpanel" aria-labelledby="tab-settings" hidden>
-  <h2>Model settings</h2><p>Choose models for Pip's Speaker and Factory / Builder. Apply when work is idle; Paper stays running.</p>
+export const modelsHTML = `<section id="panel-settings" class="panel" aria-label="Model settings" hidden>
+  <h2>Model settings</h2><p>Choose Speaker and Factory models. Apply while work is idle.</p>
   <form id="model-settings" class="model-settings">
   ${modelControl('speaker-model','Speaker model')}
   <label for="speaker-thinking">Speaker thinking</label><select id="speaker-thinking"><option value="off">Off</option><option value="low">Low</option><option value="medium">Medium</option></select>
@@ -12,7 +12,6 @@ export const modelsHTML = `<section id="panel-settings" class="panel" role="tabp
   <button id="settings-apply" type="submit">Apply</button><p id="settings-status" role="status" aria-live="polite"></p>
   </form></section>`;
 export const modelsStyles = `
-#inspector-dock:has(#panel-settings:not([hidden])) {min-height:180px}
 .model-settings {display:grid;grid-template-columns:minmax(140px,1fr) minmax(0,3fr);gap:12px;max-width:850px;padding:16px}
 .model-settings select,.model-settings input {width:100%;min-width:0;padding:10px;background:var(--panel,#161d28);color:inherit;border:1px solid #465265;border-radius:6px}
 .model-settings [hidden] {display:none}

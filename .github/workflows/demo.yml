@@ -378,6 +378,10 @@ jobs:
           eval "$(demo/server.sh env)"
           npm --prefix driver run conformance -- --config conformance/config.demo.json \
             --suite connection --suite bodies --suite kill --suite menu --suite villager
+      - name: Paper survival block-state extension smoke
+        run: |
+          eval "$(demo/server.sh env)"
+          node --test driver/smoke/block-states-paper.test.mjs
       - name: Extracted conformance kit preview (not isolated self-test)
         run: |
           demo/kit.sh
@@ -391,12 +395,22 @@ jobs:
       - name: Stop Paper
         if: always()
         run: demo/server.sh down
+      - name: Paper creative block-state extension smoke
+        env:
+          CRAFTMAX_CREATIVE_HELPER: 'true'
+          CRAFTMAX_STATE: ${{ runner.temp }}/paper-creative-block-states
+        run: |
+          trap 'demo/server.sh down' EXIT
+          demo/server.sh up
+          eval "$(demo/server.sh env)"
+          node --test driver/smoke/block-states-paper.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: paper-smoke-logs
           path: |
             ~/.cache/craftmax/server/paper.log
+            ${{ runner.temp }}/paper-creative-block-states/paper.log
             dist/craftmax-conformance-0.1.0.tar.gz
             ${{ runner.temp }}/kit-report/
             ${{ runner.temp }}/kit-checks.jsonl
@@ -492,12 +506,6 @@ jobs:
           echo "JAVA_TOOL_OPTIONS=-Dcraftmax.closeDiagnostic=true" >> "$GITHUB_ENV"
       - name: Start Paper with the adapter
         run: demo/server.sh up
-      - name: Command-time owner grounding (recorded replies only)
-        if: matrix.shard == 'interaction' && matrix.transport == 'ws'
-        run: |
-          npm --prefix connector ci --no-audit --no-fund
-          eval "$(demo/server.sh env)"
-          node --test connector/paper/owner-grounding.test.mjs
       - name: Native optional interact receipts, neighbor output and releases
         if: matrix.shard == 'interact-modern'
         run: |
@@ -722,8 +730,8 @@ jobs:
     env:
       # Both complete catalog runners exercise required + optional roof paths.
       # Job scope also reaches the mutation harness's three fresh Paper starts.
-      CRAFTMAX_FILL_AREA: ${{ (matrix.group == 'stories' || matrix.group == 'mutation' || matrix.group == 'build-liveness') && 'true' || 'false' }}
-      CRAFTMAX_BLUEPRINT: ${{ matrix.group == 'build-liveness' && 'true' || 'false' }}
+      CRAFTMAX_FILL_AREA: ${{ (matrix.group == 'stories' || matrix.group == 'mutation') && 'true' || 'false' }}
+      CRAFTMAX_BLUEPRINT: 'false'
       # Only the connector kill-all rehearsal uses a second helper.
       CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ matrix.group == 'connector' && 2 || 1 }}
     needs: changes
@@ -734,7 +742,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [connector, programs, stories, mutation, soak, build-liveness]
+        group: [connector, programs, stories, mutation, soak]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -785,12 +793,6 @@ jobs:
         run: |
           eval "$(demo/server.sh env)"
           npm --prefix driver run conformance -- --suite wire-log
-      - name: 95s active AIDE2 build liveness (scripted relay, no live model)
-        if: matrix.group == 'build-liveness'
-        run: |
-          npm --prefix connector ci --no-audit --no-fund
-          eval "$(demo/server.sh env)"
-          npm --prefix connector run paper:build-liveness | tee ws-build-liveness.log
       - name: Report lookup against recorded Paper actions and owner line
         if: matrix.group == 'connector'
         run: |
@@ -883,7 +885,6 @@ jobs:
           name: demo-evidence-${{ matrix.group }}
           path: |
             spike-A.json
-            ws-build-liveness.log
             ~/.cache/craftmax/server/paper.log
           if-no-files-found: ignore
 

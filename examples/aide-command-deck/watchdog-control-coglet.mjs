@@ -1,9 +1,4 @@
-#!/usr/bin/env node
-// A deliberately small registered publisher, not a second Factory or a global stop.
 import { randomUUID } from 'node:crypto';
-import { createInterface } from 'node:readline';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 export class ControlError extends Error {
@@ -136,29 +131,3 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
     return {paused:true,kind:p.kind,id:p.id,status:'blocked',request_id};
   };
 }
-
-export function serveControl(config=JSON.parse(process.env.AIDE_COGLET_CONFIG ?? '{}')) {
-  const waiting=new Map();
-  const send=frame=>process.stdout.write(JSON.stringify(frame)+'\n');
-  const publish=event=>new Promise((resolve,reject)=>{
-    const call_id=randomUUID();waiting.set(call_id,{resolve,reject});send({call_id,event});
-  });
-  const handle=controlHandler({...config,publish});
-  const lines=createInterface({input:process.stdin});
-  lines.on('line',line=>{
-    let frame;
-    try {frame=JSON.parse(line);}catch {return;}
-    if(frame.event) {
-      void handle(frame.event,frame.publisher).then(result=>send({call_id:frame.call_id,result}),error=>send({call_id:frame.call_id,
-        error:error.failure ?? {code:error.code==='invalid'?-32602:-32000,message:error instanceof ControlError?error.message:'Watchdog control failed',data:{code:error.code ?? 'unavailable'}}}));
-    } else if(waiting.has(frame.call_id)) {
-      waiting.get(frame.call_id).resolve(frame);waiting.delete(frame.call_id);
-    }
-  });
-  lines.on('close',()=>{
-    for(const {reject} of waiting.values())reject(new ControlError('unavailable','Controller wire closed before acknowledgement'));
-    waiting.clear();
-  });
-  return lines;
-}
-if(process.argv[1] && pathToFileURL(resolve(process.argv[1])).href===import.meta.url)serveControl();
