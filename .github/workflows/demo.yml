@@ -2,6 +2,7 @@ name: demo
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main]
   schedule:
@@ -29,26 +30,35 @@ jobs:
       full_suite: ${{ steps.filter.outputs.full_suite }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         with:
           fetch-depth: 0
       - id: filter
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: |
-          if [ "${{ github.event_name }}" != "pull_request" ]; then
-            echo "driver=true" >> "$GITHUB_OUTPUT"
-            echo "connector=true" >> "$GITHUB_OUTPUT"
-            echo "minds=true" >> "$GITHUB_OUTPUT"
-            echo "adapter=true" >> "$GITHUB_OUTPUT"
-            echo "evals=true" >> "$GITHUB_OUTPUT"
-            echo "server=true" >> "$GITHUB_OUTPUT"
-            echo "full_suite=true" >> "$GITHUB_OUTPUT"
+          all_true() {
+            for k in driver connector minds adapter evals server full_suite; do
+              echo "$k=true" >> "$GITHUB_OUTPUT"
+            done
+          }
+          # push/schedule/dispatch run everything. pull_request and merge_group
+          # diff the 3-dot merge-base range (merge_group.base_sha is the queue
+          # base; head_sha is the speculative merge commit covering the group).
+          if [ "$EVENT_NAME" != "pull_request" ] && [ "$EVENT_NAME" != "merge_group" ]; then
+            all_true
             exit 0
           fi
 
-          BASE_SHA="${{ github.event.pull_request.base.sha }}"
-          HEAD_SHA="${{ github.event.pull_request.head.sha }}"
-          CHANGED=$(git diff --name-only "${BASE_SHA}...${HEAD_SHA}" || true)
+          # Fail closed: an unusable diff runs everything instead of skipping it.
+          if ! CHANGED=$(git diff --name-only "${BASE_SHA}...${HEAD_SHA}"); then
+            echo "git diff ${BASE_SHA}...${HEAD_SHA} failed; running every suite"
+            all_true
+            exit 0
+          fi
           echo "Changed files:"
           echo "$CHANGED"
 
@@ -70,12 +80,12 @@ jobs:
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
     env:
-      CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+      CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'origin/main' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -106,24 +116,25 @@ jobs:
     timeout-minutes: 15
     env:
       CRAFTMAX_FILL_AREA: 'true'
-      CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+      CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'origin/main' }}
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Select physical measurement (diff errors fail, never skip)
         id: scope
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           echo "CRAFTMAX_STATE=$RUNNER_TEMP/regression-paper" >> "$GITHUB_ENV"
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
+          if [ "$EVENT_NAME" = "pull_request" ] || [ "$EVENT_NAME" = "merge_group" ]; then
             node evals/gate/physical-paths.mjs "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
           else
             echo "physical=true" >> "$GITHUB_OUTPUT"
@@ -210,17 +221,17 @@ jobs:
       - name: AIDE scale fixture contract and committed evidence
         run: node --test ops/aide-scale/*.test.mjs
       - name: Metrics and scripted alert load fixture (virtual time, no Paper/model)
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
         run: ops/load/run.sh --scenario alerts
       - name: Bounded wire load harness checks (no physical capacity claim)
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
         run: node --test ops/load/*.test.mjs
       - name: Report lookup scope, credential, audit and one-hour-window latency (offline)
         run: node --test ops/report/report.test.mjs
       - name: On-call alert links and operator proposal boundary (offline)
         run: node --test ops/oncall/docs.test.mjs
       - name: Fleet view 1000-helper socket and read-only page checks (no Paper/model)
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
         run: node --test ops/fleet/*.test.mjs
 
   connector-unit:
@@ -819,6 +830,16 @@ jobs:
         with:
           name: build-quality-recorded-paper
           path: evals/out/build-quality/
+          if-no-files-found: error
+      - name: CB-7 recorded creative builds on owned survival Paper
+        if: matrix.group == 'stories'
+        timeout-minutes: 15
+        run: CRAFTMAX_CB7_OUT=evals/out/cb7 node --test evals/creative-build/paper.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.group == 'stories'
+        with:
+          name: cb7-recorded-paper
+          path: evals/out/cb7/
           if-no-files-found: error
       - name: Three-view stories
         if: matrix.group == 'stories'

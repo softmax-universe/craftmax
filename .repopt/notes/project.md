@@ -2,6 +2,7 @@
 
 - Mandatory active preamble: [project continuity](../../docs/runbooks/pr86-project-preamble-continuity.md). All relocated instructions remain in force.
 - Mandatory active instructions: [CI note continuity addendum](../../docs/runbooks/pr86-ci-note-continuity.md#project-addendum-relocated-from-current-main-integration). All relocated instructions remain in force.
+- CB-7 fixed recorded cow/castle/tree acceptance: `evals/creative-build/README.md`; authored image-bound judgments are not live-model recognition or launch proof.
 - Fabric target: 26.4, API 0.169.3+26.4, published ViaProxy 3.5.0; Loader 0.20.1 remains current stable. Historical FB3 evidence remains labelled 26.3.
 - Mandatory active instructions: [current merge continuity](../../docs/runbooks/pr86-current-merge-project-continuity.md). All relocated instructions remain in force.
 
