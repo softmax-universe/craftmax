@@ -1,6 +1,7 @@
 // Read-only observation projection. This store never grants Minecraft authority.
 import { voiceRoutes } from './voice.mjs';
 import {projectMemory} from './memory-inspector.mjs';
+import {kbSearch,kbRead} from './minecraft-kb.mjs';
 import {memoryCogletStatuses} from './memory-coglets.mjs';
 import {voiceHudLabel,voiceHudMirror,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
@@ -454,9 +455,10 @@ export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat
   return async (req,res) => {
     const path = req.url;
     const traceRequest=path==='/api/trace' || path==='/api/trace?format=md';
+    const kbRequest=req.method==='GET' && /^\/api\/kb\/(search|read)(\?|$)/.test(path);
     if (path === '/api/settings' && !(req.method === 'GET' ? getSettings : applySettings)) return false;
     if (path === '/api/models' && !(req.method === 'GET' ? getModels : (setModels ?? getModels))) return false;
-    if (!traceRequest && path !== '/' && !['/api/build-plan','/api/introspect/slow-loop','/api/models','/api/settings','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    if (!traceRequest && !kbRequest && path !== '/' && !['/api/build-plan','/api/introspect/slow-loop','/api/models','/api/settings','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
@@ -479,7 +481,13 @@ export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat
       if (path==='/api/voice/prewarm' && req.headers.origin!==origin)throw Error('Exact voice Origin required');
       if (path.startsWith('/api/voice/') && path!=='/api/voice/prewarm') {await handleVoice(req,res,json);return true;}
       if (req.method === 'GET') {
-        if(traceRequest) {
+        if(kbRequest) {
+          // Offline, read-only memory/minecraft lookup (bounded; never reaches the Minecraft server).
+          const url=new URL(path,origin),q=url.searchParams;
+          if(url.pathname==='/api/kb/search')json(200,kbSearch({q:q.get('q')??'',category:q.get('category')||undefined,k:q.has('k')?Number(q.get('k')):undefined}));
+          else json(200,kbRead(q.get('id')));
+        }
+        else if(traceRequest) {
           const trace=sidecar.traceSnapshot();
           if(path.endsWith('?format=md')) {res.writeHead(200,{'content-type':'text/markdown; charset=utf-8','cache-control':'no-store'});res.end(traceMarkdown(trace));}
           else json(200,trace);

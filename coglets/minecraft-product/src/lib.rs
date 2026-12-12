@@ -52,10 +52,12 @@ struct Flight {
 }
 impl Job {
     fn supports(&self, op: &str) -> bool {
-        self.advertised_ops.as_ref().map_or_else(
-            || !matches!(op, "mc.fill_area" | "mc.clear_area" | "mc.blueprint"),
-            |ops| ops.iter().any(|advertised| advertised == op),
-        )
+        // memory/minecraft lookups are host-local and read-only: never gated by body capabilities.
+        op.starts_with("kb.")
+            || self.advertised_ops.as_ref().map_or_else(
+                || !matches!(op, "mc.fill_area" | "mc.clear_area" | "mc.blueprint"),
+                |ops| ops.iter().any(|advertised| advertised == op),
+            )
     }
 }
 #[derive(Debug, Serialize, Deserialize)]
@@ -198,6 +200,8 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         "follow" => ("mc.follow", &["dist", "seconds"]),
         "give" => ("mc.give", &["count"]),
         "stop" => ("mc.stop", &[]),
+        "kb_search" => ("kb.search", &["q", "category", "k"]),
+        "kb_read" => ("kb.read", &["id"]),
         _ => return Err(bad()),
     };
     if m.keys().any(|k| !allowed.contains(&k.as_str())) {
@@ -215,6 +219,23 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
             integer(m, "seconds", 1, 60)?;
         }
         _ => {}
+    }
+    let short = |key: &str, max: usize| {
+        m.get(key).is_none_or(|v| {
+            v.as_str()
+                .is_some_and(|t| t.len() <= max && !t.chars().any(char::is_control))
+        })
+    };
+    if (step.skill == "kb_search"
+        && (!short("q", 200)
+            || !short("category", 24)
+            || (!m.contains_key("q") && !m.contains_key("category"))
+            || m.get("k")
+                .is_some_and(|v| !v.as_u64().is_some_and(|n| (1..=10).contains(&n)))))
+        || (step.skill == "kb_read"
+            && (!m.get("id").is_some_and(|v| v.is_string()) || !short("id", 120)))
+    {
+        return Err(bad());
     }
     if m.get("r")
         .is_some_and(|v| !v.as_u64().is_some_and(|n| (1..=8).contains(&n)))
@@ -290,7 +311,9 @@ fn request<H: Host>(
     job.rounds += 1;
     let id = ctx.next_id()?;
     let mut catalog: Value = serde_json::from_str(CATALOG).map_err(|_| bad())?;
-    catalog["skills"].as_array_mut().ok_or_else(bad)?
+    catalog["skills"]
+        .as_array_mut()
+        .ok_or_else(bad)?
         .retain(|skill| skill["op"].as_str().is_some_and(|op| job.supports(op)));
     let prompt = json!({
         "instruction": concat!(
@@ -396,7 +419,12 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 None => None,
                 Some(Cbor::Array(ops)) if ops.len() <= 64 => Some(
                     ops.iter()
-                        .map(|op| op.as_text().filter(|name| bounded(name, 64)).map(str::to_owned).ok_or_else(bad))
+                        .map(|op| {
+                            op.as_text()
+                                .filter(|name| bounded(name, 64))
+                                .map(str::to_owned)
+                                .ok_or_else(bad)
+                        })
                         .collect::<Result<Vec<_>, _>>()?,
                 ),
                 Some(_) => return Err(bad()),
@@ -405,7 +433,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 .payload
                 .get("owner_snapshot_json")
                 .map(|value| {
-                    let raw = value.as_text().filter(|s| bounded(s, 4096)).ok_or_else(bad)?;
+                    let raw = value
+                        .as_text()
+                        .filter(|s| bounded(s, 4096))
+                        .ok_or_else(bad)?;
                     let snapshot: Value = serde_json::from_str(raw).map_err(|_| bad())?;
                     snapshot.is_object().then_some(snapshot).ok_or_else(bad)
                 })
@@ -531,7 +562,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let receipt: Value = serde_json::from_str(raw).map_err(|_| bad())?;
             // A local start/admission/observation is never terminal success. No
             // continuation on an uncertain result, even if it resembles done.
-            if receipt["source"] != "adapter"
+            let source_ok = receipt["source"] == "adapter"
+                || (flight.op.starts_with("kb.") && receipt["source"] == "memory/minecraft");
+            if !source_ok
                 || !receipt["result"].is_object()
                 || !matches!(
                     receipt["result"]["status"].as_str(),
