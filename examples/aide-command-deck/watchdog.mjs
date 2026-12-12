@@ -101,16 +101,25 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
   function clearWindow(h) {
     h.receipts=[];h.owners=[];h.last.clear();
   }
+  function reconcileProducer(h,owner,task) {
+    const revision=revisionOf(task);
+    const blocked=task?.status==='blocked';
+    const stale=producer=>task?.status==='in_progress' && producer.revision!==revision;
+    const keep=h.owners.map((producer,i)=>producer.task_id!==owner ||
+      h.receipts[i]!=='zero' || (!blocked && !stale(producer)));
+    if(keep.includes(false)){
+      h.receipts=h.receipts.filter((_,i)=>keep[i]);h.owners=h.owners.filter((_,i)=>keep[i]);
+    }
+    const last=h.owners.findLastIndex(producer=>producer.task_id===owner);
+    if(blocked || last<0 || stale(h.owners[last]))h.last.delete(owner);
+  }
   function reconcileTargets(inspect=false) {
     const active=new Set();
     for(const [id,h] of histories) {
       if(h.target.kind==='goal') {
         for(const owner of new Set(h.owners.map(p=>p.task_id))) {
           let task;try{task=lookupTask(owner);}catch{continue;}
-          if(task?.status!=='blocked')continue;
-          const keep=h.owners.map(p=>p.task_id!==owner);
-          h.receipts=h.receipts.filter((_,i)=>keep[i]);h.owners=h.owners.filter((_,i)=>keep[i]);
-          h.last.delete(owner);
+          reconcileProducer(h,owner,task);
         }
         // A goal survives turnover in the bounded projection.
         if(!sidecar.view.goals.some(g=>g.id===h.target.id && g.status!=='active')){
@@ -126,7 +135,7 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
         }
         // Established standalone windows use the same authority as receipts.
         if(task?.id===h.target.id && task.conversation_id===sidecar.thread && task.status==='in_progress'){
-          if(key(targetFor(task))===id)active.add(id);
+          if(key(targetFor(task))===id){reconcileProducer(h,task.id,task);active.add(id);}
           else if(inspect && !pending.has(id))histories.delete(id);
           continue;
         }

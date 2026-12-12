@@ -252,3 +252,20 @@ test('resuming one retired goal producer preserves its sibling pause across late
   resume('b');
   assert.equal(r.sidecar.view.status.watchdog,undefined);
 });
+
+for(const [label,separator] of [
+  ['positive',receipt(1)],
+  ['unknown',{source:'adapter',result:{status:'unknown'}}],
+])test(`blocking a sibling preserves its ${label} separator`,async t=>{
+  const r=await rig(t);
+  for(let i=0;i<8;i++)r.send('before'+i,'a',receipt(0));
+  r.send('separator','b',separator);
+  r.sidecar.emit('task.update',{tasks:[task('a'),{...task('b'),status:'blocked',revision:2}],
+    goals:[{id:'goal',status:'active'}]});
+  for(let i=0;i<7;i++)r.send('after'+i,'a',receipt(0));
+  await r.w.tick();
+  assert.deepEqual(r.calls,[]);
+  for(let i=7;i<15;i++)r.send('after'+i,'a',receipt(0));
+  await r.w.tick();
+  assert.deepEqual(r.calls.map(call=>call.task_ids),[['a']]);
+});

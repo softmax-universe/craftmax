@@ -5,7 +5,7 @@ import {startWatchdog} from '../watchdog.mjs';
 import {ownerWatchdogs,watchdogPause} from '../watchdog-control.mjs';
 import {controlHandler} from '../watchdog-control-coglet.mjs';
 
-async function setup(t,{goal=false}={}) {
+async function setup(t,{goal=false,initialZeros=15}={}) {
   const sidecar=new Sidecar();sidecar.pinThread('thread');
   const task={id:'task',conversation_id:'thread',status:'in_progress',revision:1};
   const goals=goal?[{id:'goal',status:'active'}]:[];
@@ -69,13 +69,13 @@ async function setup(t,{goal=false}={}) {
   };
   fixture.resume=()=>Object.assign(task,{status:'in_progress',revision:task.revision+1});
   fixture.tick=()=>watchdog.tick();
-  fixture.zeros=prefix=>{
-    for(let i=0;i<15;i++){
+  fixture.zeros=(prefix,count=15)=>{
+    for(let i=0;i<count;i++){
       fixture.beginZero(prefix+i);
       fixture.zero(prefix+i);
     }
   };
-  fixture.zeros('zero-');
+  fixture.zeros('zero-',initialZeros);
   fixture.paused=()=>sidecar.view.recent_events.some(e=>e.type==='watchdog.stall' && e.data.paused===true);
   return fixture;
 }
@@ -187,5 +187,22 @@ test('a typed answer received during the lookup outage is reconciled on inspecti
   await f.tick();
   assert.deepEqual(f.updates,[1]);
   assert.deepEqual(f.stops,['typed']);
+  assert.equal(f.paused(),true);
+});
+
+for(const goal of [false,true])test(`an unseen block/resume invalidates old ${goal?'goal':'task'} zeros`,async t=>{
+  const f=await setup(t,{goal,initialZeros:14});
+  Object.assign(f.task,{status:'blocked',revision:2});
+  f.resume();
+  f.begin('successor');f.admit('successor');
+  f.zeros('first-fresh-',1);
+  await f.tick();
+  assert.deepEqual(f.updates,[]);
+  assert.deepEqual(f.stops,[]);
+  assert.equal(f.jobs.get('successor'),'running');
+  f.zeros('more-fresh-',14);
+  await f.tick();
+  assert.deepEqual(f.updates,[3]);
+  assert.deepEqual(f.stops,['successor']);
   assert.equal(f.paused(),true);
 });
