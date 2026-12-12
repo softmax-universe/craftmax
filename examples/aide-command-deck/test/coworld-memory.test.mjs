@@ -193,6 +193,34 @@ test('goal-serving watchdog sets a skill aside after consecutive no-progress use
   assert.equal(again.version, 2);                                  // versioned (guest keeps one entry per skill+version)
 });
 
+
+
+test('state-before-receipt preserves attribution and clear ground forgets unsupported estimate', async () => {
+  const g = fakeGuest(), m = mk(g);
+  await m.observeState({ data: { near: flat(3) } });
+  const r = await m.recordReceipt({ id: 'a'.repeat(32), op: 'mc.place', result: { status: 'done', evidence: {
+    changed: [{ pos: { x: 0, y: 63, z: 0 }, to: 'minecraft:grass_block' }] } } });
+  assert.equal(r.attributed, 1);
+  await m.observeState({ data: { near: flat(3).map(c => ({ ...c, block: 'minecraft:air' })) } });
+  assert.equal(g.log.at(-1).payload.write.diff.clear_ground, true);
+  const n = g.log.length;
+  assert.equal(await m.occupancy({ x: 0, y: 63, z: 0 }), null);
+  assert.equal(g.log.length, n);
+});
+
+test('offline top-k excludes retired best hit before truncation; reopen retains safety', async () => {
+  const g = fakeGuest(), m = mk(g);
+  await m.indexSkills([paletteSkill('build-a', ['minecraft:stone']), paletteSkill('build-b', ['minecraft:stone'])]);
+  await m.setAsideSkill('build-a', 'stalled');
+  g.fail = true;
+  assert.deepEqual((await m.lookupSkills('build', ['mc.place'], 1)).skills.map(s => s.id), ['build-b']);
+  const reopened = mk(fakeGuest());
+  reopened.restoreSafety({ coworld: 'arena', revision: 7, world: { voxels: [{ at: { x: 1, y: 2, z: 3 }, block: 'minecraft:stone' }] }, set_aside: m.setAside });
+  assert.equal(reopened.revision, 7);
+  assert.equal(reopened.setAside[0].skill_id, 'build-a');
+  assert.equal(await reopened.occupancy({ x: 1, y: 2, z: 3 }), 'minecraft:stone');
+});
+
 test('configuration and write bounds are fail-closed', async () => {
   const g = fakeGuest();
   assert.throws(() => new CoworldMemoryBridge({ coworld: 'bad name', source: 's', bodyId: 'h', deliver: g.deliver }), /invalid coworld/);

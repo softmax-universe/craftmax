@@ -7,7 +7,7 @@
 // `deliver` must be the trusted-local runner path (the guest is an
 // unauthenticated component; labels, sender strings and prior writes are not
 // permission). Replies are the guest's terminal inbox replies: {revision, value?, error?}.
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fitsCogletRequest } from './coglet-host.mjs';
 import { skills, loadPhraseIndex } from '../../skills/cogent/library.mjs';
@@ -113,16 +113,38 @@ export class CoworldMemoryBridge {
         !Number.isSafeInteger(startRevision) || startRevision < 0) throw Error('invalid coworld memory configuration');
     Object.assign(this, { coworld, source, bodyId, now, watchdogLimit });
     this.#send = deliver;
+    this.#seq = Date.now() * 1000;
     this.revision = startRevision;
     this.dropped = 0;
   }
 
+  restoreSafety(snapshot) {
+    if (snapshot?.coworld !== this.coworld || !Number.isSafeInteger(snapshot.revision)) throw Error('invalid memory snapshot');
+    this.revision = snapshot.revision;
+    this.#cells.clear();
+    for (const v of snapshot.world?.voxels ?? []) this.#cells.set(key(v.at), v.block);
+    this.#ground = snapshot.world?.ground ?? null;
+    this.#structures = new Map((snapshot.world?.structures ?? []).map(s => [s.name, s]));
+    for (const a of snapshot.set_aside ?? []) {
+      if (!this.#aside.has(a.skill_id) || a.version > this.#aside.get(a.skill_id).version) this.#aside.set(a.skill_id, { ...a });
+    }
+  }
   get setAside() { return [...this.#aside.values()].map(a => ({ ...a })); }
   get worldSize() { return this.#cells.size; }
+  // Advisory local read-through: never fresh visibility or permission to act.
+  async occupancy(at) {
+    if (!validPos(at)) throw Error('invalid voxel');
+    const k = key(at);
+    if (this.#cells.has(k)) return this.#cells.get(k);
+    return this.#serial(async () => {
+      const value = await this.#query({ kind: 'voxel', at: pt(at) });
+      return value;
+    });
+  }
 
   #event(payload) {
     const n = this.#seq++;
-    return { source: this.source, kind: 'memory.command', seq: n, logical_time: n, payload, correlation_id: n.toString(16).padStart(32, '0') };
+    return { source: this.source, kind: 'memory.command', seq: n, logical_time: n, payload, correlation_id: randomBytes(16).toString('hex') };
   }
   #serial(fn) { const run = this.#tail.then(fn, fn); this.#tail = run.catch(() => {}); return run; }
 
@@ -182,8 +204,8 @@ export class CoworldMemoryBridge {
       writes++;
     }
     const ground = inferGround(this.#cells, [...this.#structures.values()]);
-    if (ground && JSON.stringify(ground) !== JSON.stringify(this.#ground)) {
-      await this.#write({ kind: 'world', diff: { ...emptyDiff(), ground } });
+    if (JSON.stringify(ground) !== JSON.stringify(this.#ground)) {
+      await this.#write({ kind: 'world', diff: { ...emptyDiff(), ground, clear_ground: ground === null } });
       this.#ground = ground;
       writes++;
     }
@@ -210,18 +232,23 @@ export class CoworldMemoryBridge {
     const receiptId = typeof id === 'string' ? id.replace(/^action-/, '').replaceAll('-', '') : '';
     const changed = result?.evidence?.changed;
     if (!HEX32.test(receiptId) || result?.status !== 'done' || !Array.isArray(changed) || !changed.length || changed.length > 96) return { skipped: true, revision: this.revision };
-    const { changed: voxels } = this.#admit(changed.map(c => ({ pos: c.pos, block: c.to })));
-    if (!voxels.length) return { skipped: true, revision: this.revision };
-    await this.#write({ kind: 'verified_world', diff: { ...emptyDiff(), voxels }, receipt_id: receiptId });
-    this.#commitCells(voxels);
+
+    // Receipt attribution must survive a state tick that observed the placement first.
+    const seen = new Set(this.#cells.keys());
+    const verified = changed.filter(c => validPos(c?.pos) && blockOf(c.to) !== undefined &&
+      (seen.has(key(c.pos)) || (seen.size < LIMITS.worldVoxels && seen.add(key(c.pos)))))
+      .map(c => ({ at: pt(c.pos), block: blockOf(c.to) }));
+    if (!verified.length) return { skipped: true, revision: this.revision };
+    await this.#write({ kind: 'verified_world', diff: { ...emptyDiff(), voxels: verified }, receipt_id: receiptId });
+    this.#commitCells(verified);
     let attributed = 0;
     if (PLACING.has(op)) {
-      for (const v of voxels.filter(v => v.block !== null).slice(0, LIMITS.perReceiptAttribution)) {
+      for (const v of verified.filter(v => v.block !== null).slice(0, LIMITS.perReceiptAttribution)) {
         await this.#write({ kind: 'agent_block', entry: { agent: this.bodyId, at: v.at, block: v.block, receipt_id: receiptId } });
         attributed++;
       }
     }
-    return { skipped: false, voxels: voxels.length, attributed, revision: this.revision };
+    return { skipped: false, voxels: verified.length, attributed, revision: this.revision };
   }
 
   /** Install/replace Skill-Memory records. Oversized or invalid records are reported, not truncated. */
@@ -283,7 +310,7 @@ export class CoworldMemoryBridge {
   }
   #localRank(intent, capabilities, k) {
     const want = terms(intent);
-    return [...this.#skills.values()].filter(s => s.requires.every(c => capabilities.includes(c)))
+    return [...this.#skills.values()].filter(s => !this.#aside.has(s.id) && s.requires.every(c => capabilities.includes(c)))
       .map(s => [[...terms(`${s.id} ${s.description}`)].filter(t => want.has(t)).length, s]).filter(([n]) => n > 0)
       .sort((a, b) => b[0] - a[0] || a[1].id.localeCompare(b[1].id)).slice(0, k).map(([, s]) => s);
   }

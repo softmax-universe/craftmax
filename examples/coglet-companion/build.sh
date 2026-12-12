@@ -30,6 +30,8 @@ for guest in fast-loop fast-loop-work face memory; do
   [[ "$guest" != memory ]] || artifact=coglet_memory_guest.wasm
   cp "target/factory/wasm32-wasip1/release/$artifact" ".build/$guest.wasm"
 done
+cargo build --locked --release --target wasm32-wasip1 --features coworld --manifest-path "$source_dir/coglets/memory/Cargo.toml" >&2
+cp target/factory/wasm32-wasip1/release/coglet_memory_guest.wasm .build/coworld.wasm
 python3 source_tree.py "$source_dir" > .build/source-tree.txt
 cargo build --locked --release --target wasm32-wasip1 --manifest-path ../../coglets/minecraft-product/Cargo.toml >&2
 cp target/factory/wasm32-wasip1/release/craftmax_minecraft_product.wasm .build/minecraft-product.wasm

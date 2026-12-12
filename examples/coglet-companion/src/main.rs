@@ -218,9 +218,9 @@ fn run(root: PathBuf) -> Result<()> {
                 // Keep validation inside the result boundary: an invalid inbox
                 // kind/source must drop the owner just like a native step error.
                 let result = (|| {
-                    if matches!(guest.as_str(), "face" | "memory") {
+                    if matches!(guest.as_str(), "face" | "memory" | "coworld") {
                         let expected = match (guest.as_str(), event["kind"].as_str()) {
-                            ("face", Some("face.say")) | ("memory", Some("memory.command")) => {
+                            ("face", Some("face.say")) | ("memory" | "coworld", Some("memory.command")) => {
                                 guests::USER
                             }
                             _ => return Err("unbound guest inbox kind".into()),
@@ -243,17 +243,17 @@ fn run(root: PathBuf) -> Result<()> {
                     return Err("already booted".into());
                 }
                 companion = Some(Companion::open(&root)?);
-                Ok(json!({"revision":REVISION,"state":"ready"}))
+                Ok(json!({"revision":REVISION,"state":"ready","coworld":true}))
             }
             Request::ResetProduct { _id: _ } => {
                 let owner = companion.as_mut().ok_or("not booted")?;
                 owner.event_host.reset_product(&root)?;
-                Ok(json!({"revision":REVISION,"state":"ready"}))
+                Ok(json!({"revision":REVISION,"state":"ready","coworld":true}))
             }
             Request::Reopen { _id: _ } => {
                 companion.take();
                 companion = Some(Companion::open(&root)?);
-                Ok(json!({"revision":REVISION,"state":"ready"}))
+                Ok(json!({"revision":REVISION,"state":"ready","coworld":true}))
             }
             Request::Command {
                 _id: _,

@@ -117,7 +117,7 @@ export class CogletHost {
     if (!this.ready) throw Error('native host not booted');
     // Serialize before awaiting: callers cannot mutate admitted request identity.
     const input = structuredClone(event);
-    if (!['fast', 'slow', 'face', 'memory', 'product'].includes(guest) || !input || !Number.isSafeInteger(input.seq) || input.seq < 0 ||
+    if (!['fast', 'slow', 'face', 'memory', 'coworld', 'product'].includes(guest) || !input || !Number.isSafeInteger(input.seq) || input.seq < 0 ||
         !Number.isSafeInteger(input.logical_time) || input.logical_time < 0 ||
         (guest === 'fast' && !eventKinds.has(input.kind) && !input.kind?.startsWith('slow.'))) throw Error('invalid native guest event');
     // One admitted event owns delivery until all outputs settle. Refuse rather

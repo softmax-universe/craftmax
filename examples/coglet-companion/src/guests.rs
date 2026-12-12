@@ -8,7 +8,7 @@ const WORLD: &str = "surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 const FAST: &str = "coglet:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
 const SLOW: &str = "coglet:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const PLANNER: &str = "hub:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
-const NAMES: [&str; 5] = ["fast", "slow", "face", "memory", "product"];
+const NAMES: [&str; 6] = ["fast", "slow", "face", "memory", "coworld", "product"];
 pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
     let (bytes, raw_manifest): (&[u8], &str) = match name {
         "product" => (
@@ -26,6 +26,10 @@ pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
         "face" => (
             include_bytes!("../.build/face.wasm"),
             include_str!("../.source/coglet/coglets/face/manifest.json"),
+        ),
+        "coworld" => (
+            include_bytes!("../.build/coworld.wasm"),
+            include_str!("../.source/coglet/coglets/memory/manifest.json"),
         ),
         "memory" => (
             include_bytes!("../.build/memory.wasm"),
@@ -90,6 +94,9 @@ pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
             "/code/fast-loop/work.json",
             json!({"catalog_sha256":"7deaacd8a9e63758a25a1a4c8ff47ec994ea104b826d734bd4419e9c12bbe346","router_source":WORLD,"owner":FAST,"executor":SLOW,"llm_sender":PLANNER,"route":"disabled-local"}),
         )?;
+    }
+    if name == "coworld" {
+        put("/code/memory/coworld.json", json!({"coworld":"craftmax"}))?;
     }
     if name == "memory" {
         files.insert(
@@ -207,9 +214,11 @@ pub fn initialize(root: &Path) -> Result<()> {
     let mut inbox = crate::inbox::Host::new()?;
     let mut host = Host::default();
     for name in NAMES {
-        if matches!(name, "face" | "memory") {
+        if matches!(name, "face" | "memory" | "coworld") {
             inbox.provision(&root, name, true)?;
-            let (kind, payload) = if name == "memory" {
+            let (kind, payload) = if name == "coworld" {
+                ("memory.command", json!({"method":"memory.query","coworld":"craftmax","query":{"kind":"safety"}}))
+            } else if name == "memory" {
                 (
                     "memory.command",
                     json!({"version":1,"command":{"op":"query","text":"bootstrap","limit":1}}),

@@ -533,11 +533,19 @@ and the `deliver` path (labels and prior writes are not permission).
 - `recordReceipt({id, op, result})`: only `done` receipts with `evidence.changed`
   become `verified_world` writes pinned to the action id; placements add at most 16
   `agent_block` attributions per receipt.
-- `indexSkills`: CB-1 blueprints (`blueprintSkill`), the CB-2 palette
-  (`paletteSkill`) and the Cogent skill pack (`loadCogentSkills`, digest-only; code
-  changes go through Optimizer `manage.patch`).
+- Native boot indexes CB-1 cow/castle-tower/tree declarative drafts, the CB-2
+  palette, CB-3 controller metadata and the Cogent skill pack (digest-only; no loader).
+  Confirmed `mc.blueprint` receipts also index bounded reusable relative voxel data.
+  Indexed drafts do not approve a revision, promise stock or authorize placement.
 - `onOutcome` (ExpectedDelta `stall_detected`) and `noteProgress` (goal watchdog)
   write `set_aside`; `lookupSkills` filters set-aside skills and falls back to a local
   index if the guest is unreachable. A CAS conflict fails the write and resyncs.
 
-Test: `node --test examples/aide-command-deck/test/coworld-memory.test.mjs` (pure Node, ~0.1s).
+NativeProduct coalesces authenticated Paper state into the compiled `coworld`
+guest, records adapter receipts, injects lookup results into planner context and
+excludes set-aside actions from live admission. Boot restores the scoped safety
+snapshot before indexing; observations remain advisory, not visibility grants.
+
+Offline: `node --test examples/aide-command-deck/test/{coworld-memory,native-coworld}.test.mjs` (<2s).
+Native qualification: build the release companion, then run
+`node --test examples/aide-command-deck/test/coworld-native.test.mjs` (real Wasm + reopen; no Paper/live-model claim).
