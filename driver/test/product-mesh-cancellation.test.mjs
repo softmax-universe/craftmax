@@ -37,15 +37,26 @@ async function endpoint(t,id){
  await until(()=>s.helpers.size===1);
  return {...f,session:s,fixture:f};
 }
-async function setup(t){
+async function setup(t,port){
  const home=mkdtempSync(join(tmpdir(),'mesh-cancel-')),old=process.env.HOME;process.env.HOME=home;
  t.after(()=>{process.env.HOME=old;rmSync(home,{recursive:true,force:true});});
  const a=await endpoint(t,'a'),b=await endpoint(t,'b');
- const host=await AgentSession.createBasementMeshHost({a:a.session,b:b.session},body,{source:'a',port:{dispatch:a=>({kind:'llm.reply',body,correlation_id:a.correlation_id,payload:{reply:{type:'job',kind:'mine',profile:'basement'}}})},
+ const host=await AgentSession.createBasementMeshHost({a:a.session,b:b.session},body,{source:'a',port:port??{dispatch:a=>({kind:'llm.reply',body,correlation_id:a.correlation_id,payload:{reply:{type:'job',kind:'mine',profile:'basement'}}})},
   claim:{min:{x:-8,y:-64,z:-8},max:{x:7,y:319,z:7}},
   params:{origin:{x:0,y:78,z:0},staging:{x:-5,y:78,z:5},drops_to:{x:1,y:78,z:5}}});
  t.after(()=>host.close());return {a:a.fixture,b:b.fixture,session:a.session,host};
 }
+test('native owner Stop fences a pending mesh grounding response',async t=>{
+ let release,entered=false;
+ const port={dispatch:action=>{entered=true;return new Promise(resolve=>{release=()=>resolve({kind:'llm.reply',body,correlation_id:action.correlation_id,payload:{reply:{type:'job',kind:'mine',profile:'basement'}}});});}};
+ const {a}=await setup(t,port);
+ const heard=example('event.mc.heard');heard.params.seq=++a.seq;heard.params.data.text='Pip, dig out a 5 x 5 basement under the house.';a.send(heard);
+ await until(()=>entered);
+ const stopped=example('event.body.stopped');stopped.params.seq=++a.seq;a.send(stopped);
+ await until(()=>a.stopAcks.length===1);a.stopAcks[0]();release();await sleep(40);
+ assert.deepEqual(a.frames.map(m=>m.method),['mc.stop']);
+});
+
 test('mesh explicit Stop waits for a real confirmation and shares cancellation',async t=>{
  const {a,session}=await setup(t);let settled=false;
  const stop=session.request('mc.stop',body,{}).then(r=>{settled=true;return r;});
