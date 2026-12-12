@@ -6,6 +6,6 @@ test('reverse strip partial native receipt follows first-corner top-down order',
   assert.deepEqual(cells[0],{x:0,y:2,z:3});
   const result={status:'cancelled',code:'stopped',evidence:{changed:[{pos:{x:0,y:2,z:3},from:'minecraft:dirt',to:'minecraft:air'}],skipped:[],completed:1}};
   assert.doesNotThrow(()=>validateCompositeReceipt('mc.clear_area',args,cells,result));
-  result.evidence.changed[0].pos.z=0;
+  result.evidence.changed[0].pos.y=1;
   assert.throws(()=>validateCompositeReceipt('mc.clear_area',args,cells,result),/contradictory/);
 });

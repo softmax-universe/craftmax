@@ -125,11 +125,11 @@ test('Memory tabs show color-coded count pills and switch panes; selection persi
   s.memoryContext.skills = catalog;
   const h = harness({boot:{...fixture(),...s.snapshot()},storage});
   await h.$('memory-toggle').fire('click');
-  assert.equal(walk(h.$('memory-tabs')).filter(n => n.tagName === 'BUTTON').length,5);
+  assert.equal(walk(h.$('memory-tabs')).filter(n => n.tagName === 'BUTTON').length,6);
   assert.match(tabLabel(h,'timeline'),/Timeline/); assert.match(tabLabel(h,'world'),/World & Builds/);
   assert.match(tabLabel(h,'skills'),/Skills/); assert.match(tabLabel(h,'profile'),/Profile/); assert.match(tabLabel(h,'updates'),/Updates/);
   assert.equal(pills(h,'skills').textContent,String(catalog.length));
-  assert.equal(pills(h,'world').textContent,'2');
+  assert.equal(pills(h,'world').textContent,'4');
   assert.equal(pills(h,'skills').dataset.mem,'skills'); assert.equal(pills(h,'world').dataset.mem,'world');
   assert.equal(h.$('memory-tab-timeline').getAttribute('aria-selected'),'true');
   assert.equal(h.$('memory-timeline').hidden,false); assert.equal(h.$('memory-skills').hidden,true);
@@ -140,7 +140,7 @@ test('Memory tabs show color-coded count pills and switch panes; selection persi
   await again.$('memory-toggle').fire('click');
   assert.equal(again.$('memory-skills').hidden,false);
   await h.$('memory-tab-profile').fire('keydown',{key:'ArrowRight'});
-  assert.equal(h.$('memory-tab-updates').getAttribute('aria-selected'),'true');
+  assert.equal(h.$('memory-tab-minecraft').getAttribute('aria-selected'),'true');
 });
 
 test('Skills render as auto-collapsed one-line rows with op pill, name, badge and expandable detail',async () => {

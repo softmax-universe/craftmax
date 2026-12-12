@@ -1,17 +1,23 @@
 import {timelineHTML} from './ui-timeline.mjs';
+import {minecraftKbHTML} from './ui-minecraft-kb.mjs';
 
 // Tabs: Timeline · World & Builds · Skills · Profile · Updates. The Timeline pane is static
 // (ui-timeline.mjs paints it); the other panes are painted by renderMemory().
 export const memoryHTML = `<div class="row mem-head"><small>Read-only · remembered context is not world proof</small>
   <button id="memory-copy" class="badge" type="button">Copy JSON</button><span id="memory-copy-status" role="status"></span></div>
+  <div class="row mem-search"><label for="memory-search">Memory Search</label>
+    <input id="memory-search" type="search" placeholder="Search memory…" autocomplete="off">
+    <select id="memory-search-scope" aria-label="Memory search scope"><option value="active">Active coglet</option><option value="all">All Memory</option></select>
+    <button id="memory-search-clear" type="button">Clear</button><span id="memory-search-count" role="status" aria-live="polite"></span></div>
   <div id="memory-tabs" class="mem-tabs" role="tablist" aria-label="Memory sections"></div>
   <section id="memory-timeline" class="mem-pane" data-mem="timeline" role="tabpanel" aria-label="Timeline"><small>memory/timeline · observed events</small>${timelineHTML}</section>
+  <section id="memory-minecraft" class="mem-pane" data-mem="minecraft" role="tabpanel" aria-label="Minecraft KB">${minecraftKbHTML}<div id="memory-minecraft-entries"></div></section>
   <div id="memory-content"></div>`;
 
 // Uses text nodes only: no raw JSON, even for nested bounds/materials.
 export const memoryScript = String.raw`
   let memoryPaint;
-  const MEMORY_TABS = [['timeline','Timeline','🕘'],['world','World & Builds','🗺'],['skills','Skills','🧩'],['profile','Profile','👤'],['updates','Updates','📝']];
+  const MEMORY_TABS = [['timeline','Timeline','🕘'],['world','World & Builds','🗺'],['skills','Skills','🧩'],['profile','Profile','👤'],['minecraft','Minecraft KB','⛏'],['updates','Updates','📝']];
   const OP_KIND = {'mc.goto':'move','mc.follow':'move','mc.query':'query','mc.dig':'dig','mc.clear_area':'dig',
     'mc.place':'build','mc.fill_area':'build','mc.blueprint':'build','mc.give':'give','mc.stop':'stop'};
   let memoryTab = loadPref('memory-tab','timeline');
@@ -25,9 +31,47 @@ export const memoryScript = String.raw`
   }
   function showMemoryTab(id) {
     if (!MEMORY_TABS.some(tab => tab[0] === id)) return;
-    memoryTab = id; savePref('memory-tab',id); applyMemoryTab();
+    memoryTab = id; savePref('memory-tab',id); applyMemoryTab(); filterMemory();
   }
   applyMemoryTab();
+  function openMemoryCoglet(name) {
+    const id = name.split('/')[1];
+    if (!MEMORY_TABS.some(tab => tab[0] === id)) return;
+    $('memory-search-scope').value = 'active';
+    $('memory-search').value = '';
+    setDisclosure('memory',true); showMemoryTab(id); renderMemory(); renderTimeline();
+    $('memory-' + id)?.scrollIntoView?.({block:'nearest'});
+    $('memory-search').focus();
+  }
+  function filterMemory() {
+    const query = $('memory-search').value.trim().toLocaleLowerCase();
+    const all = $('memory-search-scope').value === 'all';
+    const descendants = node => [node,...Array.from(node.children).flatMap(descendants)];
+    let matches = 0, total = 0;
+    for (const [id] of MEMORY_TABS) {
+      const pane = $('memory-' + id); if (!pane) continue;
+      const nodes = descendants(pane), entries = nodes.filter(n => n.dataset.memoryEntry === 'true');
+      let found = 0;
+      for (const entry of entries) {
+        entry.hidden = !!query && !entry.textContent.toLocaleLowerCase().includes(query);
+        if (!entry.hidden) found++;
+      }
+      for (const group of nodes.filter(n => n.className === 'mem-group')) {
+        group.hidden = !descendants(group).some(n => n.dataset.memoryEntry === 'true' && !n.hidden);
+      }
+      for (const empty of nodes.filter(n => n.className === 'mem-empty' || n.className === 'empty')) empty.hidden = !!query;
+      pane.hidden = !all && id !== memoryTab;
+      if (all || id === memoryTab) { matches += found; total += entries.length; }
+      const tab = $('memory-tab-' + id);
+      const count = tab && descendants(tab).find(n => n.className.includes('mem-count'));
+      if (count) count.textContent = query ? found + '/' + entries.length : String(entries.length);
+    }
+    $('memory-search-count').textContent = matches + ' of ' + total + ' entries' + (query && !matches ? ' · No matches' : '');
+    $('memory-search-clear').disabled = !$('memory-search').value;
+  }
+  $('memory-search').addEventListener('input',filterMemory);
+  $('memory-search-scope').addEventListener('change',filterMemory);
+  $('memory-search-clear').addEventListener('click',() => { $('memory-search').value = ''; filterMemory(); $('memory-search').focus(); });
   $('memory-copy').addEventListener('click',async () => {
     try {
       if (!navigator.clipboard?.writeText) throw Error('Clipboard unavailable');
@@ -54,7 +98,7 @@ export const memoryScript = String.raw`
     rackSummary('memory',landmarks.length + ' landmarks · ' + builds.length + ' builds · ' + known.length + ' installed skills');
     if (!panelOpen.memory) return;
     const inbox = list(slowData?.layers).find(l => l.id === 'L5');
-    const key = JSON.stringify([memory,inbox,streamStale]);
+    const key = JSON.stringify([memory,inbox,streamStale,selectedId()]);
     if (key === memoryPaint) return;
     const target = $('memory-content');
     const focused = document.activeElement;
@@ -100,8 +144,8 @@ export const memoryScript = String.raw`
       parent.append(section);
     }
     function card(mem,icon,title,badges,lines) {
-      const node = make('article',undefined,'mem-card'); node.dataset.mem = mem;
-      const head = make('div',undefined,'mem-card-head');
+      const node = make('details',undefined,'mem-card'); node.dataset.mem = mem; node.dataset.memoryEntry = 'true';
+      const head = make('summary',undefined,'mem-card-head');
       head.append(span(icon,'mem-icon'),make('b',scalar(title)),...badges.filter(Boolean));
       node.append(head);
       for (const line of lines.filter(Boolean)) node.append(line);
@@ -117,10 +161,11 @@ export const memoryScript = String.raw`
       meta('Recorded',item.built_at || item.taught_at ? time(item.built_at ?? item.taught_at) : undefined),
       meta('Gaze',item.gaze ? scalar(item.gaze) + (Number.isFinite(item.distance) ? ' · ' + item.distance + ' blocks' : '') : undefined)]);
     const row = (mem,icon,main,detail,at) => {
-      const node = make('div',undefined,'mem-row'); node.dataset.mem = mem;
-      node.append(span(icon,'mem-icon'),make('b',scalar(main)));
+      const node = make('details',undefined,'mem-row'); node.dataset.mem = mem; node.dataset.memoryEntry = 'true';
+      const summary = make('summary'); node.append(summary);
+      summary.append(span(icon,'mem-icon'),make('b',scalar(main)));
       if (detail) node.append(span(detail,'mem-detail'));
-      if (at !== undefined) node.append(make('time',time(at),'mem-time'));
+      if (at !== undefined) summary.append(make('time',time(at),'mem-time'));
       return node;
     };
 
@@ -133,7 +178,7 @@ export const memoryScript = String.raw`
     const prefs = list(profile.preferences), rules = list(profile.rules), requests = list(profile.requests), episodes = list(memory.episodes);
     const inboxRows = inbox?.available ? list(inbox.recent) : [];
     const counts = {timeline:timelineCount,world:landmarks.length + builds.length,skills:skillRows.length,
-      profile:prefs.length + rules.length + requests.length + episodes.length + inboxRows.length,updates:updates.length};
+      profile:prefs.length + rules.length + requests.length + episodes.length + inboxRows.length,minecraft:list(object(memory.minecraft).entries).length,updates:updates.length};
     const tabs = $('memory-tabs'), focusedTab = Array.from(tabs.children).includes(document.activeElement) ? document.activeElement.id : null; tabs.replaceChildren();
     MEMORY_TABS.forEach(([id,label,icon],index) => {
       const tab = make('button',undefined,'mem-tab'); tab.type = 'button'; tab.id = 'memory-tab-' + id; tab.dataset.mem = id;
@@ -168,7 +213,7 @@ export const memoryScript = String.raw`
       section.append(make('h4','Skill library · ' + skillRows.length));
       for (const skill of skillRows) {
         const status = skill.record?.status, verified = /^verified$/i.test(scalar(status));
-        const item = make('details',undefined,'skill-row'); item.dataset.key = 'memskill:' + skill.id;
+        const item = make('details',undefined,'skill-row'); item.dataset.memoryEntry = 'true'; item.dataset.key = 'memskill:' + skill.id;
         item.dataset.op = OP_KIND[skill.op] ?? 'other'; item.dataset.verification = verified ? 'verified' : 'installed';
         item.open = expanded.get(item.dataset.key) === true;
         const summary = make('summary');
@@ -217,12 +262,17 @@ export const memoryScript = String.raw`
     group(profilePane,'Inbox memory entries',inboxRows,s => row('profile','📥',s.type ?? s.id,[scalar(s.stage),scalar(s.run)].join(' · ')),'profile');
     if (!counts.profile) profilePane.append(emptyState('👤','No profile or requests yet'));
 
+    const minecraft = object(memory.minecraft);
+    const minecraftPane = $('memory-minecraft-entries'); minecraftPane.replaceChildren();
+    group(minecraftPane,'Offline reference',list(minecraft.entries),entry => card('minecraft','⛏',entry.title,[pill(entry.category,'minecraft'),pill(entry.version,'minecraft')],[meta('',entry.summary),meta('',entry.text)]),'minecraft');
+    if (!list(minecraft.entries).length) minecraftPane.append(emptyState('⛏','Minecraft reference not exposed'));
+
     // Updates: newest first
     const updatesPane = pane('updates','Memory Update Log','memory/updates · every observed memory mutation, newest first',updates);
     if (updates.length) {
       const log = make('ol',undefined,'update-log'); log.setAttribute('aria-label','Memory update log');
       for (const entry of updates.slice().reverse()) {
-        const item = make('li',undefined,'update-row'); item.dataset.mem = String(entry.coglet ?? '').split('/')[1] ?? ''; item.dataset.kind = scalar(entry.kind);
+        const item = make('li',undefined,'update-row'); item.dataset.memoryEntry = 'true'; item.dataset.mem = String(entry.coglet ?? '').split('/')[1] ?? ''; item.dataset.kind = scalar(entry.kind);
         const head = make('div',undefined,'update-head');
         head.append(make('time',when(entry.at),'mem-time'),pill(scalar(entry.coglet),String(entry.coglet ?? '').split('/')[1]),
           span({added:'＋',changed:'✎',removed:'−'}[entry.kind] ?? '•','update-kind'),make('span',scalar(entry.summary),'update-summary'));
@@ -234,6 +284,6 @@ export const memoryScript = String.raw`
     } else updatesPane.append(emptyState('📝','No memory updates yet'));
     applyMemoryTab();
     if (focusKey) focusables(target).find(node => focusIdentity(node) === focusKey)?.focus();
-    memoryPaint = key;
+    memoryPaint = key; filterMemory();
   }
 `;
