@@ -882,6 +882,8 @@ test('only the authenticated route supplies planner operations', async t => {
     dispatch(message) {
       const action = message.payload.schema.properties.action.anyOf[1];
       assert.deepEqual(action.properties.skill.enum, ['query', 'place', 'blueprint', 'expand_build_brief', 'compose_site_plan', 'refine_build_details']);
+      assert.deepEqual(message.payload.schema.properties.actions.anyOf[1].items.properties.skill.enum,
+        ['query', 'place', 'blueprint']);
       return { action: null };
     },
   });

@@ -58,7 +58,11 @@ function decisionSchema(advertisedOps) {
   if (available.length) {
     action.properties.skill.enum = available;
     const physical = available.filter(skill => !planningSkills.includes(skill));
-    if (physical.length) schema.properties.actions.anyOf[1].items.properties.skill.enum = physical;
+    if (physical.length) {
+      // structuredClone preserves the shared STEP_SCHEMA alias; split it before narrowing.
+      schema.properties.actions.anyOf[1].items = structuredClone(action);
+      schema.properties.actions.anyOf[1].items.properties.skill.enum = physical;
+    }
     else schema.properties.actions = { type: 'null' };
   } else {
     schema.properties.action = noAction;
