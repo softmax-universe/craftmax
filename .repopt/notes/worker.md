@@ -5,6 +5,7 @@
 - Stale WAL: fresh deployment; keep state.
 - Deck: optional body; owned routes, fenced voice/HUD (`test/{native-helper-selection,multi-helper,owner-services}.test.mjs`).
 - Demo away on; `CRAFTMAX_AWAY_WORK=off` opts out. Normal servers off. Offline work ≠ text/HUD/pose (`test/away-work.test.mjs`).
+- Deck `test/native-factory-patches.test.mjs`; release proves Memory commit. Audit omits payload.
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
 - FSF: `fsf-body.md`, `test/fsf-*.test.mjs`: pre-bind, floats/epochs, no replay. Reserve mutations until terminal/Stop/body.gone; Follow60s. Lost transport retains uncertainty; reads release. Inventory pins route/epoch/seq, traces owned routes. Paper HUD: exact shown; validate IDs early.
 - BQ: `evals/build-quality/{PAPER,README}.md`; restart keeps WAL/custody. Pending≠terminal; owner: ended protocol; RCON owns port/reporter. Catalog preloads network guard.
@@ -13,6 +14,8 @@
 - Profiles strip metadata/latch revocation/Stop receipts. ExpectedDelta: `connector/test/expected-delta*.test.mjs`.
 - Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`.
 - Required: `docs/runbooks/build-quality-note-continuity.md#worker-relocated-2026-12-11`; relocated verbatim, all remain active.
+- Profiles strip metadata, latch revocation, cancel via Stop receipts. ExpectedDelta: `connector/test/expected-delta*.test.mjs`.
+- Required: `docs/runbooks/build-quality-note-continuity.md` (all relocated invariants remain active).
 
 - CB-4: `minds/design/critique.README.md`; custody abort, four ordered identity-bound PNGs, recorded-only/no drift refresh.
 - Creative: live `capabilities.creative === true` skips source/chests only; retain hand/preview/digest/bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.

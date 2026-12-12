@@ -1,6 +1,9 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
 - Boot Stop: pre-boot dispatch, dedup, stale-route refusal, cancel before work. Factory CI: release restart/loopback + Deck/Paper.
 - Deck: scope/thread/history + read-only WAL; reject missing/ambiguous scope. Restore≠effects. `test/native-launch.test.mjs`: restart/removal/Duplex.
+- Deck Factory proof: native Memory WAL commit and next planner prompt with patched guidance. Unsupported promotion rejects.
+- Boot Stop: dispatch pre-boot, dedupe, reject stale route, cancel guest before work. Factory CI: release restart on loopback, physical Deck on owned Paper.
+- Deck: match scope/thread/history, read-only WAL reuse; reject absent/ambiguous scope. Projection restore≠effects. `test/native-launch.test.mjs`: restart/removal/Duplex.
 - CB-7: require four exact PNG/request/rubric bindings, independent full-plot server/client equality, chest+hand+drop conservation and consumed-approval rejection. Authored judgments are fixed-case regression only.
 - Fabric upgrades: verify published proxy digest and explicit 26.4 (778), not auto-detect fallback; native full-suite proof remains required.
 - Fabric live-loop: `demo/fabric-server.md#one-command-creative-deck-loop`; require native gaze/HUD, distant chat admission, fill receipt+client blocks and reconnect. Status fixture≠LLM grounding.
