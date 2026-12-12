@@ -518,6 +518,8 @@ export class NativeProduct {
           const guided = this.guidePrompt(request.input.prompt);
           await this.flushMemory();
           const recall = this.hasCoworldMemory ? await this.coworldMemory.lookupSkills(this.activeGoal.slice(0, 1024), this.advertisedOps ?? baselineOps) : { skills: [] };
+          // Stop can revoke custody while advisory memory is awaiting I/O.
+          this.check(epoch);
           let prompt = this.recallPrompt(guided);
           if (this.hasCoworldMemory) {
             try { prompt = JSON.stringify({ ...JSON.parse(prompt), skill_memory: recall.skills.map(s =>
