@@ -370,8 +370,6 @@ test('voxel deltas open a new build, retain manual collapse, and render receipt-
   assert.match(h.$('material-list').textContent,/1 placed/);
   await h.$('build-parts').children[1].fire('click');
   assert.equal(h.$('build-parts').children[1].getAttribute('aria-pressed'),'true');
-  await h.$('orbit').fire('click');
-  assert.match(h.$('orbit').textContent,/90°/);
   await h.$('build-floor').fire('pointermove',{clientX:330,clientY:160});
   assert.match(h.$('voxel-hover').textContent,/65.*refused/);
   await h.$('build-floor').fire('click',{clientX:330,clientY:160});
@@ -393,19 +391,14 @@ test('3D build view: drag rotates yaw and clamps pitch, wheel and buttons zoom w
   const pointer = (type,clientX,clientY,pointerId=1) => iso.fire(type,{clientX,clientY,pointerId,button:0});
   const last = () => iso.canvasCalls.filter(call => call[0] === 'moveTo').at(-1);
   assert.equal(h.$('view-zoom').textContent,'100%');
-  assert.match(h.$('orbit').textContent,/0°/);
-  const before = drawn();
+  const before = drawn(), initialProjection = last();
   await pointer('pointerdown',300,150);
   await pointer('pointermove',340,150);
   assert.equal(iso.style.cursor,'grabbing');
   assert.ok(drawn() > before, 'drag repaints the canvas');
-  assert.notEqual(h.$('orbit').textContent.match(/\d+/)[0],'0');
+  assert.notDeepEqual(last(), initialProjection, 'drag changes projected geometry');
   await pointer('pointerup',340,150);
   assert.equal(iso.style.cursor,'');
-  const angle = () => Number(h.$('orbit').textContent.match(/\d+/)[0]);
-  const draggedAngle = angle();
-  await h.$('orbit').fire('click');
-  assert.equal(angle(),(draggedAngle+90)%360,'Orbit adds exactly 90 degrees after a free drag');
   // vertical drag clamps pitch: huge drags down then up never throw and stay paintable
   for (const y of [100000,-100000]) {
     await pointer('pointerdown',300,150); await pointer('pointermove',300,150+y); await pointer('pointerup',300,150+y);
@@ -418,13 +411,9 @@ test('3D build view: drag rotates yaw and clamps pitch, wheel and buttons zoom w
   assert.ok(parseInt(h.$('view-zoom').textContent) > 100);
   for (let i = 0; i < 40; i++) await iso.fire('wheel',{deltaY:-500,deltaMode:0});
   assert.equal(h.$('view-zoom').textContent,'600%');
-  assert.equal(h.$('zoom-in').disabled,true);
-  for (let i = 0; i < 60; i++) await h.$('zoom-out').fire('click');
+
+  for (let i = 0; i < 60; i++) await iso.fire('wheel',{deltaY:500,deltaMode:0});
   assert.equal(h.$('view-zoom').textContent,'40%');
-  assert.equal(h.$('zoom-out').disabled,true);
-  assert.equal(h.$('zoom-in').disabled,false);
-  await h.$('zoom-in').fire('click');
-  assert.equal(h.$('view-zoom').textContent,'50%');
   // pinch zoom with two pointers
   await h.$('view-reset').fire('click');
   await pointer('pointerdown',300,150,1); await pointer('pointerdown',340,150,2);
@@ -434,9 +423,6 @@ test('3D build view: drag rotates yaw and clamps pitch, wheel and buttons zoom w
   // reset restores rotation and zoom; Orbit still steps 90 degrees
   await h.$('view-reset').fire('click');
   assert.equal(h.$('view-zoom').textContent,'100%');
-  assert.match(h.$('orbit').textContent,/0°/);
-  await h.$('orbit').fire('click');
-  assert.match(h.$('orbit').textContent,/90°/);
 });
 
 test('3D build view: a click selects a voxel but a drag past 4px does not; Y cutaway and floorplan stay in sync',async () => {
@@ -472,8 +458,7 @@ test('3D build view: a click selects a voxel but a drag past 4px does not; Y cut
   await iso.fire('click',pick);
   assert.equal(h.$('voxel-inspection').hidden,false);
   // cutaway slider still hides the upper layer from both canvases while rotated
-  h.$('build-y').value = '64'; await h.$('build-y').fire('input');
-  assert.equal(h.$('build-elevation').textContent,'64');
+  assert.equal(h.$('build-y'),undefined, 'Y slider removed');
   const fills = canvas => canvas.canvasCalls.filter(call => call[0] === 'fill');
   const floor = h.$('build-floor');
   floor.canvasCalls.length = 0; await h.$('build-floor').fire('click',{clientX:320,clientY:150});
@@ -492,9 +477,7 @@ test('3D drag suppression is local to iso, and empty Y layers retain floorplan o
   // A drag released elsewhere need not produce a click on iso.
   await floor.fire('click',{clientX:320,clientY:150});
   assert.equal(h.$('voxel-inspection').hidden,false,'next floorplan click must not be swallowed');
-  floor.canvasCalls.length = 0;
-  h.$('build-y').value = '65'; await h.$('build-y').fire('input');
-  assert.equal(h.$('build-elevation').textContent,'65');
+  assert.equal(h.$('build-elevation').textContent,'66', 'floor follows highest selected part layer');
   assert.ok(floor.canvasCalls.some(call => call[0] === 'arc'),'helper reach remains on empty layer');
 });
 
@@ -540,7 +523,7 @@ test('live sidecar build deltas group design chips and close the cancelled build
   assert.equal(h.$('build-body').hidden,false);
   assert.deepEqual(h.$('build-parts').children.map(node=>node.textContent),['All parts','base','tower']);
   await h.$('build-parts').children[1].fire('click');
-  assert.equal(h.$('build-y').max,'64');
+  assert.equal(h.$('build-elevation').textContent,'64');
   sidecar.emit('controller.job.ended',{kind:'build',job_id:'j',status:'cancelled'});
   assert.match(h.$('build-toggle').textContent,/Build Plan · Idle/);
   assert.equal(h.$('build-body').hidden,true);
@@ -735,7 +718,7 @@ test('coglet inspector omits N/A /code, /data and Grants rows instead of printin
   const open = async name => walk(h.$('topology')).find(node => node.getAttribute('aria-label') === name).fire('click');
   await open('minecraft');
   const adapter = h.$('coglet-inspector').textContent;
-  assert.match(adapter,/Coglet.*minecraft/s);assert.match(adapter,/Calls/);
+  assert.match(adapter,/healthy.*minecraft.*3 calls/s);assert.match(adapter,/calls/);
   assert.doesNotMatch(adapter,/\/code|\/data|Grants/);
   assert.doesNotMatch(h.$('coglet-inspector').firstChild.nextSibling?.textContent ?? '',/unknown/);
   await open('minecraft');await open('fast');
