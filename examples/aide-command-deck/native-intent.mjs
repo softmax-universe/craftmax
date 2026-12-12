@@ -38,7 +38,13 @@ export function createNativeIntentFeed(sidecar, { selected, pinCustody }) {
         // when they pass the projection's display validation.
         const accepted = intent => state.projection.accept(event(routerSource, 'face.focus',
           { mission: a.mission, intent, audience: 'user' }, ++state.router));
-        if (!accepted(String(a.intent ?? '')) && !accepted('Current request')) return false;
+        if (!accepted(String(a.intent ?? '')) && !accepted('Current request')) {
+          if (!state.projection.focused) {
+            state.current = undefined;
+            if (target === selected()) clear();
+          }
+          return false;
+        }
         state.current = a.mission;
       }
       const admitted = state.projection.accept(event(missionSource, 'intent.report',
@@ -49,7 +55,10 @@ export function createNativeIntentFeed(sidecar, { selected, pinCustody }) {
       }
       return admitted;
     },
-    snapshot: target => bodies.get(target)?.projection.snapshot(),
+    snapshot(target) {
+      const state = bodies.get(target);
+      return state?.projection.focused ? state.projection.snapshot() : undefined;
+    },
     /** Custody loss: clear the view before anything else can disclose it. */
     close(target) {
       const state = bodies.get(target);
@@ -60,9 +69,9 @@ export function createNativeIntentFeed(sidecar, { selected, pinCustody }) {
     reconcile() { for (const [target, state] of bodies) if (!state.live()) this.close(target); },
     closeAll() { for (const target of [...bodies.keys()]) this.close(target); },
     select(target) {
-      this.reconcile();
-      const state = bodies.get(target);
-      if (state) show(target, state); else clear();
+      const intent = this.snapshot(target) ?? null;
+      visible = intent !== null;
+      return intent;
     },
   };
 }

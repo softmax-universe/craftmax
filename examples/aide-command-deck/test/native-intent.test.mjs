@@ -23,15 +23,15 @@ async function setup(t) {
   sidecar.pinThread('native-intent');
   connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
   connector.act = async () => ({ source: 'adapter', result: { status: 'done', code: 'stopped' } });
-  let emit;
+  let loseRuntime;
   const deck = await nativeDeck({ env: { LLM_MODEL: 'one' }, directory, connector, sidecar, body: 'h_pip', owner: 'p_owner',
     modelPort: { dispatch() { throw Error('unexpected inference'); } },
     createHud: () => ({ syncHud() {}, admitTurn() {}, invalidate() {}, close() {} }),
-    createHost: options => { emit = options.onOutput; return { boot: async () => {}, close() {}, trace: () => events,
+    createHost: ({ onOutput, onFailure }) => { loseRuntime ??= onFailure; return { boot: async () => {}, close() {}, trace: () => events,
       async event(guest, event) {
         events.push({ guest, ...event });
-        if (guest === 'product' && event.kind === 'user.request') script.run(emit);
-        if (guest === 'product' && event.kind === 'host.cancel') script.cancel(emit);
+        if (guest === 'product' && event.kind === 'user.request') script.run(onOutput);
+        if (guest === 'product' && event.kind === 'host.cancel') script.cancel(onOutput);
       } }; } });
   t.after(async () => { await deck.close(); sidecar.close(); });
   let seq = 0;
@@ -41,7 +41,7 @@ async function setup(t) {
   const say = async (run, text = 'build me a small house', target = 'h_pip') => {
     script.run = run; await deck.controls.chat(text); await deck.products.get(target).idle;
   };
-  return { deck, sidecar, connector, events, say, notify, script };
+  return { deck, sidecar, connector, events, say, notify, script, loseRuntime: () => loseRuntime() };
 }
 const slow = view => view.intent.inspectors.find(i => i.id === 'slow');
 
@@ -87,12 +87,24 @@ test('only the selected helper publishes shared intent presence', async t => {
   await f.deck.controls.selectHelper('h_pip');
   await f.say(emit => emit(report('working', 'working', 1)));
   const before = f.sidecar.view.intent;
+  assert.equal(slow(f.sidecar.view).status, 'working');
   await f.say(emit => emit(report('answered', 'done', 3)), 'Dot, build a house', 'h_dot');
   assert.deepEqual(f.sidecar.view.intent, before);
   assert.equal(f.sidecar.view.recent_events.some(e => e.type === 'intent.report' && e.data.status === 'done'), false);
   assert.equal(f.sidecar.view.recent_events.some(e => e.type === 'presence.update' && e.data.mood === 'done'), false);
-  await f.deck.controls.selectHelper('h_dot');
+  const states = [], emit = f.sidecar.emit.bind(f.sidecar);
+  f.sidecar.emit = (type, data) => {
+    const result = emit(type, data);
+    states.push([f.sidecar.view.status.body, f.sidecar.view.intent?.inspectors.find(i => i.id === 'slow')?.status]);
+    return result;
+  };
+  try { await f.deck.controls.selectHelper('h_dot'); }
+  finally { f.sidecar.emit = emit; }
   assert.equal(slow(f.sidecar.view).status, 'done');
+  assert.ok(states.length > 0);
+  for (const [body, status] of states) {
+    assert.equal(status, body === 'h_dot' ? 'done' : 'working', JSON.stringify(states));
+  }
 });
 
 const owner = { player: 'p_owner', online: true };
@@ -121,6 +133,24 @@ for (const [transition, revoke] of Object.entries({
   });
 }
 
+test('runtime loss clears intent even while Paper remains live, without retry', async t => {
+  const f = await setup(t);
+  await f.say(emit => emit(report('working', 'working', 1)));
+  const product = f.deck.products.get('h_pip');
+  product.epoch++;
+  f.deck.refresh();
+  assert.equal(slow(f.sidecar.view).status, 'working');
+  const events = f.events.length;
+  await f.loseRuntime();
+  assert.equal(f.sidecar.view.intent, null);
+  assert.equal(f.sidecar.view.presence.mood, 'idle');
+  assert.equal(f.deck.isLive('h_pip'), true);
+  assert.equal(product.closed, true);
+  assert.equal(f.deck.products.get('h_pip'), product);
+  await assert.rejects(f.deck.controls.chat('again'), /unavailable/);
+  assert.equal(f.events.length, events);
+});
+
 test('guest cancellation after Stop cannot republish the retired mission', async t => {
   const f = await setup(t);
   await f.say(emit => emit(report('working', 'working', 1)));
@@ -130,7 +160,9 @@ test('guest cancellation after Stop cannot republish the retired mission', async
 });
 
 test('mission correlation must match and the ledger fails closed without forgetting retired missions', () => {
-  const feed = createNativeIntentFeed({ emit() {} }, { selected: () => 'h_pip', pinCustody: () => () => true });
+  let visible;
+  const feed = createNativeIntentFeed({ emit(type, data) { if (type === 'state.update') visible = data.intent; } },
+    { selected: () => 'h_pip', pinCustody: () => () => true });
   const publish = (id, status = 'working', correlation = id) => {
     const { action } = report('working', status, 1);
     return feed.report('h_pip', { ...action, correlation_id: correlation, args: { ...action.args, mission: id } });
@@ -140,9 +172,12 @@ test('mission correlation must match and the ledger fails closed without forgett
   assert.equal(feed.snapshot('h_pip'), undefined);
   assert.equal(publish(id(1), 'done'), true);
   for (let n = 2; n <= 128; n++) assert.equal(publish(id(n)), true);
+  assert.equal(slow({ intent: visible }).status, 'working');
   assert.equal(publish(id(129)), false);
+  assert.equal(visible, null);
+  assert.equal(feed.select('h_pip'), null);
   assert.equal(publish(id(1)), false);
-  assert.equal(publish(id(128), 'done'), true);
+  assert.equal(publish(id(128), 'done'), false);
   assert.equal(publish(id(128)), false);
 });
 

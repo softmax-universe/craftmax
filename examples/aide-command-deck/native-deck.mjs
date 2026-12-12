@@ -21,7 +21,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   const port = await nativeModels({ env, directory, modelPort });
-  const intents = createNativeIntentFeed(sidecar, { selected: () => activeBody, pinCustody });
+  const intents = createNativeIntentFeed(sidecar, { selected: () => activeBody, pinCustody: pinIntent });
   const bodies = new Map(), states = new Map(), stateRoutes = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
@@ -92,6 +92,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return () => available && isLive(target) && ownedRoute(target) === route &&
       custody.get(target) === generation;
   }
+  function pinIntent(target) {
+    const live = pinCustody(target), product = products.get(target);
+    return () => live() && !!product && products.get(target) === product && !product.closed;
+  }
   function pinHelper(target) {
     const live = pinCustody(target), product = products.get(target), epoch = product?.epoch;
     return () => live() && (!product || (products.get(target) === product && product.epoch === epoch));
@@ -107,7 +111,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       policy: { data_class: metadata?.owner?.data_class, owner_online: isLive(target),
         reply_allowed: isLive(target), mode: replyModeForBody(metadata) } };
   }
-  function refresh() {
+  function refresh({ publishSelection = false } = {}) {
     if (closed) return;
     intents.reconcile();
     const metadata = ownedRoute(activeBody) ? bodies.get(activeBody) : undefined, product = products.get(activeBody);
@@ -122,7 +126,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       busy: product?.turnBusy === true || !!product?.pausing || directWork.has(activeBody), adapter: env.ADAPTER_URL ?? 'local Paper',
       speaker_model: port.snapshot().selected.slow, factory_model: 'native Factory', models: port.snapshot(),
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
-      bodies: roster(), state: projected ?? null });
+      bodies: roster(), state: projected ?? null,
+      ...(publishSelection ? { intent: intents.select(activeBody) } : {}) });
     sidecar.projectPresence('tick');
     if (hudCustody && !hudCustody()) {
       hud?.invalidate();
@@ -206,6 +211,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     checkStartup();
     const product = new NativeProduct({ connector, server: 'paper', body: target, owner, modelPort: port,
       stateRoot, bin, needsRecovery: retained, ...(createHost ? { createHost } : {}), onOutput: output(target),
+      onClose: () => { if (products.get(target) === product) intents.close(target); },
       onAction: (type, value) => { sidecar.emit(type, { ...value,
         ...(value.receipt ? actionOutcome(value.receipt) : {}) }); refresh(); } });
     products.set(target, product);
@@ -427,10 +433,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
           hud = previous ? createHud(previous, () => pinSelected(previous)) : null;
           throw Error('Helper unavailable or Stop active work before switching helper');
         }
-        activeBody = target; selection = {}; hudCustody = undefined; faceLabel = undefined; intents.select(target);
+        activeBody = target; selection = {}; hudCustody = undefined; faceLabel = undefined;
         hud = createHud(target, () => pinSelected(target));
         return { body: target };
-      } finally { transitioning = false; refresh(); }
+      } finally { transitioning = false; refresh({ publishSelection: activeBody === target }); }
     },
     cancel: async ({body, fleet = false} = {}) => {
       if (body !== undefined && !isLive(body)) throw Error('Helper/owner is not live');

@@ -63,6 +63,10 @@ fn exact_completion_dispatches_installed_skill_once() {
     h.plan(&"f".repeat(32), json!({"skill":"come","args_json":"{}"}));
     assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
     h.plan(&req, json!({"skill":"come","args_json":"{}"}));
+    let acting = h.actions.iter().position(|a| a.capability == "product.report"
+        && a.args["status"].as_text() == Some("working")).unwrap();
+    let action = h.actions.iter().position(|a| a.capability == "minecraft.act").unwrap();
+    assert!(acting < action);
     let calls: Vec<_> = h.actions.iter().filter(|a| a.capability == "minecraft.act").collect();
     assert_eq!(calls.len(), 1); assert_eq!(calls[0].args["op"].as_text(), Some("mc.goto"));
     h.plan(&req, json!({"skill":"come","args_json":"{}"}));
@@ -181,7 +185,7 @@ fn reports_carry_one_reconciled_mission_progress_per_request() {
     assert_eq!(
         reports.len(),
         6,
-        "planning, two action/receipt pairs, answered"
+        "planning, two action/receipt pairs, needs help"
     );
     let uint = |v: &Cbor| u64::try_from(i128::from(v.as_integer().unwrap())).unwrap();
     let mut last_done = 0;
@@ -215,10 +219,43 @@ fn reports_carry_one_reconciled_mission_progress_per_request() {
     let last = &reports[5].args;
     assert_eq!(
         (last["status"].as_text(), last["intent_status"].as_text()),
-        (Some("answered"), Some("done"))
+        (Some("needs_help"), Some("needs_help"))
     );
     assert_eq!(last_done, 1);
     assert_eq!(uint(&last["receipts"]), 2);
+}
+#[test]
+fn terminal_disposition_uses_structure_and_confirmed_receipts() {
+    for (step, disposition, expected) in [
+        (None, None, "needs_help"),
+        (None, Some("needs_help"), "needs_help"),
+        (None, Some("done"), "done"),
+        (Some(("come", "{}", "done")), None, "done"),
+        (Some(("stop", "{}", "done")), None, "done"),
+        (Some(("come", "{}", "done")), Some("needs_help"), "needs_help"),
+        (Some(("come", "{}", "timed_out")), None, "needs_help"),
+        (Some(("come", "{}", "timed_out")), Some("done"), "needs_help"),
+        (Some(("query", r#"{"what":"inventory"}"#, "done")), None, "needs_help"),
+        (None, Some("unknown"), "failed"),
+    ] {
+        let mut h = MemoryHost::default();
+        let mut req = h.request();
+        if let Some((skill, args_json, status)) = step {
+            h.plan(&req, json!({"skill":skill,"args_json":args_json}));
+            let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap();
+            let receipt = json!({"source":"adapter","result":{"status":status}});
+            h.event(BODY, "body.receipt", json!({"action_id":action.id,"outcome_json":receipt.to_string()}), &"1".repeat(32)).unwrap();
+            req = h.models.last().unwrap().id.clone();
+        }
+        let mut decision = json!({"reply":"Same reply for every disposition.","action":null});
+        if let Some(disposition) = disposition {
+            decision["disposition"] = json!(disposition);
+        }
+        h.event(PLANNER, "model.result", json!({"request_id":req,
+            "decision_json":decision.to_string()}), &"1".repeat(32)).unwrap();
+        let last = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
+        assert_eq!(last.args["intent_status"].as_text(), Some(expected), "{step:?} {disposition:?}");
+    }
 }
 #[test]
 fn intent_status_maps_every_product_status_to_native_vocabulary() {
@@ -227,6 +264,7 @@ fn intent_status_maps_every_product_status_to_native_vocabulary() {
         ("working", "working"),
         ("uncertain", "needs_help"),
         ("answered", "done"),
+        ("needs_help", "needs_help"),
         ("failed", "failed"),
         ("refused", "failed"),
         ("bounded", "failed"),

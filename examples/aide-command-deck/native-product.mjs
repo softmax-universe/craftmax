@@ -19,9 +19,10 @@ const observationBytes = 16384; // Matches the Minecraft product guest's wire_js
 // plus their arguments in one prompt. The companion's input frame stays 32 KiB.
 const plannerResponseBytes = 1024 * 1024;
 export const NATIVE_DECISION_SCHEMA = Object.freeze({
-  type: 'object', additionalProperties: false, required: ['reply', 'action'],
+  type: 'object', additionalProperties: false, required: ['reply', 'action', 'disposition'],
   properties: {
     reply: { type: 'string', maxLength: 1024 },
+    disposition: { type: 'string', enum: ['done', 'needs_help'] },
     action: { anyOf: [{ type: 'null' }, {
       type: 'object', additionalProperties: false, required: ['skill', 'args_json'],
       properties: { skill: { type: 'string', enum: skills }, args_json: { type: 'string', maxLength: 2048 } },
@@ -53,11 +54,11 @@ export async function nativeModelPortFromConfig({ env = process.env, fetchImpl =
  * direct model-to-Connector path, action retry, or reference body.advance. */
 export class NativeProduct {
   constructor({ connector, server, body, owner, modelPort, onOutput = () => {},
-    createHost = options => new CogletHost(options), onAction = () => {}, needsRecovery = false, ...hostOptions }) {
+    createHost = options => new CogletHost(options), onAction = () => {}, onClose = () => {}, needsRecovery = false, ...hostOptions }) {
     if (!connector?.routes || typeof connector.act !== 'function' || typeof server !== 'string' || !server ||
       !/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner) ||
       typeof modelPort?.dispatch !== 'function' || typeof onOutput !== 'function') throw Error('invalid native product configuration');
-    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, needsRecovery });
+    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, onClose, needsRecovery });
     // FSF owns its lease/route fence. Add the narrower product presence/epoch
     // fence to its final callback: mc.state can revoke custody after Connector
     // hooks ran but before the wire send, without replacing the route object.
@@ -84,7 +85,7 @@ export class NativeProduct {
     this.live = false;
     this.epoch = 0;
     this.dispatchAbort = new AbortController();
-    this.host = createHost({ maxResponseBytes: hostOptions.maxBytes ?? plannerResponseBytes, ...hostOptions, onOutput: output => {
+    this.host = createHost({ maxResponseBytes: hostOptions.maxBytes ?? plannerResponseBytes, ...hostOptions, onFailure: () => { if (!this.closed) this.close(); }, onOutput: output => {
       if (this.closed || !this.busy || this.outputs.length >= 128) throw Error('native output outside bounded product pump');
       this.outputs.push(structuredClone(output));
     } });
@@ -422,6 +423,7 @@ export class NativeProduct {
     this.connector.off('transport-closed', this.disconnected);
     this.bodyBinding.close();
     this.closing = Promise.all([this.host.close(), this.idle, this.pausing?.catch(() => {})]);
+    this.onClose();
     return this.closing;
   }
 }

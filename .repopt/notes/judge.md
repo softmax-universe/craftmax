@@ -78,7 +78,8 @@
 - Cogent E2E: deterministic provider is not live inference; require exact shown receipts and real registration refresh. Paper restart must restore the owner before discovery wakes ticket chat; test delayed/failed rejoin, never retry rejected chat. Use the in-repo `skills/cogent/` pack; historical source pins are labelled in EVIDENCE.md.
 - Wall replay must retain clarification and nested build checkpoints, real receipts and host IDs, not core-only output.
 - Recovery: retain killed-process prefixes and real initialization; never splice checkpoints or invent undispatched receipts. Factory restart must reject missing/older WAL before receipt-ID reuse.
-- Custody controls: assert unchanged durable pointer/goal/outbox on reads, a real effect with lost receipt followed by fresh-state/query reconciliation, and delayed model admission after pause/cancel including idle-before-first-job. Reference callback proof is not production #296.
+- Deck intent: receipts, pre-action report, atomic selection, runtime loss, overflow clear.
+- Custody controls: verify reads preserve pointer/goal/outbox, reconcile lost receipts from fresh state/query, and fence delayed model admission after pause/cancel, including initial idle. Reference callback proof is not production #296.
 - Voice: interleave tool-receipt responses with new VAD input, delay native rounds beyond two seconds, and enqueue fresh ambient audio during user speech; none may drop Stop, lose accepted input or restart TTS over the speaker.
 - Deck duplex: run `examples/aide-command-deck/test/`; require response-ID cancel + audio clear with pending jobs unchanged, once-only transcripts before speech completion, exact-Origin mint and late-resource cleanup. Mock WebRTC is not acoustic proof.
 - Storage replay: require real alias write/readback, clean-session continuity and nested direct receipts; hauling alone is insufficient. Test observer faults before persistence/effects and late receipts.

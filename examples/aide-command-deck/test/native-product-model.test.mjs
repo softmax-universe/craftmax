@@ -7,7 +7,7 @@ import { NATIVE_DECISION_SCHEMA, nativeModelPortFromConfig } from '../native-pro
 for (const role of ['Fast', 'Slow', 'Face', 'Factory']) {
   test(`host can independently select ${role} model without credential/prompt mixing`, async () => {
     const key = 'test-only-not-a-credential', calls = [], usage = [];
-    const decision = { reply: `A ${role} model answer.`, action: null };
+    const decision = { reply: `A ${role} model answer.`, action: null, disposition: 'done' };
     const model = `selected-${role.toLowerCase()}-model`;
     const port = await nativeModelPortFromConfig({ env: {
       OPENAI_API_KEY: key, LLM_MODEL: model, OPENAI_BASE_URL: 'https://provider.invalid/v1/',

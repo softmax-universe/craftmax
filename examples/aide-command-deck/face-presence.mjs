@@ -131,6 +131,8 @@ export function createFaceObserver({now=()=>0}={}) {
       }
     }
     if(type==='state.update' && d.status?.connected===false)return reset();
+    if(type==='state.update' && d.intent===null && !activeTask && !activeJob && !pending.size)
+      return face.consume('reset');
     if(type==='state.update' && typeof d.status?.busy==='boolean') {
       const started=d.status.busy && !slowBusy, ended=!d.status.busy && slowBusy;slowBusy=d.status.busy;
       // Speaker may think again within an already-busy turn after a refusal.

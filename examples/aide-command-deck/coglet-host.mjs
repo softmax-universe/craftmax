@@ -5,11 +5,12 @@ export const COGLET_REVISION = 'ec14f14f32c92c58e2412e94c305baea4963e6d8';
 
 // Trusted-local JSONL only. Never retry a command whose commit is uncertain.
 export class CogletProcess {
-  constructor({ bin, args = [], maxBytes = 32768, maxResponseBytes = maxBytes, timeoutMs = 5000, maxPending = 16 }) {
+  constructor({ bin, args = [], maxBytes = 32768, maxResponseBytes = maxBytes, timeoutMs = 5000, maxPending = 16, onFailure = () => {} }) {
     this.maxBytes = maxBytes;
     this.maxResponseBytes = maxResponseBytes;
     this.timeoutMs = timeoutMs;
     this.maxPending = maxPending;
+    this.onFailure = onFailure;
     this.pending = new Map();
     this.nextId = 0;
     this.buffer = Buffer.alloc(0);
@@ -32,6 +33,7 @@ export class CogletProcess {
     }
     this.pending.clear();
     this.child.kill();
+    this.onFailure(error);
   }
 
   receive(chunk) {
