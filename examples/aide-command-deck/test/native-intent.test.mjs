@@ -429,3 +429,19 @@ test('a reply from another mission neither replaces the held reply nor paints a 
   assert.notEqual(f.sidecar.view.presence.label, 'B late');
   assert.notEqual(f.sidecar.view.presence.label, 'B reply');
 });
+
+test('a refused reply from another mission keeps the held reply of the current mission', async t => {
+  const f = await setup(t);
+  const other = '8'.repeat(32);
+  f.connector.act = async (op, _b, args) => ({ source: 'adapter', result: op !== 'mc.reply' ? { status: 'done', code: 'stopped' }
+    : args.text === 'A reply' ? { status: 'done', code: 'shown', evidence: { shown: args.text } }
+      : { status: 'rejected', code: 'moderation_dropped' } });
+  const say = (text, id, corr = mission) => ({ type: 'speech.speak_chunk', guest: 'face', action: { id: id.repeat(32), correlation_id: corr, args: { text } } });
+  await f.say(emit => { emit(report('planning', 'working', 0, 1, 'planning')); emit(say('A reply', 'b')); });
+  await new Promise(r => setTimeout(r, 20));
+  await f.say(emit => emit(say('B refused', 'c', other)), 'again');
+  await new Promise(r => setTimeout(r, 20));
+  await f.say(emit => emit(report('answered', 'done', 1, 1, 'answered')), 'again');
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(f.sidecar.view.presence.label, 'A reply');
+});
