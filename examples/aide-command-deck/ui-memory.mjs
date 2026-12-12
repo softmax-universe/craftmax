@@ -50,6 +50,8 @@ export const memoryScript = String.raw`
     }
     const place = item => card(item.name ?? item.id,[['Kind',scalar(item.kind)],['Memory',scalar(item.fact)],
       ['Bounds',item.bbox ? point(item.bbox.min) + ' → ' + point(item.bbox.max) : undefined],
+      ['Center',item.center ? point(item.center) : undefined],['Floor Y',Number.isFinite(item.floor_y) ? String(item.floor_y) : undefined],
+      ['Doorway',item.doorway ? point(item.doorway.center) : undefined],
       ['Materials',list(item.materials).map(scalar).join(', ') || undefined],
       ['Build',typeof item.complete === 'boolean' ? item.complete ? 'Complete (remembered)' : 'Partial (remembered)' : undefined],
       ['Recorded',item.built_at || item.taught_at ? time(item.built_at ?? item.taught_at) : undefined],
@@ -59,6 +61,7 @@ export const memoryScript = String.raw`
     group.append(make('p',scalar(world.source),'empty'));
     section('World-Memory · Landmarks',landmarks,world.available ? 'No remembered landmarks' : 'World-Memory not observed',place);
     section('Recent builds',builds,'No remembered builds',place);
+    section('Memory Update Log · memory/world',list(world.updates).slice().reverse(),'No memory updates yet',u => card(scalar(u.action),[['Time',u.at ? time(u.at) : scalar(u.timestamp)],['Coglet',scalar(u.coglet)],['Summary',scalar(u.summary)]]));
     const gaze = object(world.gaze);
     section('Gaze-grounded references',list(gaze.candidates),'No grounded references',place);
     if (gaze.selected) group.append(make('p','Selected reference · ' + scalar(gaze.selected)));

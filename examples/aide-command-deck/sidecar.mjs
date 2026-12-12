@@ -382,7 +382,7 @@ export class Sidecar {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
-    if (type !== 'memory.update' && type !== 'memory.timeline' && type !== 'state.update' && type !== 'task.update' && type !== 'native.context' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
+    if (type !== 'memory.update' && type !== 'memory.timeline' && type !== 'memory.world' && type !== 'state.update' && type !== 'task.update' && type !== 'native.context' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
     // No subscriber needs a wire frame yet; the sanitized projection above is
     // still retained for reconnect snapshots.
     if (this.clients.size) {
@@ -391,7 +391,7 @@ export class Sidecar {
     }
     this.projectPresence(type,d);
     this.projectBuild(type,d);
-    if (['chat.message','action.result','skill.recall'].includes(feedEvent.type)) this.emit('memory.update',this.memorySnapshot());
+    if (['chat.message','action.result','skill.recall','memory.world'].includes(feedEvent.type)) this.emit('memory.update',this.memorySnapshot());
     return event;
   }
   projectPresence(type,data={}) {

@@ -130,7 +130,7 @@ export class NativeTelemetry {
       ['L1', 'Standing policy & output contract', input ? { instruction: input.instruction, output: input.output, finish: input.finish } : undefined],
       ['L2', 'Installed skill catalog', input?.catalog],
       ['L3', 'Owner request', input?.owner_request],
-      ['L4', 'World observation', input?.observation_wire_json],
+      ['L4', 'World observation & remembered builds', input?.world_memory ? { memory_world: input.world_memory, observation: input.observation_wire_json } : input?.observation_wire_json],
       ['L5', 'Adapter receipts', input?.adapter_receipts_json],
     ];
     ctx.xray = { source: 'native planner input', total_est: Math.ceil(bytes / 4), layers: sections.map(([id, title, content]) => ({

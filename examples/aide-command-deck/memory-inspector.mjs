@@ -1,8 +1,8 @@
 // Bounded read-only diagnostics. Remembered/proposed is never action authority.
 const rows = value => Array.isArray(value) ? value : [];
 const pick = (value, keys) => Object.fromEntries(keys.filter(k => value?.[k] !== undefined).map(k => [k,value[k]]));
-const compact = value => pick(value,['id','name','kind','fact','bbox','center','materials','built_at','taught_at','complete','distance','gaze']);
-export function projectMemory({view, worldMemory, skills = [], owner:boundOwner} = {}) {
+const compact = value => pick(value,['id','name','kind','fact','bbox','center','floor_y','doorway','materials','built_at','taught_at','complete','distance','gaze']);
+export function projectMemory({view, worldMemory, buildRegistry, skills = [], owner:boundOwner} = {}) {
   const body = typeof view?.status?.body === 'string' ? view.status.body : view?.status?.body?.body;
   const metadata = rows(view?.bodies).find(b => b.body === body);
   const states = Array.isArray(view?.state?.bodies) ? view.state.bodies : [view?.state];
@@ -25,9 +25,12 @@ export function projectMemory({view, worldMemory, skills = [], owner:boundOwner}
     outcomes:executions.filter(e => e.message_id === m.id).map(e => ({op:e.op,status:e.status,at:e.at})),
     replies:episodes.filter(e => e.message_id === m.id && ['assistant','cogent'].includes(e.role)).map(e => e.text)}));
   const exposed = matches ? state?.data?.memory : null;
+  // Native memory/world registry: recorded by the runtime from adapter build receipts, owner-wide.
+  const native = buildRegistry?.projection?.() ?? null, nativeRows = rows(native?.landmarks);
   return {version:1,read_only:true,body:body ?? null,
-    world:{available:!!board,source:state?.data?.blackboard ? 'Native blackboard' : 'Historical configured store · not maintained by native runtime',world:board?.world ?? null,
-      landmarks:rows(board?.pinned).slice(-32).map(compact),builds:rows(board?.recentBuilds).slice(-10).map(compact),
+    world:{available:!!board || !!native,source:native ? 'Native build registry (memory/world)' : state?.data?.blackboard ? 'Native blackboard' : 'Historical configured store · not maintained by native runtime',world:board?.world ?? null,
+      landmarks:[...rows(board?.pinned),...nativeRows].slice(-32).map(compact),builds:[...rows(board?.recentBuilds),...nativeRows].slice(-10).map(compact),
+      updates:rows(native?.updates).slice(-100).map(u => pick(u,['timestamp','at','coglet','action','summary','build_id'])),
       gaze:{selected:board?.landmarks?.selected ?? null,question:board?.landmarks?.question ?? null,
         candidates:rows(board?.landmarks?.candidates).slice(0,3).map(compact)}},
     skills:{learned:rows(exposed?.skills?.learned).slice(-32).map(s => pick(s,['id','description','status','verified_at'])),known:rows(skills).slice(0,128).map(s => pick(s,['id','version','op','description'])),recalls,executions},

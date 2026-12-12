@@ -1,4 +1,5 @@
 # Worker notes
+- Native `memory/world` build registry: `examples/aide-command-deck/{build-registry.mjs,test/build-registry.test.mjs}`; host records adapter build receipts, emits `memory.world`, injects `world_memory` into Slow L4. Needs `npm i` in `driver/` and `connector/` to run deck tests.
 - Episodic Deck memory: `test/{episodic-timeline,native-timeline}.test.mjs`; `memory/timeline` is host advisory recall. Preserve it across memory/state projections and subscribe its SSE event. Block absence/nearby owner never proves air/authorship; need explicit same-cell changes.
 - Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
 - Stale product WAL: fresh deployment; keep old state.
