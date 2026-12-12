@@ -8,7 +8,7 @@ Required invariants
 
 Current mechanism
 
-InteractionPulses brackets the native observer output call on the server thread. TNT/ignite cancellation applies during that synchronous stack only, not the scheduled release interval. Physics filtering prevents delayed diode/piston/dispenser scheduling and self-sourced dust/lamp shape fan-out. Native dust and lamp state commits still occur. The lamp self-source shape event can notify a second observer after the initiating write; this is not covered by blocking only dust shape updates.
+InteractionPulses brackets the native observer output call on the server thread. TNT/ignite cancellation applies during that synchronous stack only, not the scheduled release interval. Physics filtering prevents delayed diode/piston/dispenser/redstone-torch scheduling and self-sourced dust/lamp shape fan-out. Native dust and lamp state commits still occur. The lamp self-source shape event can notify a second observer after the initiating write; this is not covered by blocking only dust shape updates.
 
 Requalification
 

@@ -110,6 +110,31 @@ test('Paper modern interactions have native before/after and bounded releases', 
   await f.r.run('kill @e[type=minecraft:tnt]');
   await f.r.run('setblock 1 79 0 air');
   await f.r.run('fill -1 78 0 1 78 0 air');
+  // Torch inversion also schedules a delayed edge through a supporting solid.
+  await f.r.run('setblock 1 78 0 stone');
+  await f.r.run('setblock 0 78 0 redstone_wall_torch[facing=west,lit=true]');
+  await f.r.run('setblock -1 78 0 observer[facing=east,powered=false]');
+  await sleep(1500);
+  await f.r.run('setblock -2 78 0 tnt');
+  await sleep(1500);
+  assert.ok(await isBlock('tnt',{x:-2,y:78,z:0}),'torch fixture must be quiet before action');
+  assert.match(await f.r.run('execute if entity @e[type=minecraft:tnt]'),/Test failed/);
+  r=await act({action:'ignite'});assert.equal(r.status,'done',JSON.stringify(r));
+  await sleep(1500);
+  const torchTnt=await isBlock('tnt',{x:-2,y:78,z:0});
+  const torchPrime=await f.r.run('execute if entity @e[type=minecraft:tnt]');
+  await f.r.run('kill @e[type=minecraft:tnt]');
+  assert.ok(torchTnt,'observer torch chain must preserve TNT');
+  assert.match(torchPrime,/Test failed/);
+  // Ordinary world power at the attachment must still invert the torch and
+  // notify the second observer, outside the synchronous interaction stack.
+  await f.r.run('setblock 1 78 0 redstone_block');
+  await until(()=>isBlock('redstone_wall_torch[lit=false]',{x:0,y:78,z:0}));
+  await until(async()=>!await isBlock('tnt',{x:-2,y:78,z:0}));
+  assert.match(await f.r.run('execute if entity @e[type=minecraft:tnt]'),/Test passed/);
+  await f.r.run('kill @e[type=minecraft:tnt]');
+  await f.r.run('setblock 1 79 0 air');
+  await f.r.run('fill -2 78 0 1 78 0 air');
   // A delayed native edge outlives the synchronous observer write guard.
   // Keep this acceptance assertion: a direct-output pass is not TNT safety.
   await f.r.run('fill 0 78 0 1 78 0 air');

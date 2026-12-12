@@ -158,10 +158,12 @@ class InteractionPulsesTest {
         var piston=mock(org.bukkit.block.data.type.Piston.class);
         var dispenser=mock(BlockData.class);
         when(dispenser.getMaterial()).thenReturn(org.bukkit.Material.DISPENSER);
+        var torch=mock(BlockData.class);when(torch.getMaterial()).thenReturn(org.bukkit.Material.REDSTONE_TORCH);
+        var wallTorch=mock(BlockData.class);when(wallTorch.getMaterial()).thenReturn(org.bukkit.Material.REDSTONE_WALL_TORCH);
         var dust=mock(org.bukkit.block.data.type.RedstoneWire.class);
         List<BlockPhysicsEvent> events=new ArrayList<>();
         Runnable notify=()->{
-            for(BlockData data:List.of(repeater,comparator,dispenser,piston,dust,off)) {
+            for(BlockData data:List.of(repeater,comparator,dispenser,piston,torch,wallTorch,dust,off)) {
                 Block target=mock(Block.class);when(target.getBlockData()).thenReturn(data);
                 var event=new BlockPhysicsEvent(target,data,block);
                 pulses.onObserverPhysics(event);events.add(event);
@@ -175,9 +177,9 @@ class InteractionPulsesTest {
         notify.run(); // Pending release is not authority to filter world updates.
         scheduled.getFirst().run();
         notify.run(); // Ordinary updates after release.
-        for(int batch=0;batch<5;batch++) for(int target=0;target<6;target++)
-            assertEquals((batch==1 || batch==3) && target<4,
-                events.get(batch*6+target).isCancelled(),"batch="+batch+" target="+target);
+        for(int batch=0;batch<5;batch++) for(int target=0;target<8;target++)
+            assertEquals((batch==1 || batch==3) && target<6,
+                events.get(batch*8+target).isCancelled(),"batch="+batch+" target="+target);
     }
     @Test void observerDustCommitFiltersShapeFanoutButNotPowerNotification() {
         Observer inactive=mock(Observer.class),powered=mock(Observer.class);
