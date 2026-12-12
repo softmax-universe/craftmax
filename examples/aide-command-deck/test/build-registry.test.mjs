@@ -86,6 +86,19 @@ test('skipped cells never become complete builds or erase remembered structures'
   assert.equal(empty.builds.length, 0);
 });
 
+test('sparse partial clears do not modify untouched builds between removed cells', () => {
+  const registry = fresh();
+  for (const x of [0, 1, 2]) registry.observe({ op: 'mc.place', args: { x, y: 64, z: 0, block: 'minecraft:stone' },
+    receipt: adapter('done', 'placed') });
+  const before = JSON.stringify(registry.builds[1]);
+  registry.observe({ op: 'mc.clear_area', args: { x: 0, y: 64, z: 0, x2: 2, y2: 64, z2: 0 },
+    receipt: adapter('done', 'area_cleared', { changed: [change(0, 64, 0, 'minecraft:air'), change(2, 64, 0, 'minecraft:air')],
+      skipped: [{ pos: { x: 1, y: 64, z: 0 }, code: 'not_in_claim' }] }) });
+  assert.equal(JSON.stringify(registry.builds[1]), before);
+  assert.equal(registry.builds[0].complete, false);
+  assert.equal(registry.builds[2].complete, false);
+});
+
 test('clear excluded by floor_y is a memory no-op, not a doorway', () => {
   const registry = fresh();
   const { args, receipt } = house(0, 0);

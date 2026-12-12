@@ -155,7 +155,8 @@ export class BuildRegistry {
     const floor = num(args?.floor_y) ? Math.floor(args.floor_y) : -Infinity;
     const box = { min: { ...region.min, y: Math.max(region.min.y, floor + 1) }, max: region.max };
     if (box.min.y > box.max.y) return undefined;
-    const hits = this.builds.filter(b => overlaps(b.bbox, box));
+    const hits = this.builds.filter(b => done ? overlaps(b.bbox, box)
+      : removedCells.some(p => p.y > floor && covers(b.bbox, { min: p, max: p })));
     if (!hits.length) return this.update('cleared', `Cleared ${removedCells.length || 'area'} blocks at ${span(box)}; no remembered build there`);
     let entry;
     for (const b of hits) {
