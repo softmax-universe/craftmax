@@ -1,3 +1,4 @@
+import { nativeModelsHTML, nativeModelsScript } from './ui-native-models.mjs';
 // The sidecar serves a self-contained page. Dynamic content uses text-only DOM APIs.
 import { mountVoice } from './voice-ui.mjs';
 import { mountDuplex, micMeter } from './duplex-ui.mjs';
@@ -16,7 +17,7 @@ import { rackHTML, rackScript } from './ui-running.mjs';
 import { buildScript } from './ui-build.mjs';
 import { busScript } from './ui-bus.mjs';
 
-export const sidecarHTML = `<!doctype html>
+const deckHTML = native => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
@@ -31,7 +32,7 @@ ${shellHTML}
 ${rackHTML}
 </div>
 ${diagnosticsHTML}
-<section id="settings-popover" class="popover" hidden>${modelsHTML}</section>
+<section id="settings-popover" class="popover" hidden>${native ? nativeModelsHTML : modelsHTML}</section>
 </main>
 <script>
 (() => {
@@ -62,7 +63,7 @@ ${diagnosticsHTML}
       getHelpers: () => list(overview.bodies), ...callbacks,
       onStop: () => { callbacks.onStop(); syncVoice(); }})
   });
-  ${markdownScript}${modelsScript}${diagnosticsScript}${vitalsScript}
+  ${markdownScript}${native ? nativeModelsScript : modelsScript}${diagnosticsScript}${vitalsScript}
   ${shellScript}${chatScript}${rackScript}${buildScript}${busScript}
   async function post(path, body) {
     const signal = AbortSignal.timeout(65000);
@@ -105,7 +106,7 @@ ${diagnosticsHTML}
   function snapshot(event) {
     try {
       const value = object(ingest(event, 'snapshot').data);
-      observeModels(value.status); modelState++;
+      ${native ? 'observeNativeModels(value.status,true);' : 'observeModels(value.status); modelState++;'}
       overview = value; invalidateInventory();
       voice.seed(value.chat);
       messages = list(value.recent_events).slice(-LIMIT);
@@ -132,7 +133,7 @@ ${diagnosticsHTML}
         case 'state.update': {
           const before = selectedId();
           if (data.status !== undefined) {
-            observeModels(data.status); modelState++;
+            ${native ? 'observeNativeModels(data.status);' : 'observeModels(data.status); modelState++;'}
             overview.status = {...object(overview.status), ...object(data.status)};
           }
           for (const key of ['bodies','state']) if (Object.hasOwn(data,key)) overview[key] = data[key];
@@ -189,3 +190,6 @@ ${diagnosticsHTML}
   setInterval(() => { renderDiagnostics(); syncVoice(); refreshSlow(); }, 4000);
 })();
 </script></body></html>`;
+
+export const sidecarHTML = deckHTML(false);
+export const nativeSidecarHTML = deckHTML(true);

@@ -5,13 +5,14 @@ import { test } from 'node:test';
 import { NativeProduct, NATIVE_PRODUCT_SOURCES as sources } from '../native-product.mjs';
 
 const corr = '1'.repeat(32), requestId = '2'.repeat(32), actionId = '3'.repeat(32);
+const stateWire = x => JSON.stringify({ method: 'mc.state', params: { body: 'h_pip', data: { x } } });
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
 const outcome = { id: 'wire-1', source: 'adapter', result: { status: 'done', code: 'arrived', evidence: { pos: { x: 1.25 } } } };
 
-function fixture(t, { dispatch, act, handle } = {}) {
+function fixture(t, { dispatch, act, handle, initiallyOnline = true } = {}) {
   const connector = new EventEmitter();
   connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
-  const calls = [], events = [], outputs = [], modelCalls = [];
+  const calls = [], events = [], outputs = [], modelCalls = [], actionResults = [];
   let emit, closed = false;
   connector.act = async (op, body, args, options) => {
     const call = { op, body, args, options }; calls.push(call);
@@ -22,8 +23,8 @@ function fixture(t, { dispatch, act, handle } = {}) {
   };
   const output = (type, args, guest = 'product') => emit({ type, guest, record_hash: 'a'.repeat(64),
     action: { id: actionId, correlation_id: corr, args } });
-  const model = () => emit({ type: 'llm.complete', guest: 'product', record_hash: 'b'.repeat(64),
-    request: { id: requestId, model: 'minecraft-planner', correlation_id: corr, input: { prompt: 'native prompt' } } });
+  const model = (prompt = 'native prompt') => emit({ type: 'llm.complete', guest: 'product', record_hash: 'b'.repeat(64),
+    request: { id: requestId, model: 'minecraft-planner', correlation_id: corr, input: { prompt } } });
   const host = { boot: async () => ({ state: 'ready' }), close: () => { closed = true; }, trace: () => structuredClone(events),
     event: async (guest, event) => {
       events.push({ guest, ...event });
@@ -43,14 +44,38 @@ function fixture(t, { dispatch, act, handle } = {}) {
       const reply = dispatch ? await dispatch(message, options, modelCalls.length) : modelCalls.length === 1
         ? { reply: '', action: { skill: 'come', args_json: '{}' } } : { reply: 'I arrived.', action: null };
       return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply } };
-    } }, onOutput: o => outputs.push(o), createHost: options => { emit = options.onOutput; return host; } });
+    } }, onOutput: o => outputs.push(o), onAction: (type, data) => { if (type === 'action.result') actionResults.push(data); }, createHost: options => { emit = options.onOutput; return host; } });
   const notify = (method, data, from = 'paper') => connector.emit('notification', {
     server: from, message: { method, params: { body: 'h_pip', data } },
   });
-  notify('body.appeared', { owner: { player: 'p_owner', online: true } });
+  notify('body.appeared', { owner: { player: 'p_owner', online: initiallyOnline } });
   t.after(() => product.close());
-  return { product, connector, calls, events, outputs, modelCalls, notify, isClosed: () => closed };
+  return { product, connector, calls, events, outputs, modelCalls, actionResults, notify, isClosed: () => closed };
 }
+
+test('reconnect retires held inference and commits cancellation before a fresh turn without replay', async t => {
+  const waiting = deferred(), entered = deferred();
+  const f = fixture(t, { dispatch: async (_message, _options, count) => {
+    if (count === 1) { entered.resolve(); await waiting.promise; }
+    return { reply: count === 1 ? 'Old answer' : 'Fresh answer', action: null };
+  } });
+  const old = f.product.chat('Old request', { correlation_id: corr });
+  const rejected = assert.rejects(old, /custody revoked/);
+  await entered.promise;
+  f.connector.emit('transport-closed', { server: 'paper', generation: 1 });
+  await rejected;
+  assert.equal(f.isClosed(), false);
+  f.connector.routes.set('h_pip', { server: 'paper', generation: 2 });
+  f.notify('body.appeared', { owner: { player: 'p_owner', online: true } });
+  await f.product.chat('New request', { correlation_id: '4'.repeat(32) });
+  waiting.resolve(); await new Promise(setImmediate);
+  assert.deepEqual(f.events.filter(e => ['user.request','host.cancel'].includes(e.kind)).map(e => e.kind),
+    ['user.request', 'host.cancel', 'user.request']);
+  assert.equal(f.events.filter(e => e.kind === 'model.result').length, 1);
+  assert.equal(f.outputs.length, 1);
+  assert.equal(f.outputs[0].action.args.text, 'Fresh answer');
+  assert.equal(f.calls.length, 0);
+});
 
 test('model -> committed policy action -> FSF receipt -> next model -> committed Face', async t => {
   const f = fixture(t);
@@ -91,14 +116,38 @@ test('coalesced fresh FSF observation reaches native policy before model result'
   await entered.promise;
   for (let seq = 1; seq <= 2; seq++) {
     assert.deepEqual(await f.product.deliver({ source: sources.world, kind: 'world.observation', seq,
-      correlation_id: corr, payload: { state: { wire_json: JSON.stringify({ x: seq + 0.25 }) } } }), { observation: 'coalesced' });
+      correlation_id: corr, payload: { state: { wire_json: stateWire(seq + 0.25) } } }), { observation: 'coalesced' });
   }
   wait.resolve(); await pending;
   const observations = f.events.filter(e => e.kind === 'world.observation');
   assert.equal(observations.length, 1);
-  assert.equal(observations[0].payload.wire_json, '{"x":2.25}');
+  assert.equal(observations[0].payload.wire_json, stateWire(2.25));
   assert.ok(f.events.indexOf(observations[0]) < f.events.findIndex(e => e.kind === 'model.result'));
   await assert.rejects(f.product.deliver({ source: sources.world, kind: 'world.observation', seq: 2, correlation_id: corr }), /ingress/);
+});
+
+test('large Paper state is capped for the native guest with grounding intact', async t => {
+  const f = fixture(t);
+  const pos = { x: 1.25, y: 78, z: -0.5 };
+  const data = { pos, owner: { player: 'p_owner', online: true, pos }, task: null, hp: 10,
+    inventory: [{ item: 'minecraft:dirt', count: 1 }], entities: [], near: [],
+    scan: Array.from({ length: 1000 }, (_, x) => ({ pos: { ...pos, x }, block: 'minecraft:stone' })) };
+  const message = { jsonrpc: '2.0', method: 'mc.state', params: { body: 'h_pip', seq: 12, at: 1, data } };
+  const wire = JSON.stringify(message);
+  assert.ok(Buffer.byteLength(wire) > 16384);
+  await f.product.deliver({ source: sources.world, kind: 'world.observation', seq: 1,
+    correlation_id: corr, payload: { state: { wire_json: wire } } });
+  const projected = f.events[0].payload.wire_json;
+  assert.ok(Buffer.byteLength(projected) <= 16384);
+  const state = JSON.parse(projected);
+  const { data: projectedData, ...params } = state.params;
+  assert.deepEqual({ ...state, params }, { ...message, params: { body: 'h_pip', seq: 12, at: 1 } });
+  const { scan, truncated, ...mandatory } = projectedData;
+  assert.equal(truncated, true);
+  assert.ok(scan.length > 0 && scan.length < data.scan.length);
+  const { scan: originalScan, ...original } = data;
+  assert.deepEqual(mandatory, original);
+  assert.equal(originalScan.length, 1000);
 });
 
 test('custody loss during inference aborts and fences a provider ignoring cancellation', async t => {
@@ -112,7 +161,8 @@ test('custody loss during inference aborts and fences a provider ignoring cancel
   await assert.rejects(pending, /custody revoked/);
   assert.equal(f.calls.length, 0);
   assert.equal(f.events.filter(e => e.kind === 'model.result').length, 0);
-  assert.equal(f.isClosed(), true);
+  assert.equal(f.isClosed(), false); // The turn is retired; healthy native state is retained.
+  assert.equal(f.product.current(f.product.epoch), false);
 });
 
 test('route replacement after body dispatch cannot publish a receipt or speech', async t => {
@@ -179,6 +229,73 @@ test('pause sends only existing FSF safety Stop and fences a late model', async 
   assert.equal(f.outputs.length, 0);
 });
 
+test('confirmed Stop cancels an uncooperative model, commits host.cancel, and admits the next turn', async t => {
+  const entered = deferred(), late = deferred();
+  const f = fixture(t, {
+    dispatch: async (_m, _o, n) => {
+      if (n === 1) { entered.resolve(); return late.promise; }
+      return { reply: 'Fresh answer', action: null };
+    },
+    act: () => ({ source: 'adapter', result: { status: 'done', code: 'stopped' } }),
+  });
+  const pending = f.product.chat('First', { correlation_id: corr });
+  const rejected = assert.rejects(pending, /custody revoked/);
+  await entered.promise;
+  const paused = f.product.pause();
+  assert.equal(f.product.pause(), paused, 'concurrent Stop shares one request');
+  await assert.rejects(f.product.chat('Too soon'), /busy/);
+  assert.equal((await paused).paused, true);
+  await rejected;
+  assert.equal(f.isClosed(), false);
+  assert.equal(f.calls.length, 1, 'Stop sends even before any body action');
+  assert.ok(f.events.some(e => e.kind === 'host.cancel'));
+  await f.product.chat('Second');
+  late.resolve({ reply: 'Stale answer', action: { skill: 'come', args_json: '{}' } });
+  await new Promise(setImmediate);
+  assert.deepEqual(f.outputs.map(o => o.action.args.text), ['Fresh answer']);
+  assert.equal(f.calls.length, 1, 'the late model cannot act');
+});
+
+test('observations coalesce throughout Stop receipt and host.cancel without stealing the pump', async t => {
+  const stopEntered = deferred(), stopReceipt = deferred(), cancelEntered = deferred(), cancelCommit = deferred();
+  const f = fixture(t, {
+    act: () => { stopEntered.resolve(); return stopReceipt.promise; },
+    handle: async ({ event }) => {
+      if (event.kind === 'host.cancel') { cancelEntered.resolve(); await cancelCommit.promise; }
+    },
+  });
+  const paused = f.product.pause();
+  await stopEntered.promise;
+  const observe = seq => f.product.deliver({ source: sources.world, kind: 'world.observation', seq,
+    correlation_id: corr, payload: { state: { wire_json: stateWire(seq) } } });
+  assert.deepEqual(await observe(1), { observation: 'coalesced' });
+  assert.equal(f.product.busy, false, 'no observation pump may enter while awaiting Stop');
+  assert.equal(f.events.length, 0);
+  await assert.rejects(f.product.chat('Too soon'), /busy/);
+  stopReceipt.resolve({ source: 'adapter', result: { status: 'done', code: 'stopped' } });
+  await cancelEntered.promise;
+  assert.deepEqual(await observe(2), { observation: 'coalesced' });
+  cancelCommit.resolve();
+  assert.equal((await paused).paused, true);
+  assert.equal(f.isClosed(), false);
+  await f.product.chat('Next turn');
+  assert.deepEqual(f.events.map(e => e.kind), ['host.cancel', 'world.observation', 'user.request']);
+  assert.equal(f.events[1].payload.wire_json, stateWire(2));
+});
+
+test('idle Stop still reaches Paper, can repeat, and uncertain Stop never reopens', async t => {
+  let confirmed = true;
+  const f = fixture(t, { act: () => ({ source: confirmed ? 'adapter' : 'local',
+    result: { status: confirmed ? 'done' : 'failed', code: confirmed ? 'stopped' : 'timeout' } }) });
+  assert.equal((await f.product.pause()).paused, true);
+  assert.equal((await f.product.pause()).paused, true);
+  assert.equal(f.calls.length, 2);
+  confirmed = false;
+  assert.equal((await f.product.pause()).paused, false);
+  await assert.rejects(f.product.chat('Do not resume'), /custody revoked/);
+  assert.equal(f.isClosed(), true);
+});
+
 test('unmatched model reply closes the native session without action or retry', async t => {
   const f = fixture(t);
   f.product.modelPort = { dispatch: async () => ({ kind: 'llm.reply', correlation_id: 'f'.repeat(32), payload: { reply: {} } }) };
@@ -199,6 +316,139 @@ for (const type of ['body.advance', 'mc.goto', 'speech.speak_chunk']) {
   });
 }
 
+test('initial offline appearance can join through authenticated same-route state', async t => {
+  const f = fixture(t, { initiallyOnline: false, dispatch: () => ({ reply: 'Welcome', action: null }) });
+  await assert.rejects(f.product.chat('Offline'), /custody revoked/);
+  assert.equal(f.modelCalls.length, 0);
+  f.notify('mc.state', { owner: { player: 'p_owner', online: true } });
+  await f.product.chat('Joined');
+  assert.equal(f.outputs[0].action.args.text, 'Welcome');
+});
+
+test('offline reappearance fences held inference through same-route rejoin', async t => {
+  const waiting = deferred(), entered = deferred();
+  const f = fixture(t, { dispatch: async (_message, _options, count) => {
+    if (count === 1) { entered.resolve(); await waiting.promise; }
+    return { reply: count === 1 ? 'Old answer' : 'Welcome back', action: null };
+  } });
+  const rejected = assert.rejects(f.product.chat('Old request'), /custody revoked/);
+  await entered.promise;
+  f.notify('body.appeared', { owner: { player: 'p_owner', online: false } });
+  await rejected;
+  await assert.rejects(f.product.chat('Offline'), /custody revoked/);
+  f.notify('mc.state', { owner: { player: 'p_owner', online: true } });
+  await f.product.chat('Rejoined');
+  waiting.resolve(); await new Promise(setImmediate);
+  assert.deepEqual(f.outputs.map(output => output.action.args.text), ['Welcome back']);
+  assert.equal(f.events.filter(event => event.kind === 'host.cancel').length, 1);
+});
+
+test('idle owner rejoin reacquires only the original route and never revives owner Stop', async t => {
+  const f = fixture(t, { dispatch: () => ({ reply: 'Welcome back', action: null }) });
+  f.notify('mc.state', { owner: { player: 'p_owner', online: false } });
+  await assert.rejects(f.product.chat('Offline'), /custody revoked/);
+  f.notify('mc.state', { owner: { player: 'p_owner', online: true } });
+  await f.product.chat('Rejoined');
+  assert.equal(f.outputs[0].action.args.text, 'Welcome back');
+  f.notify('body.stopped', {});
+  f.notify('mc.state', { owner: { player: 'p_owner', online: false } });
+  f.notify('mc.state', { owner: { player: 'p_owner', online: true } });
+  await assert.rejects(f.product.chat('Stopped'), /custody revoked/);
+});
+
+for (const held of ['model', 'action']) {
+  test(`owner Stop fences a held ${held} and retires the lease before fresh work`, async t => {
+    const pending = deferred(), entered = deferred();
+    const fences = [];
+    const f = fixture(t, {
+      async dispatch(_message, _options, round) {
+        // The first action establishes a lease before the retained turn.
+        if (held === 'model' && round === 3) { entered.resolve(); await pending.promise; }
+        return round % 2 ? { reply: '', action: { skill: 'come', args_json: '{}' } }
+          : { reply: 'Arrived', action: null };
+      },
+      async act({ options }) {
+        const admit = options.admit();
+        fences.push(admit);
+        if (held === 'action' && fences.length === 1) { entered.resolve(); await pending.promise; }
+        return outcome;
+      },
+    });
+    const owner = { player: 'p_owner', online: true, stop_epoch: 'before' };
+    f.notify('mc.state', { owner });
+    if (held === 'model') await f.product.chat('Establish the lease');
+    const rejected = assert.rejects(f.product.chat('Retained'), /custody revoked/);
+    await entered.promise;
+    f.notify('body.stopped', { reason: 'owner_stop', stop_epoch: 'after' });
+    assert.equal(fences[0](), false);
+    f.notify('mc.state', { owner });
+    assert.equal(f.product.current(f.product.epoch), false);
+    f.notify('mc.state', { owner: { ...owner, stop_epoch: 'after' } }, 'foreign');
+    assert.equal(f.product.current(f.product.epoch), false);
+    f.notify('mc.state', { owner: { ...owner, stop_epoch: 'after' } });
+    assert.equal(f.product.current(f.product.epoch), true);
+    assert.equal(fences[0](), false);
+    pending.resolve();
+    await rejected;
+
+    const oldReceipts = f.events.filter(event => event.kind === 'body.receipt').length;
+    assert.equal(oldReceipts, held === 'model' ? 1 : 0);
+    f.product.modelPort.dispatch = async message => ({
+      kind: 'llm.reply', correlation_id: message.correlation_id,
+      payload: { reply: f.calls.length === 1 ? { reply: '', action: { skill: 'come', args_json: '{}' } }
+        : { reply: 'Fresh arrival', action: null } },
+    });
+    await f.product.chat('Fresh');
+    assert.deepEqual(f.calls.map(call => call.op), ['mc.goto', 'mc.goto']);
+    assert.equal(fences[0](), false);
+    assert.equal(fences[1](), true);
+    assert.deepEqual(f.events.filter(event => ['user.request', 'host.cancel'].includes(event.kind)).slice(-3)
+      .map(event => event.kind), ['user.request', 'host.cancel', 'user.request']);
+    assert.deepEqual(f.outputs.map(output => output.action.args.text),
+      held === 'model' ? ['Arrived', 'Fresh arrival'] : ['Fresh arrival']);
+  });
+}
+
+test('state cannot reacquire custody on a replacement route', async t => {
+  const f = fixture(t);
+  f.notify('mc.state', { owner: { player: 'p_owner', online: false } });
+  f.connector.routes.set('h_pip', { server: 'paper', generation: 2 });
+  f.notify('mc.state', { owner: { player: 'p_owner', online: true } });
+  await assert.rejects(f.product.chat('Do not adopt'), /custody revoked/);
+  assert.equal(f.calls.length, 0);
+});
+
+test('failed guest remains closed but operator Stop still requires the exact adapter receipt', async t => {
+  let confirmed = true;
+  const f = fixture(t, { dispatch: () => { throw Error('provider failed'); },
+    act: () => ({ source: confirmed ? 'adapter' : 'local', result: { status: 'done', code: 'stopped' } }) });
+  await assert.rejects(f.product.chat('Fail'), /provider failed/);
+  assert.equal(f.isClosed(), true);
+  const authority = { route: f.connector.routes.get('h_pip'), admit: () => true };
+  assert.equal((await f.product.pause(authority)).paused, true);
+  assert.equal(f.calls[0].op, 'mc.stop');
+  assert.equal(f.calls[0].options.safetyStop, true);
+  assert.equal(f.connector.listenerCount('notification'), 0, 'temporary Stop binding is closed');
+  confirmed = false;
+  assert.equal((await f.product.pause(authority)).paused, false);
+  await assert.rejects(f.product.chat('Must not reopen'), /custody revoked/);
+});
+
+test('Stop reacquires a replacement-route lease after completed native work, never reviving old admission', async t => {
+  const f = fixture(t, { act: ({ op }) => op === 'mc.stop'
+    ? { source: 'adapter', result: { status: 'done', code: 'stopped' } } : outcome });
+  await f.product.chat('Come here');
+  const oldAdmission = f.calls[0].options.admit();
+  f.connector.emit('transport-closed', { server: 'paper', generation: 1 });
+  f.connector.routes.set('h_pip', { server: 'paper', generation: 2 });
+  f.notify('body.appeared', { owner: { player: 'p_owner', online: true } });
+  assert.equal(oldAdmission(), false);
+  assert.equal((await f.product.pause()).paused, true);
+  assert.equal(f.calls.at(-1).op, 'mc.stop');
+  assert.equal(f.calls.at(-1).options.admit()(), false, 'confirmed lease is no longer pausing');
+  assert.equal(f.isClosed(), false);
+});
+
 test('close removes listeners and refuses any further input', async t => {
   const f = fixture(t);
   assert.equal(f.connector.listenerCount('notification'), 2);
@@ -206,4 +456,93 @@ test('close removes listeners and refuses any further input', async t => {
   assert.equal(f.connector.listenerCount('notification'), 0);
   assert.equal(f.connector.listenerCount('transport-closed'), 0);
   await assert.rejects(f.product.chat('Hi'), /custody revoked/);
+});
+for (const confirmed of [true, false]) {
+  test(`same-route rejoin confirms Stop before fresh action (confirmed=${confirmed})`, async t => {
+    const f = fixture(t, { act: ({ op, options }) => {
+      assert.equal(options.admit()(), true);
+      return op === 'mc.stop' ? { source: confirmed ? 'adapter' : 'local',
+        result: { status: 'done', code: 'stopped' } } : outcome;
+    } });
+    await f.product.chat('First');
+    const old = f.calls[0].options.admit();
+    f.notify('mc.state', { owner: { player: 'p_owner', online: false } });
+    f.notify('mc.state', { owner: { player: 'p_owner', online: true } });
+    // Use an explicit two-round provider for this new turn.
+    let round = 0;
+    f.product.modelPort.dispatch = async message => ({ kind: 'llm.reply', correlation_id: message.correlation_id,
+      payload: { reply: ++round === 1 ? { reply: '', action: { skill: 'come', args_json: '{}' } }
+        : { reply: 'Done', action: null } } });
+    if (confirmed) await f.product.chat('Second');
+    else await assert.rejects(f.product.chat('Second'), /Stop unconfirmed/);
+    assert.deepEqual(f.calls.map(c => c.op), confirmed ? ['mc.goto', 'mc.stop', 'mc.goto'] : ['mc.goto', 'mc.stop']);
+    assert.equal(old(), false);
+  });
+}
+
+test('committed Face child speech drains before a following immediate action', async t => {
+  const order = [];
+  const f = fixture(t, { handle: ({ event, output }) => {
+    if (event.kind === 'user.request') {
+      output('face.say', { text: 'Coming' });
+      output('minecraft.act', { op: 'mc.goto', args_json: '{}' });
+    }
+    if (event.kind === 'face.say') output('speech.speak_chunk', event.payload, 'face');
+    if (event.kind === 'body.receipt') output('face.say', { text: 'Arrived' });
+  }, act: () => { order.push('action'); return outcome; } });
+  f.product.onOutput = output => order.push(output.action.args.text);
+  await f.product.chat('Come');
+  assert.deepEqual(order, ['Coming', 'action', 'Arrived']);
+});
+
+test('NativeProduct rejects unsupported chat controls before guest ingress and keeps the next turn live', async t => {
+  const f = fixture(t);
+  await assert.rejects(f.product.chat('a\tb'), /invalid native owner chat/);
+  const request = { source: sources.user, kind: 'user.request', seq: 1, correlation_id: corr };
+  await assert.rejects(f.product.deliver({ ...request, payload: { intent: 'a\u009fb' } }), /invalid native owner chat/);
+  assert.deepEqual(f.events, []);
+  assert.equal(f.isClosed(), false);
+  await f.product.deliver({ ...request, payload: { intent: 'a\nb' } });
+  assert.equal(f.events[0].payload.intent, 'a\nb');
+  assert.equal(f.modelCalls.length, 2);
+  assert.equal(f.isClosed(), false);
+});
+
+test('dense Paper evidence is projected only for guest continuation', async t => {
+  const blocks = Array.from({ length: 256 }, (_, i) => ({
+    pos: { x: i % 16, y: 69, z: Math.floor(i / 16) }, block: 'minecraft:stone',
+  }));
+  const full = { id: 'scan', source: 'adapter', result: {
+    status: 'done', code: 'queried', evidence: { what: 'nearest_blocks', blocks },
+  } };
+  const original = structuredClone(full);
+  assert.ok(Buffer.byteLength(JSON.stringify(full)) > 8192);
+  const f = fixture(t, {
+    act: () => full,
+    handle({ event, model, output }) {
+      if (event.kind === 'user.request') model();
+      if (event.kind === 'model.result' && JSON.parse(event.payload.decision_json).action)
+        output('minecraft.act', { op: 'mc.query', args_json: '{"what":"nearest_blocks"}' });
+      if (event.kind === 'body.receipt') {
+        const wire = event.payload.outcome_json;
+        assert.ok(Buffer.byteLength(wire) <= 8192);
+        model(wire);
+      }
+    },
+  });
+  await f.product.chat('Scan nearby blocks', { correlation_id: corr });
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.modelCalls.length, 2);
+  const receipt = JSON.parse(f.modelCalls[1].message.payload.prompt);
+  assert.equal(receipt.truncated, true);
+  assert.equal(receipt.source, 'adapter');
+  assert.equal(receipt.result.status, 'done');
+  assert.equal(receipt.result.code, 'queried');
+  assert.equal(receipt.result.evidence.what, 'nearest_blocks');
+  const kept = receipt.result.evidence.blocks;
+  assert.ok(kept.length > 0 && kept.length < 256);
+  assert.deepEqual(kept, blocks.slice(0, kept.length));
+  assert.deepEqual(f.actionResults.map(data => data.receipt), [original]);
+  assert.deepEqual(full, original);
+  assert.equal(f.isClosed(), false);
 });

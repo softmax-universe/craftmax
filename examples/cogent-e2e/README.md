@@ -21,14 +21,16 @@ sibling checkout. No external API key, JVM or network service is needed offline
 (only local WebSocket/HTTP sockets).
 `--out PATH` retains checkpoints, generated JS, `tickets.jsonl`, alias mapping and
 `report.json`; use a fresh private directory. Without it a temporary directory is
-printed. These files can contain player requests: do not publish them unreviewed.
+printed. Exactly one mode (`--offline` or `--disposable`) is required; ambiguous
+or missing mode selection fails before any output is created. These files can
+contain player requests: do not publish them unreviewed.
 
 The scripted sequence proves:
 
 1. `go to 2 78 0`: existing `go-to` skill; no generation.
 2. `visit both demo markers`: a deterministic generation provider returns new
-   request-specific pure JS composing two `mc.goto` actions. Coglet statically
-   sandboxes it, executes it in its offline simulator with an objective check,
+   request-specific pure JS composing two `mc.goto` actions. The in-repo pack
+   statically sandboxes it and runs its offline simulator with an objective check,
    publishes it and hot-loads it. A second ask recalls it without generation.
 3. `gather wood 1`: `mc.collect` is initially absent. Coglet files a deduplicated
    ticket, replies in-world, and resolves/notifies when registration refresh
@@ -37,7 +39,7 @@ The scripted sequence proves:
 The generation hook is deliberately recorded/deterministic in BOTH modes. This
 proves live synthesis admission/publication/execution, not an inference provider
 or a claim that a live model invented the source. Replace `provider` in `run.mjs`
-with Coglet's `createLLMProvider({generate})` to use an authenticated host client;
+with `createLLMProvider({generate})` from `skills/cogent/synthesizer.mjs` to use an authenticated host client;
 never put credentials or host IO in generated JS. The marker tour keeps the
 example independent of optional torch/build capabilities and inventory setup.
 
@@ -89,3 +91,9 @@ tickets persist and dedupe, and refresh cannot replay uncertain or old work.
 Suggested mechanisms here: private create-only output, a local backend projection
 of subscribed `mc_state` as Coglet's pull interface, and serialized fixture tasks.
 This is a reference demo, not a production hosted runtime or recovery protocol.
+
+CI runs the same offline sequence plus pack, Connector and demo tests, and
+retains `report.json` as `cogent-e2e-offline`. It does not start Paper or call a
+model. Separate physical observations and their source revision are recorded in
+[EVIDENCE.md](EVIDENCE.md); task completion alone remains unverified where the
+policy has no host-owned world postcondition.

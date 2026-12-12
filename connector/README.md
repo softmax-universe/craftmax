@@ -401,7 +401,10 @@ Configurations:
 - `file`: `path` required. Creates parent directories and a private JSONL file,
   appending the ticket plus receipt. Reads prior keys after restart; serializes
   cooperating writers across sink instances/processes using an exclusive sibling
-  `.lock` directory and fsyncs each record. Corrupt/incomplete JSONL fails closed.
+  `.lock` directory and fsyncs each record, including previously visible records
+  before duplicate acknowledgement after a failed file sync. Directory entries
+  are not fsynced: this is not a power-loss durability guarantee for newly
+  created paths. Corrupt/incomplete JSONL fails closed.
   A crashed writer may leave a lock: inspect the file and confirm the writer is
   gone before manually removing it; locks are never stolen automatically.
 - `webhook`: `url`, optional `bearerEnv` naming a credential environment variable.

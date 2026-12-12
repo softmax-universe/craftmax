@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,writeFileSync,readFileSync,existsSync,rmSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-import {launch} from '../run.mjs';
+import {launch} from '../run-v4.mjs';
 import {recoverModelSettings} from '../model-settings.mjs';
 
 test('actual launcher recovers accepted registry before its first parse and safety validation',async t=>{

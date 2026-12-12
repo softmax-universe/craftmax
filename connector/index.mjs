@@ -2,6 +2,7 @@
 import { EventEmitter } from 'node:events';
 import {consumeGroundingEffect} from './owner-grounding.mjs';
 import {grantHostText} from '../minds/reply-filter/provenance.js';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
 import { decodeFrame, redactor, IngressBudget } from './security.mjs';
@@ -62,10 +63,19 @@ export class Connector extends EventEmitter {
   #textBusy = new Set();
   #actionObservations = new WeakMap();
   #receiptSequences = new WeakMap();
+  #preSendRefusals = new WeakSet();
+  /** True only for an exact local outcome issued before send custody began. */
+  definitelyNotSent(outcome) { return this.#preSendRefusals.has(outcome); }
   /** Last event sequence before this exact terminal Adapter frame arrived. */
   receiptSequence(result) { return this.#receiptSequences.get(result); }
   /** Immutable admitted snapshot metadata, bound to the actual result object. */
   actionObservation(result) { return this.#actionObservations.get(result); }
+  /** Reply budget from the current authenticated handshake for this body. */
+  replyLimit(body, dataClass) {
+    const route = this.routes.get(body), server = this.servers.get(route?.server);
+    if (!server?.ready || server.draining || route.generation !== server.generation) return;
+    if (dataClass === 'minor' || dataClass === 'adult') return server.hello.limits.reply_chars[dataClass];
+  }
   constructor({ servers, minIntervalMs = 100, maxPending = 1000,
     maxRoutes = 10_000, ingressRate = 2000, ingressBurst = 4000,
     handshakeMs = 5000, silenceMs = 30_000, pingMs = 10_000,
@@ -562,11 +572,17 @@ export class Connector extends EventEmitter {
     return outcome;
   }
 
-  async #act(op, body, args = {}, { deadline_s = 10, trace, wireEpisode, onStarted, delegation, previewLease, landmark, admit = () => true, safetyStop = false, hostGrounding } = {}) {
+  async #act(op, body, args = {}, { deadline_s = 10, trace, wireEpisode, onStarted, delegation, previewLease, landmark, admit = () => true, safetyStop = false, hostGrounding, waitForPacing, dispatchSignal } = {}) {
     const route = this.routes.get(body);
     const s = this.servers.get(route?.server);
     const id = `action-${randomUUID()}`;
-    const refuse = (code) => ({ id, source: 'local', result: local(code) });
+    const preSend = result => {
+      const outcome = { id, source: 'local', result };
+      this.#preSendRefusals.add(outcome);
+      return outcome;
+    };
+    let sendAttempted = false;
+    const refuse = code => sendAttempted ? { id, source: 'local', result: local(code) } : preSend(local(code));
     const grounding=hostGrounding===undefined?null:consumeGroundingEffect(hostGrounding,body,args?.text);
     if(hostGrounding!==undefined && (op!=='mc.reply' || !grounding))return refuse('text_suppressed');
     if (typeof admit !== 'function' || typeof safetyStop !== 'boolean' || safetyStop && op !== 'mc.stop') return refuse('bad_args');
@@ -599,6 +615,7 @@ export class Connector extends EventEmitter {
         (op === 'mc.reply' && args.text.length > replyLimit)) {
       return refuse('limit_exceeded');
     }
+    const pacingDelay = at => Math.max(s.lastSend + s.connectionGap, s.bodyNext.get(body) ?? -Infinity) - at;
     const paced = () => {
       const at = this.options.now();
       // Expire absent helpers too; admission memory is bounded by recent sends,
@@ -608,16 +625,30 @@ export class Connector extends EventEmitter {
       // A held scoped receipt must not consume the bare emergency reserve.
       if (safetyStop && op === 'mc.stop') return [...s.pending.values()].some(p=>p.op==='mc.stop' && p.observation?.body===body && (msg.params.preview_lease!==undefined || args.owner_stop_epoch!==undefined || !p.scopedStop));
       return s.pending.size >= this.options.maxPending ||
-        at - s.lastSend < s.connectionGap || at < (s.bodyNext.get(body) ?? -Infinity);
+        pacingDelay(at) > 0;
     };
+    // Native turns can wait out the current time window before their first
+    // dispatch. Pending limits and all subsequent pacing checks still refuse.
+    if (waitForPacing === true && !safetyStop) {
+      const delay = pacingDelay(this.options.now());
+      if (delay > 0 && s.pending.size < this.options.maxPending) {
+        try { await sleep(Math.ceil(delay) + 1, undefined, { signal: dispatchSignal }); }
+        catch (error) {
+          if (error.name !== 'AbortError') throw error;
+          return refuse('authority_revoked');
+        }
+      }
+      if (dispatchSignal?.aborted) return refuse('authority_revoked');
+      if (!this.running || s.ws !== transport || !s.ready || s.draining || this.routes.get(body) !== route)
+        return refuse('disconnected');
+    }
     if (paced()) return refuse('paced');
-    let sendAttempted = false;
     const dispatch = (verify) => {
       if (!this.running || !s.ready || s.draining || s.ws !== transport || this.routes.get(body) !== route) return Promise.resolve(refuse('disconnected'));
       if (paced()) return Promise.resolve(refuse('paced'));
       const deltaRefusal = () => {
         const blocked = this.#expectedDelta.check(route, op, args);
-        return blocked && { id, source: 'local', result: { ...local(blocked.code), evidence: blocked.evidence } };
+        return blocked && preSend({ ...local(blocked.code), evidence: blocked.evidence });
       };
       const blocked = deltaRefusal();
       if (blocked) return Promise.resolve(blocked);

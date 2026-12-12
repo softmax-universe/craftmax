@@ -6,7 +6,7 @@ import {Aide2Bridge} from '../../../connector/aide2.mjs';
 import {snapshot} from '../../../connector/test/owner-grounding-recording.mjs';
 import {Sidecar,createSidecarHandler} from '../sidecar.mjs';
 import {deckControls} from '../controls.mjs';
-import {selectOwnerHelper,ownerBuildApproval} from '../run.mjs';
+import {selectOwnerHelper,ownerBuildApproval} from '../run-v4.mjs';
 import {createHudSync} from '../hud.mjs';
 const owner='p_owner',pip='h_pip',dot='h_dot',foreign='h_foreign';
 const tick=()=>new Promise(r=>setImmediate(r));

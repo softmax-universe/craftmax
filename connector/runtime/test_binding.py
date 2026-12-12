@@ -26,7 +26,7 @@ SURFACE = 'surface:' + 'a' * 64
 
 
 class RuntimeTests(unittest.TestCase):
-    def setUp(self):
+    def setUp(self, *, events=('body.appeared', 'mc.state')):
         self.tmp = tempfile.TemporaryDirectory(prefix='cm-runtime-', dir=os.environ.get('TMPDIR'))
         self.state = Path(self.tmp.name)
         self.fixture = subprocess.Popen(['node', str(HERE / 'fixture.mjs')], stdin=subprocess.PIPE,
@@ -34,7 +34,7 @@ class RuntimeTests(unittest.TestCase):
         server = json.loads(self.fixture.stdout.readline())
         self.config = dict(surface=SURFACE, runtime_uid=os.getuid(), runtime_pid=os.getpid(),
                            servers=[server], minIntervalMs=1,
-                           bindings=[dict(coglet=COGLET, body='h_00000001', operations=['mc.stop', 'mc.goto'], events=['body.appeared', 'mc.state'])])
+                           bindings=[dict(coglet=COGLET, body='h_00000001', operations=['mc.stop', 'mc.goto'], events=list(events))])
         self.path = self.state / 'config.json'
         self.save()
         self.binding = RuntimeBinding(self.path, self.state, create=True)

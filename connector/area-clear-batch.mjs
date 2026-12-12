@@ -49,5 +49,6 @@ export function creditBatch(batch,outcome,blocks) {
     c.outcome=code==='not_in_claim'?'refused':kind;
     if(code)c.code=code;
   }
-  return updates.some(u=>u.code==='not_in_claim')?'not_in_claim':r.status==='done'?null:r.code??'failed';
+  return updates.some(u=>u.code==='not_in_claim')?'not_in_claim':r.status==='done'?null:
+    r.status==='failed'&&r.code==='interrupted'&&r.note==='out_of_reach'?'out_of_reach':r.code??'failed';
 }

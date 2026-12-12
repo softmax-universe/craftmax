@@ -9,7 +9,7 @@ import {Sidecar,createSidecarHandler,sanitize,observeController} from '../sideca
 import {sidecarHTML} from '../ui.mjs';
 import {builderDetail,cachedBuilderDetail} from '../factory.mjs';
 import {deckControls} from '../controls.mjs';
-import {launch} from '../run.mjs';
+import {launch} from '../run-v4.mjs';
 import {DatabaseSync} from 'node:sqlite';
 
 async function serve(t,store,controls={}) {

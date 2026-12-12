@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync, readdirSync } from 'node:fs';
-import { sidecarHTML as html } from '../ui.mjs';
+import { sidecarHTML as html, nativeSidecarHTML } from '../ui.mjs';
 import { Sidecar, observeController } from '../sidecar.mjs';
 import { observeTraceConnector } from '../trace.mjs';
 
@@ -20,7 +20,7 @@ const response = (value,ok=true) => ({ok,text:async () => JSON.stringify(value)}
 const wait = () => new Promise(resolve => setImmediate(resolve));
 const walk = node => [node,...node.children.flatMap(walk)];
 
-function harness({boot=fixture(),fetcher,clipboard,holdFrames=false,storage=new Map()}={}) {
+function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=false,storage=new Map()}={}) {
   const nodes = new Map(), calls = [], streams = new Map(), documentEvents = new Map(), timers = [], frames = [];
   let document, serial = 1000;
   class Node {
@@ -31,6 +31,10 @@ function harness({boot=fixture(),fetcher,clipboard,holdFrames=false,storage=new 
       this._text = ''; this.className = ''; this.scrollTop = 0; this.clientHeight = 100; this.scrollHeight = 400;
       this.width = 640; this.height = 300; this.canvasCalls = [];
     }
+    set id(value) { this._id=value; nodes.set(value,this); }
+    get id() { return this._id; }
+    set selected(value) { this._selected=value; if(value && this.parent?.tagName==='SELECT') this.parent.value=this.value; }
+    get selected() { return this._selected; }
     get firstChild() { return this.children[0] ?? null; }
     get nextSibling() {
       const siblings = this.parent?.children ?? [];
@@ -43,6 +47,7 @@ function harness({boot=fixture(),fetcher,clipboard,holdFrames=false,storage=new 
       node.remove();
       this.children.splice(before ? this.children.indexOf(before) : this.children.length,0,node);
       node.parent = this;
+      if(this.tagName==='SELECT' && (node.selected || this.children.length===1))this.value=node.value;
     }
     append(...items) { for (const node of items) this.insertBefore(node,null); }
     remove() {
@@ -82,7 +87,7 @@ function harness({boot=fixture(),fetcher,clipboard,holdFrames=false,storage=new 
     await Promise.all((events.get(type) ?? []).map(fn => fn(event)));
     return prevented;
   }
-  for (const match of html.matchAll(/<([a-z][a-z0-9]*)\b([^>]*\bid="([^"]+)"[^>]*)>/g)) {
+  for (const match of page.matchAll(/<([a-z][a-z0-9]*)\b([^>]*\bid="([^"]+)"[^>]*)>/g)) {
     const node = new Node(match[1]);
     for (const attr of match[2].matchAll(/([\w-]+)="([^"]*)"/g)) node.setAttribute(attr[1],attr[2]);
     node.hidden = /(?:^|\s)hidden(?:\s|$)/.test(match[2]);
@@ -125,7 +130,7 @@ function harness({boot=fixture(),fetcher,clipboard,holdFrames=false,storage=new 
     }
   };
   if (holdFrames) context.requestAnimationFrame = fn => frames.push(fn);
-  vm.runInNewContext(script,context,{timeout:1000});
+  vm.runInNewContext(page.match(/<script>([\s\S]*?)<\/script>/)[1],context,{timeout:1000});
   return {
     $:id => nodes.get(id), calls, document, storage, frames,
     tick(){ for (const fn of timers) fn(); },
@@ -599,4 +604,53 @@ test('launcher-shaped adapter URL never invents Paper or Fabric identity', () =>
   assert.doesNotMatch(h.$('connection').textContent,/Paper|Fabric/);
   h.event('state.update',{status:{adapter_kind:'Fabric'}});
   assert.match(h.$('connection').textContent,/Fabric/);
+});
+
+for (const [type, ok] of [['state.update', true], ['snapshot', false]]) test('native model drafts survive '+type+' and save '+(ok ? 'success' : 'refusal'), async () => {
+  const config = model => ({choices:['one','two','three'],
+    selected:{fast:model,slow:model,face:model,factory:model}});
+  const boot=fixture(), frames=[];
+  boot.status.models=config('one');
+  let finish;
+  const h=harness({page:nativeSidecarHTML,boot,holdFrames:true,
+    fetcher({path,...options}) {
+      if (options.method!=='POST') return {ok:true,text:async()=> '{}'};
+      assert.equal(path,'/api/models');
+      assert.equal(options.method,'POST');
+      return new Promise(resolve=>{finish=(value,ok=true)=>resolve({ok,text:async()=>JSON.stringify(value)});});
+    }});
+  assert.equal(h.$('model-settings'),undefined);
+
+  const form=h.$('native-model-settings');
+  const edit = async (role, value) => {
+    const select = h.$('model-'+role);
+    select.value = value;
+    await select.fire('change');
+  };
+  await edit('fast','two');
+  h.event(type,{status:{...boot.status,models:config('three')}},'before-save');
+  h.flush();
+  assert.equal(h.$('model-fast').value,'two');
+  assert.equal(h.$('model-slow').value,'three');
+  const first=form.fire('submit');
+  await form.fire('submit'); // A pending save cannot send a second request.
+  await edit('slow','two');
+  h.event(type,{status:{...boot.status,models:config('one')}},'during-save');
+  finish(ok ? config('three') : {error:'Refused'},ok);
+  await first;
+  assert.equal(h.$('model-fast').value,ok ? 'one' : 'two');
+  assert.equal(h.$('model-slow').value,'two');
+  assert.equal(h.$('model-face').value,'one');
+  assert.match(h.$('model-notice').textContent,ok ? /Saved/ : /Refused/);
+  const second=form.fire('submit');
+  const saves=h.calls.filter(call=>call.method==='POST');
+  assert.deepEqual(saves.map(call=>call.body),[
+    {...config('three').selected,fast:'two'},
+    {...config('one').selected,fast:ok ? 'one' : 'two',slow:'two'},
+  ]);
+  finish({...config('one'),selected:saves[1].body});
+  await second;
+  h.event(type,{status:{...boot.status,models:config('three')}},'after-save');
+  h.flush();
+  assert.equal(h.$('model-slow').value,'three');
 });

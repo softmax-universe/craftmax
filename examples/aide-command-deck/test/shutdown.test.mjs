@@ -6,7 +6,7 @@ import {once} from 'node:events';
 
 // Execute the launcher's exact cleanup closure with owned resources; no model or Paper.
 test('launcher teardown continues after pending settings registry restoration fails',async()=>{
-  const source=readFileSync(new URL('../run.mjs',import.meta.url),'utf8');
+  const source=readFileSync(new URL('../run-v4.mjs',import.meta.url),'utf8');
   const closeSource=source.slice(source.indexOf('  let closing;'),source.indexOf('  try {\n    await once(server.listen'));
   const server=createServer();await once(server.listen(0,'127.0.0.1'),'listening');
   const calls=[];

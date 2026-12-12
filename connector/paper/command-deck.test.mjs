@@ -8,7 +8,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { fixture, until, serverPos, agree, distance, sleep } from '../../driver/conformance/fixture.mjs';
 import { setHand, blockViews, handViews } from '../../driver/conformance/blocks-fixture.mjs';
 import { endpointConfig } from '../../driver/src/client.mjs';
-import { launch } from '../../examples/aide-command-deck/run.mjs';
+import { launch } from '../../examples/aide-command-deck/run-v4.mjs';
 
 const harness = process.env.AIDE2_HARNESS_V4;
 test('neutral harness + CraftMax deck: Pip follow/goto/stop/build on Paper', { skip:!harness, timeout:120000 }, async t => {

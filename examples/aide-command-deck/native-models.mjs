@@ -1,0 +1,55 @@
+// Host-owned model choices. Provider credentials/endpoints never enter the UI.
+import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
+import { join } from 'node:path';
+import { nativeModelPortFromConfig } from './native-product.mjs';
+import { validateModelIdentifier } from './model-settings.mjs';
+export const MODEL_ROLES = ['fast', 'slow', 'face', 'factory'];
+export async function nativeModels({ env, directory, modelPort, createPort = nativeModelPortFromConfig }) {
+  const placeholder = 'host configured';
+  const slow = env.CRAFTMAX_SLOW_MODEL ?? env.LLM_MODEL ?? env.OPENAI_MODEL;
+  if (!modelPort && !slow) throw Error('Configure a Slow model with CRAFTMAX_SLOW_MODEL, LLM_MODEL or OPENAI_MODEL');
+  const fallback = env.LLM_MODEL ?? env.OPENAI_MODEL ?? slow ?? placeholder;
+  const defaults = Object.fromEntries(MODEL_ROLES.map(role => [role, env[`CRAFTMAX_${role.toUpperCase()}_MODEL`] ?? fallback]));
+  const identifier = value => {
+    if (!modelPort && value === placeholder) throw Error('Configure a real model identifier for the live provider');
+    return validateModelIdentifier(value, 'model identifier', 200, env);
+  };
+  for (const value of Object.values(defaults)) identifier(value);
+  const choices = [...new Set(env.CRAFTMAX_MODELS === undefined
+    ? Object.values(defaults).map(identifier)
+    : env.CRAFTMAX_MODELS.split(',').filter(Boolean).map(identifier))];
+  if (!choices.length || choices.length > 64) throw Error('Invalid model catalog');
+  const file = join(directory, 'models.json');
+  let selected = existsSync(file) ? JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(file))) : defaults;
+  function validate(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== MODEL_ROLES.length ||
+      MODEL_ROLES.some(role => identifier(value[role]) !== value[role] || !choices.includes(value[role]))) throw Error('Select one configured model for each role');
+    return Object.fromEntries(MODEL_ROLES.map(role => [role, value[role]]));
+  }
+  selected = validate(selected);
+  const ports = new Map();
+  async function port(model) {
+    if (modelPort) return modelPort;
+    if (!ports.has(model)) ports.set(model, await createPort({ env: { ...env, LLM_MODEL: model } }));
+    return ports.get(model);
+  }
+  await port(selected.slow); // Fail launch on missing live credentials, never canned fallback.
+  const snapshot = () => ({ choices: [...choices], selected: { ...selected },
+    active: ['slow'], note: 'Slow plans Minecraft actions. Fast, Face and Factory are native deterministic guests; their model choices are retained for model-capable calls.' });
+  return {
+    snapshot,
+    async update(value) {
+      const next = validate(value);
+      await port(next.slow);
+      const temporary = file + '.tmp';
+      writeFileSync(temporary, JSON.stringify(next) + '\n', { mode: 0o600 });
+      renameSync(temporary, file); selected = next;
+      return snapshot();
+    },
+    dispatch: async (message, options) => {
+      // Pin the selected model at dispatch; settings never re-route an in-flight reply.
+      const target = await port(selected.slow);
+      return target.dispatch(message, options);
+    },
+  };
+}

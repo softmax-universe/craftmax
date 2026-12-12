@@ -20,14 +20,19 @@ export function recoverModelSettings(directory) {
 
 const fallback = 'openrouter/anthropic/claude-sonnet-5.5';
 const keys = {speaker_model:'AIDE_SPEAKER_MODEL',speaker_thinking:'AIDE_SPEAKER_THINKING',factory_model:'AIDE_PI_MODEL'};
+export function validateModelIdentifier(value, label, maxLength = 512, env = process.env) {
+  if (typeof value !== 'string' || !value.isWellFormed() || !value.trim() ||
+      value.length > maxLength || /[\x00-\x1f\x7f]/.test(value))
+    throw Error('Expected nonempty well-formed ' + label + ' (at most ' + maxLength + ' characters)');
+  const model = value.trim();
+  if (sanitize(model) !== model || (env !== process.env && sanitize(model, env) !== model))
+    throw Error('Model identifiers must not contain credentials or credential-like text');
+  return model;
+}
 export function validateSettings(value) {
   if(!value || typeof value !== 'object' || Array.isArray(value))throw Error('Expected model settings object');
   const result = {};
-  for(const key of ['speaker_model','factory_model']) {
-    if(typeof value[key] !== 'string' || !value[key].isWellFormed() || !value[key].trim() || value[key].length>512 || /[\x00-\x1f\x7f]/.test(value[key]))throw Error('Expected nonempty well-formed '+key+' (at most 512 characters)');
-    result[key] = value[key].trim();
-    if(sanitize(result[key])!==result[key])throw Error('Model identifiers must not contain credentials or credential-like text');
-  }
+  for(const key of ['speaker_model','factory_model']) result[key] = validateModelIdentifier(value[key], key);
   if(!['off','low','medium'].includes(value.speaker_thinking))throw Error('Expected speaker_thinking: off, low or medium');
   result.speaker_thinking = value.speaker_thinking;
   return result;
