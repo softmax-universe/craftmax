@@ -44,6 +44,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const queuedChat = new Map(), retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
   const pendingStartups = new Set(), startupTails = new Map(), automaticAttempts = new Map();
   function retire(target) {
+    telemetry.clearPlannerInput(target);
     const product = products.get(target);
     const superseded = startups.delete(target);
     if (superseded || product) recoveries.add(target);
@@ -144,7 +145,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return {
       ...(route && { registration: { app: { id: 'craftmax', name: 'CraftMax native', kind: 'native' },
         actuators: ops.map(name => ({ name })), sensors: [] } }),
-      nativeInbox: { active: product?.turnBusy === true || directWork.has(activeBody) ? 1 : 0 },
+      nativePrompt: isLive(activeBody) && product && !product.closed ? telemetry.plannerInput(activeBody) : null,
+      worldMemory: sidecar.memoryContext.worldMemory,
     };
   }
   function refresh() {
@@ -478,6 +480,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       } else { states.delete(target); stateRoutes.delete(target); bodies.delete(target); appearances.delete(target); }
     }
     if (message.method === 'body.stopped' && appearance?.route === route && route?.server === server) {
+      telemetry.clearPlannerInput(target);
       custody.set(target, {});
       appearance.stoppedEpoch = data?.reason === 'owner_stop' && typeof data.stop_epoch === 'string' && data.stop_epoch
         ? data.stop_epoch : null;
