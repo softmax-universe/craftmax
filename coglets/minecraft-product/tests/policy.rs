@@ -433,7 +433,7 @@ fn silent_query_and_build_continue_within_the_turn_then_speak_explicitly() {
     let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
     assert_eq!(prompt["play_profile"], "creative-sandbox");
     let skills = prompt["catalog"]["skills"].as_array().unwrap();
-    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["query", "fill_area"]);
+    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["query", "fill_area", "kb_search", "kb_read"]);
     for (name, args, thought, code, evidence) in [
         ("query", json!({"what":"ground"}), "Checking ground", "queried", json!({"ground":{"pos":{"x":0,"y":69,"z":0},"block":"minecraft:stone"}})),
         ("fill_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"block":"minecraft:stone"}), "Placing the platform", "area_filled",
@@ -516,7 +516,7 @@ fn absent_composites_stay_unavailable_after_a_query() {
     let follow_up = &h.models[1];
     let prompt: Value = serde_json::from_str(follow_up.input["prompt"].as_text().unwrap()).unwrap();
     let skills = prompt["catalog"]["skills"].as_array().unwrap();
-    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["query", "place"]);
+    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["query", "place", "kb_search", "kb_read"]);
     let req = follow_up.id.clone();
     let args = json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"block":"minecraft:stone"});
     h.plan(&req, json!({"skill":"fill_area","args_json":args.to_string()}));
@@ -652,6 +652,77 @@ fn silent_intermediate_step_does_not_reenable_duplicate_speech() {
     let speech: Vec<_> = h.actions.iter().filter(|a| a.capability == "face.say").collect();
     assert_eq!(speech.len(), 1);
     assert_eq!(speech[0].args["text"].as_text(), Some("I am checking."));
+}
+
+#[test]
+fn kb_skills_are_host_local_validated_and_never_need_body_capabilities() {
+    assert_eq!(
+        skill(&step(
+            "kb_search",
+            json!({"q":"oak stairs","category":"block","k":3})
+        ))
+        .unwrap()
+        .0,
+        "kb.search"
+    );
+    assert_eq!(
+        skill(&step("kb_read", json!({"id":"block:oak_stairs"})))
+            .unwrap()
+            .0,
+        "kb.read"
+    );
+    for s in [
+        step("kb_search", json!({})),
+        step("kb_search", json!({"q":"x","k":11})),
+        step("kb_search", json!({"q":1})),
+        step("kb_search", json!({"q":"x","extra":1})),
+        step("kb_read", json!({})),
+        step("kb_read", json!({"id":"a\nb"})),
+        step("kb_read", json!({"id":"x".repeat(121)})),
+    ] {
+        assert!(skill(&s).is_err(), "{s:?}");
+    }
+}
+#[test]
+fn kb_receipt_from_memory_minecraft_continues_but_other_sources_do_not() {
+    for (source, continues) in [("memory/minecraft", true), ("paper", false), ("adapter", false)] {
+        let mut h = MemoryHost::default();
+        let corr = "1".repeat(32);
+        h.event(
+            USER,
+            "user.request",
+            json!({"intent":"what light does a lantern give","advertised_ops":["mc.query"]}),
+            &corr,
+        )
+        .unwrap();
+        let req = h.models[0].id.clone();
+        let decision =
+            json!({"reply":null,"action":{"skill":"kb_search","args_json":r#"{"q":"lantern"}"#}});
+        h.event(
+            PLANNER,
+            "model.result",
+            json!({"request_id":req,"decision_json":decision.to_string()}),
+            &corr,
+        )
+        .unwrap();
+        let action = h
+            .actions
+            .iter()
+            .find(|a| a.capability == "minecraft.act")
+            .unwrap()
+            .id
+            .clone();
+        assert_eq!(h.models.len(), 1);
+        let receipt = json!({"source":source,"result":{"status":"done","code":"kb_searched"}});
+        h.event(
+            BODY,
+            "body.receipt",
+            json!({"action_id":action,"outcome_json":receipt.to_string()}),
+            &corr,
+        )
+        .unwrap();
+        assert_eq!(h.models.len(), if continues { 2 } else { 1 });
+    }
 }
 
 fn place(x: i64) -> Value { json!({"skill":"place","args_json":json!({"x":x,"y":70,"z":0,"block":"minecraft:stone"}).to_string()}) }
