@@ -93,7 +93,7 @@
 
 ## Deck voice
 
-- PCM ≤2MB; cancel on disconnect/deadline. TTS max2 retries (network/429/5xx), status retained/body redacted. Busy chat <=4/4096 bytes, discarded on Stop/custody loss. Tests≠acoustics.
+- PCM ≤2MB; cancel on disconnect/deadline. TTS max2 retries (network/429/5xx), status retained/body redacted. Busy chat steers (4 pending/4096 bytes), echoes immediately, drops batch; follow gets FSF Stop. Stop/custody loss discard steering. Tests≠acoustics.
 
 - Deck `test/{progress,inspector,ui}.test.mjs`: counts≠ACKs; only visible Errors read. UI: README#ui-module-ownership.
 

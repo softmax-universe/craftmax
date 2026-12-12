@@ -23,14 +23,14 @@ export function approachTarget(op, args) {
   return { x: mid(args.x, args.x2), y: mid(args.y, args.y2), z: mid(args.z, args.z2), r: APPROACH_RADIUS };
 }
 
-export async function actWithApproach({ act, op, args, deadline_s, playProfile, onStep = () => {} }) {
+export async function actWithApproach({ act, op, args, deadline_s, playProfile, shouldContinue = () => true, onStep = () => {} }) {
   const outcome = await act(op, args, deadline_s);
-  if (playProfile !== 'creative-sandbox' || !isZeroChangeReachRefusal(outcome)) return outcome;
+  if (!shouldContinue() || playProfile !== 'creative-sandbox' || !isZeroChangeReachRefusal(outcome)) return outcome;
   const target = approachTarget(op, args);
   if (!target) return outcome;
   let moved;
   try { moved = await act('mc.goto', target, 10); } catch { return outcome; } // unadvertised/revoked: report the original refusal
   const ok = moved?.source === 'adapter' && moved.result?.status === 'done';
   onStep({ note: `auto-approach for ${op}: ${ok ? 'arrived' : 'failed'}`, op, target, ok });
-  return ok ? act(op, args, deadline_s) : outcome;
+  return ok && shouldContinue() ? act(op, args, deadline_s) : outcome;
 }

@@ -123,7 +123,7 @@ export class NativeTelemetry {
     ctx.goals = [ctx.goal];
     ctx.plan = null;
     this.activeGoal = ctx.goal;
-    this.setContext('product', { active_goal: ctx.goal.title });
+    this.setContext('product', { active_goal: clip(text, 1200) });
     this.publish();
   }
   plannerRequest(body, prompt) {

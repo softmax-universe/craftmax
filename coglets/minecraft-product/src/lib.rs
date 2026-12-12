@@ -494,7 +494,7 @@ fn request<H: Host>(
 }
 fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<(), HostError> {
     let source = match e.kind.as_str() {
-        "host.bootstrap" | "user.request" | "host.cancel" => USER,
+        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" => USER,
         "world.observation" => WORLD,
         "model.result" => PLANNER,
         "body.receipt" => BODY,
@@ -592,6 +592,32 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             };
             request(ctx, &mut job, &s.observation)?;
             report(ctx, &job, "planning")?;
+            s.active = Some(job);
+        }
+        "user.steer" => {
+            let adjustment = text(e, "text")?;
+            if !bounded(adjustment, 4096) { return Err(bad()); }
+            let snapshot = e.payload.get("owner_snapshot_json").map(|value| {
+                let raw = value.as_text().filter(|s| bounded(s, 4096)).ok_or_else(bad)?;
+                let parsed: Value = serde_json::from_str(raw).map_err(|_| bad())?;
+                parsed.is_object().then_some(parsed).ok_or_else(bad)
+            }).transpose()?;
+            let Some(mut job) = s.active.take() else { return Ok(()); };
+            if job.correlation != e.correlation_id {
+                s.active = Some(job);
+                return Ok(());
+            }
+            if job.intent.len() + adjustment.len() + 80 > 16384 {
+                return Err(HostError::ResourceExhausted);
+            }
+            job.intent.push_str("\nOwner adjustment (supersedes conflicting earlier instructions): ");
+            job.intent.push_str(adjustment);
+            job.command_owner_snapshot = snapshot;
+            job.queue.clear();
+            job.model = None; // Any already-running draft belongs to the old goal.
+            job.last_reply = None;
+            if job.flight.is_none() { request(ctx, &mut job, &s.observation)?; }
+            report(ctx, &job, "steering")?;
             s.active = Some(job);
         }
         "model.result" => {

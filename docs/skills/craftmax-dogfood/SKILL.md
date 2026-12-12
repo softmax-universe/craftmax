@@ -23,6 +23,7 @@ and the planner (`planner.mjs`) are stand-ins. Live mode (`--smoke`) runs S0 + S
 | s0-boot | creative-sandbox, blocklist-moderation, `[AI] Pip`, 13/13 coglets healthy (incl. 4 read-only memory projections), 0 errors, Settings table + model catalog |
 | s1-follow | `come here` (within reach, 1-2 natural replies, no duplicates, busy=false), `follow me` across 3 waypoints, memory/timeline + bus hops |
 | s2-build-house | no questionnaire, real `mc.fill_area` done receipts, blocks in world (`mc.query`), Build Plan populated, `what happened recently?` recalled truthfully from memory/timeline |
+| s9-steering | held in-flight op: owner adjustment immediately visible in Flightdeck with steering badge; next planner prompt + memory/timeline include it; remaining batch cancelled (mock mode only) |
 | s8-ui-hygiene | gate run after every scenario: all panels non-empty, no raw `<pre>`, `Copy JSON` pill, no `HUD · `, integer latencies, Thought pill, no bulk panel/direct helper action controls, no page errors |
 
 Deferred (follow-up cards, need the live world for gaze/dig/stop timing): s3-multi-build, s4-modify-structure, s5-clear-area, s6-stop-recovery, s7-memory-recall.
