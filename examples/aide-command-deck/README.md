@@ -310,6 +310,7 @@ Optional server-only settings:
 | --- | --- |
 | `VOICE_STT_ENDPOINT` | `https://api.openai.com/v1/audio/transcriptions` |
 | `VOICE_STT_MODEL` | `gpt-4o-mini-transcribe` |
+| `VOICE_STT_LANGUAGE` | `en` (ISO-639-1 hint sent to STT; empty disables). Near-silent WAV captures (RMS < 0.003) return an empty transcript without calling the provider. |
 | `VOICE_TTS_ENDPOINT` | `https://api.openai.com/v1/audio/speech` |
 | `VOICE_TTS_MODEL` | `gpt-4o-mini-tts` |
 | `VOICE_TTS_VOICE` | `alloy` |
@@ -443,3 +444,16 @@ speaker acoustics, and require no inference credentials or network provider.
 Timing assertions measure local chat admission (<15ms) and warmed loopback direct
 admission (<50ms), not Speaker inference or Paper completion; host load affects
 latency. CI runs the default suite in `driver-unit`.
+## Episodic Narrative Memory (`memory/timeline`)
+
+The Fast Loop observer (`episodic-timeline.mjs`) diffs consecutive `mc.state` ticks and helper action receipts into a
+bounded rolling timeline (default 100 entries, `CRAFTMAX_TIMELINE_LIMIT`): owner walking, explicit observed block changes,
+gaze fixations (>= 2 s), helper actions, owner/Pip chat and presence. Rapid repeats coalesce into one summary entry
+(walk 20 s, dig/place 15 s, gaze/action 30 s windows) so there is no 1 Hz spam. State persists under
+`CRAFTMAX_STATE_ROOT/episodic-timeline/<sha256(owner,body)>.json` (atomic, 0600). `outcome.mjs` is fixture-only, so receipts are read locally.
+
+Slow Loop recall: the native planner prompt gains a `recent_timeline` field (oldest first, with `ago_s`) so "what
+happened recently?" is answered from observed facts only. It is advisory memory and never grants Minecraft authority.
+
+Flightdeck: `/api/overview` carries `memory["memory/timeline"][body]`, SSE emits `memory.timeline`, and the Memory
+panel renders time/icon/narrative rows with a Copy JSON pill. The coglet also appears in Coglets & Bus as a Memory node.

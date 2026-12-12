@@ -396,6 +396,52 @@ test('runtime topology has one SVG and the waterfall highlights indirect correla
   assert.match(waterfall.textContent,/answered/);
 });
 
+test('live coglet click-to-inspect renders structured state, inbox, outbox and context without raw JSON',async () => {
+  const boot = fixture();
+  boot.status = {...boot.status,mode:'coglet'};
+  const h = harness({boot});
+  h.event('coglet.status',{name:'fast',class:'Interface',health:'healthy',status:'ready',calls:3,p95_ms:41,
+    internal:{state:{health:'healthy',calls:3,last_ms:41},inbox:[{at:'2026-12-12T00:00:00.000Z',from:'product',kind:'primitive.start',summary:'mc.goto {"x":1}',ms:2}],
+      outbox:[{at:'2026-12-12T00:00:01.000Z',to:'paper',kind:'mc.goto',summary:'mc.goto -> done',ms:41}],context:{active_op:'mc.goto'}}});
+  h.event('bus',{publisher:'product',event:{id:'n1',type:'primitive.start',from:'product',to:'fast',ms:2,summary:'mc.goto'},direction:'product -> fast'});
+  await h.$('bus-toggle').fire('click');
+  assert.match(h.$('bus-toggle').textContent,/1\/1 healthy/);
+  await walk(h.$('topology')).find(node => node.getAttribute('aria-label') === 'fast').fire('click');
+  const text = h.$('coglet-inspector').textContent;
+  assert.match(text,/Inbox/);assert.match(text,/product · primitive\.start · mc\.goto/);
+  assert.match(text,/Outbox.*paper · mc\.goto · mc\.goto -> done · 41ms/s);
+  assert.match(text,/active op.*mc\.goto/s);
+  assert.doesNotMatch(text,/Copy JSON|"health"|"calls"|\{"health/);
+  assert.match(h.$('bus-waterfall').textContent,/product · primitive\.start · fast · 2ms/);
+});
+
+test('Work & Factory renders live Fast/Slow loop context, Factory task list and results queue',async () => {
+  const h = harness();
+  assert.equal(h.$('work-body').hidden,false);
+  assert.match(h.$('factory-tasks').textContent,/No Factory tasks/);
+  h.event('native.context',{
+    fast_loop:{active_op:{op:'mc.goto',args:'{"x":1}'},motion:{position:{x:1,y:64,z:3},owner_distance:5,activity:'walking'},
+      tick_budget:{deadline_ms:10000,state:'running'},receipts:[{op:'mc.goto',status:'done',ms:812}]},
+    slow_loop:{active_goal:{title:'come here',status:'active'},plan:{action:{skill:'come',args:'{}'},model_ms:500},
+      prompt_xray:{layers:[{id:'L1',title:'Standing policy',size_est:300,content:'Use exact receipt evidence <b>safely</b>'},{id:'L3',title:'Owner request',available:false}]},observations:[{summary:'hp 18'}]},
+    factory:{counts:{queued:1,running:1,done:1,failed:0},tasks:[{id:'t1',title:'Add mc.sleep',status:'running',progress:{percent:66}},
+      {id:'t2',title:'Add capability mc.dance',status:'queued',progress:{percent:0},capability_gap:{op:'mc.dance'}}],
+    results:[{kind:'verifier',outcome:'passed',summary:'Add mc.sleep'},{kind:'capability_gap',outcome:'requested',summary:'Add capability mc.dance',op:'mc.dance',code:'not_advertised'}]}});
+  h.flush();
+  const fast = h.$('loop-context').textContent;
+  assert.match(fast,/Active op.*mc\.goto/s);assert.match(fast,/Position.*1,64,3/s);assert.match(fast,/Tick budget.*running.*10000ms/s);
+  assert.match(fast,/Recent receipts.*mc\.goto done 812ms/s);assert.match(fast,/Goal.*come here · active/s);
+  assert.match(fast,/Prompt X-ray.*L1 ~300tok · L3 \(n\/a\)/s);assert.match(fast,/Plan.*come \{\}/s);
+  assert.match(fast,/L1 · Standing policy.*Use exact receipt evidence <b>safely<\/b>/s);
+  assert.match(fast,/L3 · Owner request.*Not observed in native planner input/s);
+  assert.equal(walk(h.$('loop-context')).some(node => node.tagName === 'B'),false);
+  assert.match(h.$('factory-tasks').textContent,/1 queued · 1 running · 1 done · 0 failed/);
+  assert.match(h.$('factory-tasks').textContent,/running · Add mc\.sleep · 66%/);
+  assert.match(h.$('factory-tasks').textContent,/queued · Add capability mc\.dance · 0% · gap mc\.dance/);
+  assert.match(h.$('factory-results').textContent,/verifier · passed · Add mc\.sleep/);
+  assert.match(h.$('factory-results').textContent,/capability gap · requested · Add capability mc\.dance · mc\.dance · not_advertised/);
+});
+
 test('source stays bounded and browser code uses safe text/DOM APIs inside the responsive shell',() => {
   const directory = new URL('../',import.meta.url);
   for (const name of readdirSync(directory).filter(name => /^ui(?:-.+)?\.mjs$/.test(name))) {
