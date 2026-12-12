@@ -28,7 +28,7 @@ test('S8 audits hidden Flightdeck fields in Chromium', async t => {
     state: { body: 'pip', inventory: { chest: { slot: { item: 'dirt' } } } },
     thoughts: [{ role: 'thought', text: phrase }],
     recent_events: [{ id: '1', type: 'hud.update', data: { body: 'dot', text: 'Working' } }],
-    coglets: [{ name: 'paper', code_revision: 'paper-build' }, { name: 'minecraft', code_revision: 'product-build' }],
+    coglets: [{ name: 'paper', status: 'ready', code_revision: 'paper-build' }, { name: 'minecraft', status: 'ready', code_revision: 'product-build' }],
   };
   const deck = await openDeck(origin);
   try {
