@@ -68,7 +68,7 @@ export function main() {
   const dir=path.resolve(process.env.CRAFTMAX_REPLY_EVIDENCE??'.reply-evidence');fs.mkdirSync(dir,{recursive:true,mode:0o700});
   const requested=process.env.CRAFTMAX_REPLY_IDS?.split(',');
   if(requested)assert.ok(requested.every(id=>selected.some(s=>s.id===id)));
-  for(const {id} of selected.filter(s=>!requested||requested.includes(s.id)))for(const dataClass of ['minor','adult']) {
+  for(const {id} of selected.filter(s=>!requested||requested.includes(s.id)))for(const dataClass of ['minor','adult'].filter(c=>!process.env.CRAFTMAX_REPLY_CLASS||process.env.CRAFTMAX_REPLY_CLASS===c)) {
     const key=`${id}-${dataClass}`,capture=path.join(dir,`${key}.wire.jsonl`),output=path.join(dir,`${key}.json`);
     // Resume only actual matching-source executions; never reuse another HEAD.
     const source=spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim();
