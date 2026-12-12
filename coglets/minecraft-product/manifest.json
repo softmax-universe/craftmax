@@ -2,7 +2,7 @@
   "version":"1.0",
   "id":"coglet:9999999999999999999999999999999999999999999999999999999999999999",
   "subscriptions":["host.bootstrap","user.request","world.observation","model.result","body.receipt","host.cancel"],
-  "required_capabilities":["llm.complete","minecraft.act","face.say","product.report"],
+  "required_capabilities":["llm.complete","minecraft.act","face.say","product.report","product.thought"],
   "exclusive_outputs":[],
   "budgets":{"compute":100000000,"compute_mode":"wamr-2.4.3-fast-cumulative-v1","memory_pages":256,"wall_time_us":50000,"max_events":64,"host_bytes":4194304}
 }

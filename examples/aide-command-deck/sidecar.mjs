@@ -137,7 +137,7 @@ export class Sidecar {
     this.face = createFaceObserver({now});
     this.trace = createTrace({sanitize,limit});
     this.traceTasks = new Map(); this.traceChat = new Map(); this.traceSlow = null;
-    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],memory:{},tasks:[],goals:[],chat:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
+    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],memory:{},tasks:[],goals:[],chat:[],thoughts:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
   }
   pinThread(thread) {
     if (typeof thread !== 'string' || !thread) throw Error('Expected conversation thread');
@@ -318,7 +318,9 @@ export class Sidecar {
   }
   shown(data) {return this.emit('chat.message',{...data,receipt:true},shownAuthority);}
   emit(type, data, authority) {
-    if (type === 'chat.message' && !this.acceptThread(data.thread)) return null;
+    const chat = type === 'chat.message' || type === 'chat.thought';
+    if (chat && !this.acceptThread(data.thread)) return null;
+    if (type === 'chat.thought') data = {...data,role:'thought'};
     if(type==='chat.message' && authority!==shownAuthority) {
       const {receipt,source,command_id,...ordinary}=data;
       data={...ordinary,...(String(ordinary.id).startsWith('shown:')?{id:`conversation:${ordinary.id}`}:{})};
@@ -326,13 +328,14 @@ export class Sidecar {
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
     if(type==='hud.update')data={...data,body:data.body ?? bodyId(this.view.status.body)};
     const v = this.view, d = sanitize(data);
-    if (type === 'chat.message') {
-      const messages = [...v.chat];
+    if (chat) {
+      const key = type === 'chat.thought' ? 'thoughts' : 'chat';
+      const messages = [...v[key]];
       const at = messages.findIndex(m => m.id === d.id);
       if (at < 0) messages.push(d); else messages[at] = d;
       const next = messages.slice(-this.limit);
-      this.persistChat?.(next);
-      v.chat = next;
+      if (type === 'chat.message') this.persistChat?.(next);
+      v[key] = next;
     }
     const event = {id:++this.sequence,type,time:new Date().toISOString(),data:d};
     this.recordTrace(type,d,event.time);

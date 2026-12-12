@@ -94,7 +94,7 @@ test('model -> committed policy action -> FSF receipt -> next model -> committed
   assert.deepEqual(JSON.parse(receipt.payload.outcome_json), outcome);
   assert.equal(f.modelCalls.length, 2);
   assert.equal(f.modelCalls[0].message.payload.prompt, 'native prompt');
-  assert.deepEqual(f.modelCalls[0].message.payload.schema.required, ['reply', 'action']);
+  assert.deepEqual(f.modelCalls[0].message.payload.schema.required, ['action']);
   assert.equal(f.outputs[0].type, 'speech.speak_chunk');
   assert.equal(f.outputs[0].action.args.text, 'I arrived.');
   assert.ok(f.events.every(e => e.correlation_id === corr));
@@ -545,4 +545,99 @@ test('dense Paper evidence is projected only for guest continuation', async t =>
   assert.deepEqual(f.actionResults.map(data => data.receipt), [original]);
   assert.deepEqual(full, original);
   assert.equal(f.isClosed(), false);
+});
+
+test('installed area and implicit-owner follow skills dispatch through FSF after the query receipt', async t => {
+  const box = { x: 0, y: 70, z: 0, x2: 1, y2: 70, z2: 0 };
+  const placed = y => ({ completed: 2, skipped: [], changed: [0, 1].map(x => ({
+    pos: { x, y, z: 0 }, from: 'minecraft:air', to: 'minecraft:stone',
+  })) });
+  const steps = [
+    ['query', { what: 'ground' }, 'queried', { what: 'ground', ground: { pos: { x: 0, y: 69, z: 0 }, block: 'minecraft:stone' } }],
+    ['clear_area', { ...box, floor_y: 69 }, 'area_cleared', { completed: 0, changed: [],
+      skipped: [0, 1].map(x => ({ pos: { x, y: 70, z: 0 }, code: 'already_air' })) }],
+    ['fill_area', { ...box, block: 'minecraft:stone' }, 'area_filled', placed(70)],
+    ['blueprint', { x: 0, y: 71, z: 0, shape: 'wall', block: 'minecraft:stone', size: { x: 2, y: 1, z: 1 } },
+      'blueprint_built', placed(71)],
+    ['follow', { dist: 3, seconds: 12 }, 'deadline_reached', { pos: { x: 0, y: 70, z: 0 } }],
+  ];
+  const spoken = 'I built the platform and wall, then followed you.';
+  let receiptIndex = 0, sendIndex = 0;
+  const f = fixture(t, {
+    act({ op, args, options }) {
+      const [skill, expected, code, evidence] = steps[sendIndex++];
+      assert.equal(op, 'mc.' + skill);
+      assert.deepEqual(args, expected);
+      assert.equal(options.admit()(), true);
+      assert.equal(options.deadline_s, op === 'mc.follow' ? 12 : 10);
+      return { source: 'adapter', result: { status: 'done', code, evidence } };
+    },
+    dispatch(message, _options, count) {
+      const step = steps[count - 1];
+      if (count > 1) assert.match(message.payload.prompt, new RegExp(steps[count - 2][2]));
+      if (!step) return { reply: spoken, action: null };
+      assert.ok(message.payload.schema.properties.action.anyOf[1].properties.skill.enum.includes(step[0]));
+      return { thought: 'Working on ' + step[0], reply: null, action: { skill: step[0], args_json: JSON.stringify(step[1]) } };
+    },
+    handle({ guest, event, model, output }) {
+      if (guest === 'face') output('speech.speak_chunk', event.payload, 'face');
+      else if (event.kind === 'user.request') {
+        assert.equal(event.payload.play_profile, 'creative-sandbox');
+        assert.deepEqual(event.payload.advertised_ops, steps.map(([skill]) => 'mc.' + skill));
+        model();
+      } else if (event.kind === 'body.receipt') {
+        const { action_id, outcome_json } = event.payload;
+        assert.equal(action_id, actionId);
+        assert.equal(JSON.parse(outcome_json).result.code, steps[receiptIndex++][2]);
+        model(outcome_json);
+      } else if (event.kind === 'model.result') {
+        const { thought, reply, action } = JSON.parse(event.payload.decision_json);
+        if (thought) output('product.thought', { text: thought });
+        if (reply) output('face.say', { text: reply });
+        if (action) output('minecraft.act', { op: 'mc.' + action.skill, args_json: action.args_json });
+      }
+    },
+  });
+  f.connector.routes.get('h_pip').capabilities = { ops: steps.map(([skill]) => 'mc.' + skill) };
+  f.notify('body.appeared', { owner: { player: 'p_owner', online: true, data_class: 'adult' },
+    capabilities: { creative: true } });
+  await f.product.chat('Clear and build a platform with a wall, then follow me.', { correlation_id: corr });
+  assert.equal(receiptIndex, steps.length);
+  assert.equal(f.modelCalls.length, steps.length + 1);
+  assert.deepEqual(f.events.filter(e => e.guest === 'face').map(e => e.payload.text), [spoken]);
+  assert.deepEqual(f.outputs.map(o => o.type), [...steps.map(() => 'product.thought'), 'speech.speak_chunk']);
+  assert.ok(f.events.every(e => e.correlation_id === corr));
+});
+
+test('only the authenticated route supplies planner operations', async t => {
+  const f = fixture(t, {
+    dispatch(message) {
+      const action = message.payload.schema.properties.action.anyOf[1];
+      assert.deepEqual(action.properties.skill.enum, ['query', 'place', 'blueprint']);
+      return { action: null };
+    },
+  });
+  f.connector.routes.get('h_pip').capabilities = { ops: ['mc.place', 'mc.query', 'mc.blueprint', 'mc.reply'] };
+  f.notify('body.appeared', { owner: { player: 'p_owner', online: true },
+    capabilities: { ops: ['mc.fill_area', 'mc.clear_area'] } });
+  await f.product.deliver({ source: sources.user, kind: 'user.request', seq: 1, correlation_id: corr,
+    payload: { intent: 'Build a platform', advertised_ops: ['mc.fill_area'] } });
+  const request = f.events.find(event => event.kind === 'user.request');
+  assert.deepEqual(request.payload.advertised_ops, ['mc.place', 'mc.query', 'mc.blueprint']);
+  assert.equal(f.calls.length, 0);
+});
+
+test('malformed committed area payloads and explicit follow players never reach the connector', async t => {
+  for (const args of [
+    { op: 'mc.fill_area', args_json: '[]' },
+    { op: 'mc.clear_area', args_json: '{' },
+    { op: 'mc.follow', args_json: '{"dist":3,"seconds":12,"player":"p_other"}' },
+    { op: 'mc.follow', args_json: '{"dist":3,"seconds":61}' },
+  ]) {
+    const f = fixture(t, { handle({ event, output }) {
+      if (event.kind === 'user.request') output('minecraft.act', args);
+    } });
+    await assert.rejects(f.product.chat('Run a skill', { correlation_id: corr }));
+    assert.equal(f.calls.length, 0);
+  }
 });
