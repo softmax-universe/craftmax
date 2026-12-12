@@ -39,14 +39,16 @@ export function watchdogControllerClass(Controller,control) {
 /** `getThread` must return the launcher's pinned relay conversation, never input from HTTP. */
 export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{throw Error('Typed watchdog retirement is unavailable');}}) {
   const prepared=new Set();
-  return async ({kind,id,jobs=[],task_ids,resolveJobs,admissionsPending}) => {
+  return async ({kind,id,jobs=[],task_ids,resolveJobs,admissionsPending,producerRevisions}) => {
     const thread=getThread();
     if(!['goal','task'].includes(kind) || typeof id!=='string' || !id)throw Error('Expected a watchdog goal/task target');
     if(typeof thread!=='string' || !thread)throw Error('Watchdog cannot pause without a pinned conversation');
-    const scope=JSON.stringify([thread,kind,id,[...(task_ids??[])].sort()]);
+    const revisions=(task_ids ?? [id]).filter(task=>Object.hasOwn(producerRevisions ?? {},task))
+      .sort().map(task=>[task,producerRevisions[task]]);
+    const scope=JSON.stringify([thread,kind,id,[...(task_ids??[])].sort(),revisions]);
     const retry=prepared.has(scope);
     const ask=async confirm=>{
-      const reply=await controller.request({type:'deck.watchdog.pause',id:randomUUID(),params:{kind,id,thread,token,...(retry || confirm===true?{retiring:true}:{}),...(Array.isArray(task_ids)?{task_ids}:{}),...(confirm===undefined?{}:{confirm}),...(confirm===true?{verify_only:true}:{})}});
+      const reply=await controller.request({type:'deck.watchdog.pause',id:randomUUID(),params:{kind,id,thread,token,...(retry || confirm===true?{retiring:true}:{}),...(Array.isArray(task_ids)?{task_ids}:{}),...(confirm===undefined?{}:{confirm}),...(confirm===true?{verify_only:true}:{}),...(revisions.length?{producer_revisions:Object.fromEntries(revisions)}:{})}});
       if(reply?.error) {
         const error=Error(reply.error.message);error.code=reply.error.data?.code ?? 'unavailable';throw error;
       }
@@ -81,7 +83,7 @@ export function watchdogPause(controller,{token,getThread,retireJobs=async()=>{t
       if(!isCurrent())continue;
       if(notification_failed)throw Object.assign(Error('Watchdog stall notification failed'),{code:'unavailable'});
       prepared.delete(scope);
-      return Object.defineProperty({...result,paused:true},'isCurrent',{value:()=>{
+      return Object.defineProperty({...result,paused:result.superseded!==true},'isCurrent',{value:()=>{
         // Close the final microtask gap at the detector's publication point.
         prepared.add(scope);
         if(!isCurrent())return false;
@@ -126,8 +128,9 @@ export function ownerWatchdogs({sidecar,startWatchdog,bridge,owner,isOwned,pause
   const entries=new Map();
   let closing;
   function ensure(body) {
-    if(closing || !isOwned(body))return;
+    if(closing)return;
     if(entries.has(body))return entries.get(body);
+    if(!isOwned(body))return;
     const entry={pending:[]};
     entries.set(body,entry);
     // A private emit hook lets each detector subscribe independently. Publish

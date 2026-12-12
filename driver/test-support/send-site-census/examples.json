@@ -1603,9 +1603,9 @@
   },
   "examples/aide-command-deck/watchdog-control-coglet.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "545a702ea81e8a7f61e85d204115f91eadb4d7a457e25094bbab0192495c71f6",
-    "callsSignature": "535ceeb88b470076396c0e1dc14ec6d6807a2e39eaa645a5ae7caebb6ef28b69",
-    "callCount": 90,
+    "executableSignature": "cb2a40ba9d9a9b92ecbd0938efd5a8973784b42bc5ea2f990408e3d546a0452d",
+    "callsSignature": "58ca67c4d2e22a0275ebee2f258eaf0e4e004beffd7dbde672de4db6cd4fcfd6",
+    "callCount": 106,
     "sendSites": [
       {
         "context": "<module>/serveControl/send",
@@ -1661,15 +1661,15 @@
   },
   "examples/aide-command-deck/watchdog-control.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c2e557120480a935c613bcc6e798ef6066a335b13d9afd6b2eb147110ee8f793",
-    "callsSignature": "27d2d40bf5e6db3e58f76e2ab9395c1fe5bcdd6f300d53fcae95f990ae069eeb",
-    "callCount": 112,
+    "executableSignature": "e30c3d53c29dd7a4665517a115c88a1107fd89cbfbfdea0a185dc96417338b45",
+    "callsSignature": "fc6ba74007fb08f0faa7949b80b29948bd8bca249cb84c9c39ea3a8755d4ebd8",
+    "callCount": 117,
     "sendSites": [
       {
         "context": "<module>/watchdogPause/ask/reply",
         "callee": "controller.request",
         "type": "CallExpression",
-        "signature": "0ae76d7329cc925648bc88cb9f15a08abe2941531a57a2be7f48aa734c38ba46"
+        "signature": "a64ee8fa97cb7e25be13e2722d73a5f6a4a444769a6f24e3555cd4398a4498db"
       }
     ],
     "imports": [
@@ -1709,9 +1709,9 @@
   },
   "examples/aide-command-deck/watchdog.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "01ef55b0f26b2d6fea01b412fbacf2a669fed295ccf4cc7f6e05c93faa7e699d",
-    "callsSignature": "f7b554f0738114d0d74c2b1d0bcdfeb77f6da5707dab8cbf34e63f33b673b098",
-    "callCount": 207,
+    "executableSignature": "16a4854893c6e6864b0a98b274ebe4f07aeaa817baae693bf77554306f444b9c",
+    "callsSignature": "a310beffb7f0d869aa0fc80ca569246385b90f4949aea2877da6bfdcb78e7482",
+    "callCount": 218,
     "sendSites": [],
     "imports": [
       {

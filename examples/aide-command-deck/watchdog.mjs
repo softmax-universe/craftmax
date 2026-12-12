@@ -90,6 +90,13 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     return active ? {kind:'goal',id:task.goal_id} : {kind:'task',id:task.id};
   }
   const lookupTask=id=>resolveTask ? resolveTask(id) : sidecar.view.tasks.find(t=>t.id===id);
+  const validTask=(task,id)=>task?.id===id && task.conversation_id===sidecar.thread;
+  const revisionOf=task=>Number.isSafeInteger(task?.revision) && task.revision>=0 ? task.revision : undefined;
+  const inScope=({task_id,revision},target,includeUnknown=false)=>{
+    if(!(target.task_ids ?? [target.id]).includes(task_id))return false;
+    if(!Object.hasOwn(target.producerRevisions,task_id))return true;
+    return revision===undefined ? includeUnknown : revision<=target.producerRevisions[task_id];
+  };
   function clearWindow(h) {
     h.receipts=[];h.owners=[];h.last.clear();
   }
@@ -134,35 +141,50 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
   // Aggregate a goal across its correlated jobs; never guess unattributed work.
   function observe(type,data) {
     if(!data.task_id || data.body!==body)return;
-    if(type==='action.start' && typedAdmission(data.op) && data.args?.dry!==true)admissions.set(data.id,data.task_id);
-    if(type!=='action.result')return;
+    const starting=type==='action.start' && typedAdmission(data.op) && data.args?.dry!==true;
+    if(!starting && type!=='action.result')return;
     const pull=statusPull(data.op);
-    let receipt=data.receipt;
+    let receipt=data.receipt, polledProducer;
     if(pull) {
       // Result args come from the correlated request. RPC errors carry no job ID,
       // and a successful status still has to echo the exact requested job.
       const jobId=data.args?.job_id;
       const controller=data.op==='mc.build_status'?'builds':'clears';
-      if(typeof jobId!=='string' || !jobId || jobOwners.get(`${controller}:${jobId}`)!==data.task_id)return;
+      if(typeof jobId!=='string' || !jobId)return;
+      polledProducer=jobOwners.get(`${controller}:${jobId}`);
+      if(polledProducer?.task_id!==data.task_id)return;
       receipt=correlatedStatus(receipt,jobId);
       if(!receipt)return;
     }
     // Typed build/clear admissions must register their live job even at zero progress.
     const complete=pull || completedReceipt(receipt,data.op), jobOp=/^mc\.(build|clear)/.test(data.op ?? '');
-    if(!complete && !jobOp)return;
+    if(!starting && !complete && !jobOp)return;
     // Publisher receipts can precede the 1s projection or follow task completion.
     // Production resolves identity directly from the read-only Factory store.
+    const admission=admissions.get(data.id);
     let task;
     try {task=lookupTask(data.task_id);}
     catch {
+      // A start without a Factory witness is still an unresolved admission.
+      if(starting && !admission)admissions.set(data.id,{task_id:data.task_id,unverified:true});
       // A missing observation may have been progress: never pause on stale zeros.
       for(const h of histories.values())clearWindow(h);
       sidecar.error({code:'watchdog.correlation_failed',message:'Watchdog could not correlate an action receipt.'});return;
     }
-    if(!task || task.id!==data.task_id || task.conversation_id!==sidecar.thread)return;
-    // Pending retirement follows validated producer identity even after goal
-    // deactivation changes its ordinary receipt target to a standalone task.
-    const custody=[...pending.values()].find(p=>p.kind==='goal' && p.id===task.goal_id && p.task_ids?.includes(task.id));
+    if(!validTask(task,data.task_id))return;
+    const pendingProducer=[...pending.values()].find(p=>(p.kind==='task' || p.id===task.goal_id) &&
+      (p.task_ids ?? [p.id]).includes(task.id));
+    const limit=pendingProducer?.producerRevisions?.[task.id];
+    const revision=revisionOf(task);
+    if(starting) {
+      // The blocking CAS can precede the producer's shutdown acknowledgement.
+      const retiring=limit!==undefined && task.status==='blocked' && revision===limit+1;
+      if(!admission)admissions.set(data.id,{task_id:task.id,revision:retiring?limit:revision});
+      return;
+    }
+    // The start witness survives both Factory's block and a subsequent resume.
+    const producer=polledProducer ?? (admission?.task_id===task.id ? admission : {task_id:task.id,revision});
+    const custody=pendingProducer?.kind==='goal' && inScope(producer,pendingProducer) ? pendingProducer : undefined;
     const target=custody ? {kind:'goal',id:custody.id} : targetFor(task), id=key(target);
     if(target.kind==='task' && task.status!=='in_progress' && !pending.has(id))return;
     let history=histories.get(id);
@@ -172,7 +194,7 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     const evidence=progressEvidence(receipt,history.totals,task.id,data.op);
     for(let depth=0;depth<8 && receipt && typeof receipt==='object';depth++) {
       if(receipt.error) {
-        if(typedAdmission(data.op) && admissions.get(data.id)===task.id && evidence!=='unknown')admissions.delete(data.id);
+        if(typedAdmission(data.op) && admission?.task_id===task.id && evidence!=='unknown')admissions.delete(data.id);
         break;
       }
       if(receipt.source==='controller' && typeof receipt.job_id==='string') {
@@ -181,15 +203,16 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
         // A status poll never grants Stop authority over another producer's job.
         const jobKey=`${controller}:${receipt.job_id}`;
         if(controller && ['mc.build','mc.clear'].includes(data.op) && !jobOwners.has(jobKey)) {
-          jobOwners.set(jobKey,task.id);
+          jobOwners.set(jobKey,producer);
           if(jobOwners.size>500)jobOwners.delete(jobOwners.keys().next().value);
         }
-        if(controller && jobOwners.get(jobKey)===task.id) {
+        const jobProducer=jobOwners.get(jobKey);
+        if(controller && jobProducer?.task_id===task.id) {
           // A controller status of "done" alone can precede settlement.
           const completed=receipt.status==='done' && receipt.done===true && receipt.stop_unconfirmed!==true;
-          history.jobs.set(jobKey,{controller,id:receipt.job_id,task_id:task.id,completed});
+          history.jobs.set(jobKey,{controller,id:receipt.job_id,...jobProducer,completed});
         }
-        if(typedAdmission(data.op) && admissions.get(data.id)===task.id)admissions.delete(data.id);
+        if(typedAdmission(data.op) && admission?.task_id===task.id && !admission.unverified)admissions.delete(data.id);
         break;
       }
       receipt=receipt.result ?? receipt.value;
@@ -201,21 +224,25 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     }
     if(evidence==='admission' || !complete)return;
     if(target.kind==='task' && task.status!=='in_progress')return;
-    history.receipts.push(evidence);history.owners.push(task.id);history.last.set(task.id,evidence);if(history.last.size>200)history.last.delete(history.last.keys().next().value);history.receipts=history.receipts.slice(-30);history.owners=history.owners.slice(-30);
+    history.receipts.push(evidence);
+    history.owners.push(producer);
+    history.last.set(task.id,evidence);
+    if(history.last.size>200)history.last.delete(history.last.keys().next().value);
+    history.receipts=history.receipts.slice(-30);history.owners=history.owners.slice(-30);
   }
   sidecar.emit=function(type,data,...authority) {
     const result=original.call(this,type,data,...authority);
     if(type==='task.update' || type==='state.update' && (Object.hasOwn(data,'goals') || Object.hasOwn(data,'tasks')))reconcileTargets();
     observe(type,data);return result;
   };
-  const scopedJobs=(h,scope)=>[...h.jobs.values()].filter(j=>!scope || scope.includes(j.task_id)).map(({controller,id})=>({controller,id}));
+  const scopedJobs=(h,target)=>[...h.jobs.values()].filter(j=>inScope(j,target)).map(({controller,id})=>({controller,id}));
   // Recovered owners drop out individually, so one producer's recovery never
   // cancels another's retirement.
   const unrecovered=(h,owner)=>{
     // Only an explicitly running producer can recover. A late receipt from a
     // blocked producer cannot release an unacknowledged physical Stop fence.
     let task;try{task=lookupTask(owner);}catch{return true;}
-    if([...admissions.values()].includes(owner) || [...h.jobs.values()].some(job=>job.task_id===owner && !job.completed))return true;
+    if([...admissions.values()].some(a=>a.task_id===owner) || [...h.jobs.values()].some(job=>job.task_id===owner && !job.completed))return true;
     return task?.status!=='in_progress' || task.conversation_id!==sidecar.thread || h.last.get(owner)!=='progress';
   };
   async function tick() {
@@ -228,11 +255,14 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
         let streak=0;for(let i=h.receipts.length-1;i>=0 && h.receipts[i]==='zero';i--)streak++;
         // Preserve shared zero evidence across producers, including sequential tasks.
         // A producer with progress in the window must earn its own zero streak.
-        const zeros=new Map(), progressing=new Set();
+        const zeros=new Map(), progressing=new Set(), revisions=new Map();
         for(let i=0;i<h.receipts.length;i++){
-          const owner=h.owners[i];
+          const {task_id:owner,revision}=h.owners[i];
           if(h.receipts[i]==='progress')progressing.add(owner);
-          if(i>=h.receipts.length-streak)zeros.set(owner,(zeros.get(owner)??0)+1);
+          if(i>=h.receipts.length-streak){
+            zeros.set(owner,(zeros.get(owner)??0)+1);
+            if(revision!==undefined)revisions.set(owner,Math.max(revisions.get(owner)??0,revision));
+          }
         }
         const stalled=[...zeros.keys()].filter(owner=>!progressing.has(owner)||zeros.get(owner)>=15);
         // A still-active producer may recover after a refused/uncertain pause.
@@ -251,36 +281,44 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
         }
         if(!custody && (streak<15 || !stalled.length))continue;
         // Pending custody remembers the stalled producers so an inactive retry stays scoped.
-        const target=custody ?? {...h.target,...(h.target.kind==='goal' && stalled.length?{task_ids:stalled}:{})};pending.set(id,target);
+        const target=custody ?? {...h.target,...(h.target.kind==='goal'?{task_ids:stalled}:{}),
+          producerRevisions:Object.fromEntries(revisions)};
+        pending.set(id,target);
         const task_id=target.task_ids?.[0] ?? target.id;
         const scope={task_id,...(target.kind==='goal'?{goal_id:target.id,task_ids:target.task_ids}:{})};
         // Detection is visible even while retirement is pending or refused.
         sidecar.emit('watchdog.stall',{...scope,body,consecutive:streak,window:h.receipts.length,paused:false,message:'Stalled: pause not yet acknowledged'});
         const inspection=(async()=>{
-          let paused=false;
-          try {const jobs=scopedJobs(h,target.task_ids),request=jobs.length?{...target,jobs}:{...target};
-          // Builds admitted while Factory blocks the producer must still be Stopped.
-          Object.defineProperties(request,{
-            resolveJobs:{value:()=>scopedJobs(h,target.task_ids)},
-            admissionsPending:{value:()=>[...admissions.values()].some(task=>target.kind==='task'?task===target.id:target.task_ids?.includes(task))},
-          });
-          const ack=await pause(request);
-          if(ack?.paused!==true || ack.isCurrent?.()===false)throw Error('Watchdog retirement was not acknowledged');
-          paused=true;}
+          let paused=false,superseded=false;
+          try {
+            const {producerRevisions,...request}=target, jobs=scopedJobs(h,target);
+            if(jobs.length)request.jobs=jobs;
+            // Include late admissions of the blocked producer throughout the drain.
+            Object.defineProperties(request,{
+              resolveJobs:{value:()=>scopedJobs(h,target)},
+              admissionsPending:{value:()=>[...admissions.values()].some(producer=>inScope(producer,target,true))},
+              producerRevisions:{value:producerRevisions},
+            });
+            const ack=await pause(request);
+            if(ack?.paused!==true && ack?.superseded!==true || ack.isCurrent?.()===false)
+              throw Error('Watchdog retirement was not acknowledged');
+            superseded=ack.superseded===true;
+            paused=ack.paused===true;
+          }
           catch {if(!closed)sidecar.error({code:'watchdog.pause_failed',task_id,message:'Watchdog could not confirm producer retirement; retrying scoped pause.'});}
           if(closed || histories.get(id)!==h)return;
           sidecar.emit('watchdog.stall',{...scope,body,consecutive:streak,window:h.receipts.length,paused,
             message:paused?'Paused: no net progress':'Stalled: pause not yet acknowledged'});
-          if(paused){
+          if(paused || superseded){
             pending.delete(id);
-            if(target.kind!=='goal')histories.delete(id);
+            if(target.kind!=='goal' && paused)histories.delete(id);
             else {
-              const retired=new Set(target.task_ids);
+              const retired=new Set(target.task_ids ?? [target.id]);
               // Keep sibling evidence and all progress/unknown separators; an
               // acknowledged scope must not erase another producer's stall.
-              const keep=h.receipts.map((e,i)=>!retired.has(h.owners[i]) || e!=='zero');
+              const keep=h.receipts.map((e,i)=>e!=='zero' || !inScope(h.owners[i],target));
               h.receipts=h.receipts.filter((_,i)=>keep[i]);h.owners=h.owners.filter((_,i)=>keep[i]);
-              for(const [job,j] of h.jobs)if(retired.has(j.task_id))h.jobs.delete(job);
+              for(const [job,j] of h.jobs)if(inScope(j,target))h.jobs.delete(job);
               for(const owner of retired)h.last.delete(owner);
             }
           }

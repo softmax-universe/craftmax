@@ -36,12 +36,18 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
     const p=event.params;
     if(!object(p) || !['goal','task'].includes(p.kind) || typeof p.id!=='string' || !p.id ||
       typeof p.thread!=='string' || !p.thread || typeof event.id!=='string' || !event.id ||
-      Object.keys(p).some(key=>!['token','kind','id','thread','task_ids','confirm','retiring','verify_only'].includes(key)) ||
+      Object.keys(p).some(key=>!['token','kind','id','thread','task_ids','confirm','retiring','verify_only','producer_revisions'].includes(key)) ||
       Object.hasOwn(p,'confirm') && typeof p.confirm!=='boolean' ||
       Object.hasOwn(p,'verify_only') && (p.verify_only!==true || p.confirm!==true) ||
       Object.hasOwn(p,'retiring') && p.retiring!==true ||
       Object.hasOwn(p,'task_ids') && (p.kind!=='goal' || !Array.isArray(p.task_ids) || !p.task_ids.length || p.task_ids.some(t=>typeof t!=='string' || !t)))
       refuse('invalid','Expected one goal/task ID and the pinned conversation thread');
+    const revisionScope=p.producer_revisions;
+    if(revisionScope!==undefined && (p.confirm===undefined || p.confirm===true && !p.verify_only || !object(revisionScope) ||
+      Object.entries(revisionScope).some(([id,revision])=>!(p.task_ids ?? [p.id]).includes(id) ||
+        !Number.isSafeInteger(revision) || revision<0)))
+      refuse('invalid','Expected revisions for scoped watchdog producers');
+    const revisionFor=id=>Object.hasOwn(revisionScope ?? {},id)?revisionScope[id]:undefined;
     const listed=await ask('task.list',{include_finished:true});
     if(!Array.isArray(listed.tasks))refuse('unavailable','Factory did not return task correlation');
     let updates;
@@ -83,24 +89,40 @@ export function controlHandler({token,publish,orchestrator='factory/orchestrator
       try {await publishChecked('watchdog.stall',{kind:p.kind,id:p.id,paused:false});}
       catch(error) {notificationFailed=true;notificationError=error;}
     }
+    const inTarget=task=>p.kind==='goal' ? task.goal_id===p.id && (!p.task_ids || p.task_ids.includes(task.id)) : task.id===p.id;
     for(const task of p.confirm===true ? [] : updates) {
       if(!Number.isSafeInteger(task.revision) || task.revision<0)refuse('unavailable','Factory did not return a task revision');
+      const expected=revisionFor(task.id);
+      // Retry the blocked producer's shutdown fence, but never block a resume
+      // under a revision outside the original retirement.
+      if(expected!==undefined && task.revision!==expected &&
+        !(task.status==='blocked' && task.revision===expected+1))continue;
       await ask('task.update',{task_id:task.id,status:'blocked',conversation_id:p.thread,revision:task.revision},`${request_id}:${task.id}:${task.revision}`);
     }
     async function confirmRetired() {
       // A successor can start while a subscriber publication/stop fence awaits.
-      // Never expand this request's validated authority or acknowledge that race:
-      // leave the detector's history intact for a freshly scoped retry.
+      // Allow the host to finish draining the old scope after a resume. The
+      // superseded result never acknowledges a pause of the current producer.
       const current=await ask('task.list',{include_finished:true});
       if(!Array.isArray(current.tasks))refuse('unavailable','Factory did not return retirement correlation');
-      if(current.tasks.some(task=>(p.kind==='goal'?task.goal_id===p.id && (!p.task_ids || p.task_ids.includes(task.id)):task.id===p.id) && ['pending','in_progress'].includes(task.status)))
+      let superseded=false;
+      for(const [id,expected] of Object.entries(revisionScope ?? {})) {
+        const task=current.tasks.find(task=>task.id===id && inTarget(task) && task.conversation_id===p.thread);
+        if(!task || !Number.isSafeInteger(task.revision) || task.revision<expected)
+          refuse('conflict','Retirement lost its pinned producer revision');
+        if(task.status==='blocked' && task.revision>expected+1 ||
+          ['pending','in_progress'].includes(task.status) && task.revision>expected) superseded=true;
+      }
+      if(current.tasks.some(task=>inTarget(task) && ['pending','in_progress'].includes(task.status) &&
+        !(task.revision>revisionFor(task.id))))
         refuse('conflict','Target has an unretired producer; watchdog must revalidate its scope');
+      return superseded;
     }
-    if(p.kind==='goal' || p.confirm!==undefined)await confirmRetired();
+    const superseded=(p.kind==='goal' || p.confirm!==undefined) && await confirmRetired();
     // Preparation authorizes the host to drain scoped jobs even if Face failed.
     // Only the final pause ACK must fail closed on the notification error.
     if(p.confirm===false || p.verify_only)return {ready:true,kind:p.kind,id:p.id,status:'blocked',request_id,
-      ...(notificationFailed?{notification_failed:true}:{})};
+      ...(notificationFailed?{notification_failed:true}:{}),...(superseded?{superseded:true}:{})};
     if(notificationFailed)throw notificationError;
     // Bus subscribers (including Face) receive only an acknowledged retirement.
     await publishChecked('watchdog.stall',{kind:p.kind,id:p.id,paused:true});
