@@ -563,9 +563,9 @@ test('active read-only memory projections count as healthy in the bus summary',a
   const boot = fixture();
   boot.status = {...boot.status,mode:'coglet'};
   boot.coglets = [{name:'adapter',health:'healthy'},...memoryCogletStatuses({})];
-  assert.equal(boot.coglets.length,5);
+  assert.equal(boot.coglets.length,6);
   const h = harness({boot});
-  assert.match(h.$('bus-toggle').textContent,/5\/5 healthy/);
+  assert.match(h.$('bus-toggle').textContent,/6\/6 healthy/);
 });
 test('runtime topology has one SVG and the waterfall highlights indirect correlated hops across filters',async () => {
   const boot = fixture();

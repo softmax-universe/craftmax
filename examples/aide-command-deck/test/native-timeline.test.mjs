@@ -130,7 +130,7 @@ function panelHarness(page, overview) {
   const nodes = new Map(), copied = [];
   class Node {
     constructor(tag = 'div') { this.tagName = tag.toUpperCase(); this.children = []; this.dataset = {}; this.attrs = {}; this.events = new Map();
-      this.style = { setProperty() {} }; this._text = ''; this.className = ''; this.hidden = false; }
+      this.value = ''; this.style = { setProperty() {} }; this._text = ''; this.className = ''; this.hidden = false; }
     set id(v) { this._id = v; nodes.set(v, this); } get id() { return this._id; }
     setAttribute(k, v) { this.attrs[k] = v; } getAttribute(k) { return this.attrs[k]; }
     addEventListener(type, fn) { this.events.set(type, [...(this.events.get(type) ?? []), fn]); }
@@ -153,6 +153,7 @@ function panelHarness(page, overview) {
     node.hidden = /(?:^|\s)hidden(?:\s|$)/.test(match[2]);
     nodes.set(match[3], node);
   }
+  nodes.get('memory-timeline').append(nodes.get('timeline-list'));
   nodes.get('voice-mode').value = 'off';
   const boot = new Node('script'); boot.textContent = JSON.stringify(overview); nodes.set('cm-boot-snapshot', boot);
   class EventSource { static CLOSED = 2; constructor() { this.readyState = 0; } addEventListener() {} close() {} }

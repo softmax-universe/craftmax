@@ -1,3 +1,4 @@
+import {minecraftMemory} from './minecraft-memory.mjs';
 // Bounded read-only diagnostics. Remembered/proposed is never action authority.
 const rows = value => Array.isArray(value) ? value : [];
 const pick = (value, keys) => Object.fromEntries(keys.filter(k => value?.[k] !== undefined).map(k => [k,value[k]]));
@@ -34,6 +35,6 @@ export function projectMemory({view, worldMemory, skills = [], owner:boundOwner}
     profile:{available:!!exposed?.profile,
       preferences:rows(exposed?.profile?.preferences).filter(v => typeof v === 'string' || v && typeof v === 'object').slice(-32).map(v => typeof v === 'string' ? v : pick(v,['name','value','text'])),
       rules:rows(exposed?.profile?.rules).filter(v => typeof v === 'string' || v && typeof v === 'object').slice(-32).map(v => typeof v === 'string' ? v : pick(v,['name','value','text'])),requests},
-    episodes,
+    episodes,minecraft:minecraftMemory,
     note:'Advisory observations only. Installed skills are not verified skills; selections are not successful executions. No retrieval history or inbox database is inferred.'};
 }

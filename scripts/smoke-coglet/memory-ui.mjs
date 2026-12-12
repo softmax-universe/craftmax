@@ -29,10 +29,10 @@ try {
   const { page } = deck;
   await page.click('#memory-toggle'); await page.waitForSelector('#memory-tabs button');
   const tabs = await page.$$eval('#memory-tabs button', b => b.map(n => ({ text: n.innerText.replace(/\s+/g, ' ').trim(), count: n.querySelector('.mem-count').innerText })));
-  assert.deepEqual(tabs.map(t => t.text.replace(/\s*\d+$/, '').replace(/^\S+\s/, '')), ['Timeline', 'World & Builds', 'Skills', 'Profile', 'Updates']);
-  assert.equal(tabs[2].count, String(catalog.length)); assert.ok(Number(tabs[4].count) >= 4);
+  assert.deepEqual(tabs.map(t => t.text.replace(/\s*\d+$/, '').replace(/^\S+\s/, '')), ['Timeline', 'World & Builds', 'Skills', 'Profile', 'Minecraft KB', 'Updates']);
+  assert.equal(tabs[2].count, String(catalog.length)); assert.ok(Number(tabs[5].count) >= 4);
   const colors = await page.$$eval('#memory-tabs .mem-count', n => n.map(x => getComputedStyle(x).color));
-  assert.equal(new Set(colors).size, 5, 'each tab count pill has a distinct color: ' + colors);
+  assert.equal(new Set(colors).size, 6, 'each tab count pill has a distinct color: ' + colors);
   assert.ok(await page.isVisible('#memory-timeline')); assert.ok(!(await page.isVisible('#memory-skills')));
   await page.click('#memory-tab-skills');
   const rows = await page.$$eval('#memory-skills details.skill-row', d => d.map(n => ({ open: n.open, h: n.getBoundingClientRect().height, op: n.querySelector('.op-pill').innerText, name: n.querySelector('b').innerText, badge: n.querySelector('.verify-badge').innerText })));
@@ -46,7 +46,28 @@ try {
   const log = await page.$$eval('#memory-updates .update-row', n => n.map(x => x.innerText.replace(/\s+/g, ' ')));
   assert.ok(log.length >= 4); for (const c of ['memory/world', 'memory/skills', 'memory/profile', 'memory/timeline']) assert.ok(log.some(l => l.includes(c)), c);
   await page.click('#memory-tab-world'); await page.click('#memory-tab-profile');
+  await page.click('#memory-profile details summary');
   assert.match(await page.$eval('#memory-profile', n => n.innerText), /Palette[\s\S]*Oak[\s\S]*Ask before demolition/);
+  await page.click('#bus-toggle');
+  for (const id of ['timeline','world','skills','profile','minecraft']) {
+    await page.locator('#topology [aria-label="memory/' + id + '"]').click();
+    assert.ok(await page.isVisible('#memory-' + id));
+    assert.equal(await page.$eval('#memory-search', n => document.activeElement === n),true);
+  }
+  await page.click('#memory-tab-profile');
+  await page.fill('#memory-search','oak');
+  assert.equal(await page.locator('#memory-profile details:not([hidden])').count(),1);
+  assert.match(await page.textContent('#memory-search-count'),/1 of 4 entries/);
+  await page.selectOption('#memory-search-scope','all');
+  for (const id of ['timeline','world','skills','profile','minecraft','updates']) assert.ok(await page.isVisible('#memory-' + id));
+  await page.fill('#memory-search','furnace');
+  assert.ok(await page.locator('#memory-minecraft details:not([hidden])').count());
+  assert.equal(await page.locator('#memory-profile details:not([hidden])').count(),0);
+  await page.fill('#memory-search','not-present-xyz');
+  assert.match(await page.textContent('#memory-search-count'),/No matches/);
+  await page.click('#memory-search-clear');
+  assert.equal(await page.inputValue('#memory-search'),'');
+  await page.selectOption('#memory-search-scope','active');
   const body = await page.$eval('#memory-body', n => n.innerText);
   assert.doesNotMatch(body, /\{"|\[object Object\]/); assert.equal(await page.$$eval('#memory-body pre', n => n.length), 0);
   assert.ok((await page.$$eval('#memory-body .badge', n => n.filter(b => b.innerText.includes('Copy JSON')).length)) >= 1);
