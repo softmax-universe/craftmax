@@ -231,7 +231,11 @@ export class NativeProduct {
     this.tel('factoryRecord', ticket, record, performance.now() - started);
     return record;
   }
-  hasInstalledSkill(skill) { return skills.includes(skill); }
+  // Installed AND advertised by the selected helper's route (same gate as the planner schema).
+  hasInstalledSkill(skill) {
+    const allowed = this.advertisedOps ?? baselineOps;
+    return skills.includes(skill) && allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill);
+  }
   setSkillGuidance(skill, guidance) { this.skillGuidance.set(skill, guidance); }
   guidePrompt(prompt) {
     if (!this.skillGuidance.size) return prompt;
