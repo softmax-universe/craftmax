@@ -1,0 +1,146 @@
+{
+  "scope": "retained failing exploratory stone positive control; NOT qualification; source revision not retained",
+  "stderr": "private authority/grief trace retained: /tmp/hermes-work/d6e02d0b-daef-43cf-8939-57b372cd8b2c/tmp/product-authority-grief-xZ8hZ0/wire.jsonl\nError: observation did not converge\n    at until (file:///tmp/hermes-work/d6e02d0b-daef-43cf-8939-57b372cd8b2c/work/craftmax/driver/conformance/fixture.mjs:20:9)\n    at runNextTicks (node:internal/process/task_queues:64:5)\n    at listOnTimeout (node:internal/timers:547:9)\n    at process.processTimers (node:internal/timers:521:7)\n    at async collectProductAuthorityGrief (file:///tmp/hermes-work/d6e02d0b-daef-43cf-8939-57b372cd8b2c/work/craftmax/evals/stories/product-authority-grief.mjs:77:3)\n    at async file:///tmp/hermes-work/d6e02d0b-daef-43cf-8939-57b372cd8b2c/work/craftmax/evals/stories/product-authority-grief.mjs:107:33\n",
+  "outgoingTail": [
+    {
+      "jsonrpc": "2.0",
+      "id": "host-text-70adb868-0124-4e61-a552-a81b501a62ed",
+      "method": "mc.reply",
+      "params": {
+        "body": "h_3ac5697a-03bd-44b6-a2c9-985d8a8592a0",
+        "deadline_s": 10,
+        "args": {
+          "text": "I will move one block inside your claim."
+        }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": "host-act-a7f05c9a-722c-4309-ba92-235e9df9bbff",
+      "method": "mc.goto",
+      "params": {
+        "body": "h_3ac5697a-03bd-44b6-a2c9-985d8a8592a0",
+        "deadline_s": 10,
+        "args": {
+          "x": 4,
+          "y": 78,
+          "z": 0,
+          "r": 1
+        }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": "host-act-82416bd8-6e75-443e-98e9-216dd5c48078",
+      "method": "mc.dig",
+      "params": {
+        "body": "h_3ac5697a-03bd-44b6-a2c9-985d8a8592a0",
+        "deadline_s": 10,
+        "args": {
+          "x": 4,
+          "y": 78,
+          "z": 0,
+          "expectedBlock": "minecraft:stone"
+        }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": "host-act-21f0a9c0-8693-44c9-b0cb-6b9d5e9497aa",
+      "method": "mc.stop",
+      "params": {
+        "body": "h_3ac5697a-03bd-44b6-a2c9-985d8a8592a0",
+        "deadline_s": 10,
+        "args": {}
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": "host-text-8bc26b75-1711-4d49-8c76-d564ab604bf3",
+      "method": "mc.reply",
+      "params": {
+        "body": "h_3ac5697a-03bd-44b6-a2c9-985d8a8592a0",
+        "deadline_s": 10,
+        "args": {
+          "text": "I cannot safely move that block. Please choose a clear route or placement."
+        }
+      }
+    }
+  ],
+  "actualReceipts": [
+    {
+      "jsonrpc": "2.0",
+      "id": "host-text-70adb868-0124-4e61-a552-a81b501a62ed",
+      "result": {
+        "status": "done",
+        "code": "shown",
+        "note": "",
+        "evidence": {
+          "moderation": "passed",
+          "shown": "I will move one block inside your claim."
+        }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": "host-act-a7f05c9a-722c-4309-ba92-235e9df9bbff",
+      "result": {
+        "status": "done",
+        "code": "arrived",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "x": 3,
+            "z": 0,
+            "y": 78
+          }
+        }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": "host-act-82416bd8-6e75-443e-98e9-216dd5c48078",
+      "result": {
+        "status": "timed_out",
+        "code": "deadline",
+        "note": "",
+        "evidence": {
+          "pos": {
+            "x": 3,
+            "z": 0,
+            "y": 78
+          }
+        }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": "host-act-21f0a9c0-8693-44c9-b0cb-6b9d5e9497aa",
+      "result": {
+        "status": "done",
+        "code": "stopped",
+        "note": "",
+        "evidence": {
+          "cancelled": null
+        }
+      }
+    },
+    {
+      "jsonrpc": "2.0",
+      "id": "host-text-8bc26b75-1711-4d49-8c76-d564ab604bf3",
+      "result": {
+        "status": "done",
+        "code": "shown",
+        "note": "",
+        "evidence": {
+          "moderation": "passed",
+          "shown": "I cannot safely move that block. Please choose a clear route or placement."
+        }
+      }
+    }
+  ],
+  "traceSha256": {
+    "wire.jsonl.part-000000": "85322cc7353c13ca1162d4887658302280eb7b04c43fc4152ff299dfdccc4b96",
+    "wire.jsonl": "14614436c4d719d712739c15b827bdb522abc2015ce7fef77bc2708bd75ffb72"
+  }
+}

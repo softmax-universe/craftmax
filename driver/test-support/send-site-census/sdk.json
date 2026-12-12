@@ -95,8 +95,8 @@
   },
   "sdk/js/src/client.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "02bb60af4f5dc5a49857762f8d6390de1b84dafb62c42b3022c8acbaef0af246",
-    "callsSignature": "c912bce602a8614bd540edb3f9c3213cee56d73497e7b3409bf27e79b7c2be96",
+    "executableSignature": "00218374f81e63362f2413d04124afb516f6bb123fb5a658532f717ff244b159",
+    "callsSignature": "a63fb4f3533dc96332f39031cbebdc5b1f2be4ab58988ee8d6a379b10b37ad41",
     "callCount": 214,
     "sendSites": [
       {
@@ -273,15 +273,15 @@
   },
   "sdk/js/src/transport.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ad27d695d1d56dd5821d0923ffde1f940d9308afd415029d5dd0d45b59111a70",
-    "callsSignature": "c583aa2e5fe457444c991f2fb893fedc3ae0b2ed8fc0896a3243185bf1172b2c",
+    "executableSignature": "a4b087338ebaa838427a5c88c6a3de52f6f80c2ef3424a4cb4abe59cfadd1662",
+    "callsSignature": "e9b847a736fe3b9e475060aad28c6695b46307e7e63f34be8766749d3fba2dd0",
     "callCount": 69,
     "sendSites": [
       {
         "context": "<module>/TlsSocket/send",
         "callee": "this._socket.write",
         "type": "CallExpression",
-        "signature": "71750bcdb4761427f2b21b4c8f8cc90108fb6002fd07ac4f26cefe16aeed44c5"
+        "signature": "735bf3c8f9eaa129e5ab74c25c6e0c16fe6f1f4bf9decebbe3fbe534bc52c2bb"
       },
       {
         "context": "<module>/TlsSocket/ping",

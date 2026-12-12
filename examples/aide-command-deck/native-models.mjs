@@ -72,7 +72,7 @@ export async function nativeModels({ env, directory, modelPort, createPort = nat
     dispatchFactory: async (message, options) => (await port(selected.factory)).dispatch(message, options),
     dispatch: async (message, options) => {
       // Pin the selected model at dispatch; settings never re-route an in-flight reply.
-      const target = await port(selected.slow);
+      const target = await port(message.payload?.purpose === 'native-factory-skill' ? selected.factory : selected.slow);
       return target.dispatch(message, options);
     },
   };

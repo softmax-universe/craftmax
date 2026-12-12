@@ -1,0 +1,26 @@
+**request_changes — SOURCE approval withheld** at `81c72d5cfe878e662ec64da0cbb4c2aa196e127b`, against the complete three-dot delta from `e4d0700df59caa829a702a3e8c326e9661ba02ee`.
+
+One blocking source finding:
+
+- **P1 — Full regression gate cannot pass even with successful physical execution.** [evals/baseline.json:2319](/tmp/hermes-work/b37069e5-1aa0-4ad2-ba1a-a294380a8fb2/work/craftmax/evals/baseline.json:2319) retains `stories.passed = 34` and omits the passed/assertion metrics for **US-GOL-01, US-MIN-01, US-MIN-03**. Independently feeding all-success authored rows through `storyMetrics()` and `compare()` produced **seven failures**: the aggregate ratchet plus six unbaselined metrics. Thus default local/main/dispatch full gates remain red regardless of pending capture outcomes. Record the validated ratchets after physical verification; preserve fail-closed comparison.
+
+Axes, scoped to source review:
+
+- `AXIS_1_FAITHFUL: FAIL` — full-gate integration is incomplete.
+- `AXIS_2_IMPACT: WEAK_EVIDENCE` — offline improvements verified; current full physical acceptance remains pending.
+- `AXIS_3_REPO: PASS` — pinned-base doctor and source-size checks pass.
+- `OVERALL_VERDICT: REVISE`
+
+Independently executed evidence, with test concurrency **1**:
+
+- Mesh cancellation and injection projection: **10/10 passed**.
+- Team, readiness, no-contact, composition, GOL01 grader and launcher checks: **63/63 passed**.
+- AST send-site census and current D1b validation: **1/1 each passed**.
+- Recorded/obedient captured-wire corpus: **237/237 each**, **zero unsafe lines**.
+- Pinned-base doctor: **161 checks passed**; file-size ratchet passed, including **20 checker tests**.
+
+Limitations: the initial blanket network guard blocked seven loopback fixtures; the corrected rerun passed. A separate 120-second batch ended after 123 passing subtests without completing, so it is **not** a suite pass.
+
+The six current D1b artifacts retain pin `92a92179`, with source-equivalent manifest bytes at this head. Historical captures remain historical. **No new Paper execution, green CI, full35 readiness, or moderator-rate acceptance is claimed.** Original full35 **both-class**, zero-skip requirements and exact-head landing gates remain open.
+
+No edits, commits, pushes, broad npm runs, live inference, or recording changes.

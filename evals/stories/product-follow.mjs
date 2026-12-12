@@ -8,6 +8,7 @@ import {until,sleep,distance,serverPos} from '../../driver/conformance/fixture.m
 import {blockViews,handViews} from '../../driver/conformance/blocks-fixture.mjs';
 import {productFollowExpectations} from './product-follow-contract.mjs';
 import {entityPosition} from '../../driver/conformance/entity-position.mjs';
+import {walkWaypoints} from './walk-waypoints.mjs';
 import {StoryCapture,capturePath} from '../replay/story-capture.mjs';
 import {isDeepStrictEqual} from 'node:util';
 const rows=file=>{try{return fs.readFileSync(file,'utf8').split('\n').filter(Boolean).map(JSON.parse);}catch(e){if(e.code==='ENOENT')return [];throw e;}};
@@ -30,11 +31,9 @@ export function productFollowSession(story,{dataClass='minor',replayPath}={}){
   const moved=()=>teleports.push(true);f.o.bot.on('forcedMove',moved);cleanup.push(()=>f.o.bot.off('forcedMove',moved));
   const h=await f.session.createSmallJobsHost(f.body,{observeTransition,claim:[{min:{x:-8,y:60,z:-8},max:{x:7,y:100,z:7}}]});assert.equal(h.start({kind:'follow',params:{}}).disposition,'admitted');
   const text='I will follow you at a distance of 3 blocks.';await until(()=>messages.includes(`${f.data.name}: ${text}`));
-  const corners=[{x:5,z:0},{x:5,z:5},{x:-5,z:5},{x:-5,z:-5},{x:5,z:-5}];let corner=0;
+  const corners=[{x:5,z:0},{x:5,z:5},{x:-5,z:5},{x:-5,z:-5},{x:5,z:-5}];
   let clientPrevious=f.o.bot.entity.position.clone(),serverPrevious=await ownerPosition(f.r),clientTravel=0,serverTravel=0,samples=0;
-  const V=f.o.bot.entity.position.constructor;
-  const aim=async()=>{const target=corners[corner];await f.o.bot.lookAt(new V(target.x,f.o.bot.entity.position.y+f.o.bot.entity.height,target.z),true);};
-  await aim();f.o.bot.setControlState('forward',true);
+  const stopWalking=walkWaypoints(f.o.bot,corners);cleanup.push(stopWalking);
   const end=Date.now()+90000;
   while(clientTravel<100||serverTravel<100){
    signal.throwIfAborted();assert(Date.now()<end,'actual walking did not reach 100 blocks');h.snapshot();await sleep(150);
@@ -45,9 +44,8 @@ export function productFollowSession(story,{dataClass='minor',replayPath}={}){
    const cd=distance(client,clientPrevious),sd=distance(owner,serverPrevious);assert(cd<3&&sd<3,'walking sample contains a discontinuity');
    clientTravel+=cd;serverTravel+=sd;clientPrevious=client;serverPrevious=owner;samples++;
    assert(client.x>=-7&&client.x<=7&&client.z>=-7&&client.z<=7,'walk left the owned claim');
-   const target=corners[corner];if(Math.hypot(client.x-target.x,client.z-target.z)<.65){corner=corner===corners.length-1?1:corner+1;await aim();}
   }
-  f.o.bot.clearControlStates();assert(samples>=50);assert.deepEqual(teleports,[],'teleport during actual walk');
+  stopWalking();assert(samples>=50);assert.deepEqual(teleports,[],'teleport during actual walk');
   const stopped=await f.session.act('mc.stop',f.body,{},10);assert.equal(stopped.status,'done');assert.equal(stopped.code,'stopped');await sleep(200);
   const all=rows(trace),sent=all.filter(r=>r.direction==='out'&&r.message.params?.body===f.body),follows=sent.filter(r=>r.message.method==='mc.follow'),textFrames=sent.filter(r=>r.message.method==='mc.reply');
   assert(follows.length>=3,'follow did not span several actual task deadlines');assert.equal(textFrames.length,1);assert.equal(textFrames[0].message.params.args.text,text);

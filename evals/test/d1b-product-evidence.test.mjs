@@ -55,8 +55,14 @@ test('D1b preserves pre-merchant executions at their original exact source ident
  }
 });
 const retainedSources=[
+ ['PR86-before-main-27acdd46-integration','6ac6fdea7f8d3f9da4652df79cc63f0f82927fb0','d1b-pr86-6ac6fdea-product-stories.jsonl'],
+ ['PR86-before-021916c7','954bcd370e6c48f04403b526169515e2daa5f866','d1b-main-954bcd37-product-stories.jsonl'],
+ ['PR86-before-e29dd38','f3091b3e6a2abb478b7684def64a823e889756b1','d1b-e29dd38-pre-requalification-product-stories.jsonl'],
+ ['PR86-before-Paper-26.4-merge','249c4811','d1b-pr86-249c4811-product-stories.jsonl'],
  ['PR399-before-main-27acdd46-integration','48a19d1dfd41cce7a693297237e330fc436c0b20','d1b-pr399-48a19d1d-product-stories.jsonl'],
  ['before-general-entity-movement','0af493ec','d1b-pre-entity-movement-product-stories.jsonl'],
+ ['PR86-before-main-be7d0649-integration','32808a9504b65922861669cb2c4da715d0e9c0d0','d1b-pr86-32808a95-product-stories.jsonl'],
+ ['main-before-PR86-integration','be7d06491937c371b148039b24acd5662972cff2','d1b-main-be7d0649-product-stories.jsonl'],
  ['PR370-before-area-snake-main-integration','bfbbf2e6d1eeb27ff5704f5274f4e08621415078','d1b-pr370-bfbbf2e6-product-stories.jsonl'],
  ['main-before-Paper-26.4-regression-repair-integration','124fcc99','d1b-main-124fcc99-product-stories.jsonl'],
  ['PR370-before-latest-main-integration','c506992794a2883d5e307d48c00192cbf4896451','d1b-pr370-c5069927-product-stories.jsonl'],
@@ -114,6 +120,7 @@ const retainedSources=[
  ['pre-MCP-resource-repair','eb4ce3d3ed69bb97221f073992f4c3a59964ed3c','d1b-eb4ce3d-product-stories.jsonl'],
  ['pre-bubbles-and-placement-repair','a9b3eac4b0ae80f71f7375f8b01304821cb8e237','d1b-a9b3eac-product-stories.jsonl'],
  ['pre-owner-teardown-repair','baf02abd','d1b-baf02abd-product-stories.jsonl'],
+ ['pre-PR86-dec12-integration','2464a1e36089d2c00011533f8f4f7b3266918c2c','d1b-2464a1e3-product-stories.jsonl'],
  ['main-before-PR260-block-state-integration','81d3416a','d1b-81d3416a-product-stories.jsonl'],
  ['main-before-PR260-after-RCON-requalification','8ee18f31','d1b-main-8ee18f31-product-stories.jsonl'],
 ];
@@ -145,6 +152,56 @@ test('D1b retains exact-source product executions for all three IDs and both aut
   for(const p of ['driver/src/agent-session.mjs','driver/src/roof-host.mjs','driver/src/small-jobs-host.mjs','minds/core/small-jobs.js','spec/v0.1/ops/mc.give.json','adapter/src/main/java/com/softmax/craftmax/adapter/paper/ContainerWorld.java'])assert.ok(r.sourceSha256[p],p);
   assert.deepEqual(Object.keys(r.sourceSha256).sort(),manifest,'complete reviewed source manifest');
   for(const [p,hash] of Object.entries(r.sourceSha256))assert.equal(createHash('sha256').update(fs.readFileSync(new URL(p,root))).digest('hex'),hash,p);
+  if(id==='US-OWN-05'){
+   const result=r.stdout.trim().split('\n').map(JSON.parse).find(s=>s.id===id);
+   const m=result.transcript.find(t=>t.view==='wire').observed.measurements;
+   assert.equal(m.length,2);assert.deepEqual(new Set(m.map(x=>x.mode)),new Set(['required','optional']));
+   for(const x of m){assert.equal(x.addedRttMs,150);assert.ok(x.blocksPerMin>=(x.mode==='required'?120:150));}
+  }
+ }
+});
+// Preserve PR86 historical captures independently of current-main qualification.
+for(const [original,artifact,artifactRef] of [
+ ['08aad7d71c5b2f94092dbac9c4cc5611c6a3a4f4','d1b-08aad7d-product-stories.jsonl'],
+ ['08662454a24e6510c84ec3933986405cbd6a52d8','d1b-08662454-product-stories.jsonl'],
+ // Preserve both source identities; merge integration does not requalify executions.
+ ['1a9a4bb9c001e530a4db94f8ddc0bbe22e72369d','d1b-main-1a9a4bb-product-stories.jsonl'],
+ // #229 requalified these six captures at its exact source; older captures remain in Git.
+ ['6e251afb1ae0ff3f6e5dbd3fc178f65cc669bdec','d1b-6e251afb-product-stories.jsonl'],
+ ['e4951a6017a9ed80d54a48170abf163e142087c6','d1b-main-e4951a6-product-stories.jsonl'],
+ ['2670ec1bb45aaa59fb22a6105a3c31c9e4b28ee4','d1b-2670ec1b-product-stories.jsonl'],
+ ['78ac388c92c21a61d06e4dff3e7100bc3818b10f','d1b-78ac388c-product-stories.jsonl'],
+ ['eb93706114481139504066a04cd9c49123a145e7','d1b-eb937061-product-stories.jsonl'],
+ ['eb4ce3d3ed69bb97221f073992f4c3a59964ed3c','d1b-eb4ce3d-product-stories.jsonl'],
+ ['a9b3eac4b0ae80f71f7375f8b01304821cb8e237','d1b-a9b3eac-product-stories.jsonl'],
+ // Retain the older capture from Git; main replaced this artifact, not its history.
+ ['2ea0174313a199c2e19a88e75b0dc113f944d2bd','d1b-product-stories.jsonl','2ea0174313a199c2e19a88e75b0dc113f944d2bd'],
+ ['000722abb770332f1ca9276b35d197b7c1c0ea40','d1b-pr182-pre-main-product-stories.jsonl'],
+ // These captures predate newer main and D2 runtime changes; they are not current qualification.
+ ['a6c6ba91c037fda38796a9ca2b89644d1f782d79','d1b-a6c6ba91-product-stories.jsonl'],
+ ['731a78156b8a2f3069a63e791e312f65012f1e1d','d1b-731a7815-product-stories.jsonl'],
+ ['64e08e4f8fffe6f1c9ad91aeed4b79b936d30b91','d1b-pre-creative-held-product-stories.jsonl'],
+ ['039843ad868bb2235ed61c40574d1300e1728808','d1b-product-stories.jsonl','16f79826'],
+ ['233de3a8a384d67f9c5c2025f5c376d83a567892','d1b-233de3a-product-stories.jsonl'],
+ // Main refreshes the current capture; retain the reviewed historical bytes.
+ ['04d07d79313faf227ffb81354170294966196641','d1b-product-stories.jsonl','0ff1b5801cfe42c212d0d014b709a658d85adff8']
+])test(`D1b retains historical ${original} exact-source executions without relabeling them current`,()=>{
+ const hashes=new Map();
+ const manifest=execFileSync('git',['ls-tree','-r','--name-only',original,'--','adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
+ const path=`docs/evidence/reply-filter/${artifact}`;
+ const raw=artifactRef?execFileSync('git',['show',`${artifactRef}:${path}`],{cwd:fileURLToPath(root),encoding:'utf8'}):fs.readFileSync(new URL(path,root),'utf8');
+ const rows=raw.trim().split('\n').map(JSON.parse);
+ assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
+ for(const id of ['US-OWN-05','US-OWN-07','US-OWN-20'])for(const dataClass of ['minor','adult']){
+  const r=rows.find(r=>r.id===id&&r.dataClass===dataClass);assert.ok(r,`${id}/${dataClass}`);
+  assert.equal(r.command,`node evals/stories/run.mjs --id ${id} --data-class ${dataClass}`);
+  assert.equal(r.stderr,'');checkStoryExecution(id,dataClass,r);
+  for(const p of ['driver/src/agent-session.mjs','driver/src/roof-host.mjs','driver/src/small-jobs-host.mjs','minds/core/small-jobs.js','spec/v0.1/ops/mc.give.json','adapter/src/main/java/com/softmax/craftmax/adapter/paper/ContainerWorld.java'])assert.ok(r.sourceSha256[p],p);
+  assert.deepEqual(Object.keys(r.sourceSha256).sort(),manifest,'complete reviewed source manifest');
+  for(const [p,hash] of Object.entries(r.sourceSha256)){
+   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`${original}:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
+   assert.equal(hashes.get(p),hash,p);
+  }
   if(id==='US-OWN-05'){
    const result=r.stdout.trim().split('\n').map(JSON.parse).find(s=>s.id===id);
    const m=result.transcript.find(t=>t.view==='wire').observed.measurements;

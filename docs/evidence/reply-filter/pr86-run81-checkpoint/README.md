@@ -1,0 +1,5 @@
+# Run81 incomplete checkpoint (no D2 acceptance, no landing)
+
+Main 2ba7df3c merged into WIP (4400634e): both D1b histories retained (d1b-pr86-79f550ed-product-stories.jsonl; main canonical d1b-product-stories.jsonl; test retains all retained sources; obsolete connector/runtime/product/test_session.py deleted per main). Worker note preamble relocated verbatim to docs/runbooks/pr86-main-2ba7df3c-worker-preamble.md; repopt doctor --run-probes: 161 pass.
+
+Full35 capture on merged source, CRAFTMAX_FILL_AREA=true, CRAFTMAX_MAX_HELPERS_PER_OWNER=2 for team stories (CI sets 2 for owner-team): 66 of 70 distinct ID/class pairs passed. Missing: US-MIN-01 minor/adult (long-running, in flight at checkpoint; earlier minor failed team cleanup after 619921ms at helper cap 1), US-GOL-01 minor/adult (launcher failed: jdk.sh/jar PATH problems in captures; rerun with JAVA+PATH still failed at ~6s, cause not diagnosed). Failures retained raw in full35-*.jsonl (including thread exhaustion from too many parallel Paper servers). Per-row sourceCommit differs (4400634e/392bc758: notes-only delta). No baseline change, no moderator claim, no cold review at final head.
