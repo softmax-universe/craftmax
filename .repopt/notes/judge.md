@@ -2,6 +2,7 @@
 - Deck Factory proof: native Memory WAL commit and next planner prompt with patched guidance. Unsupported promotion rejects.
 - Boot Stop: dispatch pre-boot, dedupe, reject stale route, cancel guest before work. Factory CI: release restart on loopback, physical Deck on owned Paper.
 - Deck: match scope/thread/history, read-only WAL reuse; reject absent/ambiguous scope. Projection restore≠effects. `test/native-launch.test.mjs`: restart/removal/Duplex.
+- Steering: policy tests fence batches/drafts; Node tests fence ingress/Stop; `s9-steering` checks held-op DOM chat→next prompt/timeline. Mock≠Fabric.
 - CB-7: require four exact PNG/request/rubric bindings, independent full-plot server/client equality, chest+hand+drop conservation and consumed-approval rejection. Authored judgments are fixed-case regression only.
 - Fabric upgrades: verify published proxy digest and explicit 26.4 (778), not auto-detect fallback; native full-suite proof remains required.
 - Fabric live-loop: `demo/fabric-server.md#one-command-creative-deck-loop`; require native gaze/HUD, distant chat admission, fill receipt+client blocks and reconnect. Status fixture≠LLM grounding.
@@ -24,7 +25,7 @@
 
 - AIDE0.6/FL-1: UUID chat/presence must not consume the request cache or get replies; sense needs unique UUIDs. Verify actual pinned v4 interop, not a replacement backend. Catalog hello retains subscriptions; presence revokes. Discovery prunes/reset; flat schemas retain constraints. Idle needs stable registration and missing-pong control.
 - Follow-start: reject wrong task/replaced route; observations are not terminal receipts; retain duplicate-ID no replay. Hello must teach discovered body/owner IDs, subscription-first state, query envelope, seconds/deadline bounds and shown-text custody without private runtime names.
-- Scoped memory: verify projection before tag removal, author-only private reads (including delegates), legacy authorless quarantine and exact shared scope matching. Reflection consolidation must not mix authors or promote visibility; checkpoints are not prompt APIs.
+- Memory: project before tag removal; author-only private reads (delegates too), quarantine authorless legacy, exact shared scope. Reflection cannot mix authors/promote visibility; checkpoints≠prompts. Build registry: skips, floor_y, reopen/events; recall≠authority.
 - Fabric: require physical Allay conformance, not startup/mock proof; generic-use translation must still reach native callback/reach checks. Require private relocated dependencies and jar-only schema load; no copied core/wire. Fence exact originating Endpoint session during transport/server callback gaps, including after protection callbacks; validate stuck reason and state cadence. Fabric callbacks supplement, not replace, native owner-attributed mayInteract/spawn protection (target + placement support, before/after callbacks). Defer orphan discard beyond native tracking traversal and recheck custody; Stop must respect kill/opening latches. Native mock-port tests and packaged boot/hello are not physical Allay conformance (FB-4).
 
 
@@ -55,7 +56,7 @@
 
 
 - Owner preemption: authored plans≠live accuracy; require retired publication rejection and actual Paper views. Shared-thread confirmation≠moderated Minecraft text or Deck button qualification.
-- Command Deck: test real bridge shared frontend for deck/mc.heard, >64KiB internal-history interception, foreign-thread busy/message rejection and escaped boot JSON. Local admission timing is not model/Paper latency. Voice: mock transports, release-before-permission/late-STT/late-TTS, mute/history dedupe and real HTTP bounds; no live recognition/acoustic claim.
+- Deck: test shared deck/mc.heard frontend, >64KiB history, foreign-thread rejection, escaped boot JSON. Admission≠model/Paper latency. Voice mocks: release-before-permission, late STT/TTS, mute/dedupe, HTTP bounds; no acoustic claim.
 
 ## Contract and partner boundaries
 
