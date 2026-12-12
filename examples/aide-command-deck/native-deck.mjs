@@ -19,21 +19,31 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const port = await nativeModels({ env, directory, modelPort });
   const bodies = new Map(), states = new Map(), stateRoutes = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
-  let chatAdmission = {}, autoSelect = body === undefined;
+  let chatAdmission = {}, autoSelect = body === undefined, closing;
   const voiceTurns = new Map(), custody = new Map();
   let hud = body ? createHud(body, () => pinSelected(body)) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
-  const occupied = () => directWork.size > 0 || [...products.values()].some(p => p.turnBusy || p.pausing);
-  const stop = (target, { recovery = false } = {}) => {
-    if (!isLive(target)) throw Error('Pinned helper/owner is not live');
+  const retiring = new Map(), startups = new Map();
+  const occupied = () => [...directWork].some(([target, work]) => work.live() && !work.stopping) ||
+    [...products.values()].some(p => isLive(p.body) && (p.turnBusy || p.pausing));
+  const stop = async (target, { recovery = false } = {}) => {
+    if (closing || !isLive(target)) throw Error('Pinned helper/owner is not live');
     if (!recovery) {
       chatAdmission = {}; // Fence queued recovery chat even when Paper Stop is already pending.
       custody.set(target, {});
     }
     const route = connector.routes.get(target);
-    directWork.delete(target); // Retire queued direct admission before awaiting Paper.
-    return products.get(target).pause({ route, admit: () => isLive(target) && connector.routes.get(target) === route },
-      { explicit: !recovery });
+    const startup = startups.get(target);
+    const product = startup ? await startup : products.get(target) ?? await productFor(target);
+    if (!isLive(target) || connector.routes.get(target) !== route || products.get(target) !== product)
+      throw Error('Pinned helper/owner is not live');
+    const reservation = directWork.get(target);
+    if (reservation) reservation.stopping = true; // Fence dispatch without releasing uncertain work.
+    const result = await product.pause({
+      route, admit: () => isLive(target) && connector.routes.get(target) === route,
+    }, { explicit: !recovery });
+    if (result.paused && directWork.get(target) === reservation) directWork.delete(target);
+    return result;
   };
   const fail = error => sidecar.error({ message: error.message });
   const ownedRoute = target => {
@@ -123,7 +133,22 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       sidecar.emit('bus', { publisher: 'native/product', event: value.action, direction: '<- Coglet' });
     }
   };
-  async function productFor(target) {
+  function productFor(target) {
+    if (startups.has(target)) return startups.get(target);
+    const startup = startProduct(target);
+    startups.set(target, startup);
+    const settled = () => startups.delete(target);
+    startup.then(settled, settled);
+    return startup;
+  }
+  async function startProduct(target) {
+    const appearanceRoute = ownedRoute(target), generation = custody.get(target);
+    const checkStartup = () => {
+      if (closed || (appearanceRoute && (ownedRoute(target) !== appearanceRoute || custody.get(target) !== generation)))
+        throw Error('Helper custody changed during startup');
+    };
+    await retiring.get(target);
+    checkStartup();
     if (products.has(target)) return products.get(target);
     const stateRoot = join(directory, target);
     const bin = env.COGLET_BIN ?? fileURLToPath(new URL('../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url));
@@ -134,15 +159,19 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       // never deleted, retried or treated as approved recovered history.
       await promisify(execFile)(bin, ['--init', '--approve-bootstrap', stateRoot], { timeout: 30000, maxBuffer: 32768 });
     }
-    if (closed) throw Error('Native Deck closed during helper startup');
+    checkStartup();
     const product = new NativeProduct({ connector, server: 'paper', body: target, owner, modelPort: port,
       stateRoot, bin, needsRecovery: retained, ...(createHost ? { createHost } : {}), onOutput: output(target),
       onAction: (type, value) => { sidecar.emit(type, { ...value,
         ...(value.receipt ? actionOutcome(value.receipt) : {}) }); refresh(); } });
     products.set(target, product);
     try { await product.boot(); }
-    catch (error) { products.delete(target); product.close(); throw error; }
-    if (closed) throw Error('Native Deck closed during helper startup');
+    catch (error) {
+      await product.close();
+      if (products.get(target) === product) products.delete(target);
+      throw error;
+    }
+    if (closed || products.get(target) !== product) throw Error('Helper custody changed during startup');
     // A helper selected after startup inherits only its retained authenticated
     // announcement, never another helper's lease, pending request or journal.
     const appearance = appearances.get(target);
@@ -168,7 +197,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       userSource: NATIVE_PRODUCT_SOURCES.user, worldSource: NATIVE_PRODUCT_SOURCES.world,
       initialAppearance: appearance,
       deliver: event => {
-        if (event.kind === 'world.observation') product.deliver(event).catch(fail);
+        if (event.kind === 'world.observation' && event.payload.state.method === 'mc.state' &&
+          isLive(target) && stateRoutes.get(target) === ownedRoute(target))
+          product.deliver(event).catch(error => { if (products.get(target) === product && !closed) fail(error); });
       },
     }));
     const state = states.get(target);
@@ -180,6 +211,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const product = products.get(target);
     const check = () => {
       if (!isLive(target)) throw Error('Pinned helper/owner is not live');
+      if (directWork.has(target)) throw Error('Native product busy; Stop the helper to reconcile outstanding work');
       if (transitioning || occupied() || !product || !product.current(product.epoch))
         throw Error('Native product unavailable or busy');
     };
@@ -245,11 +277,20 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (target === activeBody) chatAdmission = {};
       directWork.delete(target);
     }
-    if (message.method === 'body.gone' && directWork.get(target)?.route.server === server) {
-      // Connector only forwards removal from the current authority for this body.
+    if (message.method === 'body.gone') {
+      // Connector delivers removal only from the current authority and removes the route first.
       directWork.delete(target);
+      custody.delete(target); bodies.delete(target); states.delete(target); stateRoutes.delete(target);
+      appearances.delete(target); inventories.delete(target); currentTurns.delete(target);
+      ingresses.get(target)?.close(); ingresses.delete(target);
+      const product = products.get(target);
+      if (product) {
+        products.delete(target);
+        const retirement = product.close();
+        retiring.set(target, retirement);
+        retirement.then(() => retiring.delete(target), fail);
+      }
     }
-    if (message.method === 'body.gone') { custody.delete(target); bodies.delete(target); states.delete(target); stateRoutes.delete(target); appearances.delete(target); }
     refresh();
     if (autoSelect && isLive(target)) {
       autoSelect = false;
@@ -259,7 +300,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   connector.on('notification', notification);
   const disconnected = () => refresh();
   connector.on('transport-closed', disconnected);
-  if (body) await productFor(body);
+  if (body) {
+    try { await productFor(body); }
+    catch (error) {
+      connector.off('notification', notification); connector.off('transport-closed', disconnected);
+      await hud?.close();
+      throw error;
+    }
+  }
   async function chat(text, turn, voiceRoster, voiceCustody) {
     if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 4096) throw Error('Invalid native owner chat');
     const target = addressedHelper(text, voiceRoster ?? roster()) ?? activeBody;
@@ -306,9 +354,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     selectHelper: async target => {
       if (!isLive(target)) throw Error('Helper/owner is not live');
       if (transitioning || occupied()) throw Error('Stop active work before switching helper');
-      if (target === activeBody) return { body: target };
+      if (target === activeBody && products.has(target)) return { body: target };
       const route = ownedRoute(target);
-      const stillAvailable = () => isLive(target) && ownedRoute(target) === route && !occupied();
+      const stillAvailable = () => !closing && isLive(target) && ownedRoute(target) === route && !occupied();
       transitioning = true;
       try {
         const selected = await productFor(target);
@@ -327,32 +375,35 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       } finally { transitioning = false; refresh(); }
     },
     cancel: async () => {
-      const target = [...products.values()].find(p => p.turnBusy || p.pausing)?.body ?? activeBody;
+      const target = [...products.values()].find(p => isLive(p.body) && (p.turnBusy || p.pausing))?.body ?? activeBody;
       const result = await stop(target);
       refresh(); return { accepted: true, ...result };
     },
     prewarm: () => {
       const target = activeBody, live = pinSelected(target);
       if (!live()) throw Error('Helper/owner is not live');
-      connector.act('mc.query', target, { what: 'owner' }, { deadline_s: 2, admit: () => live() ? live : false }).catch(fail);
+      const product = products.get(target);
+      const permitted = () => live() && product && !product.closed && !product.needsRecovery && !product.pausing && !directWork.has(target);
+      if (!permitted()) throw Error('Stop the helper to reconcile outstanding work');
+      connector.act('mc.query', target, { what: 'owner' }, { deadline_s: 2, admit: () => permitted() ? permitted : false }).catch(fail);
       return { accepted: true };
     },
     action: (op, args = {}) => {
       const target = activeBody, product = products.get(target);
       if (!isLive(target)) throw Error('Helper/owner is not live');
       if (!['mc.follow', 'mc.goto', 'mc.stop', 'mc.query'].includes(op)) throw Error('Unknown direct action');
-      if (op !== 'mc.stop' && (transitioning || occupied() || product.closed || product.needsRecovery)) throw Error('Native product owns this body; Stop before replacing work');
+      if (op !== 'mc.stop' && (transitioning || occupied() || directWork.has(target) || !product || product.closed || product.needsRecovery)) throw Error('Native product owns this body; Stop before replacing work');
       if (op === 'mc.follow' && args.player !== owner) throw Error('Follow is pinned to owner');
       if (op === 'mc.goto') {
         const pos = states.get(target)?.data?.owner?.pos;
         if (!pos || ['x','y','z'].some(k => !Number.isFinite(pos[k]) || pos[k] !== args[k])) throw Error('Goto requires observed owner XYZ');
       }
-      const id = randomUUID(), route = connector.routes.get(target), epoch = product.epoch;
+      const id = randomUUID(), route = connector.routes.get(target), epoch = product?.epoch;
       const admittedSeq = states.get(target)?.seq ?? -1;
-      const reservation = { route };
+      const reservation = { live: pinHelper(target) };
       const ownsReservation = () => directWork.get(target) === reservation;
-      const live = () => ownsReservation() && product.current(epoch) && !product.pausing &&
-        isLive(target) && connector.routes.get(target) === reservation.route;
+      const live = () => ownsReservation() && !reservation.stopping && reservation.live() &&
+        product.current(epoch) && !product.pausing;
       if (op !== 'mc.stop') directWork.set(target, reservation);
       sidecar.emit('action.start', { id, op, args, body: target, message_id: currentTurns.get(target), status: 'admitted', direction: '-> Paper' });
       const run = async () => {
@@ -367,7 +418,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         // completion. Keep it reserved until Stop or authoritative removal.
         // Terminal receipts and definitive refusals release only their own slot.
         if (ownsReservation() && (op === 'mc.query' || connector.definitelyNotSent?.(receipt) ||
-          (receipt?.source === 'adapter' &&
+          (live() && receipt?.source === 'adapter' &&
           ['done', 'rejected', 'failed', 'stuck', 'cancelled', 'timed_out'].includes(receipt.result?.status) &&
           receipt.result?.code !== 'started'))) directWork.delete(target);
         if (op === 'mc.query' && (!product.current(epoch) || !isLive(target) || ownedRoute(target) !== route))
@@ -401,11 +452,19 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       }
       hud?.voiceHud(value);
     },
-    async close() {
-      if (closed) return;
-      await hud?.close(); closed = true;
-      for (const binding of ingresses.values()) binding.close();
-      for (const product of products.values()) product.close();
-      connector.off('notification', notification); connector.off('transport-closed', disconnected);
+    close() {
+      if (closing) return closing;
+      transitioning = true;
+      closing = (async () => {
+        try { await hud?.close(); }
+        finally {
+          closed = true;
+          connector.off('notification', notification); connector.off('transport-closed', disconnected);
+          for (const binding of ingresses.values()) binding.close();
+          await Promise.all([Promise.allSettled(startups.values()), ...retiring.values(),
+            ...[...products.values()].map(product => product.close())]);
+        }
+      })();
+      return closing;
     } };
 }

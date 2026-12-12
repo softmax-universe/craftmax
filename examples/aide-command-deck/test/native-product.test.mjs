@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { NativeProduct, NATIVE_PRODUCT_SOURCES as sources } from '../native-product.mjs';
 
 const corr = '1'.repeat(32), requestId = '2'.repeat(32), actionId = '3'.repeat(32);
+const stateWire = x => JSON.stringify({ method: 'mc.state', params: { body: 'h_pip', data: { x } } });
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
 const outcome = { id: 'wire-1', source: 'adapter', result: { status: 'done', code: 'arrived', evidence: { pos: { x: 1.25 } } } };
 
@@ -115,12 +116,12 @@ test('coalesced fresh FSF observation reaches native policy before model result'
   await entered.promise;
   for (let seq = 1; seq <= 2; seq++) {
     assert.deepEqual(await f.product.deliver({ source: sources.world, kind: 'world.observation', seq,
-      correlation_id: corr, payload: { state: { wire_json: JSON.stringify({ x: seq + 0.25 }) } } }), { observation: 'coalesced' });
+      correlation_id: corr, payload: { state: { wire_json: stateWire(seq + 0.25) } } }), { observation: 'coalesced' });
   }
   wait.resolve(); await pending;
   const observations = f.events.filter(e => e.kind === 'world.observation');
   assert.equal(observations.length, 1);
-  assert.equal(observations[0].payload.wire_json, '{"x":2.25}');
+  assert.equal(observations[0].payload.wire_json, stateWire(2.25));
   assert.ok(f.events.indexOf(observations[0]) < f.events.findIndex(e => e.kind === 'model.result'));
   await assert.rejects(f.product.deliver({ source: sources.world, kind: 'world.observation', seq: 2, correlation_id: corr }), /ingress/);
 });
@@ -266,7 +267,7 @@ test('observations coalesce throughout Stop receipt and host.cancel without stea
   const paused = f.product.pause();
   await stopEntered.promise;
   const observe = seq => f.product.deliver({ source: sources.world, kind: 'world.observation', seq,
-    correlation_id: corr, payload: { state: { wire_json: JSON.stringify({ x: seq }) } } });
+    correlation_id: corr, payload: { state: { wire_json: stateWire(seq) } } });
   assert.deepEqual(await observe(1), { observation: 'coalesced' });
   assert.equal(f.product.busy, false, 'no observation pump may enter while awaiting Stop');
   assert.equal(f.events.length, 0);
@@ -279,7 +280,7 @@ test('observations coalesce throughout Stop receipt and host.cancel without stea
   assert.equal(f.isClosed(), false);
   await f.product.chat('Next turn');
   assert.deepEqual(f.events.map(e => e.kind), ['host.cancel', 'world.observation', 'user.request']);
-  assert.equal(f.events[1].payload.wire_json, '{"x":2}');
+  assert.equal(f.events[1].payload.wire_json, stateWire(2));
 });
 
 test('idle Stop still reaches Paper, can repeat, and uncertain Stop never reopens', async t => {

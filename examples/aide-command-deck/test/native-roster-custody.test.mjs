@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { setImmediate as tick } from 'node:timers/promises';
@@ -127,4 +127,118 @@ test('in-game Stop retires a named turn already waiting on cold startup', async 
   assert.equal((await deck.controls.chat('Dot, fresh')).accepted, true);
   await tick();
   assert.deepEqual(prompts, [{ text: 'Dot, fresh', state }]);
+});
+
+test('planner sees only current-route state on initial chat and receipt continuation', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'native-state-slot-'));
+  const connector = new EventEmitter(), prompts = [], errors = [];
+  const action = Promise.withResolvers(), started = Promise.withResolvers(), continued = Promise.withResolvers();
+  connector.routes = new Map([[pip, { server: 'paper', generation: 1 }]]);
+  connector.act = async () => { started.resolve(); return action.promise; };
+  const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: pip, owner,
+    sidecar: { thread: 'state-slot', view: {}, emit() {}, projectPresence() {}, error(e) { errors.push(e); } },
+    modelPort: { async dispatch(message) {
+      prompts.push(JSON.parse(message.payload.prompt));
+      if (prompts.length === 2) continued.resolve();
+      return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: null } };
+    } },
+    createHost: ({ onOutput }) => {
+      let state;
+      return { boot: async () => {}, close() {}, trace: () => [],
+        async event(guest, event) {
+          // The guest's state slot is overwritten by every observation it receives.
+          if (event.kind === 'world.observation') state = JSON.parse(event.payload.wire_json);
+          if (event.kind === 'user.request' || event.kind === 'body.receipt') onOutput({ guest, type: 'llm.complete',
+            request: { model: 'minecraft-planner', id: event.correlation_id, correlation_id: event.correlation_id,
+              input: { prompt: JSON.stringify({ state, receipt: event.payload.outcome_json }) } } });
+          if (event.kind === 'model.result' && prompts.length === 1) onOutput({ guest, type: 'minecraft.act',
+            action: { id: 'a'.repeat(32), correlation_id: event.correlation_id, args: { op: 'mc.query', args_json: '{}' } } });
+        },
+      };
+    },
+  });
+  t.after(async () => {
+    action.resolve({ source: 'local' });
+    await deck.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  let seq = 0;
+  const send = (method, data) => {
+    const message = { jsonrpc: '2.0', method, params: { body: pip, seq: ++seq, data } };
+    connector.emit('notification', { server: 'paper', message });
+    return message;
+  };
+  const snapshot = x => ({ owner: presence, pos: { x, y: 64, z: 0 }, inventory: [] });
+  send('body.appeared', { owner: presence });
+  send('mc.state', snapshot(-1));
+  connector.routes.set(pip, { server: 'paper', generation: 2 });
+  send('mc.state', snapshot(-2)); // No authenticated appearance for this route yet.
+  send('body.appeared', { owner: presence });
+  const initial = send('mc.state', snapshot(1));
+  send('mc.clicked', {});
+  await deck.controls.chat('Look here');
+  await started.promise;
+  const latest = send('mc.state', snapshot(2));
+  send('menu.chosen', {});
+  send('mc.stuck', {});
+  const receipt = { source: 'adapter', result: { status: 'done', code: 'ok' } };
+  action.resolve(receipt);
+  await continued.promise;
+  assert.deepEqual(prompts, [{ state: initial }, { state: latest, receipt: JSON.stringify(receipt) }]);
+  assert.deepEqual(errors, []);
+});
+
+test('authoritative removal retires listeners and waits for journal owner before recovery', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'native-remove-'));
+  const connector = new EventEmitter(), calls = [], guestEvents = [];
+  const closing = Promise.withResolvers(), stopped = Promise.withResolvers();
+  const stateRoot = join(directory, pip), journal = join(stateRoot, 'journal');
+  connector.routes = new Map([[pip, { server: 'paper', generation: 1 }]]);
+  connector.act = async (op, body, _args, options) => {
+    assert.equal(options.admit()(), true);
+    calls.push([op, body]); return stopped.promise;
+  };
+  let boots = 0, closes = 0;
+  const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: pip, owner,
+    sidecar: { thread: 'removal', view: {}, emit() {}, projectPresence() {}, error(e) { assert.fail(e.message); } },
+    modelPort: { async dispatch() { assert.fail('unexpected model request'); } },
+    createHost(options) {
+      assert.equal(options.stateRoot, stateRoot);
+      return { async boot() { boots++; }, close() { closes++; return closing.promise; }, trace: () => [],
+        async event(_guest, event) { guestEvents.push(event.kind); } };
+    },
+  });
+  t.after(async () => {
+    closing.resolve();
+    stopped.resolve({ source: 'local' });
+    await deck.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  const send = (method, seq, data) => connector.emit('notification', { server: 'paper',
+    message: { method, params: { body: pip, seq, data } } });
+  send('body.appeared', 1, { owner: presence });
+  mkdirSync(stateRoot);
+  writeFileSync(journal, 'retained journal');
+  connector.routes.delete(pip);
+  send('body.gone', 2, { reason: 'removed' });
+  assert.equal(deck.products.has(pip), false);
+  assert.equal(closes, 1);
+  assert.equal(connector.listenerCount('notification'), 1);
+  assert.equal(connector.listenerCount('transport-closed'), 1);
+
+  connector.routes.set(pip, { server: 'paper', generation: 2 });
+  send('body.appeared', 1, { owner: presence });
+  const returning = deck.controls.chat('Resume after confirmed Stop');
+  await tick();
+  assert.equal(boots, 1);
+  assert.equal(readFileSync(journal, 'utf8'), 'retained journal');
+  closing.resolve();
+  await tick();
+  assert.equal(boots, 2);
+  assert.deepEqual(calls, [['mc.stop', pip]]);
+  assert.deepEqual(guestEvents, []);
+  stopped.resolve({ source: 'adapter', result: { status: 'done', code: 'stopped' } });
+  assert.equal((await returning).accepted, true);
+  await tick();
+  assert.deepEqual(guestEvents, ['host.cancel', 'user.request']);
 });

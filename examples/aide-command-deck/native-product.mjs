@@ -82,7 +82,7 @@ export class NativeProduct {
       this.outputs.push(structuredClone(output));
     } });
     this.notification = ({ server: from, message }) => {
-      if (from !== server || message?.params?.body !== body) return;
+      if (this.closed || from !== server || message?.params?.body !== body) return;
       const data = message.params.data;
       if (message.method === 'body.appeared') {
         this.presenceRevoked = false;
@@ -140,6 +140,7 @@ export class NativeProduct {
   revoke() {
     this.stoppedEpoch = undefined;
     this.observation = undefined;
+    this.committedObservation = undefined;
     this.presenceRevoked = false;
     this.live = false;
     this.epoch++;
@@ -175,17 +176,18 @@ export class NativeProduct {
     if (input.kind === 'world.observation' && input.source === NATIVE_PRODUCT_SOURCES.world) {
       let wire = input.payload?.state?.wire_json;
       if (typeof wire !== 'string') throw Error('invalid native product observation');
+      const message = JSON.parse(wire);
+      if (message?.method !== 'mc.state' || message.params?.body !== this.body)
+        return { observation: 'ignored' };
       if (Buffer.byteLength(wire) > observationBytes) {
         // Paper can advertise a larger state frame than the native guest accepts.
         // Keep the envelope, owner and mandatory state. Drop optional samples
         // in adapter priority order and carry the existing truncated marker.
-        const message = JSON.parse(wire);
-        if (message?.method !== 'mc.state') throw Error('oversized native product observation');
         wire = JSON.stringify(capState(message, observationBytes));
       }
       this.ingressSeq = input.seq;
       this.observation = wire;
-      if (this.busy || this.turnBusy || this.pausing || this.needsCancel || !this.live) return { observation: 'coalesced' };
+      if (this.busy || this.turnBusy || this.pausing || this.needsCancel || this.needsRecovery || !this.live) return { observation: 'coalesced' };
       const epoch = this.epoch;
       try { return await this.run(async () => this.flushObservation(input.correlation_id), epoch); }
       catch (error) {
@@ -200,10 +202,14 @@ export class NativeProduct {
     return this.chat(input.payload.intent, { correlation_id: input.correlation_id });
   }
   async flushObservation(correlation) {
-    if (this.observation === undefined) return;
-    const wire_json = this.observation;
-    this.observation = undefined;
+    const wire_json = this.observation, epoch = this.epoch;
+    if (wire_json === undefined || wire_json === this.committedObservation) return;
     await this.native('product', NATIVE_PRODUCT_SOURCES.world, 'world.observation', { wire_json }, correlation);
+    if (this.current(epoch)) this.committedObservation = wire_json;
+  }
+  async cancelGuest() {
+    await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id());
+    this.committedObservation = undefined;
   }
   async run(start, epoch) {
     if (this.busy) throw Error('native product busy');
@@ -315,7 +321,7 @@ export class NativeProduct {
       this.check(epoch);
       return await this.run(async () => {
         if (this.needsCancel) {
-          await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id());
+          await this.cancelGuest();
           this.check(epoch);
           this.needsCancel = false;
         }
@@ -338,10 +344,10 @@ export class NativeProduct {
       // A failed guest cannot resume, but operator Stop must still reach Paper.
       // Reuse FSF's existing receipt and route fencing, not a second stop path.
       if (!authority) throw Error('closed native Stop requires fresh owner authority');
-      const binding = bindFsfBody({ connector: this.fencedConnector, body: this.body });
+      const binding = this.stopBinding = bindFsfBody({ connector: this.fencedConnector, body: this.body });
       const lease = binding.acquire('slow');
       this.pausing = Promise.resolve().then(() => binding.pause(lease))
-        .finally(() => { binding.close(); this.pausing = undefined; this.stopFence = undefined; });
+        .finally(() => { binding.close(); this.stopBinding = undefined; this.pausing = undefined; this.stopFence = undefined; });
       return this.pausing;
     }
     this.check();
@@ -365,7 +371,7 @@ export class NativeProduct {
       this.lease = undefined;
       await idle;
       this.check(epoch);
-      await this.run(() => this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id()), epoch);
+      await this.run(() => this.cancelGuest(), epoch);
       this.check(epoch);
       this.needsCancel = false;
       this.needsRecovery = false;
@@ -376,10 +382,15 @@ export class NativeProduct {
   }
   trace() { return this.host.trace(); }
   close() {
-    if (this.closed) return;
+    if (this.closed) {
+      this.stopBinding?.close();
+      return this.pausing ? Promise.all([this.closing, this.pausing.catch(() => {})]) : this.closing;
+    }
     this.revoke(); this.closed = true; this.outputs.length = 0;
     this.connector.off('notification', this.notification);
     this.connector.off('transport-closed', this.disconnected);
-    this.bodyBinding.close(); this.host.close();
+    this.bodyBinding.close();
+    this.closing = Promise.all([this.host.close(), this.idle, this.pausing?.catch(() => {})]);
+    return this.closing;
   }
 }

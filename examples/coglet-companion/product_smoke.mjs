@@ -57,7 +57,7 @@ async function trial(t, { uncertain = false, invalidSkill = false } = {}) {
   connector.emit('notification', { server: 'paper', message: { method: 'body.appeared',
     params: { body: 'h_pip', data: { owner: { player: 'p_owner', online: true } } } } });
   await product.deliver({ source: sources.world, kind: 'world.observation', seq: 1, correlation_id: corr,
-    payload: { state: { wire_json: '{"pos":{"x":1.25,"y":70,"z":-0.001}}' } } });
+    payload: { state: { wire_json: '{"method":"mc.state","params":{"body":"h_pip","data":{"pos":{"x":1.25,"y":70,"z":-0.001}}}}' } } });
   await product.chat('Come beside me and confirm when you arrive.', { correlation_id: corr });
   return { product, calls, outputs, prompts };
 }

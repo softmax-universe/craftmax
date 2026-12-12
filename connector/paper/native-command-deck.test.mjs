@@ -1,7 +1,6 @@
 // Owned Paper + real embedded Wasm; authored model port is not live inference.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { once } from 'node:events';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,10 +19,7 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
   const directory = mkdtempSync(join(tmpdir(), 'native-deck-paper-'));
   let runtime;
   t.after(async () => {
-    const child = runtime?.deck.products.get(f.body)?.host.process.child;
-    const exited = child && child.exitCode === null && child.signalCode === null ? once(child, 'exit') : null;
     await runtime?.close();
-    await exited;
     rmSync(directory, { recursive: true, force: true });
   });
   await f.r.run('helper class Owner adult');
@@ -32,9 +28,18 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
   await f.r.run('tp Owner 6.0 78 0.0');
   await until(() => f.o.bot.entity.position.distanceTo({ x: 6, y: 78, z: 0 }) < 0.1);
   f.c.close(); await f.c.whenClosed();
-  const replyText = 'I arrived beside you.', prompts = [], actionBars = [];
+  const replyText = 'I arrived beside you.', bubbleText = 'I arrived beside\nyou.';
+  const prompts = [], ownerChat = [], actionBars = [], bubblePackets = [];
+  const literal = component => component?.type === 'string' ? component.value : component?.value?.text?.value;
+  const textIndex = f.o.bot.registry.entitiesByName.text_display.metadataKeys.indexOf('text');
+  assert.ok(textIndex >= 0);
+  f.o.bot.on('messagestr', (text, position) => { if (position === 'system') ownerChat.push(text); });
   f.o.bot._client.on('packet', (data, meta) => {
-    if (meta.name === 'action_bar') actionBars.push(JSON.stringify(data));
+    if (meta.name === 'action_bar') actionBars.push(literal(data.text));
+    if (meta.name === 'entity_metadata' && data.metadata.some(field => field.key === textIndex && literal(field.value) === bubbleText)) {
+      const display = f.o.bot.entities[data.entityId];
+      if (display?.name === 'text_display') bubblePackets.push(display.uuid);
+    }
   });
   runtime = await launch({ ...process.env, CRAFTMAX_BODY: f.body, CRAFTMAX_OWNER: f.data.owner.player,
     ADAPTER_TOKEN_FILE: tokenFile, ADAPTER_URL: endpoint.url, COMMAND_DECK_PORT: '0',
@@ -64,7 +69,14 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
   const response = await fetch(runtime.origin + '/api/chat', { method: 'POST', headers: {
     origin: runtime.origin, 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Come beside me.' }) });
   assert.equal(response.status, 200, JSON.stringify({ response: await response.clone().text(), errors: runtime.sidecar.view.errors }));
-  await observed(() => runtime.sidecar.view.chat.some(m => m.text === replyText), 30000);
+  await observed(() => runtime.sidecar.view.chat.some(m =>
+    m.body === f.body && m.text === replyText && m.receipt === true && m.source === 'adapter'), 30000);
+  const face = runtime.sidecar.snapshot().recent_events.find(e => e.type === 'bus' && e.data.publisher === 'native/face');
+  assert.equal(face?.data.receipt.source, 'adapter');
+  assert.equal(face.data.receipt.result.status, 'done');
+  assert.equal(face.data.receipt.result.code, 'shown');
+  assert.equal(face.data.receipt.result.evidence.shown, replyText);
+  await observed(() => ownerChat.includes(`${f.data.name}: ${replyText}`));
   assert.equal(prompts.length, 2);
   const observation = prompts[0].observation_wire_json;
   assert.ok(Buffer.byteLength(observation) <= 16384);
@@ -77,8 +89,17 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
   assert.equal(result.data.receipt.source, 'adapter');
   assert.equal(result.data.receipt.result.code, 'arrived');
   await until(() => runtime.sidecar.snapshot().recent_events.some(e => e.type === 'hud.update' && e.data.text === replyText));
-  await until(() => actionBars.some(value => value.includes(replyText)));
-  await until(async () => (await f.r.run('data get entity @e[type=minecraft:text_display,limit=1] text')).includes('arrived'));
+  await until(() => actionBars.includes(`${f.data.name}: ${replyText}`));
+  // Match the server's helper UUID tag against the display UUID observed in the owner's metadata packet.
+  const displaySelector = `@e[type=minecraft:text_display,nbt={BukkitValues:{"craftmaxadapter:helper_bubble":"${f.e.uuid}"}},limit=1]`;
+  const displayUuid = await until(async () => {
+    const result = await f.r.run(`data get entity ${displaySelector} UUID`);
+    const words = result.match(/\[I; (-?\d+), (-?\d+), (-?\d+), (-?\d+)\]/)?.slice(1);
+    if (!words) return false;
+    const hex = words.map(word => (Number(word) >>> 0).toString(16).padStart(8, '0')).join('');
+    const uuid = hex.replace(/^(........)(....)(....)(....)(............)$/, '$1-$2-$3-$4-$5');
+    return bubblePackets.includes(uuid) && uuid;
+  });
   const trace = await (await fetch(runtime.origin + '/api/trace?format=md')).text();
   assert.match(trace, /Come beside me/); assert.match(trace, /arrived/);
   const committed = product.trace();
@@ -86,5 +107,5 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
   assert.ok(committed.some(e => e.guest === 'face' && e.kind === 'face.say'));
   console.log(JSON.stringify({ proof: 'native Deck + Wasm + Paper receipt + Face + ActionBar + TextDisplay',
     model: 'authored, not live inference', observationBytes: Buffer.byteLength(observation),
-    position: await serverPos(f), nativeCommits: committed.length }));
+    position: await serverPos(f), displayUuid, nativeCommits: committed.length }));
 });

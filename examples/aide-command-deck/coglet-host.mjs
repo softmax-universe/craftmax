@@ -14,6 +14,7 @@ export class CogletProcess {
     this.buffer = Buffer.alloc(0);
     this.closed = false;
     this.child = spawn(bin, args, { stdio: ['pipe', 'pipe', 'pipe'], shell: false });
+    this.exited = new Promise(resolve => this.child.once('close', resolve));
     this.child.stderr.resume();
     this.child.on('error', error => this.fail(error));
     this.child.on('exit', () => this.fail(new Error('coglet process exited; outstanding effects uncertain')));
@@ -67,7 +68,10 @@ export class CogletProcess {
     });
   }
 
-  close() { this.fail(new Error('coglet process closed; effects uncertain')); }
+  close() {
+    this.fail(new Error('coglet process closed; effects uncertain'));
+    return this.exited;
+  }
 }
 
 const digest = /^[0-9a-f]{64}$/;
@@ -177,5 +181,5 @@ export class CogletHost {
   }
   deliver(event) { return this.event('fast', event); }
   trace() { return structuredClone(this.entries); }
-  close() { this.ready = false; this.process.close(); }
+  close() { this.ready = false; return this.process.close(); }
 }

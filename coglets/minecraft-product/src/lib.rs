@@ -173,6 +173,10 @@ fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<
     )?;
     Ok(())
 }
+fn is_world_state(wire: &str) -> bool {
+    serde_json::from_str::<Value>(wire).is_ok_and(|value| value["method"] == "mc.state")
+}
+
 fn request<H: Host>(
     ctx: &mut Context<'_, H>,
     job: &mut Job,
@@ -221,9 +225,12 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             if wire.len() > 16384 {
                 return Err(HostError::ResourceExhausted);
             }
-            s.observation = Some(wire.into());
+            if is_world_state(wire) {
+                s.observation = Some(wire.into());
+            }
         }
         "host.cancel" => {
+            s.observation = None;
             if let Some(job) = s.active.take() {
                 report(ctx, &job, "cancelled")?;
             }

@@ -44,8 +44,8 @@ for (const stopQueued of [false, true]) test('idle observation admits settings a
     method: 'body.appeared', params: { body: 'h_pip', seq: 1,
       data: { owner: { player: 'p_owner', online: true } } },
   } });
-  await entered.promise;
   state(2);
+  await entered.promise;
   state(3);
   deck.refresh();
   assert.equal(events.filter(e => e.type === 'state.update').at(-1).data.status.busy, false);
@@ -221,4 +221,40 @@ test('inventory query projects exact receipt until newer authoritative inventory
   await new Promise(setImmediate); assert.deepEqual(projected(), inventory);
   connector.routes.set('h_pip', { server: 'paper', generation: 2 });
   deck.refresh(); assert.equal(events.filter(e => e.type === 'state.update').at(-1).data.state, null);
+});
+
+test('lost Follow stays fenced on its helper while a reconnect can work a sibling', async t => {
+  const calls = [];
+  const { deck, connector } = await setup(t, { act: async (op, body, _args, options) => {
+    assert.equal(options.admit()(), true);
+    calls.push([op, body]);
+    if (op === 'mc.follow') return { source: 'local', result: { status: 'failed', code: 'uncertain' } };
+    return done(op === 'mc.stop' ? 'stopped' : 'ok');
+  } });
+  const { controls } = deck, pip = 'h_pip', dot = 'h_dot';
+  const reconnect = body => {
+    connector.routes.set(body, { server: 'paper', generation: 2 });
+    connector.emit('notification', { server: 'paper', message: { method: 'body.appeared',
+      params: { body, seq: 1, data: { owner: { player: 'p_owner', online: true } } } } });
+  };
+  controls.action('mc.follow', { player: 'p_owner' });
+  await new Promise(setImmediate);
+  connector.routes.clear();
+  connector.emit('transport-closed', { server: 'paper', generation: 1 });
+
+  reconnect(dot);
+  await controls.selectHelper(dot);
+  assert.equal((await controls.chat('Work on Dot')).accepted, true);
+  await new Promise(setImmediate);
+  controls.action('mc.query', { what: 'inventory' });
+  await new Promise(setImmediate);
+
+  reconnect(pip);
+  await controls.selectHelper(pip);
+  await assert.rejects(controls.chat('Try Pip again'), /reconcile/);
+  assert.throws(() => controls.action('mc.follow', { player: 'p_owner' }), /Stop before replacing/);
+  assert.throws(() => controls.prewarm(), /reconcile/);
+  assert.equal((await controls.cancel()).paused, true);
+  assert.equal((await controls.chat('Pip after confirmed Stop')).accepted, true);
+  assert.deepEqual(calls, [['mc.follow', pip], ['mc.query', dot], ['mc.stop', pip]]);
 });
