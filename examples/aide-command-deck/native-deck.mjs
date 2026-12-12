@@ -183,7 +183,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const owned = product.admitted.has(value.action.correlation_id);
       if (live() && owned) {
         const set = unshown.get(target) ?? new Set(), id = value.action.correlation_id;
-        if (shown && !capped) set.delete(id); else { set.delete(id); set.add(id); if (set.size > 32) set.delete(set.values().next().value); }
+        if (shown && !capped) set.delete(id); else set.add(id);
+        for (const m of set) if (!product.admitted.has(m)) set.delete(m); // bounded by the admitted set (<= 32)
         set.size ? unshown.set(target, set) : unshown.delete(target);
       }
       if (!shown || capped) sidecar.emit('chat.message', message);
@@ -223,7 +224,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       sidecar.emit('bus', { publisher: 'native/product', event: { ...value.action, args: busArgs }, direction: '<- Coglet' });
       // Cancellation reconciles a retired guest job. Its trace remains visible.
       // A report for a mission no owner request admitted is never displayed or tracked.
-      const admitted = products.get(target)?.admitted?.has(value.action.args?.mission);
+      const admitted = value.action.args?.mission === value.action.correlation_id && products.get(target)?.admitted?.has(value.action.args?.mission);
       if (isLive(target) && admitted) {
         const cancelled = value.action.args?.status === 'cancelled';
         lastDisposition.set(target, cancelled ? undefined : value.action.args?.intent_status);

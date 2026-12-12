@@ -516,3 +516,16 @@ test('unadmitted speech neither paints done nor evicts an admitted mission refus
   await new Promise(r => setTimeout(r, 20));
   assert.equal(slow(f.sidecar.view).status, 'needs_help');
 });
+
+test('a report whose mission differs from its correlation never clears a held reply', async t => {
+  const f = await setup(t);
+  f.connector.act = async (op, _b, args) => ({ source: 'adapter', result: op !== 'mc.reply' ? { status: 'done', code: 'stopped' }
+    : { status: 'done', code: 'shown', evidence: { shown: args.text } } });
+  const say = (text, id) => ({ type: 'speech.speak_chunk', guest: 'face', action: { id: id.repeat(32), correlation_id: mission, args: { text } } });
+  const bad = report('failed', 'failed', 0, 1, 'x'); bad.action.correlation_id = '9'.repeat(32);
+  await f.say(emit => { emit(report('planning', 'working', 0, 1, 'planning')); emit(say('Exact reply', 'b')); emit(bad); });
+  await new Promise(r => setTimeout(r, 20));
+  await f.say(emit => emit(report('answered', 'done', 1, 1, 'answered')), 'again');
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(f.sidecar.view.presence.label, 'Exact reply');
+});
