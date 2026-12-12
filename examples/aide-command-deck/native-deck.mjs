@@ -27,11 +27,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   let hud = body ? createHud(body, () => pinSelected(body)) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
   const retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
-  const pendingStartups = new Set(), automaticAttempts = new Map();
+  const pendingStartups = new Set(), startupTails = new Map(), automaticAttempts = new Map();
   function retire(target) {
     const product = products.get(target);
     startups.delete(target); // A superseded startup must not absorb the new epoch.
-    automaticAttempts.delete(target);
     if (!product) return false;
     products.delete(target);
     ingresses.get(target)?.close(); ingresses.delete(target);
@@ -177,17 +176,19 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   };
   function productFor(target) {
     if (startups.has(target)) return startups.get(target);
-    const startup = startProduct(target);
+    const startup = startProduct(target, startupTails.get(target));
+    startupTails.set(target, startup);
     startups.set(target, startup);
     pendingStartups.add(startup);
     const settled = () => {
       pendingStartups.delete(startup);
+      if (startupTails.get(target) === startup) startupTails.delete(target);
       if (startups.get(target) === startup) startups.delete(target);
     };
     startup.then(settled, settled);
     return startup;
   }
-  async function startProduct(target) {
+  async function startProduct(target, predecessor) {
     const appearanceRoute = ownedRoute(target), generation = custody.get(target);
     const checkStartup = () => {
       const stopped = bootStops.get(target);
@@ -198,6 +199,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (closed || (appearanceRoute && (ownedRoute(target) !== appearanceRoute || !sameCustody)))
         throw Error('Helper custody changed during startup');
     };
+    // Superseding epochs must not initialize or open the same journal in parallel.
+    await predecessor?.catch(() => {});
     await retiring.get(target);
     checkStartup();
     if (products.has(target)) return products.get(target);

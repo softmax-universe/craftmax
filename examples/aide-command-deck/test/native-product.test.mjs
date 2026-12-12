@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nativeDeck } from '../native-deck.mjs';
@@ -122,6 +122,8 @@ test('reannouncement during configured helper boot returns the successor Deck wi
   const announce = data_class => connector.emit('notification', { server: 'paper', message: {
     method: 'body.appeared', params: { body: 'h_pip', data: { owner: { player: 'p_owner', online: true, data_class } } } } });
   announce('public-minor'); announce('adult');
+  await new Promise(setImmediate);
+  assert.equal(hosts.length, 1, 'replacement cannot open the journal before the old boot settles');
   boot.resolve();
   const deck = await pending;
   t.after(async () => { await deck.close(); rmSync(directory, { recursive: true, force: true }); });
@@ -158,8 +160,7 @@ for (const loss of ['offline', 'gone']) test(`failed configured boot closes its 
     method: 'body.appeared', params: { body: 'h_pip', data: { owner: { player: 'p_owner', online, data_class } } } } });
   announce('public-minor'); announce('adult');
   await new Promise(setImmediate);
-  assert.equal(hosts.length, 2);
-  assert.equal(hosts[1].closed, false);
+  assert.equal(hosts.length, 1, 'successor waits for the superseded startup');
   if (loss === 'offline') announce('adult', false);
   else {
     connector.routes.delete('h_pip');
@@ -177,13 +178,15 @@ test('failed automatic replacement waits for explicit chat or fresh custody, not
   const connector = new EventEmitter(), errors = [], hosts = [];
   connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
   connector.act = async () => ({ source: 'adapter', result: { status: 'done', code: 'stopped' } });
-  let failBoot = false;
+  let failBoot = false, holdClose = false;
+  const cleanup = deferred();
   const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: 'h_pip', owner: 'p_owner',
     sidecar: { thread: 'failed', view: {}, emit() {}, projectPresence() {}, error(e) { errors.push(e.message); } },
     modelPort: { dispatch() { assert.fail('unexpected model'); } },
     createHost() {
+      const index = hosts.length;
       const host = { boot: async () => { if (failBoot) throw Error('boot failed'); },
-        close() {}, event: async () => {}, trace: () => [] };
+        close() { if (holdClose && index === 1) return cleanup.promise; }, event: async () => {}, trace: () => [] };
       hosts.push(host); return host;
     },
   });
@@ -192,8 +195,13 @@ test('failed automatic replacement waits for explicit chat or fresh custody, not
     method, params: { body: 'h_pip', data } } });
   const owner = { player: 'p_owner', online: true };
   notify('body.appeared', { owner: { ...owner, data_class: 'public-minor' } });
-  failBoot = true;
+  failBoot = true; holdClose = true;
   notify('body.appeared', { owner: { ...owner, data_class: 'adult' } });
+  await new Promise(setImmediate);
+  notify('mc.state', { owner });
+  await new Promise(setImmediate);
+  assert.equal(hosts.length, 2, 'held cleanup must not clear the automatic attempt marker');
+  cleanup.resolve();
   await new Promise(setImmediate);
   for (let seq = 1; seq <= 3; seq++) {
     notify('mc.state', { owner });
@@ -214,7 +222,7 @@ test('failed automatic replacement waits for explicit chat or fresh custody, not
 test('Deck close awaits superseded fresh initialization after body removal', async t => {
   const directory = mkdtempSync(join(tmpdir(), 'native-init-removal-'));
   const bin = join(directory, 'init-fixture'), entered = join(directory, 'entered'), release = join(directory, 'release');
-  writeFileSync(bin, `#!${process.execPath}\nimport {existsSync, writeFileSync} from 'node:fs';\nwriteFileSync(${JSON.stringify(entered)}, 'ready');\nconst timer = setInterval(() => { if (existsSync(${JSON.stringify(release)})) clearInterval(timer); }, 10);\n`, { mode: 0o755 });
+  writeFileSync(bin, `#!${process.execPath}\nimport {existsSync, appendFileSync} from 'node:fs';\nappendFileSync(${JSON.stringify(entered)}, 'ready\\n');\nconst timer = setInterval(() => { if (existsSync(${JSON.stringify(release)})) clearInterval(timer); }, 10);\n`, { mode: 0o755 });
   const connector = new EventEmitter();
   connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
   connector.act = async () => { assert.fail('unexpected action'); };
@@ -228,6 +236,12 @@ test('Deck close awaits superseded fresh initialization after body removal', asy
   const deadline = Date.now() + 5000;
   while (!existsSync(entered) && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
   assert.equal(existsSync(entered), true, 'real initialization process entered');
+  connector.emit('notification', { server: 'paper', message: { method: 'body.appeared', params: {
+    body: 'h_pip', data: { owner: { player: 'p_owner', online: true, data_class: 'adult' } } } } });
+  connector.emit('notification', { server: 'paper', message: { method: 'mc.heard', params: {
+    body: 'h_pip', seq: 1, data: { player: 'p_owner', text: 'Come here.' } } } });
+  await new Promise(resolve => setTimeout(resolve, 50));
+  assert.equal(readFileSync(entered, 'utf8'), 'ready\n', 'no parallel initialization on reannouncement/chat');
   connector.routes.delete('h_pip');
   connector.emit('notification', { server: 'paper', message: { method: 'body.gone', params: { body: 'h_pip' } } });
   let closed = false;
