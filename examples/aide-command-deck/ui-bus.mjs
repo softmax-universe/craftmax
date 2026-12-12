@@ -197,7 +197,7 @@ export const busScript = String.raw`
       inspector.replaceChildren(...sections,copyJSON(item));
       if (item.name.startsWith('memory/')) {
         const open = make('button','Inspect ' + (item.title ?? item.name)); open.type = 'button';
-        open.addEventListener('click',() => { setDisclosure('memory',true); renderMemory(); $('memory-' + item.name.split('/')[1])?.scrollIntoView?.({block:'nearest'}); });
+        open.addEventListener('click',() => { setDisclosure('memory',true); showMemoryTab(item.name.split('/')[1]); renderMemory(); $('memory-' + item.name.split('/')[1])?.scrollIntoView?.({block:'nearest'}); });
         inspector.append(open);
       }
     }

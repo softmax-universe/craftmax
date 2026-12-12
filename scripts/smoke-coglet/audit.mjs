@@ -86,6 +86,15 @@ const pageAudit = async () => {
 
   for (const id of ['memory', 'build', 'work', 'slow', 'bus', 'vitals']) await disclose(id + '-toggle', 'panel ' + id);
 
+  // Walk every rendered tab (including Memory's lazily rebuilt tab panes).
+  const tabs = [...document.querySelectorAll('[role="tab"]')].filter(shown).map(n => n.id);
+  for (const id of tabs) {
+    const tab = document.getElementById(id);
+    click(tab); await tick(40);
+    if (document.getElementById(id)?.getAttribute('aria-selected') !== 'true') throw Error('audit could not select tab ' + id);
+    await snap('tab ' + id);
+  }
+
   // Enable every chat layer together so fleet-scope rows are included too. Restore the initial filters.
   const changedFilters = [];
   for (const id of ['ops', 'tools', 'thought', 'hud', 'scope']) {

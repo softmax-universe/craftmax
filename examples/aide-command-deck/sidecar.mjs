@@ -3,6 +3,7 @@ import { voiceRoutes } from './voice.mjs';
 import {projectMemory} from './memory-inspector.mjs';
 import {kbSearch,kbRead} from './minecraft-kb.mjs';
 import {memoryCogletStatuses} from './memory-coglets.mjs';
+import {MemoryUpdateLog} from './memory-updates.mjs';
 import {voiceHudLabel,voiceHudMirror,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
@@ -129,7 +130,7 @@ export class Sidecar {
   constructor(limit = 500, {now=()=>performance.now()}={}) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 2000) throw Error('Invalid buffer limit');
     this.thread = null; this.noticePairs = [];
-    this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
+    this.memoryUpdates = new MemoryUpdateLog(); this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
     this.progress = createProgressTracker(limit);
     this.buildPlan = createBuildPlanTracker();
     this.buildViews = new Map();
@@ -285,8 +286,24 @@ export class Sidecar {
     if(!admitted)xray.layers[2]={id:'L3',title:'Command-Time Envelope & Gaze Grounding',available:false,owner_snapshot:null};
     return xray;
   }
-  memorySnapshot() { return {...sanitize(projectMemory({view:this.view,...this.memoryContext})),
-    'memory/timeline':this.view.memory?.['memory/timeline'] ?? {}}; }
+  observeMemory(body) {
+    const view = body ? {...this.view,status:{...this.view.status,body}} : this.view;
+    const projection = sanitize(projectMemory({view,...this.memoryContext}));
+    // An unrelated helper's state is unavailable, not an ownership revocation.
+    const owner = view.bodies.find(b=>b.body===projection.body)?.owner?.player;
+    this.memoryUpdates.bind(projection.body,owner);
+    if (projection.owner) {
+      this.memoryUpdates.observe(projection.body,sanitize(projectMemory({view,...this.memoryContext,forLog:true})));
+      const timeline = this.view.memory?.['memory/timeline']?.[projection.body];
+      if (timeline) this.memoryUpdates.observeTimeline(projection.body,timeline.entries);
+    }
+    return projection;
+  }
+  memorySnapshot() {
+    const projection = this.observeMemory();
+    return {...projection,'memory/timeline':this.view.memory?.['memory/timeline'] ?? {},
+      'memory/updates':sanitize(this.memoryUpdates.list(projection.body))};
+  }
   snapshot() {
     const memory=this.memorySnapshot();
     return structuredClone({...this.view,server_session:this.serverSession,memory,coglets:[...this.view.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(memory)],build_plan:this.buildSnapshot()});
@@ -333,6 +350,7 @@ export class Sidecar {
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
     if(type==='hud.update')data={...data,body:data.body ?? bodyId(this.view.status.body)};
     const v = this.view, d = sanitize(data);
+    let timelineMutated = false;
     if (chat) {
       const key = type === 'chat.thought' ? 'thoughts' : 'chat';
       const messages = [...v[key]];
@@ -356,7 +374,18 @@ export class Sidecar {
     if (type === 'state.update') {
       const status={...v.status,...d.status};
       if(bodyId(status.body)!==bodyId(v.status.body))Object.assign(status,{hud:'',hud_source:null,hud_mood:null});
+      if (d.bodies) {
+        const changed = new Set(v.bodies.filter(old => old.owner?.player && old.owner.player !== d.bodies.find(b=>b.body===old.body)?.owner?.player).map(b=>b.body));
+        if (changed.size) {
+          v.chat=v.chat.filter(m=>!changed.has(m.body));
+          v.recent_events=v.recent_events.filter(e=>!changed.has(e.data?.body));
+          for (const body of changed) {this.memoryUpdates.bind(body,null); delete v.memory?.['memory/timeline']?.[body];}
+        }
+      }
       Object.assign(v,d);v.status=status;
+      for (const state of (Array.isArray(d.state?.bodies) ? d.state.bodies : [d.state])) {
+        if (state?.body) this.observeMemory(state.body);
+      }
       d.memory = this.memorySnapshot(); v.memory = d.memory;
       d.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(d.memory)];
       v.coglets = d.coglets;
@@ -376,6 +405,9 @@ export class Sidecar {
       const timelines = {...v.memory?.['memory/timeline']}; delete timelines[body];
       timelines[body] = {...snapshot,entries:(snapshot.entries ?? []).slice(-100)};
       v.memory = {...v.memory,'memory/timeline':Object.fromEntries(Object.entries(timelines).slice(-8))};
+      const owner=v.bodies.find(b=>b.body===body)?.owner?.player;
+      this.memoryUpdates.bind(body,owner);
+      timelineMutated = owner && this.memoryUpdates.observeTimeline(body,snapshot.entries) > 0;
     }
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'native.context') v.native = d;
@@ -392,7 +424,10 @@ export class Sidecar {
     }
     this.projectPresence(type,d);
     this.projectBuild(type,d);
-    if (['chat.message','action.result','skill.recall'].includes(feedEvent.type)) this.emit('memory.update',this.memorySnapshot());
+    if (timelineMutated || ['chat.message','action.result','skill.recall'].includes(feedEvent.type)) {
+      if (d.body) this.observeMemory(d.body);
+      this.emit('memory.update',this.memorySnapshot());
+    }
     return event;
   }
   projectPresence(type,data={}) {
