@@ -96,8 +96,10 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
       }
       throw Error('History page limit exceeded');
     },
-    action(op,args={}) {
-      const body=getBody();live(body);
+    action(op,args={},explicitBody) {
+      // Only Stop may address a sibling; other reflexes remain target-locked.
+      if(explicitBody!==undefined && (op!=='mc.stop' || typeof explicitBody!=='string'))throw Error('Invalid Stop target');
+      const body=explicitBody ?? getBody();live(body);
       if(!['mc.follow','mc.goto','mc.stop','mc.query'].includes(op))throw Error('Unknown direct action');
       if(bridge.skillController?.active(body)) {
         if(op==='mc.stop')bridge.skillController.cancel(body);

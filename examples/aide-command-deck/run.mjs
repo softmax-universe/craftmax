@@ -165,6 +165,7 @@ export async function launch(env = process.env) {
       chat:async (text,options,turn)=>{const receipt=await controls.chat(text,options);if(receipt.accepted===true)hud?.admitTurn(turn);return receipt;},
       voice:configuredVoice(env),
       getState:()=>sidecar.snapshot().state,getTasks:()=>sidecar.snapshot().tasks,
+      getSlowLoop:()=>sidecar.slowSnapshot({workspaceDir:directory,worldMemory}),
       selectHelper});
     const { Controller } = await import(pathToFileURL(join(harness,'controller/controller.ts')));
     const beforeName = process.env.AIDE_COGLET_NAME;

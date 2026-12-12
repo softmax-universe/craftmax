@@ -9,6 +9,7 @@ import {Sidecar,createSidecarHandler,sanitize,observeController} from '../sideca
 import {sidecarHTML} from '../ui.mjs';
 import {builderDetail,cachedBuilderDetail} from '../factory.mjs';
 import {deckControls} from '../controls.mjs';
+import {launch} from '../run.mjs';
 
 async function serve(t,store,controls={}) {
   let handler;
@@ -397,21 +398,29 @@ test('FD-5 background builder receipts never attach to the latest user turn',()=
   const row=store.snapshot().recent_events.find(e=>e.type==='action.start').data;
   assert.equal(row.message_id,undefined);assert.equal(row.origin,'builder');assert.equal(row.task_id,'t_wall');
 });
-test('FD-5 Stop never changes target lock and rejects unsupported explicit targets',async t=>{
-  const store=new Sidecar();store.emit('state.update',{status:{body:'h_a'},bodies:[{body:'h_a'},{body:'h_b'}]});
-  const stopped=[],selections=[];
-  const origin=await serve(t,store,{selectHelper:body=>{selections.push(body);throw Error('Must not retarget');},
-    action:(op,args)=>{stopped.push({op,args,body:store.view.status.body});return {accepted:true};}});
+test('FD-5 Stop dispatches siblings without changing target lock and revalidates ownership',async t=>{
+  const store=new Sidecar();store.emit('state.update',{status:{body:'h_a'},bodies:[{body:'h_a'},{body:'h_b'},{body:'h_foreign'}]});
+  const stopped=[],selections=[],skills=[],builds=[];
+  const connector={routes:new Map(['h_a','h_b','h_foreign'].map(b=>[b,{}])),act:async(op,body)=>{stopped.push({op,body});return {};}};
+  const bridge={ready:true,epoch:1,chatBody:'h_a',states:new Map(),bodies:new Map([
+    ['h_a',{owner:{player:'p_owner'}}],['h_b',{owner:{player:'p_owner'}}],['h_foreign',{owner:{player:'p_other'}}]]),
+    skillController:{active:()=>true,cancel:body=>skills.push(body)}};
+  const controls=deckControls({sidecar:store,connector,bridge,owner:'p_owner',getBody:()=>bridge.chatBody});
+  const origin=await serve(t,store,{...controls,selectHelper:body=>{selections.push(body);throw Error('Must not retarget');}});
   const send=body=>fetch(origin+'/api/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-  const unavailable=await send({op:'mc.stop',body:'h_b'});
-  assert.equal(unavailable.status,400);assert.match((await unavailable.json()).error,/not supported/);
+  assert.equal((await send({op:'mc.stop',body:'h_b'})).status,200);
   assert.equal((await send({op:'mc.stop',body:'h_foreign'})).status,400);
   assert.equal((await send({op:'mc.goto',body:'h_b'})).status,400);
-  assert.deepEqual(stopped,[]);assert.deepEqual(selections,[]);
-  assert.equal((await send({op:'mc.stop',body:'h_a'})).status,200);
   assert.equal((await send({op:'mc.stop'})).status,200);
-  assert.deepEqual(stopped,[{op:'mc.stop',args:{},body:'h_a'},{op:'mc.stop',args:{},body:'h_a'}]);
-  assert.equal(store.view.status.body,'h_a');assert.deepEqual(selections,[]);
+  assert.deepEqual(stopped,[{op:'mc.stop',body:'h_b'},{op:'mc.stop',body:'h_a'}]);
+  assert.deepEqual(skills,['h_b','h_a']);
+  bridge.builds={stop:async body=>{builds.push(body);return {};}};
+  assert.equal((await send({op:'mc.stop',body:'h_b'})).status,200);
+  assert.deepEqual(builds,['h_b']);
+  connector.routes.delete('h_b');
+  assert.equal((await send({op:'mc.stop',body:'h_b'})).status,400);
+  assert.deepEqual(builds,['h_b'],'stale roster cannot dispatch disconnected sibling');
+  assert.equal(store.view.status.body,'h_a');assert.equal(bridge.chatBody,'h_a');assert.deepEqual(selections,[]);
 });
 test('FD-5 prompt fallback never guesses the launch workspace from ambient env',t=>{
   const directory=mkdtempSync(join(tmpdir(),'deck-unbound-xray-'));
@@ -425,6 +434,23 @@ test('FD-5 prompt fallback never guesses the launch workspace from ambient env',
   assert.equal(unbound.layers[0].policy.available,false);
   assert.ok(!JSON.stringify(unbound).includes('ambient workspace policy'));
   assert.equal(store.slowSnapshot({workspaceDir:directory}).layers[0].policy.text,'ambient workspace policy');
+});
+test('FD-5 launcher binds prompt reads to its env workspace and owner memory',async t=>{
+  const root=mkdtempSync(join(tmpdir(),'deck-launch-xray-')),directory=join(root,'workspace'),harness=join(root,'harness');
+  mkdirSync(join(directory,'instances/speaker'),{recursive:true});mkdirSync(join(harness,'controller'),{recursive:true});
+  writeFileSync(join(directory,'registry.json'),'{}');writeFileSync(join(root,'token'),'fixture-token');
+  writeFileSync(join(directory,'instances/speaker/workspace.ts'),'export const prompt = `launch-bound policy`;');
+  // A stopped observation-only harness: no provider requests or fabricated world actions.
+  writeFileSync(join(harness,'controller/controller.ts'),'export class Controller { stop() {} }');
+  let runtime;
+  t.after(async()=>{await runtime?.close();rmSync(root,{recursive:true,force:true});});
+  runtime=await launch({AIDE2_HARNESS_V4:harness,AIDE_WORKSPACE:directory,CRAFTMAX_OWNER:'p_owner',
+    ADAPTER_TOKEN_FILE:join(root,'token'),ADAPTER_URL:'ws://127.0.0.1:1',COMMAND_DECK_PORT:'0',CRAFTMAX_WORLD:'launch-world'});
+  runtime.sidecar.emit('state.update',{status:{body:'h_a'},bodies:[{body:'h_a',owner:{player:'p_owner'}}]});
+  const response=await fetch(runtime.origin+'/api/introspect/slow-loop');
+  assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');
+  const xray=await response.json();assert.equal(xray.layers[0].policy.text,'launch-bound policy');
+  assert.equal(xray.layers[3].blackboard.world,'launch-world');
 });
 test('FD-5 prompt uses acknowledged hello and admitted command-time gaze only',()=>{
   const store=new Sidecar();store.pinThread('thread');

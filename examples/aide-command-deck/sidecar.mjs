@@ -336,15 +336,11 @@ export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,h
         } else if (path === '/api/cancel') json(200,await cancel());
         else if (path === '/api/helper') {if(typeof p.body !== 'string') throw Error('Expected body');json(200,await selectHelper(p.body));}
         else if (path === '/api/action') {
-          // action() is pinned to the launcher's selected body. Never retarget
-          // the fleet lock/HUD to emulate explicit-body dispatch: doing so emits
-          // observable state and can race a selection or fail during restoration.
+          // Host controls revalidate live ownership at dispatch without changing
+          // the fleet lock, chat body, or HUD target.
           if(p.body!==undefined) {
             if(p.op!=='mc.stop' || !sidecar.view.bodies.some(b=>b.body===p.body))throw Error('Invalid Stop target');
-            const selected=sidecar.view.status.body;
-            if(p.body!==(typeof selected==='string'?selected:selected?.body))
-              throw Error('Explicit Stop for an unselected helper is not supported by the host controls');
-            json(200,await action('mc.stop',{}));
+            json(200,await action('mc.stop',{},p.body));
           } else json(200,await action(p.op,p.args ?? {}));
         }
         else if (path === '/api/settings') json(200,await applySettings(validateSettings(p)));
