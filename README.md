@@ -79,6 +79,9 @@ npm --prefix minds ci --ignore-scripts
 bash examples/coglet-companion/build.sh --release
 # Export OPENAI_API_KEY, LLM_MODEL and CRAFTMAX_PLAYER (offline login name).
 scripts/demo-coglet.sh
+# Before handing a demo to a human: fresh Fabric + Deck, boot and UI gates, non-zero exit on any failure.
+scripts/demo-coglet.sh --smoke
+# Deterministic suite (CI): node scripts/smoke-coglet-demo.mjs --scenario all  (docs/skills/craftmax-dogfood/SKILL.md)
 ```
 
 `OPENAI_API_KEY` configures both inference and voice. `CRAFTMAX_PLAYER` must

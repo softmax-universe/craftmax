@@ -5,7 +5,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 case "${1:-}" in
   --help|-h)
-    printf '%s\n' 'Usage: scripts/demo-coglet.sh [--preflight]' \
+    printf '%s\n' 'Usage: scripts/demo-coglet.sh [--preflight|--smoke]' \
+      '--smoke boots a fresh Fabric + Deck, runs the live S0/S8 boot and UI gates headless, then exits non-zero on any failure.' \
       'Requires OPENAI_API_KEY (inference + voice), LLM_MODEL (optional with OPENROUTER_API_KEY: Slow defaults to openai/gpt-6.1-sol) and CRAFTMAX_PLAYER (offline login name).' \
       'Settings model catalog: LLM_MODEL plus gpt-4.1, gpt-4.1-mini, o4-mini (OPENAI_API_KEY) and OpenRouter frontier models openai/gpt-6.2-sol, openai/gpt-6.1-sol, openai/gpt-6-luna, anthropic/claude-sonnet-5.5, anthropic/claude-haiku-5.5, google/gemini-3.8-flash, google/gemini-4-argon (OPENROUTER_API_KEY); CRAFTMAX_MODELS overrides.' \
       'Fabric is default (current pinned release / Java25). CRAFTMAX_SERVER_ADAPTER=paper selects Paper 1.21.8.' \
@@ -13,7 +14,7 @@ case "${1:-}" in
       'Build runtime: bash examples/coglet-companion/build.sh --release' \
       'Ctrl-C stops the owned server and Deck; run evidence and world are retained.'
     exit 0 ;;
-  ''|--preflight) ;;
+  ''|--preflight|--smoke) ;;
   *) printf 'Unknown argument: %s\n' "$1" >&2; exit 2 ;;
 esac
 case "${CRAFTMAX_SERVER_ADAPTER:-fabric}" in
@@ -63,6 +64,14 @@ node scripts/demo-coglet-setup.mjs
 node scripts/demo-coglet-setup.mjs --join &
 joiner=$!
 echo "Run: $RUN"
+if [[ "${1:-}" == --smoke ]]; then
+  # Fresh isolated world + Deck; assertions in scripts/smoke-coglet-demo.mjs (live mode, no fake adapter).
+  node examples/aide-command-deck/run.mjs &
+  deck=$!
+  smoke_rc=0
+  CRAFTMAX_SMOKE_ORIGIN="http://127.0.0.1:$COMMAND_DECK_PORT" node scripts/smoke-coglet-demo.mjs --mode live --scenario s0-boot,s8-ui-hygiene || smoke_rc=$?
+  exit "$smoke_rc"
+fi
 echo "Join Minecraft at 127.0.0.1:$MC_PORT, claim/spawn a helper, then open http://127.0.0.1:$COMMAND_DECK_PORT"
 node examples/aide-command-deck/run.mjs &
 deck=$!

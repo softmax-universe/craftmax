@@ -45,8 +45,17 @@ test('native WAV reaches multipart STT with the correct MIME and filename under 
   const s=await serve(t,{transcribe});
   assert.equal((await s.post('stt',Buffer.from('mock wav'),{'content-type':'audio/wav',origin:s.origin})).status,200);
   assert.equal(uploads[0].name,'turn.wav');assert.equal(uploads[0].type,'audio/wav');
-  assert.equal((await s.post('stt',Buffer.alloc(1_000_001),{'content-type':'audio/wav'})).status,400);
+  assert.equal((await s.post('stt',Buffer.alloc(24_000_001),{'content-type':'audio/wav'})).status,400);
   assert.equal((await s.post('stt','bad',{'content-type':'audio/mp3'})).status,400);assert.equal(uploads.length,1);
+});
+test('120 s push-to-talk WAV (48 kHz stereo, >11 MB) is accepted and forwarded intact to STT',async t=>{
+  const sizes=[];const transcribe=providerSTT({key:'server-only',silenceRms:0,transport:async(_url,p)=>{sizes.push(p.body.get('file').size);return Response.json({text:'Long speech'});}});
+  const s=await serve(t,{transcribe});
+  const header=Buffer.alloc(44);header.write('RIFF');header.write('WAVE',8);
+  const long=Buffer.concat([header,Buffer.alloc(120*48000*2*2,1)]);
+  assert.ok(long.length>11_000_000);
+  assert.equal((await s.post('stt',long,{'content-type':'audio/wav',origin:s.origin})).status,200);
+  assert.deepEqual(sizes,[long.length]);
 });
 test('TTS uses server-retained cogent reply ID, returns bounded MP3 and never reads caller text',async t=>{
   const requests=[];
@@ -70,7 +79,7 @@ test('voice endpoints preserve Host/Origin/method/content-type and request bound
     assert.equal((await fetch(s.origin+'/api/voice/'+path)).status,400);
     assert.equal((await s.post(path,'bad',{'content-type':'text/plain'})).status,400);
   }
-  assert.equal((await s.post('stt',Buffer.alloc(1_000_001))).status,400);
+  assert.equal((await s.post('stt',Buffer.alloc(24_000_001))).status,400);
   assert.equal((await s.post('stt',Buffer.alloc(0))).status,400);
   assert.equal((await s.post('tts','{')).status,400);
   assert.equal((await s.post('tts','x'.repeat(4097))).status,400);
