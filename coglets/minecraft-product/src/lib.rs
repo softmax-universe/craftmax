@@ -195,7 +195,7 @@ fn receipt_done(row: &Value) -> bool {
     row["outcome"]["source"] == "adapter" && row["outcome"]["result"]["status"] == "done"
 }
 
-fn completion_status(job: &Job, disposition: Option<Disposition>) -> &'static str {
+fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -> &'static str {
     let receipts = || {
         job.receipts
             .iter()
@@ -203,7 +203,10 @@ fn completion_status(job: &Job, disposition: Option<Disposition>) -> &'static st
     };
     let done = match disposition {
         Some(Disposition::NeedsHelp) => false,
-        Some(Disposition::Done) => receipts().all(|row| receipt_done(&row)),
+        // An empty reply with no receipts is silence, not a completion.
+        Some(Disposition::Done) => {
+            (!reply.trim().is_empty() || !job.receipts.is_empty()) && receipts().all(|row| receipt_done(&row))
+        }
         // Completion is a structured planner claim. A reply without one is
         // never inferred done from earlier receipts: the owner can ask for help.
         None => false,
@@ -388,7 +391,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 });
                 s.active = Some(job);
             } else {
-                report(ctx, &job, completion_status(&job, decision.disposition))?;
+                report(ctx, &job, completion_status(&job, &decision.reply, decision.disposition))?;
             }
         }
         "body.receipt" => {

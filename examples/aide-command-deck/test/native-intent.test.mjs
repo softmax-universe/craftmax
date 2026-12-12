@@ -289,3 +289,22 @@ test('an answer-only mission never announces blocks placed', async t => {
   assert.ok(done.length > 0);
   assert.equal(done.some(e => /blocks placed/.test(e.data.label ?? '') || /blocks placed/.test(e.data.milestoneText ?? '')), false);
 });
+
+test('a flush drains only the surprises queued at its start, so a sustained stream cannot starve the owner', async t => {
+  const f = await setup(t);
+  await f.say(() => {});
+  const product = f.deck.products.get('h_pip');
+  const native = product.native;
+  let commits = 0;
+  product.native = async (...args) => {
+    commits++;
+    product.pendingSurprises.push({ reason: 'block_changed', key: `late-${commits}` });
+    return native.apply(product, args);
+  };
+  product.pendingSurprises.length = 0;
+  product.pendingSurprises.push({ reason: 'block_changed', key: 'a' }, { reason: 'block_changed', key: 'b' });
+  product.observation = undefined;
+  await product.flushObservation(mission);
+  assert.equal(commits, 2);
+  assert.equal(product.pendingSurprises.length, 2);
+});

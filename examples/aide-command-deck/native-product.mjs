@@ -231,7 +231,9 @@ export class NativeProduct {
       if (this.current(epoch)) this.committedObservation = wire_json;
     }
     // Each surprise is consumed before its commit: an uncertain delivery is never replayed.
-    while (this.pendingSurprises.length && this.current(epoch)) {
+    // Bounded per flush: surprises that arrive while committing wait for the next
+    // flush so owner requests and body receipts are never starved.
+    for (let budget = this.pendingSurprises.length; budget > 0 && this.pendingSurprises.length && this.current(epoch); budget--) {
       await this.native('product', NATIVE_PRODUCT_SOURCES.world, 'world.surprise', this.pendingSurprises.shift(), correlation);
     }
   }
@@ -274,6 +276,9 @@ export class NativeProduct {
           if (reply?.kind !== 'llm.reply' || reply.correlation_id !== request.id) throw Error('unmatched native model completion');
           await this.flushObservation(request.correlation_id);
           this.check(epoch);
+          const selection = reply.payload?.reply?.action?.skill;
+          if (!reply.payload?.error && typeof selection === 'string' && skills.includes(selection))
+            this.onAction('skill.recall', {body:this.body,skill:selection,source:'native planner',status:'proposed (not retrieval proof)',message_id:request.correlation_id});
           const payload = { request_id: request.id, ...(reply.payload?.error
             ? { error: 'model_failure' } : { decision_json: JSON.stringify(reply.payload?.reply ?? null) }) };
           await this.native('product', NATIVE_PRODUCT_SOURCES.planner, 'model.result', payload, request.correlation_id);

@@ -14,6 +14,8 @@ import { bindFsfEvents } from './fsf-events.mjs';
 import { createNativeIntentFeed } from './native-intent.mjs';
 import { addressedHelper } from './helper-address.mjs';
 import { actionOutcome } from './outcome.mjs';
+import catalog from '../../coglets/minecraft-product/catalog.json' with {type:'json'};
+import {configuredWorldMemory} from './world-memory.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
 
 export async function nativeDeck({ env, directory, connector, sidecar, body, owner, modelPort,
@@ -21,6 +23,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   const port = await nativeModels({ env, directory, modelPort });
+  sidecar.memoryContext = {owner,skills:catalog.skills,worldMemory:configuredWorldMemory(env,directory,owner)};
   const lastDisposition = new Map();
   const intents = createNativeIntentFeed(sidecar, { selected: () => activeBody, pinCustody: pinIntent });
   const closeIntent = intents.close; // Custody loss also forgets the last guest disposition.

@@ -226,18 +226,20 @@ fn reports_carry_one_reconciled_mission_progress_per_request() {
 }
 #[test]
 fn terminal_disposition_uses_structure_and_confirmed_receipts() {
-    for (step, disposition, expected) in [
-        (None, None, "needs_help"),
-        (None, Some("needs_help"), "needs_help"),
-        (None, Some("done"), "done"),
-        (Some(("come", "{}", "done")), None, "needs_help"),
-        (Some(("come", "{}", "done")), Some("done"), "done"),
-        (Some(("stop", "{}", "done")), Some("done"), "done"),
-        (Some(("come", "{}", "done")), Some("needs_help"), "needs_help"),
-        (Some(("come", "{}", "timed_out")), None, "needs_help"),
-        (Some(("come", "{}", "timed_out")), Some("done"), "needs_help"),
-        (Some(("query", r#"{"what":"inventory"}"#, "done")), None, "needs_help"),
-        (None, Some("unknown"), "failed"),
+    for (step, disposition, expected, silent) in [
+        (None, None, "needs_help", false),
+        (None, Some("needs_help"), "needs_help", false),
+        (None, Some("done"), "done", false),
+        (Some(("come", "{}", "done")), None, "needs_help", false),
+        (Some(("come", "{}", "done")), Some("done"), "done", false),
+        (Some(("stop", "{}", "done")), Some("done"), "done", false),
+        (Some(("come", "{}", "done")), Some("needs_help"), "needs_help", false),
+        (Some(("come", "{}", "timed_out")), None, "needs_help", false),
+        (Some(("come", "{}", "timed_out")), Some("done"), "needs_help", false),
+        (Some(("query", r#"{"what":"inventory"}"#, "done")), None, "needs_help", false),
+        (None, Some("unknown"), "failed", false),
+        (None, Some("done"), "needs_help", true),
+        (Some(("come", "{}", "done")), Some("done"), "done", true),
     ] {
         let mut h = MemoryHost::default();
         let mut req = h.request();
@@ -249,13 +251,16 @@ fn terminal_disposition_uses_structure_and_confirmed_receipts() {
             req = h.models.last().unwrap().id.clone();
         }
         let mut decision = json!({"reply":"Same reply for every disposition.","action":null});
+        if silent {
+            decision["reply"] = json!("");
+        }
         if let Some(disposition) = disposition {
             decision["disposition"] = json!(disposition);
         }
         h.event(PLANNER, "model.result", json!({"request_id":req,
             "decision_json":decision.to_string()}), &"1".repeat(32)).unwrap();
         let last = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
-        assert_eq!(last.args["intent_status"].as_text(), Some(expected), "{step:?} {disposition:?}");
+        assert_eq!(last.args["intent_status"].as_text(), Some(expected), "{step:?} {disposition:?} {silent}");
     }
 }
 #[test]
