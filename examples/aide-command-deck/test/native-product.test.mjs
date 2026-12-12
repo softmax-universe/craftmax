@@ -102,6 +102,40 @@ for (const mode of ['metadata', 'route', 'closed', 'closed-chat']) test(`Deck re
   assert.deepEqual(errors, []);
 });
 
+test('reannouncement during configured helper boot returns the successor Deck without leaking listeners', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'native-boot-reannounce-'));
+  const connector = new EventEmitter(), entered = deferred(), boot = deferred();
+  connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
+  connector.act = async () => ({ source: 'adapter', result: { status: 'done', code: 'stopped' } });
+  const hosts = [];
+  const pending = nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: 'h_pip', owner: 'p_owner',
+    sidecar: { thread: 'boot', view: {}, emit() {}, projectPresence() {}, error() {} },
+    modelPort: { dispatch() { assert.fail('unexpected model'); } },
+    createHost() {
+      const index = hosts.length;
+      const host = { closed: false, async boot() { if (!index) { entered.resolve(); await boot.promise; } },
+        close() { this.closed = true; }, event: async () => {}, trace: () => [] };
+      hosts.push(host); return host;
+    },
+  });
+  await entered.promise;
+  const announce = data_class => connector.emit('notification', { server: 'paper', message: {
+    method: 'body.appeared', params: { body: 'h_pip', data: { owner: { player: 'p_owner', online: true, data_class } } } } });
+  announce('public-minor'); announce('adult');
+  boot.resolve();
+  const deck = await pending;
+  t.after(async () => { await deck.close(); rmSync(directory, { recursive: true, force: true }); });
+  assert.equal(hosts.length, 2);
+  assert.equal(hosts[0].closed, true);
+  assert.equal(hosts[1].closed, false);
+  assert.equal((await deck.controls.chat('Come here.')).accepted, true);
+  await new Promise(setImmediate);
+  await deck.close();
+  assert.ok(hosts.every(host => host.closed));
+  assert.equal(connector.listenerCount('notification'), 0);
+  assert.equal(connector.listenerCount('transport-closed'), 0);
+});
+
 test('reconnect retires held inference and commits cancellation before a fresh turn without replay', async t => {
   const waiting = deferred(), entered = deferred();
   const f = fixture(t, { dispatch: async (_message, _options, count) => {

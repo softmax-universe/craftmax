@@ -369,7 +369,21 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const disconnected = () => refresh();
   connector.on('transport-closed', disconnected);
   if (body) {
-    try { await productFor(body); }
+    try {
+      // Discovery may supersede the configured helper's boot before Deck is
+      // returned. Follow only that already-started successor, not a failed boot.
+      let startup = productFor(body);
+      for (;;) {
+        try { await startup; break; }
+        catch (error) {
+          const successor = startups.get(body), product = products.get(body);
+          if (!isLive(body)) throw error;
+          if (successor && successor !== startup) startup = successor;
+          else if (product?.current(product.epoch)) break;
+          else throw error;
+        }
+      }
+    }
     catch (error) {
       connector.off('notification', notification); connector.off('transport-closed', disconnected);
       await hud?.close();
