@@ -32,6 +32,8 @@ jobs:
           node-version: 22
       - name: Install offline regression probe dependencies
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix evals ci --no-audit --no-fund
+      - name: Notes cite no deleted files
+        run: python3 scripts/check_notes_refs.py
       - name: Validate .repopt v2 manifest, partner boundary, ideas, notes & pop-quiz
         run: |
           python3 - <<'PY'
