@@ -11,5 +11,13 @@ kit-report-*/
 evals/out/
 .env
 .craftmax/
-# Local Paper fixtures include downloaded Minecraft server binaries.
+# Local Paper/Minecraft fixtures and downloaded server JARs (never commit server binaries).
 .local-paper/
+.local-*/
+.paper-*/
+.scratch-paper/
+**/paper/cache/
+**/paper/versions/
+**/paper/libraries/
+*.jar
+!**/gradle-wrapper.jar
