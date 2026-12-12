@@ -28,10 +28,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     throw Error('Invalid native body/owner identity');
   const port = await nativeModels({ env, directory, modelPort });
   sidecar.memoryContext = {owner,skills:catalog.skills,worldMemory:configuredWorldMemory(env,directory,owner)};
-  const lastDisposition = new Map(), heldReply = new Map(), lastMission = new Map();
+  const lastDisposition = new Map(), heldReply = new Map(), lastMission = new Map(), unshown = new Map();
   const intents = createNativeIntentFeed(sidecar, { selected: () => activeBody, pinCustody: pinIntent });
   const closeIntent = intents.close; // Custody loss also forgets the last guest disposition.
-  intents.close = target => { lastDisposition.delete(target); lastMission.delete(target); heldReply.delete(target); closeIntent.call(intents, target); };
+  intents.close = target => { lastDisposition.delete(target); lastMission.delete(target); heldReply.delete(target); unshown.delete(target); closeIntent.call(intents, target); };
   const bodies = new Map(), states = new Map(), stateRoutes = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
@@ -178,6 +178,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         body: target, at: Date.now(), message_id: value.action.correlation_id };
       const shown = receipt?.source === 'adapter' && receipt.result?.status === 'done' && receipt.result.code === 'shown' &&
         typeof receipt.result.evidence?.shown === 'string';
+      // The latest reply of a mission decides whether its owner ever saw an answer.
+      if (live()) { if (shown) { if (unshown.get(target) === value.action.correlation_id) unshown.delete(target); } else unshown.set(target, value.action.correlation_id); }
       if (!shown || capped) sidecar.emit('chat.message', message);
       const shownText = receipt?.result?.evidence?.shown;
       if (shown) sidecar.shown({ ...message, text: shownText, source: 'adapter',
@@ -204,6 +206,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         text: value.action.args.text, body: target, at: Date.now(), message_id: value.action.correlation_id });
     } else if (value.type === 'product.report') {
       // Owner words (`intent`) are display-fenced by the projection; the Bus history never carries them raw.
+      // An answer the owner never saw (refused reply) is not a completion: surface it as needs_help.
+      if (value.action.args?.intent_status === 'done' && unshown.get(target) === value.action.args?.mission) {
+        value = { ...value, action: { ...value.action, args: { ...value.action.args, intent_status: 'needs_help' } } };
+      }
       const { intent: _owner, ...busArgs } = value.action.args ?? {};
       sidecar.emit('bus', { publisher: 'native/product', event: { ...value.action, args: busArgs }, direction: '<- Coglet' });
       // Cancellation reconciles a retired guest job. Its trace remains visible.

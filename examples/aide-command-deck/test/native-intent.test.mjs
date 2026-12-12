@@ -445,3 +445,14 @@ test('a refused reply from another mission keeps the held reply of the current m
   await new Promise(r => setTimeout(r, 20));
   assert.equal(f.sidecar.view.presence.label, 'A reply');
 });
+
+test('a refused final reply never completes an answer-only mission', async t => {
+  const f = await setup(t);
+  f.connector.act = async (op) => ({ source: 'adapter', result: op !== 'mc.reply' ? { status: 'done', code: 'stopped' }
+    : { status: 'rejected', code: 'moderation_dropped' } });
+  const say = (text, id) => ({ type: 'speech.speak_chunk', guest: 'face', action: { id: id.repeat(32), correlation_id: mission, args: { text } } });
+  await f.say(emit => { emit(say('What is your name?', 'b')); emit(report('answered', 'done', 1, 1, 'answered')); }, 'what is your name?');
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(slow(f.sidecar.view).status, 'needs_help');
+  assert.notEqual(f.sidecar.view.presence.mood, 'done');
+});
