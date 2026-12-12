@@ -113,8 +113,8 @@ ${diagnosticsHTML}
       const value = object(ingest(event, 'snapshot').data);
       ${native ? 'observeNativeModels(value.status,true);' : 'observeModels(value.status); modelState++;'}
       overview = value; projectWatchdog(overview); invalidateInventory();
-      voice.seed(value.chat);
-      messages = list(value.recent_events).slice(-LIMIT);
+      voice.seed(list(value.chat).filter(message => message.role !== 'thought' && message.type !== 'chat.thought'));
+      messages = []; for (const entry of list(value.recent_events)) appendFeed(messages,entry);
       seen = new Set(messages.filter(item => item.id != null).map(item => String(item.id)));
       mergeErrors(list(value.errors));
       actions = new Map();
@@ -130,8 +130,7 @@ ${diagnosticsHTML}
       const entry = ingest(event, type), data = object(entry.data);
       if (entry.id != null && seen.has(String(entry.id))) return;
       if (entry.id != null) seen.add(String(entry.id));
-      messages.push(entry);
-      if (messages.length > LIMIT) messages.shift();
+      appendFeed(messages,entry);
       if (seen.size > LIMIT * 4) seen = new Set(messages.filter(item => item.id != null).map(item => String(item.id)));
       lastEventAt = Date.now();
       switch (entry.type) {
@@ -166,6 +165,7 @@ ${diagnosticsHTML}
           break;
         case 'chat.message': case 'chat.thought': {
           const key = type === 'chat.thought' ? 'thoughts' : 'chat';
+          if (type === 'chat.thought') data.role = 'thought';
           const chat = [...list(overview[key])];
           const index = chat.findIndex(item => data.id != null && item.id === data.id);
           if (index < 0) chat.push(data); else chat[index] = data;

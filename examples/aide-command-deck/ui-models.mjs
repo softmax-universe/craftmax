@@ -4,16 +4,18 @@ const modelControl = (name,label) => `<label for="${name}-preset">${label}</labe
   <select id="${name}-preset">${presets.map(model=>`<option value="${model}">${model}</option>`).join('')}<option value="custom">Custom model…</option></select>
   <label id="${name}-custom-label" for="${name}-custom" hidden>Custom model</label><input id="${name}-custom" type="text" maxlength="512" placeholder="provider/model" hidden>`;
 export const modelsHTML = `<section id="panel-settings" class="panel" aria-label="Model settings" hidden>
-  <h2>Model settings</h2><p>Choose Speaker and Factory models. Apply while work is idle.</p>
+  <h2>Model settings</h2>
   <form id="model-settings" class="model-settings">
-  ${modelControl('speaker-model','Speaker model')}
-  <label for="speaker-thinking">Speaker thinking</label><select id="speaker-thinking"><option value="off">Off</option><option value="low">Low</option><option value="medium">Medium</option></select>
-  ${modelControl('factory-model','Factory / Builder model')}
+  <table class="model-table"><thead><tr><th scope="col">Role</th><th scope="col">Model</th><th scope="col">Type / Status</th></tr></thead><tbody>
+  <tr><th scope="row">Speaker</th><td>${modelControl('speaker-model','Speaker model')}</td><td>Conversation
+    <label for="speaker-thinking">Thinking</label><select id="speaker-thinking"><option value="off">Off</option><option value="low">Low</option><option value="medium">Medium</option></select></td></tr>
+  <tr><th scope="row">Factory</th><td>${modelControl('factory-model','Factory / Builder model')}</td><td>Builder</td></tr>
+  </tbody></table>
   <button id="settings-apply" type="submit">Apply</button><p id="settings-status" role="status" aria-live="polite"></p>
   </form></section>`;
 export const modelsStyles = `
-.model-settings {display:grid;grid-template-columns:minmax(140px,1fr) minmax(0,3fr);gap:12px;max-width:850px;padding:16px}
-.model-settings select,.model-settings input {width:100%;min-width:0;padding:10px;background:var(--panel,#161d28);color:inherit;border:1px solid #465265;border-radius:6px}
+.model-settings {display:grid;gap:10px;min-width:0}
+.model-settings select,.model-settings input {width:100%;min-width:0;padding:4px;background:var(--panel,#161d28);color:inherit;border:1px solid #465265;border-radius:6px}
 .model-settings [hidden] {display:none}
 .model-settings p {grid-column:1/-1}
 @media(max-width:600px){.model-settings{grid-template-columns:1fr}}

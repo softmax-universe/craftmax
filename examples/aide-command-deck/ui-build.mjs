@@ -210,7 +210,7 @@ export const buildScript = String.raw`
     }
     const inspected = cells.find(cell => voxelKey(cell) === selectedVoxel);
     $('voxel-inspection').hidden = !inspected;
-    if (inspected) $('voxel-inspection').textContent = json(inspected);
+    if (inspected) $('voxel-inspection').replaceChildren(inspection(inspected));
     const owner = liveOwner(), helper = position(selectedState().pos);
     const gaze = position(owner.snapshot?.looking_at ?? owner.looking_at);
     const key = JSON.stringify([plan?.body,plan?.revision,buildPart,buildY,orbit,selectedVoxel,helper,gaze]);

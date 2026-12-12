@@ -20,6 +20,33 @@ pre {white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0;font-size:.88rem}
 summary {cursor:pointer}
 small,.muted,.empty {color:var(--muted)}
 .empty {padding:8px}
+.model-table {width:100%;table-layout:fixed;border-collapse:collapse;font-size:.88rem}
+.model-table th,.model-table td {padding:6px 4px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.model-table th:first-child {width:20%}.model-table th:last-child {width:25%}
+.model-table select,.model-table input {width:100%;min-width:0;max-width:100%}
+.model-table label {display:block;font-size:.8rem;color:var(--muted)}
+.inspection {padding:6px 0;min-width:0}
+.copy-json {display:block;width:auto !important;border-radius:999px;font-size:.78rem;padding:2px 8px;margin:0 0 6px auto;color:var(--accent)}
+.structured {font-size:.88rem;min-width:0;gap:4px 10px}
+ol.structured {padding-left:20px;margin:0}
+.structured dd {min-width:0;border-bottom:1px solid #35445555;padding-bottom:3px}
+.structured-scalar {white-space:pre-wrap;overflow-wrap:anywhere}
+.coordinate-chips {display:flex;flex-wrap:wrap;gap:4px;padding:4px 0}
+.coordinate-chip {border:1px solid var(--line);border-radius:5px;padding:2px 5px}
+[data-tone] {--tone:#e8bc71;--tint:#b3791720}
+[data-tone=success] {--tone:#85dfb0;--tint:#3cbd7620}
+[data-tone=error] {--tone:#ffa1ac;--tint:#f0607820}
+[data-tone=thinking] {--tone:#b9acff;--tint:#8070db22}
+[data-tone=listening] {--tone:#87d8ed;--tint:#47afce20}
+[data-tone=user] {--tone:#a9d3f8;--tint:#4885b322}
+[data-tone=reply] {--tone:#85dfcb;--tint:#50ab9420}
+.bubble[data-tone],.receipt[data-tone],.hud-chip[data-tone],.bus-hop[data-tone] {background:var(--tint);border-inline-start:2px solid var(--tone)}
+.feed-icon,.status-dot {color:var(--tone,var(--accent));display:inline-block;margin-inline-end:6px;font-size:.85em}
+.status-dot {margin-inline:6px 0}
+.hud-chip {display:flex;gap:3px;align-items:center;align-self:flex-start;border-radius:999px;padding:3px 9px;max-width:100%}
+.bus-hop > button {background:transparent;border-color:transparent}
+.bubble header {color:var(--tone,var(--accent))}
+
 .row {display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
 .flightdeck {height:100dvh;display:grid;grid-template-rows:36px minmax(0,1fr)}
 .topbar {display:flex;align-items:center;gap:4px;padding:3px 6px;background:var(--panel);border-bottom:1px solid var(--line);min-width:0}
@@ -47,6 +74,8 @@ dt {color:var(--muted)} dd {margin:0}
 #chat-list {flex:1;min-height:0;overflow:auto;overflow-anchor:none;padding:8px;display:flex;flex-direction:column;gap:6px}
 #chat-list > * {flex:none}
 .bubble {padding:6px 9px;background:var(--panel);border-radius:7px;overflow-wrap:anywhere}
+.bubble.thought {font-style:italic;color:var(--muted);border:1px dashed var(--tone);background:var(--tint);margin-inline:8px}
+.bubble.thought header {font-style:normal;font-size:.85rem}
 .bubble.user {align-self:flex-end;background:#20363b;max-width:92%}
 .bubble header {display:flex;gap:8px;align-items:baseline;color:var(--accent)}
 .markdown p {margin:4px 0}.markdown ul {padding-inline-start:20px;margin:4px 0}
