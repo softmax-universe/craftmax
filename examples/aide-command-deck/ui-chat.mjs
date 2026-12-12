@@ -125,7 +125,8 @@ export const chatScript = String.raw`
     const user = message.role === 'user', thought = message.role === 'thought' || message.type === 'chat.thought';
     const node = make('article',undefined,'bubble ' + (thought ? 'thought' : user ? 'user' : 'cogent'));
     const label = thought ? '💭 Thinking' : message.receipt === true || message.role === 'shown' ? '✓' :
-      message.role === 'delegation' || message.type === 'delegation' ? 'Task delegation' : user ? 'You' : selectedBody().name ?? 'Helper';
+      message.role === 'delegation' || message.type === 'delegation' ? 'Task delegation' : user ? 'You' :
+      list(overview.bodies).find(body => message.body != null && body.body === message.body)?.name ?? 'Helper';
     const header = make('header');
     node.dataset.tone = thought ? 'thinking' : message.type === 'error' || message.role === 'error' ? 'error' : user ? 'user' : 'reply';
     header.append(feedMark(thought ? '·' : user ? '↑' : '✦',thought ? 'Thought' : user ? 'User turn' : 'Helper reply'),make('strong',label),make('small',time(message.time ?? message.at)));

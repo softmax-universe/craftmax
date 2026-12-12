@@ -14,6 +14,20 @@ async function expandStructured(root) {
     visited.add(node); node.open = true; await node.fire('toggle');
   }
 }
+test('reply labels follow message attribution, never the selected helper', () => {
+  const boot = fixture();
+  boot.bodies = [{body:'h_a',name:'Oak'},{body:'h_b',name:'Pip'}];
+  boot.status.body = {body:'h_a',name:'Oak'};
+  boot.chat = [
+    {id:'reply-b',body:'h_b',role:'cogent',text:'Sibling reply'},
+    {id:'unknown',body:'missing',role:'cogent',text:'Unknown helper'},
+    {id:'unattributed',role:'cogent',text:'No attribution'},
+  ];
+  const h = harness({boot});
+  const labels = walk(h.$('chat-list')).filter(node => node.tagName === 'STRONG').map(node => node.textContent);
+  assert.deepEqual(labels,['Pip','Helper','Helper']);
+});
+
 const copyPill = root => walk(root).find(node => node.className === 'copy-json');
 const noJSONDump = root => {
   assert.equal(walk(root).some(node => node.tagName === 'PRE'),false);
