@@ -111,8 +111,9 @@ export class BuildRegistry {
     const cells = changedCells(receipt);
     const placed = Number.isSafeInteger(outcome.progress?.placed) ? outcome.progress.placed : 0;
     const removed = Number.isSafeInteger(outcome.progress?.removed) ? outcome.progress.removed : 0;
-    const done = outcome.status === 'done';
-    if (!done && !cells.length && !placed && !removed) return undefined;
+    const skipped = Array.isArray(receipt?.result?.evidence?.skipped) && receipt.result.evidence.skipped.length > 0;
+    const done = outcome.status === 'done' && !skipped;
+    if (!done && !cells.length && !placed && !removed) return undefined; // no confirmed effects
     const planned = argsBox(op, args);
     if (op === 'mc.clear_area') return this.cleared({ args, planned, cells, body, done });
     const real = cells.filter(c => !AIR.has(c.to)).map(c => c.pos);
@@ -149,9 +150,11 @@ export class BuildRegistry {
   cleared({ args, planned, cells, body, done }) {
     const at = this.now();
     const removedCells = cells.filter(c => AIR.has(c.to)).map(c => c.pos);
-    const box = planned && (done || !removedCells.length) ? planned : removedCells.length ? boundsOf(removedCells) : planned;
-    if (!box) return undefined;
+    const region = done ? planned : removedCells.length ? boundsOf(removedCells) : null;
+    if (!region) return undefined;
     const floor = num(args?.floor_y) ? Math.floor(args.floor_y) : -Infinity;
+    const box = { min: { ...region.min, y: Math.max(region.min.y, floor + 1) }, max: region.max };
+    if (box.min.y > box.max.y) return undefined;
     const hits = this.builds.filter(b => overlaps(b.bbox, box));
     if (!hits.length) return this.update('cleared', `Cleared ${removedCells.length || 'area'} blocks at ${span(box)}; no remembered build there`);
     let entry;
@@ -165,7 +168,7 @@ export class BuildRegistry {
       }
       // A narrow opening through a wall of the structure is its doorway.
       const width = AXES.map(k => box.max[k] - box.min[k] + 1);
-      const doorway = width.filter(w => w > 1).length <= 2 && Math.min(width[0], width[2]) === 1 && width[1] >= 2 && width[1] <= 3;
+      const doorway = done && width.filter(w => w > 1).length <= 2 && Math.min(width[0], width[2]) === 1 && width[1] >= 2 && width[1] <= 3;
       if (doorway) b.doorway = { center: { x: (box.min.x + box.max.x + 1) / 2, y: box.min.y, z: (box.min.z + box.max.z + 1) / 2 }, width: Math.max(width[0], width[2]), height: width[1] };
       b.notes = [...b.notes, doorway ? `doorway at ${coords(box.min)}` : `cleared ${span(box)}`].slice(-6);
       b.updated_at = at; b.complete = false;

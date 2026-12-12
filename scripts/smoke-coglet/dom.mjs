@@ -15,7 +15,7 @@ export async function openDeck(origin) {
   return { browser, page, pageErrors, close: () => browser.close() };
 }
 
-const PANELS = [['memory', 'Memory'], ['build', 'Build Plan'], ['work', 'Work & Factory'], ['slow', 'Slow Prompt'], ['bus', 'Coglets & Bus']];
+const PANELS = [['memory', 'Memory'], ['build', 'Build Plan'], ['work', 'Work'], ['factory', 'Factory'], ['slow', 'Slow Prompt'], ['bus', 'Coglets & Bus']];
 
 async function expand(page, id) {
   const hidden = await page.$eval(`#${id}-body`, n => n.hidden);

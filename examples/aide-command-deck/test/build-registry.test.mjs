@@ -58,17 +58,43 @@ test('fill_area and place in one turn merge into one structure; later overlap mo
 
 test('clear_area with floor_y removes a fully cleared structure, a narrow clear records a doorway', () => {
   const registry = fresh();
-  const { args, receipt } = house(0, 0);
-  registry.observe({ op: 'mc.blueprint', args, receipt, turn: 'a' });
+  registry.observe({ op: 'mc.fill_area', args: { x: 0, y: 64, z: 0, x2: 4, y2: 68, z2: 4, block: 'minecraft:oak_planks' }, receipt: adapter('done', 'area_filled'), turn: 'a' });
   const doorArgs = { x: 2, y: 65, z: 0, x2: 2, y2: 66, z2: 0, floor_y: 64 };
   const none = adapter('done', 'area_cleared', { changed: [], skipped: [], completed: 0 });
   const e1 = registry.observe({ op: 'mc.clear_area', args: { ...doorArgs, y: 64, y2: 66 }, receipt: none });
   assert.equal(e1.action, 'modified');
   assert.ok(registry.builds[0].doorway);
-  const wipe = { x: 0, y: 64, z: 0, x2: 4, y2: 64, z2: 4 };
+  const wipe = { x: 0, y: 64, z: 0, x2: 4, y2: 68, z2: 4 };
   const e2 = registry.observe({ op: 'mc.clear_area', args: wipe, receipt: none });
   assert.equal(e2.action, 'removed');
   assert.equal(registry.builds.length, 0);
+});
+
+test('skipped cells never become complete builds or erase remembered structures', () => {
+  const registry = fresh();
+  const args = { x: 0, y: 64, z: 0, x2: 4, y2: 68, z2: 4, block: 'minecraft:stone' };
+  const skipped = [{ pos: { x: 4, y: 68, z: 4 }, code: 'not_in_claim' }];
+  const receipt = adapter('done', 'area_filled', { changed: [change(0, 64, 0, 'minecraft:stone')], skipped });
+  registry.observe({ op: 'mc.fill_area', args, receipt });
+  assert.equal(registry.builds[0].complete, false);
+  assert.deepEqual(registry.builds[0].bbox.max, { x: 0, y: 64, z: 0 });
+  const before = JSON.stringify(registry.builds);
+  registry.observe({ op: 'mc.clear_area', args, receipt: adapter('done', 'area_cleared', { changed: [], skipped }) });
+  assert.equal(JSON.stringify(registry.builds), before);
+  const empty = fresh();
+  empty.observe({ op: 'mc.fill_area', args, receipt: adapter('done', 'area_filled', { changed: [], skipped }) });
+  assert.equal(empty.builds.length, 0);
+});
+
+test('clear excluded by floor_y is a memory no-op, not a doorway', () => {
+  const registry = fresh();
+  const { args, receipt } = house(0, 0);
+  registry.observe({ op: 'mc.blueprint', args, receipt });
+  const before = JSON.stringify(registry.builds), count = registry.log.length;
+  registry.observe({ op: 'mc.clear_area', args: { x: 2, y: 64, z: 0, x2: 2, y2: 66, z2: 0, floor_y: 66 },
+    receipt: adapter('done', 'area_cleared', { changed: [], skipped: [] }) });
+  assert.equal(JSON.stringify(registry.builds), before);
+  assert.equal(registry.log.length, count);
 });
 
 test('failed or unattributed receipts and read-only ops are not remembered', () => {

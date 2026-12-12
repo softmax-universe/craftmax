@@ -25,7 +25,7 @@ const maxArgsBytes = 4096;
 const id = () => randomBytes(16).toString('hex');
 // Which graph node sends each guest event kind (telemetry only).
 const TELEMETRY_SOURCES = { 'user.request': 'deck', 'host.cancel': 'deck', 'world.observation': 'paper',
-  'body.receipt': 'paper', 'model.result': 'model-port', 'face.say': 'product' };
+  'body.receipt': 'paper', 'model.result': 'model-port', 'face.say': 'product', 'memory.command': 'fast' };
 const recoverableGuestError = error => /recovered pending guest events|coglet deadline/.test(error.message);
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 const coordText = p => `${p.x},${p.y},${p.z}`;
@@ -122,6 +122,7 @@ export class NativeProduct {
       },
     };
     this.bodyBinding = bindFsfBody({ body, connector: this.fencedConnector });
+    this.skillGuidance = new Map();
     this.outputs = [];
     this.seq = Date.now() * 1000;
     this.ingressSeq = 0;
@@ -253,6 +254,40 @@ export class NativeProduct {
     this.tel('factoryRecord', ticket, record, performance.now() - started);
     return record;
   }
+  // Installed AND advertised by the selected helper's route (same gate as the planner schema).
+  hasInstalledSkill(skill) {
+    const allowed = this.advertisedOps ?? baselineOps;
+    return skills.includes(skill) && allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill);
+  }
+  setSkillGuidance(skill, guidance) { this.skillGuidance.set(skill, guidance); }
+  guidePrompt(prompt) {
+    if (!this.skillGuidance.size) return prompt;
+    let document;
+    try { document = JSON.parse(prompt); } catch { return prompt; }
+    if (!Array.isArray(document?.catalog?.skills)) return prompt;
+    for (const skill of document.catalog.skills) {
+      const guidance = this.skillGuidance.get(skill.id);
+      if (guidance) skill.factory_guidance = guidance;
+    }
+    return JSON.stringify(document);
+  }
+  async appendFactoryJournal(id, text) {
+    const epoch = this.epoch;
+    this.check(epoch);
+    let recordHash;
+    await this.run(async () => {
+      const result = await this.native('memory', NATIVE_PRODUCT_SOURCES.user, 'memory.command', {
+        version: 1,
+        command: { op: 'write', expected_revision: null, record: {
+          id, text, revision: 1, provenance: { origin: 'local', source_id: NATIVE_PRODUCT_SOURCES.user,
+            source_generation: 1, owner_principal: this.owner, scope: 'factory-journal' },
+        } },
+      }, id);
+      const journal = result?.committed?.journal;
+      if (result?.replayed === false && journal?.status === 'committed') recordHash = journal.record_hash;
+    }, epoch);
+    return recordHash;
+  }
   // FSF observations coalesce while a request runs. They convey data, never
   // authority; the synchronous notification listener above fences custody first.
   async deliver(event) {
@@ -347,7 +382,8 @@ export class NativeProduct {
           if (output.guest !== 'product') throw Error('unbound native planner');
           const request = output.request;
           if (request.model !== 'minecraft-planner' || typeof request.input?.prompt !== 'string') throw Error('invalid native planner request');
-          const prompt = this.recallPrompt(request.input.prompt);
+          const guided = this.guidePrompt(request.input.prompt);
+          const prompt = this.recallPrompt(guided);
           const abort = this.abort = new AbortController();
           const modelStarted = performance.now();
           this.tel('plannerRequest', this.body, prompt);
