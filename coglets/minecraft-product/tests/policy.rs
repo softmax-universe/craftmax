@@ -553,13 +553,15 @@ fn a_composite_receipt_with_skipped_cells_never_completes_the_mission() {
     for (evidence, expected) in [
         (json!({"changed":[1,2],"skipped":[]}), "done"),
         (json!({"changed":[1],"skipped":[{"pos":"0,70,0","code":"occupied"}]}), "needs_help"),
+        (json!({"changed":[1]}), "needs_help"), // truncated projection dropped the skipped list
     ] {
         let mut h = MemoryHost::default();
         h.event(USER, "user.request", json!({"intent":"Fill it","advertised_ops":["mc.fill_area"]}), &"1".repeat(32)).unwrap();
         let req = h.models[0].id.clone();
         h.plan(&req, json!({"skill":"fill_area","args_json":json!({"x":3,"y":70,"z":3,"x2":0,"y2":70,"z2":0,"block":"minecraft:oak_planks","hollow":false}).to_string()}));
         let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap();
-        let receipt = json!({"source":"adapter","result":{"status":"done","evidence":evidence}});
+        let mut receipt = json!({"source":"adapter","result":{"status":"done","evidence":evidence}});
+        if evidence.get("skipped").is_none() { receipt["truncated"] = json!(true); }
         h.event(BODY, "body.receipt", json!({"action_id":action.id,"outcome_json":receipt.to_string()}), &"1".repeat(32)).unwrap();
         let req = h.models.last().unwrap().id.clone();
         let decision = json!({"reply":"Both cells are filled.","action":null,"disposition":"done"});

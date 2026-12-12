@@ -293,10 +293,16 @@ fn receipt_done(row: &Value) -> bool {
 /// A composite (`fill_area`, `clear_area`, ...) that skipped cells left part of the request
 /// unconfirmed: the receipt is `done`, but the mission is not complete.
 fn receipt_complete(row: &Value) -> bool {
+    // A truncated receipt that lost its skipped list cannot prove nothing was skipped.
+    let skipped = row["outcome"]["result"]["evidence"]["skipped"].as_array();
     receipt_done(row)
-        && row["outcome"]["result"]["evidence"]["skipped"]
-            .as_array()
-            .is_none_or(|skipped| skipped.is_empty())
+        && match skipped {
+            Some(list) => list.is_empty(),
+            None => {
+                let composite = matches!(row["op"].as_str(), Some("mc.fill_area" | "mc.clear_area" | "mc.blueprint"));
+                !(composite && row["outcome"]["truncated"] == true)
+            }
+        }
 }
 
 fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -> &'static str {
