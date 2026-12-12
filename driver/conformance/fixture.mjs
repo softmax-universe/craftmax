@@ -32,7 +32,7 @@ export async function connector({extensions, ...options} = {}) {
   await c.connect({extensions});
   return c;
 }
-export async function owner({username = 'Owner'} = {}) { return joinOwner({host:process.env.MC_HOST ?? config.host ?? '127.0.0.1',port:Number(process.env.MC_PORT ?? config.minecraft?.port ?? 25665),username,endClientTicks:config.minecraft?.end_client_ticks ?? false}); }
+export async function owner({username = 'Owner'} = {}) { return joinOwner({host:process.env.MC_HOST ?? config.host ?? '127.0.0.1',port:Number(process.env.MC_PORT ?? config.minecraft?.port ?? 25665),username,endClientTicks:config.minecraft?.end_client_ticks ?? true}); }
 export async function command(o, line, response) {
   const observed=new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>{o.bot.off('messagestr',onMessage);reject(new Error(`no response to ${line}`));},5000);

@@ -17,8 +17,8 @@ test('owner physics defaults on; stationary fixture explicitly opts out without 
     return bot;
   };
   try {
-    await joinOwner({port:25665});
-    await joinOwner({port:25665, username:'Scale0000', physicsEnabled:false, viewDistance:2});
+    await joinOwner({port:25665, endClientTicks:false});
+    await joinOwner({port:25665, username:'Scale0000', physicsEnabled:false, viewDistance:2, endClientTicks:false});
     assert.equal(options[0].physicsEnabled, true);
     assert.equal(options[1].physicsEnabled, false);
     assert.equal(options[0].viewDistance, 'far');
@@ -44,7 +44,7 @@ test('translated owner opts into tick-end framing without disabling physics or c
     return bot;
   };
   try {
-    const normal = await joinOwner({port:25665});
+    const normal = await joinOwner({port:25665, endClientTicks:false});
     normal.bot._client.write('position', {x:1,y:78,z:2});
     assert.deepEqual(calls.splice(0), [['position', {x:1,y:78,z:2}]]);
     const translated = await joinOwner({port:25865, endClientTicks:true});
