@@ -194,7 +194,12 @@ export const rackScript = String.raw`
       return Number.isFinite(progress.percent) ? Math.round(progress.percent) + '%' :
         Number.isFinite(count) && progress.total > 0 ? Math.round(count / progress.total * 100) + '%' : null;
     };
+    const slowMission = list(object(overview.intent).inspectors).find(item => item.id === 'slow');
+    const p = object(slowMission?.progress);
+    const mission = slowMission && slowMission.status !== 'idle' ? 'Mission ' + text(slowMission.status) +
+      (p.total > 0 ? ' ' + p.done + '/' + p.total + ' ' + text(p.unit) : '') : null;
     rackSummary('work',[goalName,scoped.filter(doneTask).length + '/' + scoped.length + ' tasks',
+      ...(mission ? [mission] : []),
       ...active.map(task => taskName(task) + (digest(task) ? ' ' + digest(task) : ' · ' + (task.loop?.phase ?? task.status))),
       ...(currentWork ? [currentWork] : []),
       realTasks.filter(rejection).length + ' verifier rejects'].join(' · '));

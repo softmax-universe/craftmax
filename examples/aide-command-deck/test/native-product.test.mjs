@@ -383,7 +383,7 @@ test('model -> committed policy action -> FSF receipt -> next model -> committed
   assert.deepEqual(JSON.parse(receipt.payload.outcome_json), outcome);
   assert.equal(f.modelCalls.length, 2);
   assert.equal(f.modelCalls[0].message.payload.prompt, 'native prompt');
-  assert.deepEqual(f.modelCalls[0].message.payload.schema.required, ['action']);
+  assert.deepEqual(f.modelCalls[0].message.payload.schema.required, ['action', 'disposition']);
   assert.equal(f.outputs[0].type, 'speech.speak_chunk');
   assert.equal(f.outputs[0].action.args.text, 'I arrived.');
   assert.ok(f.events.every(e => e.correlation_id === corr));
