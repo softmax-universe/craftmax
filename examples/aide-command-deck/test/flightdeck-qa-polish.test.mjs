@@ -131,21 +131,29 @@ async function nativeFixture(t) {
   connector.emit('notification', { server: 'paper', message: { method: 'body.appeared', params: { body: 'h_a', seq: 1,
     data: { name: 'Pip', owner: { player: 'p_owner', online: true, data_class: 'adult' } } } } });
   await new Promise(setImmediate);
-  return { deck, emitted, calls };
+  return { deck, emitted, calls, sidecar };
 }
 
-test('native Slow Prompt advertises live capabilities and L5 instead of L2/L5 unavailable', async t => {
+test('native Slow Prompt advertises live capabilities and waits for the first planner request without v4 prose', async t => {
   const { deck } = await nativeFixture(t);
   const xray = await deck.controls.getSlowLoop();
   const layer = id => xray.layers.find(l => l.id === id);
   assert.equal(layer('L2').available, true);
   assert.deepEqual(layer('L2').actuators, ['mc.goto', 'mc.query', 'mc.stop', 'mc.follow']);
-  assert.equal(layer('L5').available, true);
-  assert.equal(layer('L5').counts.active, 0);
+  assert.equal(layer('L1').policy.reason, 'Waiting for the first native planner request');
+  assert.equal(layer('L5').available, false);
   assert.equal(layer('L3').available, false);
+  assert.ok(!JSON.stringify(xray).match(/refs\/heads\/speaker|non-v4|speaker_sha|Speaker Inbox/));
 });
 
-test('native admitted chat grounds L3 and Stop never attaches to the historical user turn', async t => {
+test('native Slow Prompt receives the configured owner-pinned world memory', async t => {
+  const {deck,sidecar}=await nativeFixture(t);
+  sidecar.memoryContext.worldMemory={owner:'p_owner',blackboard:()=>({recentBuilds:[{id:'tower',name:'Remembered tower'}]})};
+  const view=await deck.controls.getSlowLoop();
+  assert.equal(view.layers.find(l=>l.id==='L4').blackboard.recentBuilds[0].name,'Remembered tower');
+});
+
+test('native admitted chat without planner input stays waiting and Stop never attaches to the historical user turn', async t => {
   const { deck, emitted } = await nativeFixture(t);
   const snapshot = { version: 1, pos: { x: 1, y: 64, z: 2 }, look: { x: 0, y: 0, z: 1 }, looking_at: { x: 1, y: 64, z: 3, block: 'minecraft:stone' } };
   const admitted = await deck.controls.chat('look here', {}).catch(e => e);
@@ -154,8 +162,9 @@ test('native admitted chat grounds L3 and Stop never attaches to the historical 
   {
     const xray = await deck.controls.getSlowLoop();
     const l3 = xray.layers.find(l => l.id === 'L3');
-    assert.equal(l3.available, true);
-    assert.equal(l3.message_id, user.data.id);
+    assert.equal(l3.available, false);
+    assert.equal(l3.message_id, undefined);
+    assert.equal(l3.owner_snapshot, null);
   }
   emitted.length = 0;
   assert.equal(deck.controls.action('mc.stop', {}, 'h_a').accepted, true);
