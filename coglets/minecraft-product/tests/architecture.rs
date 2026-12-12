@@ -31,6 +31,7 @@ fn campus_footprints_are_disjoint_and_connected_at_observed_anchor() {
         assert_eq!(zones[0]["primary"], true);
         for (i,a) in zones.iter().enumerate() {
             assert_eq!(a["floor_y"], 64);
+            assert_eq!(a["floor_confirmed"], false); // anchor is a proposal; support is re-queried per zone
             for b in &zones[i+1..] {
                 let n = |v:&Value, side:&str, axis:&str| v["bounds"][side][axis].as_i64().unwrap();
                 assert!(n(a,"max","x") < n(b,"min","x") || n(b,"max","x") < n(a,"min","x") || n(a,"max","z") < n(b,"min","z") || n(b,"max","z") < n(a,"min","z"));

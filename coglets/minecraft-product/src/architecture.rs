@@ -100,10 +100,10 @@ pub fn plan(id: &str, request: &str, args: &Value, observation: Option<&str>, pr
         let (hx,hz) = (w/2+1,d/2+1);
         let (sx,sz) = (2*hx+7,2*hz+7);
         let offsets = [(0,0),(-sx,-sz),(sx,-sz),(-sx,sz),(sx,sz),(-2*sx,0),(2*sx,0)];
-        let zones: Vec<Value> = names.iter().zip(offsets).enumerate().map(|(i,(name,(dx,dz)))| json!({"id":i,"name":name,"primary":i==0,"bounds":{"min":{"x":x+dx-hx,"z":z+dz-hz},"max":{"x":x+dx+hx,"z":z+dz+hz}},"floor_y":anchor["floor_y"]})).collect();
+        let zones: Vec<Value> = names.iter().zip(offsets).enumerate().map(|(i,(name,(dx,dz)))| json!({"id":i,"name":name,"primary":i==0,"bounds":{"min":{"x":x+dx-hx,"z":z+dz-hz},"max":{"x":x+dx+hx,"z":z+dz+hz}},"floor_y":anchor["floor_y"],"floor_confirmed":false})).collect();
         let links: Vec<Value> = (1..zones.len()).map(|i| json!([0,i])).collect();
         brief["kind"] = json!("site_plan");
-        brief["coordinate_frame"] = json!(if anchor.is_object() { "world proposal at observed anchor" } else { "relative offsets only; ground and translate before placement" });
+        brief["coordinate_frame"] = json!(if anchor.is_object() { "world proposal at supplied anchor; floor_y values are provisional until support is queried per zone before placement" } else { "relative offsets only; ground and translate before placement" });
         brief["zones"] = json!(zones);
         brief["paths"] = json!({"width":3,"links":links,"routing":"route along the corridors between footprints; plaza around centerpiece; entrances connect to paths, never through another building"});
         brief["lighting"] = json!("lantern rhythm every 6 blocks along paths and at entries");
