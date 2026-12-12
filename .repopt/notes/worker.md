@@ -1,19 +1,20 @@
 # Worker notes
 - Native recovery: intentional teardown preserves classification; unexpected failure retires owner. `test/native-product-observation-recovery.test.mjs`.
-- Episodic memory: `test/{episodic-timeline,native-timeline}.test.mjs`; preserve advisory timeline across projections/SSE. Absence/nearby owner never proves air/authorship; require same-cell changes.
+- Episodic: `test/{episodic-timeline,native-timeline}.test.mjs`; advisory timeline survives projections/SSE. Absence/proximity≠air/authorship; require same-cell changes.
 - Boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml`: restart+Paper.
 - Stale product WAL: fresh deployment; keep old state.
-- Native Deck: optional body; owned routes, fenced voice/HUD. `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
+- Deck: optional body; owned routes, fenced voice/HUD (`test/{native-helper-selection,multi-helper,owner-services}.test.mjs`).
+- Demo away on; `CRAFTMAX_AWAY_WORK=off` opts out. Normal servers off. Offline work ≠ text/HUD/pose (`test/away-work.test.mjs`).
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
 - FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind pre-start, preserve floats/epochs, no replay. Mutations reserve until terminal/Stop/body.gone; Follow60s. Transport loss retains uncertainty; reads release. Inventory pins route/epoch/seq, traces owned routes. Paper HUD needs exact shown; validate IDs early.
 - BQ: `evals/build-quality/{PAPER,README}.md`; restart retains named WAL/custody. Pending≠terminal; owner uses ended protocol; RCON test owns port/reporter. Catalog tests preload network guard.
 - Fabric claims OFF; fixtures: `enforce-claims=true`. Creative retains protection. Bubbles: owner-only/pre-spawn/nonpersistent; mocks≠visual proof. HUD: ActionBar, not system-chat overlay.
-- FD-1: multi-helper mc_reply; prose stays in Deck. Pinned hello uses owned routes; mc_heard uses owner speaker.
-- Profiles: strip metadata, latch revocation, cancel with Stop receipts.
-- ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
+- FD-1: multi-helper mc_reply; Deck prose; hello owns routes; mc_heard owns speaker.
+- Profiles strip metadata, latch revocation, cancel via Stop receipts. ExpectedDelta: `connector/test/expected-delta*.test.mjs`.
 - Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`.
 - Required: `docs/runbooks/build-quality-note-continuity.md#worker-relocated-2026-12-11`; relocated verbatim, all remain active.
 
+- CB-4: `minds/design/critique.README.md`; custody abort, four ordered identity-bound PNGs, recorded-only/no drift refresh.
 - Creative: live `capabilities.creative === true` skips source/chests only; retain hand/preview/digest/bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
 - Clear: `--suite optional`; recheck after probes/before move (`AreaApproachWorkTest`); loaded clearAir is no dig authority, recheck mid-flight. Sparse absence≠air; ≤32 exact receipts.
 

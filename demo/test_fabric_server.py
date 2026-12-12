@@ -98,6 +98,18 @@ class FixtureTests(unittest.TestCase):
             self.assertEqual(list(target.parent.glob('*.part')), [])
 
     def test_up_installs_separate_protection_jar_and_disposable_claim_policy(self):
+        for profile, override, expected in [('conformance', None, 'false'),
+                                             ('creative-sandbox', None, 'true'),
+                                             ('creative-sandbox', 'off', 'false')]:
+            env = dict(os.environ)
+            env['CRAFTMAX_FABRIC_PROFILE'] = profile
+            env.pop('CRAFTMAX_AWAY_WORK', None)
+            if override is not None:
+                env['CRAFTMAX_AWAY_WORK'] = override
+            with self.subTest(profile=profile, override=override), patch.dict(os.environ, env, clear=True):
+                self.check_up_configuration(profile, expected)
+
+    def check_up_configuration(self, profile, away_default):
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)
             adapter = state / 'craftmax-fabric-adapter.jar'
@@ -123,8 +135,10 @@ class FixtureTests(unittest.TestCase):
             self.assertEqual((mods / 'fabric-api.jar').read_bytes(), b'api')
             self.assertIn('max-tick-time=-1\n', (state / 'fabric/server.properties').read_text())
             properties = (state / 'fabric/config/craftmax/adapter.properties').read_text()
-            self.assertIn('enforce-claims=true\n', properties)
-            self.assertIn('demo-overlapping-claims=true\n', properties)
+            claims = 'false' if profile == 'creative-sandbox' else 'true'
+            self.assertIn(f'enforce-claims={claims}\n', properties)
+            self.assertIn(f'demo-overlapping-claims={claims}\n', properties)
+            self.assertIn(f'away-work-default={away_default}\n', properties)
             self.assertIn('bind=127.0.0.1\n', properties)
             proxy_command = launch.call_args_list[1].args[1]
             self.assertEqual(proxy_command[proxy_command.index('--backend-version') + 1], '"26.4"',
