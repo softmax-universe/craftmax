@@ -257,11 +257,19 @@ test('native progress must match planned cells, mutations, status and complete c
   const f=fixture(['mc.fill_area'],()=>({result:good}));assert.deepEqual(await execute(f,'mc.fill_area',args),good);
 });
 
-test('native partial progress accounts for a processed prefix, never later cells or no-op changes', async () => {
+test('native partial progress permits hover-dependent layer order but rejects later layers and no-op changes', async () => {
   const args={...box,block:dirt};
-  for (const evidence of [
+  for(const evidence of [
     {changed:[{pos:pos(1),from:air,to:dirt}],skipped:[],completed:1},
     {changed:[],skipped:[{pos:pos(1),code:'occupied'}],completed:0},
+  ]) {
+    const receipt={status:'timed_out',code:'deadline',note:'',evidence};
+    const f=fixture(['mc.fill_area'],()=>({result:receipt}));
+    assert.deepEqual(await execute(f,'mc.fill_area',args),receipt);
+  }
+  const later={status:'timed_out',code:'deadline',note:'',evidence:{changed:[{pos:{...pos(1),y:box.y+1},from:air,to:dirt}],skipped:[],completed:1}};
+  await assert.rejects(execute(fixture(['mc.fill_area'],()=>({result:later})),'mc.fill_area',{...args,y2:box.y+1}),/receipt/);
+  for (const evidence of [
     {changed:[{pos:pos(0),from:air,to:air}],skipped:[],completed:1},
   ]) {
     const f=fixture(['mc.fill_area'],()=>({result:{status:'timed_out',code:'deadline',note:'',evidence}}));
