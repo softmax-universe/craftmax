@@ -504,7 +504,7 @@ test('FD-5 Ops renders the wire fill timeout as a failure at boot, live and afte
 
 test('runtime topology has one SVG and the waterfall highlights indirect correlated hops across filters',async () => {
   const boot = fixture();
-  boot.status = {...boot.status,mode:'native-fsf',presence:{present:1,limit:2,held:1}};
+  boot.status = {...boot.status,mode:'coglet',presence:{present:1,limit:2,held:1}};
   boot.coglets = [{name:'speaker',health:'healthy',p95_ms:32},{name:'adapter',health:'running',data_revision:'d2',grants:['mc.place']}];
   const h = harness({boot});
   h.event('bus',{publisher:'speaker',event:{id:'a',type:'intent',to:'adapter',correlation_id:'c'}},2);
