@@ -6,7 +6,7 @@ import java.util.function.BooleanSupplier;
 
 /** Optional body mechanics; host ports own protection, inventory and visible world reads. */
 public final class SurvivalWork {
-    public static final Set<String> OPS = Set.of("mc.torch", "mc.harvest", "mc.till_sow", "mc.explore");
+    public static final Set<String> OPS = Set.of("mc.interact", "mc.torch", "mc.harvest", "mc.till_sow", "mc.explore");
     /** Further host-ticked body acts: the port's commit is called every tick until it returns a result. */
     public static final Set<String> ACTS = Set.of("mc.attack", "mc.interact", "mc.ignite");
     public static boolean supports(String op) { return OPS.contains(op) || ACTS.contains(op); }

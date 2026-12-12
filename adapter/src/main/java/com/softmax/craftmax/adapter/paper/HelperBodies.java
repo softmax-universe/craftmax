@@ -980,10 +980,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (!retainChunk()) { untrack(); return; }
             Chunk next = entity.getLocation().getChunk();
             if (chunk != null && chunk.equals(next)) return;
-            next.addPluginChunkTicket(plugin);
+            plugin.chunkTickets().acquire(next);
             Chunk old = chunk; chunk = next;
-            // Tickets are per plugin, not per body; don't release a shared chunk.
-            if (old != null && bodies.values().stream().noneMatch(b -> old.equals(b.chunk))) old.removePluginChunkTicket(plugin);
+            if (old != null) plugin.chunkTickets().release(old);
             String path = "helpers." + id;
             index.set(path + ".owner", owner.toString());
             index.set(path + ".world", next.getWorld().getUID().toString());
@@ -991,7 +990,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
         void untrack() {
             Chunk old = chunk; chunk = null;
-            if (old != null && bodies.values().stream().noneMatch(b -> old.equals(b.chunk))) old.removePluginChunkTicket(plugin);
+            if (old != null) plugin.chunkTickets().release(old);
         }
     }
 }

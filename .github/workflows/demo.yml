@@ -410,6 +410,7 @@ jobs:
   paper-conformance-shard:
     env:
       CRAFTMAX_TRANSPORT: ${{ matrix.transport }}
+      CRAFTMAX_CREATIVE_HELPER: ${{ matrix.shard == 'interact-modern' && 'true' || 'false' }}
       CRAFTMAX_FILL_AREA: ${{ matrix.shard == 'interaction' && matrix.transport == 'ws' && 'true' || 'false' }}
       # Only the owner-team shard needs two persistent helpers.
       CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ matrix.shard == 'owner-team' && 2 || 1 }}
@@ -441,6 +442,10 @@ jobs:
             suites: "--suite faults --suite mcp --suite examples"
             extra: "node driver/demo/allay-demo.mjs"
           - shard: saved-jobs
+            suites: ""
+            extra: ""
+          - shard: interact-modern
+            transport: ws
             suites: ""
             extra: ""
           - shard: border
@@ -497,6 +502,12 @@ jobs:
           npm --prefix connector ci --no-audit --no-fund
           eval "$(demo/server.sh env)"
           node --test connector/paper/owner-grounding.test.mjs
+      - name: Native optional interact receipts, neighbor output and releases
+        if: matrix.shard == 'interact-modern'
+        run: |
+          npm --prefix connector ci --no-audit --no-fund
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_INTERACT_PAPER=1 node --test connector/paper/interact.test.mjs
       - name: Install Connector for typed build conformance
         if: matrix.shard == 'build'
         run: npm --prefix connector ci --no-audit --no-fund

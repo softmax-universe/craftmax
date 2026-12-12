@@ -22,6 +22,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     private static final List<BlockFace> FACES = List.of(
         BlockFace.DOWN, BlockFace.UP, BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST);
     private final Set<Location> recentTargets = new LinkedHashSet<>();
+    private InteractWorld blockInteractions;
     private final AdapterPlugin plugin;
     private final Mob entity;
     private final HelperInventory inventory;
@@ -503,12 +504,20 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
     private Action survivalAction;
     private int survivalHarvested, survivalReplanted;
     public Map<String,Object> evidence(Action a) {
+        if(a.op().equals("mc.interact")) return blockInteractions==null?Map.of():blockInteractions.evidence(a);
         if(a.op().equals("mc.attack")) return combat.evidence(a);
         return a==survivalAction && a.op().equals("mc.harvest") ? Map.of("changed",survivalHarvested,"replanted",survivalReplanted) : Map.of();
     }
     public Result commit(Action a,BooleanSupplier active) {
+        if(a.op().equals("mc.interact")) {
+            if(!plugin.getConfig().getBoolean("optional-acts.interact",false)) return survivalRefusal("unsupported");
+            if(a.args().containsKey("open")) return interactions.commit(a,active);
+            if(blockInteractions==null) blockInteractions=new InteractWorld(this::observeCheck,this::at,owner,this::creative,
+                event->Bukkit.getPluginManager().callEvent(event),plugin.pulses()::start,()->new ItemStack(Material.FLINT_AND_STEEL));
+            return blockInteractions.commit(a,active);
+        }
         if(a.op().equals("mc.attack")) return combat.tick(a,active);
-        if(a.op().equals("mc.interact") || a.op().equals("mc.ignite")) return interactions.commit(a,active);
+        if(a.op().equals("mc.ignite")) return interactions.commit(a,active);
         survivalAction=a; survivalHarvested=0; survivalReplanted=0;
         if(!active.getAsBoolean()) return null;
         if(a.op().equals("mc.torch")) {

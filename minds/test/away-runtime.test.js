@@ -169,7 +169,12 @@ test('actual child SIGKILL preserves attempted summary and successor never repla
     rt.connect(c.admission,{online:true,away_work:'on'});rt.accept({...c.context,body});rt.accept({...c.event,body});
     rt.observe({owner:{online:false,away_work:'on'}});await rt.drain(async a=>ep.apply(a));
     rt.observe({owner:{online:true,away_work:'on'}});
-    await rt.drain(a=>{process.send({kind:a.kind,summary:rt.snapshot().awayPolicy.summary});return new Promise(()=>{});});`;
+    await rt.drain(a=>{
+      // A pending Promise alone does not keep Node alive until the parent kills it.
+      const keepAlive=setInterval(()=>{},1000);
+      process.send({kind:a.kind,summary:rt.snapshot().awayPolicy.summary});
+      return new Promise(()=>{});
+    });`;
   const child=spawn(process.execPath,['--input-type=module','-e',script,root],{stdio:['ignore','pipe','pipe','ipc']});
   t.after(()=>child.kill('SIGKILL'));let stderr='';child.stderr.on('data',b=>{stderr+=b;});
   const [message]=await once(child,'message',{signal:AbortSignal.timeout(10000)}).catch(e=>{throw Error(`${e}: ${stderr}`);});
