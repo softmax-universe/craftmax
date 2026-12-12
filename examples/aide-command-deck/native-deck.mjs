@@ -385,8 +385,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       }
     }
     catch (error) {
-      connector.off('notification', notification); connector.off('transport-closed', disconnected);
-      await hud?.close();
+      // A superseding boot may already own a host/ingress. Failed Deck
+      // construction has no caller to close those resources later.
+      await closeDeck();
       throw error;
     }
   }
@@ -559,19 +560,21 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       }
       hud?.voiceHud(value);
     },
-    close() {
-      if (closing) return closing;
-      transitioning = true;
-      closing = (async () => {
-        try { await hud?.close(); }
-        finally {
-          closed = true;
-          connector.off('notification', notification); connector.off('transport-closed', disconnected);
-          for (const binding of ingresses.values()) binding.close();
-          await Promise.all([Promise.allSettled(startups.values()), ...retiring.values(),
-            ...[...products.values()].map(product => product.close())]);
-        }
-      })();
-      return closing;
-    } };
+    close: closeDeck };
+
+  function closeDeck() {
+    if (closing) return closing;
+    transitioning = true;
+    closing = (async () => {
+      try { await hud?.close(); }
+      finally {
+        closed = true;
+        connector.off('notification', notification); connector.off('transport-closed', disconnected);
+        for (const binding of ingresses.values()) binding.close();
+        await Promise.all([Promise.allSettled(startups.values()), ...retiring.values(),
+          ...[...products.values()].map(product => product.close())]);
+      }
+    })();
+    return closing;
+  }
 }

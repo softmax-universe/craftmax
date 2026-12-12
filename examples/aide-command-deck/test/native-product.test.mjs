@@ -136,6 +136,42 @@ test('reannouncement during configured helper boot returns the successor Deck wi
   assert.equal(connector.listenerCount('transport-closed'), 0);
 });
 
+for (const loss of ['offline', 'gone']) test(`failed configured boot closes its already-booted successor (${loss})`, async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'native-boot-loss-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const connector = new EventEmitter(), entered = deferred(), boot = deferred(), hosts = [];
+  connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
+  connector.act = async () => { assert.fail('unexpected action during boot'); };
+  const pending = nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: 'h_pip', owner: 'p_owner',
+    sidecar: { thread: 'boot-loss', view: {}, emit() {}, projectPresence() {}, error() {} },
+    modelPort: { dispatch() { assert.fail('unexpected model'); } },
+    createHost() {
+      const first = !hosts.length;
+      const host = { closed: false, async boot() { if (first) { entered.resolve(); await boot.promise; } },
+        close() { this.closed = true; }, event: async () => {}, trace: () => [] };
+      hosts.push(host); return host;
+    },
+  });
+  const rejected = assert.rejects(pending, /custody changed during startup/);
+  await entered.promise;
+  const announce = (data_class, online = true) => connector.emit('notification', { server: 'paper', message: {
+    method: 'body.appeared', params: { body: 'h_pip', data: { owner: { player: 'p_owner', online, data_class } } } } });
+  announce('public-minor'); announce('adult');
+  await new Promise(setImmediate);
+  assert.equal(hosts.length, 2);
+  assert.equal(hosts[1].closed, false);
+  if (loss === 'offline') announce('adult', false);
+  else {
+    connector.routes.delete('h_pip');
+    connector.emit('notification', { server: 'paper', message: { method: 'body.gone', params: { body: 'h_pip' } } });
+  }
+  boot.resolve();
+  await rejected;
+  assert.ok(hosts.every(host => host.closed));
+  assert.equal(connector.listenerCount('notification'), 0);
+  assert.equal(connector.listenerCount('transport-closed'), 0);
+});
+
 test('reconnect retires held inference and commits cancellation before a fresh turn without replay', async t => {
   const waiting = deferred(), entered = deferred();
   const f = fixture(t, { dispatch: async (_message, _options, count) => {
