@@ -8,6 +8,7 @@ import { actWithApproach } from './native-approach.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
 import { TIMELINE_INSTRUCTION } from './episodic-timeline.mjs';
 import { performance } from 'node:perf_hooks';
+import { kbSkill, KB_COGLET } from './minecraft-kb.mjs';
 
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
   user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
@@ -15,7 +16,9 @@ export const NATIVE_PRODUCT_SOURCES = Object.freeze({
 });
 const baselineOps = ['mc.goto', 'mc.query', 'mc.dig', 'mc.place', 'mc.give', 'mc.stop', 'mc.follow'];
 const ops = new Set([...baselineOps, 'mc.fill_area', 'mc.clear_area', 'mc.blueprint']);
-const skills = ['come', ...Array.from(ops, op => op.slice(3))];
+// memory/minecraft lookups run host-locally against the bundled offline KB: no body capability, no world effect.
+const kbOps = new Map([['kb.search', 'kb_search'], ['kb.read', 'kb_read']]);
+const skills = ['come', ...Array.from(ops, op => op.slice(3)), ...kbOps.values()];
 const maxArgsBytes = 4096;
 const id = () => randomBytes(16).toString('hex');
 // Which graph node sends each guest event kind (telemetry only).
@@ -51,7 +54,7 @@ export const NATIVE_DECISION_SCHEMA = Object.freeze({
 
 function decisionSchema(advertisedOps) {
   const allowed = advertisedOps ?? baselineOps;
-  const available = skills.filter(skill => allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
+  const available = skills.filter(skill => [...kbOps.values()].includes(skill) || allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
   const schema = structuredClone(NATIVE_DECISION_SCHEMA);
   const [noAction, action] = schema.properties.action.anyOf;
   if (available.length) {
@@ -376,7 +379,7 @@ export class NativeProduct {
           await this.native('product', source, kind, payload, correlation_id);
           if (payload.decision_json) this.tel('planned', this.body, payload.decision_json, modelMs);
         } else if (output.type === 'minecraft.act') {
-          if (output.guest !== 'product' || !ops.has(output.action.args?.op) ||
+          if (output.guest !== 'product' || !(ops.has(output.action.args?.op) || kbOps.has(output.action.args?.op)) ||
             typeof output.action.args.args_json !== 'string' ||
             Buffer.byteLength(output.action.args.args_json) > maxArgsBytes) throw Error('unbound native Minecraft action');
           this.check(epoch);
@@ -386,6 +389,20 @@ export class NativeProduct {
           if (op === 'mc.follow' && (Object.hasOwn(args, 'player') ||
             !Number.isInteger(args.seconds) || args.seconds < 1 || args.seconds > 60)) {
             throw Error('invalid native follow arguments');
+          }
+          if (kbOps.has(op)) {
+            // Host-local, read-only memory/minecraft lookup. It never acquires the body lease or reaches Paper.
+            const outcome = kbSkill(kbOps.get(op), args);
+            this.tel('actionResult', this.body, { id: output.action.id, op, receipt: outcome, ms: 0 });
+            // Not an episodic timeline action: the world did not change.
+            this.onAction('action.result', { id: output.action.id, op, args, body: this.body,
+              message_id: output.action.correlation_id, receipt: outcome, direction: KB_COGLET });
+            await this.flushObservation(output.action.correlation_id);
+            this.check(epoch);
+            await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
+              action_id: output.action.id, outcome_json: guestReceipt(outcome),
+            }, output.action.correlation_id);
+            continue;
           }
           this.lease ??= this.bodyBinding.acquire('slow');
           this.observeAction('action.start', { id: output.action.id, op, args });

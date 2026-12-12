@@ -98,17 +98,28 @@ const pageAudit = async () => {
   for (const button of changedFilters) click(button);
   await tick(40);
 
-  // Selection rebuilds the SVG in the same order. Reacquire by position because display labels can repeat.
-  const nodes = () => document.querySelectorAll('.topology-node');
-  const cogletCount = nodes().length;
-  if (!cogletCount) throw Error('audit found no coglet inspector rows');
-  for (let index = 0; index < cogletCount; index++) {
-    const node = nodes()[index];
-    const label = 'coglet ' + (index + 1) + ' ' + node.getAttribute('aria-label');
+  // Live boot updates can add/reorder topology nodes while the audit runs. Follow stable runtime names,
+  // not positions or display labels (which can collide), and include newly arriving nodes before finishing.
+  const nodes = () => [...document.querySelectorAll('.topology-node')];
+  const inspected = new Set();
+  if (!nodes().length) throw Error('audit found no coglet inspector rows');
+  for (let pass = 0; ; pass++) {
+    if (pass >= 200) throw Error('audit coglet topology did not settle');
+    const node = nodes().find(n => !inspected.has(n.dataset.cogletName));
+    if (!node) {
+      await tick(40);
+      if (nodes().every(n => inspected.has(n.dataset.cogletName))) break;
+      continue;
+    }
+    const name = node.dataset.cogletName;
+    if (!name) throw Error('audit coglet row lacks runtime identity');
+    const label = 'coglet ' + (inspected.size + 1) + ' ' + node.getAttribute('aria-label');
     if (node.getAttribute('aria-pressed') !== 'true') { click(node); await tick(40); }
-    if (nodes().length !== cogletCount || nodes()[index].getAttribute('aria-pressed') !== 'true' ||
+    const selected = nodes().find(n => n.dataset.cogletName === name);
+    if (!selected || selected.getAttribute('aria-pressed') !== 'true' ||
         !shown(document.getElementById('coglet-inspector'))) throw Error('audit could not open ' + label);
     await snap(label);
+    inspected.add(name);
   }
   const picked = [...document.querySelectorAll('.topology-node')].find(n => n.getAttribute('aria-pressed') === 'true');
   if (picked) click(picked);

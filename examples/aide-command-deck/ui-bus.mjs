@@ -123,7 +123,7 @@ export const busScript = String.raw`
         for (const item of group.nodes) {
           const [x,nodeY] = coords.get(item.name);
           const node = svg('g',{role:'button',tabindex:0,'aria-label':displayName(item.name),
-            'aria-pressed':String(pickedCoglet === item.name),class:'topology-node','data-health':cogletTone(item)});
+            'aria-pressed':String(pickedCoglet === item.name),class:'topology-node','data-coglet-name':item.name,'data-health':cogletTone(item)});
           const title = svg('title'); title.textContent = displayName(item.name);
           const name = svg('text',{x:x-56,y:nodeY+4});
           const label = String(displayName(item.name));

@@ -34,6 +34,17 @@ test('S8 audits hidden Flightdeck fields in Chromium', async t => {
   try {
     await auditFlightdeck(deck.page);
     assert.equal(await deck.page.getAttribute('#filter-thought', 'aria-pressed'), 'false');
+    // Simulate a live render reordering the topology between selection and inspection.
+    await deck.page.evaluate(() => {
+      document.addEventListener('click', event => {
+        if (!event.target.closest('.topology-node')) return;
+        setTimeout(() => {
+          const nodes = [...document.querySelectorAll('.topology-node')];
+          for (const node of nodes.reverse()) node.parentNode.append(node);
+        }, 0);
+      });
+    });
+    await auditFlightdeck(deck.page);
 
     overview.state.inventory.chest.slot.item = 'unknown vitals item';
     overview.thoughts[0].text = phrase + ' · unknown thought field';

@@ -11,6 +11,8 @@
     {"id":"blueprint","version":1,"op":"mc.blueprint","description":"Build a bounded shape from its minimum corner. args_json: {x,y,z,shape,block,size:{x,y,z}}. Shape floor needs size.y=1, wall size.z=1, pillar size.x=size.z=1, and hut includes roof and floor. Dimensions are positive integers with product <=96."},
     {"id":"follow","version":1,"op":"mc.follow","description":"Follow the implicit body owner. args_json: {dist,seconds}; dist is an integer 2..8 and seconds is an integer 1..60. Omit player."},
     {"id":"give","version":1,"op":"mc.give","description":"Give held items to the implicit owner. args_json: {count}; integer 1..64."},
-    {"id":"stop","version":1,"op":"mc.stop","description":"Stop current body activity. args_json must be {}."}
+    {"id":"stop","version":1,"op":"mc.stop","description":"Stop current body activity. args_json must be {}."},
+    {"id":"kb_search","version":1,"op":"kb.search","description":"Look up the offline Minecraft knowledge base (memory/minecraft): exact block ids, block-state properties, recipes, mechanics and building palettes. Read-only, does not touch the world. args_json: {q?,category?,k?}; category is block, family, recipe, mechanic or palette; k 1..10 (default 5). Returns compact top-K summaries; follow with kb_read."},
+    {"id":"kb_read","version":1,"op":"kb.read","description":"Read one full memory/minecraft entry by id from a kb_search result (for example block:oak_stairs, recipe:lantern, palette:cottage, mechanic:gravity). Read-only. args_json: {id}."}
   ]
 }
