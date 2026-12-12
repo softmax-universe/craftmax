@@ -1,0 +1,261 @@
+// Host-side projection of live native WASM Coglet telemetry into the Flightdeck
+// sidecar. Read-only: it observes committed host events and never grants or
+// retries any effect. Field names avoid token/secret/key words because the
+// sidecar sanitizer redacts such keys.
+
+const clip = (value, limit = 160) => {
+  const text = typeof value === 'string' ? value : JSON.stringify(value) ?? '';
+  return text.length > limit ? text.slice(0, limit - 1) + '…' : text;
+};
+const round = ms => Number.isFinite(ms) ? Math.max(0, Math.round(ms)) : null;
+const one = value => Number.isFinite(value) ? Math.round(value * 10) / 10 : null;
+const quantile = (samples, q) => {
+  if (!samples.length) return null;
+  const sorted = [...samples].sort((a, b) => a - b);
+  return sorted[Math.max(0, Math.ceil(sorted.length * q) - 1)];
+};
+const push = (list, item, limit) => { list.push(item); while (list.length > limit) list.shift(); };
+
+export const NATIVE_COGLETS = Object.freeze([
+  ['deck', 'Interface', 'Flightdeck edge: owner chat, Face text and SSE projection'],
+  ['product', 'Interface', 'Minecraft product policy guest (planner and actuation)'],
+  ['fast', 'Interface', 'Fast loop: primitive operations and body receipts'],
+  ['slow', 'Interface', 'Slow loop: owner request planning through the model port'],
+  ['face', 'Interface', 'Face guest: speech chunks to the owner'],
+  ['factory', 'Factory', 'Factory: capability tickets, builds and verifier gates'],
+  ['memory', 'Memory', 'Native memory and journal guest'],
+  ['model-port', 'Router', 'Host model port (streaming provider)'],
+  ['paper', 'Adapter', 'Paper adapter route (Connector)'],
+].map(([name, kind, role]) => Object.freeze({ name, class: kind, role })));
+
+const FACTORY_PROGRESS = { queued: 0, building: 33, gate_running: 66, done: 100, failed: 100 };
+const FACTORY_STATUS = { queued: 'queued', building: 'running', gate_running: 'running', done: 'done', failed: 'failed' };
+const FACTORY_PHASE = { queued: 'cond', building: 'work', gate_running: 'verify', done: 'ended', failed: 'ended' };
+const CONSENT = 10_000; // Matches the native action deadline_s (10).
+
+export class NativeTelemetry {
+  constructor({ emit, outcome = () => ({ status: 'unknown' }), body = () => undefined, xray = () => null, factoryTickets = () => [],
+    clock = Date.now, limit = 8 } = {}) {
+    if (typeof emit !== 'function') throw new TypeError('NativeTelemetry requires emit');
+    Object.assign(this, { emit, outcome, body, xray, factoryTickets, clock, limit });
+    this.seq = 0;
+    this.epoch = clock().toString(36);
+    this.coglets = new Map(NATIVE_COGLETS.map(def => [def.name, { ...def, health: 'starting', status: 'starting',
+      calls: 0, errors: 0, samples: [], inbox: [], recent: [], context: {}, last_error: null, code_revision: undefined }]));
+    this.bodies = new Map();
+    this.factory = new Map();
+    this.results = [];
+    this.stamps = new Map();
+    this.contextStamp = this.tasksStamp = undefined;
+    this.gaps = [];
+  }
+  ctx(body = this.body()) {
+    const key = body ?? '_';
+    if (!this.bodies.has(key)) this.bodies.set(key, { goal: null, goals: [], plan: null, active_op: null,
+      receipts: [], observations: [], motion: null, prompt: null, xray: null });
+    return this.bodies.get(key);
+  }
+  start() { this.set('deck', { health: 'healthy', status: 'serving' }); this.publish(); }
+  set(name, patch) { Object.assign(this.coglets.get(name) ?? {}, patch); }
+  setContext(name, context) { const item = this.coglets.get(name); if (item) item.context = { ...item.context, ...context }; }
+  ready(revision) {
+    for (const name of ['product', 'fast', 'slow', 'face', 'memory', 'factory', 'model-port', 'paper'])
+      this.set(name, { health: 'healthy', status: 'ready', ...(name === 'product' && revision ? { code_revision: revision } : {}) });
+    if (revision) for (const name of ['fast', 'slow', 'face', 'memory', 'factory']) this.set(name, { code_revision: revision });
+    try { this.ctx().xray = this.xrayLayers(); } catch { /* X-ray is best effort */ }
+    this.publish();
+  }
+  closed() {
+    for (const name of ['product', 'fast', 'slow', 'face', 'memory', 'factory']) this.set(name, { health: 'stopped', status: 'stopped' });
+    this.publish();
+  }
+  // One message between two coglets. `ms` is the callee's committed latency.
+  hop(from, to, kind, summary, { ms, correlation_id, ok = true, tags = [], error } = {}) {
+    const latency = round(ms), at = this.clock();
+    const target = this.coglets.get(to), source = this.coglets.get(from);
+    if (target) {
+      target.calls++;
+      if (latency !== null) { push(target.samples, latency, 200); target.last_ms = latency; }
+      if (!ok) { target.errors++; target.last_error = clip(error ?? kind, 120); target.health = 'degraded'; }
+      else if (target.health === 'degraded' || target.health === 'starting') { target.health = 'healthy'; target.status = 'ready'; }
+      push(target.inbox, { at, from, kind, summary: clip(summary, 120), ms: latency }, this.limit);
+    }
+    if (source) push(source.recent, { at, to, kind, summary: clip(summary, 120), ms: latency, ok }, this.limit);
+    const event = { id: `nh-${this.epoch}-${++this.seq}`, type: kind, from, to, summary: clip(summary, 160),
+      ms: latency, ok, ...(correlation_id ? { correlation_id } : {}), ...(tags.length ? { tags } : {}) };
+    this.emit('bus', { publisher: from, event, direction: `${from} -> ${to}` });
+    this.publish();
+    return event;
+  }
+  // A committed guest event delivered by the host.
+  guestEvent({ guest, from, kind, ms, ok = true, error, correlation_id, summary }) {
+    const tags = /^(user\.request|model\.result|host\.cancel)$/.test(kind) ? ['intent']
+      : /^(body\.receipt|world\.observation)$/.test(kind) ? ['adapter'] : [];
+    this.hop(from, guest, kind, summary ?? kind, { ms, ok, error, correlation_id, tags: ok ? tags : [...tags, 'errors'] });
+    if (!ok) this.set(guest, { health: 'failed', status: 'failed' });
+  }
+  observation(body, wire) {
+    const ctx = this.ctx(body);
+    let data; try { data = JSON.parse(wire)?.params?.data; } catch { return; }
+    if (!data || typeof data !== 'object') return;
+    const at = this.clock(), pos = data.pos ?? data.position, owner = data.owner?.pos;
+    const axis = point => point && ['x', 'y', 'z'].every(k => Number.isFinite(point[k]))
+      ? { x: one(point.x), y: one(point.y), z: one(point.z) } : undefined;
+    const here = axis(pos), you = axis(owner);
+    const distance = here && you ? one(Math.hypot(here.x - you.x, here.y - you.y, here.z - you.z)) : undefined;
+    ctx.motion = { position: here, owner_position: you, owner_distance: distance,
+      health: Number.isFinite(data.hp) ? data.hp : undefined, activity: typeof data.activity === 'string' ? data.activity : undefined,
+      reach: data.reach ?? undefined, at };
+    push(ctx.observations, { at, summary: clip([here ? `at ${here.x},${here.y},${here.z}` : null,
+      Number.isFinite(data.hp) ? `hp ${data.hp}` : null, distance !== undefined ? `${distance} from owner` : null]
+      .filter(Boolean).join(' · ') || 'state observed', 120) }, this.limit);
+    this.publish();
+  }
+  goal(body, text, correlation_id) {
+    const ctx = this.ctx(body);
+    ctx.goal = { id: `goal-${correlation_id ?? ++this.seq}`, title: clip(text, 120), status: 'active', at: this.clock() };
+    ctx.goals = [ctx.goal];
+    ctx.plan = null;
+    this.setContext('product', { active_goal: ctx.goal.title });
+    this.publish();
+  }
+  plannerRequest(body, prompt) {
+    const ctx = this.ctx(body), bytes = Buffer.byteLength(String(prompt));
+    ctx.prompt = { bytes, size_est: Math.ceil(bytes / 4), excerpt: clip(String(prompt).slice(-400), 400), at: this.clock() };
+    // Inspect the actual native planner input, not the optional legacy Speaker workspace.
+    // Native product policy serializes these five sections in its llm.complete prompt.
+    let input; try { input = JSON.parse(String(prompt)); } catch { /* Non-JSON/custom model input. */ }
+    const sections = [
+      ['L1', 'Standing policy & output contract', input ? { instruction: input.instruction, output: input.output, finish: input.finish } : undefined],
+      ['L2', 'Installed skill catalog', input?.catalog],
+      ['L3', 'Owner request', input?.owner_request],
+      ['L4', 'World observation', input?.observation_wire_json],
+      ['L5', 'Adapter receipts', input?.adapter_receipts_json],
+    ];
+    ctx.xray = { source: 'native planner input', total_est: Math.ceil(bytes / 4), layers: sections.map(([id, title, content]) => ({
+      id, title, available: content !== undefined, size_est: content === undefined ? null : Math.ceil(Buffer.byteLength(JSON.stringify(content)) / 4),
+      content: content === undefined ? null : clip(content, 1200),
+    })) };
+    this.hop('product', 'slow', 'plan.request', `planner prompt ${bytes} bytes`, { correlation_id: undefined });
+  }
+  xrayLayers() {
+    const view = this.xray();
+    if (!Array.isArray(view?.layers)) return null;
+    return { total_est: view.total?.estimate?.count, layers: view.layers.slice(0, 5).map(layer => ({
+      id: layer.id, title: layer.title, available: layer.available !== false, size_est: layer.size?.estimate?.count })) };
+  }
+  planned(body, decision_json, ms) {
+    const ctx = this.ctx(body);
+    let decision; try { decision = JSON.parse(decision_json ?? 'null'); } catch { decision = null; }
+    ctx.plan = { reply: clip(decision?.reply ?? '', 160), action: decision?.action
+      ? { skill: decision.action.skill, args: clip(decision.action.args_json ?? '', 120) } : null,
+    model_ms: round(ms), at: this.clock(), step: (ctx.plan?.step ?? 0) + 1 };
+    this.setContext('slow', { plan: ctx.plan.action ? `${ctx.plan.action.skill} ${ctx.plan.action.args}` : 'reply only' });
+    this.hop('slow', 'product', 'plan.decision', ctx.plan.action ? `${ctx.plan.action.skill} ${ctx.plan.action.args}` : clip(ctx.plan.reply, 80), { ms });
+  }
+  actionStart(body, { id, op, args }) {
+    const ctx = this.ctx(body);
+    ctx.active_op = { id, op, args: clip(args ?? {}, 120), started_at: this.clock(), deadline_ms: CONSENT };
+    this.setContext('fast', { active_op: op });
+    this.hop('product', 'fast', 'primitive.start', `${op} ${clip(args ?? {}, 80)}`, { correlation_id: String(id) });
+  }
+  actionResult(body, { id, op, receipt, ms }) {
+    const ctx = this.ctx(body), outcome = this.outcome(receipt);
+    push(ctx.receipts, { id: String(id).slice(0, 12), op, status: outcome.status, code: outcome.code, ms: round(ms),
+      at: this.clock() }, this.limit);
+    ctx.active_op = null;
+    ctx.last_budget = { deadline_ms: CONSENT, used_ms: round(ms), pct: Number.isFinite(ms) ? Math.min(100, Math.round(ms / CONSENT * 100)) : null };
+    this.setContext('fast', { active_op: null, last_status: outcome.status });
+    this.hop('fast', 'paper', op, `${op} -> ${outcome.status}${outcome.code ? ' (' + outcome.code + ')' : ''}`,
+      { ms, correlation_id: String(id), ok: !['failed', 'timed_out'].includes(outcome.status), error: outcome.code ?? outcome.status });
+    return outcome;
+  }
+  turnEnded(body) {
+    const ctx = this.ctx(body);
+    if (ctx.goal) ctx.goal = { ...ctx.goal, status: 'done' };
+    this.setContext('product', { active_goal: null });
+    this.publish();
+  }
+  factoryRecord(ticket, record, ms) {
+    this.gapsAt = undefined;
+    const request = record?.request ?? {};
+    const state = record?.state ?? 'queued';
+    const task = { id: ticket, title: clip(request.goal ?? `Factory ticket ${ticket.slice(0, 8)}`, 100), state,
+      status: FACTORY_STATUS[state] ?? 'queued', phase: FACTORY_PHASE[state] ?? 'cond',
+      progress: { percent: FACTORY_PROGRESS[state] ?? 0 }, target: clip(request.target ?? '', 24), updated_at: this.clock() };
+    const previous = this.factory.get(ticket);
+    this.factory.set(ticket, task);
+    if (this.factory.size > 64) this.factory.delete(this.factory.keys().next().value);
+    if (previous?.state !== state) {
+      if (state === 'gate_running') this.result({ kind: 'verifier', ticket, outcome: 'running', summary: task.title });
+      if (state === 'done') this.result({ kind: 'verifier', ticket, outcome: 'passed', summary: task.title },
+        { kind: 'output', ticket, outcome: 'delivered', summary: clip(record.completion ?? 'completed', 120) });
+      if (state === 'failed') this.result({ kind: 'verifier', ticket, outcome: 'failed',
+        summary: clip(record.failure ?? task.title, 120) });
+    }
+    this.hop('product', 'factory', 'factory.' + state, task.title, { ms, ok: state !== 'failed', correlation_id: ticket });
+  }
+  result(...entries) {
+    for (const entry of entries) push(this.results, { ...entry, at: this.clock() }, 32);
+  }
+  factorySnapshot() {
+    const now = this.clock();
+    if (this.gapsAt === undefined || now - this.gapsAt > 2000 || now < this.gapsAt) {
+      this.gapsAt = now;
+      try { this.gaps = this.factoryTickets() ?? []; } catch { this.gaps = []; }
+    }
+    const gaps = this.gaps ?? [];
+    const tasks = [...this.factory.values()];
+    const requested = gaps.slice(0, 16).map(ticket => ({ id: ticket.id, title: ticket.title ?? `Add capability ${ticket.op}`,
+      state: 'queued', status: 'queued', phase: 'cond', progress: { percent: 0 }, target: ticket.body,
+      capability_gap: { op: ticket.op, code: ticket.missing_primitive?.code } }));
+    const all = [...tasks, ...requested];
+    const counts = { queued: 0, running: 0, done: 0, failed: 0 };
+    for (const task of all) counts[task.status]++;
+    const results = [...this.results].reverse().slice(0, 16);
+    for (const gap of requested) results.push({ kind: 'capability_gap', ticket: gap.id, outcome: 'requested',
+      summary: gap.title, op: gap.capability_gap.op, code: gap.capability_gap.code });
+    return { counts, tasks: all.slice(0, 48), results };
+  }
+  snapshot() {
+    const ctx = this.ctx();
+    const last = [...ctx.receipts].reverse();
+    return {
+      body: this.body() ?? null,
+      fast_loop: { active_op: ctx.active_op ? { op: ctx.active_op.op, args: ctx.active_op.args } : null,
+        motion: ctx.motion ? { ...ctx.motion, at: undefined } : null,
+        tick_budget: ctx.active_op ? { deadline_ms: ctx.active_op.deadline_ms, state: 'running' }
+          : { ...(ctx.last_budget ?? { deadline_ms: CONSENT }), state: 'idle' },
+        receipts: last },
+      slow_loop: { active_goal: ctx.goal ? { title: ctx.goal.title, status: ctx.goal.status } : null,
+        prompt_xray: ctx.xray, planner_prompt: ctx.prompt ? { ...ctx.prompt, at: undefined } : null,
+        observations: [...ctx.observations].reverse(), plan: ctx.plan ? { ...ctx.plan, at: undefined } : null },
+      factory: this.factorySnapshot(),
+    };
+  }
+  coglet(item) {
+    const p95 = quantile(item.samples, .95), p50 = quantile(item.samples, .5);
+    return { name: item.name, class: item.class, role: item.role, health: item.health, status: item.status,
+      calls: item.calls, errors: item.errors, p50_ms: p50, p95_ms: p95, code_revision: item.code_revision,
+      internal: { state: { health: item.health, status: item.status, calls: item.calls, errors: item.errors,
+        last_ms: item.last_ms ?? null, last_error: item.last_error },
+      inbox: [...item.inbox].reverse().map(m => ({ ...m, at: new Date(m.at).toISOString() })),
+      outbox: [...item.recent].reverse().map(m => ({ ...m, at: new Date(m.at).toISOString() })),
+      context: item.context } };
+  }
+  // Emit only changed projections; safe to call after every mutation.
+  publish() {
+    for (const item of this.coglets.values()) {
+      const view = this.coglet(item), stamp = JSON.stringify(view);
+      if (this.stamps.get(item.name) !== stamp) { this.stamps.set(item.name, stamp); this.emit('coglet.status', view); }
+    }
+    const snapshot = this.snapshot(), stamp = JSON.stringify(snapshot);
+    if (stamp !== this.contextStamp) { this.contextStamp = stamp; this.emit('native.context', snapshot); }
+    const ctx = this.ctx();
+    const tasks = snapshot.factory.tasks.map(task => ({ id: task.id, title: task.title, status: task.status,
+      goal_id: ctx.goal?.id, depends_on: [], progress: task.progress, loop: { phase: task.phase, worker: 'factory' } }));
+    const goals = ctx.goal ? [ctx.goal].map(({ id, title, status }) => ({ id, title, status })) : [];
+    const tasksStamp = JSON.stringify([tasks, goals]);
+    if (tasksStamp !== this.tasksStamp) { this.tasksStamp = tasksStamp; this.emit('task.update', { tasks, goals }); }
+  }
+}

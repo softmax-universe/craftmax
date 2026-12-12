@@ -12,6 +12,8 @@ const panels = [
     <details id="materials"><summary>Materials</summary><ul id="material-list"></ul></details>`],
   ['work','Work & Factory',`<h2 id="work-goal"></h2>
     <label><input id="hide-housekeeping" type="checkbox" checked> Hide craftmax.md syncs</label>
+    <div id="loop-context"></div>
+    <h3>Factory tasks</h3><div id="factory-tasks"></div><h3>Results queue</h3><div id="factory-results"></div>
     <div id="worker-cards"></div><h3>Task dependencies</h3><div id="task-dag"></div><div id="task-inspector"></div>`],
   ['slow','Slow Prompt',`<div id="grounding" class="grounding"></div><div id="slow-layers"></div>`],
   ['bus','Coglets & Bus',`<div id="topology"></div><div id="coglet-inspector" hidden></div>
@@ -140,7 +142,46 @@ export const rackScript = String.raw`
     ['ended','canceled'].includes(task.status ?? task.state) || task.loop?.phase === 'ended';
   const phases = ['cond','work','verify','deliver','ended'];
   const taskName = task => task.title ?? task.name ?? task.description ?? task.id;
-  let pickedTask, workPaint;
+  let pickedTask, workPaint, loopPaint;
+  // Live Fast/Slow loop context and the Factory task list + results queue, all as labelled rows.
+  function renderLoops() {
+    const native = object(overview.native), fast = object(native.fast_loop), slow = object(native.slow_loop), factory = object(native.factory);
+    const key = JSON.stringify(native);
+    if (key === loopPaint) return;
+    loopPaint = key;
+    const point = value => value && Number.isFinite(value.x) ? value.x + ',' + value.y + ',' + value.z : undefined;
+    const motion = object(fast.motion), budget = object(fast.tick_budget), op = fast.active_op;
+    const fastRows = make('dl');
+    fields(fastRows,[['Active op',op ? op.op + ' ' + (op.args ?? '') : 'idle'],
+      ['Position',point(motion.position)],['Owner distance',motion.owner_distance == null ? undefined : motion.owner_distance + ' blocks'],
+      ['Activity',motion.activity],['Tick budget',budget.deadline_ms == null ? undefined :
+        (budget.state === 'running' ? 'running · ' : 'last ' + (budget.used_ms ?? '—') + 'ms of ') + budget.deadline_ms + 'ms'],
+      ['Recent receipts',list(fast.receipts).slice(0,4).map(item => item.op + ' ' + item.status + (item.ms == null ? '' : ' ' + item.ms + 'ms')).join(' · ') || undefined]],true);
+    const goal = object(slow.active_goal), plan = object(slow.plan), prompt = object(slow.prompt_xray);
+    const slowRows = make('dl');
+    fields(slowRows,[['Goal',goal.title ? goal.title + ' · ' + goal.status : undefined],
+      ['Plan',plan.action ? plan.action.skill + ' ' + plan.action.args : plan.reply || undefined],
+      ['Plan model time',plan.model_ms == null ? undefined : plan.model_ms + 'ms'],
+      ['Prompt X-ray',list(prompt.layers).length ? list(prompt.layers).map(layer => layer.id + (layer.available === false ? ' (n/a)' : layer.size_est == null ? '' : ' ~' + layer.size_est + 'tok')).join(' · ') : undefined],
+      ['Recent observations',list(slow.observations).slice(0,3).map(item => item.summary).join(' | ') || undefined]],true);
+    const xray = make('div',undefined,'native-xray');
+    for (const layer of list(prompt.layers)) {
+      const section = make('details'), title = layer.id + ' · ' + layer.title;
+      section.append(make('summary',title),make('p',layer.available === false ? 'Not observed in native planner input' : layer.content ?? 'No content reported'));
+      xray.append(section);
+    }
+    $('loop-context').replaceChildren(make('h3','Fast Loop'),fastRows,make('h3','Slow Loop'),slowRows,xray);
+    const counts = object(factory.counts), taskList = make('ul',undefined,'factory-list');
+    for (const task of list(factory.tasks)) taskList.append(make('li',[task.status,task.title,Number.isFinite(task.progress?.percent) ? task.progress.percent + '%' : null,
+      task.capability_gap ? 'gap ' + task.capability_gap.op : null].filter(Boolean).join(' · ')));
+    const results = make('ul',undefined,'factory-list');
+    for (const result of list(factory.results)) results.append(make('li',[result.kind.replace('_',' '),result.outcome,result.summary,
+      result.op,result.code].filter(Boolean).join(' · ')));
+    $('factory-tasks').replaceChildren(make('p',['queued','running','done','failed'].map(name => (counts[name] ?? 0) + ' ' + name).join(' · '),'muted'),taskList);
+    if (!list(factory.tasks).length) $('factory-tasks').append(make('p','No Factory tasks','empty'));
+    $('factory-results').replaceChildren(results);
+    if (!list(factory.results).length) $('factory-results').append(make('p','No results yet','empty'));
+  }
   $('hide-housekeeping').addEventListener('change',renderWork);
   function renderWork() {
     const tasks = list(overview.tasks);
@@ -168,6 +209,7 @@ export const rackScript = String.raw`
       ...(currentWork ? [currentWork] : []),
       realTasks.filter(rejection).length + ' verifier rejects'].join(' · '));
     if (!panelOpen.work) return;
+    renderLoops();
     const visible = tasks.filter(task => !$('hide-housekeeping').checked || !task.housekeeping);
     const key = JSON.stringify([goal,visible,pickedTask]);
     if (key === workPaint) return;

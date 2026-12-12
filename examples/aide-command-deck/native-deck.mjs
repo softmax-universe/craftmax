@@ -17,6 +17,9 @@ import { actionOutcome } from './outcome.mjs';
 import catalog from '../../coglets/minecraft-product/catalog.json' with {type:'json'};
 import {configuredWorldMemory} from './world-memory.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
+import { NativeTelemetry } from './native-telemetry.mjs';
+import { capabilityTickets } from './factory-tickets.mjs';
+import { COGLET_REVISION } from './coglet-host.mjs';
 
 export async function nativeDeck({ env, directory, connector, sidecar, body, owner, modelPort,
   createHost, createHud = () => null }) {
@@ -28,6 +31,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
   const voiceTurns = new Map(), custody = new Map();
+  const telemetry = new NativeTelemetry({ body: () => activeBody, outcome: actionOutcome,
+    emit: (type, data) => sidecar.emit(type, data),
+    xray: () => sidecar.slowSnapshot(), factoryTickets: () => capabilityTickets(directory, { limit: 16 }) });
+  telemetry.start();
   let hud = body ? createHud(body, () => pinSelected(body)) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
   const retiring = new Map(), startups = new Map(), bootStops = new Map();
@@ -156,6 +163,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (shown) sidecar.shown({ ...message, text: shownText, source: 'adapter',
         ...(capped ? { id: `shown:${message.id}`, supplemental: true } : {}) });
       sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Paper' });
+      telemetry.hop('face', 'paper', 'mc.reply', shown ? 'shown to owner' : 'reply refused', { ok: shown, error: 'not shown' });
       if (shown && target === activeBody) {
         faceLabel = { body: target, text: shownText, until: Date.now() + 3000 };
         sidecar.emit('presence.update', { mood: 'done', label: shownText, detail: '', milestoneText: null });
@@ -214,13 +222,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     }
     checkStartup();
     const product = new NativeProduct({ connector, server: 'paper', body: target, owner, modelPort: port,
-      stateRoot, bin, needsRecovery: retained, timeline, ...(createHost ? { createHost } : {}), onOutput: output(target),
+      stateRoot, bin, needsRecovery: retained, timeline, telemetry, ...(createHost ? { createHost } : {}), onOutput: output(target),
       onAction: (type, value) => { sidecar.emit(type, { ...value,
         ...(value.receipt ? actionOutcome(value.receipt) : {}) }); refresh(); } });
     products.set(target, product);
     let appearance;
     try {
       await product.boot();
+      telemetry.ready(COGLET_REVISION);
       if (closed || products.get(target) !== product) throw Error('Helper custody changed during startup');
       // A helper selected after startup inherits only its retained authenticated
       // announcement, never another helper's lease, pending request or journal.
@@ -547,6 +556,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         try { await hud?.close(); }
         finally {
           closed = true;
+          telemetry.closed();
           connector.off('notification', notification); connector.off('transport-closed', disconnected);
           for (const binding of ingresses.values()) binding.close();
           await Promise.all([Promise.allSettled(startups.values()), ...retiring.values(),
