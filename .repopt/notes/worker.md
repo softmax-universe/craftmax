@@ -1,5 +1,5 @@
 # Worker notes
-- Demo away defaults on (`CRAFTMAX_AWAY_WORK=off` opts out); normal servers off. Deck offline+away:on admits work, not Minecraft text/HUD/owner pose. Guard: `test/away-work.test.mjs`.
+- Demo away on (`CRAFTMAX_AWAY_WORK=off` opts out); normal servers off. Offline+away:on admits work, not Minecraft text/HUD/pose. Test: `test/away-work.test.mjs`.
 - Episodic: `test/{episodic-timeline,native-timeline}.test.mjs`; advisory `memory/timeline` survives projections/SSE. Absence/proximity≠air/authorship; require same-cell changes.
 - Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
 - Stale product WAL: fresh deployment; keep old state.
@@ -9,8 +9,7 @@
 - BQ-3: `evals/build-quality/PAPER.md`; restart preserves named WAL/custody; pending≠terminal. Owner uses ended protocol; RCON test owns port/reporter.
 - Fabric claims OFF; fixtures: `enforce-claims=true`. Creative retains protection. Bubbles: owner-only/pre-spawn/nonpersistent; mocks≠visual proof. HUD: ActionBar, not system-chat overlay.
 - FD-1: multi-helper mc_reply; prose stays in Deck. Pinned hello uses owned routes; mc_heard uses owner speaker.
-- Profiles: strip metadata, latch revocation, cancel with Stop receipts.
-- ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
+- Profiles strip metadata, latch revocation, cancel via Stop receipts. ExpectedDelta: `connector/test/expected-delta*.test.mjs`.
 - Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`.
 - Required: `docs/runbooks/build-quality-note-continuity.md#worker-relocated-2026-12-11`; relocated verbatim, all remain active.
 
