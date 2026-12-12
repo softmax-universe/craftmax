@@ -91,7 +91,7 @@ export function main() {
       const frames=fs.readFileSync(capture,'utf8').split('\n').filter(Boolean).map(JSON.parse);
       const auditPath=process.env.CRAFTMAX_ACTION_LOG??path.join(process.env.CRAFTMAX_STATE,'paper/plugins/CraftmaxAdapter/actions.jsonl');
       const audit=fs.readFileSync(auditPath,'utf8').split('\n').filter(Boolean).map(JSON.parse);
-      record={id,dataClass,status:'passed',counts:measureFrames(frames,{audit,allowInjectedDrop:id==='US-MOD-04'})};
+      record={id,dataClass,status:'passed',counts:measureFrames(frames,{audit,allowInjectedDrop:id==='US-MIN-05'})};
     }catch(e){record={id,dataClass,status:'failed',reason:e.message,exitCode:result.exitCode,error:result.error};}
     record.source=source;
     fs.writeFileSync(output,JSON.stringify(record)+'\n',{mode:0o600});console.error(JSON.stringify(record));
