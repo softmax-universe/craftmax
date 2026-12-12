@@ -679,7 +679,7 @@
   },
   "evals/build-quality/paper-goldens.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f0f822760fecdd2acd3670ea8fd566b9a57cb6187967182b2a45c5e86c6122ed",
+    "executableSignature": "7aed0bb1d429a40d1cb65ba1cffc3484ccd79d86ef71e5f74d002e6d7ac48c4f",
     "callsSignature": "d851b1ca12bad5c45debd8f80b12339e7fbed420c82ca7459992fa2a58852e9c",
     "callCount": 2,
     "sendSites": [],
