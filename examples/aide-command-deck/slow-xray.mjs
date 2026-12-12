@@ -68,9 +68,10 @@ function nativeLayers(prompt,clean,{hello,selected,bodyRows,names,guides,board,t
       play_profile:prompt?.play_profile??null,activeBody:selected??null,
       bodies:bodyRows.map(b=>({body:b.body,play_profile:playProfile(b),reply_mode:replyModeForBody(b)})),
       actuators:names(hello?.actuators),sensors:names(hello?.sensors),guides},
-    {id:'L3',title:'Owner Request & Command Owner Snapshot',...command(lastCommand),...(prompt?{available:true,
-      owner_request:prompt.owner_request??null,
-      owner_snapshot:snapshot(prompt.command_owner_snapshot)??command(lastCommand).owner_snapshot}:{})},
+    // Do not mix the latest host command with an older/per-helper planner request.
+    {id:'L3',title:'Owner Request & Command Owner Snapshot',available:!!prompt,
+      owner_request:prompt?.owner_request??null,
+      owner_snapshot:snapshot(prompt?.command_owner_snapshot)},
     {id:'L4',title:'World Observation & Remembered Builds',...(prompt?{available:true,
       observation:decoded(prompt.observation_wire_json)??null}:waiting),
       blackboard:blackboard(board),shared_files:sharedFiles(root,thread,clean)},

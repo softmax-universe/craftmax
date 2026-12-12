@@ -202,9 +202,9 @@
   },
   "examples/aide-command-deck/diagnostic-sanitize.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "91b0d4f7caea88db154562dc417c736f78a4e38e67d3c3a39148954de1c8e5b8",
-    "callsSignature": "fd254bc62db927cbd6d5e2ab0a871ac8d524bbafc18e5ef7d7d91fd679a26560",
-    "callCount": 16,
+    "executableSignature": "1e70b64d58c8b266ff49d9640ef318d71c88415345f13901133c999ebd706140",
+    "callsSignature": "8ec8d73a6d3238cf49d09367b81866208b01e050a8b2091cc5e509cbb40d0878",
+    "callCount": 21,
     "sendSites": [],
     "imports": []
   },
@@ -481,7 +481,7 @@
   },
   "examples/aide-command-deck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "77dfbb394a0f3d7d0aeef64464aeb5b0112a5b5cad978e8759f11858ca015deb",
+    "executableSignature": "b091c88947c3dbb709261899667ed58f018a862d1555a257ebdd47a8e5bbcd59",
     "callsSignature": "0ed944c8ff147d81eba41ec24da3f04303f4d1ce88453e0f7ca54d490a69aa8f",
     "callCount": 575,
     "sendSites": [
@@ -1085,9 +1085,9 @@
   },
   "examples/aide-command-deck/slow-xray.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "768bbcbac15e8284d783a357f1fd97e29eca7cc0f203b777f54181c4d159256e",
-    "callsSignature": "6ec62fbe0712a73e0dabb95212f1b21c211ea5e9ab77e634ba34cb28cd6ceb02",
-    "callCount": 205,
+    "executableSignature": "6c964605705382d48dd7cee532bcdcc3162b978ec91ab64e3db6ce4796753abb",
+    "callsSignature": "dbfeb6250e95854878ddb0e78589428b1f16acd307f6ef8ae12cb620f7a4d474",
+    "callCount": 203,
     "sendSites": [],
     "imports": [
       {

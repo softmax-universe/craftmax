@@ -126,6 +126,26 @@ test('native prompt text is sanitized before exposure',t=>{
   assert.match(layer(view,'L1').policy.text,/Policy \[redacted\]/);
 });
 
+test('native L3 never borrows envelope or gaze from another admitted turn',()=>{
+  const view=project({activeBody:'h_b',bodies,lastCommand:admitted,
+    nativePrompt:{...nativePrompt,owner_request:'helper B request',command_owner_snapshot:null}});
+  const l3=layer(view,'L3');
+  assert.equal(l3.owner_request,'helper B request');
+  assert.equal(l3.owner_snapshot,null);
+  for(const field of ['body','command_id','message_id','owner','at'])assert.equal(l3[field],undefined);
+});
+
+test('native decoded observation and receipt keys are redacted with the production sanitizer',t=>{
+  const secret='native-key-secret-123456789',previous=process.env.FD4_TEST_SECRET;
+  process.env.FD4_TEST_SECRET=secret;
+  t.after(()=>{if(previous===undefined)delete process.env.FD4_TEST_SECRET;else process.env.FD4_TEST_SECRET=previous;});
+  const value=JSON.stringify({[secret]:secret,nested:{[secret]:'safe'}});
+  const view=project({nativePrompt:{...nativePrompt,observation_wire_json:value,adapter_receipts_json:[value]}});
+  assert.ok(!JSON.stringify(view).includes(secret));
+  assert.ok(JSON.stringify(layer(view,'L4')).includes('[redacted]'));
+  assert.ok(JSON.stringify(layer(view,'L5')).includes('[redacted]'));
+});
+
 test('shared inventory includes mounted markdown outside apps without reading private or foreign files',t=>{
   const {root,write}=fixture(t);
   const base=`data/speaker/memory/${digest('thread-a')}/shared`;

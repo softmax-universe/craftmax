@@ -139,6 +139,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       ...(route && { registration: { app: { id: 'craftmax', name: 'CraftMax native', kind: 'native' },
         actuators: ops.map(name => ({ name })), sensors: [] } }),
       nativePrompt: telemetry.plannerInput(activeBody),
+      worldMemory: sidecar.memoryContext.worldMemory,
     };
   }
   function refresh() {
