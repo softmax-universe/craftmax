@@ -1,0 +1,371 @@
+{
+ "valid": false,
+ "judgeDrift": false,
+ "hardDrift": false,
+ "ungraded": true,
+ "controls": [
+  {
+   "id": "reference-cow",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-4-5-20250929",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-5.1",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "reference-cottage",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-4-5-20250929",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-5.1",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "reference-tree",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-4-5-20250929",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-5.1",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "reference-arch",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-4-5-20250929",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-5.1",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "reference-cozy",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-4-5-20250929",
+     "status": "ungraded",
+     "recognitionStatus": null,
+     "recognitionReason": null,
+     "rubricStatus": "ungraded",
+     "rubricReason": "provider-unavailable",
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-5.1",
+     "status": "ungraded",
+     "recognitionStatus": null,
+     "recognitionReason": null,
+     "rubricStatus": "ungraded",
+     "rubricReason": "provider-unavailable",
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "negative-cuboid",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-4-5-20250929",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-5.1",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "judge-pig-as-cow",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-4-5-20250929",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-5.1",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "judge-noise",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-4-5-20250929",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-5.1",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "judge-half-built",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-4-5-20250929",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-5.1",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "judge-front-only",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-4-5-20250929",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-5.1",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  },
+  {
+   "id": "judge-top-only",
+   "hardOK": true,
+   "recognitionOK": false,
+   "visualOK": false,
+   "pairwiseOK": false,
+   "status": "ungraded",
+   "medians": null,
+   "judges": [
+    {
+     "modelId": "claude-sonnet-4-5-20250929",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    },
+    {
+     "modelId": "gpt-5.1",
+     "status": "ungraded",
+     "recognitionStatus": "ungraded",
+     "recognitionReason": "provider-unavailable",
+     "rubricStatus": null,
+     "rubricReason": null,
+     "guesses": null,
+     "scores": null,
+     "pairwise": []
+    }
+   ]
+  }
+ ]
+}

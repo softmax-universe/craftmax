@@ -6,6 +6,7 @@ import {accountCall,parseUsage,estimateCost,createUsageLogger,DEFAULT_PRICES} fr
 export const JUDGE_PRICES=Object.freeze({
   ...DEFAULT_PRICES,
   'anthropic:claude-sonnet-4-5-20250929':{input:3,output:15},
+  'anthropic:claude-sonnet-5-5':{input:2,output:10},
   'openai:gpt-5.1':{input:1.25,output:10}
 });
 const KEYS={anthropic:'ANTHROPIC_API_KEY',openai:'OPENAI_API_KEY'};
@@ -41,7 +42,7 @@ export function liveJudgePort({env=process.env,fetchImpl=globalThis.fetch,ledger
       const {provider,modelId}=request,key=env[KEYS[provider]],price=prices[`${provider}:${modelId}`];
       if(!URLS[provider]||!key||!price)throw new Error('judge provider unavailable');
       // Frozen model context ceilings bound billable input (including vision).
-      const contextTokens={'anthropic:claude-sonnet-4-5-20250929':200000,'openai:gpt-5.1':400000}[`${provider}:${modelId}`];
+      const contextTokens={'anthropic:claude-sonnet-4-5-20250929':200000,'anthropic:claude-sonnet-5-5':1000000,'openai:gpt-5.1':400000}[`${provider}:${modelId}`];
       if(!contextTokens)throw new Error('judge cost bound unavailable');
       const hold=ledger.reserve((contextTokens*price.input+maxTokens*price.output)/1e6);
       if(!hold)throw new Error('spend cap reached');

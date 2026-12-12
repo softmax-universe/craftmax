@@ -171,6 +171,21 @@
       }
     ]
   },
+  "evals/build-quality/broker-paper-host.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "2c8f62178175f094d883828a6909e6fca409439912d3ed746540199d9b766a46",
+    "callsSignature": "6ad12442d0d827f56a89b80d05ab525981dc2a175081570d22dfacb162ce9b20",
+    "callCount": 4,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./live-paper-host.mjs",
+        "target": "evals/build-quality/live-paper-host.mjs",
+        "signature": "b35e5708874e906abb68c6da1f534f0db54d4b51ccfa74d4846f313a491c37b7"
+      }
+    ]
+  },
   "evals/build-quality/calibration.mjs": {
     "classification": "fixture-only",
     "executableSignature": "8f26bfc933fd23add5bdc642d3a16a7c44dad17a5a0de2c77b09e814f0e65dba",
@@ -464,8 +479,8 @@
   },
   "evals/build-quality/live-judge.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "76446b22072716326f3ca8bb7adcc12b0a44dcd2167da2b4c3c901d7bab25425",
-    "callsSignature": "6109ec466d326c18044aef0ab0c410976393af8e98c568977cbedd6d6d6e6838",
+    "executableSignature": "af5e67d0a1304f231279e42955b3ff367ec6d02490bdd473160aff23016f3eda",
+    "callsSignature": "dea5b505dc7c7db37c9615d89a4e55b9598a0dfd5a4df577b39a66932ed08ce4",
     "callCount": 33,
     "sendSites": [
       {

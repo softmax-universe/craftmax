@@ -6,10 +6,20 @@ Offline gate (no network, key or Paper; also in `npm --prefix evals test`):
 
 Live run (operator runner host; never GitHub CI):
 
-    export CRAFTMAX_BQ_HOST_MODULE=/abs/host.mjs CRAFTMAX_BQ_STATE=/abs/private/state
+    export CRAFTMAX_BQ_HOST_MODULE="$PWD/evals/build-quality/broker-paper-host.mjs"
+    export CRAFTMAX_BQ_STATE=/abs/private/state
     token-broker exec --scope anthropic.inference --reason "BQ nightly judges" -- \
       token-broker exec --scope openai.inference --reason "BQ nightly judges" -- \
       node evals/build-quality/nightly.mjs --cap-usd 15
+
+The opt-in broker host uses Sonnet 5.5 + GPT 5.1, disjoint from the GPT 4.1 mini
+helper, and therefore starts a separate comparison cohort. Default panel history and
+all frozen recognition/calibration rules remain unchanged. Sonnet 5.5 reserves the
+full 1M-token context at $2/$10 per million input/output tokens before each call
+([provider model specification](https://platform.claude.com/docs/en/models/sonnet-5-5/overview)).
+Model discovery succeeding does not prove inference is funded: a provider rejection
+stops admission with unknown cost charged at the conservative reservation. Do not
+retry an unchanged rejected route or interpret a diagnostic report as qualification.
 
 Exit codes: 0 complete, no regression; 2 Elo regression alert; 3 partial/diagnostic
 (spend cap, invalid calibration, ungraded/errored samples, non-live provenance); 1 operational error.
