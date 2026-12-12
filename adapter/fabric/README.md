@@ -39,7 +39,9 @@ startup to raise the per-owner cap, shared across allays and golems. Invalid cap
 fail startup closed. Persisted unloaded/missing helpers count toward the cap;
 lowering it never deletes existing helpers. `dismiss [name]` removes a helper;
 the name is required when the owner has several. The demo launcher forwards
-`CRAFTMAX_MAX_HELPERS_PER_OWNER` to this property (default 1).
+`CRAFTMAX_MAX_HELPERS_PER_OWNER` to this property (default 1 for the conformance
+fixture, 8 for `scripts/demo-coglet.sh` / the creative-sandbox profile; an explicit
+value such as `=1` always wins).
 /helper status and help describe availability. Administrative open/class/
 kill/release/hud require native gamemaster permission. Minor is the persisted default
 data class. Allay vanilla AI, interaction/duplication and pickup are fenced only
