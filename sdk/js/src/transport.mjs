@@ -61,8 +61,10 @@ export class TlsSocket extends EventEmitter {
     });
   }
   #fail(code) { this.code = code; this.readyState = 2; this.buffer = Buffer.alloc(0); this._socket.destroy(); }
-  /** @param {any} data @param {(error?: Error | null) => void} [callback] */
-  send(data, callback) {
+  /** @param {any} data @param {any} [options] @param {(error?: Error | null) => void} [callback] */
+  send(data, options, callback) {
+    // Match ws callers that supply {binary} before their completion callback.
+    const completed = typeof options === 'function' ? options : callback;
     if (this.readyState !== 1 || this._socket.destroyed || !this._socket.writable)
       throw new Error('TLS socket not open');
     const bytes = Buffer.from(data);
@@ -70,7 +72,7 @@ export class TlsSocket extends EventEmitter {
       this.#fail(1013);
       throw new Error('TLS outbox overflow');
     }
-    this._socket.write(Buffer.concat([bytes, Buffer.from('\n')]), callback);
+    this._socket.write(Buffer.concat([bytes, Buffer.from('\n')]), completed);
   }
   ping() { this.send(PING); }
   pong() { this.send(PONG); }

@@ -7,6 +7,7 @@ import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
+import {TlsSocket} from '../src/transport.mjs';
 import {NativeTasks} from '../src/native-tasks.mjs';
 import {AgentSession} from '../src/agent-session.mjs';
 const example=n=>JSON.parse(readFileSync(new URL(`../../spec/v0.1/examples/valid/${n}.json`,import.meta.url))).message;
@@ -59,6 +60,16 @@ test('TLS asynchronous write failure never commits and closes tracking',async t=
  await new Promise(r=>setImmediate(r));socket._socket.write=write;
  assert.deepEqual(commits,[]);assert.equal(socket._socket.destroyed,true);
  assert.throws(()=>tasks.register({id:'later'}),/native task correlation unavailable/);
+});
+
+test('TLS framing accepts proxy ws binary options and optional completion callback',async t=>{
+ const f=await fixture(t),socket=new TlsSocket(f.url,{ca:f.cert});
+ t.after(()=>socket.terminate());socket.on('error',()=>{});await once(socket,'open');
+ const frame=JSON.stringify({id:'proxy',method:'mc.stop',params:{body:'h_body',args:{}}});
+ socket.send(frame,{binary:false});
+ await new Promise((resolve,reject)=>socket.send(frame,{binary:false},error=>error?reject(error):resolve()));
+ await new Promise(r=>setTimeout(r,20));
+ assert.equal(f.frames.filter(m=>m.id==='proxy').length,2);
 });
 
 test('AgentSession selects tracked TLS factory rather than bypassing it',async t=>{
