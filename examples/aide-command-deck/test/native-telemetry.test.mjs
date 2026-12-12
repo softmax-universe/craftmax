@@ -129,7 +129,7 @@ test('Factory records project a task list, progress, results queue and capabilit
   telemetry.factoryRecord('c'.repeat(32), { state: 'failed', request: { goal: 'Bad' }, completion: null, failure: 'gate rejected' }, 1);
   assert.equal(sidecar.view.native.factory.counts.failed, 1);
   assert.equal(sidecar.view.native.factory.results[0].summary, 'gate rejected');
-  // The existing task.update contract feeds Work & Factory.
+  // The existing task.update contract feeds the Factory panel.
   assert.deepEqual(sidecar.view.tasks.map(t => [t.id, t.status, t.loop.phase]).slice(0, 2),
     [[ticket, 'done', 'ended'], ['c'.repeat(32), 'failed', 'ended']]);
   assert.equal(coglet(sidecar, 'factory').calls, 4);

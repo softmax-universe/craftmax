@@ -34,7 +34,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const voiceTurns = new Map(), custody = new Map();
   const telemetry = new NativeTelemetry({ body: () => activeBody, outcome: actionOutcome,
     emit: (type, data) => sidecar.emit(type, data),
-    xray: () => sidecar.slowSnapshot(nativeSlowContext()), factoryTickets: () => capabilityTickets(directory, { limit: 16 }) });
+    xray: () => sidecar.slowSnapshot(nativeSlowContext()), factoryTickets: () => capabilityTickets(directory, { limit: 16 }),
+    skills: catalog.skills });
   telemetry.start();
   let hud = body ? hudFor(body) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();

@@ -14,6 +14,7 @@ import { diagnosticsHTML, diagnosticsScript } from './ui-messages.mjs';
 import { domScript, detailsScript } from './ui-dom.mjs';
 import { modelsHTML, modelsStyles, modelsScript } from './ui-models.mjs';
 import { rackHTML, rackScript } from './ui-running.mjs';
+import { factoryScript } from './ui-factory.mjs';
 import { buildScript } from './ui-build.mjs';
 import { busScript } from './ui-bus.mjs';
 import { memoryScript } from './ui-memory.mjs';
@@ -68,7 +69,7 @@ ${diagnosticsHTML}
       onStop: () => { callbacks.onStop(); syncVoice(); }})
   });
   ${markdownScript}${native ? nativeModelsScript : modelsScript}${diagnosticsScript}${vitalsScript}
-  ${shellScript}${chatScript}${rackScript}${buildScript}${busScript}${memoryScript}${timelineScript}
+  ${shellScript}${chatScript}${rackScript}${factoryScript}${buildScript}${busScript}${memoryScript}${timelineScript}
   async function post(path, body) {
     const signal = AbortSignal.timeout(65000);
     try {
