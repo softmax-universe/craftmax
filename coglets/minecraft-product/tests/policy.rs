@@ -220,6 +220,38 @@ fn silent_query_and_build_continue_within_the_turn_then_speak_explicitly() {
 }
 
 #[test]
+fn repeated_come_after_arrival_and_same_reply_finish_cleanly_without_spam() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"Come here."}), &corr).unwrap();
+    let prompt = h.models[0].input["prompt"].as_text().unwrap();
+    assert!(prompt.contains("or set action to null immediately once the request is satisfied"));
+    assert!(prompt.contains("or null when the request is satisfied"));
+    assert!(prompt.contains("Reply in English unless the player clearly asks for another language."));
+    let come = json!({"skill":"come","args_json":"{}"});
+    let decide = |h: &mut MemoryHost, reply: &str, action: &Value| {
+        let req = h.models.last().unwrap().id.clone();
+        h.event(PLANNER, "model.result", json!({"request_id":req,
+            "decision_json":json!({"reply":reply,"action":action}).to_string()}), &"1".repeat(32)).unwrap();
+    };
+    decide(&mut h, "Coming to you now.", &come);
+    let action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    let receipt = json!({"source":"adapter","result":{"status":"done","code":"arrived"}});
+    h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":receipt.to_string()}), &corr).unwrap();
+    assert_eq!(h.models.len(), 2);
+    // The model repeats the already-succeeded come and the same reply.
+    decide(&mut h, "Coming to you now.", &come);
+    let says = |h: &MemoryHost| h.actions.iter().filter(|a| a.capability == "face.say").count();
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 1, "duplicate come must not dispatch");
+    assert_eq!(says(&h), 1, "duplicate reply must not be spoken");
+    assert_eq!(h.models.len(), 2, "job finishes without another model round");
+    assert!(h.actions.iter().any(|a| a.capability == "product.report" && a.args["status"].as_text() == Some("answered")));
+    // A distinct final reply is still spoken once and the job stays finished.
+    let state: Value = serde_json::from_slice(h.files.values().next().unwrap()).unwrap();
+    assert!(state["active"].is_null());
+}
+
+#[test]
 fn thought_with_omitted_reply_never_speaks() {
     let mut h = MemoryHost::default();
     let req = h.request();
@@ -304,4 +336,11 @@ fn planner_distinguishes_command_snapshot_from_later_world_state() {
             assert!(instruction.contains("Never substitute later gaze or position"));
         }
     }
+}
+
+#[test]
+fn manifest_wall_budget_tolerates_desktop_load() {
+    // 50ms wedged the helper on a loaded desktop (53.7ms observation step); match minecraft-helper's 1000ms.
+    let manifest: Value = serde_json::from_str(include_str!("../manifest.json")).unwrap();
+    assert_eq!(manifest["budgets"]["wall_time_us"], 1_000_000);
 }

@@ -20,6 +20,7 @@ import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs'
 import { NativeTelemetry } from './native-telemetry.mjs';
 import { capabilityTickets } from './factory-tickets.mjs';
 import { COGLET_REVISION } from './coglet-host.mjs';
+import { sanitize } from './diagnostic-sanitize.mjs';
 
 export async function nativeDeck({ env, directory, connector, sidecar, body, owner, modelPort,
   createHost, createHud = () => null }) {
@@ -33,7 +34,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const voiceTurns = new Map(), custody = new Map();
   const telemetry = new NativeTelemetry({ body: () => activeBody, outcome: actionOutcome,
     emit: (type, data) => sidecar.emit(type, data),
-    xray: () => sidecar.slowSnapshot(), factoryTickets: () => capabilityTickets(directory, { limit: 16 }) });
+    xray: () => sidecar.slowSnapshot(nativeSlowContext()), factoryTickets: () => capabilityTickets(directory, { limit: 16 }) });
   telemetry.start();
   let hud = body ? hudFor(body) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
@@ -129,6 +130,16 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return { owner, available: isLive(target), custody: `coglet:${sidecar.thread}:${target}:${route?.generation}`,
       policy: { data_class: metadata?.owner?.data_class, owner_online: isLive(target),
         reply_allowed: isLive(target), mode: replyModeForBody(metadata) } };
+  }
+  // Native has no AIDE hello or Speaker inbox: project what the host actually advertises/admits.
+  function nativeSlowContext() {
+    const route = activeBody ? ownedRoute(activeBody) : undefined, product = products.get(activeBody);
+    const ops = Array.isArray(route?.capabilities?.ops) ? route.capabilities.ops : [];
+    return {
+      ...(route && { registration: { app: { id: 'craftmax', name: 'CraftMax native', kind: 'native' },
+        actuators: ops.map(name => ({ name })), sensors: [] } }),
+      nativeInbox: { active: product?.turnBusy === true || directWork.has(activeBody) ? 1 : 0 },
+    };
   }
   function refresh() {
     if (closing) return;
@@ -351,6 +362,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const correlation = randomBytes(16).toString('hex');
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now() });
     currentTurns.set(target, correlation);
+    let owner_snapshot = null;
+    try { owner_snapshot = ownerSnapshotJson === undefined ? null : JSON.parse(ownerSnapshotJson); } catch { /* Ungrounded turn. */ }
+    sidecar.lastCommand = sanitize({ id: correlation, at: Date.now(), thread: sidecar.thread,
+      context: { body: target, command_id: correlation, source: 'native', owner, owner_snapshot } });
     faceLabel = undefined;
     const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson });
     hud?.admitTurn(turn);
@@ -509,6 +524,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return admit(target, text, turn, ownerSnapshotJson);
   }
   const controls = {
+    getSlowLoop: () => sidecar.slowSnapshot(nativeSlowContext()),
     getModels: () => port.snapshot(),
     setModels: async value => {
       if (transitioning || occupied()) throw Error('Wait for the active turn before changing models');
@@ -592,7 +608,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const live = () => ownsReservation() && !reservation.stopping && reservation.live() &&
         product.current(epoch) && !product.pausing;
       if (op !== 'mc.stop') directWork.set(target, reservation);
-      sidecar.emit('action.start', { id, op, args, body: target, message_id: currentTurns.get(target), status: 'admitted', direction: '-> Paper' });
+      sidecar.emit('action.start', { id, op, args, body: target, message_id: op === 'mc.stop' ? undefined : currentTurns.get(target), status: 'admitted', direction: '-> Paper' });
       const run = async () => {
         let receipt = op === 'mc.stop' ? (await stop(target, {scoped:explicitBody !== undefined})).outcome
           : await connector.act(op, target, args, { deadline_s: op === 'mc.follow' ? 60 : 10,

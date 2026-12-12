@@ -30,7 +30,7 @@ export function createFacePresence({now=()=>0, milestoneIntervalMs=1500}={}) {
     return {...state};
   };
   const reset=id=>{mission=id;placed=0;recovering=false;doneUntil=null;completed=false;settled.clear();};
-  const plan=at=>transition(recovering?'revising':'planning',recovering?'revising':'thinking',recovering?'Revising plan…':'Planning layout…','',at);
+  const plan=at=>transition(recovering?'revising':'planning',recovering?'revising':'thinking',recovering?'Revising plan…':'Thinking…','',at);
   const snag=at=>{recovering=true;doneUntil=null;return transition('snag','snag','Hit a snag — adapting…','',at);};
   const done=at=>{
     if(completed)return {...state,milestoneText:null};

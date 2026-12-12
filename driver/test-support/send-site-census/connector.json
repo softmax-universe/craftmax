@@ -2242,9 +2242,9 @@
   },
   "connector/voice/sidecar.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ffb0b00e87d539f24c4b98fce53ee0be5a78a3c4afc10edc4429a3eecc547bb9",
-    "callsSignature": "3cb7c457b039fe0c38c1b99c18a7f4d98f8077c46542f09ff50feb7f5562e659",
-    "callCount": 215,
+    "executableSignature": "4792dc5085bef5349bf88763e52c66eb490d0d1801d8f4356e0d45f455fa30c4",
+    "callsSignature": "858d628d35badd2ea9f86c02ebccde164d2cbb1ce8f00f86b666ab807b03541c",
+    "callCount": 216,
     "sendSites": [
       {
         "context": "<module>/send",

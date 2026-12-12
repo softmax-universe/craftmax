@@ -79,7 +79,7 @@ export const busScript = String.raw`
     if (/database|memory|blackboard/.test(kind)) return 'Memory';
     return 'Interface';
   }
-  function healthy(item) { return ['healthy','running','ready','ok','connected','active'].includes(String(item.health ?? item.status).toLowerCase()); }
+  function healthy(item) { return ['healthy','running','ready','ok','connected','active','projected'].includes(String(item.health ?? item.status).toLowerCase()); }
   function renderTopology(coglets,hops,mode) {
     const names = new Set(coglets.map(item => item.name));
     const edges = [...new Map(hops.filter(hop => hop.from !== hop.to && names.has(hop.from) && names.has(hop.to))

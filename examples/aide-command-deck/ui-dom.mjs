@@ -5,7 +5,8 @@
 export const domScript = String.raw`  const expanded = new Map(); const list = value => Array.isArray(value) ? value : []; const object = value => value && typeof value === 'object' ? value : {};
   const json = value => JSON.stringify(value === undefined ? null : value, null, 2);
   const text = value => value === undefined || value === null || value === '' ? 'unknown' :
-    Array.isArray(value) ? value.length + ' items' : typeof value === 'object' ? Object.keys(value).length + ' fields' : String(value);
+    Array.isArray(value) ? value.length + (value.length === 1 ? ' item' : ' items') :
+    typeof value === 'object' ? Object.keys(value).length + (Object.keys(value).length === 1 ? ' field' : ' fields') : String(value);
   const make = (tag, value, className) => {
     const node = document.createElement(tag); if (value !== undefined) node.textContent = text(value); if (className) node.className = className;
     return node;
@@ -31,7 +32,7 @@ export const domScript = String.raw`  const expanded = new Map(); const list = v
       try { const parsed = JSON.parse(value); if (parsed && typeof parsed === 'object') value = parsed; } catch (_) {}
     }
     if (!value || typeof value !== 'object') return make('span',
-      /(?:latency|p95)_ms$/.test(key) ? milliseconds(value) : text(value),'structured-scalar');
+      typeof value === 'number' && /(?:^|_)ms$/.test(key) ? milliseconds(value) : text(value),'structured-scalar');
     const entries = Object.entries(value);
     if (!entries.length) return make('span',Array.isArray(value) ? 'No items' : 'No fields','muted');
     if (key === 'blocks' && Array.isArray(value) && value.every(item => item && typeof item === 'object' && typeof (item.block ?? item.type) === 'string')) {
