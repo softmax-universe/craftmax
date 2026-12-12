@@ -477,6 +477,12 @@ happened recently?" is answered from observed facts only. It is advisory memory 
 Flightdeck: `/api/overview` carries `memory["memory/timeline"][body]`, SSE emits `memory.timeline`, and the Memory
 panel renders time/icon/narrative rows with a Copy JSON pill. The coglet also appears in Coglets & Bus as a Memory node.
 
+memory/world build registry (`build-registry.mjs`): completed `mc.fill_area`/`mc.place`/`mc.clear_area`/`mc.blueprint` adapter
+receipts are recorded by the host (not the model) per owner under `<state>/build-registry/`: name, inclusive bounds, center,
+floor_y, materials, doorway/notes, timestamp. Each change emits `memory.world` (`{timestamp, coglet:'memory/world', action,
+summary}`) which feeds the Memory panel's update log, and the planner prompt gains a `world_memory` field (Slow L4) so the
+helper knows its own structures without re-exploring. Bounds are advisory and never action authority.
+
 ## Memory panel tabs and Update Log
 
 The Memory panel is organised in tabs, each with a color-coded count pill: Timeline, World & Builds, Skills, Profile
