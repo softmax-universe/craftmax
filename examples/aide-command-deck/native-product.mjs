@@ -536,10 +536,18 @@ export class NativeProduct {
         this.check(epoch);
         this.tel('goal', this.body, text, correlation_id);
         const advertised_ops = this.advertisedOps;
-        await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request',
-          { intent: text, play_profile: this.playProfile, ...(advertised_ops && { advertised_ops }),
-            ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }),
-            ...(memoryContextJson !== undefined && Buffer.byteLength(memoryContextJson) <= 16384 && { memory_context_json: memoryContextJson }) }, correlation_id);
+        const payload = { intent: text, play_profile: this.playProfile, ...(advertised_ops && { advertised_ops }),
+          ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) };
+        if (memoryContextJson !== undefined && Buffer.byteLength(memoryContextJson) <= 16384) {
+          const seq = Number.MAX_SAFE_INTEGER;
+          const event = { source: NATIVE_PRODUCT_SOURCES.user, kind: 'user.request',
+            payload: { ...payload, memory_context_json: memoryContextJson },
+            correlation_id, seq, logical_time: seq };
+          // Advisory recall is optional; never let escaped memory overflow the host frame.
+          if (fitsCogletRequest({ op: 'event', guest: 'product', event }, this.maxRequestBytes))
+            payload.memory_context_json = memoryContextJson;
+        }
+        await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request', payload, correlation_id);
       }, epoch);
       this.check(epoch);
       outcome = 'done';
