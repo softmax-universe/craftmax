@@ -1,5 +1,4 @@
 # Worker notes
-- Native product ingress compares canonical state data excluding tick envelopes and snapshot capture time. Keep one RuntimeService per event guest: reopening each tick replays all history. Confirmed adapter mc.stop permits explicit product WAL archive/reset, never pending-event/model/effect replay. Guards: `native-product-observation-recovery.test.mjs`, companion guests tests.
 - Episodic Deck memory: `test/{episodic-timeline,native-timeline}.test.mjs`; `memory/timeline` is host advisory recall. Preserve it across memory/state projections and subscribe its SSE event. Block absence/nearby owner never proves air/authorship; need explicit same-cell changes.
 - Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
 - Stale product WAL: fresh deployment; keep old state.
