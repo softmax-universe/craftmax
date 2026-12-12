@@ -533,9 +533,9 @@
   },
   "examples/aide-command-deck/native-approach.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "3e6dc4c4adc267b7baf11a96e7f58547e376e40dea4f7b845a88ef619a1cbf8f",
-    "callsSignature": "7e94ccbc9e6a644922c2945fff9f4f81a00d22ed94141dfe1e61dbe1d88eb189",
-    "callCount": 16,
+    "executableSignature": "ae20e21e0f80e4daaa9498b9515cd4a43fb6da72099f990745892c7b8a495525",
+    "callsSignature": "9a4d5be7949c2674f9df5ea6db2220e67a5ff81d42528828a56b4c5b48989508",
+    "callCount": 18,
     "sendSites": [],
     "imports": []
   },
@@ -576,9 +576,9 @@
   },
   "examples/aide-command-deck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c6e8eea5cf7b16460448064f976422a89e29ee1ee9ce652b99016e295796fe51",
-    "callsSignature": "069df422f59385d57aa31dbe70e91ea2a17be0483c43ca9e057f7b831de42c2e",
-    "callCount": 646,
+    "executableSignature": "de0444e985be7ed81d52bb2ce71ac312afea95f0b160650e72f226120d659050",
+    "callsSignature": "1b2ca54187288fcce4c36e8225415307fce60a3db564ce6bbb42660c3e18ba4c",
+    "callCount": 631,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
@@ -852,15 +852,15 @@
   },
   "examples/aide-command-deck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e485df6acb0a0a1f32b7e697eed21daeea89a4705109db28696b7b2da8a2fdef",
-    "callsSignature": "92b729b1b0804f6522cb8a223bdc89feafb1f7e68932fced21e1539419164d37",
-    "callCount": 335,
+    "executableSignature": "47c8f9ac2cd4b7ce882594b3679f41f7b14d85159fce8163c15e53b251e8091b",
+    "callsSignature": "11a4808f4566d13f094b694eb6708ea7ffb970488d84d24484bd6b9acf3b5f3e",
+    "callCount": 381,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/constructor",
         "callee": "connector.act",
         "type": "CallExpression",
-        "signature": "50155ad082a6e5074c745b6e3d5c72d95c571d98d26f96fb927b3d4ea35900d0"
+        "signature": "4a101d3dc65cc8fb967a3fed0ec71b5fe57fb2ba5eb7861ed57425529d618a0e"
       },
       {
         "context": "<module>/NativeProduct/revoke",
@@ -869,13 +869,19 @@
         "signature": "2122954e4e5371102050204ce2fc49ace67330bf7f82a0c3a7ae791c7d56389b"
       },
       {
+        "context": "<module>/NativeProduct/native/pending",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "35787f1c380f77508ce654856b5d9aa5ca2b0cbec1a1ddd87a3ba1788dd9a281"
+      },
+      {
         "context": "<module>/NativeProduct/deliver",
         "callee": "this.chat",
         "type": "CallExpression",
         "signature": "9f1864c2482647a29af32f188a5e18a27c4eafc555639fbfe1ae66bad9157c8b"
       },
       {
-        "context": "<module>/NativeProduct/run/reply",
+        "context": "<module>/NativeProduct/run",
         "callee": "this.modelPort.dispatch",
         "type": "CallExpression",
         "signature": "249d4e5bf517d95d9e9a4e0f09e66b5a4915c0d50a14fb18ec16019e0ae70dfb"
@@ -1351,8 +1357,8 @@
   },
   "examples/aide-command-deck/ui-chat.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "81d05b6d4917ec443903a257ccf2df7b9c25add378e5ba6103b75d5e55af83ba",
-    "callsSignature": "edc4a6ea8feb7bac3a7a8e8026c521d0741c5d1e696bb925e65fa8487d9ee46f",
+    "executableSignature": "d9db0033a7a606b65eed66e4b0aadf98217bdc4dd3965e93243f055f109db44d",
+    "callsSignature": "74f40862b09786187c1821f1171b23cbd247eb315503f8d51c7ab3b75b51465e",
     "callCount": 2,
     "sendSites": [],
     "imports": []
