@@ -78,3 +78,13 @@ test('creative-sandbox fixture keeps claims off by default', () => {
   assert.match(py, /claims = 'false' if creative else 'true'/);
   assert.match(py, /enforce-claims=\{claims\}/);
 });
+
+test('demo launcher defaults to eight helpers per player but respects an explicit cap', () => {
+  const src = readFileSync('scripts/demo-coglet.sh', 'utf8');
+  assert.match(src, /export CRAFTMAX_MAX_HELPERS_PER_OWNER="\$\{CRAFTMAX_MAX_HELPERS_PER_OWNER:-8\}"/);
+  assert.ok(src.indexOf('CRAFTMAX_MAX_HELPERS_PER_OWNER') < src.indexOf('bash "$SERVER" up'), 'cap exported before server start');
+  const run = env => spawnSync('bash', ['-c', 'set -euo pipefail; eval "$(grep "^export CRAFTMAX_MAX_HELPERS_PER_OWNER" scripts/demo-coglet.sh)"; echo "$CRAFTMAX_MAX_HELPERS_PER_OWNER"'],
+    { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' }).stdout.trim();
+  assert.equal(run({}), '8');
+  assert.equal(run({ CRAFTMAX_MAX_HELPERS_PER_OWNER: '1' }), '1');
+});
