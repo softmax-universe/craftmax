@@ -1105,8 +1105,8 @@
   },
   "examples/aide-command-deck/ui-memory.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "277eee4f22d093dd298336bd3f4f1d30df8851e9d84816b2563dbcbf70da0f49",
-    "callsSignature": "2cca69e2d244690d277e1e2616ca67a645bd5eb1d7b809bff19f9574a466e652",
+    "executableSignature": "a4a304996ad8fbcffaab094e86aad75b49adaf8b89627220525a9139ad01c859",
+    "callsSignature": "4fed416ce3a65d5035b53fe3f7da0c0972ca3dd4e9bc18fe03a13e069803a45c",
     "callCount": 1,
     "sendSites": [],
     "imports": []
