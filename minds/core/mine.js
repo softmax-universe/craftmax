@@ -15,7 +15,8 @@ const palette=['dirt','stone','cobblestone','grass_block','oak_planks','glass','
 export const mineHazard=b=>b==='minecraft:lava'||b==='minecraft:water'||/:(chest|trapped_chest|ender_chest|crafter|decorated_pot|barrel|.*shulker_box|hopper|furnace|blast_furnace|smoker|dispenser|dropper|brewing_stand)$/.test(b);
 const hazard=mineHazard;
 export const mineDigChanged=(e,target,block)=>same(e?.changed,[{pos:target,from:block,to:'minecraft:air'}]);
-const blocks=v=>Array.isArray(v)&&v.length<=4096&&v.every(b=>keys(b,['pos','block'])&&point(b.pos)&&id(b.block))&&new Set(v.map(b=>canonical(b.pos))).size===v.length;
+const blocks=(v,query=false)=>Array.isArray(v)&&v.length<=4096&&v.every(b=>keys(b,['pos','block'],query?['state']:[])&&point(b.pos)&&id(b.block)
+  &&(!Object.hasOwn(b,'state')||typeof b.state==='string'&&b.state.length>=1&&b.state.length<=512))&&new Set(v.map(b=>canonical(b.pos))).size===v.length;
 const actionKey=a=>canonical({kind:a.kind,payload:a.payload});
 function arrival(p,g) {
   if(!point(p))return false;
@@ -124,7 +125,7 @@ export function mineStep(event,memory) {
         else if(e.inventory.length)help('Your held items are preserved. Can you empty my hand before mining?');
         else {m.inFlight=null;scan();}
       } else if(a.kind==='mc.query'){
-        if(e?.what!=='nearest_blocks'||!blocks(e.blocks))failure();else {m.inFlight=null;choose(e.blocks);}
+        if(e?.what!=='nearest_blocks'||!blocks(e.blocks,true))failure();else {m.inFlight=null;choose(e.blocks);}
       } else if(a.kind==='mc.goto'){
         if(!arrival(e?.pos,a.payload))failure();
         else {m.inFlight=null;j.pos=xyz(e.pos);if(j.phase==='destination'){j.phase='store';dispatch('mc.store',{...j.params.drops_to,...j.held});}else scan();}

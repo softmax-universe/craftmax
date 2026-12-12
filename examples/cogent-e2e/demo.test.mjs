@@ -198,3 +198,56 @@ test('chat renderer refuses arbitrary prose and preserves exact ticket alias',()
   assert.throws(()=>renderChat('untrusted https://example.com'),/unrecognized/);
   assert.throws(()=>ticketAlias('not-a-uuid'),/UUID/);
 });
+test('offline replacement retires old hello and fences old operation completion', {timeout:5000}, async t=>{
+  const fixture=await createOffline({FixtureAide,fixtureConfig,heartbeatMs:0});
+  t.after(()=>fixture.close());
+  const open=async()=>{const ws=new WebSocket(fixture.server.url);t.after(()=>ws.terminate());await once(ws,'open');return ws;};
+  const hello=ws=>ws.send(JSON.stringify({jsonrpc:'2.0',id:'hello',method:'hello',params:{token:'offline-demo'}}));
+  const old=await open(),retired=once(old,'close');
+  const active=await open(),messages=[];
+  active.on('message',bytes=>messages.push(JSON.parse(bytes)));
+  await retired;
+  hello(old); // A delayed hello on the retired transport cannot authenticate active.
+  active.ping();await once(active,'pong');
+  assert.equal(messages.length,0);
+  hello(active);while(messages.length<3)await once(active,'message');
+  let release,entered;
+  const started=new Promise(r=>{entered=r;});
+  fixture.world.act=async()=>{entered();return new Promise(r=>{release=r;});};
+  active.send(JSON.stringify({jsonrpc:'2.0',id:'old-act',method:'mc.goto',params:{args:{}}}));
+  await started;
+  const replaced=once(active,'close'),next=await open(),fresh=[];
+  next.on('message',bytes=>fresh.push(JSON.parse(bytes)));
+  await replaced;
+  hello(next);while(fresh.length<3)await once(next,'message');
+  release({status:'done',code:'arrived'});
+  await new Promise(r=>setImmediate(r));
+  next.ping();await once(next,'pong');
+  assert.deepEqual(fresh.map(m=>m.id??m.method),['hello','body.appeared','mc.state']);
+  assert.equal(fresh[1].params.seq,1);
+});
+test('offline heartbeat cannot precede hello and each reconnect starts a fresh sequence', {timeout:5000}, async t=>{
+  let heartbeat;
+  t.mock.method(globalThis,'setInterval',callback=>{heartbeat=callback;return null;});
+  const fixture=await createOffline({FixtureAide,fixtureConfig});
+  t.after(()=>fixture.close());
+  for(let connection=0;connection<2;connection++) {
+    const ws=new WebSocket(fixture.server.url),messages=[];
+    t.after(()=>ws.terminate());
+    ws.on('message',bytes=>messages.push(JSON.parse(bytes)));
+    await once(ws,'open');
+    // Exercise the exact heartbeat-between-accept-and-hello interleaving.
+    heartbeat();
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:'hello',method:'hello',params:{token:'offline-demo'}}));
+    while(messages.length<3)await once(ws,'message');
+    assert.equal(messages[0].id,'hello','authentication response must precede all notifications');
+    assert.equal(messages[1].method,'body.appeared');
+    assert.equal(messages[1].params.seq,1,'sequence must reset on every connection');
+    assert.equal(messages[2].method,'mc.state');
+    assert.equal(messages[2].params.seq,2);
+    heartbeat();
+    await once(ws,'message');
+    assert.equal(messages[3].params.seq,3);
+    ws.close();await once(ws,'close');
+  }
+});

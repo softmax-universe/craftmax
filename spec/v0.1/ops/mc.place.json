@@ -50,6 +50,12 @@
             "west",
             "side"
           ]
+        },
+        "state": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Optional Bukkit block-data string (minecraft:oak_stairs[facing=north,half=top]) or property suffix ([facing=north,half=top]). Must match block; explicit properties override face. Invalid properties/values reject with bad_args. Places one cell only: door halves and bed parts must be placed separately within normal safety rules."
         }
       },
       "required": [

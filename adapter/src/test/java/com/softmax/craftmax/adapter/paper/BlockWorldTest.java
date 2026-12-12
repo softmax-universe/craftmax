@@ -212,6 +212,9 @@ class BlockWorldTest {
         when(block.getY()).thenReturn(64);
         when(block.getZ()).thenReturn(z);
         when(block.getType()).thenReturn(material);
+        var data = mock(org.bukkit.block.data.BlockData.class);
+        when(data.getAsString(true)).thenReturn(material.getKey().toString());
+        when(block.getBlockData()).thenReturn(data);
         when(block.getLocation()).thenAnswer(call -> new Location(world, x, 64, z));
         return block;
     }

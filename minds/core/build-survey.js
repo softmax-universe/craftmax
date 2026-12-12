@@ -2,8 +2,8 @@
 // Missing cells are UNKNOWN, not air. The adapter remains final authority.
 import {buildPosition,buildBlock,cell,cellKey,expandBuild} from './build-shapes.js';
 import {inClaim} from './build-access.js';
-const exact=(v,fields)=>v&&typeof v==='object'&&!Array.isArray(v)
-  && Object.keys(v).sort().join(',')===[...fields].sort().join(',');
+const exact=(v,fields,optional=[])=>v&&typeof v==='object'&&!Array.isArray(v)
+  && fields.every(k=>Object.hasOwn(v,k)) && Object.keys(v).every(k=>[...fields,...optional].includes(k));
 const natural=new Set(['stone','dirt','grass_block','deepslate','bedrock','sandstone','red_sandstone','granite','diorite','andesite','tuff','calcite','end_stone','netherrack','basalt','blackstone','terracotta','clay'].map(n=>`minecraft:${n}`));
 export const buildDefaults=Object.freeze({
   floor:Object.freeze({width:5,depth:5}), wall:Object.freeze({width:5,height:3}),
@@ -15,8 +15,9 @@ export function validSurvey(s) {
     && exact(s.claim,['min','max']) && buildPosition(s.claim.min) && buildPosition(s.claim.max)
     && ['x','y','z'].every(k=>s.claim.min[k]<=s.claim.max[k])
     && Array.isArray(s.blocks) && s.blocks.length>0 && s.blocks.length<=32768
-    && s.blocks.every(b=>exact(b,['pos','block']) && buildPosition(b.pos) && inClaim(b.pos,s.claim)
-      && typeof b.block==='string' && /^minecraft:[a-z0-9_]{1,128}$/.test(b.block))
+    && s.blocks.every(b=>exact(b,['pos','block'],['state']) && buildPosition(b.pos) && inClaim(b.pos,s.claim)
+      && typeof b.block==='string' && /^minecraft:[a-z0-9_]{1,128}$/.test(b.block)
+      && (!Object.hasOwn(b,'state') || typeof b.state==='string' && b.state.length>=1 && b.state.length<=512))
     && new Set(s.blocks.map(b=>cellKey(b.pos))).size===s.blocks.length
     && Array.isArray(s.protected) && s.protected.length<=32768
     && s.protected.every(p=>buildPosition(p) && inClaim(p,s.claim))

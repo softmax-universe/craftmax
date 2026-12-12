@@ -30,6 +30,7 @@ EXACT = {
     'skills/cogent/capabilities.mjs', 'skills/cogent/gap-classifier.mjs',
     'skills/cogent/intent.mjs', 'skills/cogent/library.mjs',
     'skills/cogent/live-trial.mjs', 'skills/cogent/policy.mjs',
+    'skills/cogent/verification.mjs', 'skills/cogent/skill-index.mjs',
     'skills/cogent/runner.mjs', 'skills/cogent/schema.mjs',
     'skills/cogent/simulation.mjs', 'skills/cogent/skill-sandbox.mjs',
     'skills/cogent/verification.mjs', 'skills/cogent/skill-index.mjs',
