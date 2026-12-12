@@ -446,7 +446,7 @@
   },
   "examples/aide-command-deck/memory-updates.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "51133ebfec7e7a9ad536bc4f4b92775cbf6359a716135022aedb01bc7d472157",
+    "executableSignature": "26fd5f234bdcbf50fbd809780cc4b89a4bfa472ec0bec93d49420e60fbd48c20",
     "callsSignature": "571c93ff5392a219d125846689d722ef06e06f55eb74ffb929582558a888cbb4",
     "callCount": 135,
     "sendSites": [],
@@ -948,9 +948,9 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "0cf45099a880e6ad040e24735e8ef470e8e7de81cfbcb0e38c8cc5befea4b385",
-    "callsSignature": "e3a90b718b366aa3b767eac3147c08f22e51da164ab253208728d91329bc32ef",
-    "callCount": 459,
+    "executableSignature": "61fd38c18cf8cce2673218e7b4f6051dbe2d0713e30aa02167cbeea794ed3011",
+    "callsSignature": "9e42b9d0f2414e5cbebb806ee5df2137dbfde35f9cd4615b28012c38a26248b0",
+    "callCount": 470,
     "sendSites": [
       {
         "context": "<module>/Sidecar/emit",
@@ -1169,8 +1169,8 @@
   },
   "examples/aide-command-deck/ui-memory.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "36791ad028c694edb4a73f86440dd7fe3a5f42c8ae8efaf7965d918c68089447",
-    "callsSignature": "8453b1308bc918f6dbddb11e9c12dd6a8bd55703467b7b271a444365fca99e47",
+    "executableSignature": "a3553aa3e5444ee086e32b0a76dfbc4fb8218884632bd20ebd502a9633ef6f13",
+    "callsSignature": "2709cd52ba7aa24b86443a3bdc73d62a3b995e858eee4c4f07abf8007746a9c4",
     "callCount": 1,
     "sendSites": [],
     "imports": [

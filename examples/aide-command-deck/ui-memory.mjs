@@ -56,7 +56,12 @@ export const memoryScript = String.raw`
     const inbox = list(slowData?.layers).find(l => l.id === 'L5');
     const key = JSON.stringify([memory,inbox,streamStale]);
     if (key === memoryPaint) return;
-    const target = $('memory-content'); rememberDetails(target); target.replaceChildren();
+    const target = $('memory-content');
+    const focused = document.activeElement;
+    const walk = node => [node,...Array.from(node.children ?? []).flatMap(walk)];
+    const focusables = node => walk(node).filter(n => ['SUMMARY','BUTTON'].includes(n.tagName));
+    const focusIndex = focusables(target).indexOf(focused);
+    rememberDetails(target); target.replaceChildren();
     const scalar = value => ['string','number','boolean'].includes(typeof value) ? String(value) : '—';
     const point = value => value && ['x','y','z'].every(k => Number.isFinite(value[k]))
       ? ['x','y','z'].map(k => value[k]).join(', ') : '—';
@@ -222,6 +227,7 @@ export const memoryScript = String.raw`
       updatesPane.append(log);
     } else updatesPane.append(emptyState('📝','No memory updates yet'));
     applyMemoryTab();
+    if (focusIndex >= 0) focusables(target)[focusIndex]?.focus();
     memoryPaint = key;
   }
 `;

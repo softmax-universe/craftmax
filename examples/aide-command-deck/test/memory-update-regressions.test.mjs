@@ -30,3 +30,17 @@ test('learned description, replies, outcomes and skill recalls each log changes'
 test('invalid verification dates do not abort state projection or logging',() => {
   const {s,emit,log} = setup(); assert.doesNotThrow(()=>emit('new','bad')); assert(log().length); s.close?.();
 });
+test('unbound owner reassignment never reseeds previous owner chat',() => {
+  const s=new Sidecar(); s.pinThread('thread');
+  const owner = player => s.emit('state.update',{status:{body:'h_a'},bodies:[{body:'h_a',owner:{player}}],state:{body:'h_a',data:{owner:{player}}}});
+  owner('p_a'); s.emit('chat.message',{id:'private',thread:'thread',body:'h_a',role:'user',text:'secret A'});
+  owner('p_b'); const memory=s.snapshot().memory;
+  assert.equal(memory.owner,'p_b'); assert(!JSON.stringify(memory).includes('secret A'));
+});
+test('timeline mutations for a rostered unselected helper survive first selection',() => {
+  const s=new Sidecar();
+  s.emit('state.update',{bodies:[{body:'h_b',owner:{player:'p_b'}}]});
+  s.emit('memory.timeline',{body:'h_b',entries:[{id:'t',text:'walked',count:1}]});
+  s.emit('state.update',{status:{body:'h_b'}});
+  assert(s.snapshot().memory['memory/updates'].some(e=>e.coglet==='memory/timeline'));
+});

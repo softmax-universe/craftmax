@@ -362,6 +362,14 @@ export class Sidecar {
     if (type === 'state.update') {
       const status={...v.status,...d.status};
       if(bodyId(status.body)!==bodyId(v.status.body))Object.assign(status,{hud:'',hud_source:null,hud_mood:null});
+      if (d.bodies) {
+        const changed = new Set(d.bodies.filter(b => {const old=v.bodies.find(x=>x.body===b.body); return old?.owner?.player && old.owner.player !== b.owner?.player;}).map(b=>b.body));
+        if (changed.size) {
+          v.chat=v.chat.filter(m=>!changed.has(m.body));
+          v.recent_events=v.recent_events.filter(e=>!changed.has(e.data?.body));
+          for (const body of changed) {this.memoryUpdates.bind(body,null); delete v.memory?.['memory/timeline']?.[body];}
+        }
+      }
       Object.assign(v,d);v.status=status;
       d.memory = this.memorySnapshot(); v.memory = d.memory;
       d.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(d.memory)];
@@ -382,7 +390,9 @@ export class Sidecar {
       const timelines = {...v.memory?.['memory/timeline']}; delete timelines[body];
       timelines[body] = {...snapshot,entries:(snapshot.entries ?? []).slice(-100)};
       v.memory = {...v.memory,'memory/timeline':Object.fromEntries(Object.entries(timelines).slice(-8))};
-      timelineMutated = this.memoryUpdates.observeTimeline(body,snapshot.entries) > 0;
+      const owner=v.bodies.find(b=>b.body===body)?.owner?.player;
+      this.memoryUpdates.bind(body,owner);
+      timelineMutated = owner && this.memoryUpdates.observeTimeline(body,snapshot.entries) > 0;
     }
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'native.context') v.native = d;

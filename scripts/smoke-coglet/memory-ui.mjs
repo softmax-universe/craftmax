@@ -44,7 +44,11 @@ try {
   assert.equal(rows.length, catalog.length); assert.ok(rows.every(r => !r.open && r.h < 40), 'collapsed one-line rows: ' + JSON.stringify(rows.map(r => r.h)));
   assert.ok(rows.some(r => r.op === 'mc.fill_area' && /verified/.test(r.badge)) && rows.some(r => r.op === 'mc.goto' && /installed/.test(r.badge)) && rows.some(r => r.op === 'mc.query'));
   assert.ok((await page.$$eval('#memory-skills .op-pill', n => new Set(n.map(x => getComputedStyle(x).color)).size)) >= 5, 'op pills are color-coded');
-  await page.click('#memory-skills details.skill-row[data-op=build] summary');
+  await page.focus('#memory-skills details.skill-row[data-op=build] summary');
+  sidecar.emit('memory.timeline',{body:'h_a',entries:[{id:'t1',text:'Focus remains in skill',count:3}]});
+  await page.waitForFunction(() => document.querySelector('#memory-timeline')?.textContent.includes('Focus remains in skill'));
+  assert.equal(await page.evaluate(() => document.activeElement.parentElement.dataset.op),'build');
+  await page.keyboard.press('Enter');
   const detail = await page.$eval('#memory-skills details.skill-row[open]', n => n.innerText);
   assert.match(detail, /Version\s+v1/); assert.match(detail, /Description/); assert.match(detail, /Args schema/); assert.match(detail, /Verification/);
   await page.click('#memory-tab-updates');

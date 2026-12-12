@@ -19,7 +19,7 @@ function place(kind, item) {
   const label = item.name ?? item.id ?? 'unnamed';
   const bounds = item.bbox ? `${point(item.bbox.min) ?? '—'} → ${point(item.bbox.max) ?? '—'}` : null;
   const fields = {
-    kind: item.kind ?? null, center: item.center ?? null, built_at: item.built_at ?? null, taught_at: item.taught_at ?? null,
+    name:item.name ?? null, kind: item.kind ?? null, center: item.center ?? null, built_at: item.built_at ?? null, taught_at: item.taught_at ?? null,
     distance: item.distance ?? null, gaze: item.gaze ?? null,
     state: typeof item.complete === 'boolean' ? (item.complete ? 'Complete' : 'Partial') : null,
     bounds, materials: rows(item.materials).join(', ') || null, fact: item.fact ?? null,
