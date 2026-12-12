@@ -497,7 +497,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
         "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" => USER,
         "world.observation" => WORLD,
         "model.result" => PLANNER,
-        "body.receipt" => BODY,
+        "body.receipt" | "body.not_dispatched" => BODY,
         _ => return Err(bad()),
     };
     if e.source != source {
@@ -683,6 +683,18 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             } else {
                 report(ctx, &job, "answered")?;
             }
+        }
+        "body.not_dispatched" => {
+            let Some(mut job) = s.active.take() else { return Ok(()); };
+            if job.correlation == e.correlation_id && job.flight.as_ref()
+                .is_some_and(|flight| Some(flight.id.as_str()) == e.payload.get("action_id").and_then(Cbor::as_text)) {
+                // Host admission suppressed the flight before adapter dispatch.
+                // This is not an adapter receipt and never counts as completion.
+                job.flight = None;
+                job.queue.clear();
+                request(ctx, &mut job, &s.observation)?;
+            }
+            s.active = Some(job);
         }
         "body.receipt" => {
             let Some(mut job) = s.active.take() else {

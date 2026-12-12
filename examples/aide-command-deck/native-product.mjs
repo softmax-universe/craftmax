@@ -111,12 +111,19 @@ export class NativeProduct {
       routes: connector.routes,
       on: connector.on.bind(connector), off: connector.off.bind(connector),
       act: (op, target, args, options) => {
-        const epoch = this.epoch;
+        const epoch = this.epoch, goal = this.activeGoal;
+        let superseded = false;
         return connector.act(op, target, args, { ...options, waitForPacing: !options.safetyStop,
           dispatchSignal: this.dispatchAbort.signal, admit: () => {
           const final = options.admit();
-          return () => final() === true && (options.safetyStop === true && this.stopFence ? this.stopFence() === true : this.current(epoch));
-        } });
+          return () => {
+            if (!options.safetyStop && goal !== this.activeGoal) { superseded = true; return false; }
+            return final() === true && (options.safetyStop === true && this.stopFence ? this.stopFence() === true : this.current(epoch));
+          };
+        } }).catch(error => {
+          if (superseded) error.steeringNotDispatched = true;
+          throw error;
+        });
       },
     };
     this.bodyBinding = bindFsfBody({ body, connector: this.fencedConnector });
@@ -134,7 +141,7 @@ export class NativeProduct {
     this.maxRequestBytes = hostOptions.maxBytes;
     this.host = createHost({ maxResponseBytes: hostOptions.maxBytes ?? plannerResponseBytes, ...hostOptions, onOutput: output => {
       if (this.closed || !this.busy || this.outputs.length >= 128) throw Error('native output outside bounded product pump');
-      this.outputs.push(structuredClone(output));
+      this.outputs.push({ ...structuredClone(output), ...(output.type === 'minecraft.act' && { goal: this.emittingGoal }) });
     } });
     this.notification = ({ server: from, message }) => {
       if (this.closed || from !== server || message?.params?.body !== body) return;
@@ -232,11 +239,14 @@ export class NativeProduct {
   tel(method, ...args) { try { this.telemetry?.[method]?.(...args); } catch { /* observability only */ } }
   native(...args) {
     const epoch = this.epoch;
-    const pending = (this.nativeTail ?? Promise.resolve()).then(() => {
-      this.check(epoch, args[2] === 'host.cancel' ? this.stopFence : undefined);
+    const send = () => {
+      if (args[2] === 'user.steer') this.check(epoch);
       return this.nativeEvent(...args);
-    });
-    this.nativeTail = pending.catch(() => {});
+    };
+    const pending = this.nativeTail ? this.nativeTail.then(send) : send();
+    const tail = pending.catch(() => {});
+    this.nativeTail = tail;
+    tail.then(() => { if (this.nativeTail === tail) this.nativeTail = undefined; });
     return pending;
   }
   async nativeEvent(guest, source, kind, payload, correlation) {
@@ -245,6 +255,7 @@ export class NativeProduct {
     const summary = kind === 'user.request' ? payload.intent : kind === 'body.receipt' ? `receipt ${String(payload.action_id).slice(0, 8)}`
       : kind === 'face.say' ? payload.text : kind === 'model.result' ? (payload.error ?? 'planner decision') : kind;
     try {
+      this.emittingGoal = this.activeGoal;
       const result = await this.host.event(guest, this.event(source, kind, payload, correlation));
       this.tel('guestEvent', { guest, from, kind, ms: performance.now() - started, correlation_id: correlation, summary });
       return result;
@@ -439,6 +450,12 @@ export class NativeProduct {
             typeof output.action.args.args_json !== 'string' ||
             Buffer.byteLength(output.action.args.args_json) > maxArgsBytes) throw Error('unbound native Minecraft action');
           this.check(epoch);
+          if (output.goal !== this.activeGoal) {
+            await this.flushSteering(epoch);
+            await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.not_dispatched',
+              { action_id: output.action.id }, output.action.correlation_id);
+            continue;
+          }
           const { op, args_json } = output.action.args;
           const args = JSON.parse(args_json);
           if (!object(args)) throw Error('invalid native action arguments');
@@ -484,6 +501,14 @@ export class NativeProduct {
             outcome = await Promise.race([retired,
               (async () => actWithApproach({ act, op, args, deadline_s, playProfile: this.playProfile, shouldContinue: () => goal === this.activeGoal,
                 onStep: info => this.tel('hop', 'fast', 'paper', 'mc.goto', info.note, info) }))()]);
+          } catch (error) {
+            if (!error.steeringNotDispatched) throw error;
+            this.check(epoch);
+            await this.flushSteering(epoch);
+            await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.not_dispatched',
+              { action_id: output.action.id }, output.action.correlation_id);
+            this.activeOp = undefined;
+            continue;
           } finally {
             signal.removeEventListener('abort', abandonReceipt);
             this.timeline?.active?.delete(output.action.id);
