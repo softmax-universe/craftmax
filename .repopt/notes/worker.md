@@ -1,6 +1,6 @@
 # Worker notes
-- Creative demo defaults away work on (`CRAFTMAX_AWAY_WORK=off` opts out); normal servers remain off. Deck work availability is online OR explicit offline+away:on, never Minecraft private-text/HUD/owner-position authority. Preserve Stop epochs, route identity and adapter caps. Guard: `node --test examples/aide-command-deck/test/away-work.test.mjs scripts/demo-coglet.test.mjs`.
-- Episodic Deck memory: `test/{episodic-timeline,native-timeline}.test.mjs`; `memory/timeline` is host advisory recall. Preserve it across memory/state projections and subscribe its SSE event. Block absence/nearby owner never proves air/authorship; need explicit same-cell changes.
+- Demo away defaults on (`CRAFTMAX_AWAY_WORK=off` opts out); normal servers off. Deck offline+away:on admits work, not Minecraft text/HUD/owner pose. Guard: `test/away-work.test.mjs`.
+- Episodic: `test/{episodic-timeline,native-timeline}.test.mjs`; advisory `memory/timeline` survives projections/SSE. Absence/proximity≠air/authorship; require same-cell changes.
 - Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
 - Stale product WAL: fresh deployment; keep old state.
 - Native Deck: optional body, owned routes/prefixes, fenced voice/HUD; Deck `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
@@ -15,7 +15,7 @@
 - Required: `docs/runbooks/build-quality-note-continuity.md#worker-relocated-2026-12-11`; relocated verbatim, all remain active.
 
 - CB-4: `minds/design/critique.README.md`; custody abort, four ordered identity-bound PNGs, recorded-only/no drift refresh.
-- Creative: live `capabilities.creative === true` skips source/chests only; retain hand/preview/digest/bottom-up support/reach/receipts; survival needs source. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
+- Creative skips only stock/chests; retain hand/preview/digest/support/reach/receipts. Survival needs stock. Tests: `driver/test/creative-build-source.test.mjs minds/test/build-creative.test.js`.
 - Clear: `--suite optional`; recheck after probes/before move (`AreaApproachWorkTest`); loaded clearAir is no dig authority, recheck mid-flight. Sparse absence≠air; ≤32 exact receipts.
 
 - Usage: `minds/model-port/USAGE.md`, `driver/test/quickstart-usage-package.test.mjs`; preserve metering/replies/replay, Docker allowlist/writable `/usage`.
