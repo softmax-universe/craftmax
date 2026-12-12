@@ -28,6 +28,16 @@ test('unavailable Realtime falls back once to same-turn PCM WAV',async t=>{
   f.c.append(Buffer.alloc(2400,7).toString('base64'));await f.c.finish();
   assert.equal(wav.toString('ascii',0,4),'RIFF');assert.equal(wav.readUInt32LE(24),24000);assert.equal(wav.length,2444);assert.deepEqual(f.calls,['fallback']);
 });
+test('120-second padded PCM frames count decoded bytes, not base64 padding',async t=>{
+  const f=await fixture(t);const frame=Buffer.alloc(1024).toString('base64');
+  for(let i=0;i<5625;i++){
+    f.c.append(frame);
+    // Model continuous microphone pacing without waiting two real minutes.
+    if(i%50===49)await new Promise(r=>setTimeout(r,2));
+  }
+  assert.throws(()=>f.c.append(Buffer.alloc(2).toString('base64')),/PCM backpressure/);
+  assert.equal((await f.c.finish()).text,'hello');assert.deepEqual(f.calls,['hello']);
+});
 test('cancel and conversation replacement never admit buffered speech',async t=>{
   const f=await fixture(t);f.c.append(Buffer.alloc(2400).toString('base64'));
   for(let i=0;i<100 && !f.partials.length;i++)await new Promise(r=>setTimeout(r,5));

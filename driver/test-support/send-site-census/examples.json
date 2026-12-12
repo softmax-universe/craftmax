@@ -3266,9 +3266,9 @@
   },
   "examples/macos-ptt/capture.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "cd0d244079f25ef81b1ad9381f4e69a6cf84e3023e5c1a7135f96353e242bca8",
-    "callsSignature": "e3e6525cf668e2fc80534cee38a45d8e3b0b0c9997547673701af1469f6d49a5",
-    "callCount": 36,
+    "executableSignature": "b8c3e269e1f2b6f609f9ffaf8f84cba6d1d37261c6bd06408e985fc07d5a3ae3",
+    "callsSignature": "b76766542a415ac275f2cd9c0807c7dc221b09a522facb586b429d19b09606e4",
+    "callCount": 37,
     "sendSites": [
       {
         "context": "<module>/capturePCM",

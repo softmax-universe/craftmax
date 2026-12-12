@@ -20,7 +20,7 @@ export function capturePCM(origin,{signal,turn,onPartial}) {
   return {
     append(audio){
       if(ended || typeof audio!=='string' || audio.length>6400)throw Error('Invalid PCM frame');
-      bytes+=audio.length;if(bytes>7680000 || req.writableLength>256000)throw Error('PCM backpressure');
+      bytes+=Buffer.from(audio,'base64').length;if(bytes>5760000 || req.writableLength>256000)throw Error('PCM backpressure');
       req.write(JSON.stringify({type:'pcm',audio})+'\n');
     },
     finish(){if(!ended){ended=true;req.end('{"type":"commit"}\n');}return done;},
