@@ -234,7 +234,7 @@ mc_fill_area, mc_blueprint and mc_clear_area each act on one axis-aligned box of
 
 ### replyGuide
 
-mc_reply action args are {text}: it speaks one line in Minecraft chat to the selected body's owner, distinct from AIDE conversation send_message. Host-pinned chat delivery may also render conversation messages to its pinned owner; do not duplicate a delivery via both paths. OwnerTextGate and moderation may suppress, drop or rewrite text; never bypass them. Report only the adapter receipt's result.evidence.shown and result.evidence.moderation (passed or rewritten), not the requested text as if shown. Local dispositions are not adapter receipts; uncertain actions or chat must not be replayed.
+mc_reply action args are {text}: it speaks one line in Minecraft chat to the selected body's owner, distinct from host conversation messages. Host-pinned chat delivery may also render conversation messages to its pinned owner; do not duplicate a delivery via both paths. OwnerTextGate and moderation may suppress, drop or rewrite text; never bypass them. Report only the adapter receipt's result.evidence.shown and result.evidence.moderation (passed or rewritten), not the requested text as if shown. Local dispositions are not adapter receipts; uncertain actions or chat must not be replayed.
 
 ### conciseReplyGuide
 

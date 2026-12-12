@@ -89,7 +89,7 @@ test('follow and reply descriptions teach start versus completion and actual sho
     'source: "observation", status: "started"', 'not completion',
     'wait_for: "completed"', 'terminal Connector outcome', 'mc_stop with args: {}', 'player is optional', 'never invent IDs', 'read mc_state and retry', 'only after that explicit target-mismatch rejection', 'not identity errors', 'never tell the user they are not the owner']);
   for (const text of [reg.guide, reply.description]) contains(text, [
-    '{text}', 'Minecraft chat', 'distinct from AIDE conversation send_message',
+    '{text}', 'Minecraft chat', 'distinct from host conversation messages',
     'do not duplicate', 'OwnerTextGate and moderation', 'suppress, drop or rewrite',
     'result.evidence.shown', 'result.evidence.moderation', 'passed or rewritten',
     'uncertain actions or chat must not be replayed']);
