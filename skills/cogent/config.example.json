@@ -4,6 +4,7 @@
   "owner": "p_REPLACE",
   "state": "replace_with_state_sensor",
   "query": "replace_with_query_sensor",
+  "container": "replace_with_view_container_sensor",
   "operations": {
     "mc.goto": "replace_with_goto_actuator",
     "mc.follow": "replace_with_follow_actuator",

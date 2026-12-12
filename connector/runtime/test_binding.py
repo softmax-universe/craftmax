@@ -26,7 +26,7 @@ SURFACE = 'surface:' + 'a' * 64
 
 
 class RuntimeTests(unittest.TestCase):
-    def setUp(self):
+    def setUp(self, *, events=('body.appeared', 'mc.state')):
         self.tmp = tempfile.TemporaryDirectory(prefix='cm-runtime-', dir=os.environ.get('TMPDIR'))
         self.state = Path(self.tmp.name)
         self.fixture = subprocess.Popen(['node', str(HERE / 'fixture.mjs')], stdin=subprocess.PIPE,
@@ -34,7 +34,7 @@ class RuntimeTests(unittest.TestCase):
         server = json.loads(self.fixture.stdout.readline())
         self.config = dict(surface=SURFACE, runtime_uid=os.getuid(), runtime_pid=os.getpid(),
                            servers=[server], minIntervalMs=1,
-                           bindings=[dict(coglet=COGLET, body='h_00000001', operations=['mc.stop', 'mc.goto'], events=['body.appeared', 'mc.state'])])
+                           bindings=[dict(coglet=COGLET, body='h_00000001', operations=['mc.stop', 'mc.goto'], events=list(events))])
         self.path = self.state / 'config.json'
         self.save()
         self.binding = RuntimeBinding(self.path, self.state, create=True)
@@ -670,6 +670,14 @@ runpy.run_path(sys.argv[0], run_name='__main__')
                 endpoint.start()
             start = time.monotonic()
             end = start + 5
+            # Let ready queue while the parent is busy. The first lease must
+            # leave in the same turn that consumes ready, not a later poll.
+            time.sleep(.5)
+            self.assertEqual(self.control(type='stats')['connections'], 0)
+            self.assertTrue(select.select([endpoint.process.stdout], [], [], 4)[0])
+            time.sleep(.5)
+            endpoint.poll()
+            self.assertGreater(endpoint.last_lease, 0)
             while not endpoint.routes:
                 endpoint.poll()
                 if time.monotonic() - start < .5:
@@ -753,18 +761,33 @@ globalThis.setInterval = (fn, ms, ...args) => interval(fn, ms === 50 ? 5000 : ms
         ids = [uuid.uuid4().hex for _ in range(2)]
         first_deadline = now() + 1_500_000
         for i, aid in enumerate(ids):
+            if i:
+                # Pacing is live control-thread progress, not a lease-free pause.
+                # Sleeping .15s plus SDK admission/SQLite work can consume the
+                # child's 400ms lease on CI before the second action is polled.
+                paced_until = time.monotonic() + .15
+                while time.monotonic() < paced_until:
+                    self.binding.poll()
+                    time.sleep(.01)
+            self.binding.endpoint.heartbeat(force=True)
             surface.receive(encode_profile(dict(type='act', body=dict(grant_epoch=surface._get('epoch'),
                 action=dict(id=aid, coglet=COGLET, capability='mc.stop', args={},
                             deadline=first_deadline if i == 0 else now() + 30_000_000,
                             correlation_id=aid)))))
             # Real negotiated admission; no concurrent paced refusal may stand in
             # for two admitted and dispatched actions awaiting endpoint receipts.
+            admission = [decode_profile(raw) for raw in surface.drain()]
+            accepts = [m['body'] for m in admission if m['type'] == 'accept']
+            self.assertEqual(len(accepts), 1)
+            self.assertTrue(accepts[0]['accepted'], accepts[0])
             end = time.monotonic() + 1
             while len(self.control(type='stats')['applications']) < i + 1:
                 self.binding.poll()
                 self.assertLess(time.monotonic(), end)
                 time.sleep(.01)
-            time.sleep(.15)
+        self.assertEqual(surface.db.execute(
+            'SELECT count(*) FROM actions WHERE outcome IS NULL').fetchone()[0], 2)
+        self.assertEqual(len(self.binding.endpoint.pending), 2)
         while now() < first_deadline:
             self.binding.poll()
             time.sleep(.01)

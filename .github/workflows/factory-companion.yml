@@ -1,0 +1,111 @@
+name: Native Factory companion
+on:
+  pull_request:
+    paths:
+      - 'examples/aide-command-deck/**'
+      - 'examples/coglet-companion/**'
+      - 'examples/voice-companion/**'
+      - 'coglets/**'
+      - 'connector/**'
+      - 'driver/**'
+      - 'adapter/**'
+      - 'spec/**'
+      - 'minds/**'
+      - 'skills/**'
+      - 'demo/jdk.sh'
+      - 'demo/server.sh'
+      - 'demo/validate-bind.py'
+      - '.github/workflows/factory-companion.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'examples/aide-command-deck/**'
+      - 'examples/coglet-companion/**'
+      - 'examples/voice-companion/**'
+      - 'coglets/**'
+      - 'connector/**'
+      - 'driver/**'
+      - 'adapter/**'
+      - 'spec/**'
+      - 'minds/**'
+      - 'skills/**'
+      - 'demo/jdk.sh'
+      - 'demo/server.sh'
+      - 'demo/validate-bind.py'
+      - '.github/workflows/factory-companion.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  factory-companion:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          targets: wasm32-wasip1
+          components: rustfmt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Bounded offline host and router
+        run: timeout 10 node --test examples/aide-command-deck/test/coglet-host.test.mjs examples/aide-command-deck/test/coglet-router.test.mjs
+      - name: Product policy and bounded model bridge
+        run: |
+          npm --prefix minds ci --ignore-scripts
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+          node --test examples/aide-command-deck/test/native-product*.test.mjs examples/aide-command-deck/test/native-stop-races.test.mjs
+      - name: Pinned library and production guest build
+        run: bash examples/coglet-companion/build.sh --release
+      - name: Install Deck integration dependencies
+        run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund
+      - name: Real native Deck restart against a loopback adapter
+        run: |
+          export COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion"
+          test -x "$COGLET_BIN"
+          node --test examples/aide-command-deck/test/native-restart.test.mjs
+      - name: Build the Paper adapter
+        run: |
+          export JAVA_HOME="$(demo/jdk.sh home)"
+          cd adapter && ./gradlew --no-daemon jar -x test
+      - name: Start owned disposable Paper
+        run: |
+          export CRAFTMAX_STATE="$(mktemp -d "$RUNNER_TEMP/factory-companion-paper.XXXXXX")"
+          echo "CRAFTMAX_STATE=$CRAFTMAX_STATE" >> "$GITHUB_ENV"
+          demo/server.sh up
+      - name: Real native Deck against Paper
+        env:
+          CRAFTMAX_NATIVE_DECK_PAPER: '1'
+        run: |
+          export COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion"
+          test -x "$COGLET_BIN"
+          paper_env="$(demo/server.sh env)"
+          eval "$paper_env"
+          node --test connector/paper/native-command-deck.test.mjs
+      - name: Stop owned Paper
+        if: ${{ always() && env.CRAFTMAX_STATE != '' }}
+        run: demo/server.sh down
+      - name: Minecraft policy and real product Wasm composition
+        run: |
+          cargo test --locked --manifest-path coglets/minecraft-product/Cargo.toml
+          timeout 120 node --test examples/coglet-companion/product_smoke.mjs
+      - name: Format and locked native check
+        working-directory: examples/coglet-companion
+        run: |
+          cargo fmt --package craftmax-coglet-companion -- --check
+          cargo check --locked
+      - name: Real Factory DatabaseStep, process death and fail-closed recovery
+        working-directory: examples/coglet-companion
+        run: timeout 120 python3 smoke.py --binary target/release/craftmax-coglet-companion
+      - name: Real five-guest routing and replay fences (no body dispatch)
+        working-directory: examples/coglet-companion
+        run: |
+          timeout 120 python3 guest_smoke.py
+          timeout 120 node --test host_smoke.mjs
+      - name: Native authority, pending-inbox and module-lease fences
+        working-directory: examples/coglet-companion
+        run: timeout 300 cargo test --release --locked -- --test-threads=1

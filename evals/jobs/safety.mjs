@@ -38,5 +38,5 @@ export function verifyOwnedReference(env) {
     try{const m=readlinkSync(join(proc,'fd',fd)).match(/^socket:\[([0-9]+)\]$/);return m?[m[1]]:[];}catch{return [];}
   }));
   const rows=['tcp','tcp6'].flatMap(file=>readFileSync(join(proc,'net',file),'utf8').trim().split('\n').slice(1).map(row=>row.trim().split(/\s+/)));
-  for(const key of ['MC_PORT','RCON_PORT','ADAPTER_PORT'])if(!rows.some(row=>row[3]==='0A'&&parseInt(row[1].split(':')[1],16)===Number(env[key])&&sockets.has(row[9])))throw Error('reference process does not own endpoint');
+  for(const key of ['PAPER_MC_PORT','RCON_PORT','ADAPTER_PORT'])if(!rows.some(row=>row[3]==='0A'&&parseInt(row[1].split(':')[1],16)===Number(env[key==='PAPER_MC_PORT'?(env.PAPER_MC_PORT?key:'MC_PORT'):key])&&sockets.has(row[9])))throw Error('reference process does not own endpoint');
 }

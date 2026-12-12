@@ -126,47 +126,6 @@ passing complete-service story/upgrade qualification before enabling player jobs
 Registry publication, publisher signing and hosted cutover are separate release
 work; they are not prerequisites to the local archive or document boundary check.
 
-## Live-job image (version 0.2, separate from the foundation above)
-
-The live-job image includes its supervisor. Use an approved configVersion2 file
-from the reviewed schema and one immutable instruction for an already-enrolled
-helper/owner. It accepts only the recorded move-block job; it is not a general
-chat service. Credential paths refer to private files mounted separately, never
-to values in the config. The same image ID/archive is used for either placement.
-
-The reviewed schema and full format/error definitions are linked from PRODUCT.md.
-The service measures and enrolls its own peer process; no PID is supplied by the
-operator for this target. Start only after verifying the image archive above with
-the version-0.2 metadata file. Do not reuse the foundation manifest's version stamp.
-The public command is `product --config /config/service.json`:
-
-    docker run --name helper-product --read-only --user 10001:10001 --cap-drop ALL \
-      --security-opt no-new-privileges \
-      --tmpfs /tmp:rw,noexec,nosuid,mode=1777 \
-      --tmpfs /run/helper:rw,noexec,nosuid,uid=10001,gid=10001,mode=0700 \
-      -v /srv/helper/config.json:/config/service.json:ro \
-      -v /srv/helper/secrets:/secrets:ro \
-      -v /srv/helper/state:/state \
-      "$IMAGE" product --config /config/service.json
-
-The live-job service uses the ordinary container syscall/process-path profiles;
-no privileged mode or namespace-profile relaxation is required. Configure verified
-TLS URLs reachable from this container; no host network or insecure TLS override
-is required for an ordinary deployment. The loopback test fixture uses host
-networking to reach its disposable server and recorded endpoint.
-
-The configured loopback health port must differ from 8080, which is reserved for
-internal binding readiness. `/ready` requires the live backend, grants and route;
-process liveness or an image version response does not prove a job passed.
-
-Keep this release DRAIN-ONLY. Every existing job causes a typed resume refusal
-on replacement, even when mounted state contains receipts. Preserve the complete
-state and shared owner-text ledger; never delete them to force admission. Stop a
-canary on failure and retain its uncertainty. Mid-job rollback/no-lost-job and
-cross-disconnect authority are NOT qualified here. The next proof must supply
-that authority and reconcile the original immutable goal without replaying old
-requests. No hosted cutover, registry release or publisher signature is claimed.
-
 ## Document qualification
 
     python3 ops/image/boundary.py

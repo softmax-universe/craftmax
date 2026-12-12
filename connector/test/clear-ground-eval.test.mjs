@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import Ajv from '../../driver/node_modules/ajv/dist/2020.js';
-import {registration} from '../aide2.mjs';
+import {registration} from '../capability-catalog.mjs';
 import {executeOptional} from '../../driver/src/optional-acts.mjs';
 const tape=JSON.parse(readFileSync(new URL('../../driver/conformance/clear-ground.recording.json',import.meta.url)));
 
@@ -15,7 +15,7 @@ test('recorded clear structures choices consume ground grounding and preserve th
   const validateQuery=ajv.compile(reg.sensors.find(s=>s.name==='mc_query').pull.args);
   const validateClear=ajv.compile(reg.actuators.find(a=>a.name==='mc_clear_area').args);
   assert.match(tape.instruction,/Clear all the stone structures/);
-  for(const phrase of ['what: "ground"','floor_y','surface+1','never lower it','ask the owner'])
+  for(const phrase of ['what: "ground"','floor_y','surface+1','never lower it','ask in plain visual/spatial terms'])
     assert.ok(reg.guide.includes(phrase));
   const world=new Map();
   for(let y=75;y<=78;y++)for(let x=2;x<=3;x++)world.set(`${x},${y},0`,'minecraft:stone');

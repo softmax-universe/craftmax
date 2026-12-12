@@ -1,7 +1,17 @@
 # CraftMax project notes
-- FSF ingress: `examples/aide-command-deck/fsf-events.md`; opt-in Connector normalization only, no launcher cutover/native effects. Parent integration retains leases/IntentReport/Factory.
-- Deck ActionBar intent is optional staff RCON (`RCON_PORT` + `RCON_PASSWORD`), pinned to live body/owner; active Paper actions retain display priority. No game actions use this transport.
-- Deck ActionBar intent is optional staff RCON (`RCON_PORT` + `RCON_PASSWORD`), pinned to live body/owner; external Face status wins over micro-actions. PTT overlays expire in 3s and yield on admission/clear. No game actions use this transport.
+- Confirm mc.stop before guest cancel/HUD clear. Deadline/pending-event errors allow atomic WAL replacement without replay. Other errors discard Stop. Custody loss retires hosts; successors await close.
+- Deck restart preserves custody, rotates credentials and rejects ambiguity. Native chat pins owner/helper/adapter. Retained helpers need Paper Stop+guest cancellation before chat. HUD/STT/Duplex pin selection/route. In-game Stop retires work/leases. Resume requires authenticated owner state matching Stop epoch.
+- Fabric 26.4: API 0.169.3+26.4, ViaProxy 3.5.0, Loader 0.20.1. Label historical FB3 evidence 26.3.
+- CB-7 fixed recorded cow/castle/tree acceptance: `evals/creative-build/README.md`; authored image-bound judgments are not live-model recognition or launch proof.
+- Preflight: `minds/core/build.README.md` (pins, draft fallback, no authority).
+- Structure extent: shared `core/StructureQuery`, args-aware `BlockWork.Port.query`; TaskRunner resolves fresh owner pointing only without delegation. Require loaded+claimed before reads, fixed floor exclusion, six-face summary (64 offset/8192 candidates), no mutations or authority grant. Use gaze seed + confirmed floor; omitted floor is heuristic, `roof_y` max solid Y.
+- Face presence: `examples/aide-command-deck/face-presence.md`; pure observation reducer, authenticated FSF projection + Loop/Connector edge, bounded phase milestones. HUD moods require explicit supported-adapter opt-in; plain text remains compatible.
+- AIDE2 typed jobs bind terminal outbox records to the app ID and hello thread at job start. Reconnect can deliver settled observations after the matching actuator registers again. Router admission carries only job ID/status/kind/code and grants no physical replay.
+- World-Memory: opt-in host `CRAFTMAX_WORLD` pins per-world/owner advisory Blackboard (10 recent builds, 32 taught facts/places). Confirmed area receipts include cancelled/timed-out partial effects; clear prunes only confirmed removed cells. `node --test connector/test/world-memory.test.mjs` is the sub-2s pure-Node guard; integration adds local WebSocket/AIDE coverage. Memory is never visibility or modification authority.
+- Required invariant: helper head bubbles are owner-private before spawn, <=28 code points/two lines, absent while idle, non-persistent and UUID-PDC swept on enable/load/unload/disable. `HelperBubbles` owns lifecycle; ActionBar retains full status. Listening faces nearby same-world owner eyes.
+- Deck trace: `examples/aide-command-deck/README.md`; bounded observations, pinned outcomes/HUD delivery, not durable audit.
+- FSF: `examples/aide-command-deck/fsf-{events,body,intent}.md`; opt-in ingress/lease/read-only native mission projection, not native cutover. Runtime/Face wiring and Factory remain open; no v4 task shim.
+- Deck ActionBar: optional staff RCON (`RCON_PORT` + `RCON_PASSWORD`), pinned body/owner; active Paper actions and external Face status win over micro-actions. PTT overlays expire in 3s, yielding on admission/clear. Never game actions.
 - CB-4: `minds/design/critique.README.md` owns host-only rendered critique. Every result remains a draft without stock, claim or build authority; recorded-only default, no live-model selection.
 - Owner pose event fields require `owner_snapshot_v1` on the first successful hello. Session projection precedes the state byte cap and preserves legacy interaction fields.
 - Clearing: `mc.query ground` reports local visible support, not natural terrain; structure clears fix `floor_y` at the confirmed surface and begin at surface+1. Minecraft guidance stays in CraftMax hello, never the generic harness.
@@ -10,10 +20,12 @@
 
 ## Required invariants
 
+- Paper block properties require `nearest_blocks.include_state`. Pushed observations keep strict plain rows.
+
 - Mission: Paper helpers (allays/villagers/golems,18+). `docs/design.md`, `docs/{roadmap,stories,tests}.md`. David decides models/launch gates/host deliverables; launch=thousands of real players (`docs/launch.md`).
 - Publication: public `softmax-universe/craftmax`; verify identity/PR target. Never publish private predecessor material/change visibility/bypass holds. Exact-head/setup: `session-gotchas.md`.
 - Partner: host owns server adapter/Java pathfinding/economy/moderation/kill/minor-contact rules; Softmax owns helper runtime/connector/schemas/conformance worlds. Same WebSocket/TLS interface on Softmax or host machines; never co-located Unix socket, server-process runtime or Java SDK. Keep `docs/{integration,interface}.md` and `docs/demo/wire.md` free of internal runtime names.
-- `mc.*` wraps `coworld-minecraft` act kinds (`goto/dig/place/take/store/...`); collect/clear_area/fill_area/blueprint optional, disabled by default. Helpers launch on AIDE; next transition Wasm coglets (`softmax-universe/coglet`), pure fast-loop/model replies as events. `driver/test/fixtures/coworld-act-kinds.mjs` is a frozen naming reference: coworld `bot/` is retired for server-hosted worlds in favour of CraftMax (`docs/CRAFTMAX-MIGRATION.md` upstream); do not keep tracking it as a dependency. Consult upstream `docs/{OSS-SKILLS,CAPABILITIES}.md`; place product-neutral protocol/runtime in coglet. MIT/Apache-2.0 only; `adapter/core/`/`wire/` zero Bukkit/Paper imports (`./gradlew check`). Reference `adapter/` + `docs/demo/` disposable Paper1.21.8 fixture, never shipped to host.
+- Required: `docs/runbooks/build-quality-note-continuity.md#project-relocated-2026-12-11`; relocated verbatim, all remain active.
 - Evidence: reference≠production, fixture≠physical/scale, census/coverage≠execution, replay/prefix≠world. Never regenerate recordings to mask drift. Operations `worker.md`; client proof `judge.md`, `docs/evidence/client-adapter/`.
 - Owner movement: mc.state data.owner.player is authoritative (legacy omission allowed); follow player and coordinate-free goto default to body owner. Explicit non-owner IDs still reject. Recorded connector replay proves tool plumbing, not live speaker accuracy.
 - Hello/tickets: `connector/README.md`; advertised pulls only. Command Deck: `examples/aide-command-deck/README.md`, single craftmax frontend/thread; local admission is not completion. Duplex VAD cancels speech only, never jobs; Realtime has no action tools.
@@ -36,8 +48,9 @@
 
 ## Runtime, recovery and product contracts
 
+- Native planning pins profile/ops, 4KiB args, command-time targets and floor_y. Batches <=8, matched done only, cap64 rounds. Last3 receipts full; older summaries. Creative reach recovery retries once through leased body. Flightdeck status never speech.
+
 - Connector: `connector/README.md` (#41): multi-server WS, jitter reconnect/no uncertain replay/generation-fenced routes; `npm --prefix connector test`. Tickets/CM-1 sinks/digest same README. `connector/runtime/README.md` #41-A: pinned coglet surface-0.1 SDK/authenticated UID+PID Unix CBOR/durable receipts+grant epochs/local kill; this local reference binding does not change partner placement.
-- Product image: `ops/image/PRODUCT.md`, `connector/runtime/product/CONTRACT.md`: configVersion2/job schemaVersion1, pinned backend/recorded move-block policy; no resume/reconnect/custody-producer admission. Same image both placements, drain-only updates. Foundation partial#46: `ops/image/README.md` owns packaging/identity/ledger/kill/manifest/install; fresh `IMAGE_EVIDENCE_DIR`, fake endpoints≠Paper/resume; hosted cutover is release work.
 - Programs #88: opt-in `minds/programs/owner.js` reuses #54, trusted context `acts`; recorded owner move-block/come, come waits for real place receipt; exact Stop bypasses model/gate, only fresh world closes goals (`minds/programs/README.md`). Paper holds receipt delivery, not mutation; production/golem/#139 measurements separate. Learning reference: `minds/programs/LEARNING.md`; forestry `minds/core/forestry.README.md`.
 - Memory: `minds/memory/README.md` (atomic/fencing/dedupe/privacy); `evals/jobs/storage-paper.test.mjs`≠production reconciliation. Model-port cache: canonical schema snapshots only, never caller identity; retain mutation/overlap/boolean-schema regressions (`minds/test/model-port.test.js`), no recording refresh.
 - Reference recovery only: `docs/ideas/resume-from-state.md`, `minds/core/haul-resume.README.md`; fixed baseline, fresh stop+container/hand conservation, host-enforced exclusive inventories/immutable custody+claim revisions. No production #296/#71, T-LOAD pass, lease/SIGKILL/fleet claim.
@@ -47,17 +60,21 @@
 - Required `mc.give` supersedes #180 unsupported-only deferral: implicit owner/count1..64/done+given `evidence.item`+given; David authorized public contract, Softmax owns it, physical qualification separate. Optional #26 `collect/clear/fill/blueprint` protected AreaWork/BlockWork, no auto-navigation; trusted claim/visibility reads for fallback, collect required query/dig. Owned Paper `--suite optional` restarts; do not conflate optional composites with required give.
 - Replay: `evals/replay/README.md`, `judge.md`; checkpoints precede effects, retain recorded time/replies/receipts; no world-delivery claim. `ops/report/README.md`: private joins/digests/result validation/escaping/latency; never unhash text.
 
-- Creative design CB-1: `minds/design/README.md`; bounded JSON geometry/artifact + four offline PNG views. Drafts confer no stock/approval/buildability; `toBuildParams` reuses typed validation. Recorded six-figure rubric/goldens are not live-model or Paper evidence.
+## Creative draft conversion
+
+- Creative design CB-1: `minds/design/README.md`; bounded JSON geometry/artifact + four offline PNG views. Drafts confer no stock/approval/buildability; `toBuildParams` reuses typed validation. Recorded six-figure rubric/goldens are not live-model or Paper evidence. CB-6 `minds/import/README.md`: Linux descriptor-rooted local OBJ/GLB, fixed byte/work/time caps, canonical CB-2 colour mapping; offline conversion only.
 
 ## Suggested mechanisms
 
-- Pip E2E: `evals/pip-e2e/README.md` owns six NL scenarios, live AIDE2/Paper capture, independent Claude scorecards and deduplicated repair issues. Fresh host-provisioned AIDE workspace per scenario; fixture provenance never qualifies live behavior or files tickets. Missing HUD/spend remains unknown.
+- Pip E2E: `evals/pip-e2e/README.md`: six NL scenarios, fresh host-provisioned AIDE workspace per scenario, live AIDE2/Paper capture, independent Claude scorecards and deduplicated repair issues. Fixture provenance never qualifies live behavior or files tickets; missing HUD/spend remains unknown.
 
 - Landing/CI/DAG: `OPTIMIZE.md` §§1,3–4, `.repopt/repo-loop.yaml`. After loop/idea/spec edits: `repopt doctor . --run-probes --quiz`. Friction/accounting/holds/fix-main ownership/exact-worker skills: `session-gotchas.md`; repo-manager never `raise_caps`.
 - Regression #70 `evals/gate/README.md`: `bash scripts/check.sh fast` offline always; full384 fresh owned Paper on non-prose/unknown diffs; known prose-only cheap success, main protection/demo require physical gate. `demo/kit.sh --selftest`: fixture outside archive; border external `CRAFTMAX_MESH_MANIFEST`, warm Velocity assets at image build/fresh mesh worlds from asset-only caches per variant/retain logs; never package launchers or excuse extra failing suite.
 - `bash coglets/minecraft-helper/check.sh` (`coglets/minecraft-helper/README.md`, isolated WASI/command-seat+actuator); `bash ops/image/check.sh`; `node --test ops/report/report.test.mjs`; owned Paper `CRAFTMAX_REPORT_PAPER=1 node --test ops/report/paper.test.mjs` (driver/Connector/minds deps).
 - Offline Wasm packaging only: `minds/wasm/README.md`, `docs/evidence/wasm-spike/`; deterministic/sibling-policy Cogent E2E `examples/cogent-e2e/`; SDK ws/ajv only `sdk/js/README.md`; voice `examples/voice-companion/`; quickstart `EULA=TRUE docker compose up --build`, disposable loopback/mandatory text gate.
 
-- Legacy shim retired; native/WAMR guest and binding/adapter-kill coverage: `connector/runtime/`.
 - Retained-goal controls: `minds/memory/custody.README.md`; reference host/API, not production #296. Public custody lifecycle is separate from family reducer phases.
 - Transfer replay OWN07/20 uses actual small-jobs-product collect/give transitions, not helper-core. Historical aggregate excludes these hosts; no world-delivery claim.
+
+- Gateway episode joins: ready owner links tag wire rows; matching progress/receipts inherit the action episode across reconnects. Archived logs resume from acknowledged cursors after restart. `connector/gateway/README.md`.
+- Catalog plans: `node evals/build-quality/run.mjs --plan --tier 5`.

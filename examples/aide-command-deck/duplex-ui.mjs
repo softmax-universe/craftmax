@@ -16,7 +16,8 @@ export function micMeter({window,node}) {
   }
   return {start,stop};
 }
-export function mountDuplex({window,fetch,DuplexSpeech,VoiceTurns,meter,display,onError,onBarge,onStop}) {
+export function mountDuplex({window,fetch,DuplexSpeech,VoiceTurns,meter,display,onError,onBarge,onStop,
+  getHelpers=()=>[...(window.document?.getElementById('helper')?.options ?? [])].filter(o=>o.value).map(o=>({name:o.textContent.split(' · ')[0]}))}) {
   let current=null,muted=true,micMuted=false,wakeWord=false;
   const supported=!!(window.RTCPeerConnection && window.AudioContext && window.navigator?.mediaDevices?.getUserMedia);
   const post=(path,data,signal)=>fetch('/api/voice/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal});
@@ -46,6 +47,7 @@ export function mountDuplex({window,fetch,DuplexSpeech,VoiceTurns,meter,display,
     s.timeout=setTimeout(()=>failed(s,'Voice connection timed out; select Duplex to try again.'),30000);
     display('Duplex: waiting for microphone permission…');
     try {
+      void post('prewarm',{},s.abort.signal).catch(()=>{});
       const stream=await window.navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
       if(s!==current){stream.getTracks().forEach(t=>t.stop());return;}s.stream=stream;
       for(const track of stream.getAudioTracks())track.enabled=!micMuted;
@@ -63,12 +65,21 @@ export function mountDuplex({window,fetch,DuplexSpeech,VoiceTurns,meter,display,
       s.turns=new VoiceTurns(async(id,args)=>{
         if(s!==current)return;
         if(micMuted){display('Duplex mic muted · M to unmute.',true);return;}
-        if(wakeWord && !/\bpip\b/i.test(args.text)){
-          display('Ignored background speech (wake word: Pip)',true);return;
+        const names=getHelpers().map(b=>typeof b.name==='string' ? b.name.replace(/^\[AI\]\s*/i,'').trim() : '').filter(Boolean);
+        const words=args.text.toLocaleLowerCase();
+        const addressed=names.some(name=>{
+          const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+          return new RegExp('(?:^|[^\\p{L}\\p{N}_])'+escaped+'(?=$|[^\\p{L}\\p{N}_])','iu').test(words);
+        });
+        if(wakeWord && !addressed){
+          display('Ignored background speech (wake word: '+(names.join(', ') || 'no live helper')+')',true);return;
         }
         try {
           const r=await post('turn',{session:s.id,id,text:args.text},s.abort.signal);
           const result=await r.json();if(s!==current)return;
+          if(result.code==='voice_session_ended'){
+            failed(s,result.error);return;
+          }
           if(!r.ok || result.error || result.accepted!==true)throw Error('Not admitted');
           display('You said: '+args.text+' · admitted to helper chat.');
         } catch {if(s===current){display('Voice send uncertain or refused; never replay automatically.');onError('Voice send failed','Check text chat before a new turn.');}}
@@ -86,6 +97,7 @@ export function mountDuplex({window,fetch,DuplexSpeech,VoiceTurns,meter,display,
         if(e.type==='input_audio_buffer.committed' && s.turns.inputs.size>=256 && !s.turns.inputs.has(e.item_id)) {
           failed(s,'Voice turn limit reached; select Duplex for a new session.');return;
         }
+        if(e.type==='input_audio_buffer.speech_started' && !micMuted)void post('prewarm',{},s.abort.signal).catch(()=>{});
         s.speech.event(e);
         // A barge-in may beat response.created. Cancel that out-of-band
         // response by ID once known, not the default input conversation.

@@ -11,7 +11,7 @@ import {Sidecar,createSidecarHandler} from '../sidecar.mjs';
 import {deckControls} from '../controls.mjs';
 const flush=()=>new Promise(r=>setImmediate(r));
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
-function harness({permission,fetcher,unsupported=false}={}) {
+function harness({permission,fetcher,unsupported=false,helpers=()=>[{name:'Pip'}]}={}) {
   const calls=[],peers=[],tracks=[],contexts=[],displays=[],errors=[],barges=[],timers=new Map(),raf=new Map();let stopped=0;
   class Target {
     constructor(){this.events=new Map();this.dataset={};this.attrs={};this.value='off';this.tagName='BUTTON';}
@@ -43,13 +43,14 @@ function harness({permission,fetcher,unsupported=false}={}) {
   const document=new Target(),nodes=new Map(['voice-record','voice-mute','voice-mic-mute','voice-wake-word','voice-mode','voice-status','voice-level','voice-barge'].map(id=>[id,new Target()]));document.getElementById=id=>nodes.get(id);
   const fetch=async(path,p)=>{calls.push({path,...p});if(fetcher){const value=await fetcher(path,p);if(value)return value;}
     if(path.endsWith('/session'))return Response.json({id:'session',expiresAt:Date.now()+900000,realtime:{value:'ek_ephemeral',expires_at:Date.now()/1000+60}});
+    if(path.endsWith('/prewarm'))return new Promise(()=>{}); // Never block microphone/session/VAD admission.
     if(path.endsWith('/turn'))return Response.json({accepted:true});if(path.endsWith('/end'))return Response.json({closed:true});
     assert.equal(path,'https://api.openai.com/v1/realtime/calls');return new Response('mock-answer');
   };
   const sandbox={setTimeout:(fn,ms)=>{const id=Symbol();timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id)};
   const meter=vm.runInNewContext('('+micMeter.toString()+')',sandbox)({window,node:nodes.get('voice-level')});
   const make=extra=>vm.runInNewContext('('+mountDuplex.toString()+')',sandbox)({window,fetch,DuplexSpeech,VoiceTurns,meter,
-    display:text=>displays.push(text),onError:(...args)=>errors.push(args),onBarge:value=>barges.push(value),onStop:()=>stopped++,...extra});
+    display:text=>displays.push(text),onError:(...args)=>errors.push(args),onBarge:value=>barges.push(value),onStop:()=>stopped++,getHelpers:helpers,...extra});
   const duplex=make();
   const h={duplex,window,document,nodes,calls,peers,tracks,contexts,displays,errors,barges,timers,raf,meter,get stopped(){return stopped;},
     async connect(){await duplex.start();this.open();},open(){const c=peers.at(-1).channel;c.readyState='open';c.onopen();},
@@ -64,7 +65,7 @@ test('WebRTC uses only ephemeral credential, continuous echo-cancelled mic and l
   assert.equal(h.peers[0].local.sdp,'mock-offer');assert.equal(h.peers[0].remote.sdp,'mock-answer');assert.equal(h.tracks[0].stopped,undefined);
   assert.equal(h.nodes.get('voice-level').value,.5);assert.equal(h.raf.size,1);
   const sdp=h.calls.find(c=>c.path.startsWith('https:'));assert.equal(sdp.headers.Authorization,'Bearer ek_ephemeral');assert.equal(sdp.headers['Content-Type'],'application/sdp');assert.equal(sdp.redirect,'error');
-  assert.deepEqual(JSON.parse(h.calls[0].body),{consent:true});assert.equal(h.timers.size,1);
+  assert.deepEqual(JSON.parse(h.calls.find(c=>c.path.endsWith('/session')).body),{consent:true});assert.equal(h.timers.size,1);
   h.duplex.stop();assert.ok(h.tracks.every(t=>t.stopped));assert.ok(h.contexts.every(c=>c.closed));assert.equal(h.peers[0].connectionState,'closed');assert.equal(h.raf.size,0);assert.equal(h.timers.size,0);assert.equal(h.nodes.get('voice-level').value,0);
   assert.ok(h.calls.some(c=>c.path.endsWith('/end')));
 });
@@ -73,7 +74,7 @@ test('VAD barge-in cancels response and clears audio, never cancels or alters ac
   h.duplex.reply({text:'The build is still running.'});assert.equal(h.sent('response.create').length,1);
   h.event('response.created',{response:{id:'speech_response'}});
   h.event('response.output_item.added',{item:{type:'message',id:'speech'}});h.event('output_audio_buffer.started');assert.equal(h.contexts[0].volume.gain.value,1);
-  h.event('input_audio_buffer.speech_started');assert.equal(h.contexts[0].volume.gain.value,0);
+  h.event('input_audio_buffer.speech_started');assert.equal(h.calls.filter(c=>c.path.endsWith('/prewarm')).length,2);assert.equal(h.contexts[0].volume.gain.value,0);
   assert.equal(h.sent('response.cancel').length,1);assert.equal(h.sent('response.cancel')[0].response_id,'speech_response');assert.equal(h.sent('output_audio_buffer.clear').length,1);assert.equal(h.sent('conversation.item.truncate').length,0,'out-of-band speech has no default-conversation item to truncate');assert.equal(h.barges.at(-1),true);
   assert.deepEqual(job,{id:'build',status:'running',progress:42});assert.ok(h.calls.every(c=>!c.path.includes('/cancel')&&!c.path.includes('/action')));
   h.duplex.reply({text:'Must not overlap user speech'});assert.equal(h.sent('response.create').length,1);
@@ -112,7 +113,7 @@ test('Off/PTT/Duplex selector defaults off, keeps Duplex alive across blur/tab s
 });
 test('late permission or session response cannot resurrect old resources or stop a replacement session',async()=>{
   const permission=deferred();let oldStream;const h=harness({permission:stream=>{oldStream=stream;return permission.promise;}});
-  const first=h.duplex.start();h.duplex.stop();permission.resolve(oldStream);await first;assert.ok(h.tracks.every(t=>t.stopped));assert.equal(h.calls.length,0);
+  const first=h.duplex.start();h.duplex.stop();permission.resolve(oldStream);await first;assert.ok(h.tracks.every(t=>t.stopped));assert.deepEqual(h.calls.map(c=>c.path),['/api/voice/prewarm']);
   const delayed=deferred();let count=0;const next=harness({fetcher:async path=>path.endsWith('/session')&&++count===1?delayed.promise:null});
   const old=next.duplex.start();await flush();const newStart=next.duplex.start();await newStart;next.open();
   delayed.resolve(Response.json({id:'old-session',expiresAt:Date.now()+1000,realtime:{value:'old'}}));await old;
@@ -133,7 +134,11 @@ test('denial, negotiation failure, expiry, disconnect, provider errors and unsup
 });
 test('real HTTP deck controls retain an admitted pending helper action across VAD; explicit Cancel remains separate',{timeout:3000},async t=>{
   const store=new Sidecar();store.pinThread('thread');const action=deferred(),admitted=deferred(),rpc=[],acts=[];
-  const connector={routes:new Map([['body',{}]]),act:(...args)=>{acts.push(args);return action.promise;}};
+  const connector={routes:new Map([['body',{}]]),act:(...args)=>{
+    acts.push(args);
+    if(args[0]==='mc.query')return Promise.resolve({source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:null}}});
+    return action.promise;
+  }};
   const bridge={ready:true,epoch:1,bodies:new Map([['body',{owner:{player:'owner'}}]]),states:new Map()};
   const relay={ready:true,thread:'thread',request:async(method,params)=>{rpc.push({method,params});admitted.resolve();return {};}};
   const controls=deckControls({sidecar:store,relay,connector,bridge,body:'body',owner:'owner'});
@@ -145,10 +150,16 @@ test('real HTTP deck controls retain an admitted pending helper action across VA
   const active=controls.action('mc.follow',{player:'owner'});assert.equal(active.accepted,true);assert.equal(acts.length,1);
   await h.connect();h.duplex.setMuted(false);h.duplex.reply({text:'Following is in progress.'});
   h.event('response.created',{response:{id:'r1'}});h.event('output_audio_buffer.started');h.event('input_audio_buffer.speech_started');
-  assert.equal(acts.length,1);assert.equal(rpc.length,0);assert.equal(store.snapshot().recent_events.filter(e=>e.type==='action.result').length,0,'real control continuation remains pending');
+  assert.equal(acts.filter(([op])=>op!=='mc.query').length,1);assert.deepEqual(acts[1],['mc.query','body',{what:'owner'},{deadline_s:2}]);assert.equal(rpc.length,0);assert.equal(store.snapshot().recent_events.filter(e=>e.type==='action.result').length,0,'real control continuation remains pending');
   h.event('input_audio_buffer.committed',{item_id:'user1'});h.event('conversation.item.input_audio_transcription.completed',{item_id:'user1',transcript:'What are you doing?'});
   // Await the actual HTTP admission, not an arbitrary sleep.
   await admitted.promise;assert.deepEqual(rpc.map(c=>c.method),['chat.send']);
+  assert.ok(acts.length>=3);assert.equal(acts[0][0],'mc.follow');
+  assert.ok(acts.slice(1).every(([op,,args])=>op==='mc.query' && args.what==='owner'));
+  assert.equal(acts.at(-1)[3].deadline_s,10,'admitted turn gets a fresh query after read-only prewarms');
+  assert.deepEqual(acts[1][2],{what:'owner'});
+  assert.equal(rpc[0].params.context.owner_snapshot,null);
+  assert.equal(store.snapshot().recent_events.filter(e=>e.type==='action.result').length,0,'pose query must not settle the pending action');
   const cancel=await fetch(origin+'/api/cancel',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:'{}'});assert.equal(cancel.status,200);assert.deepEqual(rpc.map(c=>c.method),['chat.send','chat.cancel']);
   action.resolve({source:'adapter',result:{status:'done'}});await flush();assert.ok(store.snapshot().recent_events.some(e=>e.type==='action.result'));h.duplex.stop();
 });
@@ -195,6 +206,15 @@ test('optional Pip wake word gates admission case-insensitively anywhere as a wo
   assert.equal(h.calls.filter(c=>c.path.endsWith('/turn')).length,5,'ignored turns stay consumed after disabling filter');
   await flush();assert.equal(status.dataset.muted,'false');h.window.fire('pagehide');
 });
+test('wake matching follows live helper names and removes retired helpers',async()=>{
+  let names=[{name:'[AI] Dot'}];const h=harness({helpers:()=>names});await h.connect();h.duplex.setWakeWord(true);
+  const say=(id,text)=>{h.event('input_audio_buffer.committed',{item_id:id});h.event('conversation.item.input_audio_transcription.completed',{item_id:id,transcript:text});};
+  say('one','Dot, come here');say('old','Pip, come here');
+  assert.equal(h.calls.filter(c=>c.path.endsWith('/turn')).length,1);
+  names=[{name:'Pip'}];say('gone','Dot, stop');say('two','Pip, stop');
+  assert.equal(h.calls.filter(c=>c.path.endsWith('/turn')).length,2);
+  names=[];say('none','Pip, stop');assert.equal(h.calls.filter(c=>c.path.endsWith('/turn')).length,2);h.duplex.stop();
+});
 test('barge-in before response.created cancels the eventual out-of-band response by ID',async()=>{
   const h=harness();await h.connect();h.duplex.setMuted(false);h.duplex.reply({text:'pending speech'});
   h.event('input_audio_buffer.speech_started');h.event('response.created',{response:{id:'late_speech'}});
@@ -208,4 +228,34 @@ test('an idle interruption cannot suppress a second barge-in before the next spe
   h.event('input_audio_buffer.speech_started');
   assert.equal(h.sent('response.cancel').at(-1).response_id,'new_reply');
   assert.equal(h.sent('output_audio_buffer.clear').length,before+1);h.duplex.stop();
+});
+
+test('stale Duplex admission ends capture and requires manual rearm without replay', async () => {
+  const pending = deferred();
+  let turns = 0;
+  const h = harness({ fetcher: async path => path.endsWith('/turn') && ++turns === 1 ? pending.promise : null });
+  h.mount(); h.select('duplex'); await flush(); h.open();
+  const say = (id, text) => {
+    h.event('input_audio_buffer.committed', { item_id: id });
+    h.event('conversation.item.input_audio_transcription.completed', { item_id: id, transcript: text });
+  };
+  say('old', 'Spoke before switching');
+  pending.resolve(Response.json({ code: 'voice_session_ended',
+    error: 'Helper selection or custody changed. Transcript discarded. Select Duplex again to rearm.' }, { status: 409 }));
+  await flush();
+  assert.equal(h.nodes.get('voice-mode').value, 'off');
+  assert.match(h.nodes.get('voice-status').textContent, /Select Duplex again to rearm/);
+  assert.equal(h.tracks[0].stopped, true);
+  assert.equal(h.peers[0].connectionState, 'closed');
+  assert.equal(h.calls.filter(c => c.path.endsWith('/end')).length, 1);
+  say('late', 'Late transcript from the old session');
+  assert.equal(turns, 1);
+
+  h.select('duplex'); await flush(); h.open();
+  say('fresh', 'New turn after rearming');
+  say('fresh', 'New turn after rearming');
+  await flush();
+  assert.deepEqual(h.calls.filter(c => c.path.endsWith('/turn')).map(c => JSON.parse(c.body).text),
+    ['Spoke before switching', 'New turn after rearming']);
+  h.window.fire('pagehide');
 });

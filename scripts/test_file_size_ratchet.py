@@ -149,6 +149,32 @@ class RatchetTest(unittest.TestCase):
         self.put("handwritten.py", "# @generated\n" + "\n" * 1000)
         self.assertTrue(any("handwritten.py" in e for e in self.errors()))
 
+    def test_ignored_native_source_clone_is_not_scanned(self):
+        self.allow({})
+        self.put("examples/coglet-companion/.gitignore", ".source/\n")
+        self.source("examples/coglet-companion/.source/coglet/huge.rs", 1001)
+        self.source("examples/coglet-companion/.source/coglet/huge.js", 1001)
+        self.assertEqual(ratchet.check(self.root, self.base)[1:], (0, []))
+
+    def test_untracked_native_rust_is_covered(self):
+        self.allow({})
+        name = "examples/coglet-companion/src/new.rs"
+        self.source(name, 1000)
+        self.assertEqual(ratchet.check(self.root, self.base)[1:], (1, []))
+        self.source(name, 1001)
+        self.assertEqual(self.errors(), [f"{name}: 1001 LOC > 1000; decompose by responsibility"])
+
+    def test_force_tracked_ignored_native_source_is_still_covered(self):
+        self.allow({})
+        self.put("examples/coglet-companion/.gitignore", ".source/\n")
+        name = "examples/coglet-companion/.source/owned.rs"
+        self.source(name, 1001)
+        self.assertEqual(self.errors(), [])
+        self.git("add", "-f", name)
+        self.assertEqual(self.errors(), [f"{name}: 1001 LOC > 1000; decompose by responsibility"])
+        self.commit()
+        self.assertEqual(self.errors(), [f"{name}: 1001 LOC > 1000; decompose by responsibility"])
+
     def test_production_web_container_and_bin_sources_are_covered(self):
         self.allow({})
         for name in ["web/view.html", "web/theme.css", "web/theme.scss",

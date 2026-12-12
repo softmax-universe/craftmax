@@ -1,5 +1,13 @@
 # Area snake qualification status
 
+## Current-main conflict integration (0af493ec)
+
+Resolved AreaWork conflict hunks by retaining nearest-body snake/support-frontier selection and main outside-in clear depths, authorized air probes, collision-free placement vantages, post-probe deadline fences and bounded creative clear. Retained both test sets; legacy world mocks explicitly implement hypothetical reach. HelperBodiesCommandTest retains main joined-player fixture. Reviewed combined creative-build AST/import/call delta and refreshed only changed driver snapshots.
+
+Focused Node tests: 85 passed. AreaWork/AreaCreativeWork/AreaApproachWork: 41 passed; HelperBodiesCommandTest passed. Doctor: 164 passed. Both parent canonical evidence streams preserved unchanged in pre-integration archives. Six real US-OWN-05/07/20 x minor/adult public CLIs on owned Paper26.4 all exited zero with empty stderr and passed checkStoryExecution; all 732-file source maps were identical before/after every run. Canonical evidence contains those new outputs, never rehashed prior outputs.
+
+At unchanged 150ms RTT, Roof200 required/optional blocks per minute: minor 144.7695/223.8030, adult 144.1256/223.1643. Independent cell-set/material/shown checks and unchanged required>=120/optional>=150 gates passed. This is exact-source reference qualification, not live-model or controlled speedup proof. Existing feature cold approval retained under the conflict-only rule; exact-head hosted CI and guarded merge remain required.
+
 ## Final main d4907a6 integration
 
 Integrated main d4907a6488499c76d2030f27c5039b8a7146a86d without source conflicts. Kept both upstream HUD behavior and traversal invariants. Fixed missing fixture body position in CreativeDigTimingTest, missing replacement-player world in HelperBodiesCommandTest, and Fabric test readiness accepting an unbound negative port; no production safety gates changed. Full adapter tests: 949 passed; Fabric Java25 check/test/jar: 266 passed. Focused traversal/receipt/creative Node tests: 65 passed. Doctor: 149 passed after removing a duplicated HUD note.

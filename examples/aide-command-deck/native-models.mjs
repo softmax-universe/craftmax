@@ -1,0 +1,78 @@
+// Host-owned model choices. Provider credentials/endpoints never enter the UI.
+import { existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
+import { join } from 'node:path';
+import { nativeModelPortFromConfig } from './native-product.mjs';
+import { sanitize } from './diagnostic-sanitize.mjs';
+export function validateModelIdentifier(value, label, maxLength = 512, env = process.env) {
+  if (typeof value !== 'string' || !value.isWellFormed() || !value.trim() ||
+      value.length > maxLength || /[\x00-\x1f\x7f]/.test(value))
+    throw Error('Expected nonempty well-formed ' + label + ' (at most ' + maxLength + ' characters)');
+  const model = value.trim();
+  if (sanitize(model) !== model || (env !== process.env && sanitize(model, env) !== model))
+    throw Error('Model identifiers must not contain credentials or credential-like text');
+  return model;
+}
+export const MODEL_ROLES = ['fast', 'slow', 'face', 'factory'];
+// Default host-owned catalog when CRAFTMAX_MODELS is unset. Providers are enabled only by their own key;
+// OpenRouter ids contain a vendor prefix and route to OpenRouter with OPENROUTER_API_KEY, never the OpenAI key.
+export const OPENAI_MODELS = Object.freeze(['gpt-4.1', 'gpt-4.1-mini', 'o4-mini']);
+// Current OpenRouter frontier ids (verified against openrouter.ai/api/v1/models).
+export const OPENROUTER_MODELS = Object.freeze(['openai/gpt-6.2-sol', 'openai/gpt-6.1-sol', 'openai/gpt-6-luna',
+  'anthropic/claude-sonnet-5.5', 'anthropic/claude-haiku-5.5', 'google/gemini-3.8-flash', 'google/gemini-4-argon']);
+export const DEFAULT_OPENROUTER_SLOW = 'openai/gpt-6.1-sol';
+export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
+export const defaultModelCatalog = env => [...(env.OPENAI_API_KEY ? OPENAI_MODELS : []), ...(env.OPENROUTER_API_KEY ? OPENROUTER_MODELS : [])];
+export function providerEnv(env, model) {
+  if (env.OPENROUTER_API_KEY && OPENROUTER_MODELS.includes(model) && !OPENAI_MODELS.includes(model))
+    return { ...env, OPENAI_API_KEY: env.OPENROUTER_API_KEY, OPENAI_BASE_URL: env.OPENROUTER_BASE_URL ?? OPENROUTER_BASE_URL, LLM_MODEL: model };
+  return { ...env, LLM_MODEL: model };
+}
+export async function nativeModels({ env, directory, modelPort, createPort = nativeModelPortFromConfig }) {
+  const placeholder = 'host configured';
+  const slow = env.CRAFTMAX_SLOW_MODEL ?? env.LLM_MODEL ?? env.OPENAI_MODEL ?? (env.OPENROUTER_API_KEY ? DEFAULT_OPENROUTER_SLOW : undefined);
+  if (!modelPort && !slow) throw Error('Configure a Slow model with CRAFTMAX_SLOW_MODEL, LLM_MODEL or OPENAI_MODEL');
+  const fallback = env.LLM_MODEL ?? env.OPENAI_MODEL ?? slow ?? placeholder;
+  const defaults = Object.fromEntries(MODEL_ROLES.map(role => [role, env[`CRAFTMAX_${role.toUpperCase()}_MODEL`] ?? fallback]));
+  const identifier = value => {
+    if (!modelPort && value === placeholder) throw Error('Configure a real model identifier for the live provider');
+    return validateModelIdentifier(value, 'model identifier', 200, env);
+  };
+  for (const value of Object.values(defaults)) identifier(value);
+  const choices = [...new Set(env.CRAFTMAX_MODELS === undefined
+    ? [...Object.values(defaults), ...defaultModelCatalog(env)].map(identifier)
+    : env.CRAFTMAX_MODELS.split(',').filter(Boolean).map(identifier))];
+  if (!choices.length || choices.length > 64) throw Error('Invalid model catalog');
+  const file = join(directory, 'models.json');
+  let selected = existsSync(file) ? JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(file))) : defaults;
+  function validate(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== MODEL_ROLES.length ||
+      MODEL_ROLES.some(role => identifier(value[role]) !== value[role] || !choices.includes(value[role]))) throw Error('Select one configured model for each role');
+    return Object.fromEntries(MODEL_ROLES.map(role => [role, value[role]]));
+  }
+  selected = validate(selected);
+  const ports = new Map();
+  async function port(model) {
+    if (modelPort) return modelPort;
+    if (!ports.has(model)) ports.set(model, await createPort({ env: providerEnv(env, model) }));
+    return ports.get(model);
+  }
+  await port(selected.slow); // Fail launch on missing live credentials, never canned fallback.
+  const snapshot = () => ({ choices: [...choices], selected: { ...selected },
+    active: ['slow'], note: 'Slow plans Minecraft actions. Fast, Face and Factory are native deterministic guests; their model choices are retained for model-capable calls.' });
+  return {
+    snapshot,
+    async update(value) {
+      const next = validate(value);
+      await port(next.slow);
+      const temporary = file + '.tmp';
+      writeFileSync(temporary, JSON.stringify(next) + '\n', { mode: 0o600 });
+      renameSync(temporary, file); selected = next;
+      return snapshot();
+    },
+    dispatch: async (message, options) => {
+      // Pin the selected model at dispatch; settings never re-route an in-flight reply.
+      const target = await port(selected.slow);
+      return target.dispatch(message, options);
+    },
+  };
+}

@@ -73,6 +73,7 @@ function factoryRecordFor(ticket, record) {
     request: ticket.player_request, worldSummary: {}, advertisedOps: ticket.advertised_ops,
     missingOps: ticket.missing_ops, status: 'submitting' };
 }
+
 async function fileSubmit(filename, ticket, factoryRecord, resolvedTicketIds = []) {
   await mkdir(path.dirname(filename), { recursive: true });
   const lock = `${filename}.lock`, deadline = performance.now() + 10000;
@@ -93,6 +94,10 @@ async function fileSubmit(filename, ticket, factoryRecord, resolvedTicketIds = [
       const row = JSON.parse(line);
       if (typeof row.dedupe_key === 'string' && boundedKey(row.dedupe_key) === boundedKey(ticket.dedupe_key)
           && !resolvedTicketIds.includes(String(row.id ?? row.ticket_id))) {
+        // A previous append may have failed its file sync. Confirm it before
+        // returning a duplicate; no directory-read permission is required.
+        const fd = await open(filename, 'r+');
+        try { await fd.sync(); } finally { await fd.close(); }
         // Pre-consolidation file journals used id/missingOps/request. Preserve
         // their identity without rewriting the journal or dispatching again.
         if (row.ticket_id === undefined && ['string', 'number'].includes(typeof row.id)
@@ -107,6 +112,7 @@ async function fileSubmit(filename, ticket, factoryRecord, resolvedTicketIds = [
     const fd = await open(filename, 'a', 0o600);
     try { await fd.writeFile(`${JSON.stringify(factoryRecord ?? { ...ticket, ...result })}\n`); await fd.sync(); }
     finally { await fd.close(); }
+
     return result;
   } finally { await rmdir(lock); }
 }
@@ -174,7 +180,7 @@ export function createTicketSink(config, { fetchImpl = globalThis.fetch } = {}) 
         const issues = await jsonRequest(`${destination}?state=all&per_page=100&page=${page}`, { headers }, timeoutMs, fetchImpl);
         if (!Array.isArray(issues)) throw Error('invalid GitHub issue list');
         const found = issues.find(i => !i.pull_request && !resolvedTicketIds.includes(String(i.number))
-          && typeof i.body === 'string' && i.body.split('\n').includes(marker));
+          && typeof i.body === 'string' && i.body.split(/\r?\n/).includes(marker));
         if (found) return receipt({ ticket_id: String(found.number), url: found.html_url, status: 'duplicate' });
         if (issues.length < 100) break;
       }

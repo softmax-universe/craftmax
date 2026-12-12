@@ -22,6 +22,38 @@ function rejected(c, expression) {
   assert(errors.some(error => expression.test(error)), errors.join('\n'));
 }
 
+test('cached source analysis rechecks bytes, graph, filesystem and caller isolation', t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'census-cache-'));
+  t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
+  const file = 'driver/src/cache-entry.mjs';
+  const target = 'driver/src/cache-child.mjs';
+  fs.mkdirSync(path.join(directory, 'driver/src'), {recursive: true});
+  const bytes = Buffer.from('export const value = () => socket.send("a");');
+  const input = new Map([[file, bytes]]);
+  const original = buildCensus(directory, input);
+  const expected = snapshot(original);
+  original.modules.get(file).calls[0].callee = 'poisoned';
+  original.modules.get(file).imports.push({specifier: './fake.mjs'});
+  assert.deepEqual(snapshot(buildCensus(directory, input)), expected);
+  bytes[bytes.indexOf('"a"') + 1] = 'b'.charCodeAt(0);
+  assert.notDeepEqual(snapshot(buildCensus(directory, input)), expected);
+  input.set(file, 'import "./cache-child.mjs";');
+  assert(buildCensus(directory, input).errors.some(e => e.includes('missing local import')));
+  fs.writeFileSync(path.join(directory, target), 'export const value = 1;');
+  const admitted = buildCensus(directory, input);
+  assert.deepEqual(admitted.errors, []);
+  assert(admitted.reachable.has(target));
+  fs.writeFileSync(path.join(directory, target), 'import "../test/fake.mjs";');
+  input.set('driver/test/fake.mjs', 'export const fake = 1;');
+  assert(buildCensus(directory, input).errors.some(e => e.includes('product reaches fixture-only')));
+  fs.unlinkSync(path.join(directory, target));
+  assert(buildCensus(directory, input).errors.some(e => e.includes('missing local import')));
+  input.set(file, 'export const broken = ;');
+  assert(buildCensus(directory, input).errors.some(e => e.includes('AST parse failed')));
+  input.set(file, 'export const value = 1;');
+  assert.deepEqual(buildCensus(directory, input).errors, []);
+});
+
 function temporarySnapshots(t) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'send-site-census-'));
   t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
@@ -88,7 +120,7 @@ test('AST census admits only exact reviewed module, invocation and import identi
 });
 
 test('cogent pack and exact vendored parser bytes stay inventoried without admitting new senders', () => {
-  for (const file of ['skills/cogent/policy.mjs', 'skills/cogent/runner.mjs', 'skills/cogent/schema.mjs']) {
+  for (const file of ['skills/cogent/policy.mjs', 'skills/cogent/runner.mjs', 'skills/cogent/schema.mjs', 'skills/cogent/homestead.js', 'skills/cogent/sort-chests.js']) {
     assert(reviewed[file], `missing in-repo pack inventory: ${file}`);
     assert(census.reachable.has(file), 'standalone policy CLI must root its runtime closure');
   }
@@ -101,6 +133,10 @@ test('cogent pack and exact vendored parser bytes stay inventoried without admit
 test('standalone cogent policy rejects privileged fixtures even after snapshot refresh', () => {
   const fake = mutate({ 'skills/cogent/policy.mjs': "import './tests/fake-aide.mjs';" });
   assert(audit(fake, snapshot(fake)).some(e => e.includes('product reaches fixture-only:')));
+  for (const file of ['skills/cogent/homestead.js', 'skills/cogent/sort-chests.js']) {
+    const changed = mutate({ [file]: "import './tests/sort-chests-fixture.mjs';" });
+    assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
+  }
   // The alternate survival dialect has been removed; keep the same fence
   // exercised against the existing privileged fake instead of dead imports.
   assert.equal(classification('skills/cogent/tests/fake-aide.mjs'), 'fixture-only');
@@ -131,14 +167,14 @@ test('vendored parser digest distinguishes original bytes with identical UTF-8 d
 test('vendored parser dependency edges retain fixture fences after snapshot refresh', () => {
   const vendor = 'skills/cogent/vendor/acorn.mjs';
   for (const edge of [
-    'import "../../../examples/cogent-e2e/run.mjs";',
-    'export * from "../../../examples/cogent-e2e/run.mjs";',
-    'if (false) import("../../../examples/cogent-e2e/run.mjs");',
-    'if (false) require("../../../examples/cogent-e2e/run.mjs");',
+    'import "../../../examples/coglet-companion/product_smoke.mjs";',
+    'export * from "../../../examples/coglet-companion/product_smoke.mjs";',
+    'if (false) import("../../../examples/coglet-companion/product_smoke.mjs");',
+    'if (false) require("../../../examples/coglet-companion/product_smoke.mjs");',
   ]) {
     const changed = mutate({ [host]: 'import "../../skills/cogent/vendor/acorn.mjs";', [vendor]: edge });
     assert(changed.reachable.has(vendor));
-    assert(changed.reachable.has('examples/cogent-e2e/run.mjs'));
+    assert(changed.reachable.has('examples/coglet-companion/product_smoke.mjs'));
     assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
   }
 });
@@ -231,7 +267,7 @@ test('recorded Pi transport is fixture-only and cannot enter a product host',()=
 });
 
 test('Command Deck stays inventoried and product-unreachable even after snapshot refresh',()=>{
-  for(const name of ['run','controls','relay','sidecar','ui','ui-styles','ui-chat','ui-telemetry','ui-settings','ui-running','ui-messages','ui-dom','factory','voice','voice-ui','voice-session','duplex-ui','outcome']) {
+  for(const name of ['native-deck','native-models','run','controls','sidecar','ui','ui-styles','ui-chat','ui-telemetry','ui-settings','ui-running','ui-messages','ui-dom','voice','voice-ui','voice-session','duplex-ui','outcome']) {
     const file=`examples/aide-command-deck/${name}.mjs`;
     assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
     assert(!census.reachable.has(file),file);
@@ -241,7 +277,7 @@ test('Command Deck stays inventoried and product-unreachable even after snapshot
 });
 
 test('native PTT companion stays fixture-only and product-unreachable after snapshot refresh',()=>{
-  for(const name of ['client','companion','process','state']) {
+  for(const name of ['client','companion','process','state','instance','reconnect']) {
     const file=`examples/macos-ptt/${name}.mjs`;
     assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
     assert(!census.reachable.has(file),file);
@@ -251,27 +287,61 @@ test('native PTT companion stays fixture-only and product-unreachable after snap
   }
 });
 
-test('Cogent demo files stay inventoried and product-unreachable even after snapshot refresh',()=>{
-  const files=['run','live','offline','aide-loopback','demo-scenarios','support'].map(n=>`examples/cogent-e2e/${n}.mjs`);
-  for(const file of files){
-    assert.equal(census.modules.get(file)?.classification,'fixture-only',file);
-    assert(!census.reachable.has(file),file);
-    assert(reviewed[file],`missing exact inventory: ${file}`);
+test('build-quality judge modules remain exact reviewed fixtures, never product capabilities', () => {
+  const names = ['calibration.mjs', 'calibration/generate-judge.mjs', 'judge-policy.mjs', 'judge.mjs', 'scoring.mjs'];
+  for (const name of names) {
+    const file = `evals/build-quality/${name}`;
+    assert.equal(census.modules.get(file)?.classification, 'fixture-only', file);
+    assert(!census.reachable.has(file), file);
+    assert(reviewed[file], `missing judge fixture inventory: ${file}`);
   }
-  const changed=mutate({[host]:files.map(file=>`import '../../${file}';`).join('\n')});
-  assert(audit(changed,snapshot(changed)).some(e=>e.includes('product reaches fixture-only:')));
-  const changedSender=mutate({'examples/cogent-e2e/aide-loopback.mjs':'export const escaped = socket => socket.send("unreviewed");'});
-  rejected(changedSender,/unreviewed calls: examples\/cogent-e2e\/aide-loopback.mjs/);
+  const changed = mutate({[host]: "import '../../evals/build-quality/calibration.mjs';"});
+  assert(audit(changed, snapshot(changed)).some(error => error.includes('product reaches fixture-only:')));
+  rejected(mutate({'evals/build-quality/judge.mjs': 'export const escapedJudge = send => send("raw");'}), /unreviewed calls: evals\/build-quality\/judge.mjs/);
 });
 
-test('fast-loop daemon and bridge verifier stay fixture-only even after snapshot refresh', () => {
-  for (const file of ['examples/aide-fast-loop/daemon.mjs', 'examples/aide-fast-loop/verify-minecraft-bridge.mjs']) {
-    assert.equal(census.modules.get(file)?.classification, 'fixture-only');
-    assert(!census.reachable.has(file));
-    assert(reviewed[file], `missing exact inventory: ${file}`);
-    const changed = mutate({ [host]: `import '../../${file}';` });
-    assert(audit(changed, snapshot(changed)).some(error => error.includes('product reaches fixture-only:')));
+test('native host and router remain inventoried while native smoke is product-unreachable', () => {
+  for (const file of ['examples/aide-command-deck/coglet-host.mjs', 'examples/aide-command-deck/coglet-router.mjs']) {
+    assert.equal(census.modules.get(file)?.classification, 'reviewed-runtime', file);
+    assert(census.reachable.has(file), file);
+    assert(reviewed[file], `missing native inventory: ${file}`);
+    rejected(mutate({[file]: 'export const escapedNative = socket => socket.send("raw");'}), /unreviewed calls:/);
   }
+  const file = 'examples/coglet-companion/host_smoke.mjs';
+  assert.equal(census.modules.get(file)?.classification, 'fixture-only');
+  assert(!census.reachable.has(file));
+  assert(reviewed[file], 'missing native smoke inventory');
+  const changed = mutate({[host]: `import '../../${file}';`});
+  assert(audit(changed, snapshot(changed)).some(error => error.includes('product reaches fixture-only:')));
+});
+
+test('native product stays reviewed ingress and rejects fixture or dynamic capability routes after refresh', () => {
+  const file = 'examples/aide-command-deck/native-product.mjs';
+  assert.equal(census.modules.get(file)?.classification, 'reviewed-runtime');
+  assert(census.reachable.has(file), 'native product must remain a product root');
+  assert(reviewed[file], 'missing exact native product inventory');
+  for (const dependency of ['examples/aide-command-deck/coglet-host.mjs', 'examples/aide-command-deck/fsf-body.mjs']) {
+    assert(census.reachable.has(dependency), `missing native product dependency: ${dependency}`);
+  }
+  rejected(mutate({[file]: 'export const escapedProduct = socket => socket.send("raw");'}),
+    /unreviewed calls: examples\/aide-command-deck\/native-product.mjs/);
+  const dynamic = mutate({[file]: 'export const escapedImport = moduleName => import(moduleName);'});
+  assert(audit(dynamic, snapshot(dynamic)).some(error => error.includes(`product unresolved dynamic import: ${file}:`)));
+  for (const fixture of ['examples/coglet-companion/product_smoke.mjs', 'driver/src/rcon.mjs']) {
+    const changed = mutate({[file]: `import '../../${fixture}';`});
+    assert(audit(changed, snapshot(changed)).some(error => error.includes('product reaches fixture-only:') && error.includes(fixture)));
+  }
+});
+
+test('native product smoke is exactly inventoried as a fixture, not a directory-wide exemption', () => {
+  const file = 'examples/coglet-companion/product_smoke.mjs';
+  assert.equal(census.modules.get(file)?.classification, 'fixture-only');
+  assert(!census.reachable.has(file), 'authored smoke must not become product ingress');
+  assert(reviewed[file], 'missing exact product smoke inventory');
+  assert.equal(classification('examples/coglet-companion/product.mjs'), 'reviewed-runtime');
+  assert.equal(classification('examples/coglet-companion/product_smoke_extra.mjs'), 'reviewed-runtime');
+  rejected(mutate({[file]: 'export const escapedSmoke = socket => socket.send("raw");'}),
+    /unreviewed calls: examples\/coglet-companion\/product_smoke.mjs/);
 });
 
 test('load capture and stop-probe send sites remain fixture-only and product-unreachable', () => {

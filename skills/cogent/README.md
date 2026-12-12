@@ -22,10 +22,58 @@ conformance: production refuses those legacy arguments before dispatch rather
 than silently translating descent into surface exploration or dropping placement
 coordinates. Production never imports the legacy profile; canonical receipts
 (including `attacked`, `lit`, `slept`, `sown` and `harvested`) are validated as-is.
-It verifies completion for all twenty skills, failure recovery, partial chest
+It exercises all 23 registered skills, failure recovery, partial chest
 transfers, capability removal, checkpoint-before-dispatch, and no replay after
 lost receipts or daemon restarts. This is not a live Paper/client, geometry,
 protection-rail or connector qualification.
+
+## Homestead upkeep
+
+`sort-chests`, `farm-and-replant` and `fell-and-replant` are registered,
+capability-gated and retrievable. Owner commands include `sort chests`,
+`farm and replant [count]` and `fell and replant [maxLogs]`; these exact
+whole phrases do not authorize compound or negative instructions.
+
+- Farming defaults to wheat, count 64, radius 8 (allowed 4–8). The crop parameter
+  accepts exactly `minecraft:wheat`, `minecraft:carrots`, `minecraft:potatoes` or
+  `minecraft:beetroots`. One native `mc.harvest` at the starting stance selects
+  mature crops within adapter reach and immediately replants each; its wire has
+  no coordinates or radius. Require every replant in the receipt. Then sow only
+  observed empty farmland within the requested radius and four-block current
+  reach, up to count cells, using
+  matching carried seeds.  Missing seeds and protection refusals stop work. Only confirmed zero-effect
+  out-of-reach sow rejections skip that cell; uncertain/partial failures never retry.
+- Farming surveys at most eight visible nearby containers via `mc.view_container`,
+  infers food storage from existing contents and deposits only fixed-yield vanilla
+  wheat/beetroot surplus whose inventory increase equals the confirmed harvest count,
+  retaining a seed if available. The budget is captured at the harvest receipt
+  and debited for sowing; unrelated inventory arriving during survey is not harvest.
+  Variable-yield roots/seeds, modified loot mismatches and ambiguous gains stay carried.
+  This assumes standard vanilla staple yields; canonical harvest receipts do not
+  identify arbitrary custom loot or concurrent writers, so those are not certified.
+  Since material-only `mc.store` cannot distinguish
+  preexisting named stacks, retain all material classes carried at task start;
+  refuse if planned stock changes before store. No food chest means keep produce.
+- Felling selects one visible connected tree (oak, birch, spruce, jungle, acacia,
+  dark oak or cherry), witnessed by matching leaves and dirt/grass below its base.
+  Defaults: radius 16 and maxLogs 64, both bounded. All selected logs must fit the
+  radius/budget and four-block ground reach before effects; multi-root clusters
+  are refused. Approach at stump height and dig top-down with
+  exact expected blocks. Replant one matching sapling on the cleared stump if
+  carried; never substitute species or overwrite changed soil/blocks. This is not
+  a guarantee of tree regrowth (dark oak needs a 2×2 planting), hidden-canopy
+  clearance, arbitrary build-log recognition, or successful reach to tall branches.
+- Neither strategy retries refused or uncertain effects or invents unsupported
+  adapter ops. Truncated observations stop new work; interrupted tasks may have
+  partial native effects and require inspection rather than automatic replay.
+
+Fast pure-Node simulations and registry checks (<2s):
+`node --test skills/cogent/tests/homestead.test.mjs skills/cogent/tests/homestead-registry.test.mjs skills/cogent/tests/homestead-review.test.mjs`.
+Daemon authorization/retrieval/restart integration checks run separately:
+`node --test skills/cogent/tests/homestead-integration.test.mjs`.
+These are synthetic checks, not live Paper acceptance. Chest sorting has its own
+`sort-chests*.test.mjs` regression suite; the sharded send-site census is reviewed
+and refreshed independently, never rewritten by tests.
 
 ## AIDE integration contract (read before enabling)
 
@@ -48,6 +96,14 @@ landed. The example config contains placeholders, not discovered capabilities.
      `{body,deadline_s,args:{what}}`, returning an ordinary CraftMax terminal
      `mc.query` receipt. The runner asks `inventory`, `nearest_blocks`, `entities`.
      If absent, omit `query`: state already supplies these observations.
+   - Haul verification requires `config.container`: a pull sensor accepting
+     `{body,deadline_s,args:{x,y,z}}` and returning the ordinary terminal
+     `mc.view_container` receipt. Map its registered name, not a guessed alias.
+     Without it, hauling refuses before any action. Other skills may omit it.
+     Identical or adjacent haul endpoints also refuse before any action: the wire
+     has no inventory identity, so two halves of a double chest cannot prove net delivery.
+     Retrieval tracks this pull mapping separately from the `mc.view_container`
+     actuator required by sorting (`advertisedReads` versus `advertisedOps`).
    - Each mapped actuator: arguments `{body,deadline_s,args}` exactly as in the
      corresponding CraftMax schema; result `{status,code,note,evidence}` exactly
      as in the result and operation schemas. An acceptance/job-ID response alone
@@ -217,10 +273,37 @@ act; return `null` to the Cogent for judgement.
   trips. Only actual moved counts count toward delivery; failures report delivered
   and in-transit progress. Transfers are never blindly retried after failure.
 
+## Bounded chest sorting
+
+`sort-chests` composes existing `mc.goto`, `mc.view_container`, `mc.take`
+and `mc.store`; all four must be explicitly mapped and connected. Owner phrases
+are `sort chests`, `organize chests`, and `tidy storage`. Direct parameters:
+`radius` 1..16 (default 16), `maxMoves` 1..64 (default 64).
+
+The policy approaches and opens up to eight visible nearby chest/barrel
+inventories. Adjacent same-kind chest endpoints are conservatively grouped
+before radius filtering so aliases are never transfer partners. Existing dominant
+contents infer wood, stone/ore, food/crops, tools, or redstone/misc categories;
+empty inventories do not invent destinations. The first container for each
+category receives matching material from the others.
+
+Actual partial take/store receipts determine progress; each successful take
+consumes one move. A budget stop waits until confirmed transit stock is deposited
+and reports an incomplete sort, not success. Truncated observations stop new acts
+but matched receipts are reconciled first. Same-material personal stock blocks a
+withdrawal, and changed transit stock blocks storage: the material-only wire
+cannot distinguish named/enchanted property. Refusals never trigger blind retries.
+Body-side reach, protection and inventory checks remain authoritative. These are
+pure-Node simulation tests, not live Paper/client qualification:
+
+```sh
+node --test skills/cogent/tests/sort-chests*.test.mjs
+```
+
 ## Wave 2: optional survival profile
 
 All thirteen additional files are editable `(obs, mem) => output` ESM strategies.
-The full library contains twenty skills (the seven Wave 1 entries include `haul`).
+The full library contains 21 skills (the seven Wave 1 entries include `haul`).
 `skillAvailability` explains missing operations and `availableSkills` filters the
 library using the connected registration plus explicit config mappings.
 `skillRequest(text, {requester, owner, registry, config})` hides unsupported matches.
@@ -366,10 +449,13 @@ separate from this offline skill-pack qualification.
 `classifyRequest({request, recallResult, advertisedOps, skills})` is pure. It
 returns `matched`, `missing_skill`, or `missing_capability` with exact missing
 `mc.*` names and the CraftMax target repository. Recall accepts its existing
-`{skill,params}` shape; `coversIntent:false` marks a rough hit. Explicit op names
-and conservative intent hints override a rough match. Unknown prose is a skill
-gap, not evidence for an invented body capability. A trusted intent resolver may
-also pass `{text,requiredOps}` as the request. Classification never grants acts.
+`{skill,params}` shape; `coversIntent:false` marks a rejected rough hit.
+Conservative intent hints refine rough matches, but never widen a trusted
+resolver's nonempty `{text,requiredOps}` or an exact `coversIntent:true` recall.
+Policy marks its whole-command `skillRequest` hits exact. Empty `requiredOps`
+still allows prose discovery; explicit `mc.*` names always remain requirements.
+Unknown prose is a skill gap, not evidence for an invented body capability.
+Classification never grants acts; all required operations still need live advertisement.
 
 `synthesizeSkill({request, advertisedOps, provider, simulator, synthesizedDir})`
 is an explicit host API, not a background LLM loop. `createLLMProvider({generate})`

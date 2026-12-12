@@ -9,8 +9,8 @@ export function decodeFrame(data, binary = false, op) {
 }
 export const WIRE_LIMITS = Object.freeze({ bytes: 65_536, depth: 32, string: 16_384, nodes: 8192 });
 const utf8 = new TextDecoder('utf-8', { fatal: true });
-export function parseFrame(data, binary = false) {
-  if (binary || data.length > WIRE_LIMITS.bytes) throw Error('wire frame limit');
+export function parseFrame(data, binary = false, limits = WIRE_LIMITS) {
+  if (binary || data.length > limits.bytes) throw Error('wire frame limit');
   const text = utf8.decode(data);
   let depth = 0, quoted = false, escaped = false;
   for (const c of text) {
@@ -20,7 +20,7 @@ export function parseFrame(data, binary = false) {
       else if (c === '"') quoted = false;
     } else if (c === '"') quoted = true;
     else if (c === '[' || c === '{') {
-      if (++depth > WIRE_LIMITS.depth) throw Error('wire depth limit');
+      if (++depth > limits.depth) throw Error('wire depth limit');
     } else if (c === ']' || c === '}') depth--;
   }
   const value = JSON.parse(text);
@@ -28,10 +28,10 @@ export function parseFrame(data, binary = false) {
   let nodes = 0;
   while (stack.length) {
     const v = stack.pop();
-    if (++nodes > WIRE_LIMITS.nodes) throw Error('wire node limit');
-    if (typeof v === 'string' && v.length > WIRE_LIMITS.string) throw Error('wire string limit');
+    if (++nodes > limits.nodes) throw Error('wire node limit');
+    if (typeof v === 'string' && v.length > limits.string) throw Error('wire string limit');
     if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) {
-      if (k.length > WIRE_LIMITS.string) throw Error('wire key limit');
+      if (k.length > limits.string) throw Error('wire key limit');
       stack.push(x);
     }
   }

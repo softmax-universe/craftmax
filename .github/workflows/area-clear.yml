@@ -16,7 +16,7 @@ permissions:
   contents: read
 jobs:
   area-clear-paper:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 15
     env:
       CRAFTMAX_CLEAR_AREA: 'true'
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - name: Install locked dependencies
         run: |
           npm --prefix minds ci --ignore-scripts --no-audit --no-fund

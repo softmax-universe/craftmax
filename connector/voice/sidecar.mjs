@@ -6,6 +6,8 @@ import {join} from 'node:path';
 import {readFile} from 'node:fs/promises';
 import {WebSocketServer, WebSocket} from 'ws';
 
+import {MAX_STT_BYTES,STT_DEADLINE_MS} from './limits.mjs';
+
 const TTL = 300_000;
 const secret = () => randomBytes(32).toString('hex');
 const send = (ws, value) => { if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(value)); };
@@ -103,7 +105,7 @@ export async function createVoiceSidecar({origins,adapterToken,persist,transcrib
     res.writeHead(404).end();
   });
   server.requestTimeout=5000;server.headersTimeout=5000;server.maxConnections=128;
-  const wss=new WebSocketServer({noServer:true,maxPayload:1_000_000,perMessageDeflate:false});
+  const wss=new WebSocketServer({noServer:true,maxPayload:MAX_STT_BYTES,perMessageDeflate:false});
   server.on('upgrade',(req,socket,head)=>{
     const internal=req.url==='/adapter';
     const authorized=internal ? !req.headers.origin && equal(req.headers.authorization,`Bearer ${adapterToken}`) && !adapter
@@ -143,7 +145,7 @@ export async function createVoiceSidecar({origins,adapterToken,persist,transcrib
             if(busy || session.state!=='paired' || now()>=session.expiresAt || now()-last<1000 || ++count>120)throw Error('turn denied');
             busy=true;last=now();const epoch=session.epoch,peer=session.peer;
             // Recheck after asynchronous recognition. Paper rechecks again at actual mc.heard emission.
-            const text=await transcribe(Buffer.from(data),{signal:AbortSignal.timeout(15_000)});
+            const text=await transcribe(Buffer.from(data),{signal:AbortSignal.timeout(STT_DEADLINE_MS)});
             if(session.epoch!==epoch || session.state!=='paired' || now()>=session.expiresAt || adapter!==peer || ws.readyState!==WebSocket.OPEN)return;
             if(typeof text!=='string' || !text.trim() || text.length>256)return;
             send(peer,{type:'turn',grant:session.binding.grant,text});
@@ -164,11 +166,33 @@ export async function createVoiceSidecar({origins,adapterToken,persist,transcrib
 }
 
 /** OpenAI-compatible STT stays server-side; endpoint/model are host configuration. */
-export function providerSTT({key,endpoint='https://api.openai.com/v1/audio/transcriptions',model='gpt-4o-mini-transcribe',transport=fetch}) {
+// Linear RMS (0..1) of 16-bit PCM WAV audio; undefined when the container is not parseable.
+// Near-silent captures (for example a Bluetooth HFP route switch) make cloud STT hallucinate text.
+export function wavRms(audio) {
+  if(!Buffer.isBuffer(audio) || audio.length<44 || audio.toString('ascii',0,4)!=='RIFF' || audio.toString('ascii',8,12)!=='WAVE')return undefined;
+  let offset=12,bits;
+  while(offset+8<=audio.length) {
+    const id=audio.toString('ascii',offset,offset+4),size=audio.readUInt32LE(offset+4),body=offset+8;
+    if(id==='fmt ' && size>=16)bits=audio.readUInt16LE(body+14);
+    if(id==='data') {
+      if(bits!==16)return undefined;
+      const end=Math.min(audio.length,body+size),count=Math.floor((end-body)/2);
+      if(!count)return 0;
+      let sum=0;for(let i=0;i<count;i++){const v=audio.readInt16LE(body+i*2)/32768;sum+=v*v;}
+      return Math.sqrt(sum/count);
+    }
+    offset=body+size+(size&1);
+  }
+  return undefined;
+}
+// Short Minecraft vocabulary bias so commands such as "Follow me" are not misheard as another language.
+export const STT_PROMPT='Pip, follow me, come here, build, clear, stop, roof, house';
+export function providerSTT({key,endpoint='https://api.openai.com/v1/audio/transcriptions',model='gpt-4o-mini-transcribe',language='en',prompt=STT_PROMPT,silenceRms=0.003,transport=fetch}) {
   if(!key || new URL(endpoint).protocol!=='https:')throw Error('HTTPS STT and server key required');
   return async(audio,{signal,contentType='audio/webm'})=>{
     if (!['audio/webm','audio/wav'].includes(contentType)) throw Error('Unsupported STT audio');
-    const form=new FormData();form.set('model',model);form.set('file',new Blob([audio],{type:contentType}),contentType==='audio/wav'?'turn.wav':'turn.webm');
+    if(contentType==='audio/wav' && silenceRms>0 && (wavRms(audio)??Infinity)<silenceRms)return ''; // silent capture: skip the provider
+    const form=new FormData();form.set('model',model);if(language)form.set('language',language);if(prompt)form.set('prompt',prompt);form.set('file',new Blob([audio],{type:contentType}),contentType==='audio/wav'?'turn.wav':'turn.webm');
     const r=await transport(endpoint,{method:'POST',headers:{Authorization:`Bearer ${key}`},body:form,signal,redirect:'error'});
     if(!r.ok){await r.body?.cancel();throw Error('STT failed');}
     const reader=r.body.getReader();let bytes=0,parts=[];

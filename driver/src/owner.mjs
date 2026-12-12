@@ -9,12 +9,12 @@ export const MC_VERSION = '1.21.8';
  * Join the server and resolve once spawned.
  * @param {{host?: string, port: number, username?: string, signal?: AbortSignal, spawnTimeoutMs?: number, physicsEnabled?: boolean, viewDistance?: import('mineflayer').ViewDistance, endClientTicks?: boolean}} o
  */
-export async function joinOwner({ host = '127.0.0.1', port, username = 'Owner', signal, spawnTimeoutMs = 60_000, physicsEnabled = true, viewDistance = 'far', endClientTicks = false }) {
+export async function joinOwner({ host = '127.0.0.1', port, username = 'Owner', signal, spawnTimeoutMs = 60_000, physicsEnabled = true, viewDistance = 'far', endClientTicks = true }) {
   signal?.throwIfAborted();
   const bot = mineflayer.createBot({ host, port, username, version: MC_VERSION, auth: 'offline', hideErrors: false, physicsEnabled, viewDistance });
   if (endClientTicks) {
     // Mineflayer 4.39 speaks 1.21.8 but omits its tick_end packet. ViaProxy
-    // preserves that omission; 26.3 rejects a second position in the same
+    // preserves that omission; 26.x servers (Paper and Fabric) reject a second position in the same
     // unfinished client tick. Frame actual movement (including teleport ACK
     // positions), never suppress physics or fabricate world observations.
     const write = bot._client.write.bind(bot._client);
@@ -48,7 +48,9 @@ export async function joinOwner({ host = '127.0.0.1', port, username = 'Owner', 
       cleanup();
       // Before login Mineflayer has not injected bot.quit yet. End the protocol client
       // and destroy the socket rather than waiting for its graceful-close deadline.
-      bot.end('owner join failed');
+      // end() arms a graceful-close timer. After the protocol already emitted
+      // end, no later end event remains to clear that timer.
+      if (!bot._client.ended) bot.end('owner join failed');
       if (bot._client.socket) bot._client.socket.destroy();
       else /** @type {import('node:events').EventEmitter} */ (bot._client).once('connect', () => bot._client.socket?.destroy());
       reject(error);

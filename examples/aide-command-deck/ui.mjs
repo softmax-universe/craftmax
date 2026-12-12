@@ -1,96 +1,227 @@
-// Self-contained sidecar. All server-provided content is rendered as text.
-import {mountVoice} from './voice-ui.mjs';
-import {mountDuplex,micMeter} from './duplex-ui.mjs';
-import {DuplexSpeech} from '../voice-companion/duplex.mjs';
-import {VoiceTurns} from '../voice-companion/turns.mjs';
+import { nativeModelsHTML, nativeModelsScript } from './ui-native-models.mjs';
+// The sidecar serves a self-contained page. Dynamic content uses text-only DOM APIs.
+import { mountVoice } from './voice-ui.mjs';
+import { mountDuplex, micMeter } from './duplex-ui.mjs';
+import { DuplexSpeech } from '../voice-companion/duplex.mjs';
+import { VoiceTurns } from '../voice-companion/turns.mjs';
 import { actionOutcome } from './outcome.mjs';
+import { projectWork, orderWork } from './work.mjs';
 import { styles } from './ui-styles.mjs';
-import { telemetryHTML, loopsHTML, missionHTML, telemetryScript, diagnosticsScript, actionEventsScript } from './ui-telemetry.mjs';
-import { settingsHTML, identityScript, drawerScript, helperEventsScript } from './ui-settings.mjs';
-import { chatHTML, markdownScript, chatScript, chatEventsScript } from './ui-chat.mjs';
-import { runningHTML, runningScript } from './ui-running.mjs';
-import { messagesHTML, errorsScript, messagesScript, messageEventsScript } from './ui-messages.mjs';
+import { shellHTML, shellScript } from './ui-telemetry.mjs';
+import { vitalsHTML, vitalsScript } from './ui-settings.mjs';
+import { chatHTML, markdownScript, chatScript } from './ui-chat.mjs';
+import { diagnosticsHTML, diagnosticsScript } from './ui-messages.mjs';
 import { domScript, detailsScript } from './ui-dom.mjs';
-export const sidecarHTML = String.raw`<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <title>CraftMax · Command Deck</title>
-  <style>
-${styles}  </style>
-</head>
-<body>
-<main class="sidecar">
-${telemetryHTML}${settingsHTML}  <div id="workspace" class="workspace">
-${loopsHTML}  <nav role="tablist" aria-label="Sidecar views">
-    <button id="tab-chat" role="tab" aria-selected="true" aria-controls="panel-chat" data-tab="chat">Chat</button>
-    <button id="tab-running" role="tab" aria-selected="false" aria-controls="panel-running" data-tab="running" tabindex="-1">Running</button>
-    <button id="tab-messages" role="tab" aria-selected="false" aria-controls="panel-messages" data-tab="messages" tabindex="-1">Messages</button>
-    <button id="tab-errors" role="tab" aria-selected="false" aria-controls="panel-errors" data-tab="errors" tabindex="-1">Errors <span id="error-badge" class="badge"></span></button>
-  </nav>
-${missionHTML}${chatHTML}${runningHTML}${messagesHTML}  </div>
+import { rackHTML, rackScript } from './ui-running.mjs';
+import { buildScript } from './ui-build.mjs';
+import { busScript } from './ui-bus.mjs';
+import { memoryScript } from './ui-memory.mjs';
+import { timelineScript } from './ui-timeline.mjs';
+import { minecraftKbScript } from './ui-minecraft-kb.mjs';
+
+const deckHTML = () => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>CraftMax · Flightdeck</title><style>${styles}</style></head>
+<body><main class="flightdeck">
+${shellHTML}
+<div id="workspace">
+<section id="conversation" aria-label="Live chat">${vitalsHTML}${chatHTML}</section>
+<div id="splitter" role="separator" tabindex="0" aria-label="Resize chat column"
+  aria-orientation="vertical" aria-controls="conversation instrument-rack"
+  aria-valuemin="35" aria-valuemax="65" aria-valuenow="50"></div>
+${rackHTML}
+</div>
+${diagnosticsHTML}
+<section id="settings-popover" class="popover" role="dialog" aria-label="Settings" hidden>
+<button id="settings-close" class="popover-close" type="button" aria-label="Close settings">×</button>${nativeModelsHTML}</section>
 </main>
 <script>
-  (function () { 'use strict'; const $ = id => document.getElementById(id);
-  const voiceMeter = (${micMeter.toString()})({window,node:document.getElementById('voice-level')});
-  const voice = (${mountVoice.toString()})({window,document,fetch,meter:voiceMeter,onError:(message,detail)=>localError(message,detail),
-    createDuplex:callbacks=>(${mountDuplex.toString()})({window,fetch,meter:voiceMeter,DuplexSpeech:(${DuplexSpeech.toString()}),VoiceTurns:(${VoiceTurns.toString()}),...callbacks})});
-  const started = Date.now(); const LIMIT = 600; let overview = {};
-  let activeTab = 'chat'; let transport = 'connecting'; let lastEventAt = null;
-  let snapshots = 0; let reconnects = 0; let opened = false;
-  let paused = false; let frozenMessages = []; let messages = [];
-  let errors = []; let seen = new Set(); let readErrors = new Set();
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const LIMIT = 600;
+  let overview = {}, messages = [], errors = [], seen = new Set();
+  let streamStale = false, transport = 'Connecting', lastEventAt = null, snapshots = 0;
+  let actions = new Map();
+  let mirrorAt = 0, mirrorTurn;
   const actionOutcome = ${actionOutcome.toString()};
-  let actions = new Map(); let inFlight = false; let messageFilter = 'all';
-${[
-  domScript, markdownScript, detailsScript,
-  telemetryScript, identityScript, errorsScript,
-  chatScript, runningScript, messagesScript, diagnosticsScript,
-].join('')}  function renderAll() { renderIdentity(); renderChat(); renderRunning(); renderMessages(); renderErrors(); updateBadge(); } function ingest(event, type) { const payload = JSON.parse(event.data);
-  return payload && typeof payload === 'object' && payload.type && Object.prototype.hasOwnProperty.call(payload, 'data') ? payload : {id:event.lastEventId || undefined, type, time:undefined, data:payload}; }
-  function snapshot(event) { try { const entry = ingest(event, 'snapshot');
-  overview = object(entry.data); voice.seed(overview.chat); messages = list(overview.recent_events).slice(-LIMIT); seen = new Set(messages.filter(item => item.id !== undefined).map(item => String(item.id)));
-  errors = []; for (const item of list(overview.errors)) { const normalized = typeof item === 'string' ? {type:'error',data:{message:item}} : item;
-  if (!errors.some(previous => errorKey(previous) === errorKey(normalized))) errors.push(normalized); } errors = errors.slice(-LIMIT);
-  actions = new Map(); for (const item of messages) { if (item.type === 'action.start' || item.type === 'action.result') recordAction(item);
-  } snapshots++; lastEventAt = Date.now(); if (activeTab === 'errors') for (const item of errors) readErrors.add(errorKey(item));
-  renderAll(); } catch (error) { localError('Could not read stream snapshot', error.message); } }
-  function recordAction(entry) { const data = object(entry.data); const key = data.id ?? entry.id;
-  if (key === undefined) return; const outcome = entry.type === 'action.result' ? actionOutcome(data.receipt) : {}; actions.set(key, {...actions.get(key), time:entry.time, ...data, ...outcome, _event:entry.type}); if (actions.size > LIMIT) actions.delete(actions.keys().next().value);
-  } function receive(event, type) { try {
-  const entry = ingest(event, type); if (entry.id !== undefined && seen.has(String(entry.id))) return; if (entry.id !== undefined) seen.add(String(entry.id));
-      // Keep replay protection bounded along with the visible event buffer.
-  if (seen.size > LIMIT * 4) seen = new Set(messages.filter(item => item.id !== undefined).map(item => String(item.id))); messages.push(entry); messages = messages.slice(-LIMIT); lastEventAt = Date.now(); const data = object(entry.data);
-  switch (entry.type) { case 'state.update': if (data.status !== undefined) overview.status = {...object(overview.status), ...object(data.status)};
-  for (const key of ['bodies','state']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; if (data.state !== undefined && selectedState().inventory !== undefined) inventoryReading = null; renderIdentity(); renderRunning(); break;
-  case 'coglet.status': { const items = list(overview.coglets).filter(item => item.name !== data.name); overview.coglets = [...items, data]; renderRunning(); break;
-  } case 'task.update': for (const key of ['tasks','goals']) if (Object.prototype.hasOwnProperty.call(data, key)) overview[key] = data[key]; renderRunning(); break; case 'chat.message': {
-  const chat = list(overview.chat); const index = chat.findIndex(item => data.id !== undefined && item.id === data.id); if (index < 0) chat.push(data); else chat[index] = data;
-  overview.chat = chat.slice(-LIMIT); renderChat(); voice.reply(data); break; } case 'action.start': case 'action.result': recordAction(entry); renderChat(); break;
-  case 'error': addError(entry); break; } if (!paused) renderMessages();
-  } catch (error) { localError('Could not read ' + type + ' event', error.message); } } function openTab(name) {
-  activeTab = name; for (const tab of document.querySelectorAll('[data-tab]')) { const selected = tab.dataset.tab === name;
-  tab.setAttribute('aria-selected', String(selected)); tab.tabIndex = selected ? 0 : -1; $('panel-' + tab.dataset.tab).hidden = !selected; }
-  if (name === 'errors') { for (const entry of errors) readErrors.add(errorKey(entry)); updateBadge(); } } for (const tab of document.querySelectorAll('[data-tab]')) {
-  tab.addEventListener('click', () => openTab(tab.dataset.tab)); tab.addEventListener('keydown', event => { const tabs = [...document.querySelectorAll('[data-tab]')];
-  let next = tabs.indexOf(tab); if (event.key === 'ArrowRight') next = (next + 1) % tabs.length; else if (event.key === 'ArrowLeft') next = (next + tabs.length - 1) % tabs.length;
-  else if (event.key === 'Home') next = 0; else if (event.key === 'End') next = tabs.length - 1; else return;
-  event.preventDefault(); openTab(tabs[next].dataset.tab); tabs[next].focus(); }); }
-  async function post(path, body) { const response = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}); const raw = await response.text();
-  let result; try { result = raw ? JSON.parse(raw) : {}; } catch (_) { result = {message:raw}; } if (!response.ok || result.error) throw new Error(text(result.error ?? result.message ?? ('HTTP ' + response.status)));
-  return result; } ${actionEventsScript}${drawerScript}${chatEventsScript}${helperEventsScript}  $('message-search').addEventListener('input', renderMessages); $('unread-errors').addEventListener('click', () => { openTab('errors'); $('tab-errors').focus(); });
-  $('live-activity').addEventListener('click', () => { const open = $('introspection').hidden; openTab('chat'); $('introspection').hidden = !open; $('live-activity').setAttribute('aria-expanded',String(open)); });
-  $('loop-fast')?.addEventListener('click', () => openTab('messages')); $('loop-slow')?.addEventListener('click', () => openTab('chat')); $('loop-factory')?.addEventListener('click', () => openTab('running')); ${messageEventsScript}  // Hydrate server-embedded JSON before opening the live connection.
-  const boot = $('cm-boot-snapshot'); if (boot && boot.type === 'application/json' && boot.textContent.trim()) snapshot({data:boot.textContent}); const stream = new EventSource('/api/stream');
-  stream.addEventListener('open', () => { if (opened) reconnects++; opened = true; transport = 'open'; $('transport').textContent = 'Stream open'; $('transport').className = 'tag good';
-  }); stream.addEventListener('snapshot', snapshot); for (const type of ['state.update','coglet.status','task.update','chat.message','action.start','action.result','bus']) {
-  stream.addEventListener(type, event => receive(event, type)); } stream.addEventListener('error', event => {
-    // A named SSE "error" message is application data, not a transport failure.
-  if (typeof event.data === 'string' && event.data.length) { receive(event, 'error'); return; } transport = stream.readyState === EventSource.CLOSED ? 'closed' : 'reconnecting'; $('transport').textContent = transport === 'closed' ? 'Stream closed' : 'Reconnecting · state may be stale';
-  $('transport').className = 'tag bad'; }); window.addEventListener('pagehide', () => stream.close());
-  renderAll(); diagnostics(); setInterval(() => { diagnostics(); renderTelemetry(); }, 1000); })();
-</script>
-</body>
-</html>`;
+  const orderWork = ${orderWork.toString()}, projectWork = ${projectWork.toString()};
+  ${domScript}${detailsScript}
+  const micButton = $('voice-record');
+  const prewarmTimes = new Map();
+  async function voiceFetch(path, options) {
+    const body = selectedId(), response = await fetch(path, options);
+    if (path === '/api/voice/prewarm' && response.ok && body != null) prewarmTimes.set(body,Date.now());
+    return response;
+  }
+  // mountVoice owns the button text. The meter only writes a CSS custom property.
+  const voiceMeter = (${micMeter.toString()})({window,node:{
+    set value(level) { for (const button of [micButton,$('voice-mic-mute')]) button.style.setProperty('--mic', (level * 100) + '%'); }
+  }});
+  const voice = (${mountVoice.toString()})({window,document,fetch:voiceFetch,meter:voiceMeter,
+    onError: (message, detail) => { localError(message, detail); syncVoice(); },
+    createDuplex: callbacks => (${mountDuplex.toString()})({window,fetch:voiceFetch,meter:voiceMeter,
+      DuplexSpeech: (${DuplexSpeech.toString()}), VoiceTurns: (${VoiceTurns.toString()}),
+      getHelpers: () => list(overview.bodies), ...callbacks,
+      onStop: () => { callbacks.onStop(); syncVoice(); }})
+  });
+  ${markdownScript}${nativeModelsScript}${diagnosticsScript}${vitalsScript}
+  ${shellScript}${chatScript}${rackScript}${buildScript}${busScript}${memoryScript}${timelineScript}${minecraftKbScript}
+  async function post(path, body) {
+    const signal = AbortSignal.timeout(65000);
+    try {
+      const response = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body), signal});
+      const raw = await response.text();
+      let result;
+      try { result = raw ? JSON.parse(raw) : {}; } catch (_) { result = {message:raw}; }
+      if (!response.ok || result.error) throw Error(result.error ?? result.message ?? ('HTTP ' + response.status));
+      return result;
+    } catch (error) {
+      if (signal.aborted) throw Error('Request timed out · outcome unknown');
+      throw error;
+    }
+  }
+  const render = () => {
+    renderIdentity(); renderModels(); syncVoice(); renderChat(); renderRack(); renderDiagnostics();
+  };
+  let scheduled = false;
+  function scheduleRender() {
+    if (scheduled) return;
+    scheduled = true;
+    const flush = () => { scheduled = false; render(); };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(flush);
+    else flush();
+  }
+  function ingest(event, type) {
+    const value = JSON.parse(event.data);
+    return value?.type && Object.hasOwn(value, 'data') ? value : {id:event.lastEventId || undefined,type,data:value};
+  }
+  function recordAction(entry) {
+    const data = object(entry.data), id = data.id ?? entry.id;
+    if (id == null) return;
+    const previous = actions.get(id);
+    const outcome = entry.type === 'action.result' ? actionOutcome(data.receipt ?? data) : {};
+    actions.set(id, {...previous, time:previous?.time ?? entry.time, ...data, ...outcome,
+      id, first_event:previous?.first_event ?? entry.id, _event:entry.type});
+    if (actions.size > LIMIT) actions.delete(actions.keys().next().value);
+  }
+  function snapshot(event) {
+    try {
+      const value = object(ingest(event, 'snapshot').data);
+      observeNativeModels(value.status,true);
+      adoptServerSession(value.server_session);
+      overview = value;
+      voice.seed(list(value.chat).filter(message => message.role !== 'thought' && message.type !== 'chat.thought'));
+      messages = []; for (const entry of list(value.recent_events)) appendFeed(messages,entry);
+      seen = new Set(messages.filter(item => item.id != null).map(item => String(item.id)));
+      mergeErrors(list(value.errors));
+      actions = new Map();
+      for (const entry of messages) if (entry.type === 'action.start' || entry.type === 'action.result') recordAction(entry);
+      snapshots++; lastEventAt = Date.now(); streamStale = false; clearMirror();
+      seedPlans(value.build_plan);
+      render();
+      refreshInstruments();
+    } catch (error) { localError('Could not read stream snapshot', error.message); }
+  }
+  function receive(event, type) {
+    try {
+      const entry = ingest(event, type), data = object(entry.data);
+      if (entry.id != null && seen.has(String(entry.id))) return;
+      if (entry.id != null) seen.add(String(entry.id));
+      appendFeed(messages,entry);
+      if (seen.size > LIMIT * 4) seen = new Set(messages.filter(item => item.id != null).map(item => String(item.id)));
+      lastEventAt = Date.now();
+      switch (entry.type) {
+        case 'state.update': {
+          const before = selectedId();
+          if (data.status !== undefined) {
+            observeNativeModels(data.status);
+            overview.status = {...object(overview.status), ...object(data.status)};
+          }
+          for (const key of ['bodies','state','memory','coglets']) if (Object.hasOwn(data,key)) overview[key] = data[key];
+          if (before !== selectedId()) {
+            overview.status = {...overview.status,hud:'',hud_source:null,hud_mood:null};
+            overview.presence = null; slowData = null;
+            refreshInstruments();
+          }
+          break;
+        }
+        case 'memory.update': overview.memory = {...data,'memory/timeline':object(overview.memory)['memory/timeline']}; break;
+        case 'coglet.status':
+          overview.coglets = [...list(overview.coglets).filter(item => item.name !== data.name),data]; break;
+        case 'memory.timeline': {
+          const {body,...timeline} = data;
+          if (typeof body === 'string') overview.memory = {...object(overview.memory),
+            [timeline.coglet ?? 'memory/timeline']:{...object(object(overview.memory)[timeline.coglet ?? 'memory/timeline']),[body]:timeline}};
+          break;
+        }
+        case 'native.context': overview.native = data; break;
+        case 'task.update':
+          for (const key of ['tasks','goals']) if (Object.hasOwn(data,key)) overview[key] = data[key];
+          break;
+        case 'chat.message': case 'chat.thought': {
+          const key = type === 'chat.thought' ? 'thoughts' : 'chat';
+          if (type === 'chat.thought') data.role = 'thought';
+          const chat = [...list(overview[key])];
+          const index = chat.findIndex(item => data.id != null && item.id === data.id);
+          if (index < 0) chat.push(data); else chat[index] = data;
+          overview[key] = chat.slice(-LIMIT);
+          if (type === 'chat.message') {
+            if (data.role === 'user') clearMirror();
+            voice.reply(data);
+            refreshSlow();
+          }
+          break;
+        }
+        case 'action.start': case 'action.result': recordAction(entry); break;
+        case 'voxel.delta': applyVoxelDelta(data); break;
+        case 'presence.update':
+          if (data.body == null || data.body === selectedId()) overview.presence = data;
+          break;
+        case 'hud.update':
+          if (data.body == null || data.body === selectedId())
+            overview.status = {...object(overview.status),hud:data.text,hud_source:data.source,hud_mood:data.mood};
+          break;
+        case 'error': mergeErrors([entry]); break;
+      }
+      scheduleRender();
+    } catch (error) { localError('Could not read ' + type + ' event', error.message); }
+  }
+  syncVoice();
+  const boot = $('cm-boot-snapshot');
+  if (boot?.textContent.trim()) snapshot({data:boot.textContent});
+  else void refreshSlow();
+  const stream = new EventSource('/api/stream');
+  stream.addEventListener('open', () => { transport = 'Stream open'; scheduleRender(); });
+  stream.addEventListener('snapshot', snapshot);
+  for (const type of ['state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','bus','voxel.delta','memory.update','memory.timeline'])
+    stream.addEventListener(type, event => receive(event, type));
+  stream.addEventListener('error', event => {
+    if (typeof event.data === 'string' && event.data.length) return receive(event,'error');
+    streamStale = true;
+    transport = stream.readyState === EventSource.CLOSED ? 'Stream closed' : 'Reconnecting';
+    scheduleRender();
+  });
+  // macos-ptt partials: display-only composer preview. Never enters messages/chat; cleared on clear, admission, TTL or reconnect.
+  function clearMirror() { mirrorAt = 0; mirrorTurn = undefined; $('voice-mirror').hidden = true; $('voice-mirror-text').textContent = ''; }
+  stream.addEventListener('voice.hud', event => {
+    try {
+      const value = JSON.parse(event.data);
+      if (value.state === 'clear') { if (!value.turn || value.turn === mirrorTurn || mirrorTurn === undefined) clearMirror(); return; }
+      if (!['listening','partial','sending'].includes(value.state)) return;
+      mirrorAt = Date.now(); mirrorTurn = value.turn;
+      $('voice-mirror-badge').textContent = (value.source === 'macos-ptt' ? 'macos-ptt' : 'voice') + ' · ' + (typeof value.key === 'string' ? value.key.slice(0,8) : '');
+      $('voice-mirror-text').textContent = value.state === 'sending' ? 'Sending: ' + (value.text ?? '') : value.state === 'listening' && !value.text ? 'Listening…' : '“' + (value.text ?? '') + '”';
+      $('voice-mirror').hidden = false;
+    } catch { clearMirror(); }
+  });
+  window.addEventListener('pagehide', () => stream.close());
+  render();
+  setInterval(() => { if (mirrorAt && Date.now() - mirrorAt > 3500) clearMirror(); renderDiagnostics(); syncVoice(); refreshSlow(); }, 4000);
+})();
+</script></body></html>`;
+
+export const nativeSidecarHTML = deckHTML();
+export const sidecarHTML = nativeSidecarHTML;

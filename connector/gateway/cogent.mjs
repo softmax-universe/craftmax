@@ -1,10 +1,11 @@
+import {companionReplyGuide} from '../capability-catalog.mjs';
 // One player's helper, offered to that player's cogent.
 //
 // The AIDE SDK (@softmax-universe/aide) holds the connection to the cogent's
 // workspace: the credential, the registration, reconnecting, subscriptions
 // and the chat. This file says what is registered with it. The names,
 // descriptions and schemas of the helper's actions and readings are
-// craftmax's own (`registration` in its connector/aide2.mjs); what each one
+// craftmax's own (`registration` in its connector/capability-catalog.mjs); what each one
 // does is a call on craftmax's Connector, which talks to the adapter in
 // Paper. Nothing of craftmax's own relay client is used.
 //
@@ -13,6 +14,7 @@
 // player by the helper.
 
 import { EventEmitter } from 'node:events'
+import { parseEpisodeBinding } from '@softmax-universe/traces-sdk'
 import { queryRecipe } from '../recipes.mjs'
 
 /** The adapter's events that are offered to the cogent as event sensors. */
@@ -39,9 +41,9 @@ export class CogentLink extends EventEmitter {
    * @param token     the Softmax credential to connect with
    * @param chatBody, chatOwner  the helper, and its owner's ID, that chat is for
    */
-  constructor({ sdk, craftmax, connector, url, token, chatBody, chatOwner, now = Date.now }) {
+  constructor({ sdk, craftmax, connector, url, token, credential, chatBody, chatOwner, now = Date.now }) {
     super()
-    Object.assign(this, { sdk, craftmax, connector, url, token, chatBody, chatOwner, now })
+    Object.assign(this, { sdk, craftmax, connector, url, token, credential, chatBody, chatOwner, now })
     this.states = new Map() // body -> its last mc.state
     this.bodies = new Map() // body -> what mc_bodies lists for it
     this.owners = new Map() // body -> its owner's ID
@@ -59,7 +61,7 @@ export class CogentLink extends EventEmitter {
     this.abort = new AbortController()
     this.aide = this.sdk.connectAide({
       prepareUrl: () => this.url,
-      credential: () => this.token,
+      credential: (options) => typeof this.credential === 'function' ? this.credential(options) : this.token,
       app: offered.app,
       guide: offered.guide + CHAT_GUIDE,
       signal: this.abort.signal,
@@ -99,6 +101,13 @@ export class CogentLink extends EventEmitter {
     this.connector.off('notification', this.onNotification)
     this.connector.off('status', this.onStatus)
     this.connector.stop()
+  }
+
+  get episode() {
+    const connection = this.aide?.connection
+    const episode = connection?.ready ? parseEpisodeBinding(connection.episode) : undefined
+    if (!episode || (this.token && Object.values(episode).some(value => value.includes(this.token)))) return undefined
+    return episode
   }
 
   /**
@@ -177,14 +186,15 @@ export class CogentLink extends EventEmitter {
       const { body, deadline_s: deadline = 30, ...rest } = action
       params = Object.hasOwn(action, 'args') ? { ...action, deadline_s: deadline } : { body, deadline_s: deadline, args: rest }
     }
-    if (!this.craftmax.validateParams(op, params).ok) throw this.#refuse('invalid')
+    if (!this.craftmax.validateParams(op, params).ok || op === 'mc.stop' && Object.hasOwn(params.args, 'owner_stop_epoch')) throw this.#refuse('invalid')
     if (waitFor === 'started' && params.deadline_s < params.args.seconds) throw this.#refuse('invalid')
     if (!this.connector.routes.get(params.body)?.capabilities.ops.includes(op)) throw this.#refuse('not_found')
     try {
-      if (waitFor !== 'started') return await this.connector.act(op, params.body, params.args, { deadline_s: params.deadline_s })
+      const options = { deadline_s: params.deadline_s, wireEpisode: this.episode }
+      if (waitFor !== 'started') return await this.connector.act(op, params.body, params.args, options)
       let started
       const confirmation = new Promise((resolve) => { started = resolve })
-      const ended = this.connector.act(op, params.body, params.args, { deadline_s: params.deadline_s, onStarted: started })
+      const ended = this.connector.act(op, params.body, params.args, { ...options, onStarted: started })
       return await Promise.race([confirmation, ended])
     } catch (error) {
       throw this.#refuse(error?.code)
@@ -228,7 +238,7 @@ export class CogentLink extends EventEmitter {
     // The SDK sends it again while the workspace starts, which also wakes one
     // that sleeps. What it gives up on is dropped: an old request is not
     // carried out later.
-    chat.send(params.data.text, { body: params.body, server, at: params.at }).catch((error) => {
+    chat.send(params.data.text, { body: params.body, server, at: params.at, reply_guidance:companionReplyGuide }).catch((error) => {
       for (const pending of chat.pending) if (pending.error) chat.discard(pending.id)
       this.emit('status', { state: 'chat-not-delivered', code: error?.kind ?? 'failed' })
     })
@@ -238,10 +248,12 @@ export class CogentLink extends EventEmitter {
   #reply(message) {
     if (message.role !== 'cogent' || typeof message.text !== 'string' || !message.text) return
     if (!(this.now() - Date.parse(message.at) <= STALE_REPLY_MS)) return
+    const wireEpisode = this.episode
+    const aide = this.aide
     this.replies = this.replies.then(async () => {
-      if (!this.aide || this.owners.get(this.chatBody) !== this.chatOwner) return
+      if (!aide || this.aide !== aide || this.owners.get(this.chatBody) !== this.chatOwner) return
       // The connector checks the text against the server's filter and rules.
-      const outcome = await this.connector.act('mc.reply', this.chatBody, { text: message.text }).catch((error) => ({ source: 'gateway', result: { status: 'failed', code: error?.code ?? 'failed' } }))
+      const outcome = await this.connector.act('mc.reply', this.chatBody, { text: message.text }, { wireEpisode }).catch((error) => ({ source: 'gateway', result: { status: 'failed', code: error?.code ?? 'failed' } }))
       this.emit('chat-result', outcome)
     })
   }

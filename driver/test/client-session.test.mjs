@@ -34,6 +34,20 @@ const outcome = async (s, req, status, code) => {
   assert.equal(validateResult(req.method, r).ok, true); return r;
 };
 
+test('structure queries fail closed on the partial client adapter without world reads', async () => {
+  const f = fixture();
+  f.hook(() => { throw new Error('unsupported query must not observe the world'); });
+  for (const args of [{what:'structure'}, {what:'structure',seed:{x:1,y:65,z:2},floor_y:64}])
+    await outcome(f.session, request('mc.query',args), 'rejected', 'unsupported');
+  assert.deepEqual(f.calls, []);
+});
+
+test('nearest_blocks opt-in still returns plain rows on the client adapter', async () => {
+  const f = fixture();
+  const response = await outcome(f.session, request('mc.query', {what: 'nearest_blocks', include_state: true}), 'done', 'queried');
+  assert.deepEqual(response.evidence, {what: 'nearest_blocks', blocks: [{pos: point, block: 'minecraft:stone'}]});
+});
+
 test('announcement and afterResult validate actual schemas, order, capabilities, immutable metadata', async () => {
   const f = fixture(); f.metadata.player = 'p_changed'; f.metadata.data_class = 'adult';
   f.announce();
@@ -187,6 +201,13 @@ test('synchronously reserved slot denies reentrant mutations but permits query w
   assert.equal(stopped, false);
   assert.equal((await stop).evidence.cancelled, 'a');
   assert.equal((await pending).code, 'stopped');
+});
+
+test('client without native owner Stop epochs refuses scoped Stop without calling stop', async () => {
+  const f=fixture();let stops=0;f.bridge.port.stop=async()=>{stops++;};
+  await outcome(f.session,request('mc.stop',{owner_stop_epoch:'old-epoch'}),'rejected','authority_revoked');
+  assert.equal(stops,0);
+  await outcome(f.session,request('mc.stop',{}),'done','stopped');assert.equal(stops,1);
 });
 
 test('reentrant stop from authorize cancels before body submission', async () => {
@@ -367,6 +388,16 @@ test('obsidian uses the same policy, reach and exact material-loss placement con
   }
 });
 const placeRequest = () => request('mc.place', { ...point, block: 'minecraft:dirt', face: 'top' });
+
+test('explicit place state is refused before block inspection or upstream submission', async () => {
+  const f = placementFixture('obsidian');
+  f.bridge.inspectBlock = () => assert.fail('must not inspect target');
+  f.bridge.port.run = () => assert.fail('must not submit');
+  const before = structuredClone(f.o.inventory);
+  await outcome(f.session, request('mc.place', {...point, block: 'minecraft:obsidian', state: 'minecraft:obsidian'}), 'rejected', 'unsupported');
+  assert.deepEqual(f.o.inventory, before);
+  assert.deepEqual(f.o.near, [block('air')]);
+});
 
 test('place requires a fresh visible block change AND exactly one own item consumed without movement', async () => {
   for (const variant of ['good', 'settled', 'unchanged', 'wrong', 'no_loss', 'two_lost', 'moved', 'stale', 'old_session', 'occluded', 'missing']) {

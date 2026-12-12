@@ -53,9 +53,12 @@ export class Rcon {
 
   constructor(timeoutMs) { this.timeoutMs = timeoutMs; this.buf = Buffer.alloc(0); this.nextId = 1; this.waiting = new Map(); this.queue = Promise.resolve(); }
 
-  /** Run one server command (no leading slash needed) and return its text output. */
-  run(command) {
-    const p = this.queue.then(() => this.#exec(command)).catch(e => { throw new Error(`RCON ${command}: ${e.message}`, { cause: e }); });
+  /** Run one command with an optional custody check at dispatch. */
+  run(command, admit = () => true) {
+    const p = this.queue.then(() => {
+      if (!admit()) throw new Error('RCON command custody revoked');
+      return this.#exec(command);
+    }).catch(e => { throw new Error(`RCON ${command}: ${e.message}`, { cause: e }); });
     this.queue = p.catch(() => {});
     return p;
   }

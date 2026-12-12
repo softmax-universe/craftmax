@@ -43,7 +43,7 @@ class NativePortTest {
         Path token=dir.resolve("token"); Files.writeString(token,"test-only-token\n");
         Files.setPosixFilePermissions(token,PosixFilePermissions.fromString("rw-------"));
         MinecraftServer server=mock(MinecraftServer.class); when(server.isSameThread()).thenReturn(true);
-        Properties config=new Properties(); config.setProperty("port","0");
+        Properties config=new Properties(); config.setProperty("port","0"); config.setProperty("enforce-claims","true");
         runtime=new FabricRuntime(server,dir,config);
         level=mock(ServerLevel.class); when(level.dimension()).thenReturn(Level.OVERWORLD);
         when(level.isInWorldBounds(any())).thenReturn(true); when(level.hasChunkAt(any(BlockPos.class))).thenReturn(true);
@@ -396,6 +396,14 @@ class NativePortTest {
         assertEquals("not_in_claim",body.check(action("mc.view_container")));
         verify(level,never()).getBlockEntity(any());
     }
+    @Test void claimsAreDisabledByDefaultUntilEnabledInConfig() throws Exception {
+        Properties defaults=new Properties(); defaults.setProperty("port","0");
+        FabricRuntime open=new FabricRuntime(runtime.server,dir,defaults);
+        try {
+            assertFalse(open.enforceClaims);
+            assertTrue(open.claimed(UUID.randomUUID(),"minecraft:overworld",new com.softmax.craftmax.adapter.core.Vec3(500,64,-500)));
+        } finally { open.endpoint.shutdown(); }
+    }
     @Test void protectedContainerNeverDisclosesOrMovesItems() {
         barrel.setItem(0,new ItemStack(Blocks.DIRT,12)); allowed(false);
         for(String op:List.of("mc.view_container","mc.take","mc.store")) {
@@ -526,6 +534,23 @@ class NativePortTest {
         when(level.getBlockState(target)).thenReturn(Blocks.AIR.defaultBlockState()); hand.set(new ItemStack(Blocks.DIRT,3)); allowed(false);
         assertEquals("interrupted",body.commit(place(),Blocks.AIR.defaultBlockState().toString(),()->true).code());
         verify(level,never()).setBlock(any(),any(),anyInt()); assertEquals(3,hand.get().getCount());
+    }
+    @Test void explicitPlacementStateIsRefusedBeforeWorldOrCargoWrites() {
+        when(level.getBlockState(target)).thenReturn(Blocks.AIR.defaultBlockState());
+        hand.set(new ItemStack(Blocks.DIRT,3));
+        allowed(true);
+        var args = new HashMap<>(place().args());
+        args.put("state", "minecraft:dirt");
+        var action = new Action("state", "mc.place", "h_native", 10, args);
+        var receipt = new AtomicReference<Result>();
+        body.submit(action, receipt::set);
+        assertEquals("rejected", receipt.get().status());
+        assertEquals("unsupported", receipt.get().code());
+        assertEquals("interrupted", body.commit(action, Blocks.AIR.defaultBlockState().toString(), () -> true).code());
+        verify(body, never()).useAllowed(any(), any());
+        verify(level, never()).setBlock(any(), any(), anyInt());
+        verify(entity, never()).setItemSlot(any(), any());
+        assertEquals(3, hand.get().getCount());
     }
     @Test void placementConsumesExactlyOne() {
         when(level.getBlockState(target)).thenReturn(Blocks.AIR.defaultBlockState()); hand.set(new ItemStack(Blocks.DIRT,3)); allowed(true);

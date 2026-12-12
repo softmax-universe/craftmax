@@ -134,7 +134,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.goto` | `x`, `y`, `z` **or** `player` (owner only); optional `r` (1 to 8, default 1) | The helper is within `r` blocks of the target (`arrived`) | `pos` (where it ended) |
 | `mc.follow` | `player` (owner), `dist`, `seconds` | The requested duration ends while it is following (`deadline_reached`); the runtime sends it again to keep following | `pos` |
 | `mc.dig` | `x`, `y`, `z`, optional `expectedBlock` | The block is air (`broken`) | `changed` (`[{pos, from, to}]`), inventory evidence |
-| `mc.place` | `x`, `y`, `z`, `block`, optional `face` | The block is there (`placed`) | `changed`, inventory evidence |
+| `mc.place` | `x`, `y`, `z`, `block`, optional `face`, optional `state` | The block is there (`placed`); `state` is a Bukkit block-data string or `[properties]` suffix matching `block`, with explicit properties overriding `face`. Invalid native properties reject `bad_args`. One cell per action, including door halves and bed parts. | `changed`, inventory evidence |
 | `mc.take` | `x`, `y`, `z`, `item`, `count` | At least one item moved from an authorized container (`taken`) | `item`, positive actual `count`, `held` (stack or null) |
 | `mc.store` | `x`, `y`, `z`, `item`, `count` | At least one held item moved into the container (`stored`) | `item`, positive actual `count`, `held` |
 | `mc.give` | `item`, `count` (integer 1–64) | Items transferred only to the authenticated helper owner (`given`) | `item`, positive actual `given` (1–64) |
@@ -153,20 +153,54 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.explore` | `seconds` (1–60), optional `dir` (north/south/east/west), `distance` (16–64), `block`, `entity` | Bounded surface outing completed or target perceived (`explored`) | Final `pos`, `found` |
 | `mc.feed` | Farm `animal` (cow/sheep/pig/chicken/rabbit) | One adult fed (`fed`) | `animal`, `fed: 1` |
 | `mc.breed` | Farm `animal` (same whitelist) | Two distinct adults fed (`bred`), not offspring proof | `animal`, `fed: 2` |
-| `mc.interact` | `x,y,z`, `open` boolean | Stationary fence-gate state set (`interacted`), optional player capability | `pos`, `open`, `changed` (0 or 1) |
+| `mc.interact` | `x,y,z`, optional `action`: toggle (default), pulse, ignite; or legacy `open` boolean (never both) | Stationary advertised block interaction (`interacted`); legacy player fence-gate state set retained | Modern: `pos`, `action`, `before`, `after`, `changed` (0 or 1); legacy: `pos`, `open`, `changed` |
 | `mc.ignite` | `x,y,z` bottom minimum-coordinate interior cell, `axis` x/z | Light a validated 2x3-interior obsidian portal with flint and steel (`ignited`), optional player capability | `pos`, `axis`, `lit:true` |
 | `mc.attack` | Hostile `mob`, optional `kill` | Authorized hostile attacked, requested kill confirmed (`attacked`) | `mob`, `killed` |
 | `mc.eat` | optional food `item` | Confirmed safe food consumed (`eaten`) | Actual `item`, `count` |
 | `mc.sleep` | none or complete `x,y,z` | Slept in an owned perceived bed and woke (`slept`) | `slept: true` |
 | `mc.preview` | Optional: `op` show/begin/append/commit/status/consume/check/cancel; show has `source`, <=256 world `placements`, `revision`; begin has `source`, `revision`, total `count` (1..4096); append has exact `upload`, next `offset`, <=256 `placements`; commit has `upload`; cancel optionally matches one expected `upload`, `approval` or `lease`; consume needs exact owner `approval` + `digest`; check needs `lease` + `digest`; status accepts `cursor` | Translucent draft mask/owner approval lifecycle (`previewed`); never places terrain or consumes stock | `preview`: uploading/upload/count/received until complete commit (no partial ghosts); then state/id/revision/digest/source/count, <=64 paged cells, next_cursor; confirmed approval or consumed lease/context. Owner confirms/edits through server UI, never wire-supplied player identity. |
 | `mc.query` | `what`: `nearest_blocks`, `inventory`, `entities`, `clear_path` or `owner` | The read-only question is answered (`queried`) | The answer in the result, not a separate event |
-| `mc.stop` | none; optional envelope `preview_lease` | Bare emergency Stop cancels current work (`stopped`); a scoped Stop requires the current lease and matching active-task lease, otherwise `rejected` / `authority_revoked` with no successor effects. The cancelled task gets its own result: `cancelled` / `stopped` | `cancelled` (the task's `id` or `null`) |
+| `mc.stop` | optional `owner_stop_epoch` string; optional envelope `preview_lease` | Bare emergency Stop cancels current work (`stopped`); an epoch-scoped Stop requires the current native owner Stop epoch, and a preview-scoped Stop requires the current lease and matching active-task lease. A stale scope returns `rejected` / `authority_revoked` with no successor effects. Endpoints without owner Stop epochs reject epoch-scoped Stop. The cancelled task gets its own result: `cancelled` / `stopped` | `cancelled` (the task's `id` or `null`) |
 | `mc.reply` | `text` | The owner was shown a line (`shown`) | `shown` (the text after moderation), `moderation` (`passed` or `rewritten`) |
 | `villager.say` | `villager`, `player`, `click`, `text` (1–1000 chars) | The clicker was shown one moderated answer (`shown`) | `shown`, `moderation` (`passed` or `rewritten`), exactly as for `mc.reply` |
 | `villager.move` | integer `x,y,z` | Ground-only arrival inside configured village bounds (`arrived`); one movement task per mobile villager | actual floored `pos` within one block |
 | `villager.look` | `target`: nearby villager/helper `h_` or online player `p_` | Instant same-world facing (`looked`), no persistent tracking | empty object |
 | `villager.say_local` | `text` (1–1000 chars), no click/player | Nearby listeners shown one minor-moderated ambient line (`shown`) | `shown`, `moderation` |
 | `menu.open` | `title`, `items` (`slot`, `icon`, `label`, `job`, `params`) | The owner sees the chest menu (`menu_opened`) | `slots` (job item count, excluding Stop) |
+
+### Block interaction compatibility
+
+`mc.interact` performs no navigation and requires an advertised capability. Modern
+arguments are `{x,y,z,action?}`: omit `action` for `toggle`, or request `pulse` or
+`ignite`. Creative `ignite` is only a safe observer pulse: it never creates fire
+or primes TNT and its receipt still says `action: "ignite"`, not `"pulse"`.
+Immediate native dust output is retained; observer-action updates do not schedule
+repeaters or comparators, nor fan out observer/dust shape updates into additional
+observer pulses. Ordinary world/player updates remain unaffected.
+This is distinct from the optional portal operation `mc.ignite` above.
+
+Modern done evidence is `{pos,action,before,after,changed}`. Pulse receipts snapshot
+activation, not the later release. Admission includes a bounded native-style
+release (20 ticks for stone buttons, 30 for wooden buttons, 2 otherwise), which
+survives Stop/owner loss. A chunk ticket keeps the admitted release loaded; plugin
+disable releases early. Cleanup only resets the exact written state, never a
+replacement, and never creates fire. This is not crash-durable recovery.
+Both snapshots are
+`{block,state,powered?,open?}` with a namespaced `block`. `state` is the authoritative
+`BlockData.getAsString()` value, including its block properties, not a synthesized
+material/boolean summary. `changed` is integer 0 or 1; `action` records the actual
+requested/defaulted action. For example, an observer ignition receipt can contain:
+
+```json
+{"pos":{"x":2,"y":77,"z":0},"action":"ignite","before":{"block":"minecraft:observer","powered":false,"state":"minecraft:observer[facing=north,powered=false]"},"after":{"block":"minecraft:observer","powered":true,"state":"minecraft:observer[facing=north,powered=true]"},"changed":1}
+```
+
+Legacy `{x,y,z,open:true|false}` retains the stationary, empty-hand, ordinary
+fence-gate player operation: set the requested state idempotently, with `changed:0`
+if already matching or `changed:1` after inbound native confirmation. Its existing
+`{pos,open,changed}` evidence is accepted unchanged. `open` and `action` together
+are invalid, even when `open` is false. Schemas accept both evidence versions;
+capability advertisement and adapter enforcement still determine support.
 
 Behaviour the adapter guarantees:
 
@@ -191,6 +225,7 @@ The v0.1 observation payloads are concrete, strict objects:
 - `owner` is `{online, away_work: "on"|"off", pos?}`; `pos` is included only when the owner is visible. For owner-bound allay actions, the adapter checks that `player` is this helper's owner; the schema only checks the pseudonymous ID shape.
 - `near` and `scan` are arrays of `{pos, block}`; `entities` is an array of `{kind, pos, player?, data_class?}`. All positions are integer blocks and names are namespaced resource IDs. Arrays are bounded by the schema and the connection's 64 KB frame cap.
 - `mc.query` evidence includes `what` and exactly its answer field: `blocks` for `nearest_blocks`, `inventory` for `inventory`, `entities` for `entities`, boolean `clear` for `clear_path`, or `owner_snapshot` for `owner`. The visibility-bounded scan (or the owning player's explicit context) determines the read-only answer; no separate event cursor is returned.
+- `nearest_blocks` accepts optional boolean `include_state`. Omitted or false returns `{pos, block}` rows. With true, Paper can add a canonical `state` string for visible blocks with properties. Other query kinds reject the argument. Fabric and the client adapter return plain rows and reject `mc.place` with `state` as `unsupported`.
 - `mc.dig` and `mc.place` result evidence retains `held` (`{item,count}` or `null`) beside `changed`; the full post-action inventory arrives in `mc.state`.
 - `mc.follow` requires `player`, `dist` (2–8 blocks) and `seconds` (1–60). Its duration is distinct from `deadline_s`: expiry of the latter first is `timed_out` / `deadline`.
 - `mc.place` accepts optional `face`: `top`, `bottom`, `north`, `south`, `east`, `west` or `side`.
@@ -390,6 +425,7 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 | `status` | `code` | Meaning |
 | --- | --- | --- |
 | `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed` | See the table above |
+| `rejected` | `bad_args` | Block-state properties are invalid or do not match the requested placement material |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
 | `rejected` | `owner_away` | Owner offline with away work off |

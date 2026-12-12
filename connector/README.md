@@ -22,6 +22,33 @@ comes from the admitted JSON snapshot, never by re-reading caller args or getter
 It changes neither results nor wire messages; unknown/local results return undefined.
 Metrics consume it after completion and never expose body/click as labels.
 
+## ExpectedDelta no-repeat admission
+
+Required invariant: a helper cannot dispatch a fourth identical expected mutation
+on the same live route after three consecutive terminal surprises. Identity is
+`(op, args)` from the validated JSON snapshot, with object keys sorted recursively
+and array order preserved; transport IDs and deadlines are excluded. An adapter
+receipt with non-`done` status, or an explicit zero mutation delta, is a surprise.
+Protocol rejections count too; local pacing/disconnection is not an adapter receipt.
+
+`expected-delta.mjs` tracks block operations (dig/place/collect/clear_area/fill_area/
+blueprint/harvest/interact), inventory take/store/pickup/craft/smelt/eat, owner give,
+and optional till_sow/ignite/attack/sleep/torch and trade buy (not trade list).
+It uses `changed` array length/numeric value, `count`, `given`, trade `delta`,
+or forced torch `placed: false`; missing evidence is not invented zero. Unforced
+torch may legitimately report `placed: false`, and attack `killed: false` can
+still be progress: only non-done receipts surprise for those cases. A successful nonzero result resets the
+streak. A different admitted mutation starts a new streak. Reads, speech, previews
+and Stop neither count nor clear it. Routes/body incarnations are isolated.
+
+Further identical attempts return `source: local`, `status: cancelled`,
+`code: stall_detected`, and `evidence: {op, surprises: 3, limit: 3}` without a send.
+Expected mutations on one route serialize until terminal custody (`paced` while
+pending), so concurrent calls cannot run ahead of the cap. Other bodies and Stop
+remain available. No queue, retry, elapsed-time watchdog, or new wire code exists.
+Tests (pure Node and loopback dispatch, not Paper):
+`node --test connector/test/expected-delta*.test.mjs`.
+
 ## Optional streaming model adapter
 
 `model-stream.mjs` exports `streamingModelBackend({url, model, headers,
@@ -53,7 +80,7 @@ authoritative without nested timers. Provider `length`/`content_filter` or
 unknown finish reasons fail closed even if the buffered JSON parses. No live models in tests:
 `node --test connector/test/model-stream.test.mjs`.
 
-## AIDE 2 app bridge
+## Capability catalog
 
 The optional trusted-approval `mc_build` local controller job and its paginated
 `mc_build_status` sensor are documented in [creative-build.README.md](creative-build.README.md).
@@ -65,72 +92,14 @@ before stopping the body; a body Stop alone does not retire Factory producers.
 
 ### App-owned registration boundary
 
-Required invariant: CraftMax's `hello` `guide`, sensor/actuator descriptions and
-self-contained JSON schemas, together with `coworld-minecraft-api`, supply all
-Minecraft operational semantics to a generic Speaker. App-specific guidance is
-never baked into the AIDE v4 harness. No Minecraft standing prompt or harness tool description is
-required. In `aide-harness-v4` PR #15 (`2e6b007c`), the Speaker alone owns hello
-registrations; `coworld.new` / `registration.changed` wakes no longer exist.
-PR #16 (`4fee46d7`) uses free-text `task_create` `reason`, not a fixed
-`missing_skill` enum. Capability changes still use replacement hello catalogs.
-The generated catalog contains public app/wire semantics, not internal runtime
-names. Suggested mechanism: canonical `registrationDigest` suppresses unchanged
-unions; descriptions and guides have no timestamps or route insertion order.
-
-- Never guess `h_...` bodies or `p_...` players. Discover bodies through live
-  `mc_state` / `body_appeared`, or `mc_bodies` if advertised. Owner player IDs
-  come from `body_appeared.data.owner.player` / `mc_bodies` metadata, not state
-  owner presence/position. Ask when body/owner selection is ambiguous.
-- Subscribe to `mc_state`. Treat it as subscribe-only unless the current hello
-  advertises pull. This bridge preserves its advertised cached-state pull;
-  it is not a fresh world query. Pull `mc_query` with
-  `{body, deadline_s, args: {what: "inventory"}}` for inventory queries.
-- Blocker explanations use the selected body's latest `data.task` and actual
-  action `source/status/code`, not a guessed mode. The app-only `activity` beside
-  `data` adds `task_id` and, only for an exact current-route pending action match,
-  `operation` (for example `mc.clear_area`). Unknown tasks retain only their ID;
-  idle state has no `activity`. Cached observations are not terminal receipts or
-  freshness guarantees. No extra wire fields or raw action arguments are added.
-  Name the clear job/task and offer to cancel before coming. Status questions do
-  not cancel work; replacement requires owner agreement and a successful Stop
-  receipt. `away_work: on` permits bounded offline work, never prevents coming to
-  an online owner. Do not claim omitted settings were observed or invent a reason
-  for an unexplained refusal. This guidance lives in this app's hello and tool
-  descriptions, not the generic harness.
-- `mc_follow` action args are `{player, dist, seconds}`, not `duration_s`.
-  Set `deadline_s >= seconds` (maximum 60); default 30 cannot cover longer
-  follows. `wait_for: "started"` returns `source: "observation"`,
-  `status: "started"` for a matching task, not completion. Default `completed`
-  waits for the terminal Connector outcome. Stop with `mc_stop`, `args: {}`.
-- `mc_reply` action args are `{text}`: owner-only Minecraft chat, distinct from
-  conversation `send_message`. Host-pinned conversation delivery may also render
-  chat, so do not duplicate delivery via both paths. OwnerTextGate/moderation
-  can suppress/drop/rewrite; report adapter `result.evidence.shown` and
-  `result.evidence.moderation`, never assume requested text was shown. Inspect
-  `source` and `result.status/code`; local dispositions are not world success.
-  Never replay uncertain actions or chat.
-
-`aide2.mjs` is the app-facing AIDE 2 entrypoint. It uses `aide.2`, authenticates
-with the first `{auth:{token}}` frame, waits for the relay binding and registers
-with `hello` on `/v2/workspaces/{workspace_id}/aide/2/frontend`. It follows
-`softmax-universe/aide-harness` commit
-`aed968bd6d28cd81dd81c54accaff313a32beb89` (`aide/contract.js`, `registration.js`,
-`client.html`, `aide/GUIDE.md`) for historical 0.5.x interop; the current contract
-is AIDE 2 `0.6.0`, as specified below. The AIDE 1.0.0 Python shim has been removed.
-Frozen legacy captures are historical evidence only, not AIDE 2 qualification.
-
-Required invariants:
-
-- Authorize every server/helper on this Connector for the target workspace.
-  A registration is a capability union, NOT a new authorization grant. Never
-  share one bridge/Connector with unrelated workspaces or a second lifecycle owner.
-- Every world query, act and cogent chat delivery uses `Connector.act`: advertised body
-  capabilities, schema/length/deadline limits, pacing, `OwnerTextGate` and Paper
-  moderation still apply. No raw adapter-send callback is exposed.
-- Never retry an uncertain action or chat automatically. Relay loss or backend
-  presence replacement stops the owned Connector (and thus its adapter session),
-  invalidates old replies and discards subscriptions. Reconnect registers fresh
-  capabilities; the harness must subscribe again. Disconnect is not world rollback.
+`capability-catalog.mjs` generates the CraftMax `hello` registration (guide text,
+sensor/actuator descriptions and self-contained JSON schemas) and the Factory
+ticket actuator. The AIDE Harness V4 bridge (`aide2.mjs`, `Aide2Bridge`) was
+removed; the native Coglet host in `examples/aide-command-deck/` consumes this
+catalog and every world query/act still goes through `Connector.act`:
+advertised body capabilities, schema/length/deadline limits, pacing,
+`OwnerTextGate` and Paper moderation. Never retry an uncertain action or chat
+automatically; disconnect is not world rollback.
 
 ### Offline recipe graph and material plans
 
@@ -178,31 +147,7 @@ rejected. Planning supports plain-stack crafting, furnace smelting and stonecutt
 other recipe kinds remain queryable. The underlying planner still accepts only
 trusted snapshots and never normalizes its own literal item identifiers.
 
-Suggested embedding (the host supplies authenticated configuration and text context):
-
-    import { Connector } from './connector/index.mjs';
-    import { Aide2Bridge } from './connector/aide2.mjs';
-    const connector = new Connector({servers, textSafety});
-    const bridge = new Aide2Bridge({connector,
-      platformURL: 'https://platform.example', workspaceId,
-      token: process.env.AIDE_APP_TOKEN, // broker-injected; never put it in argv/logs
-      app: {id: 'craftmax', name: 'CraftMax'},
-      chatBody: trustedBodyId, chatOwner: trustedOwnerId,
-    });
-    bridge.start();
-    // On SIGTERM/shutdown: bridge.stop();
-
-Chat is disabled unless BOTH `chatBody` and `chatOwner` are pinned by the host.
-Only that body's authenticated addressed-owner `mc.heard` is sent as `chat.send`.
-Only new `chat.message` notifications in the acknowledged thread with role
-`cogent` become `mc.reply` to that pinned body, provided its advertised owner
-matches. User echoes, foreign threads, duplicate sequence numbers and chat history
-are never rendered to players. A busy chat delivery is dropped, not queued;
-`chat-result` exposes its real Connector disposition. No chat safety context means
-no text dispatch. Other helpers' addressed chat remains available as a subscribed
-sensor, not implicitly part of this chat thread.
-
-AIDE 2 names must match `[a-z][a-z0-9_]{0,63}`: upstream rejects dots. Therefore
+Names must match `[a-z][a-z0-9_]{0,63}`: upstream rejects dots. Therefore
 wire `mc.goto` is registered as `mc_goto`, `mc.state` as `mc_state`, and so on.
 The operations and schemas under `spec/v0.1/` are unchanged. Registration inlines
 all schema references (no remote fetches), registers all live supported ops except
@@ -216,6 +161,15 @@ column beside the structure. Its nullable `ground:{pos,block}` is the first visi
 solid cell within 16 blocks below the helper feet voxel, in the same X/Z column,
 loaded and claimed only. A roof sample is not natural ground. Confirm the surface
 against neighbouring floor observations, or ask the owner if null/ambiguous/uneven.
+For "remove the roof", "demolish this building" or "make it bigger", first query
+`mc.query {what: "structure", seed: {x,y,z}, floor_y}` using the owner gaze and
+confirmed surface. It returns the loaded, claimed connected component beyond the
+16-block scan: `found`, `bounds`, `block_count`, `materials`, `roof_y`, `truncated`.
+A truncated result is partial, and `roof_y` is only the highest solid layer, not
+a semantic roof classifier. The aggregate includes occluded connected blocks but
+never grants action sight/reach or permission to clear every cell in its box.
+Omitted floor uses a terrain-material heuristic; always confirm it for demolition.
+
 Set `mc_clear_area` box bottom to surface+1 AND `floor_y` to the surface block Y.
 Keep that floor fixed through all chunks; never lower it as the helper descends.
 The adapter excludes cells `y <= floor_y` before reads, approaches or dig creation.
@@ -292,49 +246,6 @@ and purpose/prompt/schema hash changes before replacing recordings.
 The long idle test uses production ping/silence intervals, asserts zero
 re-registration/backoff over 310s, then disables pongs to prove failure detection.
 
-Optional independent upstream-wire check (otherwise explicitly skipped):
-
-    # Clean aide-harness-v4 checkout pinned to a95c88151e4b7ad1cbe33f611f37be59cb43a2a1
-    # Node >=24.12 is required by the upstream TypeScript/SQLite backend.
-    npm --prefix ../aide-harness-v4/controller ci
-    AIDE2_HARNESS_V4="$PWD/../aide-harness-v4" node --test connector/test/aide2-v4.test.mjs
-
-This runs the actual unmodified v4 Controller, AIDE interface, Message Router and
-demo relay, with a deterministic registered test coglet (no model or Paper).
-It checks FL-1 discovery/flat acts,
-subscribe/sense/unsubscribe, exact error envelopes, backend chat idempotency,
-UUID chat notifications reaching the pinned-owner text gate, and frontend close.
-
-The pinned harness repository is private. Public CI runs the self-contained wire
-regressions on Node22 and Node24; it does not claim backend interop. The actual
-backend test is opt-in with an authorized clean checkout, and reports a skip
-without `AIDE2_HARNESS_V4`. No harness source or cross-repository credentials are
-published here.
-
-The bridge speaks AIDE 2 0.6.0 (`aide-sdk` tag `v0.6.0`, `PROTOCOL.md`):
-`aide.presence`, `chat.message` and `chat.state` dispatch by method even with IDs;
-outbound requests and every `sense` get fresh UUIDs. Notifications get no replies.
-Legacy id-less notices remain accepted, without granting extra action authority.
-The slim bridge is retained instead of adopting the SDK: the v0.6.0 SDK automatically
-reads chat history and retries delivery, unlike this live-only, no-replay host.
-Its Node >=24 engine also exceeds CraftMax's Node22 baseline; npm returned 404
-for `@softmax-universe/aide@0.6.0` during evaluation. No dependencies or upstream
-source are vendored. IngressBudget/maxPayload, strict Connector schemas, host
-chat pins and terminal 1008/4001/4003 stops remain in force.
-
-Historical 0.5.x interoperability remains separately opt-in:
-
-    # Clean checkout pinned to aed968bd6d28cd81dd81c54accaff313a32beb89
-    npm --prefix ../aide-harness ci --ignore-scripts
-    AIDE2_HARNESS=../aide-harness node --test connector/test/aide2-upstream.test.mjs
-
-This starts the unmodified upstream relay and compiles the entire generated
-registration with upstream's parser/compiler. Its hosting command is stubbed and
-its backend is a deterministic protocol peer: no Docker/inference/real cogent or
-physical Minecraft claim is made. The standard loopback suite covers all four
-verbs, overflow/coalescing, duplicate act IDs, capability withdrawal, chat gates,
-relay reconnect and backend replacement. Existing demo/Paper CI remains separate.
-
 ## Factory Ticket Sink (CM-1)
 
 `createTicketSink(config)` in `ticket-sink.mjs` returns `{submit(ticket)}`.
@@ -365,7 +276,10 @@ Configurations:
 - `file`: `path` required. Creates parent directories and a private JSONL file,
   appending the ticket plus receipt. Reads prior keys after restart; serializes
   cooperating writers across sink instances/processes using an exclusive sibling
-  `.lock` directory and fsyncs each record. Corrupt/incomplete JSONL fails closed.
+  `.lock` directory and fsyncs each record, including previously visible records
+  before duplicate acknowledgement after a failed file sync. Directory entries
+  are not fsynced: this is not a power-loss durability guarantee for newly
+  created paths. Corrupt/incomplete JSONL fails closed.
   A crashed writer may leave a lock: inspect the file and confirm the writer is
   gone before manually removing it; locks are never stolen automatically.
 - `webhook`: `url`, optional `bearerEnv` naming a credential environment variable.
@@ -568,11 +482,6 @@ reported hello server name cannot replace its configured identity.
   A 30s action deadline + 5s result grace can terminate with 1006 despite healthy
   pongs: do not confuse receipt loss with silence or weaken cancellation/replay
   fences based on a close code alone. Non-retrying shutdowns do not emit backoff.
-  With owned Paper and both optional builds enabled, `npm --prefix connector run
-  paper:build-liveness` checks 95s of repeated fill/blueprint/pull activity through
-  the real Aide2Bridge and a scripted relay. It runs in the main/scheduled/manual
-  `paper-stories-and-soak` matrix, not fast PR smoke. See the scoped, unreproduced
-  incident report in `docs/evidence/ws-build-investigation/`.
 - The synchronous log hook receives each session-valid inbound and every outbound
   JSON message with server/generation/direction. Token strings are redacted,
   including an echoed credential; sink failure disables the connection. A no-op

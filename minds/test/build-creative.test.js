@@ -29,7 +29,7 @@ function rig(params={placements:cells},options={}) {
   } else if(a.kind==='mc.goto'){code='arrived';evidence={pos:{x:a.payload.x,y:a.payload.y,z:a.payload.z}};}
   else if(a.kind==='mc.place') {
    assert.ok(!world.has(key(a.payload)),'do not overwrite');
-   code='placed';evidence={changed:[{pos:{x:a.payload.x,y:a.payload.y,z:a.payload.z},from:'minecraft:air',to:a.payload.block}],held:null};
+   code='placed';evidence={changed:[{pos:{x:a.payload.x,y:a.payload.y,z:a.payload.z},from:'minecraft:air',to:a.payload.block}],held:clone(options.inventory?.[0]??null)};
    world.set(key(a.payload),a.payload.block);
   } else if(a.kind==='mc.stop')code='stopped';
   else assert.fail(`creative must never use a chest: ${a.kind}`);
@@ -132,8 +132,51 @@ for(const flaw of ['held','missing-held','missing-change','duplicate-change','wr
 test('creative keeps arrival and inventory receipt barriers',()=>{
  const arrival=rig(undefined,{result:(a,r)=>a.kind==='mc.goto'?{...r,evidence:{pos:{x:500,y:78,z:500}}}:r});arrival.pump();
  assert.equal(arrival.memory.job.failure.code,'invalid_arrival');assert.equal(arrival.memory.job.placed,0);
- const hand=rig(undefined,{inventory:[{item:block,count:2}]});hand.pump();
- assert.equal(hand.memory.job.failure.code,'preexisting_held');assert.equal(hand.memory.job.placed,0);
+ for(const inventory of [[{item:block,count:0}],[{item:block,count:65}],[{item:block,count:2,extra:true}],
+  [{item:block,count:2},{item:other,count:1}]]) {
+  const hand=rig(undefined,{inventory});hand.pump();
+  assert.equal(hand.memory.job.failure.code,'invalid_inventory');assert.equal(hand.memory.job.placed,0);
+ }
+});
+
+for(const moves of ['fly','walk'])for(const sourceMode of ['absent','null','present'])
+ for(const held of [{item:'minecraft:stone',count:46},{item:'minecraft:diamond',count:1}])
+ test(`creative ${moves}, source=${sourceMode}: preserves preexisting ${held.item} through completion`,()=>{
+ const inventory=[clone(held)],r=rig({placements:cells,...(sourceMode==='present'?{source}:sourceMode==='null'?{source:null}:{})},
+  {context:context(moves),inventory});r.pump();
+ assert.equal(r.memory.job.status,'done');assert.equal(r.memory.job.placed,cells.length);
+ assert.deepEqual(r.memory.job.held,held);assert.deepEqual(inventory,[held]);
+ assert.deepEqual(r.world,new Map(cells.map(p=>[key(p),p.block])));
+ assert.equal(r.sent.filter(a=>a.kind==='mc.place').length,cells.length);
+ assert.ok(r.sent.every(a=>!['mc.take','mc.store','mc.view_container','mc.stop'].includes(a.kind)));
+ for(const row of r.trace.filter(row=>row.event.payload?.code==='placed')) {
+  assert.deepEqual(row.event.payload.evidence.held,held);assert.deepEqual(row.out.memory.job.held,held);
+ }
+ let replay=initialMemory(body);for(const row of r.trace){const out=step(row.event,replay);assert.deepEqual(out,row.out);replay=out.memory;}
+});
+
+for(const changed of [null,{item:'minecraft:stone',count:45},{item:'minecraft:stone',count:47},
+ {item:block,count:46},{item:'minecraft:stone',count:46,extra:true},undefined])
+ test(`creative rejects changed or malformed preexisting hand: ${JSON.stringify(changed)}`,()=>{
+ const held={item:'minecraft:stone',count:46},r=rig(undefined,{inventory:[held],result:(a,r)=>{
+  if(a.kind==='mc.place'){if(changed===undefined)delete r.evidence.held;else r.evidence.held=clone(changed);}return r;
+ }});r.pump();
+ assert.equal(r.memory.job.status,'needs-help');assert.equal(r.memory.job.failure.code,'invalid_place_evidence');
+ assert.equal(r.memory.job.placed,0);assert.deepEqual(r.memory.job.held,held);
+ assert.equal(r.sent.filter(a=>a.kind==='mc.place').length,1);assert.ok(r.sent.some(a=>a.kind==='mc.stop'));
+});
+
+test('creative with a preexisting hand skips all correct cells without unloading',()=>{
+ const held={item:other,count:46},r=rig(undefined,{inventory:[held],world:cells.map(p=>[key(p),p.block])});r.pump();
+ assert.equal(r.memory.job.status,'done');assert.equal(r.memory.job.skipped,cells.length);assert.equal(r.memory.job.placed,0);
+ assert.deepEqual(r.memory.job.held,held);assert.equal(r.sent.some(a=>a.kind==='mc.store'),false);
+});
+
+test('survival still refuses a preexisting hand without moving or placing',()=>{
+ const held={item:other,count:46},r=rig({source,placements:cells},{context:{...context(),creative:false},inventory:[held]});r.pump();
+ assert.equal(r.memory.job.status,'needs-help');assert.equal(r.memory.job.failure.code,'preexisting_held');
+ assert.deepEqual(r.memory.job.held,held);assert.equal(r.memory.job.placed,0);
+ assert.ok(r.sent.every(a=>!['mc.goto','mc.place','mc.take','mc.store'].includes(a.kind)));
 });
 
 test('creative source and placements remain claim/reservation fenced',()=>{
@@ -152,7 +195,7 @@ test('active creative context is bound and stale/wrong-body receipts do not adva
  r.pump();assert.equal(r.memory.job.status,'done');
 });
 
-test('creative recovery rejects unexpected inventory rather than trying a null-source unload',()=>{
+test('creative recovery preserves freshly observed inventory without a null-source unload',()=>{
  const r=rig();
  // Supply recovery authorization before starting the job, exactly as a host does.
  let m=step({kind:'build.context',body,payload:{createdAtMs:10,claimRevision:'v1'}},r.initial).memory;
@@ -162,5 +205,6 @@ test('creative recovery rejects unexpected inventory rather than trying a null-s
  out=step({kind:'mc.result',body,correlation_id:out.actions[0].correlation_id,payload:{status:'done',code:'stopped'}},out.memory);
  assert.equal(out.actions[0].kind,'mc.query');
  out=step({kind:'mc.result',body,correlation_id:out.actions[0].correlation_id,payload:{status:'done',code:'queried',evidence:{what:'inventory',inventory:[{item:block,count:1}]}}},out.memory);
- assert.equal(out.memory.job.failure.code,'preexisting_held');assert.deepEqual(out.actions.map(a=>a.kind),['mc.stop','mc.reply']);
+ assert.equal(out.memory.job.status,'running');assert.deepEqual(out.memory.job.held,{item:block,count:1});
+ assert.equal(out.memory.job.reconcileInventory,undefined);assert.deepEqual(out.actions.map(a=>a.kind),['mc.goto']);
 });

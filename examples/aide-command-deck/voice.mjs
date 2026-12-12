@@ -1,36 +1,79 @@
 // Voice is another ingress to host-pinned chat, never mc.heard or a new app.
+import {unsupportedChatControl} from './native-chat-text.mjs';
 import {providerSTT} from '../../connector/voice/sidecar.mjs'; import {providerTTS} from '../../connector/voice/tts.mjs';
 import {openAIProvider} from '../voice-companion/provider.mjs';
 import {deckSessionConfig} from './voice-session.mjs';
+import {MAX_STT_BYTES,STT_DEADLINE_MS} from '../../connector/voice/limits.mjs';
 import {Readable,Transform} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
+import {randomUUID} from 'node:crypto';
 export function configuredVoice(env=process.env) {
-  if (!env.OPENAI_API_KEY) return {}; return {transcribe:providerSTT({key:env.OPENAI_API_KEY,endpoint:env.VOICE_STT_ENDPOINT,model:env.VOICE_STT_MODEL}),
-    speak:providerTTS({key:env.OPENAI_API_KEY,endpoint:env.VOICE_TTS_ENDPOINT,model:env.VOICE_TTS_MODEL,voice:env.VOICE_TTS_VOICE,speed:env.VOICE_TTS_SPEED}),
+  if (!env.OPENAI_API_KEY) return {}; return {transcribe:providerSTT({key:env.OPENAI_API_KEY,endpoint:env.VOICE_STT_ENDPOINT,model:env.VOICE_STT_MODEL,language:env.VOICE_STT_LANGUAGE,prompt:env.VOICE_STT_PROMPT}),
+    speak:providerTTS({key:env.OPENAI_API_KEY,endpoint:env.VOICE_TTS_ENDPOINT,model:env.VOICE_TTS_MODEL,voice:env.VOICE_TTS_VOICE,speed:env.VOICE_TTS_SPEED,retries:env.VOICE_TTS_RETRIES===undefined?undefined:Number(env.VOICE_TTS_RETRIES)}),
     realtime:openAIProvider({key:env.OPENAI_API_KEY,config:deckSessionConfig}),
   }; }
-export function voiceRoutes({sidecar,chat,transcribe,speak,timeoutMs=15000}) {
-  const busy=new Set(); return async (req,res,json) => {
-    const stt=req.url === '/api/voice/stt', kind=stt?'STT':'TTS'; if (req.method !== 'POST') throw Error('Method not allowed'); const provider=stt?transcribe:speak;     if (!provider) {json(503,{error:`${kind} not configured on this server`});return;} if (busy.has(kind)) {json(429,{error:`${kind} busy; do not replay`});return;}
-    busy.add(kind); const abort=new AbortController(), signal=AbortSignal.any([abort.signal,AbortSignal.timeout(timeoutMs)]); const disconnected=()=>abort.abort();res.once('close',disconnected);
+export const voiceFailure=(kind,error,tail,log=console.warn)=>{
+  const status=Number.isInteger(error?.status)?error.status:undefined;
+  log(`[voice] ${kind} failed: status=${status??'none'} attempts=${error?.attempts??1} ${error?.message??error}`);
+  return Error(`${kind} failed${status?` (HTTP ${status})`:''}; ${tail}`);
+};
+export function voiceRoutes({sidecar,chat,captureVoiceChat,transcribe,speak,timeoutMs,log=console.warn}) {
+  const busy=new Set(), recordings=new Map();
+  return async (req,res,json) => {
+    const stt=req.url === '/api/voice/stt', kind=stt?'STT':'TTS';
+    if (req.method !== 'POST') throw Error('Method not allowed');
+    const provider=stt?transcribe:speak;
+    if (!provider) {json(503,{error:`${kind} not configured on this server`});return;}
+    const type=(req.headers['content-type']??'').toLowerCase();
+    const recordingId=req.headers['x-craftmax-ptt'];
+    if (stt && recordingId==='start') {
+      if (!req.headers.origin) throw Error('Exact voice Origin required');
+      if (type || req.headers['transfer-encoding'] || Number(req.headers['content-length']??0)!==0)
+        throw Error('Expected empty PTT start request');
+      const thread=sidecar.thread, now=Date.now();
+      if (!thread) throw Error('CraftMax conversation not ready');
+      for (const [id,recording] of recordings) {
+        if (recording.expiresAt<=now || recording.thread!==thread) recordings.delete(id);
+      }
+      if (recordings.size>=64) recordings.delete(recordings.keys().next().value);
+      const admit=captureVoiceChat?.() ?? chat;
+      const id=randomUUID();
+      recordings.set(id,{admit,thread,expiresAt:now+60_000});
+      json(200,{id});
+      return;
+    }
+    if (busy.has(kind)) {json(429,{error:`${kind} busy; do not replay`});return;}
+    let recording;
+    // Browser audio must use start-time custody. Native WAV and originless
+    // programmatic STT callers still use the upload-time capture.
+    if (stt && (recordingId!==undefined || req.headers['sec-fetch-site'] ||
+        (req.headers.origin && type.startsWith('audio/webm')))) {
+      recording=recordings.get(recordingId);
+      recordings.delete(recordingId);
+      if (!recording || recording.expiresAt<=Date.now() || recording.thread!==sidecar.thread)
+        throw Error('PTT recording session missing or expired; start a new recording');
+    }
+    busy.add(kind); const abort=new AbortController(), signal=AbortSignal.any([abort.signal,AbortSignal.timeout(timeoutMs??(stt?STT_DEADLINE_MS:15000))]); const disconnected=()=>abort.abort();res.once('close',disconnected);
     // Bound slow uploads too, not only provider inference. A closed socket cannot admit chat.
-    const uploadTimer=setTimeout(()=>req.destroy(),5000); try {
-      const type=(req.headers['content-type']??'').toLowerCase(); if (stt ? !/^audio\/(?:wav|webm(?:\s*;\s*codecs=opus)?)$/.test(type) : type.split(';')[0] !== 'application/json')
+    const uploadTimer=setTimeout(()=>req.destroy(),stt?30000:5000); try {
+      const admit = stt ? (recording?.admit ?? captureVoiceChat?.() ?? chat) : undefined;
+      if (stt ? !/^audio\/(?:wav|webm(?:\s*;\s*codecs=opus)?)$/.test(type) : type.split(';')[0] !== 'application/json')
         throw Error(stt?'Expected audio/webm (Opus) or audio/wav':'Expected application/json');
-      const limit=stt?1_000_000:4096;       if (Number(req.headers['content-length'])>limit) throw Error('Request too large');
+      const limit=stt?MAX_STT_BYTES:4096;       if (Number(req.headers['content-length'])>limit) throw Error('Request too large');
       let bytes=0;const chunks=[];
       for await (const chunk of req) {
         bytes+=chunk.length;if(bytes>limit)throw Error('Request too large');chunks.push(chunk);
       }
       clearTimeout(uploadTimer);signal.throwIfAborted();
       const body=Buffer.concat(chunks); if (!bytes)throw Error('Empty voice request');
-      const thread=sidecar.thread; if (!thread)throw Error('CraftMax conversation not ready');
+      const thread=recording?.thread ?? sidecar.thread; if (!thread)throw Error('CraftMax conversation not ready');
+      if (sidecar.thread!==thread)throw Error('Conversation changed; discarded recording');
       if (stt) {
-        let text; try {text=await provider(body,{signal,contentType:type === 'audio/wav' ? 'audio/wav' : 'audio/webm'});} catch {throw Error('STT failed; check server configuration or retry a new turn');}
+        let text; try {text=await provider(body,{signal,contentType:type === 'audio/wav' ? 'audio/wav' : 'audio/webm'});} catch(error) {throw voiceFailure('STT',error,'check server configuration or retry a new turn',log);}
         signal.throwIfAborted(); if (sidecar.thread !== thread)throw Error('Conversation changed; discarded transcript');
-        if (typeof text !== 'string' || !text.trim() || text.length>4096)throw Error('Invalid or empty transcript');
+        if (typeof text !== 'string' || !text.trim() || text.length>4096 || unsupportedChatControl.test(text))throw Error('Invalid or empty transcript');
         text=text.trim(); // chat() rechecks live helper/owner and relay custody at actual admission.
-        const receipt=await chat(text,req.headers['x-craftmax-voice-turn']); json(200,{text,...receipt});
+        const receipt=await admit(text,{source:'voice'},req.headers['x-craftmax-voice-turn']); json(200,{text,...receipt});
       } else {
         const p=JSON.parse(body); // Speak only already-projected helper replies, not caller-supplied prose,
         // owner messages, diagnostics or foreign history.
@@ -39,7 +82,7 @@ export function voiceRoutes({sidecar,chat,transcribe,speak,timeoutMs=15000}) {
         const message=sidecar.view.chat.find(m=>m.id===p.id && m.thread===thread);
         if (!message || !['cogent','assistant'].includes(message.role) || typeof message.text !== 'string' ||
             !message.text.trim() || message.text.length>4096)throw Error('Expected a retained helper reply (max 4096 characters)');
-        let audio; try {audio=await provider(message.text,{signal,format});} catch {throw Error('TTS failed; check server configuration');}
+        let audio; try {audio=await provider(message.text,{signal,format});} catch(error) {throw voiceFailure('TTS',error,'check server configuration',log);}
         if (format === 'pcm') {
           signal.throwIfAborted();
           // pipeline owns drain/backpressure, upstream cancellation and socket

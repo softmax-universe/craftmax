@@ -1,0 +1,42 @@
+{
+  "testedCommit": "6eec8f28a5ba0ed636f8510910787ec5a72604ca",
+  "baseCommit": "04d07d79313faf227ffb81354170294966196641",
+  "worker": "worker-a3",
+  "startedAt": "2026-12-11T05:35:46.759804+00:00",
+  "completedAt": "2026-12-11T06:28:40.615503+00:00",
+  "command": "demo/run.sh --hold",
+  "executionCustody": "native user systemd service craftmax-slice6-run8; durable source/state outside disposable session",
+  "wrapperExit": 0,
+  "tailnetProbeExit": 0,
+  "teardownExit": 0,
+  "statusExit": 0,
+  "portsClosed": {
+    "28665": true,
+    "28675": true,
+    "28680": true
+  },
+  "failedTests": [],
+  "tapSummaries": [
+    "# tests 1908",
+    "# pass 1907",
+    "# fail 0",
+    "# cancelled 0",
+    "# skipped 1",
+    "# duration_ms 604487.883788",
+    "# tests 203",
+    "# pass 203",
+    "# fail 0",
+    "# cancelled 0",
+    "# skipped 0",
+    "# duration_ms 2335001.101382",
+    "# tests 8",
+    "# pass 8",
+    "# fail 0",
+    "# cancelled 0",
+    "# skipped 0",
+    "# duration_ms 15017.580068"
+  ],
+  "heldSuccessMarker": true,
+  "denialAndMovementProbe": "TAP version 13\n{\"wire\":{\"status\":\"done\",\"code\":\"arrived\",\"note\":\"\",\"evidence\":{\"pos\":{\"x\":43,\"y\":80,\"z\":40}}},\"owner\":{\"name\":\"[AI] Pip\",\"pos\":{\"x\":43.44140625,\"y\":80.255126953125,\"z\":40.186279296875}},\"server\":{\"x\":43.44135744866328,\"y\":80.2551432648844,\"z\":40.1862141837789},\"whitelist\":\"NotAllowedProbe refused\"}\n# Subtest: T-DEMO-tailnet: whitelist and terminal movement through a real bound listener\nok 1 - T-DEMO-tailnet: whitelist and terminal movement through a real bound listener\n  ---\n  duration_ms: 1477.606613\n  type: 'test'\n  ...\n1..1\n# tests 1\n# suites 0\n# pass 1\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 1482.92373\n",
+  "accepted": true
+}

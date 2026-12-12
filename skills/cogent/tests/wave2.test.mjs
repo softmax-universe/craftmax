@@ -31,8 +31,8 @@ const scenarios = {
   'guard-friend': { params: { stop: true }, check: io => assert.ok(io.calls.some(c => c.name === 'fixture_stop')) },
   seal_lava: { setup: io => { io.blocks.set('4,64,0', 'minecraft:lava'); io.blocks.set('4,65,0', 'minecraft:air'); }, check: io => assert.equal(io.blocks.get('4,65,0'), 'minecraft:cobblestone') },
 };
-test('library has exactly 20 strategies and all 13 Wave 2 source phrase headers', () => {
-  assert.equal(Object.keys(skills).length, 20); assert.equal(names.length, 13);
+test('library has exactly 23 strategies and all 13 Wave 2 source phrase headers', () => {
+  assert.equal(Object.keys(skills).length, 23); assert.equal(names.length, 13);
   for (const name of names) assert.ok(loadPhraseIndex().some(e => e.skill === name), name);
 });
 for (const name of names) {
@@ -67,7 +67,7 @@ for (const name of names.filter(name => !unsupported.has(name))) test(`${name}: 
   assert.equal(result.status, 'failed', JSON.stringify(result));
   assert.equal(io.calls.filter(c => c.method === 'act').length, 1);
 });
-test('canonical profile exposes only 18 compatible strategies regardless of player kind', () => {
+test('canonical profile exposes 19 compatible strategies regardless of player kind', () => {
   const io = new SurvivalAide();
   assert.deepEqual(availableSkills(Object.keys(skills), { registry: io.reg, config: fullConfig }), Object.keys(skills).filter(name => !unsupported.has(name)));
   delete io.reg.apps[0].kind;
@@ -90,8 +90,8 @@ test('recall gates Wave 2 commands against canonical and minimal profiles', () =
   assert.deepEqual(skillRequest('seal the water', { owner: 'p_owner', requester: 'p_owner' })?.params, { liquid: 'water' });
 });
 test('every optional verb translates bounded canonical params without npm', () => {
-  const samples = { craft: { item: 'minecraft:stick', count: 4 }, smelt: { item: 'minecraft:raw_iron', count: 3 }, torch: { force: false }, harvest: { crop: 'carrots', count: 4 }, till_sow: { x: 0, y: 64, z: 0, seed: 'minecraft:wheat_seeds' }, explore: { seconds: 5, dir: 'east', distance: 16 }, attack: { mob: 'minecraft:zombie' }, eat: { item: 'minecraft:bread' }, sleep: { x: 0, y: 64, z: 0 } };
-  assert.equal(OPTIONAL_OPERATIONS.length, 9);
+  const samples = { view_container: { x: 2, y: 64, z: 0 }, craft: { item: 'minecraft:stick', count: 4 }, smelt: { item: 'minecraft:raw_iron', count: 3 }, torch: { force: false }, harvest: { crop: 'carrots', count: 4 }, till_sow: { x: 0, y: 64, z: 0, seed: 'minecraft:wheat_seeds' }, explore: { seconds: 5, dir: 'east', distance: 16 }, attack: { mob: 'minecraft:zombie' }, eat: { item: 'minecraft:bread' }, sleep: { x: 0, y: 64, z: 0 } };
+  assert.equal(OPTIONAL_OPERATIONS.length, 10);
   for (const [kind,args] of Object.entries(samples)) {
     assert.deepEqual(translate({ kind, ...args, timeout: 30 }, fullConfig).payload.args, args);
     assert.throws(() => translate({ kind, ...args, invented: true }, fullConfig), /unsupported/);

@@ -297,7 +297,7 @@
   },
   "driver/bin/gen-types.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "021cda4089ee3add8e81c6d230555f6a3677c66deeacb9a3b657daf40e18087f",
+    "executableSignature": "a2e4535eeed242eb42082a218f0d77479cce761ea2b482c2407eb71070a588d1",
     "callsSignature": "86d133d0d5584b8c587ed4fb7e0d460bccc2dde829bd7fc74377eaf7838d9bd6",
     "callCount": 169,
     "sendSites": [
@@ -401,8 +401,8 @@
   },
   "driver/conformance/claim-fixture.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "1a35c8ee3ff55ef9b61b108193ab1fdfa4842483b53262172bc8c743989baab3",
-    "callsSignature": "48341cb4529882e1d3b892c5d27be052c74fe571ec4674083809619cc469cca3",
+    "executableSignature": "701a70088639a18d82ba0a202f4b9627114aa8e6279b9b53060b70fba1916716",
+    "callsSignature": "3e422238bd1a40ef5b9c24473670f4e387e28541ccc47a55b0269d2eabe40786",
     "callCount": 11,
     "sendSites": [],
     "imports": [
@@ -492,6 +492,21 @@
       }
     ]
   },
+  "driver/conformance/connector-endpoint.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "cc2afecd1bc341df434257b0fda8eb5e15c8620ba2e5308f6ca8c68b7573b567",
+    "callsSignature": "95298f86fbfccdf995de0a93ef413359ec746f89b33b1ecf49027399480718a8",
+    "callCount": 4,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../src/faultproxy.mjs",
+        "target": "driver/src/faultproxy.mjs",
+        "signature": "4c2510e35e119d4c4a05053f549b6ed1f7692d7f652b1159d70df3a8437ea0e3"
+      }
+    ]
+  },
   "driver/conformance/drops-fixture.mjs": {
     "classification": "fixture-only",
     "executableSignature": "29cfde17810316fdab06a46b5cd09d7c375ae2a676d6619b74d094c346a5e1e2",
@@ -555,8 +570,8 @@
   },
   "driver/conformance/fixture.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "95493eea02df2386b2cbed7cb8a1179f13ff5308def7c01d6efa6d2cb6206380",
-    "callsSignature": "e3ddcec70e0265e9c5de09c4e11dbfa7aefb7d4dc56f56b4cb1490c35eca84fd",
+    "executableSignature": "ffef4dccc2e57776c9980c3c630bb53041c67757f50bc388266fd3c398731087",
+    "callsSignature": "435e8bf3ba22a197befd2bf0609937191e01914bd279bfd819d2639e78d39f23",
     "callCount": 96,
     "sendSites": [
       {
@@ -997,9 +1012,9 @@
   },
   "driver/conformance/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "20bc643f5d374b6bc306747e3ad71bbe56e19ee2422130e2c43f502fdc77abf8",
-    "callsSignature": "318f8728f90ea239956c05cf2264ab8da48c1b1fc0accf82481880afa29bb185",
-    "callCount": 48,
+    "executableSignature": "e68dcf8ff59cee9de78faed698e7070b4bd0a6da2aec2c31b058db514345ecd4",
+    "callsSignature": "2bd8d1a81fcc434b3b5fdc47bf148fd4fe20573191c40fa5891e66164d74d347",
+    "callCount": 62,
     "sendSites": [],
     "imports": [
       {
@@ -1481,9 +1496,9 @@
   },
   "driver/kit/trace.mjs": {
     "classification": "reviewed-tooling",
-    "executableSignature": "8b7adbd1924f263bc9d8cd85dcdaf50600a3b05780b590f66e09f3f8180da69b",
-    "callsSignature": "fe886cdeec008ab3347da637c96eb9529b5c224ad731d1c876a34dd126066643",
-    "callCount": 23,
+    "executableSignature": "1bb641e145319d15dfa93aa1996c2994e57759c067bff9a86875677da4267a44",
+    "callsSignature": "0b896079369feb943fe9d0cd48478b813be0c1d9a5d6f197e7533f39173edcdf",
+    "callCount": 28,
     "sendSites": [],
     "imports": [
       {
@@ -4267,9 +4282,9 @@
   },
   "driver/src/creative-build-job.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "86a87a77f7be34b48fb97dcb20ad53f2f10b79f82f8a89703e7c51a4a7e946df",
-    "callsSignature": "922c061f92103f8c36da90fa9129b5dbdd618775feddd289cfeedd324bb65d54",
-    "callCount": 127,
+    "executableSignature": "c4459985d982005151bb62ea4d2bbe712bcf3acaf0987a157663a9c67de6648a",
+    "callsSignature": "228850e955430a2a37d24a7372db67da79128b9e5c9c366b6b0517072e7a3a3c",
+    "callCount": 141,
     "sendSites": [
       {
         "context": "<module>/CreativeBuildJob/#barrier/task",
@@ -4308,6 +4323,18 @@
         "specifier": "../../minds/core/build-access.js",
         "target": "minds/core/build-access.js",
         "signature": "5cf5229f55891e85fca8e141cf62b0954582a99a8cfec8f62ff4bf68f21c011c"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/core/build-plan.js",
+        "target": "minds/core/build-plan.js",
+        "signature": "2f603e0e03ba2383ca0c16b87898e01a0f2db086befdd50bc40ef8813351fe91"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../minds/design/index.js",
+        "target": "minds/design/index.js",
+        "signature": "8c45194ca4748d380de642235ac92611b3b2b0f8888fe5c0964e384778173373"
       }
     ]
   },
@@ -4465,9 +4492,9 @@
   },
   "driver/src/mcp.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1f6e7d40385a89c83aaaf0eb1af9643bcba2235a35a35bde8aae8376c0960fee",
-    "callsSignature": "eb76a0b7012e2d20725215ef1dd44009f97815b5900d23ee8999696851133c4d",
-    "callCount": 61,
+    "executableSignature": "06e3ec3341807bc59f6b28699c4df0d680bda1c708edf0f2c47a0e380147be9b",
+    "callsSignature": "fdfb62e4db4aafb5541f9201fa381047b72605cd3f7d9173d265219b871ff0c2",
+    "callCount": 72,
     "sendSites": [
       {
         "context": "<module>/createMcpServer",
@@ -4493,7 +4520,7 @@
         "kind": "ImportDeclaration",
         "specifier": "@modelcontextprotocol/sdk/types.js",
         "target": null,
-        "signature": "9bb385e41e1a8334492580e838bcbc99341b2e12c362f30cf8d946dd9e4e65f8"
+        "signature": "2eaa3f8f864a60bdcb5338166e704ef5608e03db82a0244121224d368858d3d4"
       },
       {
         "kind": "ImportDeclaration",
@@ -4760,8 +4787,8 @@
   },
   "driver/src/owner.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "73ed92d27cae56136e898414e26a6725bc394e5de6713da11e687f32e3f9463c",
-    "callsSignature": "faf43fb0dc4f4ad9da1a1cc6a05ad0a6a0349c3bc37536235c13266213705637",
+    "executableSignature": "306a91d1fb1a2b017be55fa07659e6dedd0055334d200f957ae865effd43e6bf",
+    "callsSignature": "52a2d9eed864f0532e04d442553d123822c2ff28ec6a7202acd70c4a900e6bb4",
     "callCount": 49,
     "sendSites": [],
     "imports": [
@@ -4835,9 +4862,9 @@
   },
   "driver/src/rcon.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "6a8c0b6f9e2ceef3bdd667526065bf2f4964273550a2a3850641fd2113444323",
-    "callsSignature": "409bc09ebc02b62f1fd3f2f584bc6b68a6936625f550299df387693385363121",
-    "callCount": 92,
+    "executableSignature": "5778d1917ea61005a1b059cc58cf1a45d41294990407dbac8219893c5b85c702",
+    "callsSignature": "9ccbd3609f9aa97b0086fd9b1d4563a045e7cd7be1603e2911a062136b68d5d3",
+    "callCount": 94,
     "sendSites": [
       {
         "context": "<module>/Rcon/connect/res",

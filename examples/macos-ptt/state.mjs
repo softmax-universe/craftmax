@@ -1,24 +1,31 @@
 // Pure device/HTTP lifecycle with injected effects; no GUI/microphone in tests.
 import {createVoiceHud} from './hud.mjs';
 import {randomUUID} from 'node:crypto';
+import {MAX_AUDIO_BASE64} from './limits.mjs';
 export class Session {
   constructor({client,play=async()=>{},stopPlayback=()=>{},log=()=>{},tts=false,hudOptions={}}) {
     Object.assign(this,{client,play,stopPlayback,log,tts});
     this.active=false;this.ready=!tts;this.closed=false;this.recording=null;this.lastId=0;
-    this.epoch=0;this.seen=new Set();this.queue=[];this.speaking=false;
+    this.epoch=0;this.gate=0;this.seen=new Set();this.queue=[];this.speaking=false;
     const hud=createVoiceHud({...hudOptions,send:value=>client.hud?.(value)});
     this.hud={update:(state,text)=>hud.update(state,text,this.voiceTurn)};
   }
   silence(){this.speechEpoch=(this.speechEpoch??0)+1;this.queue=[];this.speechAbort?.abort();this.stopPlayback();this.speaking=false;}
-  cancel(clearHud=true){if(clearHud)this.hud.update('clear');this.latestText='';this.epoch++;if(this.recording!==null)this.log('Turn discarded.');this.recording=null;this.upload?.abort();this.upload=null;this.silence();}
+  cancel(clearHud=true){if(clearHud)this.hud.update('clear');this.latestText='';this.epoch++;if(this.recording!==null)this.log('Turn discarded.');this.recording=null;this.upload?.abort();this.upload=null;this.warmAbort?.abort();this.silence();}
   device(event) {
     if(this.closed)return;
-    if(event.type==='focus'){this.active=event.active===true;if(!this.active)this.cancel();return;}
+    if(event.type==='focus'){this.gate=event.gate??this.gate;this.active=event.active===true;if(!this.active)this.cancel();return;}
     if(event.type==='cancel'){if(event.id===this.recording)this.cancel();return;}
     if(event.type==='start') {
       if(!Number.isSafeInteger(event.id) || event.id<=this.lastId)return;
-      this.lastId=event.id;this.cancel(false);
-      if(this.active && this.ready){this.recording=event.id;this.voiceTurn=randomUUID();this.hud.update('listening');this.log('Listening…');}return;
+      this.lastId=event.id;this.gate=event.gate??this.gate;this.cancel(false);
+      if(this.active){
+        const warm=new AbortController();this.warmAbort=warm;
+        // No await/retry: warming must never gate recognition or chat admission.
+        try {void Promise.resolve(this.client.prewarm?.(warm.signal)).catch(()=>{});}catch{}
+        if(this.ready){this.recording=event.id;this.voiceTurn=randomUUID();this.hud.update('listening');this.log('Listening…');}
+
+      }return;
     }
     if(event.id!==this.recording || this.recording===null || !this.active || !this.ready)return;
     if(event.type==='partial') {
@@ -37,7 +44,7 @@ export class Session {
       send=signal=>this.client.chat(event.text,signal,this.voiceTurn);
       this.log('Sending…');
     } else {
-      if(typeof event.audio!=='string' || event.audio.length>1_333_336){this.hud.update('clear');this.log('Invalid audio discarded');return;}
+      if(typeof event.audio!=='string' || event.audio.length>MAX_AUDIO_BASE64){this.hud.update('clear');this.log('Invalid audio discarded');return;}
       this.hud.update('sending',this.latestText);
       const audio=Buffer.from(event.audio,'base64');
       send=signal=>this.client.transcribe(audio,signal,this.voiceTurn);
@@ -71,10 +78,11 @@ export class Session {
     this.speaking=true;const epoch=this.speechEpoch,id=this.queue.shift(),controller=new AbortController();this.speechAbort=controller;
     try {
       const audio=await this.client.speak(id,controller.signal);
-      if(epoch===this.speechEpoch && !controller.signal.aborted)await this.play(audio,controller.signal);
+      if(epoch===this.speechEpoch && !controller.signal.aborted)await this.play(audio,controller.signal,this.gate);
     } catch {if(epoch===this.speechEpoch)this.log('Speech unavailable; the text reply remains in the deck.');}
     finally {if(epoch===this.speechEpoch){this.speaking=false;this.speechAbort=null;void this.pump();}}
   }
+  streamLost(){if(this.closed)return;this.ready=!this.tts;this.cancel();}
   close(){this.closed=true;this.cancel();}
 }
 // Recognition/provider text cannot inject terminal control sequences or new lines.

@@ -1,0 +1,89 @@
+// Headless Chromium checks of the real Flightdeck page (S8 UI hygiene gate).
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+
+export async function openDeck(origin) {
+  const { chromium } = await import('playwright-core');
+  const candidates = [process.env.CHROME_BIN, '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
+  const executablePath = process.env.PLAYWRIGHT_USE_BUNDLED === '1' ? undefined : candidates.find(existsSync);
+  const browser = await chromium.launch({ headless: true, executablePath, args: ['--no-sandbox'] });
+  const page = await browser.newPage({ viewport: { width: 1500, height: 1100 } });
+  const pageErrors = [];
+  page.on('pageerror', e => pageErrors.push(String(e)));
+  await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#chat-list', { state: 'attached' });
+  return { browser, page, pageErrors, close: () => browser.close() };
+}
+
+const PANELS = [['memory', 'Memory'], ['build', 'Build Plan'], ['work', 'Work & Factory'], ['slow', 'Slow Prompt'], ['bus', 'Coglets & Bus']];
+
+async function expand(page, id) {
+  const hidden = await page.$eval(`#${id}-body`, n => n.hidden);
+  if (hidden) await page.click(`#${id}-toggle`);
+  await page.waitForFunction(i => !document.querySelector(`#${i}-body`).hidden, id);
+}
+
+export async function panelText(page, id) {
+  await expand(page, id);
+  await page.waitForTimeout(400);
+  return page.$eval(`#${id}-body`, n => n.innerText);
+}
+
+// S8: every panel structured + non-empty, hygiene gates. `expect` lists panel-specific needles.
+export async function uiHygiene(page, { expect = {} } = {}) {
+  const out = {};
+  const removed = await page.$$eval('#rack-expand,#rack-minimize,.rack-actions,#action-follow,#action-goto,#action-inventory,#action-notice', nodes => nodes.map(n => n.id || n.className));
+  assert.deepEqual(removed, [], 'bulk panel and direct helper action controls are removed');
+  for (const [id, title] of PANELS) {
+    const text = await panelText(page, id);
+    out[id] = text;
+    assert.ok(text.trim().length > 20, `${title} panel is non-empty`);
+    assert.doesNotMatch(text, /\[object Object\]|undefined|NaN/, `${title} renders structured values`);
+    assert.doesNotMatch(text, /^\s*[{[]\s*"/m, `${title} has no raw JSON dump`);
+    for (const needle of expect[id] ?? []) assert.match(text, needle, `${title} contains ${needle}`);
+  }
+  const dom = await page.evaluate(() => {
+    const visible = n => { const r = n.getBoundingClientRect(); const s = getComputedStyle(n); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !n.closest('[hidden]'); };
+    const pres = [...document.querySelectorAll('pre')].filter(visible).map(n => n.innerText.slice(0, 80));
+    return { pres, copyJson: [...document.querySelectorAll('button')].filter(b => /Copy JSON/.test(b.textContent)).length,
+      body: document.body.innerText,
+      pills: ['filter-ops', 'filter-tools', 'filter-thought', 'filter-hud', 'filter-scope'].map(id => [id, !!document.getElementById(id), document.getElementById(id)?.textContent?.trim()]) };
+  });
+  assert.deepEqual(dom.pres, [], 'no visible raw <pre> dumps');
+  assert.ok(dom.copyJson >= 1, 'Copy JSON pill present');
+  assert.doesNotMatch(dom.body, /HUD · /, 'no literal "HUD · " prefix');
+  assert.doesNotMatch(dom.body, /\b\d+\.\d+\s?ms\b/, 'latencies are rounded integers');
+  for (const [id, present] of dom.pills) assert.ok(present, `${id} filter pill present`);
+  return { panels: out, dom };
+}
+
+// Thought vs Reply filter pills. With thoughts in the feed, toggling the pill must change what is shown and
+// toggle back; on a fresh boot (nothing thought yet) the pill must at least flip its pressed state.
+export async function thoughtReplyFilter(page, hasThoughts) {
+  const chat = () => page.$eval('#chat-list', n => n.innerText);
+  const pressed = () => page.$eval('#filter-thought', n => n.getAttribute('aria-pressed'));
+  const before = await chat(), p0 = await pressed();
+  await page.click('#filter-thought');
+  await page.waitForTimeout(250);
+  const toggled = await chat(), p1 = await pressed();
+  await page.click('#filter-thought');
+  await page.waitForTimeout(250);
+  const restored = await chat();
+  assert.notEqual(p0, p1, 'Thought pill flips aria-pressed');
+  assert.equal(before, restored, 'Thought pill toggles back');
+  if (hasThoughts) assert.notEqual(before, toggled, 'Thought pill changes the feed');
+}
+
+export async function settingsPanel(page) {
+  await page.click('#settings');
+  await page.waitForTimeout(400);
+  const text = await page.$eval('#settings-popover', n => n.innerText);
+  assert.ok(text.trim().length > 40, 'Settings non-empty');
+  assert.doesNotMatch(text, /^\s*[{[]\s*"/m, 'Settings is not a raw JSON dump');
+  const rows = await page.$$eval('#settings-popover table tr', r => r.length);
+  assert.ok(rows >= 5, `Settings is a structured table (header + Fast/Slow/Face/Factory rows), got ${rows}`);
+  for (const role of ['Fast', 'Slow', 'Face', 'Factory']) assert.match(text, new RegExp(role), `Settings lists ${role}`);
+  const models = await page.$$eval('#model-pickers select option', o => o.map(x => x.textContent));
+  assert.ok(models.length >= 2, 'model catalog has real choices: ' + models.join(','));
+  return { text, models };
+}

@@ -14,6 +14,26 @@ function snapshot(columns=Array.from({length:100},(_,i)=>({x:i%10,z:Math.floor(i
   return {jobId:'survey',claim:clone(claim),blocks,protected:[]};
 }
 const params={source,shape:'floor',origin,size:{width:2,depth:2},block};
+test('survey: plain and bounded stateful rows produce identical plans',()=>{
+  const plain=snapshot(),expected=prepareSurveyBuild(params,plain);
+  for(const state of ['x','x'.repeat(512)]) {
+    const s=snapshot();s.blocks=s.blocks.map(b=>({...b,state}));
+    assert.equal(validSurvey(s),true);assert.deepEqual(prepareSurveyBuild(params,freeze(s)),expected);
+  }
+});
+test('survey: invalid state and unknown row keys reject the entire snapshot',()=>{
+  for(const fields of [{state:''},{state:'x'.repeat(513)},{state:null},{state:1},{state:false},{state:{}},{state:[]},{extra:true},{state:'x',extra:true}]) {
+    const s=snapshot();Object.assign(s.blocks[0],fields);
+    assert.equal(validSurvey(s),false);assert.throws(()=>prepareSurveyBuild(params,s));
+  }
+});
+test('survey: stateful chests remain obstacles, not empty ground or footprint',()=>{
+  for(const pos of [origin,{...origin,y:0}]) {
+    const s=snapshot(),row=s.blocks.find(b=>key(b.pos)===key(pos));
+    row.block='minecraft:chest';row.state='minecraft:chest[facing=north,type=single,waterlogged=false]';
+    assert.equal(validSurvey(s),true);assert.equal(surveyFootprint(params,[origin],s),null);
+  }
+});
 const start=(params,id='survey')=>({kind:'job.start',body:'pip',payload:{id,kind:'build',params}});
 const receipt=(a,status='done',code='shown',evidence={shown:a.payload.text})=>({kind:'mc.result',body:'pip',correlation_id:a.correlation_id,payload:{status,code,evidence}});
 function admit(params,s=snapshot()) {
@@ -151,3 +171,20 @@ test('road starts/ends must be safe and known, including source and border headr
   s.claim.max.y=3;s.blocks=s.blocks.filter(b=>b.pos.y<=3);
   assert.equal(planRoad({source,start,end,block},s),null);
 });
+test('complete preflight must match the selected survey origin',async()=>{
+ const {preflightBuild}=await import('../core/build-plan.js');
+ const {snapshotsFor}=await import('../test-support/build-plan.js');
+ const survey=snapshot(),selected=prepareSurveyBuild(params,survey);
+ for(const offset of [0,50]) {
+  const current=snapshotsFor(selected.placements);
+  for(const p of current.survey.cells)if(p.y===0)p.block='minecraft:stone';
+  current.design.origin={...origin,x:origin.x+offset};
+  const report=preflightBuild({source,placements:selected.placements},current);
+  const memory=step({kind:'build.survey',body:'pip',payload:survey},initialMemory('pip')).memory;
+  const event=start(params);event.payload.preflight={report,current};
+  const out=step(event,memory);
+  if(offset){assert.equal(out.code,'preflight_mismatch');assert.deepEqual(out.actions,[]);}
+  else assert.equal(out.actions[0].kind,'mc.query');
+ }
+});
+

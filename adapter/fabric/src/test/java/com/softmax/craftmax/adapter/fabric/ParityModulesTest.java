@@ -177,6 +177,83 @@ class ParityModulesTest {
         assertEquals("shown",act("mc.reply",Map.of("text","Hello","owner_presence_epoch",presence,"owner_stop_epoch",b.stopEpoch)).code());
         verify(p).sendSystemMessage(any());assertTrue(r.menus.views.isEmpty());
     }
+    Map<?,?> appearedOwner() {
+        var data=org.mockito.ArgumentCaptor.forClass(Map.class);
+        clearInvocations(r.endpoint);r.appeared(b);
+        verify(r.endpoint).event(eq("body.appeared"),eq(b.helper.id()),data.capture());
+        return (Map<?,?>)data.getValue().get("owner");
+    }
+    void assertOwnerEpochsMatch() {
+        var appeared=appearedOwner();var state=(Map<?,?>)b.state().get("owner");
+        assertEquals(b.presenceEpoch,appeared.get("presence_epoch"));
+        assertEquals(b.stopEpoch,appeared.get("stop_epoch"));
+        assertEquals(appeared.get("presence_epoch"),state.get("presence_epoch"));
+        assertEquals(appeared.get("stop_epoch"),state.get("stop_epoch"));
+        assertEquals(b.stopEpoch,UUID.fromString((String)state.get("stop_epoch")).toString());
+        if(state.get("snapshot") instanceof Map<?,?> snapshot) {
+            assertEquals(state.get("presence_epoch"),snapshot.get("presence_epoch"));
+            assertEquals(state.get("stop_epoch"),snapshot.get("stop_epoch"));
+        }
+    }
+    @Test void appearedAndStateExposeMatchingOwnerEpochsWithoutDependingOnPose() {
+        assertOwnerEpochsMatch();
+        doReturn(null).when(b).owner();
+        assertOwnerEpochsMatch();
+        var state=(Map<?,?>)b.state().get("owner");
+        assertEquals(false,state.get("online"));assertFalse(state.containsKey("snapshot"));
+    }
+    @Test void transportAndRuntimeCancellationPreserveOwnerStopEpochButFenceGeneration() {
+        String epoch=b.stopEpoch;long generation=b.generation();
+        for(String reason:List.of("disconnected","killed","switched_off")) {
+            b.cancel(reason);
+            assertTrue(b.generation()>generation);generation=b.generation();
+            assertEquals(epoch,b.stopEpoch);assertOwnerEpochsMatch();
+        }
+        b.submit(new Action("stop","mc.stop",b.helper.id(),30,Map.of()),result->assertEquals("stopped",result.code()));
+        assertTrue(b.generation()>generation);assertEquals(epoch,b.stopEpoch);assertOwnerEpochsMatch();
+        verify(r.endpoint,never()).event(eq("body.stopped"),anyString(),anyMap());
+    }
+    @Test void ownerMenuStopPublishesRotatedEpochBeforeActiveCancellationReceipt() {
+        String epoch=b.stopEpoch,presence=b.presenceEpoch;
+        var order=new ArrayList<String>();
+        doAnswer(i->{
+            Map<?,?> data=i.getArgument(2);
+            assertEquals("owner_stop",data.get("reason"));assertEquals(b.stopEpoch,data.get("stop_epoch"));
+            assertNotEquals(epoch,data.get("stop_epoch"));order.add("stop");return null;
+        }).when(r.endpoint).event(eq("body.stopped"),eq(b.helper.id()),anyMap());
+        b.submit(new Action("moving","mc.goto",b.helper.id(),30,Map.of("x",6,"y",64,"z",0)),result->{
+            assertEquals("cancelled",result.status());assertEquals("stopped",result.code());order.add("receipt");
+        });
+        assertEquals("moving",b.runner.activeId());
+        var m=menu();m.clicked(26,0,ContainerInput.PICKUP,p);
+        assertEquals(List.of("stop","receipt"),order);assertNull(b.runner.activeId());
+        assertEquals(presence,b.presenceEpoch);assertOwnerEpochsMatch();
+    }
+    @Test void idleOwnerMenuStopRotatesOnceAndDisconnectedStopStillRotates() {
+        String epoch=b.stopEpoch,presence=b.presenceEpoch;
+        var m=menu();m.clicked(26,0,ContainerInput.PICKUP,p);String stopped=b.stopEpoch;
+        assertNotEquals(epoch,stopped);
+        verify(r.endpoint).event("body.stopped",b.helper.id(),Map.of("reason","owner_stop","stop_epoch",stopped));
+        m.clicked(26,0,ContainerInput.PICKUP,p);assertEquals(stopped,b.stopEpoch);
+        verify(r.endpoint,times(1)).event(eq("body.stopped"),eq(b.helper.id()),anyMap());
+        assertOwnerEpochsMatch();
+        m=menu();r.connection=null;r.menus.disconnected();clearInvocations(r.endpoint);
+        m.clicked(26,0,ContainerInput.PICKUP,p);
+        assertNotEquals(stopped,b.stopEpoch);assertEquals(presence,b.presenceEpoch);
+        assertEquals(b.stopEpoch,((Map<?,?>)b.state().get("owner")).get("stop_epoch"));
+        verifyNoInteractions(r.endpoint);
+    }
+    @Test void staleScopedStopPreservesSuccessorAndMenuButBareStopStillCancels() {
+        String epoch=b.stopEpoch;
+        var old=menu();old.clicked(26,0,ContainerInput.PICKUP,p);
+        var successorMenu=menu();
+        b.runner.submit(new Action("successor","mc.goto",b.helper.id(),30,Map.of("x",4,"y",77,"z",0)),result->{});
+        assertEquals("successor",b.runner.activeId());
+        assertEquals("authority_revoked",act("mc.stop",Map.of("owner_stop_epoch",epoch)).code());
+        assertEquals("successor",b.runner.activeId());assertFalse(successorMenu.consumed);assertFalse(r.menus.views.isEmpty());
+        assertEquals("stopped",act("mc.stop",Map.of("owner_stop_epoch",b.stopEpoch)).code());assertNull(b.runner.activeId());
+        assertEquals("stopped",act("mc.stop",Map.of()).code());
+    }
     @Test void reloadCannotRenewAnOldStopFenceAlone() {
         String epoch=b.stopEpoch;r.state.helpers.put(b.helper.id(),b.helper);
         when(f.entity.getUUID()).thenReturn(b.helper.entity());

@@ -8,6 +8,11 @@ server-name: demo-a
 names: [Pip, Dot, Zip]
 # Shared cap across Allays and Golems, including persistent unloaded helpers. Restart to apply.
 max-helpers-per-owner: 1
+# Item stacks an Allay carries, 1 to 9 (a golem always carries 9). The default is the
+# original single stack. From 2 up an Allay can hold ore and fuel, a hoe and seed, or a
+# recipe's ingredients and leftovers, and may be offered till_sow. Restart to apply;
+# lowering it strands whatever the removed slots held until it is raised again.
+allay-inventory-stacks: 1
 # Vanilla clients, no resource pack. display: 10 cosmetic parts; scaled-iron: mob only.
 golem:
   visual: display
@@ -22,17 +27,30 @@ voice:
   allow-adults: false
   url: ws://127.0.0.1:8787/adapter
   token-file: voice.token
+# The class a player is given when their first helper is created: adult or minor.
+# An adult hears their cogent's own words, checked against the blocklist; a minor
+# hears a few fixed sentences. Change one player with `helper class <player> minor|adult`.
+default-class: adult
 # Optional owner delegation; restart to change host policy. Never enabled by an owner.
 delegation:
   enabled: false
   allow-minors: false
-# Reference plot half-width, clamped to 8..64. Default remains a 16x16 claim.
-claim-radius: 8
+# Plot half-width in blocks, from 8 up. The default reaches the world border, so a
+# plot is the whole world it was claimed in; set 8 for the original 16x16 plot.
+claim-radius: 30000000
 roam-margin: 16
 reach: 4
 break-time-multiplier: 1.0
+# false: a helper digs only a short fixed list of plain blocks and keeps the block itself.
+# true: it breaks anything a survival player could (never bedrock, fluids, or a block still
+# holding items), using the best tool it carries, in a player's time, for a player's drops,
+# which must all fit in its inventory. Stone by bare hand drops nothing, as for a player.
+# Claims, reach and protection plugins apply as before; placing still needs the carried block.
+survival-breaking: false
 # Optional bounded composites; restart to apply. Disabled means unsupported, not implicit fallback.
 optional-acts:
+  # Bounded switch/openable/note/diode interactions and creative observer pulses.
+  interact: false
   clear_area: false
   fill_area: false
   blueprint: false
@@ -43,6 +61,13 @@ optional-acts:
   explore: false
   craft: false
   smelt: false
+  # Stand and strike one hostile mob within 3 blocks, with the best carried weapon or a fist.
+  # Never players, animals, pets, villagers, golems, or any named, leashed or mounted mob.
+  attack: false
+
+  # Light one complete, empty 2x3 obsidian portal frame with carried flint and steel
+  # (overworld only). No other fire is ever lit.
+  ignite: false
 # Reference placeholders only; the host server chooses its own production limits. Restart to apply.
 limits:
   actions-per-s-connection: 200

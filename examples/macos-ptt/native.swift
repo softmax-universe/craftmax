@@ -3,7 +3,36 @@ import AppKit
 import AVFoundation
 import CoreGraphics
 import Speech
+import Darwin
 
+// read(2) returns available pipe bytes, unlike FileHandle's fill-to-count read.
+// Kept device-free so --check-pipe can exercise the real incremental stdin path.
+func readCommands(_ receive: ([String: Any]) -> Void) throws {
+    var pending = Data()
+    var bytes = [UInt8](repeating: 0, count: 8192)
+    while true {
+        let count = Darwin.read(STDIN_FILENO, &bytes, bytes.count)
+        if count == 0 { return }
+        if count < 0 {
+            if errno == EINTR { continue }
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
+        }
+        pending.append(contentsOf: bytes.prefix(count))
+        while let end = pending.firstIndex(of: 10) {
+            let line = Data(pending[..<end]); pending.removeSubrange(...end)
+            guard line.count <= 8192,
+                  let value = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any] else {
+                throw NSError(domain: "Invalid playback command", code: 1)
+            }
+            receive(value)
+        }
+        if pending.count > 8192 { throw NSError(domain: "Playback command too large", code: 1) }
+    }
+}
+
+// 120 s of 48 kHz stereo 16-bit WAV is 23 MB; keep in sync with connector/voice/limits.mjs.
+let maxTurnSeconds: TimeInterval = 120
+let maxWavBytes = 24_000_000
 func emit(_ value: [String: Any]) {
     if let data = try? JSONSerialization.data(withJSONObject: value) {
         FileHandle.standardOutput.write(data + Data([10]))
@@ -19,11 +48,83 @@ func allowedFrontmost() -> Bool {
         allowedNames.contains((app.executableURL?.lastPathComponent ?? "").lowercased())
 }
 
+// All playback state lives on the main run loop alongside key/focus fencing.
+// PCM is raw signed 16-bit little-endian mono, converted to engine float buffers.
+final class PCMOutput {
+    var engine: AVAudioEngine?
+    let player = AVAudioPlayerNode()
+    let format = AVAudioFormat(standardFormatWithSampleRate: 24000, channels: 1)!
+    var id: Int?
+    var pending = 0
+    var next = 1
+    func stop() {
+        id = nil; pending = 0; next = 1
+        player.stop() // flush scheduled buffers; late completions are ID-fenced
+        engine?.stop()
+    }
+    func begin(_ value: Int) {
+        stop(); id = value
+        emit(["type": "pcm.ready", "id": value])
+    }
+    func chunk(_ value: [String: Any]) throws {
+        guard let run = value["id"] as? Int, id == run else { return }
+        guard let seq = value["seq"] as? Int, seq == next, pending < 3,
+              let encoded = value["audio"] as? String, encoded.count <= 6400,
+              let data = Data(base64Encoded: encoded), !data.isEmpty,
+              data.count <= 4800, data.count % 2 == 0,
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(data.count / 2)),
+              let samples = buffer.floatChannelData?[0] else {
+            throw NSError(domain: "Invalid PCM frame", code: 1)
+        }
+        for i in 0..<(data.count / 2) {
+            let bits = UInt16(data[2*i]) | (UInt16(data[2*i+1]) << 8)
+            samples[i] = Float(Int16(bitPattern: bits)) / 32768
+        }
+        buffer.frameLength = buffer.frameCapacity
+        if engine == nil {
+            let audioEngine = AVAudioEngine()
+            audioEngine.attach(player)
+            audioEngine.connect(player, to: audioEngine.mainMixerNode, format: format)
+            engine = audioEngine
+        }
+        guard let engine = engine else { return }
+        if !engine.isRunning { engine.prepare(); try engine.start() }
+        pending += 1; next += 1
+        player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            DispatchQueue.main.async {
+                guard let self = self, self.id == run else { return }
+                self.pending -= 1
+                emit(["type": "pcm.ack", "id": run, "seq": seq])
+            }
+        }
+        if !player.isPlaying { player.play() }
+    }
+}
+
 final class Driver: NSObject, AVAudioRecorderDelegate {
     let key: CGKeyCode
     var held = false
     var active = false
     var sequence = 0
+    var playbackGate = 0
+    let output = PCMOutput()
+    func fencePlayback() { playbackGate += 1; output.stop() }
+    func playback(_ value: [String: Any]) {
+        guard let type = value["type"] as? String, let id = value["id"] as? Int else { return }
+        if type == "pcm.stop" { if output.id == id { output.stop() }; return }
+        guard active, !held, allowedFrontmost() else {
+            output.stop(); emit(["type": "pcm.error", "id": id]); return
+        }
+        if type == "pcm.start" {
+            guard value["gate"] as? Int == playbackGate else {
+                emit(["type": "pcm.error", "id": id]); return
+            }
+            output.begin(id)
+        } else if type == "pcm.chunk" {
+            do { try output.chunk(value) }
+            catch { output.stop(); emit(["type": "pcm.error", "id": id]) }
+        }
+    }
     var recorder: AVAudioRecorder?
     var directory: URL?
     var timer: Timer?
@@ -52,13 +153,15 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         let now = allowedFrontmost()
         if now != active {
             active = now
-            emit(["type": "focus", "active": now])
+            fencePlayback()
+            emit(["type": "focus", "active": now, "gate": playbackGate])
             diagnostic(now ? "Minecraft focused — hold \(key == 61 ? "Right Option" : "V") to talk." : "Minecraft unfocused.")
             if !now { finish(send: false) }
         }
     }
     func event(_ type: CGEventType, _ event: CGEvent) {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            fencePlayback()
             finish(send: false)
             emit(["type": "focus", "active": false])
             diagnostic("Event tap disabled; exiting. Relaunch after checking Input Monitoring permission.")
@@ -87,6 +190,7 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
     func start() {
         guard allowedFrontmost() else { return }
         // A fresh press retires any previous turn still waiting for its final callback.
+        fencePlayback()
         finish(send: false)
         sequence += 1
         do {
@@ -97,9 +201,9 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
             } else {
                 try startCloud()
             }
-            emit(["type": "start", "id": sequence])
+            emit(["type": "start", "id": sequence, "gate": playbackGate])
             cue("Tink")
-            timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: false) { [weak self] _ in
+            timer = Timer.scheduledTimer(withTimeInterval: maxTurnSeconds, repeats: false) { [weak self] _ in
                 self?.finish(send: allowedFrontmost())
             }
         } catch {
@@ -173,7 +277,7 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
             ])
             recorder = r
             r.delegate = self
-            guard r.record(forDuration: 10) else { throw NSError(domain: "Recording could not start", code: 1) }
+            guard r.record(forDuration: maxTurnSeconds) else { throw NSError(domain: "Recording could not start", code: 1) }
     }
     func stopEngine() {
         if let engine = engine {
@@ -203,7 +307,7 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         defer { if let dir = dir { try? FileManager.default.removeItem(at: dir) } }
         if allowedFrontmost() && !text.isEmpty {
             emit(["type": "transcript", "id": sequence, "text": text])
-        } else if allowedFrontmost(), let url = url, let data = try? Data(contentsOf: url), data.count > 44, data.count <= 1_000_000 {
+        } else if allowedFrontmost(), let url = url, let data = try? Data(contentsOf: url), data.count > 44, data.count <= maxWavBytes {
             diagnostic("On-device speech returned empty; falling back to cloud STT for this turn.")
             emit(["type": "audio", "id": sequence, "audio": data.base64EncodedString()])
         } else { emit(["type": "cancel", "id": sequence]) }
@@ -241,7 +345,7 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
             if let dir = directory { try? FileManager.default.removeItem(at: dir) }
             directory = nil
         }
-        if send && allowedFrontmost(), let data = try? Data(contentsOf: r.url), data.count > 44, data.count <= 1_000_000 {
+        if send && allowedFrontmost(), let data = try? Data(contentsOf: r.url), data.count > 44, data.count <= maxWavBytes {
             emit(["type": "audio", "id": sequence, "audio": data.base64EncodedString()])
         } else { emit(["type": "cancel", "id": sequence]) }
         // held stays latched after the cap; only a physical release rearms.
@@ -253,9 +357,35 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         if self.recorder === recorder { finish(send: false) }
     }
     func shutdown(_ code: Int32 = 0) -> Never {
+        fencePlayback()
         finish(send: false)
+        poll?.invalidate(); poll = nil
+        if let observer = observer { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
         if let tap = tap { CGEvent.tapEnable(tap: tap, enable: false) }
+        // Cleanup precedes termination of any AppKit run loop.
+        if code == 0 { NSApp?.terminate(nil) }
         exit(code)
+    }
+    func installSignalHandlers() {
+        for sig in [SIGINT, SIGTERM, SIGHUP] {
+            signal(sig, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: sig, queue: .main)
+            source.setEventHandler { self.shutdown() }
+            source.resume(); signals.append(source)
+        }
+        // One bounded stdin reader, including while permission UI is pending.
+        // Main-loop delivery serializes playback with capture/focus fences; sync
+        // backpressure prevents a command flood from growing the main queue.
+        DispatchQueue.global().async {
+            do {
+                try readCommands { value in
+                    DispatchQueue.main.sync { self.playback(value) }
+                }
+            } catch {
+                DispatchQueue.main.async { self.shutdown(1) }; return
+            }
+            DispatchQueue.main.async { self.shutdown() }
+        }
     }
     func run() {
         held = CGEventSource.keyState(.combinedSessionState, key: key)
@@ -271,41 +401,43 @@ final class Driver: NSObject, AVAudioRecorderDelegate {
         }
         CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0), .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
-        emit(["type": "focus", "active": allowedFrontmost()]); active = allowedFrontmost()
+        active = allowedFrontmost()
+        emit(["type": "focus", "active": active, "gate": playbackGate])
         observer = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification,
             object: nil, queue: .main) { [weak self] _ in self?.focus() }
         poll = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in self?.focus() }
-        // Parent holds stdin open. EOF releases the microphone even if Node crashes.
-        DispatchQueue.global().async {
-            while !FileHandle.standardInput.availableData.isEmpty {}
-            DispatchQueue.main.async { self.shutdown() }
-        }
-        for sig in [SIGINT, SIGTERM, SIGHUP] {
-            signal(sig, SIG_IGN)
-            let source = DispatchSource.makeSignalSource(signal: sig, queue: .main)
-            source.setEventHandler { self.shutdown() }
-            source.resume(); signals.append(source)
-        }
         diagnostic("PTT ready. Hold \(key == 61 ? "Right Option" : "V") in Minecraft (maximum 10 seconds).")
         RunLoop.main.run()
     }
     var signals: [DispatchSourceSignal] = []
 }
 
+if CommandLine.arguments.contains("--check-pipe") {
+    do { try readCommands { emit($0) }; exit(0) }
+    catch { exit(1) }
+}
 if CommandLine.arguments.contains("--check") { diagnostic("Native imports OK (no device access)."); exit(0) }
 let keyName = ProcessInfo.processInfo.environment["CRAFTMAX_PTT_KEY"] ?? "right-option"
 guard ["right-option", "v"].contains(keyName) else { diagnostic("CRAFTMAX_PTT_KEY must be right-option or v"); exit(1) }
+let driver = Driver(key: keyName == "v" ? 9 : 61)
+driver.installSignalHandlers()
+// CI exercises real dispatch signals without asking for device permissions.
+if CommandLine.arguments.contains("--signal-check") {
+    diagnostic("Native signal handlers ready (no device access).")
+    RunLoop.main.run()
+    exit(1)
+}
 // Ask before registering the key, never asynchronously during an in-flight hold.
 let permission = AVCaptureDevice.authorizationStatus(for: .audio)
 if permission == .notDetermined {
-    let semaphore = DispatchSemaphore(value: 0)
-    AVCaptureDevice.requestAccess(for: .audio) { _ in semaphore.signal() }
-    semaphore.wait()
+    var settled = false
+    AVCaptureDevice.requestAccess(for: .audio) { _ in DispatchQueue.main.async { settled = true } }
+    // Keep main-queue signal/EOF cleanup responsive during permission prompts.
+    while !settled { RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05)) }
 }
 guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
     diagnostic("Microphone denied. Enable your terminal in Privacy & Security > Microphone, then relaunch."); exit(1)
 }
-let driver = Driver(key: keyName == "v" ? 9 : 61)
 if ProcessInfo.processInfo.environment["CRAFTMAX_PTT_STT"] == "cloud" {
     diagnostic("Cloud STT selected.")
     driver.run()

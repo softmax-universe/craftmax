@@ -14,7 +14,7 @@ export const smeltOutputs = Object.freeze(Object.fromEntries([
   ['cod', 'cooked_cod'], ['salmon', 'cooked_salmon'], ['potato', 'baked_potato'],
 ].map(([a, b]) => [`minecraft:${a}`, `minecraft:${b}`])));
 export const CANONICAL_SURVIVAL_OPERATIONS = Object.freeze(['mc.craft', 'mc.smelt', 'mc.torch', 'mc.harvest', 'mc.till_sow', 'mc.explore', 'mc.attack', 'mc.eat', 'mc.sleep']);
-export const OPTIONAL_OPERATIONS = CANONICAL_SURVIVAL_OPERATIONS;
+export const OPTIONAL_OPERATIONS = Object.freeze([...CANONICAL_SURVIVAL_OPERATIONS, 'mc.view_container']);
 export function optionalPayload(op) {
   if (!OPTIONAL_OPERATIONS.includes(op)) throw new Error('unknown survival operation');
   return contract(`ops/${op}.json`);
@@ -26,7 +26,8 @@ export function validateOptionalReceipt(r, op, payload) {
   optionalPayload(op); // Reject unsupported operations before schema lookup.
   validateReceipt(r, op, payload);
   const e = r.evidence, a = payload.args;
-  if (r.status === 'rejected' && Object.keys(e).length) throw new Error('rejected optional receipt cannot claim progress');
+  const zeroHarvest = op === 'mc.harvest' && Object.keys(e).length === 2 && e.changed === 0 && e.replanted === 0;
+  if (r.status === 'rejected' && Object.keys(e).length && !zeroHarvest) throw new Error('rejected optional receipt cannot claim progress');
   if (['mc.craft', 'mc.smelt'].includes(op) && (r.status === 'done' || e.item !== undefined || e.count !== undefined)) {
     const expected = op === 'mc.smelt' ? e.item : a.item;
     if (e.item !== expected || !Number.isSafeInteger(e.count) || e.count < 1 || e.count > 4096 || r.status === 'rejected') throw new Error('optional receipt contradicts item/count intent');

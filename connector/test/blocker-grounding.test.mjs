@@ -6,6 +6,18 @@ import {readFile} from 'node:fs/promises';
 import {request,grade,directory} from '../../evals/blockers/run.mjs';
 import {cases,expected,invented} from '../../evals/blockers/cases.mjs';
 import {recordingKey} from '../../minds/model-port/index.js';
+import {registration} from '../capability-catalog.mjs';
+
+test('historical blocker schema projection never mutates production long-range gaze', () => {
+  const limits=sensor=>{
+    const snapshot=sensor.value.properties.bodies.items.properties.data.properties.owner.properties.snapshot.properties;
+    return ['looking_at','entity'].map(field=>snapshot[field].oneOf[0].properties.distance.maximum);
+  };
+  const current=()=>registration({routes:new Map()}).sensors.find(s=>s.name==='mc_state');
+  assert.deepEqual(limits(current()),[64,64]);
+  assert.deepEqual(limits(JSON.parse(request(cases[0]).prompt).state_sensor),[6,6]);
+  assert.deepEqual(limits(current()),[64,64]);
+});
 
 test('recorded online/off/active-clear replies name the job; invented settings fail under no-network guard', () => {
   const root=fileURLToPath(new URL('../../',import.meta.url));

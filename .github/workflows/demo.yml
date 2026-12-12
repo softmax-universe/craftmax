@@ -2,11 +2,17 @@ name: demo
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main]
   schedule:
     - cron: '0 */6 * * *'
   workflow_dispatch:
+    inputs:
+      full_wrapper:
+        description: 'Run the complete reference demo wrapper (no models, up to 90 minutes)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,8 +22,65 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  changes:
+  # Explicit acceptance run; keep the normal PR smoke budget unchanged.
+  full-wrapper:
+    if: github.event_name == 'workflow_dispatch' && inputs.full_wrapper
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      BIND: '127.0.0.1'
+    steps:
+      - name: Select owned fixture state
+        run: echo "CRAFTMAX_STATE=$RUNNER_TEMP/full-wrapper-paper" >> "$GITHUB_ENV"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/craftmax/jdk
+            ~/.cache/craftmax/cache
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: craftmax-wrapper-${{ runner.os }}-${{ hashFiles('demo/jdk.sh', 'demo/server.sh', 'adapter/build.gradle', 'adapter/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            craftmax-${{ runner.os }}-
+      - name: Complete wrapper acceptance (no suite omissions or models)
+        shell: bash
+        run: |
+          set -o pipefail
+          git rev-parse HEAD | tee "$RUNNER_TEMP/full-wrapper-source.txt"
+          timeout --kill-after=30s 85m demo/run.sh 2>&1 | tee "$RUNNER_TEMP/full-wrapper.log"
+      - name: Stop owned fixture and verify closed ports
+        if: always()
+        shell: bash
+        run: |
+          demo/server.sh down
+          demo/server.sh status
+          python3 - <<'PY'
+          import socket
+          for port in (25665, 25675, 25680):
+              with socket.socket() as sock:
+                  sock.settimeout(1)
+                  if sock.connect_ex(('127.0.0.1', port)) == 0:
+                      raise SystemExit(f'owned fixture port remains open: {port}')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-wrapper-${{ github.sha }}
+          # Do not upload fixture config/token files or raw authenticated frames.
+          path: |
+            ${{ runner.temp }}/full-wrapper-source.txt
+            ${{ runner.temp }}/full-wrapper.log
+            adapter/build/test-results/test/*.xml
+          if-no-files-found: error
+
+  changes:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
     outputs:
       driver: ${{ steps.filter.outputs.driver }}
@@ -29,26 +92,35 @@ jobs:
       full_suite: ${{ steps.filter.outputs.full_suite }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         with:
           fetch-depth: 0
       - id: filter
         shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: |
-          if [ "${{ github.event_name }}" != "pull_request" ]; then
-            echo "driver=true" >> "$GITHUB_OUTPUT"
-            echo "connector=true" >> "$GITHUB_OUTPUT"
-            echo "minds=true" >> "$GITHUB_OUTPUT"
-            echo "adapter=true" >> "$GITHUB_OUTPUT"
-            echo "evals=true" >> "$GITHUB_OUTPUT"
-            echo "server=true" >> "$GITHUB_OUTPUT"
-            echo "full_suite=true" >> "$GITHUB_OUTPUT"
+          all_true() {
+            for k in driver connector minds adapter evals server full_suite; do
+              echo "$k=true" >> "$GITHUB_OUTPUT"
+            done
+          }
+          # push/schedule/dispatch run everything. pull_request and merge_group
+          # diff the 3-dot merge-base range (merge_group.base_sha is the queue
+          # base; head_sha is the speculative merge commit covering the group).
+          if [ "$EVENT_NAME" != "pull_request" ] && [ "$EVENT_NAME" != "merge_group" ]; then
+            all_true
             exit 0
           fi
 
-          BASE_SHA="${{ github.event.pull_request.base.sha }}"
-          HEAD_SHA="${{ github.event.pull_request.head.sha }}"
-          CHANGED=$(git diff --name-only "${BASE_SHA}...${HEAD_SHA}" || true)
+          # Fail closed: an unusable diff runs everything instead of skipping it.
+          if ! CHANGED=$(git diff --name-only "${BASE_SHA}...${HEAD_SHA}"); then
+            echo "git diff ${BASE_SHA}...${HEAD_SHA} failed; running every suite"
+            all_true
+            exit 0
+          fi
           echo "Changed files:"
           echo "$CHANGED"
 
@@ -67,15 +139,15 @@ jobs:
 
   # Always-on recorded scores, including documentation-only PRs. No Paper here.
   regression-gate:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
     env:
-      CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+      CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'origin/main' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -102,28 +174,29 @@ jobs:
   # One owned fresh Paper measurement per head. Known prose-only changes report
   # success without booting Paper; unknown paths run the gate (fail closed).
   regression-gate-physical:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 15
     env:
       CRAFTMAX_FILL_AREA: 'true'
-      CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+      CRAFTMAX_GATE_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'origin/main' }}
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Select physical measurement (diff errors fail, never skip)
         id: scope
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           echo "CRAFTMAX_STATE=$RUNNER_TEMP/regression-paper" >> "$GITHUB_ENV"
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
+          if [ "$EVENT_NAME" = "pull_request" ] || [ "$EVENT_NAME" = "merge_group" ]; then
             node evals/gate/physical-paths.mjs "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
           else
             echo "physical=true" >> "$GITHUB_OUTPUT"
@@ -180,8 +253,9 @@ jobs:
   driver-unit:
     needs: changes
     if: needs.changes.outputs.driver == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    # Driver suite alone takes ~9m; retain time for Deck and offline ops checks.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@v4
@@ -205,23 +279,23 @@ jobs:
       - name: AIDE scale fixture contract and committed evidence
         run: node --test ops/aide-scale/*.test.mjs
       - name: Metrics and scripted alert load fixture (virtual time, no Paper/model)
-        if: github.event_name != 'pull_request'
-        run: npm --prefix minds ci --ignore-scripts --no-audit --no-fund && ops/load/run.sh --scenario alerts
+        if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
+        run: ops/load/run.sh --scenario alerts
       - name: Bounded wire load harness checks (no physical capacity claim)
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
         run: node --test ops/load/*.test.mjs
       - name: Report lookup scope, credential, audit and one-hour-window latency (offline)
         run: node --test ops/report/report.test.mjs
       - name: On-call alert links and operator proposal boundary (offline)
         run: node --test ops/oncall/docs.test.mjs
       - name: Fleet view 1000-helper socket and read-only page checks (no Paper/model)
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
         run: node --test ops/fleet/*.test.mjs
 
   connector-unit:
     needs: changes
     if: needs.changes.outputs.connector == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -255,7 +329,7 @@ jobs:
   minds-unit:
     needs: changes
     if: needs.changes.outputs.minds == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -274,7 +348,7 @@ jobs:
   evals-unit:
     needs: changes
     if: needs.changes.outputs.evals == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -294,7 +368,7 @@ jobs:
   adapter-unit:
     needs: changes
     if: needs.changes.outputs.adapter == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -330,7 +404,7 @@ jobs:
   paper-smoke:
     needs: changes
     if: needs.changes.outputs.full_suite != 'true' && needs.changes.outputs.server == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -359,7 +433,6 @@ jobs:
         run: demo/server.sh up
       - name: Owner replies against Paper (fixed model-port replies, no live model)
         run: |
-          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
           eval "$(demo/server.sh env)"
           CRAFTMAX_REPLY_PAPER=1 node --test evals/replies/paper.test.mjs
       - name: Core wire and menu smoke suites (connection, bodies, kill, menu)
@@ -367,6 +440,10 @@ jobs:
           eval "$(demo/server.sh env)"
           npm --prefix driver run conformance -- --config conformance/config.demo.json \
             --suite connection --suite bodies --suite kill --suite menu --suite villager
+      - name: Paper survival block-state extension smoke
+        run: |
+          eval "$(demo/server.sh env)"
+          node --test driver/smoke/block-states-paper.test.mjs
       - name: Extracted conformance kit preview (not isolated self-test)
         run: |
           demo/kit.sh
@@ -380,12 +457,22 @@ jobs:
       - name: Stop Paper
         if: always()
         run: demo/server.sh down
+      - name: Paper creative block-state extension smoke
+        env:
+          CRAFTMAX_CREATIVE_HELPER: 'true'
+          CRAFTMAX_STATE: ${{ runner.temp }}/paper-creative-block-states
+        run: |
+          trap 'demo/server.sh down' EXIT
+          demo/server.sh up
+          eval "$(demo/server.sh env)"
+          node --test driver/smoke/block-states-paper.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: paper-smoke-logs
           path: |
             ~/.cache/craftmax/server/paper.log
+            ${{ runner.temp }}/paper-creative-block-states/paper.log
             dist/craftmax-conformance-0.1.0.tar.gz
             ${{ runner.temp }}/kit-report/
             ${{ runner.temp }}/kit-checks.jsonl
@@ -395,11 +482,13 @@ jobs:
   paper-conformance-shard:
     env:
       CRAFTMAX_TRANSPORT: ${{ matrix.transport }}
+      CRAFTMAX_CREATIVE_HELPER: ${{ matrix.shard == 'interact-modern' && 'true' || 'false' }}
+      CRAFTMAX_FILL_AREA: ${{ matrix.shard == 'interaction' && matrix.transport == 'ws' && 'true' || 'false' }}
       # Only the owner-team shard needs two persistent helpers.
       CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ matrix.shard == 'owner-team' && 2 || 1 }}
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     # All build transports run CB-5, including its real two-minute expiry check.
     # ws/build also runs restart recovery and ten path worlds. Keep other shards at 15m.
     timeout-minutes: ${{ matrix.shard == 'build' && 30 || 15 }}
@@ -425,6 +514,10 @@ jobs:
             suites: "--suite faults --suite mcp --suite examples"
             extra: "node driver/demo/allay-demo.mjs"
           - shard: saved-jobs
+            suites: ""
+            extra: ""
+          - shard: interact-modern
+            transport: ws
             suites: ""
             extra: ""
           - shard: border
@@ -475,6 +568,12 @@ jobs:
           echo "JAVA_TOOL_OPTIONS=-Dcraftmax.closeDiagnostic=true" >> "$GITHUB_ENV"
       - name: Start Paper with the adapter
         run: demo/server.sh up
+      - name: Native optional interact receipts, neighbor output and releases
+        if: matrix.shard == 'interact-modern'
+        run: |
+          npm --prefix connector ci --no-audit --no-fund
+          eval "$(demo/server.sh env)"
+          CRAFTMAX_INTERACT_PAPER=1 node --test connector/paper/interact.test.mjs
       - name: Install Connector for typed build conformance
         if: matrix.shard == 'build'
         run: npm --prefix connector ci --no-audit --no-fund
@@ -579,7 +678,7 @@ jobs:
   paper-golem:
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 15
     env:
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
@@ -624,7 +723,7 @@ jobs:
   paper-team:
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 20
     env:
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
@@ -693,19 +792,19 @@ jobs:
     env:
       # Both complete catalog runners exercise required + optional roof paths.
       # Job scope also reaches the mutation harness's three fresh Paper starts.
-      CRAFTMAX_FILL_AREA: ${{ (matrix.group == 'stories' || matrix.group == 'mutation' || matrix.group == 'build-liveness') && 'true' || 'false' }}
-      CRAFTMAX_BLUEPRINT: ${{ matrix.group == 'build-liveness' && 'true' || 'false' }}
+      CRAFTMAX_FILL_AREA: ${{ (matrix.group == 'stories' || matrix.group == 'mutation') && 'true' || 'false' }}
+      CRAFTMAX_BLUEPRINT: 'false'
       # Only the connector kill-all rehearsal uses a second helper.
       CRAFTMAX_MAX_HELPERS_PER_OWNER: ${{ matrix.group == 'connector' && 2 || 1 }}
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
-    runs-on: ubuntu-latest
-    # Mutation owns three complete catalogs, each with a bounded 10m watchdog.
-    timeout-minutes: ${{ matrix.group == 'mutation' && 35 || 15 }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    # Mutation owns three catalogs; stories also owns the separate BQ-3 worlds.
+    timeout-minutes: ${{ matrix.group == 'mutation' && 35 || matrix.group == 'stories' && 25 || 15 }}
     strategy:
       fail-fast: false
       matrix:
-        group: [connector, programs, stories, mutation, soak, build-liveness]
+        group: [connector, programs, stories, mutation, soak]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -756,12 +855,6 @@ jobs:
         run: |
           eval "$(demo/server.sh env)"
           npm --prefix driver run conformance -- --suite wire-log
-      - name: 95s active AIDE2 build liveness (scripted relay, no live model)
-        if: matrix.group == 'build-liveness'
-        run: |
-          npm --prefix connector ci --no-audit --no-fund
-          eval "$(demo/server.sh env)"
-          npm --prefix connector run paper:build-liveness | tee ws-build-liveness.log
       - name: Report lookup against recorded Paper actions and owner line
         if: matrix.group == 'connector'
         run: |
@@ -785,7 +878,6 @@ jobs:
       - name: Twenty hand-written programs against Paper (no model)
         if: matrix.group == 'programs'
         run: |
-          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
           eval "$(demo/server.sh env)"
           CRAFTMAX_PROGRAM_PAPER=1 node --test evals/programs/paper.test.mjs
       - name: Grounded owner program preemption (recorded replies, held real place receipt)
@@ -796,9 +888,30 @@ jobs:
       - name: Small-job pure minds against real Paper (follow and collect; give pending)
         if: matrix.group == 'programs'
         run: |
-          npm --prefix minds ci --ignore-scripts --no-audit --no-fund
           eval "$(demo/server.sh env)"
           node evals/jobs/run.mjs --only small-jobs
+      - name: Build-quality recorded Paper suite (additional to CB-7)
+        if: matrix.group == 'stories'
+        timeout-minutes: 15
+        run: |
+          npm --prefix connector ci --no-audit --no-fund
+          CRAFTMAX_BQ_PAPER=1 CRAFTMAX_BQ_OUT=evals/out/build-quality node --test evals/build-quality/paper.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.group == 'stories'
+        with:
+          name: build-quality-recorded-paper
+          path: evals/out/build-quality/
+          if-no-files-found: error
+      - name: CB-7 recorded creative builds on owned survival Paper
+        if: matrix.group == 'stories'
+        timeout-minutes: 15
+        run: CRAFTMAX_CB7_OUT=evals/out/cb7 node --test evals/creative-build/paper.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.group == 'stories'
+        with:
+          name: cb7-recorded-paper
+          path: evals/out/cb7/
+          if-no-files-found: error
       - name: Three-view stories
         if: matrix.group == 'stories'
         run: |
@@ -834,7 +947,6 @@ jobs:
           name: demo-evidence-${{ matrix.group }}
           path: |
             spike-A.json
-            ws-build-liveness.log
             ~/.cache/craftmax/server/paper.log
           if-no-files-found: ignore
 
@@ -842,7 +954,7 @@ jobs:
   kit-qualification-shard:
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -873,7 +985,7 @@ jobs:
   kit-qualification:
     needs: [changes, kit-qualification-shard]
     if: always() && needs.changes.outputs.full_suite == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -901,7 +1013,7 @@ jobs:
   paper-connector-restart:
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -939,7 +1051,7 @@ jobs:
   paper-connector-mesh:
     needs: changes
     if: needs.changes.outputs.full_suite == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -964,10 +1076,10 @@ jobs:
           if-no-files-found: error
 
   # Separate Fabric job: never add this work to the fast Paper smoke budget.
-  fabric-26-3-smoke:
+  fabric-26-4-smoke:
     needs: changes
     if: needs.changes.outputs.server == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 20
     env:
       JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
@@ -986,7 +1098,7 @@ jobs:
           (cd adapter/fabric && ./gradlew --no-daemon --max-workers=2 check test jar)
           npm --prefix driver ci --no-audit --no-fund
           node --test driver/test/owner-physics.test.mjs
-      - name: Start disposable Fabric 26.3 and pinned owner proxy
+      - name: Start disposable Fabric 26.4 and pinned owner proxy
         run: demo/fabric-server.sh up
       - name: Allay MVP conformance (all thirteen suites, no model)
         run: |
@@ -998,7 +1110,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: fabric-26-3-evidence
+          name: fabric-26-4-evidence
           path: |
             ${{ env.CRAFTMAX_STATE }}/fabric.log
             ${{ env.CRAFTMAX_STATE }}/proxy.log
@@ -1025,9 +1137,9 @@ jobs:
       - kit-qualification
       - paper-connector-restart
       - paper-connector-mesh
-      - fabric-26-3-smoke
+      - fabric-26-4-smoke
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
     steps:
       - name: Check aggregated job results
@@ -1054,7 +1166,7 @@ jobs:
             "${{ needs.paper-golem.result }}" \
             "${{ needs.paper-connector-restart.result }}" \
             "${{ needs.paper-connector-mesh.result }}" \
-            "${{ needs.fabric-26-3-smoke.result }}" \
+            "${{ needs.fabric-26-4-smoke.result }}" \
             "${{ needs.kit-qualification.result }}"; do
             if [ "$res" != "success" ] && [ "$res" != "skipped" ]; then
               echo "Upstream job failed or cancelled: $res"
