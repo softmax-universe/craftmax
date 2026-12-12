@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
 import { NativeProduct, NATIVE_PRODUCT_SOURCES as sources } from '../native-product.mjs';
 
-function fixture(t, fail, {failKind, stopConfirmed = true} = {}) {
+function fixture(t, fail, {failKind, stopConfirmed = true, gate} = {}) {
   const connector = new EventEmitter(), events = [], stops = [];
   connector.routes = new Map([['h_pip', {server:'paper',generation:1}]]);
   connector.act = async (op, body, args, options) => {
@@ -15,7 +15,7 @@ function fixture(t, fail, {failKind, stopConfirmed = true} = {}) {
   const product = new NativeProduct({connector,server:'paper',body:'h_pip',owner:'p_owner',
     modelPort:{dispatch(){assert.fail('unexpected model');}},
     createHost: () => ({boot:async()=>{},close(){},trace:()=>events,
-      async event(guest,event) { events.push(event); if(broken && (!failKind || event.kind === failKind)) throw Error(fail); },
+      async event(guest,event) { events.push(event); if (gate && event.kind === 'world.observation') await gate; if(broken && (!failKind || event.kind === failKind)) throw Error(fail); },
       async resetProduct() { assert.deepEqual(stops,['mc.stop']); broken=false; resets++; },
     })});
   product.notification({server:'paper',message:{method:'body.appeared',params:{body:'h_pip',data:{owner:{player:'p_owner',online:true}}}}});
@@ -35,6 +35,30 @@ test('600 unchanged 1Hz envelopes journal one observation, changed position reac
   assert.equal(f.events.length,2);
   await f.product.chat('Hello');
   assert.deepEqual(f.events.map(e=>e.kind),['world.observation','world.observation','user.request']);
+});
+
+test('turn boundary refreshes the latest deduplicated wire', async t => {
+  const f=fixture(t);
+  await f.observe(1);
+  await f.observe(2);
+  assert.equal(f.events.length,1);
+  await f.product.chat('Hello');
+  assert.deepEqual(f.events.map(e=>e.kind),['world.observation','world.observation','user.request']);
+  assert.equal(JSON.parse(f.events[1].payload.wire_json).params.seq,2);
+});
+
+test('chat waiting behind a failing observation does not close the recoverable product', async t => {
+  let release; const gate = new Promise(resolve=>{release=resolve;});
+  const f=fixture(t,'coglet deadline; effects uncertain',{gate});
+  const observed=assert.rejects(f.observe(1), /deadline/);
+  const chat=assert.rejects(f.product.chat('Hello'), /recovery Stop/);
+  release();
+  await Promise.all([observed,chat]);
+  assert.equal(f.product.closed,false);
+  assert.equal(f.product.busy,false);
+  assert.equal((await f.product.pause()).paused,true);
+  await f.product.chat('Fresh request');
+  assert.equal(f.events.at(-1).kind,'user.request');
 });
 
 test('unconfirmed Paper Stop cannot reset a failed guest', async t => {

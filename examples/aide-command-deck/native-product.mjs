@@ -267,7 +267,7 @@ export class NativeProduct {
     this.ingressSeq = input.seq;
     return this.chat(input.payload.intent, { correlation_id: input.correlation_id });
   }
-  async flushObservation(correlation) {
+  async flushObservation(correlation, { force = false } = {}) {
     const wire_json = this.observation, epoch = this.epoch;
     if (wire_json === undefined) return;
     // Envelope seq/timestamp advance every tick even when the world is unchanged.
@@ -277,9 +277,9 @@ export class NativeProduct {
     const canonical = value => Array.isArray(value) ? value.map(canonical)
       : object(value) ? Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])])) : value;
     const state = JSON.stringify(canonical(data));
-    if (state === this.committedObservation) return;
+    if (state === this.committedObservation && (!force || wire_json === this.committedWire)) return;
     await this.native('product', NATIVE_PRODUCT_SOURCES.world, 'world.observation', { wire_json }, correlation);
-    if (this.current(epoch)) this.committedObservation = state;
+    if (this.current(epoch)) { this.committedObservation = state; this.committedWire = wire_json; }
   }
   async cancelGuest() {
     await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id());
@@ -479,6 +479,7 @@ export class NativeProduct {
       this.currentChat = this.recordChat(text);
       if (this.busy) await this.idle;
       this.check(epoch);
+      if (this.needsRecovery || this.guestFailed) throw Error('native product awaiting recovery Stop');
       if (this.needsCancel && this.lease) {
         const recovery = this.recoveryStop = { cancelled: false };
         try {
@@ -495,7 +496,7 @@ export class NativeProduct {
           this.check(epoch);
           this.needsCancel = false;
         }
-        await this.flushObservation(correlation_id);
+        await this.flushObservation(correlation_id, { force: true });
         this.check(epoch);
         this.tel('goal', this.body, text, correlation_id);
         const advertised_ops = this.advertisedOps;

@@ -242,8 +242,21 @@ impl Host {
             .tempdir_in(&guests)
             .map_err(|e| e.to_string())?
             .keep();
-        std::fs::rename(&path, archive.join("product.wal")).map_err(|e| e.to_string())?;
-        self.step(&guests, "product", json!({"source":USER,"kind":"host.bootstrap","seq":0,"logical_time":0,"payload":{},"correlation_id":"00000000000000000000000000000000"}), true)?;
+        // Prepare and close a complete replacement before touching the active
+        // name. A failed bootstrap or interrupted Stop leaves the original WAL
+        // available for another explicit reconciliation, never implicitly fresh.
+        let staged = tempfile::Builder::new()
+            .prefix("product-replacement-")
+            .tempdir_in(&guests)
+            .map_err(|e| e.to_string())?;
+        let mut replacement = Host::default();
+        replacement.step(staged.path(), "product", json!({"source":USER,"kind":"host.bootstrap","seq":0,"logical_time":0,"payload":{},"correlation_id":"00000000000000000000000000000000"}), true)?;
+        drop(replacement);
+        let prepared = staged.path().join("product.wal");
+        std::fs::File::open(&prepared)
+            .and_then(|f| f.sync_all())
+            .map_err(|e| e.to_string())?;
+        install_product(&path, &prepared, &archive)?;
         Ok(())
     }
     pub fn event(&mut self, root: &Path, name: &str, event: Value) -> Result<Value> {
@@ -273,6 +286,24 @@ impl Host {
         }
         self.step(&root.join("guests"), name, event, false)
     }
+}
+
+// Link the old bytes before atomically replacing the active name. There is no
+// point at which product.wal is absent, including if replacement rename fails.
+fn install_product(active: &Path, prepared: &Path, archive: &Path) -> Result<()> {
+    std::fs::hard_link(active, archive.join("product.wal")).map_err(|e| e.to_string())?;
+    std::fs::File::open(archive)
+        .and_then(|f| f.sync_all())
+        .map_err(|e| e.to_string())?;
+    let parent = active.parent().ok_or("product WAL parent absent")?;
+    std::fs::File::open(parent)
+        .and_then(|f| f.sync_all())
+        .map_err(|e| e.to_string())?;
+    std::fs::rename(prepared, active).map_err(|e| e.to_string())?;
+    std::fs::File::open(parent)
+        .and_then(|f| f.sync_all())
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -429,8 +460,11 @@ mod tests {
             .unwrap_err();
         assert!(error.contains("explicit reconciliation"), "{error}");
         host.reset_product(root.path()).unwrap();
-        assert_eq!(host.runtimes["product"].queued(), 0);
-        assert_eq!(host.runtimes["product"].records().len(), 1);
+        let (setup, _) = setup("product").unwrap();
+        let replacement = RuntimeService::open(&guests.join("product.wal"), &setup, 4).unwrap();
+        assert_eq!(replacement.queued(), 0);
+        assert_eq!(replacement.records().len(), 1);
+        drop(replacement);
         let archives: Vec<_> = std::fs::read_dir(&guests)
             .unwrap()
             .filter_map(|e| {
@@ -449,6 +483,30 @@ mod tests {
                 .unwrap()
                 .len(),
             1
+        );
+    }
+
+    #[test]
+    fn failed_replacement_keeps_active_wal_and_allows_retry() {
+        let root = tempfile::tempdir().unwrap();
+        let active = root.path().join("product.wal");
+        std::fs::write(&active, b"uncertain original").unwrap();
+        let archive = tempfile::tempdir_in(root.path()).unwrap();
+        let missing = root.path().join("not-prepared.wal");
+        assert!(install_product(&active, &missing, archive.path()).is_err());
+        assert_eq!(std::fs::read(&active).unwrap(), b"uncertain original");
+        assert_eq!(
+            std::fs::read(archive.path().join("product.wal")).unwrap(),
+            b"uncertain original"
+        );
+        let prepared = root.path().join("prepared.wal");
+        std::fs::write(&prepared, b"clean replacement").unwrap();
+        let retry_archive = tempfile::tempdir_in(root.path()).unwrap();
+        install_product(&active, &prepared, retry_archive.path()).unwrap();
+        assert_eq!(std::fs::read(&active).unwrap(), b"clean replacement");
+        assert_eq!(
+            std::fs::read(retry_archive.path().join("product.wal")).unwrap(),
+            b"uncertain original"
         );
     }
 
