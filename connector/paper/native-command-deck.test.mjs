@@ -30,7 +30,9 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
   f.c.close(); await f.c.whenClosed();
   const replyText = 'I arrived beside you.', bubbleText = '🎙️ Come beside me.';
   const prompts = [], ownerChat = [], actionBars = [], bubblePackets = [];
-  const literal = component => component?.type === 'string' ? component.value : component?.value?.text?.value;
+  // ViaProxy/Mineflayer decode NBT modified-UTF-8 surrogate pairs (6 bytes) as six U+FFFD; restore the 🎙 microphone.
+  const repair = text => typeof text === 'string' ? text.replace(/\uFFFD{6}/g, '\u{1F399}') : text;
+  const literal = component => repair(component?.type === 'string' ? component.value : component?.value?.text?.value);
   const textIndex = f.o.bot.registry.entitiesByName.text_display.metadataKeys.indexOf('text');
   assert.ok(textIndex >= 0);
   f.o.bot.on('messagestr', (text, position) => { if (position === 'system') ownerChat.push(text); });
