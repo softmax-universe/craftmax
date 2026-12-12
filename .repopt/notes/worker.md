@@ -1,5 +1,4 @@
 # Worker notes
-- Recovery: teardown keeps class, failure retires (`test/native-product-observation-recovery`).
 - Paper26.4: getLevel, random_tick_speed; compare live inventories. Restart ports 2 apart. StartupHoldTest fences adoption+attach/400 ticks; body tickets ref-counted.
 - Area: `docs/evidence/area-snake/qualification.md`
 - Demo away on, `CRAFTMAX_AWAY_WORK=off` opts out. Normal servers off. Offline work ≠ text/HUD/pose (`test/away-work.test.mjs`).
