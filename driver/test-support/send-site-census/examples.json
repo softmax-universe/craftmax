@@ -2021,7 +2021,7 @@
   },
   "examples/coglet-companion/product_smoke.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "3b7f9216104847389355ae184aa162be1d2b0056672d271877dd565a5ba99abd",
+    "executableSignature": "62e0688e5d62512d4cdbba962cca0249fe93b9348eb15544b9cb624c558f0bf1",
     "callsSignature": "5801d62795f7e0320952aa27993af09d39d94934d620dbf37306384c2a254077",
     "callCount": 130,
     "sendSites": [

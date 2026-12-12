@@ -27,7 +27,7 @@ final class HelperHud {
     static String describeAction(Action a) {
         Map<String, Object> args = a.args();
         return switch (a.op()) {
-            case "mc.follow" -> "Following you";
+            case "mc.follow" -> TaskRunner.targetsOwner(a) ? "Following you" : "Following target";
             case "mc.goto" -> TaskRunner.targetsOwner(a) ? "Coming to you" : "Moving";
             case "mc.blueprint" -> "Building " + (args.get("shape") != null ? args.get("shape") : "structure");
             case "mc.fill_area" -> "Filling area with " + shortItem(args.get("block"));
