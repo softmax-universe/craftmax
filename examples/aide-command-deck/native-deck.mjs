@@ -16,7 +16,7 @@ import { actionOutcome } from './outcome.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
 
 export async function nativeDeck({ env, directory, connector, sidecar, body, owner, modelPort,
-  createHost, createHud = () => null }) {
+  createHost, createHud = () => null, confirmPreview = null }) {
   if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   const port = await nativeModels({ env, directory, modelPort });
@@ -454,6 +454,21 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       connector.act('mc.query', target, { what: 'owner' }, { deadline_s: 2, admit: () => permitted() ? permitted : false })
         .then(receipt => { if (connector.routes.get(target) === route) recordGaze(receipt, route); }, error => { gaze = null; fail(error); });
       return { accepted: true };
+    },
+    // Exact-digest ghost decision. Clear is a wire cancel of the current draft; approval is only
+    // the authenticated owner's in-game command, so it needs an injected owner-confirm port.
+    previewDecision: async ({ decision, body: target, preview_id: previewId }) => {
+      const route = ownedRoute(target);
+      if (!isLive(target) || !route) throw Error('Helper/owner is not live');
+      if (decision === 'approve') {
+        if (!confirmPreview) throw Error('Only the authenticated owner can approve; in game run /helper preview ' + previewId + ' confirm');
+        await confirmPreview(target, { admit: () => connector.routes.get(target) === route });
+        return {};
+      }
+      const out = await connector.act('mc.preview', target, { op: 'cancel' },
+        { deadline_s: 10, admit: () => connector.routes.get(target) === route });
+      if (out?.source !== 'adapter' || out.result?.status !== 'done') throw Error('Ghost clear was not accepted');
+      return {};
     },
     action: (op, args = {}, explicitBody) => {
       if (explicitBody !== undefined && (op !== 'mc.stop' || typeof explicitBody !== 'string')) throw Error('Invalid Stop target');

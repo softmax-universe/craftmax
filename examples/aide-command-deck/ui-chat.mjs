@@ -17,6 +17,7 @@ export const chatHTML = `<div id="chat-list" role="log" aria-live="polite" aria-
       </span>
     </div>
     <div id="voice-status" class="notice" role="status" hidden></div>
+    <div id="steer-context" class="row" hidden><span id="steer-pill" class="badge"></span><button id="steer-clear" type="button" aria-label="Clear steer target">✕</button></div>
     <div id="chat-notice" class="notice" role="status"></div>
   </form>`;
 
@@ -237,17 +238,26 @@ export const chatScript = String.raw`
       event.preventDefault(); $('chat-form').requestSubmit();
     }
   });
-  let sending = false;
+  let sending = false, steerTarget = null;
+  const bboxText = box => box ? [box.min.x,box.min.y,box.min.z].join(',') + '..' + [box.max.x,box.max.y,box.max.z].join(',') : 'unknown';
+  function setSteerTarget(target) {
+    steerTarget = target ?? null;
+    $('steer-context').hidden = !steerTarget;
+    $('steer-pill').textContent = steerTarget ? 'Steer · ' + steerTarget.name + ' (' + steerTarget.part_id + ') · ' + bboxText(steerTarget.bbox) : '';
+    if (steerTarget) { input.focus(); }
+  }
+  $('steer-clear').addEventListener('click',() => setSteerTarget(null));
   $('chat-form').addEventListener('submit',async event => {
     event.preventDefault();
-    const message = input.value.trim();
+    const typed = input.value.trim(), target = steerTarget;
+    const message = typed && target ? '[steer part_id=' + target.part_id + ' part="' + target.name + '" bbox=' + bboxText(target.bbox) + '] ' + typed : typed;
     if (!message || sending) return;
     sending = true; $('send').disabled = true;
     $('chat-notice').textContent = 'Sending…';
     voice.interrupt();
     try {
       await post('/api/chat',{text:message});
-      if (input.value.trim() === message) { input.value = ''; resizeInput(); }
+      if (input.value.trim() === typed) { input.value = ''; resizeInput(); if (steerTarget === target) setSteerTarget(null); }
       $('chat-notice').textContent = '';
     } catch(error) {
       $('chat-notice').textContent = error.message;

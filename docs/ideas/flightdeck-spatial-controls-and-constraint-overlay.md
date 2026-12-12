@@ -1,5 +1,5 @@
 ---
-status: idea
+status: shipped
 priority: high
 issue: 310
 source: CraftMax Flightdeck spatial UX audit (build-plan.mjs + build-approval.mjs + adapter/preview.md)
@@ -42,3 +42,5 @@ With `FD-3` (`build-plan.mjs`) and `FD-5`, Flightdeck renders a live 3D Isometri
 - [ ] UI tests verify clicking a Part chip or refused voxel populates a structured part/cell steer target in the composer and renders all live owner helpers' 4.0 m reach circles on the 2D floorplan.
 - [ ] Canvas projection tests verify `claim` boundary rectangles, `floor_y` datum lines, and out-of-claim `looking_at` warnings render accurately when claim/floor metadata is present and hide cleanly when claims are off.
 - [ ] `node --test examples/aide-command-deck/test/*.test.mjs` and `node --test driver/test/send-site-census.test.mjs` pass.
+
+Shipped: `Closes #310`. Ghost bar is bound to `(body, preview_id, digest, owner_stop_epoch)` via `POST /api/preview`; clear dispatches `mc.preview cancel`, approve requires an injected owner-confirm port (owner-authenticated in-game confirm otherwise). `claim`/`floor_y` are display-only observations and never grant authority.

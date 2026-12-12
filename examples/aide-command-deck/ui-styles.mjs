@@ -76,6 +76,8 @@ dt {color:var(--muted)} dd {margin:0}
 .instrument > header button:first-child {flex:1}
 .instrument-body {border-top:1px solid var(--line);padding:7px;display:grid;gap:6px;overflow-wrap:anywhere}
 .instrument-body > * {min-width:0}
+.preview-bar {display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:4px 6px;border:1px solid #56d8ea;border-radius:5px;background:var(--raised)}
+.badge.warn {color:#ffd178;border:1px solid #ffd178}
 .part-list {display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}
 .part-list button {white-space:nowrap}
 .build-tools input {max-width:110px;vertical-align:middle}

@@ -5,12 +5,79 @@ export const buildScript = String.raw`
     if (buildJob) savePref('build-job',{job:buildJob,open});
   }
   let planRequest = 0, planUnavailable = false, buildJob, buildPart, buildY, orbit = 0, buildPaint;
-  let drawing = new Map(), selectedVoxel;
-  function seedPlans(plan) {
-    plans.clear();
-    planRequest++;
-    if (plan?.body != null) plans.set(plan.body,plan);
+  let drawing = new Map(), selectedVoxel, previewShown = null, partTarget = null;
+  const spatials = new Map();
+  const spatialFor = body => object(spatials.get(body));
+  function applySpatial(data) {
+    if (typeof data?.body !== 'string') return;
+    spatials.set(data.body,{preview:data.preview ?? null,claim:data.claim ?? null,floor_y:data.floor_y ?? null});
   }
+  function seedPlans(plan) {
+    plans.clear(); spatials.clear();
+    planRequest++;
+    if (plan?.body != null) { plans.set(plan.body,plan); applySpatial({...object(plan.spatial),body:plan.body}); }
+  }
+  // Display-only: the adapter still enforces claim. Out-of-claim gaze is a pre-flight warning.
+  function gazeOutsideClaim(gaze) {
+    const claim = spatialFor(selectedId()).claim, g = position(gaze);
+    if (!claim || !g) return false;
+    return ['x','y','z'].some(k => Math.floor(g[k]) < claim.min[k] || Math.floor(g[k]) > claim.max[k]);
+  }
+  function livePreview() {
+    const preview = spatialFor(selectedId()).preview;
+    if (!preview || !(preview.expires_at > Date.now())) return null;
+    const epoch = liveOwner().stop_epoch;
+    return typeof epoch === 'string' && epoch && epoch === preview.owner_stop_epoch ? preview : null;
+  }
+  async function decidePreview(decision) {
+    const shown = previewShown;
+    if (!shown) return;
+    $('preview-approve').disabled = $('preview-clear').disabled = true;
+    try {
+      await post('/api/preview',{decision,body:shown.body,preview_id:shown.preview_id,digest:shown.digest,owner_stop_epoch:shown.owner_stop_epoch});
+      $('chat-notice').textContent = decision === 'approve' ? 'Preview approved' : 'Ghost cleared';
+    } catch (error) {
+      $('chat-notice').textContent = error.message;
+      localError('Preview ' + decision + ' failed',error.message);
+    } finally { scheduleRender(); }
+  }
+  $('preview-approve').addEventListener('click',() => decidePreview('approve'));
+  $('preview-clear').addEventListener('click',() => decidePreview('clear'));
+  function cellsBox(cells) {
+    if (!cells.length) return null;
+    const box = {min:{},max:{}};
+    for (const k of ['x','y','z']) { box.min[k] = Math.min(...cells.map(c => c[k])); box.max[k] = Math.max(...cells.map(c => c[k])); }
+    return box;
+  }
+  function partBox(plan,part) {
+    const cells = list(plan?.voxels).filter(cell => cell.part === part.id);
+    const mine = list(plan?.parts).find(item => item.id === part.id);
+    return cellsBox(cells) ?? (mine?.min && mine?.max ? {min:mine.min,max:mine.max} : null);
+  }
+  // Selecting a part chip or a refused voxel pre-binds structured {part_id,bbox} steer context.
+  function currentPartTarget(plan) {
+    const parts = list(plan?.parts), cell = list(plan?.voxels).find(item => voxelKey(item) === selectedVoxel);
+    const part = cell?.state === 'refused' && cell.part != null ? parts.find(item => item.id === cell.part)
+      : buildPart != null ? parts.find(item => item.name === buildPart) : null;
+    if (!part) return null;
+    const refused = cell?.state === 'refused'
+      ? list(plan.voxels).filter(item => item.part === part.id && item.state === 'refused') : [];
+    const bbox = refused.length ? cellsBox(refused) : partBox(plan,part);
+    if (!bbox) return null;
+    const reach = refused.length > 0 && refused.every(item => item.code === 'out_of_reach');
+    return {part_id:part.id,name:part.name,bbox,reach,cells:refused.length};
+  }
+  $('steer-part').addEventListener('click',() => { if (partTarget) setSteerTarget({part_id:partTarget.part_id,name:partTarget.name,bbox:partTarget.bbox}); });
+  $('retry-stance').addEventListener('click',async () => {
+    const target = partTarget;
+    if (!target?.reach) return;
+    $('retry-stance').disabled = true;
+    try {
+      await post('/api/chat',{text:'[retry part_id=' + target.part_id + ' part="' + target.name + '" bbox=' + bboxText(target.bbox) +
+        '] Retry the ' + target.cells + ' out_of_reach cell(s) once from a closer stance within 4.0 m reach; do not change the design.'});
+    } catch (error) { $('chat-notice').textContent = error.message; localError('Retry from stance failed',error.message); }
+    finally { $('retry-stance').disabled = false; }
+  });
   async function refreshBuild() {
     const request = ++planRequest, body = selectedId();
     if (body == null) return;
@@ -22,6 +89,7 @@ export const buildScript = String.raw`
       if (plan.body !== body || !Array.isArray(plan.voxels)) throw Error('Unavailable');
       planUnavailable = false;
       if ((plans.get(body)?.revision ?? -1) <= plan.revision) plans.set(body,plan);
+      applySpatial({...object(plan.spatial),body});
     } catch (_) { if (request === planRequest && body === selectedId()) planUnavailable = !plans.has(body); }
     finally { if (request === planRequest) scheduleRender(); }
   }
@@ -52,7 +120,7 @@ export const buildScript = String.raw`
       alpha:cell.state === 'planned' ? 0.23 : cell.state === 'inflight' ? 0.55 : 1
     };
   }
-  function canvasProjection(canvas, cells, colors, iso, helper, gaze) {
+  function canvasProjection(canvas, cells, colors, iso, fleet, gaze, constraints) {
     const context = canvas.getContext?.('2d');
     if (!context) return;
     const width = canvas.width, height = canvas.height;
@@ -79,7 +147,9 @@ export const buildScript = String.raw`
       return {cell,polygons:[...sides,roof]};
     });
     const points = faces.flatMap(face => face.polygons.flat().map(point => project(...point)));
-    if (!iso && helper) points.push([helper.x - 4,helper.z - 4],[helper.x + 4,helper.z + 4]);
+    for (const helper of iso ? [] : fleet) points.push([helper.x - 4,helper.z - 4],[helper.x + 4,helper.z + 4]);
+    const claim = !iso && constraints?.claim, floorY = !iso && constraints?.floor_y;
+    if (claim) points.push([claim.min.x,claim.min.z],[claim.max.x + 1,claim.max.z + 1]);
     if (!iso && gaze) points.push([gaze.x + 0.5,gaze.z + 0.5]);
     context.clearRect(0,0,width,height);
     drawing.set(canvas,[]);
@@ -107,10 +177,22 @@ export const buildScript = String.raw`
       }
     }
     context.setLineDash([]);
-    if (!iso && helper) {
-      const [x,y] = screen([helper.x,helper.z]);
-      context.beginPath(); context.arc(x,y,4*scale,0,2*Math.PI); context.strokeStyle = '#56d8ea'; context.stroke();
-      context.beginPath(); context.arc(x,y,4,0,2*Math.PI); context.fillStyle = '#56d8ea'; context.fill();
+    if (claim) {
+      const [x0,y0] = screen([claim.min.x,claim.min.z]), [x1,y1] = screen([claim.max.x + 1,claim.max.z + 1]);
+      context.setLineDash([6,3]); context.strokeStyle = '#ffd178'; context.strokeRect(x0,y0,x1-x0,y1-y0); context.setLineDash([]);
+      context.fillStyle = '#ffd178'; context.fillText('claim ' + [claim.min.x,claim.min.z].join(',') + '..' + [claim.max.x,claim.max.z].join(','),x0 + 3,y0 + 11);
+    }
+    if (Number.isInteger(floorY)) {
+      context.strokeStyle = '#b48cff'; context.setLineDash([2,2]);
+      context.strokeRect(2,2,width - 4,height - 4); context.setLineDash([]);
+      context.fillStyle = '#b48cff'; context.fillText('floor_y ' + floorY + (buildY === floorY ? ' · datum layer' : ' · viewing Y ' + buildY),6,height - 8);
+    }
+    if (!iso) for (const helper of fleet) {
+      const [x,y] = screen([helper.x,helper.z]), color = helper.selected ? '#56d8ea' : '#7fa3ad';
+      context.beginPath(); context.arc(x,y,4*scale,0,2*Math.PI); context.strokeStyle = color;
+      context.setLineDash(helper.selected ? [] : [5,3]); context.stroke(); context.setLineDash([]);
+      context.beginPath(); context.arc(x,y,4,0,2*Math.PI); context.fillStyle = color; context.fill();
+      context.fillText((helper.name ?? helper.body) + ' · 4.0 m',x + 7,y - 5);
     }
     if (!iso && gaze && Math.floor(gaze.y) === buildY) {
       const [x,y] = screen([gaze.x+0.5,gaze.z+0.5]);
@@ -140,6 +222,7 @@ export const buildScript = String.raw`
     canvas.addEventListener('click',event => {
       const cell = hitVoxel(canvas,event);
       selectedVoxel = cell ? voxelKey(cell) : undefined;
+      buildPaint = undefined;
       renderBuild();
     });
   }
@@ -174,10 +257,23 @@ export const buildScript = String.raw`
     const name = plan?.name ?? plan?.landmark?.name ?? (typeof plan?.landmark === 'string' ? plan.landmark : null) ??
       operation?.landmark?.name ?? operation?.args?.landmark?.name ??
       part ?? plan?.job_id ?? 'Build';
-    rackSummary('build',active && total ? [name,done + '/' + total + ' blocks (' + Math.round(done/total*100) + '%)',
+    const preview = livePreview();
+    previewShown = preview;
+    const previewPending = spatialFor(selectedId()).preview != null;
+    rackSummary('build',previewPending ? 'Ghost preview ' + (preview ? 'pending' : 'stale') : active && total ? [name,done + '/' + total + ' blocks (' + Math.round(done/total*100) + '%)',
       working && ('Y ' + working.y),part && part !== name && part,(plan.counts?.refused ?? 0) + ' refused',
       plan.truncated && 'projection limited'].filter(Boolean).join(' · ') : planUnavailable ? 'Unavailable' : 'Idle');
     if (!panelOpen.build) return;
+    const shownPreview = spatialFor(selectedId()).preview;
+    $('preview-bar').hidden = !shownPreview;
+    if (shownPreview) {
+      const sameBar = preview !== null;
+      $('preview-text').textContent = 'Ghost ' + (shownPreview.state ?? 'draft') + ' · ' + shownPreview.preview_id + ' · ' + String(shownPreview.digest).slice(0,12) +
+        (shownPreview.count != null ? ' · ' + shownPreview.count + ' cells' : '') + (shownPreview.bbox ? ' · ' + bboxText(shownPreview.bbox) : '') +
+        (sameBar ? '' : ' · stale — waiting for fresh preview');
+      $('preview-approve').disabled = !sameBar || shownPreview.state !== 'draft';
+      $('preview-clear').disabled = !sameBar;
+    }
     const y = $('build-y');
     const min = byPart.length ? Math.min(...byPart.map(cell => cell.y)) : 0;
     const max = byPart.length ? Math.max(...byPart.map(cell => cell.y)) : 0;
@@ -195,7 +291,7 @@ export const buildScript = String.raw`
         const button = make('button',name); button.type = 'button'; button.title = name;
         button.setAttribute('aria-pressed',String(label === buildPart));
         button.addEventListener('click',() => {
-          buildPart = label; buildY = selectedVoxel = undefined;
+          buildPart = label; buildY = selectedVoxel = undefined; buildPaint = undefined;
           renderBuild();
           $('build-parts').children[labels.indexOf(label)+1]?.focus();
         });
@@ -211,13 +307,22 @@ export const buildScript = String.raw`
     const inspected = cells.find(cell => voxelKey(cell) === selectedVoxel);
     $('voxel-inspection').hidden = !inspected;
     if (inspected) $('voxel-inspection').textContent = json(inspected);
-    const owner = liveOwner(), helper = position(selectedState().pos);
+    partTarget = currentPartTarget(plan);
+    $('part-actions').hidden = !partTarget;
+    if (partTarget) {
+      $('part-target').textContent = partTarget.name + ' · ' + bboxText(partTarget.bbox) + (partTarget.cells ? ' · ' + partTarget.cells + ' refused' : '');
+      $('retry-stance').hidden = !partTarget.reach;
+    }
+    const owner = liveOwner(), selected = selectedId();
+    const fleet = list(overview.bodies).map(body => ({...position(stateFor(body.body).pos),body:body.body,name:body.name,selected:body.body === selected}))
+      .filter(item => Number.isFinite(item.x));
     const gaze = position(owner.snapshot?.looking_at ?? owner.looking_at);
-    const key = JSON.stringify([plan?.body,plan?.revision,buildPart,buildY,orbit,selectedVoxel,helper,gaze]);
+    const spatial = spatialFor(selected), constraints = {claim:spatial.claim,floor_y:spatial.floor_y};
+    const key = JSON.stringify([plan?.body,plan?.revision,buildPart,buildY,orbit,selectedVoxel,fleet,gaze,constraints]);
     if (key === buildPaint) return;
     buildPaint = key;
     const colors = new Map(materials.map(item => [item.block,item.rgb]));
     canvasProjection($('build-iso'),byPart.filter(cell => cell.y <= buildY),colors,true);
-    canvasProjection($('build-floor'),byPart.filter(cell => cell.y === buildY),colors,false,helper,gaze);
+    canvasProjection($('build-floor'),byPart.filter(cell => cell.y === buildY),colors,false,fleet,gaze,constraints);
   }
 `;
