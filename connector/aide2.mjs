@@ -347,6 +347,8 @@ export class Aide2Bridge extends EventEmitter {
     this.unbindMemory=bindWorldMemory(this,this.worldMemory);
     this.connector.on('notification', this.onNotification);
     this.connector.on('status', this.onStatus);
+    // Terminal adapter closes fence routes without scheduling a backoff status.
+    this.connector.on('transport-closed', this.onStatus);
     this.connector.start(); this.#dial();
   }
   stop() {
@@ -356,6 +358,7 @@ export class Aide2Bridge extends EventEmitter {
     this.unbindMemory?.();this.unbindMemory=null;
     this.connector.off('notification', this.onNotification);
     this.connector.off('status', this.onStatus);
+    this.connector.off('transport-closed', this.onStatus);
     this.#disconnect();
   }
   #clearSubscriptions() {

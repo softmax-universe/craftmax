@@ -10,7 +10,7 @@ const ownerId = /^p_[0-9A-Za-z_-]{1,70}$/;
  * for the embedding (no queue/retry here). It must not dispatch world actions.
  * The embedding still owns native wake, action admission and lifecycle fencing.
  */
-export function bindFsfEvents({ connector, server, body, owner, userSource, worldSource, deliver }) {
+export function bindFsfEvents({ connector, server, body, owner, userSource, worldSource, deliver, initialAppearance }) {
   if (!connector?.on || !connector?.off || !connector?.routes?.get ||
       typeof server !== 'string' || !server.length || !bodyId.test(body) || !ownerId.test(owner) ||
       !sourceId.test(userSource) || !sourceId.test(worldSource) || userSource === worldSource ||
@@ -63,5 +63,8 @@ export function bindFsfEvents({ connector, server, body, owner, userSource, worl
   };
   connector.on('notification', notification);
   connector.on('transport-closed', disconnected);
+  // Late helper selection may reuse only the exact authenticated route's
+  // retained sequenced appearance, never synthesize authority from UI metadata.
+  if (initialAppearance && initialAppearance.route === connector.routes.get(body)) notification(initialAppearance);
   return { close };
 }

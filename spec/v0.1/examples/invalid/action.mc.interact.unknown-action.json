@@ -1,0 +1,20 @@
+{
+  "direction": "to_adapter",
+  "kind": "action",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "mc.interact-1",
+    "method": "mc.interact",
+    "params": {
+      "body": "h_test",
+      "deadline_s": 10,
+      "args": {
+        "x": 2,
+        "y": 77,
+        "z": 0,
+        "action": "use"
+      }
+    }
+  },
+  "expect_code": "bad_args"
+}

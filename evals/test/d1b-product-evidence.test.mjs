@@ -55,6 +55,17 @@ test('D1b preserves pre-merchant executions at their original exact source ident
  }
 });
 const retainedSources=[
+ ['main-before-final-PR263-shape-fanout-integration','434db478','d1b-main-434db478-product-stories.jsonl'],
+ ['PR263-before-lamp-repair','567b5bab7cfe8f5b191c809e88dbcd75ce589b74','d1b-pr263-567b5bab-product-stories.jsonl'],
+ ['PR263-before-final-main-integration','a6bfba887fd868ebea73fb238affd5e7c9e7c321','d1b-pr263-a6bfba88-product-stories.jsonl'],
+ ['main-before-final-PR263-integration','dc9a64a7','d1b-main-dc9a64a7-product-stories.jsonl'],
+ ['PR263-before-delayed-piston-repair','ab8dcae6fd0dd2d553e3c8e04058685891a07193','d1b-pr263-ab8dcae6-product-stories.jsonl'],
+ ['main-before-PR263-structure-integration','114fe6a266aef14a7da189b35d04ba96b3693b0d','d1b-main-114fe6a2-product-stories.jsonl'],
+ ['main-before-PR263-final-requalification','6d4d76a7fc2061fa24c1236dcf75dcc559cb6f24','d1b-main-6d4d76a-product-stories.jsonl'],
+ ['PR263-before-native-authority-repair','5d537d6a8523ebcc963cbb76b28f9c9dcaed6da5','d1b-pr263-5d537d6-product-stories.jsonl'],
+ ['PR263-before-gaze-integration','9dfb126d6623ce28b41459699e9f58d07442c3f5','d1b-pr263-9dfb126-product-stories.jsonl'],
+ ['PR263-before-torch-repair','53fd45d54dd67b2c71553e485f861d61ed388d1a','d1b-pr263-53fd45d5-product-stories.jsonl'],
+ ['PR263-before-roof-main-integration','53ff532d13e9f6da3d183a6d33979c3cd08ff568','d1b-pr263-53ff532d-product-stories.jsonl'],
  ['pre-recipe eddd1b3','eddd1b391700c1aeb9d994d2c399122602c1e277','d1b-eddd1b3-product-stories.jsonl'],
  ['pre-HUD','1a9a4bb9c001e530a4db94f8ddc0bbe22e72369d','d1b-main-1a9a4bb-product-stories.jsonl'],
  ['pre-instant-dig','e4951a6017a9ed80d54a48170abf163e142087c6','d1b-main-e4951a6-product-stories.jsonl'],
@@ -92,6 +103,7 @@ const retainedSources=[
  ['pre-clear-air-repair','eb93706114481139504066a04cd9c49123a145e7','d1b-eb937061-product-stories.jsonl'],
  ['pre-MCP-resource-repair','eb4ce3d3ed69bb97221f073992f4c3a59964ed3c','d1b-eb4ce3d-product-stories.jsonl'],
  ['pre-bubbles-and-placement-repair','a9b3eac4b0ae80f71f7375f8b01304821cb8e237','d1b-a9b3eac-product-stories.jsonl'],
+ ['pre-owner-teardown-repair','baf02abd','d1b-baf02abd-product-stories.jsonl'],
 ];
 test('D1b retained source table has unique labels and evidence files',()=>{
  for(const column of [0,2])assert.equal(new Set(retainedSources.map(r=>r[column])).size,retainedSources.length);

@@ -101,3 +101,40 @@ fn cancellation_and_foreign_sources_cannot_publish_a_late_plan() {
     h.plan(&req, json!({"skill":"come","args_json":"{}"}));
     assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
 }
+#[test]
+fn rolling_dedupe_accepts_more_than_128_turns_without_replaying_old_sequences() {
+    let mut h = MemoryHost::default();
+    for i in 1..=260 {
+        let corr = format!("{i:032x}");
+        h.event(USER, "user.request", json!({"intent":"hello"}), &corr).unwrap();
+        let request = h.models.last().unwrap().id.clone();
+        h.event(PLANNER, "model.result", json!({"request_id":request,
+            "decision_json":json!({"reply":"Hello","action":null}).to_string()}), &corr).unwrap();
+    }
+    assert_eq!(h.models.len(), 260);
+    let state: Value = serde_json::from_slice(h.files.values().next().unwrap()).unwrap();
+    assert_eq!(state["requests"].as_array().unwrap().len(), 128);
+    let e: Event = serde_json::from_value(json!({"source":USER,"kind":"user.request",
+        "payload":{"intent":"old replay"},"seq":1,"logical_time":1,"correlation_id":format!("{:032x}",1)})).unwrap();
+    wake(&mut Context::new(&mut h, 1, 1, 7), &[e]).unwrap();
+    assert_eq!(h.models.len(), 260);
+}
+
+#[test]
+fn confirmed_failure_statuses_preserve_adapter_reasons() {
+    for (status, reason) in [("failed", "no_path"), ("stuck", "navigation_stuck"), ("timed_out", "deadline")] {
+        let mut h = MemoryHost::default();
+        let req = h.request();
+        h.plan(&req, json!({"skill":"come","args_json":"{}"}));
+        let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        let outcome = json!({"source":"adapter","result":{"status":status,"code":reason,"note":"adapter detail"}});
+        h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":outcome.to_string()}), &"1".repeat(32)).unwrap();
+
+        assert_eq!(h.models.len(), 2);
+        let prompt: Value = serde_json::from_str(h.models[1].input["prompt"].as_text().unwrap()).unwrap();
+        let receipt: Value = serde_json::from_str(prompt["adapter_receipts_json"][0].as_str().unwrap()).unwrap();
+        assert_eq!(receipt["outcome"], outcome);
+        assert!(!h.actions.iter().any(|a| a.args.get("status").and_then(|v| v.as_text()) == Some("uncertain")));
+        assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 1);
+    }
+}

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.interact.json",
   "title": "mc.interact params",
-  "description": "Optional stationary player interaction with an ordinary fence gate only. Empty hand, no navigation. Set open idempotently; changed is 0 for an already matching state, otherwise 1 after inbound native confirmation.",
+  "description": "Stationary block interaction, no navigation. Modern action is toggle (default), pulse, or ignite. Creative ignite is a safe observer pulse, never fire or TNT. Legacy open retains the optional player ordinary-fence-gate idempotent state-set contract; do not combine open and action. Only use an advertised capability.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -23,8 +23,7 @@
       "required": [
         "x",
         "y",
-        "z",
-        "open"
+        "z"
       ],
       "properties": {
         "x": {
@@ -43,9 +42,47 @@
           "maximum": 30000000
         },
         "open": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "Legacy optional player fence-gate state set; mutually exclusive with action."
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "toggle",
+            "pulse",
+            "ignite"
+          ],
+          "default": "toggle",
+          "description": "Modern action; omitted means toggle. Creative ignite safely pulses an observer; evidence.action remains ignite."
         }
-      }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "open"
+          ],
+          "properties": {"open": {}},
+          "not": {
+            "required": [
+              "action"
+            ],
+            "properties": {
+              "action": {}
+            }
+          }
+        },
+        {
+          "not": {
+            "required": [
+              "open"
+            ],
+            "properties": {
+              "open": {}
+            }
+          }
+        }
+      ],
+      "$comment": "Single properties map supports flat tool catalogs. Disjoint branches preserve open/action exclusion in generated TypeScript."
     }
   },
   "$defs": {
@@ -64,26 +101,91 @@
           "const": "interacted"
         },
         "evidence": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "pos",
-            "open",
-            "changed"
-          ],
-          "properties": {
-            "pos": {
-              "$ref": "../defs.json#/$defs/pos"
+          "description": "Legacy player gate evidence remains accepted unchanged; modern interaction includes authoritative before/after snapshots.",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "pos",
+                "open",
+                "changed"
+              ],
+              "properties": {
+                "pos": {
+                  "$ref": "../defs.json#/$defs/pos"
+                },
+                "open": {
+                  "type": "boolean"
+                },
+                "changed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
             },
-            "open": {
-              "type": "boolean"
-            },
-            "changed": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 1
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "pos",
+                "action",
+                "before",
+                "after",
+                "changed"
+              ],
+              "properties": {
+                "pos": {
+                  "$ref": "../defs.json#/$defs/pos"
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "toggle",
+                    "pulse",
+                    "ignite"
+                  ],
+                  "description": "Actual requested or defaulted action, including ignite even when implemented as a safe observer pulse."
+                },
+                "before": {
+                  "$ref": "#/$defs/block_state"
+                },
+                "after": {
+                  "$ref": "#/$defs/block_state"
+                },
+                "changed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
             }
-          }
+          ]
+        }
+      }
+    },
+    "block_state": {
+      "description": "Authoritative block state snapshot. state is BlockData.getAsString(), not a material name or synthesized boolean summary.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "block",
+        "state"
+      ],
+      "properties": {
+        "block": {
+          "$ref": "../defs.json#/$defs/resource_id"
+        },
+        "powered": {
+          "type": "boolean"
+        },
+        "open": {
+          "type": "boolean"
+        },
+        "state": {
+          "type": "string",
+          "minLength": 1
         }
       }
     }

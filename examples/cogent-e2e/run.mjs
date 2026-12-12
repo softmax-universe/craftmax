@@ -17,6 +17,7 @@ import {FixtureAide,config as fixtureConfig} from '../../skills/cogent/tests/fix
 import {OPERATIONS} from '../../skills/cogent/adapter.mjs';
 const json=async p=>JSON.parse(await readFile(p,'utf8'));
 export async function runDemo(options={}) {
+  if(Boolean(options.offline)===Boolean(options.disposable))throw Error('choose exactly one mode: --offline or --disposable');
   const out=options.out?resolve(options.out):await mkdtemp(join(tmpdir(),'cogent-e2e-'));
   // Explicit output must be create-only, including empty dirs and dangling symlinks.
   // Never reuse checkpoints, skills or tickets from an uncertain prior execution.
@@ -114,7 +115,7 @@ async function main(){
     else if(args[i]==='--disposable')options.disposable=true;
     else if(args[i]==='--interactive')options.interactive=true;
     else if(args[i]==='--out'&&args[i+1])options.out=args[++i];
-    else throw Error('usage: run.mjs [--offline | --disposable] [--out FRESH_DIRECTORY]');
+    else throw Error('usage: run.mjs (--offline | --disposable) [--interactive] [--out FRESH_DIRECTORY]');
   }
   await runDemo(options);
 }

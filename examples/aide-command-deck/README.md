@@ -1,31 +1,28 @@
 # CraftMax Command Deck
 
-A self-contained operator/observability sidecar for a prepared AIDE v4 workspace.
-Ported from `aide-harness-v4`'s MIT-licensed `craftmax-last` archive (parent of
-`afe8a483a8084b9bf029082cc293113ce9a44f56`), with the retired native/shadow-app
-routing removed. The harness remains coworld-neutral.
+A self-contained operator/observability sidecar for the native Coglet host.
+`run.mjs` composes Connector, FSF ingress/body leases, the native Minecraft
+product Wasm planner/catalog and committed Face output. No AIDE checkout,
+Controller, relay, workspace registry or orchestrator database is used.
 
 ## Required invariants
 
-- Exactly one app (`craftmax`), one live `Aide2Bridge`, and one conversation.
-  Deck `chat.send`, `chat.cancel` and `chat.history` are injected using that
-  frontend's identity. In-game addressed owner `mc.heard` uses the same identity.
-  There is no second `hello`, operator app or fake world capability catalog.
-- The local relay requires first-frame token authentication and `aide.2` on the
-  exact AIDE endpoints. It is loopback-only, not a hosted platform replacement.
-  Internal RPC replies (including histories larger than 64 KiB) are consumed
-  before forwarding to the bridge. Pending calls fail on disconnect, never replay.
+- One Connector, pinned owner and Deck thread. HTTP and addressed in-game owner
+  chat enter the same native product; model results are inputs, never direct acts.
+  Only committed guest effects reach FSF or Face. Local/uncertain transport
+  outcomes cannot continue planning as if Minecraft succeeded.
 - `Sidecar.pinThread(thread)` rejects foreign/unpinned message and busy-state
   events with diagnostics. A changed thread requires an explicit deck restart.
-- The host pins `CRAFTMAX_BODY` and `CRAFTMAX_OWNER` to observed `h_...` / `p_...`
-  identifiers. The helper selector cannot change these identities mid-session.
+- The host pins `CRAFTMAX_OWNER` to an observed `p_...` ID. Set `CRAFTMAX_BODY`
+  to an observed `h_...` ID to choose the starting helper, or omit it to select
+  the first live owned helper. The roster shows only owned helpers on current
+  routes. Change the lock while idle or prefix chat with a helper name to address
+  it once. Each helper retains separate native state and lease identity.
   Connector schema, capability, pacing, text-safety and adapter moderation remain
   authoritative. Direct controls never use RCON or bypass the Connector.
 - HTTP success means local admission, not model completion or world success.
-  Chat does not wait for Speaker idle/completion and permits mid-turn steering.
-  Direct follow uses `wait_for: "started"` semantics via Connector `onStarted`;
-  the observation and terminal adapter receipt are shown separately. Other
-  actions also admit immediately and stream their receipts. Never replay an
+  Chat admits immediately while idle; concurrent turns are explicitly refused,
+  not silently queued or replayed. Controls stream their actual receipts. Never replay an
   uncertain admission. Stop is a distinct action, not a follow renewal.
 - Action chips derive their status from the inner Connector/adapter receipt, not
   RPC completion. Only adapter `done` is displayed as done. Rejected, failed,
@@ -98,7 +95,57 @@ via `toString()`. Run `node --test examples/aide-command-deck/test/*.test.mjs`.
 
 ## Suggested setup mechanism
 
-The launcher also overlays a per-launch local watchdog control coglet in memory;
+Use Node 22+, the release companion built with
+`bash examples/coglet-companion/build.sh --release`, and an owned Paper adapter.
+See the companion README for the pinned Rust/WASI build prerequisites. The
+launcher never starts Paper, spawns an owner or changes terrain during setup.
+
+From the CraftMax root:
+
+    npm --prefix connector ci
+    npm --prefix driver ci
+    npm --prefix minds ci --ignore-scripts
+    export CRAFTMAX_STATE_ROOT=/private/persistent/native-deck
+    export CRAFTMAX_INIT=1 # explicit fresh-only bootstrap; omit after first launch
+    export LLM_MODEL=your-configured-model
+    # OPENAI_API_KEY is supplied by your host's existing credential route.
+    # OPENAI_BASE_URL may point at your existing OpenAI-compatible model gateway.
+    export ADAPTER_TOKEN_FILE=/private/path/to/adapter.token
+    export ADAPTER_URL=ws://127.0.0.1:25680
+    export CRAFTMAX_BODY=h_observed_body # optional starting helper
+    export CRAFTMAX_OWNER=p_observed_owner
+    node examples/aide-command-deck/run.mjs
+
+Open the printed `http://127.0.0.1:25800` URL. `COMMAND_DECK_PORT=0` selects a free
+port. Join Paper and claim/spawn the helper normally. Obtain IDs from
+trusted live discovery (not display names or account UUIDs). SIGINT/SIGTERM closes
+the native companion, FSF bindings, HUD, Connector and SSE clients. Existing
+native state is reopened, never deleted/reset after an uncertain failure.
+
+Settings → Models offers Fast/Slow/Face/Factory selections from the host catalog
+`CRAFTMAX_MODELS` (comma-separated). Defaults are `LLM_MODEL`, with optional
+`CRAFTMAX_{FAST,SLOW,FACE,FACTORY}_MODEL` overrides. Choices persist privately in
+`CRAFTMAX_STATE_ROOT/models.json`; `/api/models` never accepts keys or endpoints.
+Slow is the Minecraft planner's active model route. Fast/Face/Factory are native
+deterministic guests at this revision; their selections are retained, not falsely
+reported as inference. Settings apply only to later calls and refuse active turns.
+
+Face answers flow to chat/SSE and existing PTT/Duplex TTS. Optional RCON HUD sync
+(`RCON_PORT`, `RCON_PASSWORD`) delivers the same bounded Face label to ActionBar
+and the adapter's owner-private TextDisplay bubble; no Minecraft acts use RCON.
+Fast test: `node --test examples/aide-command-deck/test/native-launch.test.mjs`.
+Real Wasm composition: `node examples/coglet-companion/product_smoke.mjs`.
+These offline proofs do not claim live inference, acoustic or rendered Paper proof.
+
+## Historical v4 integration reference (not used by run.mjs)
+
+`run-v4.mjs` is the explicit compatibility entry point for the pre-cutover Fabric
+demo and v4-only verification fixtures, pending their separate cutover. It is
+never imported by native `run.mjs`.
+
+## Goal-serving watchdog (v4 launcher)
+
+The v4 launcher (`run-v4.mjs`) also overlays a per-launch local watchdog control coglet in memory;
 it does not rewrite the prepared registry or provider/model configuration. Every
 20 seconds it checks the last 30 completed, body- and task-attributed receipts
 for each active goal across its in-progress tasks in the pinned conversation,
@@ -129,43 +176,8 @@ installation rather than replacing it. `ERR_MODULE_NOT_FOUND` naming `ws` or
 `@softmax-universe/traces-sdk` from `controller/relay.ts` indicates missing
 harness dependencies, not a watchdog import failure.
 
-Use Node >=24.12 (required by the v4 Controller), a checkout of
-`softmax-universe/aide-harness-v4`, and an already prepared workspace with
-`registry.json`, `coglets.git`, dependencies and configured Speaker/Factory model
-routing. Stop that workspace's existing Controller before starting this launcher;
-this process owns its Controller, but does not stop any external process. It does
-not provision providers, request inference keys, mutate registry/model config during setup,
-spawn a fixture owner, start Paper, or change the world's terrain during setup.
-Use the current coworld-neutral v4 registry; a retired native `craftmax` entry is
-refused.
-
-From the CraftMax root:
-
-    npm --prefix connector ci
-    npm --prefix driver ci
-    npm --prefix minds ci --ignore-scripts
-    export AIDE2_HARNESS_V4=/absolute/path/to/aide-harness-v4
-    export AIDE_WORKSPACE=/absolute/path/to/prepared-workspace
-    export ADAPTER_TOKEN_FILE=/private/path/to/adapter.token
-    export ADAPTER_URL=ws://127.0.0.1:25680
-    export CRAFTMAX_BODY=h_observed_body
-    export CRAFTMAX_OWNER=p_observed_owner
-    node examples/aide-command-deck/run.mjs
-
-Open the printed `http://127.0.0.1:25800` URL. `COMMAND_DECK_PORT=0` selects a free
-port. Join Paper and claim/spawn the pinned helper normally. Obtain IDs from
-trusted live discovery (not display names or account UUIDs). The private relay
-bootstrap is temporary, mode 0600, and never replaces the workspace bootstrap.
-Workspace identity is not temporary: the launcher reads the single UUID in the
-Controller-owned `data/controller/relay.sqlite` scope table, read-only (including
-its committed WAL), and uses that identity for the local relay and bootstrap.
-Only a workspace without persisted data gets a new UUID; the Controller persists
-it on first start. Existing data without custody, an unreadable/empty/invalid or
-multi-scope custody database fails closed. Do not delete custody or reset history
-to repair startup. Controller mismatch rejection remains authoritative; credentials
-still rotate each launch. Restart regression (Node24, prepared harness checkout):
-`AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/{workspace,restart}.test.mjs examples/aide-command-deck/test/terminal-wake.integration.mjs`.
-SIGINT/SIGTERM closes the owned Controller, bridge, SSE clients and relay.
+The following legacy modules/tests remain for existing embedders; their v4 build,
+World-Memory and Controller behavior is not a native-launch feature claim.
 
 For trusted local creative/Command Deck sessions only, explicitly set
 `CRAFTMAX_AUTO_APPROVE_BUILD=1` before launch to grant standing build consent

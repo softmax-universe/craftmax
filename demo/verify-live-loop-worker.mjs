@@ -30,7 +30,7 @@ async function main() {
   // Resolve dependencies before starting any process.
   const [{joinOwner},{Rcon},{launch},{workspace}]=await Promise.all([
     import('../driver/src/owner.mjs'),import('../driver/src/rcon.mjs'),
-    import('../examples/aide-command-deck/run.mjs'),
+    import('../examples/aide-command-deck/run-v4.mjs'),
     import(pathToFileURL(join(resolve(harness),'controller/test/workspace.mjs'))),
   ]);
   const state=process.env.CRAFTMAX_STATE;
