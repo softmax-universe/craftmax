@@ -351,6 +351,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const entry = queuedChat.get(target) ?? { texts: [], ownerSnapshotJson, admission: chatAdmission, generation: custody.get(target) };
     if (entry.admission !== chatAdmission || entry.generation !== custody.get(target)) { entry.texts = []; entry.admission = chatAdmission; entry.generation = custody.get(target); }
     if (entry.texts.length >= MAX_QUEUED_CHAT) throw Error('Too many owner messages queued behind the active turn');
+    if (!validNativeChat([...entry.texts, text].join('\n')))
+      throw Error('Queued owner messages exceed the 4096-byte turn limit');
     entry.texts.push(text);
     entry.ownerSnapshotJson = ownerSnapshotJson ?? entry.ownerSnapshotJson;
     queuedChat.set(target, entry);

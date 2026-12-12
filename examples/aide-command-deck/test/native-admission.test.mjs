@@ -330,10 +330,14 @@ test('owner chat during an active turn is queued, coalesced, bounded and deliver
   await entered.promise;
   const c = deck.controls;
   assert.equal((await c.chat('first')).accepted, true);
-  for (const text of ['second', 'third', 'fourth', 'fifth']) assert.equal((await c.chat(text)).queued, true);
+  await assert.rejects(c.chat('x'.repeat(4097)), /Invalid native owner chat/);
+  assert.equal((await c.chat('second')).queued, true);
+  await assert.rejects(c.chat('x'.repeat(4090)), /4096-byte turn limit/);
+  for (const text of ['third', 'fourth', 'fifth']) assert.equal((await c.chat(text)).queued, true);
   await assert.rejects(c.chat('sixth'), /Too many owner messages queued/);
   commit.resolve();
   for (let i = 0; i < 5; i++) await new Promise(setImmediate);
   const requests = delivered.filter(e => e.kind === 'user.request');
   assert.equal(requests.length, 2, 'first turn plus one coalesced follow-up');
+  assert.equal(requests[1].payload.intent, 'second\nthird\nfourth\nfifth');
 });

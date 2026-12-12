@@ -6,6 +6,10 @@ export function providerTTS({key, endpoint='https://api.openai.com/v1/audio/spee
   if (!['number','string'].includes(typeof speed) || String(speed).trim()==='' || !Number.isFinite(Number(speed)))
     throw Error('Finite TTS speed required');
   speed=Math.max(0.5,Math.min(2.0,Number(speed)));
+  if (!Number.isInteger(retries) || retries < 0 || retries > 2)
+    throw Error('TTS retries must be an integer from 0 to 2');
+  if (!Number.isFinite(backoffMs) || backoffMs < 0 || backoffMs > 2000)
+    throw Error('TTS backoff must be between 0 and 2000 ms');
   return async (text,{signal,format='mp3'}) => {
     if (!['mp3','pcm'].includes(format)) throw Error('Unsupported TTS format');
     // Bounded retry for transient provider/network faults only (429, 5xx, transport

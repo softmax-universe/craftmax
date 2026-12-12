@@ -93,7 +93,7 @@
 
 ## Deck voice
 
-- PCM pre-EOF ≤2MB; cancel reads on disconnect/deadline, redact provider errors. MP3 buffered. `test/voice-pcm.test.mjs`≠acoustic latency.
+- PCM ≤2MB, cancel on disconnect/deadline; MP3 buffered. TTS max2 retries (network/429/5xx), status retained/body redacted. Busy chat <=4/4096 bytes; Stop/custody discards. Deck tests≠acoustics.
 
 - Deck `test/{progress,inspector,ui}.test.mjs`: counts≠ACKs. Select tab before expanding; only visible Errors read. UI/ARIA: README#ui-module-ownership.
 

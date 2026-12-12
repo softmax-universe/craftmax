@@ -35,6 +35,13 @@ test('auto-approach never loops, ignores other profiles/ops and surfaces the ori
   assert.equal(isOutOfReach(done('placed')),false);
 });
 
+test('TTS rejects unbounded or malformed retry configuration',()=>{
+  for (const retries of [-1, 3, Infinity, NaN, 0.5, '2'])
+    assert.throws(()=>providerTTS({key:'k',retries}), /retries/);
+  for (const backoffMs of [-1, Infinity, NaN, 2001])
+    assert.throws(()=>providerTTS({key:'k',backoffMs}), /backoff/);
+});
+
 const resp=(status,body='audio')=>new Response(status<300?body:'provider secret detail',{status});
 test('TTS retries transient failures with bounded backoff and reports the real HTTP status',async()=>{
   const sleeps=[];let calls=0;
