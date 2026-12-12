@@ -23,7 +23,9 @@ test('T-LOG-schema / T-LOG-complete: recorded Paper session exactly matches auth
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const path = join(dir, 'wire.jsonl'), wireLog = new WireLog(path);
   const ep = endpointConfig(config);
-  const c = new Connector({ servers: [{ id: 'reference', url: ep.url, token: ep.token }], minIntervalMs: 1, wireLog });
+  const {connectorEndpoint}=await import('./connector-endpoint.mjs');
+  const {url}=await connectorEndpoint(t,ep);
+  const c = new Connector({ servers: [{ id: 'reference', url, token: ep.token }], minIntervalMs: 1, wireLog });
   t.after(() => { c.stop(); wireLog.close(); });
   const events = []; c.on('notification', n => events.push(n));
   const baseline = auditRows().length;
