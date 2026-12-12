@@ -56,8 +56,8 @@ test('creative-sandbox demo classifies the owner adult and locks creative day/cl
 });
 test('demo waits for the owner, then sets creative and auto-spawns Pip without manual /helper commands', async () => {
   const { joinCommands, onJoinDemo } = await import('./demo-coglet-setup.mjs');
-  assert.deepEqual(joinCommands('Notch'), ['gamemode creative Notch', 'execute as Notch at Notch run helper claim',
-    'execute as Notch at Notch run helper spawn Pip']);
+  assert.deepEqual(joinCommands('Notch'), ['gamemode creative Notch', 'helper class Notch adult', 'execute as Notch at Notch run helper claim',
+    'execute as Notch at Notch run helper spawn Pip', 'helper class Notch adult']);
   const ran = []; let lists = 0, closed = false;
   const results = await onJoinDemo({ CRAFTMAX_PLAYER: 'Notch', RCON_PORT: '1', RCON_PASSWORD: 'pw' }, {
     wait: async () => {}, connect: async () => ({ close: () => { closed = true; }, run: async c => {
@@ -68,7 +68,7 @@ test('demo waits for the owner, then sets creative and auto-spawns Pip without m
     } }) });
   assert.equal(lists, 3); assert.equal(closed, true);
   assert.deepEqual(ran.slice(3), joinCommands('Notch'));
-  assert.equal(results.length, 3);
+  assert.equal(results.length, 5);
   const never = await onJoinDemo({ CRAFTMAX_PLAYER: 'Notch' }, { attempts: 2, wait: async () => {},
     connect: async () => ({ close() {}, run: async () => 'There are 0 of a max of 20 players online: ' }) });
   assert.equal(never, null);

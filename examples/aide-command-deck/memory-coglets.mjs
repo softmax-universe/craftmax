@@ -8,6 +8,6 @@ export const memoryCoglets = Object.freeze([
 ]);
 export function memoryCogletStatuses(memory) {
   return memoryCoglets.map(c => ({name:c.name,title:c.title,class:'Memory',
-    health:'observed',state:'Read-only host projection (not a Wasm guest)',capabilities:c.capabilities,
+    health:'projected',status:'active',state:'Read-only host projection (not a Wasm guest)',capabilities:c.capabilities,
     available:c.key === 'memory/timeline' ? Object.keys(memory?.[c.key] ?? {}).length > 0 : c.key === 'skills' ? !!memory?.skills?.known?.length : memory?.[c.key]?.available === true}));
 }

@@ -24,7 +24,9 @@ export function setupCommands(player, adapter = 'fabric') {
 export function joinCommands(player, helper = 'Pip') {
   validPlayer(player);
   const as = command => `execute as ${player} at ${player} run ${command}`;
-  return [`gamemode creative ${player}`, as('helper claim'), as(`helper spawn ${helper}`)];
+  // The helper can spawn as public-minor before the owner record exists, so re-apply adult after spawn.
+  const adult = `helper class ${player} adult`;
+  return [`gamemode creative ${player}`, adult, as('helper claim'), as(`helper spawn ${helper}`), adult];
 }
 export async function setupDemo(env = process.env, connect = Rcon.connect) {
   const commands = setupCommands(env.CRAFTMAX_PLAYER, adapterOf(env));

@@ -21,6 +21,7 @@ import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs'
 import { NativeTelemetry } from './native-telemetry.mjs';
 import { capabilityTickets } from './factory-tickets.mjs';
 import { COGLET_REVISION } from './coglet-host.mjs';
+import { sanitize } from './diagnostic-sanitize.mjs';
 
 export async function nativeDeck({ env, directory, connector, sidecar, body, owner, modelPort,
   createHost, createHud = () => null }) {
@@ -34,11 +35,24 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const voiceTurns = new Map(), custody = new Map();
   const telemetry = new NativeTelemetry({ body: () => activeBody, outcome: actionOutcome,
     emit: (type, data) => sidecar.emit(type, data),
-    xray: () => sidecar.slowSnapshot(), factoryTickets: () => capabilityTickets(directory, { limit: 16 }) });
+    xray: () => sidecar.slowSnapshot(nativeSlowContext()), factoryTickets: () => capabilityTickets(directory, { limit: 16 }) });
   telemetry.start();
-  let hud = body ? createHud(body, () => pinSelected(body)) : null, hudCustody;
+  let hud = body ? hudFor(body) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
-  const retiring = new Map(), startups = new Map(), bootStops = new Map(), watchdogTurns = new Map();
+  const retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set(), watchdogTurns = new Map();
+  const pendingStartups = new Set(), startupTails = new Map(), automaticAttempts = new Map();
+  function retire(target) {
+    const product = products.get(target);
+    const superseded = startups.delete(target);
+    if (superseded || product) recoveries.add(target);
+    if (!product) return false;
+    products.delete(target);
+    ingresses.get(target)?.close(); ingresses.delete(target);
+    const retirement = product.close();
+    retiring.set(target, retirement);
+    retirement.then(() => { if (retiring.get(target) === retirement) retiring.delete(target); }, fail);
+    return true;
+  }
   const occupied = () => [...watchdogTurns.values()].some(turn => turn.retiring) || [...directWork].some(([target, work]) => work.live() && !work.stopping) ||
     [...products.values()].some(p => isLive(p.body) && (p.turnBusy || p.pausing));
   const stop = async (target, { recovery = false, scoped = false } = {}) => {
@@ -51,7 +65,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const priorGeneration = custody.get(target);
     if (!recovery) custody.set(target, {});
     const generation = custody.get(target);
-    const admit = () => !closing && isLive(target) && ownedRoute(target) === route &&
+    const admit = () => hasLiveOwner(target) && ownedRoute(target) === route &&
       custody.get(target) === generation;
     const reservation = directWork.get(target);
     if (reservation) reservation.stopping = true; // Fence dispatch without releasing uncertain work.
@@ -79,7 +93,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       result = await record.result;
     } else {
       result = await product.pause({
-        route, admit: () => isLive(target) && ownedRoute(target) === route,
+        route, admit: () => hasLiveOwner(target) && ownedRoute(target) === route,
       }, { explicit: !recovery });
     }
     if (result.paused && directWork.get(target) === reservation) directWork.delete(target);
@@ -91,19 +105,26 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (!closed && route?.server === 'paper' && appearances.get(target)?.route === route && bodies.get(target)?.owner?.player === owner) return route;
   };
   const roster = () => [...bodies.values()].filter(b => ownedRoute(b.body));
-  const isLive = target => !!ownedRoute(target) &&
-    appearances.get(target)?.stoppedEpoch === undefined && bodies.get(target)?.owner?.online === true && states.get(target)?.data?.owner?.online !== false;
-  function pinHelper(target) {
+  function hasLiveOwner(target) {
+    return !!ownedRoute(target) &&
+      appearances.get(target)?.stoppedEpoch === undefined && bodies.get(target)?.owner?.online === true && states.get(target)?.data?.owner?.online !== false;
+  }
+  const isLive = target => !closing && hasLiveOwner(target);
+  function pinHelper(target, live = isLive, pinProduct = true) {
     const route = ownedRoute(target), generation = custody.get(target);
-    const product = products.get(target), epoch = product?.epoch;
-    const available = isLive(target);
-    return () => available && isLive(target) && ownedRoute(target) === route &&
+    const product = pinProduct ? products.get(target) : undefined, epoch = product?.epoch;
+    const available = live(target);
+    return () => available && live(target) && ownedRoute(target) === route &&
       custody.get(target) === generation && (!product || (products.get(target) === product && product.epoch === epoch));
   }
-  function pinSelected(target) {
-    const selected = selection, live = pinHelper(target);
+  function pinSelected(target, availableFor, pinProduct) {
+    const selected = selection, live = pinHelper(target, availableFor, pinProduct);
     const available = target === activeBody;
     return () => available && selection === selected && live();
+  }
+  function hudFor(target) {
+    // Clearing a selected body's HUD belongs to its Paper custody, even if startup removes its guest.
+    return createHud(target, (_body, { clear = false } = {}) => pinSelected(target, hasLiveOwner, !clear));
   }
   function textContext(target) {
     const metadata = bodies.get(target), route = connector.routes.get(target);
@@ -111,8 +132,18 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       policy: { data_class: metadata?.owner?.data_class, owner_online: isLive(target),
         reply_allowed: isLive(target), mode: replyModeForBody(metadata) } };
   }
+  // Native has no AIDE hello or Speaker inbox: project what the host actually advertises/admits.
+  function nativeSlowContext() {
+    const route = activeBody ? ownedRoute(activeBody) : undefined, product = products.get(activeBody);
+    const ops = Array.isArray(route?.capabilities?.ops) ? route.capabilities.ops : [];
+    return {
+      ...(route && { registration: { app: { id: 'craftmax', name: 'CraftMax native', kind: 'native' },
+        actuators: ops.map(name => ({ name })), sensors: [] } }),
+      nativeInbox: { active: product?.turnBusy === true || directWork.has(activeBody) ? 1 : 0 },
+    };
+  }
   function refresh() {
-    if (closed) return;
+    if (closing) return;
     const metadata = ownedRoute(activeBody) ? bodies.get(activeBody) : undefined, product = products.get(activeBody);
     const current = metadata && stateRoutes.get(activeBody) === connector.routes.get(activeBody)
       ? states.get(activeBody) : undefined, inventory = inventories.get(activeBody);
@@ -122,7 +153,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const projected = inventories.has(activeBody) && current
       ? { ...current, data: { ...current.data, inventory: inventory.value } } : current;
     sidecar.emit('state.update', { status: { body: activeBody, mode: 'coglet', connected: isLive(activeBody),
-      busy: product?.turnBusy === true || !!product?.pausing || directWork.has(activeBody), adapter: env.ADAPTER_URL ?? 'local Paper',
+      busy: product?.turnBusy === true || !!product?.pausing || directWork.has(activeBody), adapter: env.ADAPTER_URL ?? 'local Fabric',
       speaker_model: port.snapshot().selected.slow, factory_model: 'native Factory', models: port.snapshot(),
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
       bodies: roster(), state: projected ?? null });
@@ -163,7 +194,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const shownText = receipt?.result?.evidence?.shown;
       if (shown) sidecar.shown({ ...message, text: shownText, source: 'adapter',
         ...(capped ? { id: `shown:${message.id}`, supplemental: true } : {}) });
-      sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Paper' });
+      sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Minecraft' });
       telemetry.hop('face', 'paper', 'mc.reply', shown ? 'shown to owner' : 'reply refused', { ok: shown, error: 'not shown' });
       if (shown && target === activeBody) {
         faceLabel = { body: target, text: shownText, until: Date.now() + 3000 };
@@ -182,7 +213,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   function episodicTimeline(target) {
     const key = createHash('sha256').update(JSON.stringify({ owner, body: target })).digest('hex');
     const publish = snapshot => {
-      if (closed) return;
+      if (closing) return;
       sidecar.emit('memory.timeline', { body: target, ...snapshot });
       sidecar.emit('coglet.status', { name: TIMELINE_COGLET, health: 'running', class: 'memory',
         calls: snapshot.entries.length, data_revision: snapshot.revision });
@@ -194,23 +225,32 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   }
   function productFor(target) {
     if (startups.has(target)) return startups.get(target);
-    const startup = startProduct(target);
+    automaticAttempts.set(target, custody.get(target));
+    const startup = startProduct(target, startupTails.get(target));
+    startupTails.set(target, startup);
     startups.set(target, startup);
-    const settled = () => startups.delete(target);
+    pendingStartups.add(startup);
+    const settled = () => {
+      pendingStartups.delete(startup);
+      if (startupTails.get(target) === startup) startupTails.delete(target);
+      if (startups.get(target) === startup) startups.delete(target);
+    };
     startup.then(settled, settled);
     return startup;
   }
-  async function startProduct(target) {
+  async function startProduct(target, predecessor) {
     const appearanceRoute = ownedRoute(target), generation = custody.get(target);
-    const checkStartup = () => {
+    const checkStartup = (drainingStop = false) => {
       const stopped = bootStops.get(target);
       // Explicit Stop fences queued input while allowing the same startup to reconcile it.
       const sameCustody = custody.get(target) === generation ||
         (stopped?.route === appearanceRoute && stopped?.priorGeneration === generation &&
           stopped?.generation === custody.get(target));
-      if (closed || (appearanceRoute && (ownedRoute(target) !== appearanceRoute || !sameCustody)))
+      if ((closing && !drainingStop) || (appearanceRoute && (ownedRoute(target) !== appearanceRoute || !sameCustody)))
         throw Error('Helper custody changed during startup');
     };
+    // Superseding epochs must not initialize or open the same journal in parallel.
+    await predecessor?.catch(() => {});
     await retiring.get(target);
     checkStartup();
     if (products.has(target)) return products.get(target);
@@ -226,7 +266,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     }
     checkStartup();
     const product = new NativeProduct({ connector, server: 'paper', body: target, owner, modelPort: port,
-      stateRoot, bin, needsRecovery: retained, timeline, telemetry, ...(createHost ? { createHost } : {}), onOutput: output(target),
+      deckOpen: () => !closing,
+      stateRoot, bin, needsRecovery: retained || recoveries.has(target), timeline, telemetry, ...(createHost ? { createHost } : {}), onOutput: output(target),
       onAction: (type, value) => {
         const turn = watchdogTurns.get(target);
         const task_id = turn?.product === product && turn.id === value.message_id ? turn.id : undefined;
@@ -246,6 +287,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     let appearance;
     try {
       await product.boot();
+      const stopped = bootStops.get(target);
+      const stopFence = () => stopped && bootStops.get(target) === stopped && hasLiveOwner(target) &&
+        ownedRoute(target) === stopped.route && custody.get(target) === stopped.generation;
+      checkStartup(stopFence());
       telemetry.ready(COGLET_REVISION);
       if (closed || products.get(target) !== product) throw Error('Helper custody changed during startup');
       // A helper selected after startup inherits only its retained authenticated
@@ -257,16 +302,25 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         if (appearance.stoppedEpoch !== undefined) product.notification({ server: 'paper', message: {
           method: 'body.stopped', params: { body: target, data: { reason: 'owner_stop', stop_epoch: appearance.stoppedEpoch } } } });
       }
-      const stopped = bootStops.get(target);
       if (stopped && stopped.route === ownedRoute(target) && stopped.generation === custody.get(target)) {
         const epoch = product.epoch;
-        if (stopped.consumed || !(await stopped.result).paused || !isLive(target) ||
-          ownedRoute(target) !== stopped.route || custody.get(target) !== stopped.generation)
+        if (stopped.consumed || !(await stopped.result).paused || !stopFence()) {
+          // A failed Stop is not reusable evidence; the next fresh chat sends its own.
+          recoveries.add(target);
+          if (bootStops.get(target) === stopped) bootStops.delete(target);
           throw Error('Native startup Stop unconfirmed');
+        }
         stopped.consumed = true;
-        await product.confirmGuestCancellation(epoch);
-        if (bootStops.get(target) === stopped) bootStops.delete(target);
+        try {
+          await product.confirmGuestCancellation(epoch, stopFence);
+        } catch (error) {
+          recoveries.add(target);
+          throw error;
+        } finally {
+          if (bootStops.get(target) === stopped) bootStops.delete(target);
+        }
       }
+      if (closing) return product;
     } catch (error) {
       await product.close();
       if (products.get(target) === product) products.delete(target);
@@ -366,10 +420,15 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         throw Error('Native recovery chat cancelled by Stop');
       if (!paused || selection !== selected || connector.routes.get(target) !== route) throw Error('Native recovery Stop unconfirmed or helper changed');
       check();
+      recoveries.delete(target);
     }
     const correlation = randomBytes(16).toString('hex');
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now() });
     currentTurns.set(target, correlation);
+    let owner_snapshot = null;
+    try { owner_snapshot = ownerSnapshotJson === undefined ? null : JSON.parse(ownerSnapshotJson); } catch { /* Ungrounded turn. */ }
+    sidecar.lastCommand = sanitize({ id: correlation, at: Date.now(), thread: sidecar.thread,
+      context: { body: target, command_id: correlation, source: 'native', owner, owner_snapshot } });
     faceLabel = undefined;
     for (const stall of sidecar.view.watchdog_stalls ?? []) {
       if (stall.body === target) sidecar.emit('watchdog.clear', stall);
@@ -403,7 +462,22 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       return;
     }
     if (message.method === 'body.appeared') {
-      if (!isLive(target) || data?.owner?.online !== true || data.owner.player !== owner) custody.set(target, {});
+      // Changed authenticated metadata or owner presence can revoke custody
+      // on the same route. Retire the journal owner before booting its successor.
+      const previous = appearances.get(target);
+      const route = connector.routes.get(target), product = products.get(target);
+      const priorRoute = previous?.route ?? product?.route;
+      const metadataChanged = previous && JSON.stringify(previous.message.params.data) !== JSON.stringify(data);
+      if (data?.owner?.player === owner && (
+        (priorRoute && priorRoute !== route) ||
+        data.owner.online === false ||
+        (data.owner.online === true && (product?.closed || metadataChanged)))) {
+        custody.set(target, {});
+        states.delete(target); stateRoutes.delete(target);
+        retire(target);
+        if (data.owner.online === false || metadataChanged) directWork.delete(target);
+      }
+      if (!hasLiveOwner(target) || data?.owner?.online !== true || data.owner.player !== owner) custody.set(target, {});
       if (appearances.get(target)?.route !== connector.routes.get(target) || data?.owner?.player !== owner) {
         states.delete(target); stateRoutes.delete(target);
       }
@@ -412,7 +486,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     }
     const appearance = appearances.get(target), route = connector.routes.get(target);
     if (message.method === 'mc.state' && bodies.has(target)) {
-      if (data.owner && (data.owner.player !== owner || data.owner.online !== true)) custody.set(target, {});
+      if (data.owner && (data.owner.player !== owner || data.owner.online !== true)) {
+        custody.set(target, {});
+        directWork.delete(target);
+        retire(target);
+      }
       if (appearance?.route === route && bodies.get(target)?.owner?.player === owner &&
         (!data.owner || data.owner.player === owner)) {
         if (appearance.stoppedEpoch !== undefined) {
@@ -438,13 +516,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       bootStops.delete(target); custody.delete(target); bodies.delete(target); states.delete(target); stateRoutes.delete(target);
       appearances.delete(target); inventories.delete(target); currentTurns.delete(target);
       ingresses.get(target)?.close(); ingresses.delete(target);
-      const product = products.get(target);
-      if (product) {
-        products.delete(target);
-        const retirement = product.close();
-        retiring.set(target, retirement);
-        retirement.then(() => retiring.delete(target), fail);
-      }
+      retire(target);
+    }
+    if (closing) return;
+    if (message.method === 'mc.state' && isLive(target) && products.get(target)?.closed) retire(target);
+    if (['body.appeared', 'mc.state'].includes(message.method) && isLive(target) && recoveries.has(target) &&
+      !products.has(target) && (!automaticAttempts.has(target) || automaticAttempts.get(target) !== custody.get(target))) {
+      // State ticks are observations, not retries of a failed host launch.
+      productFor(target).catch(fail);
     }
     refresh();
     if (autoSelect && isLive(target)) {
@@ -457,10 +536,25 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const disconnected = () => refresh();
   connector.on('transport-closed', disconnected);
   if (body) {
-    try { await productFor(body); }
+    try {
+      // Discovery may supersede the configured helper's boot before Deck is
+      // returned. Follow only that already-started successor, not a failed boot.
+      let startup = productFor(body);
+      for (;;) {
+        try { await startup; break; }
+        catch (error) {
+          const successor = startups.get(body), product = products.get(body);
+          if (!isLive(body)) throw error;
+          if (successor && successor !== startup) startup = successor;
+          else if (product?.current(product.epoch)) break;
+          else throw error;
+        }
+      }
+    }
     catch (error) {
-      connector.off('notification', notification); connector.off('transport-closed', disconnected);
-      await hud?.close();
+      // A superseding boot may already own a host/ingress. Failed Deck
+      // construction has no caller to close those resources later.
+      await closeDeck();
       throw error;
     }
   }
@@ -488,7 +582,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   async function chatTo(target, text, turn, ownerSnapshotJson) {
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
-    if (!products.has(target)) {
+    // A failed pump is terminal for that host, not for the live helper.
+    // Fresh chat may recover it, but never retries the failed turn.
+    if (products.get(target)?.closed) retire(target);
+    if (!products.has(target) || startups.has(target)) {
       if (transitioning || occupied()) throw Error('Native product unavailable or busy');
       const live = pinHelper(target), admission = chatAdmission;
       transitioning = true;
@@ -502,6 +599,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return admit(target, text, turn, ownerSnapshotJson);
   }
   const controls = {
+    getSlowLoop: () => sidecar.slowSnapshot(nativeSlowContext()),
     getModels: () => port.snapshot(),
     setModels: async value => {
       if (transitioning || occupied()) throw Error('Wait for the active turn before changing models');
@@ -534,13 +632,15 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         if (!stillAvailable()) throw Error('Helper unavailable or Stop active work before switching helper');
         await hud?.close();
         if (!stillAvailable()) {
-          const previous = activeBody;
-          hudCustody = undefined;
-          hud = previous ? createHud(previous, () => pinSelected(previous)) : null;
+          if (!closing) {
+            const previous = activeBody;
+            hudCustody = undefined;
+            hud = previous ? hudFor(previous) : null;
+          }
           throw Error('Helper unavailable or Stop active work before switching helper');
         }
         activeBody = target; selection = {}; hudCustody = undefined; faceLabel = undefined;
-        hud = createHud(target, () => pinSelected(target));
+        hud = hudFor(target);
         return { body: target };
       } finally { transitioning = false; refresh(); }
     },
@@ -583,13 +683,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const live = () => ownsReservation() && !reservation.stopping && reservation.live() &&
         product.current(epoch) && !product.pausing;
       if (op !== 'mc.stop') directWork.set(target, reservation);
-      sidecar.emit('action.start', { id, op, args, body: target, message_id: currentTurns.get(target), status: 'admitted', direction: '-> Paper' });
+      sidecar.emit('action.start', { id, op, args, body: target, message_id: op === 'mc.stop' ? undefined : currentTurns.get(target), status: 'admitted', direction: '-> Minecraft' });
       const run = async () => {
         let receipt = op === 'mc.stop' ? (await stop(target, {scoped:explicitBody !== undefined})).outcome
           : await connector.act(op, target, args, { deadline_s: op === 'mc.follow' ? 60 : 10,
             ...(op === 'mc.follow' ? { onStarted: receipt => {
               if (live()) sidecar.emit('action.result', {
-                id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Paper' });
+                id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Minecraft' });
             } } : {}),
             admit: () => live() ? live : false });
         // Follow's `started` receipt acknowledges an ongoing adapter task, not
@@ -605,7 +705,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
           receipt.result?.status === 'done' && product.current(epoch) && isLive(target) && connector.routes.get(target) === route)
           inventories.set(target, { route, epoch, seq: connector.receiptSequence?.(receipt) ?? admittedSeq,
             value: receipt.result.evidence?.inventory ?? receipt.result.evidence });
-        sidecar.emit('action.result', { id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Paper' });
+        sidecar.emit('action.result', { id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Minecraft' });
         refresh();
       };
       run().catch(error => {
@@ -630,22 +730,33 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       }
       hud?.voiceHud(value);
     },
-    close() {
-      if (closing) return closing;
-      transitioning = true;
-      closing = (async () => {
-        try { await hud?.close(); }
-        finally {
-          closed = true;
-          telemetry.closed();
-          connector.off('notification', notification); connector.off('transport-closed', disconnected);
-          for (const binding of ingresses.values()) binding.close();
-          for (const turn of watchdogTurns.values()) turn.watchdog.close();
-          watchdogTurns.clear();
-          await Promise.all([Promise.allSettled(startups.values()), ...retiring.values(),
-            ...[...products.values()].map(product => product.close())]);
-        }
-      })();
-      return closing;
-    } };
+    close: closeDeck };
+
+  function closeDeck() {
+    if (closing) return closing;
+    transitioning = true;
+    // Set the close fence before invoking HUD cleanup, whose pin can still clear the old route.
+    closing = Promise.resolve().then(async () => {
+      const stops = Promise.allSettled([
+        ...[...products.values()].map(product => product.pausing),
+        ...[...bootStops.values()].filter(record => record.pending).map(record => record.result),
+        ...[...bootStops.keys()].filter(target => products.has(target)).map(target => startups.get(target)),
+      ]);
+      try { await hud?.close(); }
+      finally {
+        await stops;
+        closed = true;
+        telemetry.closed();
+        connector.off('notification', notification); connector.off('transport-closed', disconnected);
+        for (const binding of ingresses.values()) binding.close();
+        for (const turn of watchdogTurns.values()) turn.watchdog.close();
+        watchdogTurns.clear();
+        const drained = await Promise.allSettled([Promise.allSettled(pendingStartups), ...retiring.values(),
+          ...[...products.values()].map(product => product.close())]);
+        const rejected = drained.find(result => result.status === 'rejected');
+        if (rejected) throw rejected.reason;
+      }
+    });
+    return closing;
+  }
 }

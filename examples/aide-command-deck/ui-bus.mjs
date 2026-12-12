@@ -71,6 +71,8 @@ export const busScript = String.raw`
     for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,String(value));
     return node;
   };
+  // Internal route id stays 'paper' (protocol/telemetry compat); operators see 'minecraft'.
+  const displayName = name => name === 'paper' ? 'minecraft' : name;
   function cogletClass(item) {
     const kind = String(item.class ?? item.kind ?? item.role ?? item.name).toLowerCase();
     if (/adapter|bridge|(^|[/_-])body($|[/_-])/.test(kind)) return 'Adapter';
@@ -79,7 +81,7 @@ export const busScript = String.raw`
     if (/database|memory|blackboard/.test(kind)) return 'Memory';
     return 'Interface';
   }
-  function healthy(item) { return ['healthy','running','ready','ok','connected','active'].includes(String(item.health ?? item.status).toLowerCase()); }
+  function healthy(item) { return ['healthy','running','ready','ok','connected','active','projected'].includes(String(item.health ?? item.status).toLowerCase()); }
   function renderTopology(coglets,hops,mode) {
     const names = new Set(coglets.map(item => item.name));
     const edges = [...new Map(hops.filter(hop => hop.from !== hop.to && names.has(hop.from) && names.has(hop.to))
@@ -114,11 +116,11 @@ export const busScript = String.raw`
         label.textContent = group.kind; chart.append(label);
         for (const item of group.nodes) {
           const [x,nodeY] = coords.get(item.name);
-          const node = svg('g',{role:'button',tabindex:0,'aria-label':item.name,
+          const node = svg('g',{role:'button',tabindex:0,'aria-label':displayName(item.name),
             'aria-pressed':String(pickedCoglet === item.name),class:'topology-node'});
-          const title = svg('title'); title.textContent = item.name;
+          const title = svg('title'); title.textContent = displayName(item.name);
           const name = svg('text',{x:x-56,y:nodeY+4});
-          const label = String(item.name);
+          const label = String(displayName(item.name));
           name.textContent = label.length > 20 ? label.slice(0,19) + '…' : label;
           node.append(title,svg('rect',{x:x-70,y:nodeY-9,width:140,height:20,rx:4}),
             svg('circle',{cx:x-63,cy:nodeY+1,r:3,class:healthy(item) ? 'online' : 'offline'}),name);
@@ -145,7 +147,7 @@ export const busScript = String.raw`
     if (item && inspection !== cogletPaint) {
       cogletPaint = inspection;
       const digest = make('dl');
-      fields(digest,[['Coglet',item.name],['State',item.state ?? item.health ?? item.status],
+      fields(digest,[['Coglet',displayName(item.name)],['State',item.state ?? item.health ?? item.status],
         ['/code',item.code_revision ?? item.tree_hash ?? item.TreeHash ?? item.sha ?? item.revision],
         ['/data',item.data_revision],['Grants',item.grants ?? item.capabilities],
         ['Calls',item.calls],['p95',item.p95_ms == null ? '—' : milliseconds(item.p95_ms)]],true);
@@ -163,7 +165,7 @@ export const busScript = String.raw`
         const entries = list(source);
         if (!entries.length) return;
         const block = make('ul',undefined,'coglet-messages');
-        for (const message of entries) block.append(make('li',[time(message.at),verb === 'from' ? message.from : message.to,message.kind,message.summary,
+        for (const message of entries) block.append(make('li',[time(message.at),displayName(verb === 'from' ? message.from : message.to),message.kind,message.summary,
           message.ms == null ? null : milliseconds(message.ms)].filter(Boolean).join(' · ')));
         sections.push(make('h4',title),block);
       };
@@ -218,7 +220,7 @@ export const busScript = String.raw`
     target.replaceChildren(...visible.map(hop => {
       const row = make('div',undefined,'bus-hop'), entry = hop.entry;
       const ms = object(object(entry.data).event).ms;
-      const button = make('button',[time(entry.time),hop.from,hop.op,hop.to,Number.isFinite(ms) ? milliseconds(ms) : null].filter(Boolean).join(' · '));
+      const button = make('button',[time(entry.time),displayName(hop.from),hop.op,displayName(hop.to),Number.isFinite(ms) ? milliseconds(ms) : null].filter(Boolean).join(' · '));
       button.type = 'button';
       row.dataset.tone = hop.tags.includes('errors') ? 'error' : hop.tags.includes('presence') ?
         statusTone(entry.data?.mood ?? entry.data?.event?.params?.mood) : hop.tags.includes('adapter') ? 'working' : 'thinking';

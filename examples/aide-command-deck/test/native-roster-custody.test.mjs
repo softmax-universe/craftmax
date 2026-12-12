@@ -10,13 +10,13 @@ import { nativeDeck } from '../native-deck.mjs';
 const pip = 'h_pip', dot = 'h_dot', owner = 'p_owner';
 const presence = { player: owner, online: true, stop_epoch: 'before' };
 
-async function setup(t, { plan = false, bootDot } = {}) {
+async function setup(t, { plan = false, bootDot, createHud } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'native-roster-'));
-  const connector = new EventEmitter(), events = [], prompts = [], errors = [];
+  const connector = new EventEmitter(), events = [], prompts = [], errors = [], boots = [];
   connector.routes = new Map([pip, dot].map(body => [body, { server: 'paper', generation: 1 }]));
   connector.act = async () => { throw Error('Unexpected Minecraft action'); };
   let selected;
-  const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: pip, owner,
+  const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: pip, owner, createHud,
     sidecar: {
       thread: 'roster', view: {}, projectPresence() {}, error(error) { errors.push(error.message); },
       emit(type, data) { if (type === 'state.update') selected = data.status.body; },
@@ -29,7 +29,7 @@ async function setup(t, { plan = false, bootDot } = {}) {
       const body = basename(stateRoot);
       let state;
       return {
-        boot: async () => { if (body === dot) await bootDot; }, close() {}, trace: () => [],
+        boot: async () => { boots.push(body); if (body === dot) await bootDot; }, close() {}, trace: () => [],
         async event(_guest, event) {
           events.push([body, event.kind, event.payload]);
           if (event.kind === 'world.observation') {
@@ -53,7 +53,7 @@ async function setup(t, { plan = false, bootDot } = {}) {
   send(pip, 'body.appeared', { name: 'Pip', owner: presence });
   send(dot, 'body.appeared', { name: 'Dot', owner: presence });
   await tick();
-  return { deck, send, errors, prompts, selected: () => selected,
+  return { deck, send, errors, prompts, connector, boots, selected: () => selected,
     requests: () => events.filter(([, kind]) => kind === 'user.request').map(([body, , payload]) => [body, payload.intent]) };
 }
 
@@ -134,7 +134,11 @@ test('planner sees only current-route state on initial chat and receipt continua
   const connector = new EventEmitter(), prompts = [], errors = [];
   const action = Promise.withResolvers(), started = Promise.withResolvers(), continued = Promise.withResolvers();
   connector.routes = new Map([[pip, { server: 'paper', generation: 1 }]]);
-  connector.act = async () => { started.resolve(); return action.promise; };
+  connector.act = async op => {
+    if (op === 'mc.stop') return { source: 'adapter', result: { status: 'done', code: 'stopped' } };
+    started.resolve();
+    return action.promise;
+  };
   const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: pip, owner,
     sidecar: { thread: 'state-slot', view: {}, emit() {}, projectPresence() {}, error(e) { errors.push(e); } },
     modelPort: { async dispatch(message) {
@@ -241,4 +245,107 @@ test('authoritative removal retires listeners and waits for journal owner before
   assert.equal((await returning).accepted, true);
   await tick();
   assert.deepEqual(guestEvents, ['host.cancel', 'user.request']);
+});
+
+test('offline route replacement retires the old turn and gates fresh chat on Stop and guest cancellation', { timeout: 3000 }, async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'native-offline-route-'));
+  const connector = new EventEmitter(), events = [], calls = [], goals = [];
+  const oldTurn = Promise.withResolvers(), stopped = Promise.withResolvers(), cancelled = Promise.withResolvers();
+  const stopReceipt = { source: 'adapter', result: { status: 'done', code: 'stopped' } };
+  const firstRoute = { server: 'paper', generation: 1 }, secondRoute = { server: 'paper', generation: 2 };
+  connector.routes = new Map([[pip, firstRoute]]);
+  connector.act = async (op, body, _args, options) => {
+    assert.equal(options.admit()(), true);
+    calls.push([op, body, connector.routes.get(body)]);
+    return stopped.promise;
+  };
+  let boots = 0;
+  const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: pip, owner,
+    sidecar: { thread: 'offline-route', view: {}, projectPresence() {}, error() {}, emit(type, data) {
+      if (type === 'task.update') goals.push(...data.goals);
+    } },
+    modelPort: { async dispatch() { assert.fail('unexpected model request'); } },
+    createHost() {
+      const host = ++boots;
+      return { async boot() {}, close() {}, trace: () => [], async event(_guest, event) {
+        if (!['user.request', 'host.cancel'].includes(event.kind)) return;
+        events.push([host, event.kind, event.payload.intent]);
+        if (host === 1) await oldTurn.promise;
+        if (event.kind === 'host.cancel') await cancelled.promise;
+      } };
+    },
+  });
+  t.after(async () => {
+    oldTurn.resolve(); stopped.resolve(stopReceipt); cancelled.resolve();
+    await deck.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  let seq = 0;
+  const announce = online => connector.emit('notification', { server: 'paper',
+    message: { method: 'body.appeared', params: { body: pip, seq: ++seq, data: { owner: { ...presence, online } } } } });
+  announce(true);
+  const original = deck.products.get(pip);
+  const interrupted = await deck.controls.chat('Old turn');
+  await tick();
+  assert.deepEqual(events, [[1, 'user.request', 'Old turn']]);
+
+  connector.routes.set(pip, secondRoute);
+  announce(false);
+  assert.equal(original.closed, true);
+  assert.equal(deck.products.has(pip), false);
+  await tick();
+  assert.equal(boots, 1);
+  oldTurn.resolve();
+  await tick();
+  assert.equal(boots, 1);
+  assert.deepEqual(goals.at(-1), { id: 'goal-' + interrupted.id, title: 'Old turn', status: 'interrupted' });
+
+  announce(true);
+  const fresh = deck.controls.chat('Fresh turn');
+  await tick();
+  assert.equal(boots, 2);
+  assert.deepEqual(calls, [['mc.stop', pip, secondRoute]]);
+  assert.deepEqual(events, [[1, 'user.request', 'Old turn']]);
+  stopped.resolve(stopReceipt);
+  await tick();
+  assert.deepEqual(events, [[1, 'user.request', 'Old turn'], [2, 'host.cancel', undefined]]);
+  cancelled.resolve();
+  assert.equal((await fresh).accepted, true);
+  await tick();
+  assert.deepEqual(events, [[1, 'user.request', 'Old turn'], [2, 'host.cancel', undefined], [2, 'user.request', 'Fresh turn']]);
+});
+
+
+test('close revokes changed HUD custody and fences reannouncement startup', async t => {
+  const entered = Promise.withResolvers(), release = Promise.withResolvers();
+  const { deck, send, connector, boots } = await setup(t, { createHud: (_body, capture) => ({
+    syncHud() {}, invalidate() {},
+    async close() {
+      const clear = capture(pip, { clear: true });
+      entered.resolve(clear);
+      await release.promise;
+      assert.equal(clear(), false);
+    },
+  }) });
+  const product = deck.products.get(pip);
+  const epoch = product.epoch;
+  const closing = deck.close();
+  try {
+    assert.equal(product.current(epoch), false);
+    const clear = await entered.promise;
+    send(pip, 'body.appeared', { name: 'Pip', owner: presence });
+    assert.equal(clear(), true);
+    connector.routes.set(dot, { server: 'paper', generation: 2 });
+    send(pip, 'body.appeared', { name: 'New Pip', owner: presence });
+    send(dot, 'body.appeared', { name: 'Dot', owner: presence });
+    await assert.rejects(deck.controls.chat('Fresh turn'), /not live|unavailable/);
+    await tick();
+    assert.deepEqual(boots, [pip]);
+    assert.equal(clear(), false);
+  } finally {
+    release.resolve();
+    await closing;
+  }
+  assert.equal(product.closed, true);
+  assert.equal(connector.listenerCount('notification'), 0);
 });

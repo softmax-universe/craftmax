@@ -78,12 +78,12 @@ test('default catalog exposes OpenAI and OpenRouter models by provider key, rout
   const createPort = async ({ env }) => ({ dispatch: async () => { seen.push({ model: env.LLM_MODEL, base: env.OPENAI_BASE_URL, key: env.OPENAI_API_KEY }); } });
   const both = await nativeModels({ env: { LLM_MODEL: 'gpt-4.1', OPENAI_API_KEY: 'openai-fixture', OPENROUTER_API_KEY: 'router-fixture' }, directory, createPort });
   const choices = both.snapshot().choices;
-  for (const model of ['gpt-4.1', 'gpt-4.1-mini', 'o4-mini', 'openai/gpt-4.1', 'anthropic/claude-sonnet-4']) assert.ok(choices.includes(model), model);
+  for (const model of ['gpt-4.1', 'gpt-4.1-mini', 'o4-mini', 'openai/gpt-6.2-sol', 'openai/gpt-6.1-sol', 'openai/gpt-6-luna', 'anthropic/claude-sonnet-5.5', 'anthropic/claude-haiku-5.5', 'google/gemini-3.8-flash', 'google/gemini-4-argon']) assert.ok(choices.includes(model), model);
   assert.equal(new Set(choices).size, choices.length);
-  const selected = { fast: 'gpt-4.1-mini', slow: 'anthropic/claude-sonnet-4', face: 'o4-mini', factory: 'gpt-4.1' };
+  const selected = { fast: 'gpt-4.1-mini', slow: 'anthropic/claude-sonnet-5.5', face: 'o4-mini', factory: 'gpt-4.1' };
   await both.update(selected);
   await both.dispatch({});
-  assert.deepEqual(seen.at(-1), { model: 'anthropic/claude-sonnet-4', base: 'https://openrouter.ai/api/v1', key: 'router-fixture' });
+  assert.deepEqual(seen.at(-1), { model: 'anthropic/claude-sonnet-5.5', base: 'https://openrouter.ai/api/v1', key: 'router-fixture' });
   await both.update({ ...selected, slow: 'o4-mini' }); await both.dispatch({});
   assert.deepEqual(seen.at(-1), { model: 'o4-mini', base: undefined, key: 'openai-fixture' });
   assert.ok(!JSON.stringify(both.snapshot()).includes('fixture'));
@@ -91,6 +91,14 @@ test('default catalog exposes OpenAI and OpenRouter models by provider key, rout
   const dir2 = mkdtempSync(join(tmpdir(), 'deck-models-')); t.after(() => rmSync(dir2, { recursive: true, force: true }));
   const only = await nativeModels({ env: { LLM_MODEL: 'gpt-4.1', OPENAI_API_KEY: 'openai-fixture' }, directory: dir2, createPort });
   assert.deepEqual(only.snapshot().choices, ['gpt-4.1', 'gpt-4.1-mini', 'o4-mini']);
+  // OpenRouter-only: Slow defaults to the frontier model, and LLM_MODEL still overrides it.
+  const dir4 = mkdtempSync(join(tmpdir(), 'deck-models-')); t.after(() => rmSync(dir4, { recursive: true, force: true }));
+  const router = await nativeModels({ env: { OPENROUTER_API_KEY: 'router-fixture' }, directory: dir4, createPort });
+  assert.equal(router.snapshot().selected.slow, 'openai/gpt-6.1-sol');
+  assert.ok(router.snapshot().choices.includes('google/gemini-4-argon'));
+  const dir5 = mkdtempSync(join(tmpdir(), 'deck-models-')); t.after(() => rmSync(dir5, { recursive: true, force: true }));
+  const overridden = await nativeModels({ env: { OPENROUTER_API_KEY: 'router-fixture', LLM_MODEL: 'google/gemini-3.8-flash' }, directory: dir5, createPort });
+  assert.equal(overridden.snapshot().selected.slow, 'google/gemini-3.8-flash');
   const dir3 = mkdtempSync(join(tmpdir(), 'deck-models-')); t.after(() => rmSync(dir3, { recursive: true, force: true }));
   const pinned = await nativeModels({ env: { LLM_MODEL: 'x', CRAFTMAX_MODELS: 'x', OPENAI_API_KEY: 'openai-fixture' }, directory: dir3, createPort });
   assert.deepEqual(pinned.snapshot().choices, ['x']);

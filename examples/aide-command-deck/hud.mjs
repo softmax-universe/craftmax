@@ -84,7 +84,7 @@ export function createHudSync({body,send,capture=()=>()=>true,supportsMood=false
   };
   const retired=new Set();
   const retire=turn=>{if(turn){retired.add(turn);if(retired.size>256)retired.delete(retired.values().next().value);}};
-  let fence, retargeting, targetGeneration=0;
+  let fence, retargeting, closing, targetGeneration=0;
   const project = (immediate=false) => {
     fence=capture(body);
     desired=voiceLabel || taskLabel;desiredMood=voiceLabel?'listening':taskMood;
@@ -158,12 +158,16 @@ export function createHudSync({body,send,capture=()=>()=>true,supportsMood=false
       if(expiry)unschedule(expiry);expiry=undefined;
       retire(voiceTurn);voiceLabel='';desired=sent=undefined;
     },
-    async close() {
-      if(closed)return;
-      const admit=capture(body);
-      closed=true;if(timer)unschedule(timer);if(expiry)unschedule(expiry);await retargeting;await flight;
-      // Clear after any in-flight update, so teardown cannot leave a stale intent.
-      try {if(body && admit())await send(`helper hud ${body} clear`,admit);if(admit())publish('','clear');} catch(error) {onError(error);}
+    close() {
+      if(closing)return closing;
+      const admit=capture(body, { clear: true });
+      closed=true;if(timer)unschedule(timer);if(expiry)unschedule(expiry);
+      closing=(async()=>{
+        await retargeting;await flight;
+        // Clear after any in-flight update, so teardown cannot leave a stale intent.
+        try {if(body && admit())await send(`helper hud ${body} clear`,admit);if(admit())publish('','clear');} catch(error) {onError(error);}
+      })();
+      return closing;
     },
   };
 }

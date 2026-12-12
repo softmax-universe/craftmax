@@ -278,6 +278,10 @@ export class Sidecar {
       bodies:v.bodies,states:v.state?[v.state]:[],registration:this.registration,
       ...context,workspaceDir:this.thread ? context.workspaceDir : undefined,
       lastCommand:admitted ?? (this.thread ? {thread:this.thread} : null),sanitize});
+    const {nativeInbox}=context;
+    if(nativeInbox && !xray.layers[4]?.available)xray.layers[4]={id:'L5',title:'Speaker Inbox & Direct Requests',available:true,scope:'native',
+      counts:{queued:0,sending:0,active:nativeInbox.active??0,done:0},recent:[],direct_requests:{available:false,recent:[]},
+      reason:'Native runtime has no Speaker inbox; active reflects the in-flight turn'};
     if(!admitted)xray.layers[2]={id:'L3',title:'Command-Time Envelope & Gaze Grounding',available:false,owner_snapshot:null};
     return xray;
   }
@@ -572,7 +576,7 @@ export function observeController(sidecar) {
     if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || ['mc_query','mc_clear_status','mc_build_status'].includes(p.sensor)))) {
       const id=p.request_id ?? event.id, op=p.op ?? (p.actuator ?? p.sensor).replace('_','.');
       const attribution=attributePublisher(name);
-      const message_id = attribution.origin==='builder' ? undefined : [...sidecar.view.chat].reverse().find(m=>m.role==='user')?.id;
+      const message_id = attribution.origin==='builder' || op==='mc.stop' ? undefined : [...sidecar.view.chat].reverse().find(m=>m.role==='user')?.id;
       const envelope = p.args ?? {};
       const {body,deadline_s,wait_for,landmark,...flatArgs} = envelope;
       // Typed status sensors receive flat args at the Connector. An extra nested
@@ -582,11 +586,11 @@ export function observeController(sidecar) {
       const task_id=/^factory\/builder\/(.+)$/.exec(name ?? '')?.[1];
       actions.set(id,{id,op,args,body:typedStatus ? body : p.body ?? body,...attribution,task_id,publisher:name,message_id,started:Date.now()});
       if(actions.size>500)actions.delete(actions.keys().next().value);
-      sidecar.emit('action.start',{...actions.get(id),direction:'-> Paper',status:'running'});
+      sidecar.emit('action.start',{...actions.get(id),direction:'-> Minecraft',status:'running'});
     }
     if(event.type === 'craftmax.act.result' || event.type === 'answered') {
       const id=p.request_id, start=actions.get(id);
-      if(start) {const outcome=actionOutcome(p);if(['done','rejected','failed','stuck','cancelled','timed_out'].includes(outcome.status))actions.delete(id);sidecar.emit('action.result',{...start,receipt:p,...outcome,latency_ms:Date.now()-start.started,direction:'<- Paper'});if(unsuccessful(outcome.status))sidecar.error({op:start.op,receipt:p});}
+      if(start) {const outcome=actionOutcome(p);if(['done','rejected','failed','stuck','cancelled','timed_out'].includes(outcome.status))actions.delete(id);sidecar.emit('action.result',{...start,receipt:p,...outcome,latency_ms:Date.now()-start.started,direction:'<- Minecraft'});if(unsuccessful(outcome.status))sidecar.error({op:start.op,receipt:p});}
     }
     const bad=failure(p);if(bad && !['answered','craftmax.act.result'].includes(event.type))sidecar.error({event:event.type,receipt:bad});
   };
