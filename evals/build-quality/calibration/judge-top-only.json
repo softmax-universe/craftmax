@@ -1,7 +1,7 @@
 {
   "id": "judge-top-only",
   "caseId": "cottage",
-  "provenance": "hand-authored-offline-scan-v2",
+  "provenance": "hand-authored-offline-scan-v3",
   "region": {
     "min": {
       "x": 0,
@@ -2407,7 +2407,7 @@
         "x": 2,
         "y": 2,
         "z": 11,
-        "block": "minecraft:oak_log"
+        "block": "minecraft:brown_wool"
       },
       {
         "x": 3,
@@ -2443,13 +2443,13 @@
         "x": 8,
         "y": 2,
         "z": 11,
-        "block": "minecraft:oak_log"
+        "block": "minecraft:brown_wool"
       },
       {
         "x": 2,
         "y": 2,
         "z": 10,
-        "block": "minecraft:oak_log"
+        "block": "minecraft:brown_wool"
       },
       {
         "x": 3,
@@ -2485,13 +2485,13 @@
         "x": 8,
         "y": 2,
         "z": 10,
-        "block": "minecraft:oak_log"
+        "block": "minecraft:brown_wool"
       },
       {
         "x": 2,
         "y": 2,
         "z": 9,
-        "block": "minecraft:oak_log"
+        "block": "minecraft:brown_wool"
       },
       {
         "x": 3,
@@ -2527,13 +2527,13 @@
         "x": 8,
         "y": 2,
         "z": 9,
-        "block": "minecraft:oak_log"
+        "block": "minecraft:brown_wool"
       },
       {
         "x": 2,
         "y": 2,
         "z": 8,
-        "block": "minecraft:oak_log"
+        "block": "minecraft:brown_wool"
       },
       {
         "x": 3,
@@ -2569,13 +2569,13 @@
         "x": 8,
         "y": 2,
         "z": 8,
-        "block": "minecraft:oak_log"
+        "block": "minecraft:brown_wool"
       },
       {
         "x": 2,
         "y": 8,
         "z": 11,
-        "block": "minecraft:oak_log"
+        "block": "minecraft:brown_wool"
       },
       {
         "x": 3,
@@ -2605,13 +2605,13 @@
         "x": 8,
         "y": 8,
         "z": 11,
-        "block": "minecraft:oak_log"
+        "block": "minecraft:brown_wool"
       },
       {
         "x": 2,
         "y": 8,
         "z": 10,
-        "block": "minecraft:oak_log"
+        "block": "minecraft:brown_wool"
       },
       {
         "x": 3,
@@ -2641,13 +2641,13 @@
         "x": 8,
         "y": 8,
         "z": 10,
-        "block": "minecraft:oak_log"
+        "block": "minecraft:brown_wool"
       },
       {
         "x": 2,
         "y": 8,
         "z": 9,
-        "block": "minecraft:oak_log"
+        "block": "minecraft:brown_wool"
       },
       {
         "x": 3,
@@ -2683,13 +2683,13 @@
         "x": 8,
         "y": 8,
         "z": 9,
-        "block": "minecraft:oak_log"
+        "block": "minecraft:brown_wool"
       },
       {
         "x": 2,
         "y": 8,
         "z": 8,
-        "block": "minecraft:oak_log"
+        "block": "minecraft:brown_wool"
       },
       {
         "x": 3,
@@ -2725,7 +2725,7 @@
         "x": 8,
         "y": 8,
         "z": 8,
-        "block": "minecraft:oak_log"
+        "block": "minecraft:brown_wool"
       },
       {
         "x": 2,
@@ -3664,7 +3664,7 @@
       "x": 2,
       "y": 2,
       "z": 11,
-      "block": "minecraft:oak_log"
+      "block": "minecraft:brown_wool"
     },
     {
       "x": 3,
@@ -3700,13 +3700,13 @@
       "x": 8,
       "y": 2,
       "z": 11,
-      "block": "minecraft:oak_log"
+      "block": "minecraft:brown_wool"
     },
     {
       "x": 2,
       "y": 2,
       "z": 10,
-      "block": "minecraft:oak_log"
+      "block": "minecraft:brown_wool"
     },
     {
       "x": 3,
@@ -3742,13 +3742,13 @@
       "x": 8,
       "y": 2,
       "z": 10,
-      "block": "minecraft:oak_log"
+      "block": "minecraft:brown_wool"
     },
     {
       "x": 2,
       "y": 2,
       "z": 9,
-      "block": "minecraft:oak_log"
+      "block": "minecraft:brown_wool"
     },
     {
       "x": 3,
@@ -3784,13 +3784,13 @@
       "x": 8,
       "y": 2,
       "z": 9,
-      "block": "minecraft:oak_log"
+      "block": "minecraft:brown_wool"
     },
     {
       "x": 2,
       "y": 2,
       "z": 8,
-      "block": "minecraft:oak_log"
+      "block": "minecraft:brown_wool"
     },
     {
       "x": 3,
@@ -3826,13 +3826,13 @@
       "x": 8,
       "y": 2,
       "z": 8,
-      "block": "minecraft:oak_log"
+      "block": "minecraft:brown_wool"
     },
     {
       "x": 2,
       "y": 8,
       "z": 11,
-      "block": "minecraft:oak_log"
+      "block": "minecraft:brown_wool"
     },
     {
       "x": 3,
@@ -3862,13 +3862,13 @@
       "x": 8,
       "y": 8,
       "z": 11,
-      "block": "minecraft:oak_log"
+      "block": "minecraft:brown_wool"
     },
     {
       "x": 2,
       "y": 8,
       "z": 10,
-      "block": "minecraft:oak_log"
+      "block": "minecraft:brown_wool"
     },
     {
       "x": 3,
@@ -3898,13 +3898,13 @@
       "x": 8,
       "y": 8,
       "z": 10,
-      "block": "minecraft:oak_log"
+      "block": "minecraft:brown_wool"
     },
     {
       "x": 2,
       "y": 8,
       "z": 9,
-      "block": "minecraft:oak_log"
+      "block": "minecraft:brown_wool"
     },
     {
       "x": 3,
@@ -3940,13 +3940,13 @@
       "x": 8,
       "y": 8,
       "z": 9,
-      "block": "minecraft:oak_log"
+      "block": "minecraft:brown_wool"
     },
     {
       "x": 2,
       "y": 8,
       "z": 8,
-      "block": "minecraft:oak_log"
+      "block": "minecraft:brown_wool"
     },
     {
       "x": 3,
@@ -3982,7 +3982,7 @@
       "x": 8,
       "y": 8,
       "z": 8,
-      "block": "minecraft:oak_log"
+      "block": "minecraft:brown_wool"
     },
     {
       "x": 2,
@@ -4931,7 +4931,7 @@
                 "z": 11
               },
               "from": "minecraft:air",
-              "to": "minecraft:oak_log"
+              "to": "minecraft:brown_wool"
             },
             {
               "pos": {
@@ -4985,7 +4985,7 @@
                 "z": 11
               },
               "from": "minecraft:air",
-              "to": "minecraft:oak_log"
+              "to": "minecraft:brown_wool"
             },
             {
               "pos": {
@@ -4994,7 +4994,7 @@
                 "z": 10
               },
               "from": "minecraft:air",
-              "to": "minecraft:oak_log"
+              "to": "minecraft:brown_wool"
             },
             {
               "pos": {
@@ -5048,7 +5048,7 @@
                 "z": 10
               },
               "from": "minecraft:air",
-              "to": "minecraft:oak_log"
+              "to": "minecraft:brown_wool"
             },
             {
               "pos": {
@@ -5057,7 +5057,7 @@
                 "z": 9
               },
               "from": "minecraft:air",
-              "to": "minecraft:oak_log"
+              "to": "minecraft:brown_wool"
             },
             {
               "pos": {
@@ -5111,7 +5111,7 @@
                 "z": 9
               },
               "from": "minecraft:air",
-              "to": "minecraft:oak_log"
+              "to": "minecraft:brown_wool"
             },
             {
               "pos": {
@@ -5120,7 +5120,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:oak_log"
+              "to": "minecraft:brown_wool"
             },
             {
               "pos": {
@@ -5174,7 +5174,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:oak_log"
+              "to": "minecraft:brown_wool"
             },
             {
               "pos": {
@@ -5183,7 +5183,7 @@
                 "z": 11
               },
               "from": "minecraft:air",
-              "to": "minecraft:oak_log"
+              "to": "minecraft:brown_wool"
             },
             {
               "pos": {
@@ -5228,7 +5228,7 @@
                 "z": 11
               },
               "from": "minecraft:air",
-              "to": "minecraft:oak_log"
+              "to": "minecraft:brown_wool"
             },
             {
               "pos": {
@@ -5237,7 +5237,7 @@
                 "z": 10
               },
               "from": "minecraft:air",
-              "to": "minecraft:oak_log"
+              "to": "minecraft:brown_wool"
             },
             {
               "pos": {
@@ -5282,7 +5282,7 @@
                 "z": 10
               },
               "from": "minecraft:air",
-              "to": "minecraft:oak_log"
+              "to": "minecraft:brown_wool"
             },
             {
               "pos": {
@@ -5291,7 +5291,7 @@
                 "z": 9
               },
               "from": "minecraft:air",
-              "to": "minecraft:oak_log"
+              "to": "minecraft:brown_wool"
             },
             {
               "pos": {
@@ -5345,7 +5345,7 @@
                 "z": 9
               },
               "from": "minecraft:air",
-              "to": "minecraft:oak_log"
+              "to": "minecraft:brown_wool"
             },
             {
               "pos": {
@@ -5354,7 +5354,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:oak_log"
+              "to": "minecraft:brown_wool"
             },
             {
               "pos": {
@@ -5408,7 +5408,7 @@
                 "z": 8
               },
               "from": "minecraft:air",
-              "to": "minecraft:oak_log"
+              "to": "minecraft:brown_wool"
             },
             {
               "pos": {

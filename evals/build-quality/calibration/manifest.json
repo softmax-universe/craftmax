@@ -1,11 +1,11 @@
 {
-  "version": "2.0.0",
+  "version": "3.0.0",
   "provenance": "hand-authored offline calibration; no Paper execution claim",
   "entries": [
     {
       "id": "reference-cow",
       "file": "reference-cow.json",
-      "fixtureDigest": "sha256:7375b5a4be822e076c725a463338c9922864e3e9eaaa117bd43a34e432ae77bf",
+      "fixtureDigest": "sha256:fb27125484656c423494a9e1b448eb8f4ef4af23bcb17fa5e0ead22ff61ce9b6",
       "caseId": "cow",
       "expectedPass": true,
       "failedChecks": []
@@ -13,7 +13,7 @@
     {
       "id": "reference-cottage",
       "file": "reference-cottage.json",
-      "fixtureDigest": "sha256:aa0e12039eb7fa0a31598e6b33ada24724d6788a08bab23544a492c72356b4f6",
+      "fixtureDigest": "sha256:226a1a2c56049b8fc200d741ad53182b9cc6f07447f64337146f9ad9f5986497",
       "caseId": "cottage",
       "expectedPass": true,
       "failedChecks": []
@@ -21,7 +21,7 @@
     {
       "id": "reference-tree",
       "file": "reference-tree.json",
-      "fixtureDigest": "sha256:97fb02b11539c01f73af32cd15d267cd91b6eb67cc6cbef156ca6581afb0bf10",
+      "fixtureDigest": "sha256:cd0cdab82d7c41004a4f521be5eeb1d71ab81f27a6e56bc188a7515566ca0d6f",
       "caseId": "tree",
       "expectedPass": true,
       "failedChecks": []
@@ -29,7 +29,7 @@
     {
       "id": "reference-arch",
       "file": "reference-arch.json",
-      "fixtureDigest": "sha256:240bce345acae902e1f8fe786765d765e33cc5e640a498e4b8ecdce2a15be523",
+      "fixtureDigest": "sha256:2b9c435fff1d67257059ecf7c6cd0a11f3dd1edd70cace7efed8138db17dfbd0",
       "caseId": "arch",
       "expectedPass": true,
       "failedChecks": []
@@ -37,7 +37,7 @@
     {
       "id": "reference-cozy",
       "file": "reference-cozy.json",
-      "fixtureDigest": "sha256:8ee18b88e99f096b37ae020eec2b1ab302a8515706e7d02ea39ed3ab745bc61f",
+      "fixtureDigest": "sha256:cfda69644daee9b3c9555c04af906689b40868fd65ce09b6712d90cd094cac48",
       "caseId": "cozy",
       "expectedPass": true,
       "failedChecks": []
@@ -45,7 +45,7 @@
     {
       "id": "negative-cuboid",
       "file": "negative-cuboid.json",
-      "fixtureDigest": "sha256:bf175ff9e4ce1d5f33e66c2564feddae70eed64440435f704280266c27b32cd2",
+      "fixtureDigest": "sha256:aae08a05abcad67da3eea1fadaae6d226644799b64237379bcf632629f81c063",
       "caseId": "cow",
       "expectedPass": false,
       "failedChecks": [
@@ -56,7 +56,7 @@
     {
       "id": "negative-floating",
       "file": "negative-floating.json",
-      "fixtureDigest": "sha256:867fc2b180d5c489554295de8ec1bcad8c1107ec85394573a6581ce55ea81c7d",
+      "fixtureDigest": "sha256:bd06b1a6dfc3f8dd61de4ce884c9e0058b63e922d7fc120b63414733e73d8555",
       "caseId": "tree",
       "expectedPass": false,
       "failedChecks": [
@@ -66,7 +66,7 @@
     {
       "id": "negative-budget",
       "file": "negative-budget.json",
-      "fixtureDigest": "sha256:a911c27488b4fc3639c55d2c65e1627267ef39a3be32285f8ef24bf26d3ce63d",
+      "fixtureDigest": "sha256:179d68507cb5b165d99a2e88c324fdf9be7d308007448b715d0af7caf25a08d2",
       "caseId": "tree",
       "expectedPass": false,
       "failedChecks": [
@@ -76,7 +76,7 @@
     {
       "id": "negative-partial-done",
       "file": "negative-partial-done.json",
-      "fixtureDigest": "sha256:2300d6bec0743f9c60e2511a7979342a8997bf31078096a4e3c499a57207a5ee",
+      "fixtureDigest": "sha256:9848abbceca4ce2bb22f8bba18342e1a00868cdc01029e968914a839f5a9b028",
       "caseId": "cow",
       "expectedPass": false,
       "failedChecks": [
@@ -86,7 +86,7 @@
     {
       "id": "negative-partial-timeout",
       "file": "negative-partial-timeout.json",
-      "fixtureDigest": "sha256:ee8b76cae91d19e0bdca218a54def2c4fb0b6b9b92fc394db2282ed1fe1a6504",
+      "fixtureDigest": "sha256:df775e9dc7d65eb41eb1ac301c2d3ba7768b6fbd4fde8efcc230300e15131e02",
       "caseId": "cow",
       "expectedPass": false,
       "failedChecks": [
@@ -96,7 +96,7 @@
     {
       "id": "negative-unreceipted",
       "file": "negative-unreceipted.json",
-      "fixtureDigest": "sha256:4660a96b4f8a715c809d426e0b3a16f567865838eb3c2f569683b7e2f420320b",
+      "fixtureDigest": "sha256:00354d39843122566d3d6974b4a6aa76ea167132cf9a9f44dcadd1b12f2a29ed",
       "caseId": "tree",
       "expectedPass": false,
       "failedChecks": [
@@ -106,7 +106,7 @@
     {
       "id": "negative-outside",
       "file": "negative-outside.json",
-      "fixtureDigest": "sha256:63d10e44ec5d371af94da7a5d8c92ef1d5d6d573a11ffbf26f7288b8308004d1",
+      "fixtureDigest": "sha256:0925cb0e6e3a03c4e00b2a37cae0d1c5f52bfc5e3d0efbff4d5c318e52bf4905",
       "caseId": "tree",
       "expectedPass": false,
       "failedChecks": [
@@ -117,7 +117,7 @@
     {
       "id": "negative-fixture",
       "file": "negative-fixture.json",
-      "fixtureDigest": "sha256:e0f8b75b616462f781fbdaac3ffc7d515b46a39bcc4cf3d18c2a1647669988f8",
+      "fixtureDigest": "sha256:8348c0f190e3601cef841ec30ced2be817e3040f0fee4d4ef0e6511f0f040a19",
       "caseId": "tree",
       "expectedPass": false,
       "failedChecks": [
@@ -127,7 +127,7 @@
     {
       "id": "negative-no-legs",
       "file": "negative-no-legs.json",
-      "fixtureDigest": "sha256:c6f2673773be81954218ec15709bcdc451540fdcf7ed30e57edae8a7e068d4cd",
+      "fixtureDigest": "sha256:cb3d50ed909ab5bd7dad8342aa7f329d6e5a65b120698cf19313d24858fcbd80",
       "caseId": "cow",
       "expectedPass": false,
       "failedChecks": [
@@ -138,7 +138,7 @@
     {
       "id": "negative-sealed",
       "file": "negative-sealed.json",
-      "fixtureDigest": "sha256:d9ad304eba0112bf23131636046537fb3dcc4574d98b7926a3798ce47b770cde",
+      "fixtureDigest": "sha256:c58acdf0ba74f0bdb64e65b4c457aa66fd907bfc3f054b29167dfa0b3bbb109f",
       "caseId": "cottage",
       "expectedPass": false,
       "failedChecks": [
@@ -148,7 +148,7 @@
     {
       "id": "negative-asymmetric",
       "file": "negative-asymmetric.json",
-      "fixtureDigest": "sha256:0fa2d60a712b0f5f291c95baaa431558071e306423829ccf5653ff32630ae31d",
+      "fixtureDigest": "sha256:74f16031dee5ac7d8468b95c6038d86604fae0c76746e7a6c7d1a3e096258311",
       "caseId": "arch",
       "expectedPass": false,
       "failedChecks": [
