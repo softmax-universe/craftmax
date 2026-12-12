@@ -31,6 +31,7 @@ small,.muted,.empty {color:var(--muted)}
 ol.structured {padding-left:20px;margin:0}
 .structured dd {min-width:0;border-bottom:1px solid #35445555;padding-bottom:3px}
 .structured-scalar {white-space:pre-wrap;overflow-wrap:anywhere}
+.policy-text {white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0;line-height:1.45}
 .coordinate-chips {display:flex;flex-wrap:wrap;gap:4px;padding:4px 0}
 .coordinate-chip {border:1px solid var(--line);border-radius:5px;padding:2px 5px}
 [data-tone] {--tone:#e8bc71;--tint:#b3791720}

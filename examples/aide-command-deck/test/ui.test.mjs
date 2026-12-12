@@ -499,7 +499,7 @@ test('slow X-ray renders native L1 standing policy as readable text, not a metad
   await wait();
   await h.$('slow-toggle').fire('click');
   const first = h.$('slow-layers').children[0];
-  assert.equal(walk(first).some(node => node.tagName === 'PRE' && node.textContent === text),true);
+  assert.equal(walk(first).some(node => node.className === 'policy-text' && node.textContent === text),true);
   assert.doesNotMatch(first.textContent,/available|unknown|reason/);
   assert.equal(walk(first).some(node => node.tagName === 'B'),false);
 });
