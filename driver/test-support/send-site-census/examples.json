@@ -635,8 +635,8 @@
   },
   "examples/aide-command-deck/native-intent.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "6279f46ba5dafaf9cb59f3d21193174ab9648869814918b25b4d439b5a417966",
-    "callsSignature": "48814de86d15c8cf08d449be1ce70bd86b35d9cb9c8e8dfc4b30ceafb747c707",
+    "executableSignature": "ceab2fb72af671cbac05bd2a7ef35db9a27fd1e403930a63683041fa8db2de29",
+    "callsSignature": "b1ab9742d0b7542a0cfb2911d80eac78e05558e2a89905c327c891fd6a276ea5",
     "callCount": 53,
     "sendSites": [],
     "imports": [

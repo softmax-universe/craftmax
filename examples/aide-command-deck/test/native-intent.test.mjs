@@ -343,3 +343,25 @@ test('the surprise batch is fixed before the observation commit as well', async 
   await product.flushObservation(mission);
   assert.deepEqual(product.pendingSurprises.map(x => x.key), ['during-observation']);
 });
+
+test('runtime loss clears presence even when the display ledger was already full', async t => {
+  const f = await setup(t);
+  const id = n => n.toString(16).padStart(32, '0');
+  for (let n = 1; n <= 129; n++) {
+    const r = report('working', 'working', 1); r.action.correlation_id = id(n); r.action.args.mission = id(n);
+    await f.say(emit => emit(r), `mission ${n}`);
+  }
+  assert.equal(f.sidecar.view.intent, null);
+  let release;
+  f.connector.act = () => new Promise(resolve => { release = resolve; });
+  f.script.run = emit => emit({ type: 'minecraft.act', guest: 'product', action: { id: 'c'.repeat(32),
+    correlation_id: id(200), args: { op: 'mc.goto', args_json: '{"x":1,"y":64,"z":2}' } } });
+  await f.deck.controls.chat('come here');
+  for (let i = 0; i < 50 && !release; i++) await new Promise(r => setTimeout(r, 5));
+  assert.ok(release);
+  assert.notEqual(f.sidecar.view.presence.mood, 'idle');
+  await f.loseRuntime();
+  release({ source: 'adapter', result: { status: 'done' } });
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(f.sidecar.view.presence.mood, 'idle');
+});

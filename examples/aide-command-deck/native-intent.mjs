@@ -71,9 +71,10 @@ export function createNativeIntentFeed(sidecar, { selected, pinCustody }) {
     /** Custody loss: clear the view before anything else can disclose it. */
     close(target) {
       const state = bodies.get(target);
-      if (!state) return;
-      state.projection.close(); bodies.delete(target);
-      if (target === selected()) clear();
+      if (state) { state.projection.close(); bodies.delete(target); }
+      // Even with no ledger entry (a full display ledger) the selected helper's runtime
+      // is gone: always emit the clear so presence cannot keep stale in-flight action text.
+      if (target === selected()) { visible = false; sidecar.emit('state.update', { intent: null }); }
     },
     reconcile() { for (const [target, state] of bodies) if (!state.live()) this.close(target); },
     closeAll() { for (const target of [...bodies.keys()]) this.close(target); },

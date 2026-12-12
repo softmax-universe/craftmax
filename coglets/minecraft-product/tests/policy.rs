@@ -355,3 +355,21 @@ fn world_surprise_is_bounded_data_for_the_next_plan_and_never_authority() {
         .to_string();
     assert!(prompt.contains("block_changed:1,64,2"), "{prompt}");
 }
+#[test]
+fn a_retried_action_is_judged_by_its_latest_receipt() {
+    for (second, expected) in [("come", "done"), ("stop", "needs_help")] {
+        let mut h = MemoryHost::default();
+        let mut req = h.request();
+        for (skill, status) in [("come", "rejected"), (second, "done")] {
+            h.plan(&req, json!({"skill":skill,"args_json":"{}"}));
+            let action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+            let receipt = json!({"source":"adapter","result":{"status":status}});
+            h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":receipt.to_string()}), &"1".repeat(32)).unwrap();
+            req = h.models.last().unwrap().id.clone();
+        }
+        let decision = json!({"reply":"All set.","action":null,"disposition":"done"});
+        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &"1".repeat(32)).unwrap();
+        let last = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
+        assert_eq!(last.args["intent_status"].as_text(), Some(expected), "{second}");
+    }
+}

@@ -205,7 +205,21 @@ fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -
         Some(Disposition::NeedsHelp) => false,
         // Done is always spoken: a silent reply is never a completion, even when
         // receipts succeeded (a read-only query receipt is not an answer).
-        Some(Disposition::Done) => !reply.trim().is_empty() && receipts().all(|row| receipt_done(&row)),
+        // A retried action (same op and args) is judged by its latest receipt, so an
+        // earlier refusal that was later satisfied does not block completion; an
+        // unretried failure still does.
+        Some(Disposition::Done) => !reply.trim().is_empty() && {
+            let mut latest: Vec<(String, bool)> = Vec::new();
+            for row in receipts() {
+                let key = format!("{}\u{0}{}", row["op"], row["args_json"]);
+                let ok = receipt_done(&row);
+                match latest.iter_mut().find(|(k, _)| *k == key) {
+                    Some(slot) => slot.1 = ok,
+                    None => latest.push((key, ok)),
+                }
+            }
+            latest.iter().all(|(_, ok)| *ok)
+        },
         // Completion is a structured planner claim. A reply without one is
         // never inferred done from earlier receipts: the owner can ask for help.
         None => false,
