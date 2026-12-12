@@ -903,8 +903,8 @@
   },
   "examples/aide-command-deck/native-telemetry.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "9c4c36cdd0426d3603e975f837ac1247ae2004bfc8fe82102539e7bfa10e110f",
-    "callsSignature": "16eb862c111e3fbfc59ddfe27f9a54f501cc81c53393f4d434facc9db69598ec",
+    "executableSignature": "9a2aece2f859e392065e8906e5ea954cc6385254a6d05e09cfe9cf7122b73550",
+    "callsSignature": "2cf2e47841e5026b9f13154d4f2bdfac290c0389d72db5469d48d25059f5365c",
     "callCount": 235,
     "sendSites": [],
     "imports": [

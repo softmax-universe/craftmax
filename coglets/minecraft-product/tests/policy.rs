@@ -653,11 +653,11 @@ fn confirmation_carries_grounding_and_receipts_but_new_goals_and_cancel_retire_t
     h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":json!({"source":"adapter","result":{"status":"done","code":"arrived"}}).to_string()}), &first).unwrap();
     let req = h.models.last().unwrap().id.clone();
     h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null}"}), &first).unwrap();
-    for (i, intent) in ["Proceed.", "Please proceed", "Build a new tower"].iter().enumerate() {
+    for (i, intent) in ["Proceed.", "Please proceed", "Yes, please continue", "Build a new tower"].iter().enumerate() {
         let corr = format!("{:032x}", i + 2);
         h.event(USER, "user.request", json!({"intent":intent,"owner_snapshot_json":"{}"}), &corr).unwrap();
         let p = prompt_json(&h, h.models.len()-1);
-        if i < 2 {
+        if i < 3 {
             assert_eq!(p["active_request"], FIVE);
             assert_eq!(p["command_owner_snapshot"], snapshot);
             assert!(p["adapter_receipts_json"][0].as_str().unwrap().contains("arrived"));
@@ -691,7 +691,7 @@ fn legacy_active_job_recovers_goal_before_receipt_continuation() {
 }
 #[test]
 fn confirmation_detection_is_conservative() {
-    for yes in ["Yes, that's what I meant.", "yes", "Yeah exactly!", "Okay, go ahead", "Yes, that\u{2019}s what I meant", "sure thing", "Yes, that is what I meant, proceed."] {
+    for yes in ["Yes, that's what I meant.", "yes", "Yeah exactly!", "Okay, go ahead", "Yes, that\u{2019}s what I meant", "sure thing", "Yes, that is what I meant, proceed.", "Yes, please continue", "Continue"] {
         assert!(is_confirmation(yes), "{yes}");
     }
     for no in ["Yes, build a castle", "come here", "", "Add five stories to the house", "no, that's not what I meant"] {

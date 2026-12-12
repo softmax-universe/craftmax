@@ -250,6 +250,14 @@ test('Goal never shows a raw confirmation; it keeps the original request with li
   assert.doesNotMatch(goal().title, /what I meant/);
 });
 
+test('continue confirmations keep the original goal title', () => {
+  const { sidecar, telemetry } = fixture();
+  telemetry.goal('h_pip', 'Add another five stories to this house.', corr);
+  telemetry.turnEnded('h_pip', corr, 'done');
+  telemetry.goal('h_pip', 'Yes, please continue', requestId);
+  assert.equal(sidecar.view.native.slow_loop.active_goal.title, 'Add another five stories to this house.');
+});
+
 test('cancel retires carryable title and progress before a bare confirmation', async () => {
   const { sidecar, telemetry } = fixture();
   const connector = new EventEmitter();
