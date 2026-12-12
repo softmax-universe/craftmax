@@ -544,6 +544,9 @@ mod tests {
             typical < 50.0,
             "typical product step exceeded 50ms: {typical}"
         );
+        // Absolute backstop for the late window (CI max observed 61.8ms): the
+        // relative growth bound alone scales with a slow `first`.
+        assert!(last < 100.0, "late product step exceeded 100ms: {last}");
         assert!(
             last < first * 3.0 + 5.0,
             "step cost grew with uptime: {first} -> {last}"

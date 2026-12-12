@@ -108,4 +108,4 @@ jobs:
           timeout 120 node --test host_smoke.mjs
       - name: Native authority, pending-inbox and module-lease fences
         working-directory: examples/coglet-companion
-        run: timeout 300 cargo test --release --locked -- --test-threads=1 --nocapture
+        run: timeout 300 cargo test --release --locked -- --test-threads=1
