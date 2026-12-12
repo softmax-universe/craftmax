@@ -74,14 +74,14 @@ const describe = fields => Object.entries(fields).filter(([, v]) => v !== null &
 const changes = (before, after) => Object.keys({...before, ...after}).filter(k => JSON.stringify(before[k] ?? null) !== JSON.stringify(after[k] ?? null))
   .map(k => `${k === 'verified_at' ? 'verified' : k}: ${readable(before[k])} → ${readable(after[k])}`).join(' · ');
 
-function diffGroup(group, before, after, truncated = false) {
+function diffGroup(group, before, after, truncated = {}) {
   const buckets = {added: [], changed: [], removed: []};
   for (const [key, entry] of after) {
     const old = before.get(key);
     if (!old) buckets.added.push({entry});
     else if (JSON.stringify(old.fields) !== JSON.stringify(entry.fields)) buckets.changed.push({entry, old});
   }
-  for (const [key, entry] of before) if (!truncated && !after.has(key) && !entry.additionsOnly) buckets.removed.push({entry});
+  for (const [key, entry] of before) if (!truncated[entry.kind] && !after.has(key) && !entry.additionsOnly) buckets.removed.push({entry});
   const results = [];
   for (const kind of ['added', 'changed', 'removed']) {
     const items = buckets[kind];
@@ -131,12 +131,16 @@ export class MemoryUpdateLog {
     if (typeof body !== 'string' || !body) return 0;
     const state = this.state(body), next = extract(projection);
     let recorded = 0;
+    const truncated = Object.fromEntries(Object.keys({...state.truncated,...projection.truncated}).map(kind=>[kind,!!(state.truncated?.[kind] || projection.truncated?.[kind])]));
     if (state.baseline) {
       for (const group of ['world', 'skills', 'profile']) {
         // An unavailable world projection (unbound owner) is not evidence that memory was erased.
         if (group === 'world' && !projection.world?.available) { next.world = state.baseline.world; continue; }
+        if (group === 'skills' && projection.skills?.available === false) {
+          for (const [k,v] of state.baseline.skills) if (v.kind === 'learned') next.skills.set(k,v);
+        }
         if (group === 'profile' && !projection.profile?.available) { for (const [k, v] of state.baseline.profile) if (!v.additionsOnly) next.profile.set(k, v); }
-        recorded += this.record(state, 'memory/' + group, diffGroup(group, state.baseline[group], next[group], projection.truncated?.[group] || state.truncated?.[group]));
+        recorded += this.record(state, 'memory/' + group, diffGroup(group, state.baseline[group], next[group], truncated));
       }
     } else {
       for (const group of ['world', 'skills', 'profile']) recorded += this.record(state, 'memory/' + group, diffGroup(group, new Map(), next[group]));

@@ -26,14 +26,14 @@ export function projectMemory({view, worldMemory, skills = [], owner:boundOwner}
     replies:episodes.filter(e => e.message_id === m.id && ['assistant','cogent'].includes(e.role)).map(e => e.text)}));
   const exposed = matches ? state?.data?.memory : null;
   return {version:1,read_only:true,body:body ?? null,owner:matches ? owner : null,
-    truncated:{world:rows(board?.pinned).length>32 || rows(board?.recentBuilds).length>10,
-      skills:rows(exposed?.skills?.learned).length>32 || rows(skills).length>128,
-      profile:rows(exposed?.profile?.preferences).length>32 || rows(exposed?.profile?.rules).length>32},
+    truncated:{landmark:rows(board?.pinned).length>32,build:rows(board?.recentBuilds).length>10,
+      learned:rows(exposed?.skills?.learned).length>32,installed:rows(skills).length>128,
+      preference:rows(exposed?.profile?.preferences).length>32,rule:rows(exposed?.profile?.rules).length>32},
     world:{available:!!board,source:state?.data?.blackboard ? 'Native blackboard' : 'Historical configured store · not maintained by native runtime',world:board?.world ?? null,
       landmarks:rows(board?.pinned).slice(-32).map(compact),builds:rows(board?.recentBuilds).slice(-10).map(compact),
       gaze:{selected:board?.landmarks?.selected ?? null,question:board?.landmarks?.question ?? null,
         candidates:rows(board?.landmarks?.candidates).slice(0,3).map(compact)}},
-    skills:{learned:rows(exposed?.skills?.learned).slice(-32).map(s => pick(s,['id','description','status','verified_at'])),known:rows(skills).slice(0,128).map(s => pick(s,['id','version','op','description'])),recalls,executions},
+    skills:{available:!!exposed?.skills,learned:rows(exposed?.skills?.learned).slice(-32).map(s => pick(s,['id','description','status','verified_at'])),known:rows(skills).slice(0,128).map(s => pick(s,['id','version','op','description'])),recalls,executions},
     profile:{available:!!exposed?.profile,
       preferences:rows(exposed?.profile?.preferences).filter(v => typeof v === 'string' || v && typeof v === 'object').slice(-32).map(v => typeof v === 'string' ? v : pick(v,['name','value','text'])),
       rules:rows(exposed?.profile?.rules).filter(v => typeof v === 'string' || v && typeof v === 'object').slice(-32).map(v => typeof v === 'string' ? v : pick(v,['name','value','text'])),requests},

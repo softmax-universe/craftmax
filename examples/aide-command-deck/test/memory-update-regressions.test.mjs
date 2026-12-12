@@ -63,11 +63,26 @@ test('display truncation never claims a source skill was removed',() => {
   assert(!s.snapshot().memory['memory/updates'].some(e=>e.summary==='Learned skill removed: skill_0'));
   s.close?.();
 });
+test('truncation in installed skills does not suppress authoritative learned removals',() => {
+  const s=new Sidecar();
+  s.memoryContext={skills:Array.from({length:129},(_,i)=>({id:'installed_'+i}))};
+  for (const learned of [[{id:'roof',status:'verified'}],[]]) s.emit('state.update',{status:{body:'h_a'},bodies:[{body:'h_a',owner:{player:'p_a'}}],state:{body:'h_a',data:{owner:{player:'p_a'},memory:{skills:{learned}}}}});
+  assert(s.snapshot().memory['memory/updates'].some(e=>e.summary==='Learned skill removed: roof'));
+  s.close?.();
+});
 test('timeline arriving before roster is logged on owner binding',() => {
   const s=new Sidecar();
   s.emit('memory.timeline',{body:'h_a',entries:[{id:'early',text:'early observation'}]});
   s.emit('state.update',{status:{body:'h_a'},bodies:[{body:'h_a',owner:{player:'p_a'}}]});
   assert(s.snapshot().memory['memory/updates'].some(e=>e.coglet==='memory/timeline' && e.diff?.includes('early observation')));
+  s.close?.();
+});
+test('temporary state gaps preserve learned baseline while explicit empty lists remove',() => {
+  const {s,emit,log}=setup(); const before=log().length;
+  s.emit('state.update',{state:null}); emit();
+  assert.equal(log().length,before);
+  s.emit('state.update',{state:{body:'h_a',data:{owner:{player:'p_a'},memory:{skills:{learned:[]}}}}});
+  assert(log().some(e=>e.summary==='Learned skill removed: roof'));
   s.close?.();
 });
 test('invalid verification dates do not abort state projection or logging',() => {
