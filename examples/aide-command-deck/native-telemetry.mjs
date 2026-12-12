@@ -230,7 +230,7 @@ export class NativeTelemetry {
     if (state === 'done') {
       ledger.generated(id);
       this.hop('factory', 'fast', 'patch.proposal', `${patch.kind}:${patch.target} ${patch.summary}`, { correlation_id: id });
-      void this.dispatchPatch(id);
+      void this.routePatch(id);
     } else if (state === 'failed') ledger.failed(id, record?.failure ?? 'factory failed');
   }
   /**
@@ -241,10 +241,10 @@ export class NativeTelemetry {
   proposePatch(id, input) {
     const patch = this.patches.propose(id, input);
     this.hop('factory', 'fast', 'patch.proposal', `${patch.kind}:${patch.target} ${patch.summary}`, { correlation_id: id });
-    void this.dispatchPatch(id);
+    void this.routePatch(id);
     return patch;
   }
-  async dispatchPatch(id) {
+  async routePatch(id) {
     const patch = this.patches.patches.get(id);
     if (!patch || patch.stage !== 'awaiting_fast' || typeof this.patchApplier !== 'function') return;
     this.patches.applying(id);
