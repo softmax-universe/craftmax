@@ -44,6 +44,12 @@ export function voiceTurnId(value) {
   if(value !== undefined && (typeof value !== 'string' || !/^[\w-]{1,64}$/.test(value)))throw Error('Invalid voice turn');
   return value;
 }
+// Browser mirror projection of the same bounded payload: sanitized words only, never an admitted chat turn.
+export function voiceHudMirror(value) {
+  voiceHudLabel(value);
+  return {state:value.state,turn:value.turn,text:value.state==='clear'?'':truncateHud(value.text,160),source:'macos-ptt',key:'Right ⌥'};
+}
+
 export function voiceHudLabel(value) {
   if (!value || !['listening','partial','sending','clear'].includes(value.state) ||
       (value.text !== undefined && typeof value.text !== 'string')) throw Error('Invalid voice HUD state');

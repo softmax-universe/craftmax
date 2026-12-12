@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {mountVoice} from '../voice-ui.mjs';
+// A warm track is released by muting it; any other track must be stopped.
+const released=t=>t.stopped||t.enabled===false;
 const flush=()=>new Promise(r=>setImmediate(r));
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
 function harness({permission,fetcher,prewarmer=async()=>Response.json({accepted:true}),supported=true,recordError=false,mode='ptt',createDuplex}={}) {
@@ -18,8 +20,8 @@ function harness({permission,fetcher,prewarmer=async()=>Response.json({accepted:
   const nodes=new Map(['voice-record','voice-mute','voice-status','voice-mode'].map(id=>[id,new Target(id==='voice-mode'?'SELECT':'BUTTON')]));
   const document=new Target();document.body=new Target('BODY');document.activeElement=document.body;document.getElementById=id=>nodes.get(id);
   nodes.get('voice-mode').value='off';
-  const tracks=[],recorders=[],calls=[],recordingStarts=[],prewarms=[],players=[],urls=new Set(),errors=[],timers=new Set();
-  const stream=()=>{const track={stopped:false,stop(){this.stopped=true;}};tracks.push(track);return {getTracks:()=>[track]};};
+  let gum=0;const tracks=[],recorders=[],calls=[],recordingStarts=[],prewarms=[],players=[],urls=new Set(),errors=[],timers=new Set();
+  const stream=()=>{const track={stopped:false,enabled:true,readyState:'live',stop(){this.stopped=true;this.readyState='ended';}};tracks.push(track);return {getTracks:()=>[track]};};
   class Recorder {
     static isTypeSupported(type){assert.equal(type,'audio/webm;codecs=opus');return supported;}
     constructor(s,p){assert.equal(p.mimeType,'audio/webm;codecs=opus');if(recordError)throw Error('recorder unavailable');this.state='inactive';recorders.push(this);}
@@ -31,7 +33,7 @@ function harness({permission,fetcher,prewarmer=async()=>Response.json({accepted:
     play(){this.played=true;return Promise.resolve();}
     pause(){this.paused=true;}
   }
-  const window=new Target();Object.assign(window,{MediaRecorder:Recorder,navigator:{mediaDevices:{getUserMedia:()=>permission?permission(stream):Promise.resolve(stream())}},Blob,AbortController,Audio,
+  const window=new Target();Object.assign(window,{MediaRecorder:Recorder,navigator:{mediaDevices:{getUserMedia:()=>permission&&gum++>0?permission(stream):Promise.resolve(stream())}},Blob,AbortController,Audio,
     URL:{createObjectURL(){const id='blob:'+urls.size;urls.add(id);return id;},revokeObjectURL:id=>urls.delete(id)}});
   const fetch=async(path,options)=>{
     if(path==='/api/voice/stt' && options.headers['X-CraftMax-PTT']==='start'){
@@ -69,12 +71,12 @@ test('V records immediately after selecting PTT without a click elsewhere',async
   assert.equal(h.document.fire('keydown',{key:'v'}),true);await flush();
   assert.equal(h.recorders.length,1);assert.equal(h.recorders[0].state,'recording');
   h.document.fire('keyup',{key:'v'});await flush();
-  assert.equal(h.calls.length,1);assert.ok(h.tracks.every(t=>t.stopped));
+  assert.equal(h.calls.length,1);assert.ok(h.tracks.every(released));
 });
 test('window blur discards active PTT but leaves it armed for the next V',async()=>{
   const h=harness();h.document.fire('keydown',{key:'v'});await flush();
   assert.equal(h.recorders.length,1);h.window.fire('blur');await flush();
-  assert.equal(h.recorders[0].state,'inactive');assert.ok(h.tracks.every(t=>t.stopped));
+  assert.equal(h.recorders[0].state,'inactive');assert.ok(h.tracks.every(released));
   assert.equal(h.calls.length,0);assert.equal(h.timers.size,0);
   assert.equal(h.$('voice-mode').value,'ptt');assert.equal(h.$('voice-record').disabled,false);
   assert.equal(h.$('voice-record').attrs['aria-pressed'],'false');
@@ -84,18 +86,18 @@ test('window blur discards active PTT but leaves it armed for the next V',async(
 test('window blur fences delayed PTT permission without disarming the selector',async()=>{
   const waiting=deferred();let stream;const h=harness({permission:create=>{stream=create();return waiting.promise;}});
   h.document.fire('keydown',{key:'v'});h.window.fire('blur');waiting.resolve(stream);await flush();
-  assert.equal(h.recorders.length,0);assert.equal(h.calls.length,0);assert.ok(h.tracks.every(t=>t.stopped));
+  assert.equal(h.recorders.length,0);assert.equal(h.calls.length,0);assert.ok(h.tracks.every(released));
   assert.equal(h.$('voice-mode').value,'ptt');assert.equal(h.$('voice-record').disabled,false);
 });
 test('pagehide switches PTT off and discards active audio',async()=>{
   const h=harness();h.down();await flush();h.window.fire('pagehide');await flush();
   assert.equal(h.$('voice-mode').value,'off');assert.equal(h.$('voice-record').disabled,true);
-  assert.equal(h.calls.length,0);assert.ok(h.tracks.every(t=>t.stopped));
+  assert.equal(h.calls.length,0);assert.ok(h.tracks.every(released));
 });
 test('pointer hold records WebM/Opus, live indicator, release stops tracks and posts once into chat',async()=>{
   const h=harness();assert.equal(h.down(),true);await flush();assert.equal(h.recorders.length,1);assert.equal(h.$('voice-record').attrs['aria-pressed'],'true');
   h.down();assert.equal(h.recorders.length,1);h.up();await flush();
-  assert.equal(h.tracks[0].stopped,true);assert.equal(h.calls.length,1);assert.equal(h.calls[0].path,'/api/voice/stt');assert.equal(h.calls[0].body.type,'audio/webm;codecs=opus');
+  assert.ok(released(h.tracks[0]));assert.equal(h.calls.length,1);assert.equal(h.calls[0].path,'/api/voice/stt');assert.equal(h.calls[0].body.type,'audio/webm;codecs=opus');
   assert.equal(h.recordingStarts.length,1);assert.equal(h.calls[0].headers['X-CraftMax-PTT'],'recording-1');
   assert.match(h.$('voice-status').textContent,/Follow me.*admitted/);assert.equal(h.$('voice-record').attrs['aria-pressed'],'false');assert.equal(h.timers.size,0);
 });
@@ -119,40 +121,40 @@ test('V ignores composer/search/editables/modifiers/repeat; keyup releases even 
   h.document.activeElement=null;
   for(const extra of [{repeat:true},{ctrlKey:true},{metaKey:true},{altKey:true},{isComposing:true}])assert.equal(h.document.fire('keydown',{key:'v',...extra}),false);
   assert.equal(h.recorders.length,0);assert.equal(h.document.fire('keydown',{key:'V'}),true);await flush();
-  h.document.activeElement={tagName:'TEXTAREA'};h.document.fire('keyup',{key:'v'});await flush();assert.equal(h.calls.length,1);assert.ok(h.tracks.every(t=>t.stopped));
+  h.document.activeElement={tagName:'TEXTAREA'};h.document.fire('keyup',{key:'v'});await flush();assert.equal(h.calls.length,1);assert.ok(h.tracks.every(released));
 });
 test('release or blur during delayed permission never starts recording or leaks tracks',async()=>{
   for(const end of ['pointerup','blur']) {
     const waiting=deferred();let stream;const h=harness({permission:create=>{stream=create();return waiting.promise;}});
     h.down();if(end==='blur')h.window.fire(end);else h.up();waiting.resolve(stream);await flush();
-    assert.equal(h.recorders.length,0);assert.equal(h.calls.length,0);assert.ok(h.tracks.every(t=>t.stopped));
+    assert.equal(h.recorders.length,0);assert.equal(h.calls.length,0);assert.ok(h.tracks.every(released));
   }
 });
 test('permission/recorder failure, oversize, cancellation and maximum duration release resources',async()=>{
   const denied=harness({permission:()=>Promise.reject(Error('denied'))});denied.down();await flush();assert.match(denied.$('voice-status').textContent,/Microphone unavailable/);
-  const broken=harness({recordError:true});broken.down();await flush();assert.ok(broken.tracks.every(t=>t.stopped));
-  const huge=harness();huge.down();await flush();huge.recorders[0].ondataavailable({data:new Blob([new Uint8Array(1_000_001)])});await flush();assert.equal(huge.calls.length,0);assert.ok(huge.tracks.every(t=>t.stopped));
+  const broken=harness({recordError:true});broken.down();await flush();assert.ok(broken.tracks.every(released));
+  const huge=harness();huge.down();await flush();huge.recorders[0].ondataavailable({data:new Blob([new Uint8Array(2_000_001)])});await flush();assert.equal(huge.calls.length,0);assert.ok(huge.tracks.every(released));
   for(const end of ['pointercancel','lostpointercapture','pagehide']) {
-    const h=harness();h.down();await flush();if(end==='pagehide')h.window.fire(end);else h.$('voice-record').fire(end);await flush();assert.equal(h.calls.length,0);assert.ok(h.tracks.every(t=>t.stopped));
+    const h=harness();h.down();await flush();if(end==='pagehide')h.window.fire(end);else h.$('voice-record').fire(end);await flush();assert.equal(h.calls.length,0);assert.ok(h.tracks.every(released));
   }
-  const limited=harness();limited.down();await flush();[...limited.timers][0]();await flush();assert.equal(limited.calls.length,1);assert.ok(limited.tracks.every(t=>t.stopped));
+  const limited=harness();limited.down();await flush();[...limited.timers][0]();await flush();assert.equal(limited.calls.length,1);assert.ok(limited.tracks.every(released));
 });
 test('oversized final dataavailable after release cannot leave PTT locked',async()=>{
   const h=harness();h.down();await flush();
   const recorder=h.recorders[0];
   recorder.stop=()=>{recorder.state='inactive';queueMicrotask(()=>{
-    recorder.ondataavailable({data:new Blob([new Uint8Array(1_000_001)])});recorder.onstop();
+    recorder.ondataavailable({data:new Blob([new Uint8Array(2_000_001)])});recorder.onstop();
   });};
-  h.up();await flush();assert.equal(h.calls.length,0);assert.ok(h.tracks.every(t=>t.stopped));
+  h.up();await flush();assert.equal(h.calls.length,0);assert.ok(h.tracks.every(released));
   h.down();await flush();assert.equal(h.recorders.length,2);h.up();await flush();assert.equal(h.calls.length,1);
 });
 test('late overflow/error from a discarded recorder cannot stop a newer recording',async()=>{
   const h=harness();h.down();await flush();const old=h.recorders[0];h.voice.interrupt();await flush();
   h.down();await flush();const current=h.recorders[1];
-  old.ondataavailable({data:new Blob([new Uint8Array(1_000_001)])});old.onerror(Error('late old error'));
-  assert.equal(current.state,'recording');assert.equal(h.tracks[1].stopped,false);
+  old.ondataavailable({data:new Blob([new Uint8Array(2_000_001)])});old.onerror(Error('late old error'));
+  assert.equal(current.state,'recording');assert.equal(h.tracks[0].enabled,true);
   assert.equal(h.$('voice-record').attrs['aria-pressed'],'true');assert.equal(h.errors.length,0);
-  h.up();await flush();assert.equal(h.calls.length,1);assert.ok(h.tracks.every(t=>t.stopped));
+  h.up();await flush();assert.equal(h.calls.length,1);assert.ok(h.tracks.every(released));
 });
 test('TTS is opt-in, skips history/users/duplicates and serializes new cogent/assistant replies',async()=>{
   const h=harness();h.reply('muted');assert.equal(h.calls.length,0);h.voice.seed([{id:'history'}]);h.enable();
@@ -164,7 +166,7 @@ test('TTS is opt-in, skips history/users/duplicates and serializes new cogent/as
 test('mute or new PTT aborts late synthesis and stops playback without queuing speech over recording',async()=>{
   const late=deferred();const h=harness({fetcher:()=>late.promise});h.enable();h.reply('a');h.enable();late.resolve(new Response('mp3'));await flush();assert.equal(h.players.length,0);assert.ok(h.calls[0].signal.aborted);
   const playing=harness();playing.enable();playing.reply('a');await flush();playing.down();await flush();assert.equal(playing.players[0].paused,true);assert.equal(playing.urls.size,0);
-  playing.reply('b');assert.equal(playing.calls.length,1);playing.window.fire('pagehide');await flush();assert.ok(playing.tracks.every(t=>t.stopped));
+  playing.reply('b');assert.equal(playing.calls.length,1);playing.window.fire('pagehide');await flush();assert.ok(playing.tracks.every(released));
 });
 test('PTT speaks the full Face reply and standalone shown text, skipping supplemental receipts', async () => {
   const h = harness();
@@ -203,4 +205,41 @@ test('new input discards late STT UI updates; failed STT/TTS preserve text contr
   const failed=harness({fetcher:async()=>Response.json({error:'provider unavailable'},{status:503})});failed.down();await flush();failed.up();await flush();assert.match(failed.$('voice-status').textContent,/Voice send failed/);assert.equal(failed.errors.length,1);
   failed.enable();failed.reply('a');await flush();assert.match(failed.$('voice-status').textContent,/text remains in chat/);
   const unsupported=harness({supported:false});assert.equal(unsupported.$('voice-record').disabled,true);unsupported.down();await flush();assert.equal(unsupported.calls.length,0);
+});
+
+test('30 second ceiling counts down in the final 5s, sends once and requires physical release before re-arm',async()=>{
+  const h=harness();h.down();await flush();
+  assert.match(h.$('voice-status').textContent,/30 second limit/);
+  const [limit,tick]=[...h.timers].filter(fn=>fn.length===0||true).slice(-2);
+  tick();assert.match(h.$('voice-status').textContent,/\d+s left/);
+  limit();await flush();assert.equal(h.calls.length,1);assert.equal(h.recorders[0].state,'inactive');
+  h.down();await flush();assert.equal(h.recorders.length,1,'held pointer cannot re-arm after the ceiling');
+  h.up();await flush();h.down();await flush();assert.equal(h.recorders.length,2);
+});
+test('warm PTT track: one getUserMedia while PTT is selected, muted when idle, live while held, released on Off/pagehide',async()=>{
+  const h=harness({mode:'off'});assert.equal(h.tracks.length,0);
+  h.select('ptt');await flush();assert.equal(h.tracks.length,1);assert.equal(h.tracks[0].enabled,false);assert.equal(h.tracks[0].stopped,false);
+  h.down();await flush();assert.equal(h.tracks.length,1,'key-down reuses the warm track');assert.equal(h.tracks[0].enabled,true);
+  h.up();await flush();assert.equal(h.tracks[0].enabled,false);assert.equal(h.tracks[0].stopped,false);
+  h.down();await flush();h.up();await flush();assert.equal(h.tracks.length,1);
+  h.select('off');await flush();assert.equal(h.tracks[0].stopped,true);
+  h.select('ptt');await flush();assert.equal(h.tracks.length,2);h.window.fire('pagehide');await flush();assert.equal(h.tracks[1].stopped,true);
+  const denied=harness({mode:'off',permission:()=>Promise.reject(Error('denied'))});denied.select('ptt');await flush();assert.equal(denied.errors.length,0);
+});
+test('PCM TTS plays chunks before EOF, decodes s16le, and barge-in stops sources and cancels the stream',async()=>{
+  const sources=[];let cancelled=false,controller,ctxs=0,time=0;
+  class AudioContext{constructor(o){assert.equal(o.sampleRate,24000);ctxs++;}get currentTime(){return time;}resume(){return Promise.resolve();}destination={};
+    createBuffer(c,n,r){return {n,duration:n/r,data:null,copyToChannel(a){this.data=a;}};}
+    createBufferSource(){const s={buffer:null,connect(){},start(w){this.when=w;},stop(){this.stoppedAt=true;this.onended?.();}};sources.push(s);return s;}}
+  const body=new ReadableStream({start(c){controller=c;},cancel(){cancelled=true;}});
+  const h=harness({fetcher:async()=>new Response(body,{headers:{'content-type':'audio/pcm;rate=24000;channels=1;format=s16le'}})});
+  h.window.AudioContext=AudioContext;h.enable();h.reply('a');await flush();
+  assert.deepEqual(JSON.parse(h.calls[0].body),{id:'a',format:'pcm'});
+  controller.enqueue(Uint8Array.of(0,0,0xff,0x7f,1));await flush();await flush();
+  assert.equal(sources.length,1,'first chunk plays before EOF');assert.equal(h.players.length,0);
+  assert.equal(sources[0].buffer.data[1]>0.99,true);
+  controller.enqueue(Uint8Array.of(0,0x80));await flush();await flush();assert.equal(sources.length,2);assert.ok(sources[1].when>=sources[0].when);
+  h.down();await flush();
+  assert.ok(sources.every(s=>s.stoppedAt));assert.ok(h.calls[0].signal.aborted);
+  assert.equal(h.calls.filter(c=>c.path!=='/api/voice/tts'&&!c.path.includes('stt')).length,0,'barge-in touches no world/job endpoint');
 });
