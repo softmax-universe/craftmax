@@ -84,7 +84,10 @@ const pageAudit = async () => {
     return button;
   };
 
-  for (const id of ['memory', 'build', 'work', 'slow', 'bus', 'vitals']) await disclose(id + '-toggle', 'panel ' + id);
+  // Discover rack disclosures so newly added panels cannot silently escape S8.
+  const panels = [...document.querySelectorAll('#instrument-rack button[aria-controls], #vitals-toggle')];
+  if (!panels.length) throw Error('audit found no panel disclosures');
+  for (const button of panels) await disclose(button.id, 'panel ' + button.id.replace(/-toggle$/, ''));
 
   // Walk every rendered tab (including Memory's lazily rebuilt tab panes).
   const tabs = [...document.querySelectorAll('[role="tab"]')].filter(shown).map(n => n.id);

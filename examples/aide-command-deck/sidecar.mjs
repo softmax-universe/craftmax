@@ -480,7 +480,7 @@ export class Sidecar {
   }
   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
-export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat,prewarm,cancel,history,selectHelper,action,getState,getTasks,getModels,setModels,getSlowLoop,voiceHud=()=>{},voice={}}) {
+export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat,prewarm,cancel,history,selectHelper,action,getState,getTasks,getModels,setModels,getSlowLoop,proposeFactoryPatch,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,captureVoiceChat,...voice});
   const handleRealtime=realtimeRoutes({sidecar,chat,captureVoiceChat,...voice});
@@ -488,8 +488,9 @@ export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat
     const path = req.url;
     const traceRequest=path==='/api/trace' || path==='/api/trace?format=md';
     if (path === '/api/models' && !(req.method === 'GET' ? getModels : (setModels ?? getModels))) return false;
+    if (path === '/api/factory/patches' && !(req.method === 'POST' && proposeFactoryPatch)) return false;
     const kbRequest=req.method==='GET' && /^\/api\/kb\/(search|read)(\?|$)/.test(path);
-    if (!traceRequest && !kbRequest && path !== '/' && !['/api/build-plan','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    if (!traceRequest && !kbRequest && path !== '/' && !['/api/build-plan','/api/factory/patches','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
@@ -540,6 +541,9 @@ export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat
         if (path === '/api/models' && setModels) {
           if (req.headers.origin !== origin) throw Error('Exact settings Origin required');
           json(200,await setModels(p));
+        } else if (path === '/api/factory/patches' && proposeFactoryPatch) {
+          if (req.headers.origin !== origin) throw Error('Exact Factory Origin required');
+          json(200,await proposeFactoryPatch(p));
         } else if (path === '/api/chat') {
           if(typeof p.text !== 'string' || !p.text.trim()) throw Error('Expected nonempty text');
           json(200,await chat(p.text,p.source==='voice'?{source:'voice'}:{},req.headers['x-craftmax-voice-turn']));

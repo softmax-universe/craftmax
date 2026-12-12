@@ -30,7 +30,7 @@ and the planner (`planner.mjs`) are stand-ins. Live mode (`--smoke`) runs S0 + S
 Passing "0 errors, 0 raw `<pre>`, rounded ms" is NOT enough. `scripts/smoke-coglet/audit.mjs` (called from `uiHygiene`, so it runs after
 every scenario in CI and in `--smoke`) drives the real page and expands EVERYTHING before reading it:
 
-- all 5 rack panels (Memory, Build Plan, Work & Factory, Slow Prompt, Coglets & Bus), Vitals, every chat filter including fleet scope,
+- every discovered rack panel (currently Memory, Build Plan, Work, Factory, Slow Prompt, Coglets & Bus), Vitals, every chat filter including fleet scope,
   and every `<details>` accordion, recursively (lazily built nested ones too);
 - every coglet inspector row (each topology node, incl. `/code`, `/data`, `Grants`, p50/p95, last error, `All fields`), every Bus filter pill and bus hop,
   every Factory task node, every Build Plan part, and the top-bar popovers including Settings (model table and pickers);

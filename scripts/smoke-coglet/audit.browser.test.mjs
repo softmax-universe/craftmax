@@ -26,6 +26,10 @@ test('S8 audits hidden Flightdeck fields in Chromium', async t => {
   overview = {
     status: { connected: true, body: 'pip' },
     state: { body: 'pip', inventory: { chest: { slot: { item: 'dirt' } } } },
+    native: { factory: { patches: {
+      receipts: [{ status: 'done', kind: 'skill', target: 'fast', ms: 12.56 }],
+      audit: [{ actor: 'factory', event: 'receipt', patch: 'patch-1', detail: 'Ready' }],
+    } } },
     thoughts: [{ role: 'thought', text: phrase }],
     recent_events: [{ id: '1', type: 'hud.update', data: { body: 'dot', text: 'Working' } }],
     coglets: [{ name: 'paper', status: 'ready', code_revision: 'paper-build' }, { name: 'minecraft', status: 'ready', code_revision: 'product-build' }],
@@ -46,6 +50,7 @@ test('S8 audits hidden Flightdeck fields in Chromium', async t => {
     });
     await auditFlightdeck(deck.page);
 
+    overview.native.factory.patches.audit[0].detail = 'unknown factory audit field';
     overview.state.inventory.chest.slot.item = 'unknown vitals item';
     overview.thoughts[0].text = phrase + ' · unknown thought field';
     overview.recent_events[0].data.text = 'unknown fleet HUD field';
@@ -58,6 +63,7 @@ test('S8 audits hidden Flightdeck fields in Chromium', async t => {
       nodes.map(node => node.getAttribute('aria-label'))), ['minecraft', 'minecraft']);
     assert.doesNotMatch(await deck.page.locator('body').innerText(), /unknown/);
     await assert.rejects(auditFlightdeck(deck.page), error => {
+      assert.match(error.message, /\(panel factory\).*unknown factory audit field/);
       assert.match(error.message, /\(panel vitals\).*unknown vitals item/);
       assert.match(error.message, /\(chat filter thought\).*unknown thought field/);
       assert.match(error.message, /\(chat filter scope\).*unknown fleet HUD field/);
