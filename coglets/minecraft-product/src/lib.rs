@@ -236,13 +236,16 @@ fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<
         .filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
         .filter(receipt_done)
         .count();
+    // A finished mission has nothing left to do: the final answer round is the last step, so a
+    // terminal `done` reads as complete instead of "0/1 steps" for an answer-only mission.
+    let total = job.rounds.max(job.receipts.len() as u64);
+    let done = if intent_status == "done" { total.max(done as u64) } else { done as u64 };
     emit(
         ctx,
         "product.report",
         json!({"status":status,"rounds":job.rounds,"receipts":job.receipts.len(),
             "mission":job.correlation,"intent":intent,"intent_status":intent_status,
-            "progress":{"done":done,"total":job.rounds.max(job.receipts.len() as u64),
-                "unit":"steps","phase":phase}}),
+            "progress":{"done":done,"total":total,"unit":"steps","phase":phase}}),
         &job.correlation,
     )?;
     Ok(())

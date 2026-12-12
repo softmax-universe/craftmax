@@ -28,10 +28,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     throw Error('Invalid native body/owner identity');
   const port = await nativeModels({ env, directory, modelPort });
   sidecar.memoryContext = {owner,skills:catalog.skills,worldMemory:configuredWorldMemory(env,directory,owner)};
-  const lastDisposition = new Map();
+  const lastDisposition = new Map(), heldReply = new Map();
   const intents = createNativeIntentFeed(sidecar, { selected: () => activeBody, pinCustody: pinIntent });
   const closeIntent = intents.close; // Custody loss also forgets the last guest disposition.
-  intents.close = target => { lastDisposition.delete(target); closeIntent.call(intents, target); };
+  intents.close = target => { lastDisposition.delete(target); heldReply.delete(target); closeIntent.call(intents, target); };
   const bodies = new Map(), states = new Map(), stateRoutes = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
@@ -191,6 +191,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         faceLabel = { body: target, text: shownText, until: Date.now() + 3000 };
         sidecar.emit('presence.update', { mood: 'done', label: shownText, detail: '', milestoneText: null });
         hud?.syncHud(sidecar.view);
+      } else if (shown && missionNow === 'working') {
+        // Speech precedes the terminal report: keep it so a finished mission shows the owner's exact reply.
+        heldReply.set(target, { mission: value.action.correlation_id, text: shownText });
       }
     } else if (value.type === 'product.report') {
       // Owner words (`intent`) are display-fenced by the projection; the Bus history never carries them raw.
@@ -199,9 +202,19 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       // Cancellation reconciles a retired guest job. Its trace remains visible.
       if (isLive(target)) lastDisposition.set(target, value.action.args?.status === 'cancelled' ? undefined : value.action.args?.intent_status);
       if (isLive(target) && value.action.args?.status !== 'cancelled') {
+        const args = value.action.args, mission = args?.mission;
         intents.report(target, value.action);
-        if (['needs_help', 'failed'].includes(value.action.args?.intent_status) && faceLabel?.body === target) {
+        if (['needs_help', 'failed'].includes(args?.intent_status)) heldReply.delete(target);
+        if (['needs_help', 'failed'].includes(args?.intent_status) && faceLabel?.body === target) {
           faceLabel = undefined; sidecar.projectPresence('tick');
+        }
+        const held = heldReply.get(target);
+        if (args?.intent_status === 'done' && held?.mission === mission) {
+          heldReply.delete(target);
+          if (target === activeBody) {
+            faceLabel = { body: target, text: held.text, until: Date.now() + 3000 };
+            refresh(); // Presence tick, then the held label over the generic completion text.
+          }
         }
       }
     }

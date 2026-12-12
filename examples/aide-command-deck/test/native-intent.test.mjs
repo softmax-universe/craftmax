@@ -365,3 +365,33 @@ test('runtime loss clears presence even when the display ledger was already full
   await new Promise(r => setTimeout(r, 20));
   assert.equal(f.sidecar.view.presence.mood, 'idle');
 });
+
+test('a reply spoken while the mission is working is shown as the done label once the mission finishes', async t => {
+  const f = await setup(t);
+  f.connector.act = async (op, _b, args) => ({ source: 'adapter', result: op === 'mc.reply'
+    ? { status: 'done', code: 'shown', evidence: { shown: args.text } } : { status: 'done', code: 'stopped' } });
+  await f.say(emit => {
+    emit(report('planning', 'working', 0, 1, 'planning'));
+    emit({ type: 'speech.speak_chunk', guest: 'face', action: { id: 'b'.repeat(32), correlation_id: mission,
+      args: { text: 'Come on over, I am here!' } } });
+  });
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(f.sidecar.view.recent_events.some(e => e.type === 'presence.update' && e.data.mood === 'done'), false);
+  await f.say(emit => emit(report('answered', 'done', 1, 1, 'answered')), 'again');
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(f.sidecar.view.presence.mood, 'done');
+  assert.equal(f.sidecar.view.presence.label, 'Come on over, I am here!');
+});
+
+test('selecting a helper with a retained needs_help mission restores its presence', async t => {
+  const f = await setup(t);
+  f.connector.routes.set('h_dot', { server: 'paper', generation: 1 });
+  f.notify('body.appeared', { name: 'Dot', owner: { player: 'p_owner', online: true } }, 'h_dot');
+  await f.say(emit => emit(report('needs_help', 'needs_help', 0, 1, 'needs help')), 'build me a small house', 'h_pip');
+  assert.equal(f.sidecar.view.presence.mood, 'snag');
+  await f.deck.controls.selectHelper('h_dot');
+  assert.equal(f.sidecar.view.presence.mood, 'idle');
+  await f.deck.controls.selectHelper('h_pip');
+  assert.equal(slow(f.sidecar.view).status, 'needs_help');
+  assert.equal(f.sidecar.view.presence.mood, 'snag');
+});

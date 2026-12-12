@@ -276,9 +276,9 @@
   },
   "examples/aide-command-deck/face-presence.mjs": {
     "classification": "pure-reducer",
-    "executableSignature": "caa3a45ea9fdc2455f07a3021257c32c20f5fe229e105dc7913c8b869c6fd76d",
-    "callsSignature": "613d778519daf3bbad5357b7f298e2950a65c39fb89977b34dcdf08f2624eeea",
-    "callCount": 205,
+    "executableSignature": "8a39d7d528364ef6f05f5d310ba22b27b49d4bd72095810bf5b884d361d719c0",
+    "callsSignature": "c27a11a73964419a08a200dd829bb1df0a248fcb3b960ab0c246f12ad325cdd2",
+    "callCount": 209,
     "sendSites": [],
     "imports": []
   },
@@ -508,9 +508,9 @@
   },
   "examples/aide-command-deck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "bebfb3d43987929bf9d64b3800dc376ce90104208872f4e29bc4475d93b3c1c6",
-    "callsSignature": "85d7d6a7c15e5ece744849da88ef2fc5f251b3fcc5cd2eaddd3a532288bbb075",
-    "callCount": 515,
+    "executableSignature": "f67ac2fbf47b1c4eed571a1739a9e2d34c09d032dea5e711f63d8282242a810d",
+    "callsSignature": "86b7b77d8dc685e84d807797f893b2ae828380bfb8f30f1da5d5f1e2eea56f3b",
+    "callCount": 524,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",

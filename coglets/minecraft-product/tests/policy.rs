@@ -262,6 +262,13 @@ fn terminal_disposition_uses_structure_and_confirmed_receipts() {
             "decision_json":decision.to_string()}), &"1".repeat(32)).unwrap();
         let last = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
         assert_eq!(last.args["intent_status"].as_text(), Some(expected), "{step:?} {disposition:?} {silent}");
+        // A finished mission never reads as unfinished steps (an answer-only mission is 1/1, not 0/1).
+        let progress = last.args["progress"].as_map().unwrap();
+        let get = |name: &str| i128::from(progress.iter().find(|(k, _)| k.as_text() == Some(name)).unwrap().1.as_integer().unwrap());
+        assert!(get("done") <= get("total"), "{step:?}");
+        if expected == "done" {
+            assert_eq!(get("done"), get("total"), "{step:?} {disposition:?}");
+        }
     }
 }
 #[test]

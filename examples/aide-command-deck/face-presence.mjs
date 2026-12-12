@@ -124,14 +124,18 @@ export function createFaceObserver({now=()=>0}={}) {
   function reset() {slowBusy=false;taskStamps.clear();activeTask=undefined;activeJob=undefined;jobs.clear();pending.clear();outstanding.clear();retired.clear();retiredTasks.clear();stopped=false;return face.consume('reset');}
   return {snapshot:face.snapshot,consume(type,d={},view={}) {
     const selected=view.status?.body?.body ?? view.status?.body;
+    // A selection that restores a retained mission needing help carries that mission's state with it.
+    const slowIntent=type==='state.update' ? d.intent?.inspectors?.find(i=>i.id==='slow') : undefined;
+    const restoredHelp=slowIntent && ['needs_help','failed'].includes(slowIntent.status);
     if (selected!==selectedBody) {
       const switched=selectedBody!==undefined || face.snapshot().mood!=='idle';
       selectedBody=selected;
       if (switched) {
         const idle=reset();
-        if (type==='state.update') return idle;
+        if (type==='state.update' && !restoredHelp) return idle;
       }
     }
+    if(restoredHelp && face.snapshot().mood!=='snag')return face.consume('loop.activity',{status:slowIntent.status});
     if(type==='state.update' && d.status?.connected===false)return reset();
     // A cleared native mission means its runtime lost custody: its in-flight action will never
     // report, so retire the pending lifetime too instead of leaving stale movement text.
