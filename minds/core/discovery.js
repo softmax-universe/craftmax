@@ -3,8 +3,8 @@ const copy = v => JSON.parse(JSON.stringify(v));
 const canonical = v => Array.isArray(v) ? `[${v.map(canonical)}]` : v && typeof v==='object'
   ? `{${Object.keys(v).sort().map(k=>`${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}` : JSON.stringify(v);
 const actionKey = a => canonical({kind:a.kind,payload:a.payload});
-const keys = (v, required) => v && typeof v === 'object' && !Array.isArray(v)
-  && Object.keys(v).length === required.length && required.every(k => Object.hasOwn(v,k));
+const keys = (v, required, optional = []) => v && typeof v === 'object' && !Array.isArray(v)
+  && required.every(k => Object.hasOwn(v,k)) && Object.keys(v).every(k => [...required,...optional].includes(k));
 const point = p => keys(p,['x','y','z']) && Object.values(p).every(Number.isSafeInteger)
   && Math.abs(p.x)<=30000000 && Math.abs(p.z)<=30000000 && p.y>=-2047 && p.y<=2046;
 const box = b => keys(b,['min','max']) && point(b.min) && point(b.max) && ['x','y','z'].every(k=>b.min[k]<=b.max[k]);
@@ -198,7 +198,8 @@ export function discoveryStep(event,memory) {
     } else if(n!==j.lastCount){block('inventory_changed');}else query('nearest_blocks','world');
   } else if(a.kind==='mc.query') {
     if(e?.what!=='nearest_blocks' || !Array.isArray(e.blocks) || e.blocks.length>4096
-      || !e.blocks.every(b=>keys(b,['pos','block']) && point(b.pos) && typeof b.block==='string')
+      || !e.blocks.every(b=>keys(b,['pos','block'],['state']) && point(b.pos) && typeof b.block==='string'
+        && (!Object.hasOwn(b,'state') || typeof b.state==='string' && b.state.length>=1 && b.state.length<=512))
       || new Set(e.blocks.map(b=>at(b.pos))).size!==e.blocks.length){block('visibility_unconfirmed');return {actions,memory:m};}
     if(j.picked>=j.params.count || j.returnRequested){j.outcome=j.picked>=j.params.count?'found':'exhausted';returnHome();return {actions,memory:m};}
     // Only the fresh visibility-filtered query is authoritative, never caller

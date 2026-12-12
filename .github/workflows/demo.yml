@@ -378,6 +378,10 @@ jobs:
           eval "$(demo/server.sh env)"
           npm --prefix driver run conformance -- --config conformance/config.demo.json \
             --suite connection --suite bodies --suite kill --suite menu --suite villager
+      - name: Paper survival block-state extension smoke
+        run: |
+          eval "$(demo/server.sh env)"
+          node --test driver/smoke/block-states-paper.test.mjs
       - name: Extracted conformance kit preview (not isolated self-test)
         run: |
           demo/kit.sh
@@ -391,12 +395,22 @@ jobs:
       - name: Stop Paper
         if: always()
         run: demo/server.sh down
+      - name: Paper creative block-state extension smoke
+        env:
+          CRAFTMAX_CREATIVE_HELPER: 'true'
+          CRAFTMAX_STATE: ${{ runner.temp }}/paper-creative-block-states
+        run: |
+          trap 'demo/server.sh down' EXIT
+          demo/server.sh up
+          eval "$(demo/server.sh env)"
+          node --test driver/smoke/block-states-paper.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: paper-smoke-logs
           path: |
             ~/.cache/craftmax/server/paper.log
+            ${{ runner.temp }}/paper-creative-block-states/paper.log
             dist/craftmax-conformance-0.1.0.tar.gz
             ${{ runner.temp }}/kit-report/
             ${{ runner.temp }}/kit-checks.jsonl
