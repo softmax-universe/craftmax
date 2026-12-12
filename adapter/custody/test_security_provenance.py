@@ -53,6 +53,26 @@ class SecurityProvenanceTest(unittest.TestCase):
             with self.assertRaises(AssertionError):
                 verify(json.dumps(data, indent=2).encode(), source, line)
 
+    def test_gitguardian_config_ignores_only_exact_historical_source_hashes(self):
+        """The config may ignore ONLY exact SHA256 digests of historical TokenFile.java
+        source bytes: no paths/patterns for this artifact family, no unrelated value."""
+        config = (ROOT / ".gitguardian.yaml").read_text()
+        matches = [line.split("match:", 1)[1].strip().strip("'\"")
+                   for line in config.splitlines() if line.strip().startswith("match:")]
+        self.assertTrue(matches)
+        paths = [line.strip() for line in config.splitlines() if line.strip().startswith("- \"")]
+        self.assertEqual(paths, ['- "docs/evidence/**"'])  # no new path exclusion
+        history = subprocess.check_output(["git", "log", "--format=%H", "--", SOURCE], cwd=ROOT, text=True).split()
+        digests = {hashlib.sha256(blob(commit, SOURCE)).hexdigest() for commit in history}
+        for value in matches:
+            self.assertEqual(len(value), 64)
+            self.assertIn(value, digests)
+        # Every manifest entry that the check can report must be among the ignored exact digests.
+        for path in (ROOT / "adapter/custody/evidence").glob("native-*-paper.json"):
+            reported = json.loads(path.read_text()).get("sourceSha256", {}).get(SOURCE)
+            if reported:
+                self.assertIn(reported, matches, path.name)
+
 
 if __name__ == "__main__":
     unittest.main()

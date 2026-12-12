@@ -3,3 +3,11 @@ version: 2
 secret:
   ignored_paths:
     - "docs/evidence/**"
+  # Exact, non-secret match only (no path/pattern exclusion). This 64-hex value is
+  # SHA256 of the committed source file wire/TokenFile.java (a source-manifest entry
+  # in adapter/custody/evidence/native-*-paper.json), NOT a credential. Reproduce with:
+  #   python3 -m unittest discover -s adapter/custody -p test_security_provenance.py
+  # Any other match in these artifacts remains reported.
+  ignored_matches:
+    - name: sourceSha256 manifest digest of wire/TokenFile.java (public source file hash)
+      match: fe641b7dfda211db9459e74b89d7887250207d1617854714f90ed6be6e46b84d

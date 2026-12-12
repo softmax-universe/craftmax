@@ -58,3 +58,19 @@ not an LLM polling loop. A new push may add another occurrence of the same sourc
 hash; it cannot remove historical occurrences from an all-commits PR scan.
 Proof SKIPPED is separately not acceptance, and the six protected Actions contexts
 must also pass before the parent can land PR80.
+
+## Update: exact-value ignore (no path exclusion, no waiver)
+
+Check run `149438456939` at `61168930` reported three occurrences of the SAME
+incident `42747904` (same value; third is `native-ordinary-sound-value-paper.json:96`).
+Every `native-*-paper.json` carries one identical `sourceSha256` entry for
+`TokenFile.java`; the value equals SHA256 of the original committed source at
+`97d7aa22`. `.gitguardian.yaml` now lists ONLY that exact digest under
+`secret.ignored_matches` (the same mechanism family as the existing
+`ignored_paths`), with no path/pattern exclusion; any other finding in these
+artifacts still fails. `test_security_provenance.py` pins this: each ignored value
+must equal SHA256 of historical `TokenFile.java` bytes, no new path exclusion may
+appear, and every manifest value in `native-*-paper.json` must be covered.
+This is NOT proof of a passing check: only exact-head GitGuardian/app46505 SUCCESS
+counts. If the remote ignores the PR-head config, the incident still needs
+dashboard remediation (no access).
