@@ -91,6 +91,11 @@ figcaption {font-size:.85rem;color:var(--muted)}
 .grounding {display:grid;gap:4px}
 .grounding details {background:var(--raised);padding:4px;border-radius:4px}
 .badge {font-size:.78rem;margin-inline-start:5px}
+.timeline {list-style:none;margin:6px 0 0;padding:0;max-height:260px;overflow:auto}
+.timeline-entry {display:flex;gap:8px;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--raised)}
+.timeline-time {color:var(--muted);font-size:.78rem;white-space:nowrap}
+.timeline-text {flex:1}
+.pill {border-radius:999px;padding:1px 10px}
 #topology svg {display:block;width:100%;height:auto;background:var(--base);border-radius:5px}
 .topology-caption {font-size:10px;fill:var(--muted)}
 .topology-node {cursor:pointer}

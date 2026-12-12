@@ -1,6 +1,7 @@
 import {memoryHTML} from './ui-memory.mjs';
+import { timelineHTML } from './ui-timeline.mjs';
 const panels = [
-  ['memory','Memory',memoryHTML],
+  ['memory','Memory',memoryHTML + '<section id="memory-timeline"><h2>Recent Timeline</h2><small>memory/timeline · observed events</small>' + timelineHTML + '</section>'],
   ['build','Build Plan',`<div class="row build-tools"><button id="orbit" type="button">Orbit · 0°</button>
     <label>Y <input id="build-y" type="range" step="1" aria-label="Build elevation"></label><output id="build-elevation"></output></div>
     <div id="build-parts" class="part-list" aria-label="Isolate part"></div>
@@ -17,7 +18,7 @@ const panels = [
     <div class="row bus-filters" role="group" aria-label="Bus filters">
     ${['All','Intent','Adapter','Presence','Errors'].map(name =>
       `<button id="bus-${name.toLowerCase()}" type="button" aria-pressed="${name === 'All'}">${name}</button>`).join('')}
-    </div><div id="bus-waterfall"></div>`]
+    </div><div id="bus-waterfall"></div>`],
 ];
 export const rackHTML = `<aside id="instrument-rack" aria-label="Instrument rack">
   <nav class="rack-actions" aria-label="Panel actions"><button id="rack-expand" type="button">Expand All</button>
@@ -62,7 +63,7 @@ export const rackScript = String.raw`
     button.title = label;
   }
   function renderRack() {
-    renderBuild(); renderWork(); renderSlow(); renderBus(); renderMemory();
+    renderBuild(); renderWork(); renderSlow(); renderBus(); renderMemory(); renderTimeline();
   }
   let slowData = null, slowUnavailable = false, slowBusy = false, slowAgain = false;
   let slowTurn, slowBaseline = new Map(), slowCurrent = new Map(), changedLayers = new Set(), slowPaint;

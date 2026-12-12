@@ -137,7 +137,7 @@ export class Sidecar {
     this.face = createFaceObserver({now});
     this.trace = createTrace({sanitize,limit});
     this.traceTasks = new Map(); this.traceChat = new Map(); this.traceSlow = null;
-    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
+    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],memory:{},tasks:[],goals:[],chat:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
   }
   pinThread(thread) {
     if (typeof thread !== 'string' || !thread) throw Error('Expected conversation thread');
@@ -360,12 +360,17 @@ export class Sidecar {
       v.memory = d;
       v.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(d)];
     }
+    // Fast Loop episodic timeline projection: latest bounded snapshot per body, keyed by coglet name.
+    if (type === 'memory.timeline' && typeof d.body === 'string') {
+      const {body,...snapshot} = d;
+      v.memory = {...v.memory,[snapshot.coglet ?? 'memory/timeline']:{...v.memory?.[snapshot.coglet ?? 'memory/timeline'],[body]:snapshot}};
+    }
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
-    if (type !== 'memory.update' && type !== 'state.update' && type !== 'task.update' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
+    if (type !== 'memory.update' && type !== 'memory.timeline' && type !== 'state.update' && type !== 'task.update' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
     // No subscriber needs a wire frame yet; the sanitized projection above is
     // still retained for reconnect snapshots.
     if (this.clients.size) {

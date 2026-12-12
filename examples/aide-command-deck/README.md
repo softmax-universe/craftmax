@@ -436,3 +436,16 @@ speaker acoustics, and require no inference credentials or network provider.
 Timing assertions measure local chat admission (<15ms) and warmed loopback direct
 admission (<50ms), not Speaker inference or Paper completion; host load affects
 latency. CI runs the default suite in `driver-unit`.
+## Episodic Narrative Memory (`memory/timeline`)
+
+The Fast Loop observer (`episodic-timeline.mjs`) diffs consecutive `mc.state` ticks and helper action receipts into a
+bounded rolling timeline (default 100 entries, `CRAFTMAX_TIMELINE_LIMIT`): owner walking, digging/placing near the owner,
+gaze fixations (>= 2 s), helper actions, owner/Pip chat and presence. Rapid repeats coalesce into one summary entry
+(walk 20 s, dig/place 15 s, gaze/action 30 s windows) so there is no 1 Hz spam. State persists under
+`CRAFTMAX_STATE_ROOT/episodic-timeline/<sha256(owner,body)>.json` (atomic, 0600).
+
+Slow Loop recall: the native planner prompt gains a `recent_timeline` field (oldest first, with `ago_s`) so "what
+happened recently?" is answered from observed facts only. It is advisory memory and never grants Minecraft authority.
+
+Flightdeck: `/api/overview` carries `memory["memory/timeline"][body]`, SSE emits `memory.timeline`, and the Memory
+panel renders time/icon/narrative rows with a Copy JSON pill. The coglet also appears in Coglets & Bus as a Memory node.

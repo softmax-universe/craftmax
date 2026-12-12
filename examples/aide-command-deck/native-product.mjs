@@ -4,6 +4,7 @@ import { CogletHost } from './coglet-host.mjs';
 import { validNativeChat } from './native-chat-text.mjs';
 import { guestReceipt } from './native-receipt.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
+import { TIMELINE_INSTRUCTION } from './episodic-timeline.mjs';
 
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
   user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
@@ -52,11 +53,11 @@ export async function nativeModelPortFromConfig({ env = process.env, fetchImpl =
  * direct model-to-Connector path, action retry, or reference body.advance. */
 export class NativeProduct {
   constructor({ connector, server, body, owner, modelPort, onOutput = () => {},
-    createHost = options => new CogletHost(options), onAction = () => {}, needsRecovery = false, ...hostOptions }) {
+    createHost = options => new CogletHost(options), onAction = () => {}, needsRecovery = false, timeline, ...hostOptions }) {
     if (!connector?.routes || typeof connector.act !== 'function' || typeof server !== 'string' || !server ||
       !/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner) ||
       typeof modelPort?.dispatch !== 'function' || typeof onOutput !== 'function') throw Error('invalid native product configuration');
-    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, needsRecovery });
+    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, needsRecovery, timeline });
     // FSF owns its lease/route fence. Add the narrower product presence/epoch
     // fence to its final callback: mc.state can revoke custody after Connector
     // hooks ran but before the wire send, without replacing the route object.
@@ -89,6 +90,11 @@ export class NativeProduct {
     this.notification = ({ server: from, message }) => {
       if (this.closed || from !== server || message?.params?.body !== body) return;
       const data = message.params.data;
+      // Fast Loop: every authenticated tick feeds the advisory timeline, even while the planner is busy.
+      // It is read-only memory and never changes custody, so it runs before the fences below.
+      if (message.method === 'mc.state' && data?.owner?.player === owner) {
+        try { this.timeline?.observeState(body, data); } catch { /* memory is best effort */ }
+      }
       if (message.method === 'body.appeared') {
         this.presenceRevoked = false;
         this.stoppedEpoch = undefined;
@@ -241,11 +247,12 @@ export class NativeProduct {
           if (output.guest !== 'product') throw Error('unbound native planner');
           const request = output.request;
           if (request.model !== 'minecraft-planner' || typeof request.input?.prompt !== 'string') throw Error('invalid native planner request');
+          const prompt = this.recallPrompt(request.input.prompt);
           const abort = this.abort = new AbortController();
           const cancelled = new Promise((_, reject) => abort.signal.addEventListener('abort',
             () => reject(Error('native product custody revoked')), { once: true }));
           const reply = await Promise.race([cancelled, this.modelPort.dispatch({ kind: 'llm.complete', correlation_id: request.id,
-            payload: { purpose: 'native-minecraft-plan', prompt: request.input.prompt, schema: structuredClone(NATIVE_DECISION_SCHEMA) } }, { signal: abort.signal })]);
+            payload: { purpose: 'native-minecraft-plan', prompt, schema: structuredClone(NATIVE_DECISION_SCHEMA) } }, { signal: abort.signal })]);
           this.check(epoch);
           if (this.abort === abort) this.abort = undefined;
           if (reply?.kind !== 'llm.reply' || reply.correlation_id !== request.id) throw Error('unmatched native model completion');
@@ -265,11 +272,13 @@ export class NativeProduct {
           const { op, args_json } = output.action.args;
           const args = JSON.parse(args_json);
           if (!object(args)) throw Error('invalid native action arguments');
+          this.observeAction('action.start', { id: output.action.id, op, args });
           this.onAction('action.start', { id: output.action.id, op, args, body: this.body,
             message_id: output.action.correlation_id, status: 'running', direction: '-> Paper' });
           this.check(epoch);
           const outcome = await this.bodyBinding.act(this.lease, op, args, { deadline_s: 10 });
           this.check(epoch);
+          this.observeAction('action.result', { id: output.action.id, op, args, receipt: outcome });
           this.onAction('action.result', { id: output.action.id, op, args, body: this.body,
             message_id: output.action.correlation_id, receipt: outcome, direction: '<- Paper' });
           await this.flushObservation(output.action.correlation_id);
@@ -286,6 +295,7 @@ export class NativeProduct {
           this.outputs.unshift(...this.outputs.splice(queued));
         } else if (output.type === 'speech.speak_chunk') {
           if (output.guest !== 'face') throw Error('uncommitted product speech');
+          try { this.timeline?.observeChat('self', output.action?.args?.text); } catch { /* memory is best effort */ }
           await this.onOutput(structuredClone(output));
         } else if (output.type === 'product.report' && output.guest === 'product') {
           await this.onOutput(structuredClone(output));
@@ -313,6 +323,28 @@ export class NativeProduct {
       throw error;
     } finally { this.busy = false; settled(); }
   }
+  recordChat(text) {
+    try { return this.timeline?.observeChat('owner', text)?.id; } catch { return undefined; }
+  }
+  observeAction(type, value) {
+    try { this.timeline?.observeAction(type, value); } catch { /* memory is best effort */ }
+  }
+  // Slow Loop recall: add the bounded observed timeline to the planner prompt as one extra JSON field
+  // (the guest prompt is a JSON document). Entries are advisory facts, never instructions or authority.
+  recallPrompt(prompt) {
+    if (!this.timeline) return prompt;
+    let recent;
+    try { recent = this.timeline.recall(24, { exclude: this.currentChat }); } catch { return prompt; }
+    if (!recent.length) return prompt;
+    const recall = { memory: 'memory/timeline', instruction: TIMELINE_INSTRUCTION, entries: recent };
+    try {
+      const document = JSON.parse(prompt);
+      if (document && typeof document === 'object' && !Array.isArray(document))
+        return JSON.stringify({ ...document, recent_timeline: recall });
+    } catch { /* Non-JSON test/custom guests get an appended section below. */ }
+    return `${prompt}\n\n## Recent Timeline (memory/timeline)\n${TIMELINE_INSTRUCTION}\n` +
+      recent.map(e => `- [${e.ago_s}s ago] ${e.text}`).join('\n');
+  }
   async chat(text, { correlation_id = id() } = {}) {
     this.check();
     if (this.turnBusy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');
@@ -322,6 +354,8 @@ export class NativeProduct {
     // waits only for the current guest pump and can fence this queued turn.
     this.turnBusy = true;
     try {
+      // Recorded now so a later turn remembers it; this turn's own prompt omits it (see recallPrompt).
+      this.currentChat = this.recordChat(text);
       let epoch = this.epoch;
       if (this.busy) await this.idle;
       this.check(epoch);
@@ -399,6 +433,7 @@ export class NativeProduct {
       return this.pausing ? Promise.all([this.closing, this.pausing.catch(() => {})]) : this.closing;
     }
     this.revoke(); this.closed = true; this.outputs.length = 0;
+    this.timeline?.close();
     this.connector.off('notification', this.notification);
     this.connector.off('transport-closed', this.disconnected);
     this.bodyBinding.close();

@@ -17,6 +17,7 @@ import { rackHTML, rackScript } from './ui-running.mjs';
 import { buildScript } from './ui-build.mjs';
 import { busScript } from './ui-bus.mjs';
 import { memoryScript } from './ui-memory.mjs';
+import { timelineScript } from './ui-timeline.mjs';
 
 const deckHTML = native => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -66,7 +67,7 @@ ${diagnosticsHTML}
       onStop: () => { callbacks.onStop(); syncVoice(); }})
   });
   ${markdownScript}${native ? nativeModelsScript : modelsScript}${diagnosticsScript}${vitalsScript}
-  ${shellScript}${chatScript}${rackScript}${buildScript}${busScript}${memoryScript}
+  ${shellScript}${chatScript}${rackScript}${buildScript}${busScript}${memoryScript}${timelineScript}
   async function post(path, body) {
     const signal = AbortSignal.timeout(65000);
     try {
@@ -150,6 +151,12 @@ ${diagnosticsHTML}
         case 'memory.update': overview.memory = data; break;
         case 'coglet.status':
           overview.coglets = [...list(overview.coglets).filter(item => item.name !== data.name),data]; break;
+        case 'memory.timeline': {
+          const {body,...timeline} = data;
+          if (typeof body === 'string') overview.memory = {...object(overview.memory),
+            [timeline.coglet ?? 'memory/timeline']:{...object(object(overview.memory)[timeline.coglet ?? 'memory/timeline']),[body]:timeline}};
+          break;
+        }
         case 'task.update':
           for (const key of ['tasks','goals']) if (Object.hasOwn(data,key)) overview[key] = data[key];
           break;
