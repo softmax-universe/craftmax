@@ -50,6 +50,6 @@ for(const [id,fn,tier,name,prompt,syn] of T){
 const js=`// Structured metadata for the 30-build library. Dimensions are inclusive voxel counts of the
 // reference blueprint (x east, y up, z south); \`expectedBounds.max\` is also the size budget handed to
 // checkCapture. Blueprints themselves live in small.mjs / buildings.mjs / compositions.mjs.
-export const SPECS=${JSON.stringify(out,null,1).replace(/"(\w+)":/g,'$1:').replace(/"minecraft:/g,'"minecraft:')};\n`;
+export const SPECS=[\n${out.map(o=>' '+JSON.stringify(o)).join(',\n')}];\n`;
 writeFileSync(new URL('./specs.mjs',import.meta.url),js);
 console.log(out.map(o=>`${o.id} ${o.hardChecks.entrance} ${JSON.stringify(o.hardChecks.symmetric)} ${o.expectedBounds.max.x}x${o.expectedBounds.max.y}x${o.expectedBounds.max.z}`).join('\n'));
