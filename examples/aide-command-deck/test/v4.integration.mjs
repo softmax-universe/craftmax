@@ -6,7 +6,7 @@ import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import net from 'node:net';
 import {endpoint,bodyId} from '../../../connector/test/endpoint.mjs';
-import {launch} from '../run.mjs';
+import {launch} from '../run-v4.mjs';
 const harness=process.env.AIDE2_HARNESS_V4;
 // Protocol fixture, not Paper proof: exercise the launcher's actual RCON path.
 async function hudRcon(t) {

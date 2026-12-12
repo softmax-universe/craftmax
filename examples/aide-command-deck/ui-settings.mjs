@@ -2,7 +2,7 @@
 // Pure source fragments: ui.mjs composes scripts in one browser IIFE.
 // Browser names resolve in that shared scope, not in this server module.
 
-export const settingsHTML = String.raw`  <button id="drawer-scrim" type="button" aria-label="Close helper drawer" tabindex="-1"></button>
+export const settingsHTML = native => String.raw`  <button id="drawer-scrim" type="button" aria-label="Close helper drawer" tabindex="-1"></button>
   <aside id="helper-drawer" class="identity" aria-label="Helper controls">
     <button id="drawer-close" type="button">Close controls</button>
     <strong id="identity-name">Helper unknown</strong>
@@ -12,6 +12,10 @@ export const settingsHTML = String.raw`  <button id="drawer-scrim" type="button"
     <div class="quick-actions" aria-label="Direct helper actions"><button id="action-follow" type="button">Follow owner</button><button id="action-goto" type="button">Go to owner</button><button id="action-stop" type="button">Stop</button><button id="action-inventory" type="button">Sync inventory</button></div>
     <div id="action-notice" class="notice" role="status"></div>
     <div id="helper-notice" class="notice" role="status"></div>
+    ${native ? `<details><summary>Settings · Models</summary><form id="native-model-settings">
+      <div id="model-pickers"></div><p id="model-note" class="muted"></p>
+      <button id="save-native-models" type="submit">Save models</button><p id="model-notice" role="status"></p>
+    </form></details>` : ''}
     <details><summary>Identity &amp; exact state</summary><dl id="identity-fields"></dl><pre id="identity-json">unknown</pre></details>
   </aside>
 `;
@@ -26,7 +30,46 @@ export const identityScript = String.raw`  function renderIdentity() { const sta
   const option = make('option', selected ? 'Current: ' + text(selected) + ' (not in catalog)' : 'Select a live helper'); option.value = ''; helper.append(option); }
   for (const body of bodies) { if (body.body === undefined || body.body === null) continue; const option = make('option', text(body.name ?? body.body) + ' · ' + text(body.body));
   option.value = String(body.body); option.selected = body.body === selected; helper.append(option); }
-  helper.disabled = !bodies.length; } `;
+  helper.disabled = !bodies.length; renderNativeModels(); }
+  const nativeModelRoles = ['fast','slow','face','factory'];
+  const nativeModelDraft = new Map();
+  let modelStamp, nativeModelRevision = 0, nativeModelEdit = 0, nativeModelSaving = false;
+  function observeNativeModels(status, snapshot = false) {
+    if ((snapshot || Object.hasOwn(object(status), 'models')) &&
+        json(object(status).models) !== json(object(overview.status).models)) nativeModelRevision++;
+  }
+  function syncNativeModelSave(choices) {
+    $('save-native-models').disabled = nativeModelSaving || !choices.length ||
+      [...nativeModelDraft.values()].some(edit => !choices.includes(edit.value));
+  }
+  function renderNativeModels() {
+    const container = $('model-pickers');
+    if (!container) return;
+    const config = object(object(overview.status).models), stamp = json(config);
+    const choices = list(config.choices);
+    syncNativeModelSave(choices);
+    if (stamp === modelStamp) return; modelStamp = stamp;
+    container.replaceChildren();
+    for (const role of nativeModelRoles) {
+      const label = make('label', role[0].toUpperCase() + role.slice(1) + ' model');
+      const select = make('select'); select.id = 'model-' + role; select.name = role;
+      const selected = nativeModelDraft.get(role)?.value ?? object(config.selected)[role];
+      for (const model of choices) {
+        const option = make('option', model); option.value = model;
+        option.selected = selected === model; select.append(option);
+      }
+      if (nativeModelDraft.has(role) && !choices.includes(selected)) {
+        const option = make('option', selected); option.value = selected;
+        option.selected = option.disabled = true; select.append(option);
+      }
+      select.addEventListener('change', () => {
+        nativeModelDraft.set(role, { value: select.value, generation: ++nativeModelEdit });
+        syncNativeModelSave(choices);
+      });
+      select.disabled = !choices.length; label.append(select); container.append(label);
+    }
+    $('model-note').textContent = config.note ?? 'Model settings unavailable on this host.';
+  } `;
 
 export const drawerScript = String.raw`const narrow = window.matchMedia('(max-width:859px)');
   let drawerOpen = false; function setDrawer(open, restore = true) { drawerOpen = open && narrow.matches;
@@ -43,4 +86,26 @@ export const drawerScript = String.raw`const narrow = window.matchMedia('(max-wi
 export const helperEventsScript = String.raw`$('helper').addEventListener('change', async () => { const selected = $('helper').value;
   if (!selected) return; $('helper').disabled = true; $('helper-notice').textContent = 'Selecting helper…'; try { await post('/api/helper', {body:selected}); $('helper-notice').textContent = 'Selection accepted; identity follows the stream.'; }
   catch (error) { $('helper-notice').textContent = error.message; localError('Helper selection failed', error.message); } finally { renderIdentity(); } });
+  $('native-model-settings')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const save = $('save-native-models');
+    if (nativeModelSaving || save.disabled) return;
+    const selected = {};
+    for (const role of nativeModelRoles) selected[role] = $('model-' + role).value;
+    const revision = nativeModelRevision, generation = nativeModelEdit;
+    nativeModelSaving = save.disabled = true;
+    try {
+      const result = await post('/api/models', selected);
+      if (revision === nativeModelRevision) overview.status = {...object(overview.status), models: result};
+      for (const [role, edit] of nativeModelDraft) {
+        if (edit.generation <= generation) nativeModelDraft.delete(role);
+      }
+      modelStamp = undefined;
+      $('model-notice').textContent = 'Saved. Applies to the next model call.';
+    } catch (error) { $('model-notice').textContent = error.message; }
+    finally {
+      nativeModelSaving = false;
+      renderNativeModels();
+    }
+  });
 `;

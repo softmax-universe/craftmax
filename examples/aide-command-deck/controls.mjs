@@ -1,5 +1,6 @@
 // Trusted host-pinned controls. Admission is not world success; receipts stream separately.
 import { randomUUID } from 'node:crypto';
+import { addressedHelper } from './helper-address.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import { companionReplyGuide } from '../../connector/aide2.mjs';
 import { freshOwnerCommand } from '../../connector/owner-grounding.mjs';
@@ -9,14 +10,6 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
   const inventoryQueries=new Map();
   let submissionGeneration=0;
   const roster=()=>[...bridge.bodies.values()].filter(b=>connector.routes.has(b.body) && b.owner?.player===owner);
-  const addressedBody=text=>{
-    const matches=roster().filter(b=>{
-      const name=typeof b.name==='string' ? b.name.replace(/^\[AI\]\s*/i,'').trim() : '';
-      return name && text.toLocaleLowerCase().startsWith(name.toLocaleLowerCase()) && /^[\s,:!?.-]/u.test(text.slice(name.length));
-    });
-    if(matches.length>1)throw Error('Ambiguous helper name; select a helper explicitly');
-    return matches[0]?.body ?? getBody();
-  };
   bridge?.on?.('grounding-result',event=>{
     const body=event.body, r=event.result, result=r?.result, c=event.custody;
     if(!roster().some(b=>b.body===body) || !c || c.body!==body || c.owner!==owner || c.epoch!==bridge.epoch ||
@@ -56,7 +49,7 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
     getSettings:()=>settings.get(),
     applySettings:value=>settings.apply(value),
     async chat(text,{source}={}) {
-      const generation=submissionGeneration, body=addressedBody(text);
+      const generation=submissionGeneration, body=addressedHelper(text, roster()) ?? getBody();
       live(body);
       const target=bridge.commandTarget?.(body) ?? bridge;
       const command=await freshOwnerCommand({connector,bridge:target,relay,body,owner,valid:()=>generation===submissionGeneration});

@@ -55,9 +55,8 @@ export function voiceHudLabel(value) {
   return words ? `${prefix}"${truncateHud(words,48-prefix.length-2)}"` : value.state === 'sending' ? 'Sending…' : 'Listening…';
 }
 
-export function createHudSync({body,send,supportsMood=false,onUpdate=()=>{},delayMs=150,minDwellMs=2000,voiceTtlMs=3000,now=Date.now,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
+export function createHudSync({body,send,capture=()=>()=>true,supportsMood=false,onUpdate=()=>{},delayMs=150,minDwellMs=2000,voiceTtlMs=3000,now=Date.now,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
   if (body !== undefined && !/^h_[\w-]+$/.test(body)) throw Error('Invalid HUD body');
-  let targetGeneration=0, retargeting;
   let desired, sent, displayed, desiredMood, sentMood, displayedMood, taskMood='idle', timer, flight, closed=false, taskLabel='', voiceLabel='', expiry, admitted=false, voiceTurn, lastTaskSentAt=0;
   const publish = (label,source,mood='idle') => {
     if(label===displayed && mood===displayedMood)return;
@@ -65,7 +64,9 @@ export function createHudSync({body,send,supportsMood=false,onUpdate=()=>{},dela
   };
   const retired=new Set();
   const retire=turn=>{if(turn){retired.add(turn);if(retired.size>256)retired.delete(retired.values().next().value);}};
+  let fence, retargeting, targetGeneration=0;
   const project = (immediate=false) => {
+    fence=capture(body);
     desired=voiceLabel || taskLabel;desiredMood=voiceLabel?'listening':taskMood;
     if(timer)unschedule(timer);timer=undefined;
     if(immediate)flush();else if(desired !== sent || desiredMood !== sentMood)arm();
@@ -76,16 +77,18 @@ export function createHudSync({body,send,supportsMood=false,onUpdate=()=>{},dela
   const flush = () => {
     timer=undefined;
     if (closed || !body || retargeting || flight || desired === undefined || desired === sent && desiredMood === sentMood) return;
-    const target=body, generation=targetGeneration, label=desired, mood=desiredMood, source=!label?'clear':voiceLabel?'voice':'task';
+    const label=desired, mood=desiredMood, source=!label?'clear':voiceLabel?'voice':'task';
+    const target=body, generation=targetGeneration, pinned=fence;
+    const admit=()=>!closed && generation===targetGeneration && pinned();
     flight=Promise.resolve().then(async()=>{
       const plain=`helper hud ${target} ${label || 'clear'}`;
-      if(!supportsMood || !label)return send(plain);
-      try {await send(`helper hud ${target} --mood ${mood} ${label}`);}
-      catch {supportsMood=false;await send(plain);}
+      if(!supportsMood || !label)return send(plain,admit);
+      try {await send(`helper hud ${target} --mood ${mood} ${label}`,admit);}
+      catch(error) {if (!admit()) throw error; supportsMood=false;await send(plain,admit);}
     })
-      .then(()=>{if(generation!==targetGeneration)return;sent=label;sentMood=mood;if(source==='task')lastTaskSentAt=now();else if(source==='clear')lastTaskSentAt=0;publish(label,source,mood);}).catch(onError).finally(()=>{
+      .then(()=>{if(!admit())return;sent=label;sentMood=mood;if(source==='task')lastTaskSentAt=now();else if(source==='clear')lastTaskSentAt=0;publish(label,source,mood);}).catch(onError).finally(()=>{
         flight=undefined;
-        if (!closed && (desired !== label || desiredMood !== mood)) arm();
+        if (!closed && desired !== undefined && (fence !== pinned || desired !== label || desiredMood !== mood)) arm();
       });
   };
   const arm = () => {
@@ -99,11 +102,11 @@ export function createHudSync({body,send,supportsMood=false,onUpdate=()=>{},dela
     retarget(next) {
       if(!/^h_[\w-]+$/.test(next))throw Error('Invalid HUD body');
       if(closed || next===body)return;
-      const previous=body;body=next;targetGeneration++;sent=sentMood=undefined;lastTaskSentAt=0;
+      const previous=body, admit=capture(previous);
+      body=next;targetGeneration++;sent=sentMood=undefined;lastTaskSentAt=0;
       taskLabel='';taskMood='idle';project();
-      const pending=retargeting ?? flight;
-      const switching=Promise.resolve(pending).then(async()=>{
-        if(previous)try {await send(`helper hud ${previous} clear`);}catch(error){onError(error);}
+      const switching=Promise.resolve(retargeting ?? flight).then(async()=>{
+        if(previous && admit())try {await send(`helper hud ${previous} clear`,admit);}catch(error){onError(error);}
       });
       retargeting=switching;
       switching.finally(()=>{if(retargeting===switching){retargeting=undefined;project(true);}});
@@ -130,11 +133,17 @@ export function createHudSync({body,send,supportsMood=false,onUpdate=()=>{},dela
     },
     admitTurn(turn) {retire(turn ?? voiceTurn);if(turn && voiceTurn!==turn)return;admitted=true;clearVoice();},
     // Adapter reconnect may have lost the external label, even if unchanged.
-    invalidate() {sent=undefined;},
+    invalidate() {
+      if(timer)unschedule(timer);timer=undefined;
+      if(expiry)unschedule(expiry);expiry=undefined;
+      retire(voiceTurn);voiceLabel='';desired=sent=undefined;
+    },
     async close() {
+      if(closed)return;
+      const admit=capture(body);
       closed=true;if(timer)unschedule(timer);if(expiry)unschedule(expiry);await retargeting;await flight;
       // Clear after any in-flight update, so teardown cannot leave a stale intent.
-      try {if(body)await send(`helper hud ${body} clear`);publish('','clear');} catch(error) {onError(error);}
+      try {if(body && admit())await send(`helper hud ${body} clear`,admit);if(admit())publish('','clear');} catch(error) {onError(error);}
     },
   };
 }
