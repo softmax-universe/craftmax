@@ -169,7 +169,8 @@ export class Sidecar {
     const view=this.buildViews.get(plan.body);
     if(!view)return plan;
     const life=view.job && (!plan.job_id || plan.job_id===view.job.id) ? view.job : null;
-    return {...plan,revision:view.revision,...(life?{job_id:life.id,job_status:life.status}:view.pending?{job_status:view.pending.size?'running':'done'}:{})};
+    const directActive=view.pending?.size>0 && life?.status!=='running';
+    return {...plan,revision:view.revision,...(directActive?{job_id:null,job_status:'running'}:life?{job_id:life.id,job_status:life.status}:view.pending?{job_status:view.pending.size?'running':'done'}:{})};
   }
   publishBuild(plan,view) {
     const base_revision=view.revision++;

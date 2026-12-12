@@ -463,6 +463,12 @@ test('FD-5 admitted design cells and bodyless bridge termination share a receipt
   answer('h_c','build-c');
   assert.equal(deltas.at(-1).job_status,'cancelled');
   assert.equal(deltas.at(-1).done,1);
+  const direct={id:'after-cancel',body:'h_c',op:'mc.place',args:{x:1,y:64,z:1,block:'minecraft:stone'}};
+  store.emit('action.start',direct);
+  assert.equal(store.buildSnapshot('h_c').job_status,'running');
+  assert.equal(store.buildSnapshot('h_c').job_id,null);
+  store.emit('action.result',{...direct,receipt:{error:{code:'busy'}}});
+  assert.equal(store.buildSnapshot('h_c').job_status,'cancelled');
 });
 test('FD-5 prompt route is guarded, no-store and sanitized on the final boundary',async t=>{
   const store=new Sidecar(),origin=await serve(t,store,{getSlowLoop:()=>({layers:[{id:'L1',text:'Bearer opaque-test-value'}]})});
