@@ -16,6 +16,7 @@ import com.softmax.craftmax.adapter.core.Action;
 import com.softmax.craftmax.adapter.core.Result;
 import com.softmax.craftmax.adapter.wire.Endpoint;
 import org.bukkit.scheduler.BukkitScheduler;
+import org.bukkit.command.RemoteConsoleCommandSender;
 import org.bukkit.*;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.*;
@@ -370,6 +371,46 @@ class HelperBodiesCommandTest extends HelperBodiesFixture {
 
     private YamlConfiguration persisted() {
         return YamlConfiguration.loadConfiguration(directory.resolve("bodies.yml").toFile());
+    }
+
+    @Test void staffSpawnResolvesOnlyPinnedOnlineOwnerAndUsesPersistentCapacity() throws Exception {
+        var helpers = new HelperBodies(plugin);
+        var rcon = mock(RemoteConsoleCommandSender.class);
+        when(rcon.hasPermission("craftmax.staff")).thenReturn(true);
+        when(owner.hasPermission("craftmax.staff")).thenReturn(true);
+        when(owner.isOnline()).thenReturn(true);
+        bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(owner));
+        var playerId = HelperBodies.class.getDeclaredMethod("playerId", UUID.class);
+        playerId.setAccessible(true);
+        String pinned = (String) playerId.invoke(helpers, owner.getUniqueId());
+
+        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, "golem", "Dot"});
+        assertTrue(spawned.isEmpty());
+        config.set("flightdeck-spawn", true);
+        helpers.onCommand(owner, null, "helper", new String[]{"spawn-for", pinned, "golem", "Dot"});
+        for (String[] args : List.of(new String[]{"spawn-for", "p_other", "golem", "Dot"},
+            new String[]{"spawn-for", pinned, "villager", "Dot"},
+            new String[]{"spawn-for", pinned, "golem", "Dot;stop"})) {
+            helpers.onCommand(rcon, null, "helper", args);
+        }
+        assertTrue(spawned.isEmpty());
+
+        var endpoint = mock(Endpoint.class);
+        field(helpers, "endpoint", endpoint);
+        field(helpers, "connection", new Object());
+        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, "golem", "dot"});
+        assertInstanceOf(IronGolem.class, spawned.getFirst());
+        Set<String> ids = persisted().getConfigurationSection("helpers").getKeys(false);
+        assertEquals(1, ids.size());
+        String id = ids.iterator().next();
+        verify(rcon).sendMessage("helper: spawned " + id);
+        verify(endpoint).event(eq("body.appeared"), eq(id), argThat(data ->
+            data.get("capabilities") instanceof java.util.Map<?, ?> caps && Integer.valueOf(1).equals(caps.get("max_helpers_per_owner"))));
+        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, "allay"});
+        verify(rcon).sendMessage("helper: already has a helper (limit 1)");
+        when(owner.isOnline()).thenReturn(false);
+        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, "allay"});
+        assertEquals(1, spawned.size());
     }
 
     @Test void defaultCapIsOneAndTeamAliasCannotBypassIt() throws Exception {

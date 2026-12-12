@@ -138,6 +138,12 @@
             "data_class": {
               "type": "boolean"
             },
+            "max_helpers_per_owner": {
+              "description": "Host-advertised owner capacity when the local staff spawn hook is enabled. Persistent unloaded helpers can also occupy slots.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
             "creative": {
               "description": "True when the host enables opt-in creative-helper mode (infinite block palette without inventory consumption).",
               "type": "boolean"

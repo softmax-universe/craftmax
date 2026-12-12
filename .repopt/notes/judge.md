@@ -1,5 +1,7 @@
 # CraftMax judge notes
 
+- Flightdeck spawn fixtures must hold a successful RCON reply before sending an authenticated matching owned appearance. Reject fabricated roster/lock updates, foreign owner and missing cap.
+
 - Mandatory active instructions: [relocated judge notes](../../docs/runbooks/pr86-relocated-judge-notes.md). Relocated verbatim; all remain in force.
 
 - Mandatory active instructions: [successor integration preamble](../../docs/runbooks/pr86-successor-judge-preamble.md). Relocated verbatim; all remain in force.

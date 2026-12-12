@@ -184,6 +184,10 @@ class FixtureTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'positive integer'):
             self._up_properties({'CRAFTMAX_MAX_HELPERS_PER_OWNER': '0'})
 
+    def test_flightdeck_spawn_requires_exact_opt_in(self):
+        self.assertIn('flightdeck-spawn=false\n', self._up_properties({'CRAFTMAX_DECK_SPAWN': 'true'}))
+        self.assertIn('flightdeck-spawn=true\n', self._up_properties({'CRAFTMAX_DECK_SPAWN': '1'}))
+
     def test_unmarked_server_is_never_adopted_or_wiped(self):
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)

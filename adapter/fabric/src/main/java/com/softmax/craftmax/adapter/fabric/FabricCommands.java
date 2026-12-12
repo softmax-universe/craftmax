@@ -17,7 +17,7 @@ import net.minecraft.server.permissions.PermissionCheck;
 /** All native reads, authorization and mutation execute synchronously on the server thread. */
 final class FabricCommands {
     static boolean staff(CommandSourceStack s) { return s.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER); }
-    static final Set<String> STAFF=Set.of("open","class","kill","release","hud");
+    static final Set<String> STAFF=Set.of("open","class","kill","release","hud","spawn-for");
     static boolean whisper(CommandSourceStack source,String command,Supplier<FabricRuntime> supplier) {
         String[] words=Commands.trimOptionalPrefix(command).strip().split("\\s+",3);
         if(words.length!=3 || !Set.of("msg","tell","w","minecraft:msg","minecraft:tell","minecraft:w").contains(words[0].toLowerCase(Locale.ROOT))) return false;
@@ -26,7 +26,7 @@ final class FabricCommands {
     }
     static void register(CommandDispatcher<CommandSourceStack> dispatcher,Supplier<FabricRuntime> runtime) {
         var root=Commands.literal("helper").executes(c->execute(c.getSource(),"help","",runtime));
-        for(String op:List.of("claim","spawn","dismiss","status","away","open","class","kill","release","hud","help")) {
+        for(String op:List.of("claim","spawn","dismiss","status","away","open","class","kill","release","hud","spawn-for","help")) {
             // Staff literals remain parseable so denied chat commands receive an explicit refusal.
             // Authorization is checked at execution, never inferred from command-tree visibility.
             var node=Commands.literal(op)
@@ -90,6 +90,19 @@ final class FabricCommands {
                         if(name==null) throw new IllegalArgumentException("helper: name not approved");
                         if(a.length==2 && a[1].equals("golem")) r.spawn(p,name,"golem"); else r.spawn(p,name);
                         message="helper: spawned [AI] "+name;
+                    }
+                    case "spawn-for" -> {
+                        if (!r.flightdeckSpawn || source.getEntity()!=null ||
+                            !source.permissions().hasPermission(Permissions.COMMANDS_OWNER) ||
+                            a.length<2 || a.length>3 || !a[0].matches("p_[A-Za-z0-9_-]{1,70}") ||
+                            !Set.of("allay","golem").contains(a[1]) || a.length==3 && !a[2].matches("[A-Za-z0-9]{1,16}"))
+                            throw new IllegalArgumentException("helper: spawn unavailable");
+                        var owners=r.server.getPlayerList().getPlayers().stream()
+                            .filter(player->a[0].equals(r.state.playerId(player.getUUID()))).limit(2).toList();
+                        if (owners.size()!=1) throw new IllegalArgumentException("helper: spawn unavailable");
+                        String name=r.state.approvedName(a.length==3?a[2]:null);
+                        if (name==null) throw new IllegalArgumentException("helper: spawn unavailable");
+                        message="helper: spawned "+r.spawn(owners.getFirst(),name,a[1]);
                     }
                     case "dismiss" -> {
                         if(p==null || a.length>1) throw new IllegalArgumentException("dismiss [name]");

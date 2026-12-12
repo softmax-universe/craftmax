@@ -19,7 +19,7 @@ Controller, relay, workspace registry or orchestrator database is used.
   routes. Change the lock while idle or prefix chat with a helper name to address
   it once. Each helper retains separate native state and lease identity.
   Connector schema, capability, pacing, text-safety and adapter moderation remain
-  authoritative. Direct controls never use RCON or bypass the Connector.
+  authoritative. Direct gameplay controls use the Connector.
 - HTTP success means local admission, not model completion or world success.
   Chat admits immediately while idle; concurrent turns are explicitly refused,
   not silently queued or replayed. Controls stream their actual receipts. Never replay an
@@ -264,9 +264,9 @@ Fast model/UI regression (no Paper or inference):
 
 Optional Paper ActionBar subtitles: configure both `RCON_PORT` and `RCON_PASSWORD`
 in the launcher's environment (`MC_HOST` defaults to `127.0.0.1`). Without both,
-the Deck works normally and opens no RCON connection. Keep RCON private; these
-are staff credentials, never browser settings. Only `helper hud <pinned-body>`
-is sent; direct controls still use Connector. The action bar is blank when idle:
+the Deck works normally and opens no RCON connection. Keep these staff
+credentials private in the launcher environment. The subtitle path sends
+`helper hud <pinned-body>`. The action bar is blank when idle:
 helper tasks, thoughts, movement, completion and Face replies never fill it.
 On PTT key-down it immediately shows `🎙️ ▌`; partial speech fills `🎙️ words ▌`.
 The final transcript shows `🎙️ words` for two seconds, then clears to blank,
@@ -276,6 +276,7 @@ microphone/cursor. Stalled listening/partials expire after three seconds; client
 refresh while held. Browser SpeechRecognition supplies optional live previews;
 server STT still owns admission (browsers without it show listening then final).
 Helper presence remains in the browser's roster/mission diagnostics, not the HUD.
+
 The loopback-only `POST /api/voice/hud` hook accepts JSON `{state, text?, turn?}`:
 `listening`, `partial`, `final`, `sent`, legacy `sending`, or `clear`.
 Exact Host and Origin are required. The companion/browser supplies an opaque turn
@@ -326,6 +327,38 @@ is session/task elapsed, not an inferred per-phase duration.
 See also [Connector](../../connector/README.md)
 for transport/owner-text custody. Do not attach two Connectors to one adapter:
 a second adapter connection replaces the first.
+
+## Local helper spawning
+
+Set `CRAFTMAX_DECK_SPAWN=1` in the Deck launcher environment alongside
+`RCON_PORT` and `RCON_PASSWORD`. Use an adapter WebSocket on the literal loopback address and
+`MC_HOST=127.0.0.1` (the default) or `MC_HOST=::1` for RCON on the same server
+host. Set `flightdeck-spawn: true` in Paper's adapter config or
+`flightdeck-spawn=true` in Fabric's `adapter.properties`, and restart the
+server and Deck. The Paper and Fabric demo launchers write the server opt-in
+when started with `CRAFTMAX_DECK_SPAWN=1`. Set `max-helpers-per-owner` above the
+current fleet size (`CRAFTMAX_MAX_HELPERS_PER_OWNER` with the demo launchers).
+The owner pinned by `CRAFTMAX_OWNER` must be online with an existing live helper
+so the Deck can read the authenticated capacity advertisement. Set
+`CRAFTMAX_INIT=1` when the native Deck should initialize state for newly
+spawned helpers and automatically switch to them.
+
+**+ Helper** accepts Allay or Silicon Golem. The optional name is 1–16 ASCII
+letters or digits and must be on the server's approved list. Leaving it blank
+uses the first approved name. The Villager card is disabled because the
+reference villager commands create unowned fixtures. The console hook resolves
+the exact pinned wire owner and applies native spawn policy, including capacity
+consumed by unloaded helpers. The browser sends an exact-Origin JSON POST with
+`kind` and optional `name`. Disabled or refused requests return
+`403 spawn_unavailable`.
+
+The Deck waits for a matching owned `body.appeared` from the authenticated
+adapter before confirming the request. The normal fleet stream supplies the new
+pill and the target lock follows when the existing selection guards permit.
+If confirmation expires, the Deck reports an unconfirmed request. Check the
+live roster or server before requesting another spawn.
+
+Run the fixtures with `node --test examples/aide-command-deck/test/helper-spawn.test.mjs`.
 
 ## Memory navigation and search
 

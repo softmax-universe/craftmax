@@ -281,10 +281,6 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         body.trackChunk();
         appeared(body);
     }
-    private Mob spawn(Location at,String kind,Consumer<Mob> configure) {
-        if(kind.equals("golem")) return at.getWorld().spawn(at,IronGolem.class,e -> configure.accept(e));
-        return at.getWorld().spawn(at,Allay.class,e -> configure.accept(e));
-    }
     private void configure(Mob al, String name) {
         al.customName(Component.text("[AI] " + name)); al.setCustomNameVisible(true);
         al.setAware(false); al.setGravity(al instanceof IronGolem); al.setCanPickupItems(false);
@@ -296,6 +292,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (connection != null && endpoint != null) endpoint.event(op, b.id, data);
     }
     private List<String> advertisedOps(Body body) { return HelperOps.advertised(plugin.getConfig(), body.inventory.size()); }
+    private boolean flightdeckSpawn() { return plugin.getConfig().getBoolean("flightdeck-spawn", false); }
     private void appeared(Body b) {
         if (!terrainReady()) return;
         if (kills.killed(b.id) || !opening.allows(b.owner) || !audit.healthy()) return;
@@ -303,6 +300,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         caps.put("moves", b.walker() ? "walk" : "fly"); caps.put("inventory_stacks", b.inventory.size());
         caps.put("ops", advertisedOps(b)); caps.put("handoff", mesh != null); caps.put("data_class", true);
         if (plugin.getConfig().getBoolean("creative-helper", false)) caps.put("creative", true);
+        if (flightdeckSpawn()) caps.put("max_helpers_per_owner", maxHelpersPerOwner);
         emit("body.appeared", b, Map.of("kind", b.kind(), "name", "[AI] " + b.name,
             "owner", Map.of("player", b.ownerId(), "data_class", dataClass(b.owner), "online", b.away.online(), "away_work", b.away.setting(), "delegates", delegation.roster(b.owner,this::playerId), "delegation_epoch", delegation.epoch(b.owner), "stop_epoch", b.stopEpoch), "pos", b.wirePos(),
             "capabilities", caps));
@@ -515,7 +513,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 try { classes.save(classesFile); } catch (IOException e) { throw new IllegalStateException(e); }
                 Location at = new Location(w, row.path("x").asDouble(), row.path("y").asDouble(), row.path("z").asDouble());
                 w.getChunkAt(at);
-                Mob entity = spawn(at, row.path("kind").asText("allay"), al -> {
+                Mob entity = HelperCommand.spawnMob(at, row.path("kind").asText("allay"), al -> {
                     configure(al, name);
                     al.getPersistentDataContainer().set(idKey, PersistentDataType.STRING, id);
                     al.getPersistentDataContainer().set(ownerKey, PersistentDataType.STRING, owner.toString());
@@ -551,6 +549,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     }
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length == 0) return false;
+        if (args[0].equals("spawn-for"))
+            return HelperCommand.spawnFor(sender, args, flightdeckSpawn(), this::playerId, this::spawnHelper);
         if (args[0].equals("hud")) {
             return HelperHud.handleCommand(sender, args, (normalized, mood) -> {
                 Body target = bodies.get(args[1]);
@@ -599,34 +599,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 int width = 2 * claimRadius();
                 player.sendMessage(claimRadius() >= WORLD_RADIUS ? "helper: claimed this world" : "helper: claimed " + width + " x " + width + " plot");
             }
-            case "spawn", "spawn-team" -> {
-                if (!opening.allows(player.getUniqueId())) { player.sendMessage("helper: switched_off"); break; }
-                var known = index.getConfigurationSection("helpers");
-                // Count persistent unloaded bodies too, deduplicating their live IDs.
-                // The legacy team alias must not bypass the host's configured cap.
-                Set<String> owned = new HashSet<>();
-                if (known != null) for (String id : known.getKeys(false))
-                    if (player.getUniqueId().toString().equals(index.getString("helpers." + id + ".owner"))) owned.add(id);
-                bodies.values().stream().filter(b -> b.owner.equals(player.getUniqueId())).forEach(b -> owned.add(b.id));
-                int limit = maxHelpersPerOwner;
-                if (owned.size() >= limit) { player.sendMessage("helper: already has a helper (limit " + limit + ")"); break; }
-                List<String> names = plugin.getConfig().getStringList("names");
-                String name = HelperCommand.approvedName(names, args.length > 1 ? args[1] : null);
-                if (name == null) { player.sendMessage("helper: name not approved"); break; }
-                String kind=args.length>2?args[2]:"allay";
-                if(args.length>3 || !Set.of("allay","golem").contains(kind)) { player.sendMessage("helper: spawn <name> [allay|golem]"); break; }
-                Location at = player.getLocation().add(2, kind.equals("golem")?0:1, 0);
-                String id = "h_" + UUID.randomUUID();
-                Mob al = spawn(at, kind, e -> {
-                    configure(e, name);
-                    var data = e.getPersistentDataContainer();
-                    data.set(idKey, PersistentDataType.STRING, id);
-                    data.set(ownerKey, PersistentDataType.STRING, player.getUniqueId().toString());
-                    data.set(nameKey, PersistentDataType.STRING, name);
-                });
-                if (mesh != null && !mesh.register(id, serverName)) throw new IllegalStateException("duplicate mesh id");
-                adopt(al); save(); player.sendMessage("helper: spawned " + name);
-            }
+            case "spawn", "spawn-team" -> spawnHelper(player, args.length > 3 ? "" : args.length > 2 ? args[2] : "allay",
+                args.length > 1 ? args[1] : null, player);
             case "dismiss" -> {
                 if (existing == null) break;
                 menus.closeBody(existing.id); existing.runner.cancel("body_gone"); emit("body.gone", existing, Map.of("reason", "removed"));
@@ -636,6 +610,28 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             default -> { return false; }
         }
         return true;
+    }
+    private void spawnHelper(Player player, String kind, String requested, CommandSender reply) {
+        if (!opening.allows(player.getUniqueId()) || reply != player && (!terrainReady() || kills.global() || !audit.healthy())) { reply.sendMessage("helper: switched_off"); return; }
+        UUID owner = player.getUniqueId();
+        var live = bodies.values().stream().filter(b -> b.owner.equals(owner)).map(b -> b.id).toList();
+        if (HelperCommand.ownedCount(index.getConfigurationSection("helpers"), owner, live) >= maxHelpersPerOwner) {
+            reply.sendMessage("helper: already has a helper (limit " + maxHelpersPerOwner + ")"); return;
+        }
+        String name = HelperCommand.approvedName(plugin.getConfig().getStringList("names"), requested);
+        if (name == null) { reply.sendMessage("helper: name not approved"); return; }
+        if (!Set.of("allay", "golem").contains(kind)) { reply.sendMessage("helper: spawn <name> [allay|golem]"); return; }
+        Location at = player.getLocation().add(2, kind.equals("golem")?0:1, 0);
+        String id = "h_" + UUID.randomUUID();
+        Mob al = HelperCommand.spawnMob(at, kind, e -> {
+            configure(e, name);
+            var data = e.getPersistentDataContainer();
+            data.set(idKey, PersistentDataType.STRING, id);
+            data.set(ownerKey, PersistentDataType.STRING, player.getUniqueId().toString());
+            data.set(nameKey, PersistentDataType.STRING, name);
+        });
+        if (mesh != null && !mesh.register(id, serverName)) throw new IllegalStateException("duplicate mesh id");
+        adopt(al); save(); reply.sendMessage(reply == player ? "helper: spawned " + name : "helper: spawned " + id);
     }
     private boolean staffCommand(CommandSender sender, String[] args) {
         if (!sender.hasPermission("craftmax.staff")) { sender.sendMessage("helper: operator only"); return true; }

@@ -3,7 +3,21 @@ package com.softmax.craftmax.adapter.paper;
 import com.softmax.craftmax.adapter.core.HelperMood;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.command.ConsoleCommandSender;
+import org.bukkit.command.RemoteConsoleCommandSender;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Allay;
+import org.bukkit.entity.IronGolem;
+import org.bukkit.entity.Mob;
+import org.bukkit.entity.Player;
 import java.util.Locale;
 import java.util.function.Supplier;
 import org.bukkit.command.Command;
@@ -116,6 +130,39 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
             }
         }
         return new com.softmax.craftmax.adapter.core.StagedOpening("list", 0, owners);
+    }
+
+    @FunctionalInterface
+    interface OwnerSpawn {
+        void spawn(Player player, String kind, String name, CommandSender reply);
+    }
+
+    static boolean spawnFor(CommandSender sender, String[] args, boolean enabled,
+                            Function<UUID, String> playerId, OwnerSpawn spawn) {
+        if (!enabled || !(sender instanceof ConsoleCommandSender || sender instanceof RemoteConsoleCommandSender)
+                || !sender.hasPermission("craftmax.staff") || args.length < 3 || args.length > 4
+                || !args[1].matches("p_[A-Za-z0-9_-]{1,70}") || !Set.of("allay", "golem").contains(args[2])
+                || args.length == 4 && !args[3].matches("[A-Za-z0-9]{1,16}")) {
+            sender.sendMessage("helper: spawn unavailable"); return true;
+        }
+        var owners = Bukkit.getOnlinePlayers().stream()
+            .filter(p -> p.isOnline() && args[1].equals(playerId.apply(p.getUniqueId()))).limit(2).toList();
+        if (owners.size() != 1) { sender.sendMessage("helper: spawn unavailable"); return true; }
+        spawn.spawn(owners.getFirst(), args[2], args.length == 4 ? args[3] : null, sender);
+        return true;
+    }
+
+    static Mob spawnMob(Location at, String kind, Consumer<Mob> configure) {
+        if (kind.equals("golem")) return at.getWorld().spawn(at, IronGolem.class, configure::accept);
+        return at.getWorld().spawn(at, Allay.class, configure::accept);
+    }
+
+    static int ownedCount(ConfigurationSection known, UUID owner, List<String> live) {
+        // Unloaded persistent helpers still occupy slots.
+        Set<String> owned = new HashSet<>(live);
+        if (known != null) for (String id : known.getKeys(false))
+            if (owner.toString().equals(known.getString(id + ".owner"))) owned.add(id);
+        return owned.size();
     }
 
     /** Return the configured spelling, not the player's spelling; an empty allowlist approves nothing. */

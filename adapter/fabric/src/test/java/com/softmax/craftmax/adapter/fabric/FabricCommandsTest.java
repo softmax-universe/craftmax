@@ -87,6 +87,40 @@ class FabricCommandsTest {
         runtime.state.helpers.put("h_own",new FabricState.Helper("h_own",owner,"Pip",UUID.randomUUID(),"minecraft:overworld"));
         assertEquals(0,execute("spawn","Dot"));assertTrue(failure.getLast().contains("already has"));verify(runtime,never()).spawn(player,"Dot");
     }
+    @Test void flightdeckSpawnUsesPinnedOnlineOwnerAndNativeCapacity() throws Exception {
+        var player=mock(ServerPlayer.class);var owner=UUID.randomUUID();
+        when(player.getUUID()).thenReturn(owner);
+        when(players.getPlayers()).thenReturn(List.of(player));
+        String args=runtime.state.playerId(owner)+" golem dot";
+        assertEquals(0,execute("spawn-for",args));
+
+        runtime.endpoint.shutdown();
+        var config=new Properties();
+        config.setProperty("port","0");config.setProperty("flightdeck-spawn","true");
+        runtime=spy(new FabricRuntime(server,dir,config));
+        rememberHelper(owner,"Pip","allay");
+        assertEquals(0,execute("spawn-for",args));
+        assertTrue(failure.getLast().contains("already has"));
+        assertEquals(0,execute("spawn-for","p_other golem Dot"));
+        assertEquals(0,execute("spawn-for",args+";stop"));
+        assertEquals(0,execute("spawn-for",runtime.state.playerId(owner)+" villager Dot"));
+        when(source.getEntity()).thenReturn(player);
+        assertEquals(0,execute("spawn-for",args));
+        when(source.getEntity()).thenReturn(null);
+        when(permissions.hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_OWNER)).thenReturn(false);
+        assertEquals(0,execute("spawn-for",args));
+        when(permissions.hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_OWNER)).thenReturn(true);
+        runtime.state.helpers.clear();
+        doReturn("h_fixture").when(runtime).spawn(player,"Dot","golem");
+        var dispatcher=new CommandDispatcher<CommandSourceStack>();
+        FabricCommands.register(dispatcher,()->runtime);
+        assertEquals(1,dispatcher.execute("helper spawn-for "+args,source));
+        assertEquals("helper: spawned h_fixture",success.getLast());
+        when(players.getPlayers()).thenReturn(List.of());
+        assertEquals(0,dispatcher.execute("helper spawn-for "+args,source));
+        verify(runtime,times(2)).spawn(player,"Dot","golem"); // One native capacity refusal and one fixture spawn.
+    }
+
     @Test void offThreadExecutionWaitsForServerThreadAndResponseBeforeReturning() throws Exception {
         Thread testThread=Thread.currentThread();when(server.isSameThread()).thenAnswer(i->Thread.currentThread()==testThread);
         AtomicReference<Runnable> queued=new AtomicReference<>();CountDownLatch enqueued=new CountDownLatch(1);
@@ -126,7 +160,7 @@ class FabricCommandsTest {
         rememberHelper(owner,"Pip","allay");
         rememberHelper(UUID.randomUUID(),"Zip","golem"); // Another owner's slot never counts.
         doNothing().when(runtime).spawn(any(),anyString());
-        doNothing().when(runtime).spawn(any(),anyString(),anyString());
+        doReturn("h_fixture").when(runtime).spawn(any(),anyString(),anyString());
         assertEquals(1,execute("spawn","dot allay"));verify(runtime).spawn(player,"Dot");
         assertEquals(1,execute("spawn","dot golem"));verify(runtime).spawn(player,"Dot","golem");
         rememberHelper(owner,"Dot","golem");
