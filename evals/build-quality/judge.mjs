@@ -2,6 +2,7 @@ import {createHash,randomInt} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {digest} from './scan.mjs';
 import {promptSet,validateCase} from './prompts.mjs';
+import {unwrapJudgeMetadata,invalidReplyClass} from './judge-diagnostics.mjs';
 import {policy,rubric,dimensions,defaultPanel,validatePanel,cohort,scoreVisual,pairwiseScore} from './judge-policy.mjs';
 const hash=b=>`sha256:${createHash('sha256').update(b).digest('hex')}`;
 const object=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -55,9 +56,10 @@ export async function askJudge(port,request,{timeoutMs=30000}={}) {
   for(let n=0;n<2;n++){
     let reply;
     try{reply=await call(port,request,timeoutMs);}catch{return {status:'ungraded',reason:'provider-unavailable',attempts};}
-    try{reply=typeof reply==='string'?JSON.parse(reply):structuredClone(reply);validateReply(reply,request);
+    const transport=unwrapJudgeMetadata(reply),raw=transport.reply;
+    try{reply=typeof raw==='string'?JSON.parse(raw):structuredClone(raw);validateReply(reply,request);
       attempts.push({valid:true,reply:structuredClone(reply)});return {status:'graded',...reply,attempts};
-    }catch{attempts.push({valid:false});}
+    }catch{attempts.push({valid:false,failureClass:invalidReplyClass(raw,request,transport)});}
   }
   return {status:'ungraded',reason:'invalid-reply',attempts};
 }

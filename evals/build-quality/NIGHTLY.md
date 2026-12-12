@@ -52,6 +52,12 @@ Required invariants
 - The host module supplies the physical port (`mode:'live-paper'`) and helper/critic model IDs.
   There is no recorded fallback: authored/recorded ports yield diagnostic reports with null quality/Elo.
 - Calibration runs first; invalid calibration (judge drift, ungraded) starts no candidate world.
+  `calibration.json` reports `judgeExpectations` for available recognition and pairwise replies even
+  when a peer is ungraded. `panelVisualOK` uses the frozen full-panel medians; per-judge
+  `visualOK` is diagnostic only, never a new rubric gate. Null means unobserved/unscored, not pass.
+  Invalid attempts publish only `failureClass` enums (including provider-declared truncation),
+  never malformed text or arbitrary provider stop reasons. One retry and strict validation remain.
+  These diagnostics do not authorize inference, change cohorts or reinterpret historical reports.
 - `spend.mjs` is a hard per-run dollar cap (default $15). Each provider call reserves its worst case
   before dispatch; unknown cost is charged at the reservation, never zero. Once the cap is reached no
   further call or case is admitted, remaining samples are `ungraded` and the report says PARTIAL.
