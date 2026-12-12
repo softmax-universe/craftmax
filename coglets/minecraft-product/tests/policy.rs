@@ -553,6 +553,7 @@ fn a_composite_receipt_with_skipped_cells_never_completes_the_mission() {
     for (evidence, expected) in [
         (json!({"changed":[1,2],"skipped":[]}), "done"),
         (json!({"changed":[1],"skipped":[{"pos":"0,70,0","code":"occupied"}]}), "needs_help"),
+        (json!({"changed":[1],"skipped":[{"pos":"0,70,0","code":"already_air"},{"pos":"1,70,0","code":"filtered"}]}), "done"),
         (json!({"changed":[1]}), "needs_help"), // truncated projection dropped the skipped list
     ] {
         let mut h = MemoryHost::default();

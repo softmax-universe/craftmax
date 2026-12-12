@@ -297,7 +297,8 @@ fn receipt_complete(row: &Value) -> bool {
     let skipped = row["outcome"]["result"]["evidence"]["skipped"].as_array();
     receipt_done(row)
         && match skipped {
-            Some(list) => list.is_empty(),
+            // Cells already satisfied (already air / outside a clear filter) are not unfinished work.
+            Some(list) => list.iter().all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered"))),
             None => {
                 let composite = matches!(row["op"].as_str(), Some("mc.fill_area" | "mc.clear_area" | "mc.blueprint"));
                 !(composite && row["outcome"]["truncated"] == true)
