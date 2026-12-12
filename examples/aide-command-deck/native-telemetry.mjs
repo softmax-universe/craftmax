@@ -3,6 +3,7 @@
 // retries any effect. Field names avoid token/secret/key words because the
 // sidecar sanitizer redacts such keys.
 
+import { policyText } from './prompt-text.mjs';
 const clip = (value, limit = 160) => {
   const text = typeof value === 'string' ? value : JSON.stringify(value) ?? '';
   return text.length > limit ? text.slice(0, limit - 1) + '…' : text;
@@ -147,8 +148,10 @@ export class NativeTelemetry {
       ctx.goal = { ...ctx.goal, title: clip(pinned, 240) };
       if (this.activeGoal?.id === ctx.goal.id) { this.activeGoal = ctx.goal; this.setContext('product', { active_goal: this.goalLabel(ctx.goal) }); }
     }
+    // Raw planner input feeds the Slow Prompt panel (sanitized there); it is never part of snapshot().
+    ctx.input = input && typeof input === 'object' ? input : null;
     const sections = [
-      ['L1', 'Standing policy & output contract', input ? { instruction: input.instruction, output: input.output, finish: input.finish } : undefined],
+      ['L1', 'Standing policy & output contract', input ? policyText({ instruction: input.instruction, output: input.output, finish: input.finish }) : undefined],
       ['L2', 'Installed skill catalog', input?.catalog],
       ['L3', 'Owner request', input?.active_request ? {
         active_request: input.active_request, owner_request: input.owner_request,
@@ -163,6 +166,9 @@ export class NativeTelemetry {
     })) };
     this.hop('product', 'slow', 'plan.request', `planner prompt ${bytes} bytes`, { correlation_id: undefined });
   }
+  // Latest live planner input for a body, or null before its first planner request.
+  plannerInput(body = this.body()) { return this.bodies.get(body ?? '_')?.input ?? null; }
+  clearPlannerInput(body) { const ctx = this.bodies.get(body ?? '_'); if (ctx) ctx.input = null; }
   xrayLayers() {
     const view = this.xray();
     if (!Array.isArray(view?.layers)) return null;
