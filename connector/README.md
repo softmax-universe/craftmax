@@ -647,8 +647,8 @@ Suggested mechanism (run from repository root, Node 22 and the demo JDK):
     CRAFTMAX_RESTART_OUT="$PWD/restart-evidence" npm --prefix connector run paper:restart
     node connector/paper/verify-restart.mjs restart-evidence
 
-The harness owns fresh temporary state and loopback ports 28665/28666,
-28675/28676 and 28685/28686. It stops only its two servers, retains their state,
+The harness owns fresh temporary state and loopback ports 28665-28668
+(owner bridge and native Paper endpoint for each server), 28675/28676 and 28685/28686. It stops only its two servers, retains their state,
 and writes timestamped wire/status/RCON/client assertions, full action audits,
 server logs and a summary to the selected output directory (default: under its
 printed temporary state path). Never commit token, RCON or player-key files.
