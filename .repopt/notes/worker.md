@@ -109,7 +109,7 @@
 - BQ evidence: `evals/build-quality/README.md`; refused/question may lack a target. Match specified target properties to world state; identifier-only receipts never attest property transitions.
 - BQ entrance: inspect recesses; sealed frames divide inside/outside; narrow lintels need material below both jamb tops, not ground infill/roof-only. Guard: `node --test evals/build-quality/test/capture.test.mjs`.
 
-- Deck/World-Memory: fresh queries≠voice prewarm; strip only flat app `landmark`; keep confirmed mutations. Native `build-registry.mjs`→Slow `world_memory`; test skips/floor_y in `test/build-registry.test.mjs`.
+- Deck: fresh queries≠voice prewarm; strip flat app `landmark` only. `build-registry.mjs`→Slow `world_memory`; test skips/floor_y in `test/build-registry.test.mjs`.
 - Deck local-auto: opt-in+marker; custody/presence revokes work. Only original owner/Stop-epoch cancellation survives presence loss; no model epochs.
 
 - Homestead: `skills/cogent/README.md`; Node tests≠Paper qualification.
