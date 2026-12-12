@@ -15,7 +15,7 @@ function fixture(id,caseId,cells,{expected=cells,completion='done',beforeExtra=[
   const before=union(ground,beforeExtra),after=union(before,cells,mutations);
   const lookup=new Map(before.map(c=>[key(c),c.block]));
   const changed=after.filter(c=>lookup.get(key(c))!==c.block).map(c=>({pos:{x:c.x,y:c.y,z:c.z},from:lookup.get(key(c))??'minecraft:air',to:c.block}));
-  return {id,caseId,...(caseOverride?{caseOverride}:{}),provenance:'hand-authored-offline-scan-v2',region,groundY:0,
+  return {id,caseId,...(caseOverride?{caseOverride}:{}),provenance:'hand-authored-offline-scan-v3',region,groundY:0,
     before:snapshot(before),after:snapshot(after),expected,completion,
     receipts:omitReceipt?[]:[{id:`fixture-${id}`,result:{status:completion==='timed_out'?'timed_out':'done',code:'fixture',evidence:{changed}}}]};
 }
@@ -37,4 +37,4 @@ save(fixture('negative-fixture','tree',tree,{beforeExtra:box(10,1,10,1,1,1,'mine
 save(fixture('negative-no-legs','cow',cow.filter(c=>c.y>2)),['structural','grounded']);
 save(fixture('negative-sealed','cottage',union(cottage,box(5,1,8,1,2,1))),['structural']);
 save(fixture('negative-asymmetric','arch',arch.filter(c=>c.x!==8)),['structural']);
-writeFileSync(new URL('./manifest.json',import.meta.url),JSON.stringify({version:'2.0.0',provenance:'hand-authored offline calibration; no Paper execution claim',entries},null,2)+'\n');
+writeFileSync(new URL('./manifest.json',import.meta.url),JSON.stringify({version:'3.0.0',provenance:'hand-authored offline calibration; no Paper execution claim',entries},null,2)+'\n');

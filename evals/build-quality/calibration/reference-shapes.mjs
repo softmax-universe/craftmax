@@ -1,4 +1,5 @@
-// Hand-designed v2 references. Offline authored geometry, never a world capture.
+// Hand-designed v3 references. Offline authored geometry, never a world capture.
+// Use only canonical render-supported materials; never substitute scan blocks.
 export const box=(x,y,z,dx,dy,dz,block='stone')=>Array.from({length:dx*dy*dz},(_,i)=>({
   x:x+i%dx,y:y+Math.floor(i/(dx*dz)),z:z+Math.floor(i/dx)%dz,block:`minecraft:${block}`}));
 export const union=(...parts)=>[...new Map(parts.flat().map(c=>[`${c.x},${c.y},${c.z}`,c])).values()];
@@ -18,13 +19,13 @@ const walls=union(box(2,1,2,7,4,1,'oak_planks'),box(2,1,8,7,4,1,'oak_planks'),
   .filter(c=>!(c.x===5&&c.z===8&&c.y<=2))
   .map(c=>({...c,block:(c.y===3&&(c.x===3||c.x===7)&&(c.z===2||c.z===8))||
     (c.y===3&&(c.x===2||c.x===8)&&c.z===5)?'minecraft:light_blue_wool':
-    (c.x===2||c.x===8)&&(c.z===2||c.z===8)?'minecraft:oak_log':c.block}));
+    (c.x===2||c.x===8)&&(c.z===2||c.z===8)?'minecraft:brown_wool':c.block}));
 const roof=Array.from({length:4},(_,i)=>box(2+i,5+i,2,7-2*i,1,7,'red_wool'));
 export const cottage=union(walls,...roof,box(3,6,3,1,4,1,'bricks'));
 // Branches, irregular tiered crown, roots and contrasting fruit.
-export const tree=union(box(5,1,5,2,6,2,'oak_log'),
-  box(3,4,5,2,1,1,'oak_log'),box(7,5,6,2,1,1,'oak_log'),
-  box(4,1,5,1,1,1,'oak_log'),box(7,1,6,1,1,1,'oak_log'),
+export const tree=union(box(5,1,5,2,6,2,'brown_wool'),
+  box(3,4,5,2,1,1,'brown_wool'),box(7,5,6,2,1,1,'brown_wool'),
+  box(4,1,5,1,1,1,'brown_wool'),box(7,1,6,1,1,1,'brown_wool'),
   box(2,5,3,3,2,5,'green_wool'),box(7,6,4,3,2,5,'green_wool'),
   box(3,7,2,6,2,7,'green_wool'),box(4,9,3,4,1,5,'lime_wool'),
   box(3,6,4,1,1,1,'red_wool'),box(8,7,8,1,1,1,'red_wool'),box(6,8,2,1,1,1,'red_wool'));
@@ -34,7 +35,7 @@ export const arch=union(box(1,1,4,3,1,3,'stone_bricks'),box(8,1,4,3,1,3,'stone_b
   box(3,6,4,2,1,3,'stone_bricks'),box(7,6,4,2,1,3,'stone_bricks'),
   box(4,7,4,4,1,3,'stone_bricks'),box(5,7,4,2,1,3,'chiseled_stone_bricks'));
 // Inviting upholstered armchair: rounded stepped back, arms, cushion and feet.
-export const cozy=union(...[3,7].flatMap(x=>[3,7].map(z=>box(x,1,z,1,1,1,'oak_log'))),
+export const cozy=union(...[3,7].flatMap(x=>[3,7].map(z=>box(x,1,z,1,1,1,'brown_wool'))),
   box(3,2,3,5,1,5,'red_wool'),box(4,3,4,3,1,3,'orange_wool'),
   box(3,3,3,5,4,1,'red_wool'),box(4,4,4,3,2,1,'orange_wool'),
   box(3,3,4,1,2,4,'red_wool'),box(7,3,4,1,2,4,'red_wool'),box(4,7,3,3,1,1,'red_wool'));

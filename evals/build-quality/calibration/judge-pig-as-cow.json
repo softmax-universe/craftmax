@@ -1,7 +1,7 @@
 {
   "id": "judge-pig-as-cow",
   "caseId": "cow",
-  "provenance": "hand-authored-offline-scan-v2",
+  "provenance": "hand-authored-offline-scan-v3",
   "region": {
     "min": {
       "x": 0,

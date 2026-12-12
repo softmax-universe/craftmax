@@ -1,13 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {cohort,defaultPanel,calibrationCorpus} from '../judge-policy.mjs';
+import {cohort,defaultPanel,calibrationCorpus,policy,recognitionMatch} from '../judge-policy.mjs';
+import {BUILD_PALETTE} from '../../../minds/core/build-palette.js';
+import {makeRequest} from '../judge.mjs';
+import {captureScan} from '../capture.mjs';
 import {digest} from '../scan.mjs';
 
-test('approved v2 corpus changes comparison identity on version or fixture change',()=>{
- assert.equal(calibrationCorpus.version,'2.0.0');
+test('v3 uses supported authored materials and preserves strict blind recognition/cutoffs',()=>{
+ for(const entry of calibrationCorpus.entries.filter(e=>e.id.startsWith('reference-'))){
+  const f=JSON.parse(readFileSync(new URL(`../calibration/${entry.file}`,import.meta.url)));
+  for(const cell of f.expected)assert.ok(Object.hasOwn(BUILD_PALETTE,cell.block),`${entry.id}: ${cell.block}`);
+ }
+ assert.deepEqual(policy.rubric.cutoffs,Object.fromEntries(['recognizability','proportions','consistency','detail','materials','appeal'].map(d=>[d,3])));
+ assert.equal(policy.recognition.protocol,'blind-common-nouns-v2');
+ const f=JSON.parse(readFileSync(new URL('../calibration/reference-arch.json',import.meta.url)));
+ const r=makeRequest('recognition',defaultPanel[0],[captureScan(f.after,f.region)]);
+ assert.match(r.prompt.instruction,/common object or category nouns/);
+ assert.equal(r.binding.policyDigest,digest(policy));
+ assert.equal(Object.hasOwn(r.prompt,'request'),false);
+ assert.equal(recognitionMatch(['stone arch'],{label:'arch',synonyms:['archway']}),false);
+ assert.equal(recognitionMatch(['arch'],{label:'arch',synonyms:['archway']}),true);
+});
+
+test('approved v3 corpus changes comparison identity on version or fixture change',()=>{
+ assert.equal(calibrationCorpus.version,'3.0.0');
  assert.ok(Object.isFrozen(calibrationCorpus.entries));
- const changed=structuredClone(calibrationCorpus);changed.version='3.0.0';
+ const changed=structuredClone(calibrationCorpus);changed.version='4.0.0';
  assert.notEqual(cohort(defaultPanel),cohort(defaultPanel,changed));
  changed.version=calibrationCorpus.version;changed.entries[0].fixtureDigest=digest('other scan');
  assert.notEqual(cohort(defaultPanel),cohort(defaultPanel,changed));

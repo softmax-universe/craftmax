@@ -22,7 +22,7 @@ const req=makeRequest('rubric',defaultPanel[0],[sample.capture],sample.caseSpec.
 const reply=r=>structuredClone(records.find(row=>row.requestDigest===digest(r)).reply);
 const graded=(scores=3,guesses=['cow'])=>({status:'graded',recognition:{guesses},rubric:{scores:Object.fromEntries(dimensions.map(d=>[d,{score:scores,reason:'A complete form.'}]))}});
 test('frozen versioned policy and full cohort include prompts, hard policy, rubric, panel and model IDs',()=>{
-  assert.equal(policy.version,'1.0.0');assert.ok(Object.isFrozen(policy.rubric.cutoffs));
+  assert.equal(policy.version,'2.0.0');assert.ok(Object.isFrozen(policy.rubric.cutoffs));
   assert.equal(cohort(defaultPanel),calibrationManifest.cohort);
   assert.notEqual(cohort(defaultPanel),cohort(defaultPanel.map(j=>({...j,modelId:j.modelId+'-new'}))));
   assert.equal(calibrationManifest.rubricDigest,digest(rubric));
