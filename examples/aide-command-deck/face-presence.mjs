@@ -128,7 +128,7 @@ export function createFaceObserver({now=()=>0}={}) {
   }
   const reconcileIdle=result=>!slowBusy && !activeTask && !activeJob && !pending.size && ['thinking','revising','working'].includes(result.mood)
     ?face.consume('loop.activity',{phase:'idle'}):result;
-  function reset() {slowBusy=false;taskStamps.clear();activeTask=undefined;activeJob=undefined;jobs.clear();pending.clear();outstanding.clear();retired.clear();retiredTasks.clear();stopped=false;return face.consume('reset');}
+  function reset() {slowBusy=false;taskStamps.clear();activeTask=undefined;activeJob=undefined;jobs.clear();retireActions();retiredTasks.clear();stopped=false;return face.consume('reset');}
   return {snapshot:face.snapshot,consume(type,d={},view={}) {
     const selected=view.status?.body?.body ?? view.status?.body;
     // A selection that restores a retained mission needing help carries that mission's state with it.

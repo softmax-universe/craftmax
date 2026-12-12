@@ -254,3 +254,16 @@ test('reselected retained work survives a busy Stop refresh and refusal',()=>{
   assert.equal(observer.consume('action.result',{id:1,body:'h_pip',op:'mc.stop',status:'rejected'},busy).mood,'working');
   assert.equal(observer.consume('state.update',pip,pip).mood,'working');
 });
+
+
+test('selection resets preserve retired action fences after runtime custody loss',()=>{
+  const observer=createFaceObserver();
+  const pip={status:{body:'h_pip',mode:'coglet',connected:true,busy:false},intent:null};
+  const dot={status:{body:'h_dot',mode:'coglet',connected:true,busy:false},intent:null};
+  observer.consume('state.update',pip,pip);
+  observer.consume('action.start',{id:77,body:'h_pip',op:'mc.goto'},pip);
+  assert.equal(observer.consume('state.update',pip,pip).mood,'idle');
+  observer.consume('state.update',dot,dot);
+  observer.consume('state.update',pip,pip);
+  assert.equal(observer.consume('action.result',{id:77,body:'h_pip',op:'mc.goto',status:'rejected'},pip).mood,'idle');
+});
