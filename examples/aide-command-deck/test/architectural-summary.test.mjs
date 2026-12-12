@@ -20,7 +20,8 @@ test('all architectural skills are exposed in native schema and memory/skills wi
 test('brief summary is readable, bounded, advisory and keeps ordinary thoughts unchanged', () => {
   assert.equal(buildPlanSummary({text:'Checking ground'}),'Checking ground');
   const text = buildPlanSummary({build_plan:{kind:'build_brief',style:'Alpine',silhouette:'pitched roof and pillars',palette:['stone','timber','glass','lantern'],dimensions:{width:9,depth:11,height:8},doorway:{width:1,height:2},roof:'pitched',exterior:['porch','planters'],interior:['hearth'],world_palette:['spruce']}});
-  for (const s of ['Build Plan','advisory','Alpine','Palette:','Doorway: framed 1 × 2','Anchor pending confirmed ground','Nearby palette: spruce']) assert(text.includes(s));
+  for (const s of ['Build Plan','advisory','Alpine','Palette:','Doorway: framed 1 × 2','Anchor pending confirmed ground','Remembered build materials: spruce']) assert(text.includes(s));
+  assert(!text.includes('Nearby palette:')); // Historical memory carries no spatial/freshness evidence.
   assert(buildPlanSummary({build_plan:{style:'x'.repeat(10000)}}).length <= 6000);
 });
 test('site and finishing summaries expose paths, order and depth without claiming completion', () => {

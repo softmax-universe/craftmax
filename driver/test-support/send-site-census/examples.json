@@ -16,8 +16,8 @@
   },
   "examples/aide-command-deck/architectural-summary.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "58412c2d7c114e8cee1daa9730618c4b089d3ceafb616a128e14368da52e3f5f",
-    "callsSignature": "7164b8c477352b9a26c04cd111ac88453f67866fb8f33e82d905e17b79b7b8d5",
+    "executableSignature": "2e2d1b9516fa364da32b9e0ddc2e137910e8da6f7caceb1fb457bcd20e9227bf",
+    "callsSignature": "08d42e761ca04288c5b9a1c8e0c370b0360ab0e9c59fce87af7b07d487f30e88",
     "callCount": 16,
     "sendSites": [],
     "imports": []

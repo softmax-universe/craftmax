@@ -6,7 +6,7 @@ pub const SKILLS: [&str; 3] = ["expand_build_brief", "compose_site_plan", "refin
 pub const GUIDANCE: &str = concat!(
     "For building or composition requests, round 1 must select expand_build_brief (one building) or compose_site_plan (town square, park, retreat center, farmstead or other multi-object site) before any placement batch. ",
     "Use zone_names to name the landmark and secondary structures for the requested site, and dimensions to honor explicit sizes. Choose the scope semantically, not by keyword. Even 'build me a house' and 'make a park' deserve a cohesive plan, not a flat monochrome box. ",
-    "Use memory/world nearby palettes and memory/profile preferences from observations as advisory context; honor explicit style, dimensions, materials and no-roof restrictions over defaults. ",
+    "Use memory/world remembered build materials and memory/profile preferences as advisory context, not proof of proximity or freshness; honor explicit style, dimensions, materials and no-roof restrictions over defaults. ",
     "Planning can precede ground queries: omit anchor until support is confirmed, then re-run the planning skill with observed x,z,floor_y and facing owner/road. Never invent confirmed floor_y. ",
     "Do not ask aesthetic questionnaires: choose compatible defaults. Brief coordinates are proposals, never visibility, stock or modification authority. Query missing grounding silently before effects. ",
     "Follow site order: site/paths, primary landmark, secondary structures, finishing props. Keep circulation clear and footprints disjoint. ",
@@ -62,7 +62,8 @@ pub fn plan(id: &str, request: &str, args: &Value, observation: Option<&str>, pr
     let remembered: Vec<Value> = board["recentBuilds"].as_array().into_iter().flatten()
         .rev().take(10).flat_map(|b| b["materials"].as_array().into_iter().flatten()).filter(|v| super::resource(Some(v))).cloned().collect();
     let mut palette = args["palette"].as_array().cloned().unwrap_or_default();
-    // Nearby material reuse is advisory and bounded. The model may override it
+    // Historical material reuse is advisory and bounded, not proof of proximity or freshness.
+    // The model may override it
     // for explicit requests, unavailable stock, or incompatible local materials.
     if palette.is_empty() {
         palette = ["minecraft:stone_bricks","minecraft:oak_planks","minecraft:spruce_log","minecraft:dark_oak_stairs","minecraft:glass_pane","minecraft:lantern"].map(|s| json!(s)).to_vec();

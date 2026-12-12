@@ -15,7 +15,7 @@ export function buildPlanSummary({ text, build_plan: plan } = {}) {
       `• ${z.name}: (${z.bounds.min.x}, ${z.bounds.min.z}) → (${z.bounds.max.x}, ${z.bounds.max.z})`),
       `Paths: ${plan.paths?.width} blocks wide; ${plan.paths?.routing}`, `Lighting: ${plan.lighting}`,
       `Landscape: ${plan.landscaping}`, `Order: ${(plan.order ?? []).join(' → ')}`);
-    if (plan.world_palette?.length) rows.push(`Nearby palette: ${plan.world_palette.join(', ')}`);
+    if (plan.world_palette?.length) rows.push(`Remembered build materials: ${plan.world_palette.join(', ')}`);
   }
   return rows.filter(Boolean).join('\n').slice(0, 6000);
 }
