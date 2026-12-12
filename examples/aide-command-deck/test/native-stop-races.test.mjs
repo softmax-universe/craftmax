@@ -16,7 +16,7 @@ const deferred = () => {
 };
 
 async function setup(t, { retained = false, discovery = false, delayDispatch = false,
-  stopAtAppearance = false, holdHud = false, failFirstCancel = false, holdGoto = false } = {}) {
+  stopAtAppearance = false, holdHud = false, failFirstCancel = false, holdGoto = false, retryStop = false } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'native-stop-races-'));
   if (retained) mkdirSync(join(directory, body));
   const connector = new EventEmitter();
@@ -50,7 +50,7 @@ async function setup(t, { retained = false, discovery = false, delayDispatch = f
     calls.push(op);
     if (op === 'mc.stop') {
       entered.resolve();
-      return failFirstCancel && calls.length > 1 ? retryReceipt.promise : receipt.promise;
+      return (failFirstCancel || retryStop) && calls.length > 1 ? retryReceipt.promise : receipt.promise;
     }
     if (op === 'mc.goto' && holdGoto) return gotoReceipt.promise;
     return { source: 'adapter', result: { status: 'done', code: 'arrived' } };
@@ -285,6 +285,25 @@ test('unconfirmed Paper Stop keeps a booted discovery guest unavailable', { time
   assert.equal(f.statuses.at(-1).body, undefined);
   assert.deepEqual(f.errors, ['Native startup Stop unconfirmed']);
   assert.deepEqual(f.guestEvents, []);
+});
+
+test('fresh owner chat sends a new Paper Stop after an unconfirmed boot Stop', { timeout: 2000 }, async t => {
+  const f = await setup(t, { discovery: true, retryStop: true });
+  await f.bootEntered.promise;
+  const stopping = f.controls.cancel();
+  await f.entered.promise;
+  f.receipt.resolve({ source: 'local', error: { code: 'timeout' } });
+  assert.equal((await stopping).paused, false);
+  f.boot.resolve();
+  await new Promise(setImmediate);
+  assert.deepEqual(f.errors, ['Native startup Stop unconfirmed']);
+  f.notify('mc.heard', { player: owner.player, text: 'Fresh owner chat' });
+  await new Promise(setImmediate);
+  assert.deepEqual(f.calls, ['mc.stop', 'mc.stop']);
+  f.retryReceipt.resolve(stopReceipt);
+  await new Promise(setImmediate);
+  assert.deepEqual(f.guestEvents, ['host.cancel', 'user.request']);
+  assert.deepEqual(f.chats, ['Fresh owner chat']);
 });
 
 for (const delayDispatch of [false, true]) {

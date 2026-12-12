@@ -279,8 +279,12 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       }
       if (stopped && stopped.route === ownedRoute(target) && stopped.generation === custody.get(target)) {
         const epoch = product.epoch;
-        if (stopped.consumed || !(await stopped.result).paused || !stopFence())
+        if (stopped.consumed || !(await stopped.result).paused || !stopFence()) {
+          // A failed Stop is not reusable evidence; the next fresh chat sends its own.
+          recoveries.add(target);
+          if (bootStops.get(target) === stopped) bootStops.delete(target);
           throw Error('Native startup Stop unconfirmed');
+        }
         stopped.consumed = true;
         try {
           await product.confirmGuestCancellation(epoch, stopFence);
