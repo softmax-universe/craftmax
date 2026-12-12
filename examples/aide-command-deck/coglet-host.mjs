@@ -87,7 +87,8 @@ export class CogletHost {
     onOutput = () => {}, traceLimit = 128, ...processOptions } = {}) {
     if (typeof stateRoot !== 'string' || !stateRoot || typeof onOutput !== 'function' ||
         !Number.isInteger(traceLimit) || traceLimit < 1 || traceLimit > 1024) throw Error('invalid native host configuration');
-    this.process = new CogletProcess({ ...processOptions, bin, args: args ?? [stateRoot] });
+    this.processOptions = { ...processOptions, bin, args: args ?? [stateRoot] };
+    this.process = new CogletProcess(this.processOptions);
     this.onOutput = onOutput;
     this.traceLimit = traceLimit;
     this.entries = [];
@@ -181,6 +182,20 @@ export class CogletHost {
     } finally {
       this.active = false;
     }
+  }
+  // Explicit operator reconciliation only, after an exact adapter Stop receipt.
+  // A fresh process cannot publish any old outputs; the archived WAL is retained.
+  async resetProduct(check = () => {}) {
+    await this.close();
+    check();
+    this.process = new CogletProcess(this.processOptions);
+    try {
+      await this.boot();
+      check();
+      const result = await this.process.request({ op: 'reset_product' });
+      if (result?.revision !== COGLET_REVISION || result.state !== 'ready') throw Error('native product reset refused');
+      this.entries.length = 0;
+    } catch (error) { await this.close(); throw error; }
   }
   deliver(event) { return this.event('fast', event); }
   trace() { return structuredClone(this.entries); }

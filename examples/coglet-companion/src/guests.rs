@@ -100,12 +100,13 @@ pub(super) fn setup(name: &str) -> Result<(Value, Vec<u8>)> {
     let setup = json!({"manifest":manifest,"initial_files":files,"initial_effect_ids":{"actions":[],"timers":[],"llm_requests":[]},"initial_inbox_wakes":[],"initial_timers":[],"initial_llm_requests":[],"initial_actions":[],"inputs":{"trace_id":"0123456789abcdef0123456789abcdef"}});
     Ok((setup, code))
 }
-// Retain only immutable native module proofs/leases, never a runtime, instance,
-// memory, prepared step or replay state. At most the two bound event guests.
+// Keep one journal owner and native module per bound event guest. Reopening the
+// WAL every tick replays the complete history, making admission grow with uptime.
 // Dropping the enclosing Companion (error/reopen/EOF) releases all leases.
 #[derive(Default)]
 pub(super) struct Host {
     engines: BTreeMap<String, (Value, NativeEngine)>,
+    runtimes: BTreeMap<String, RuntimeService>,
 }
 impl Host {
     fn step(&mut self, root: &Path, name: &str, event: Value, fresh: bool) -> Result<Value> {
@@ -123,12 +124,13 @@ impl Host {
                 .engines
                 .get_mut(name)
                 .ok_or("native module cache absent")?;
-            step(root, name, event, fresh, setup, engine)
+            step(root, name, event, fresh, setup, engine, &mut self.runtimes)
         };
         // A failed admission/execution may leave a prepared instance. Never
         // preserve it across the error boundary, even outside Companion.
         if result.is_err() {
             self.engines.clear();
+            self.runtimes.clear();
         }
         result
     }
@@ -140,34 +142,42 @@ fn step(
     fresh: bool,
     setup: &Value,
     engine: &mut NativeEngine,
+    runtimes: &mut BTreeMap<String, RuntimeService>,
 ) -> Result<Value> {
     let path = root.join(format!("{name}.wal"));
     if !fresh && !path.is_file() {
         return Err("guest WAL missing; no implicit initialization".into());
     }
-    let mut runtime = RuntimeService::open(&path, setup, 4).map_err(|error| {
-        // The pinned runtime compares the original WAL setup, including the
-        // manifest, Wasm and provenance, before admitting any new events.
-        if name == "product" && !fresh && error == "original WAL setup differs from configuration" {
-            format!(
-                "Retained product guest at {} differs from the bundled revision. \
+    if !runtimes.contains_key(name) {
+        let runtime = RuntimeService::open(&path, setup, 4).map_err(|error| {
+            // The pinned runtime compares the original WAL setup, including the
+            // manifest, Wasm and provenance, before admitting any new events.
+            if name == "product"
+                && !fresh
+                && error == "original WAL setup differs from configuration"
+            {
+                format!(
+                    "Retained product guest at {} differs from the bundled revision. \
                  Use Stop in the Minecraft helper menu and shut down Flightdeck. \
                  Keep the old state and restart with CRAFTMAX_STATE_ROOT set to a new directory \
                  and CRAFTMAX_INIT=1. For direct companion use, run --init --approve-bootstrap \
                  with a new state directory.",
-                path.display()
-            )
-        } else {
-            error
-        }
-    })?;
-    if runtime.queued() != 0 {
-        return Err(
+                    path.display()
+                )
+            } else {
+                error
+            }
+        })?;
+        if runtime.queued() != 0 {
+            return Err(
             "recovered pending guest events require explicit reconciliation; no implicit replay"
                 .into(),
         );
-    }
+        }
 
+        runtimes.insert(name.into(), runtime);
+    }
+    let runtime = runtimes.get_mut(name).ok_or("guest runtime absent")?;
     let now = event["logical_time"]
         .as_u64()
         .ok_or("logical_time required")?;
@@ -220,6 +230,35 @@ pub fn initialize(root: &Path) -> Result<()> {
     Ok(())
 }
 impl Host {
+    // Trusted-local explicit Stop reconciliation. Preserve uncertain history for
+    // inspection, but start a clean product with no adopted jobs or effects.
+    pub fn reset_product(&mut self, root: &Path) -> Result<()> {
+        self.runtimes.remove("product");
+        self.engines.remove("product");
+        let guests = root.join("guests");
+        let path = guests.join("product.wal");
+        let archive = tempfile::Builder::new()
+            .prefix("product-stopped-")
+            .tempdir_in(&guests)
+            .map_err(|e| e.to_string())?
+            .keep();
+        // Prepare and close a complete replacement before touching the active
+        // name. A failed bootstrap or interrupted Stop leaves the original WAL
+        // available for another explicit reconciliation, never implicitly fresh.
+        let staged = tempfile::Builder::new()
+            .prefix("product-replacement-")
+            .tempdir_in(&guests)
+            .map_err(|e| e.to_string())?;
+        let mut replacement = Host::default();
+        replacement.step(staged.path(), "product", json!({"source":USER,"kind":"host.bootstrap","seq":0,"logical_time":0,"payload":{},"correlation_id":"00000000000000000000000000000000"}), true)?;
+        drop(replacement);
+        let prepared = staged.path().join("product.wal");
+        std::fs::File::open(&prepared)
+            .and_then(|f| f.sync_all())
+            .map_err(|e| e.to_string())?;
+        install_product(&path, &prepared, &archive)?;
+        Ok(())
+    }
     pub fn event(&mut self, root: &Path, name: &str, event: Value) -> Result<Value> {
         let kind = event["kind"].as_str().ok_or("event kind required")?;
         // This process is a trusted-local router, not a remote authorization API.
@@ -247,6 +286,24 @@ impl Host {
         }
         self.step(&root.join("guests"), name, event, false)
     }
+}
+
+// Link the old bytes before atomically replacing the active name. There is no
+// point at which product.wal is absent, including if replacement rename fails.
+fn install_product(active: &Path, prepared: &Path, archive: &Path) -> Result<()> {
+    std::fs::hard_link(active, archive.join("product.wal")).map_err(|e| e.to_string())?;
+    std::fs::File::open(archive)
+        .and_then(|f| f.sync_all())
+        .map_err(|e| e.to_string())?;
+    let parent = active.parent().ok_or("product WAL parent absent")?;
+    std::fs::File::open(parent)
+        .and_then(|f| f.sync_all())
+        .map_err(|e| e.to_string())?;
+    std::fs::rename(prepared, active).map_err(|e| e.to_string())?;
+    std::fs::File::open(parent)
+        .and_then(|f| f.sync_all())
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -384,6 +441,103 @@ mod tests {
             "failure must drop retained native leases"
         );
         assert!(!root.path().join("fast.wal").exists());
+    }
+
+    #[test]
+    fn explicit_stop_archives_pending_product_without_replaying() {
+        let root = tempfile::tempdir().unwrap();
+        let guests = root.path().join("guests");
+        std::fs::create_dir(&guests).unwrap();
+        let (setup, _) = setup("product").unwrap();
+        {
+            let mut runtime = RuntimeService::open(&guests.join("product.wal"), &setup, 4).unwrap();
+            runtime.enqueue(product_request()).unwrap();
+        }
+        let before = std::fs::read(guests.join("product.wal")).unwrap();
+        let mut host = Host::default();
+        let error = host
+            .event(root.path(), "product", product_request())
+            .unwrap_err();
+        assert!(error.contains("explicit reconciliation"), "{error}");
+        host.reset_product(root.path()).unwrap();
+        let replacement = RuntimeService::open(&guests.join("product.wal"), &setup, 4).unwrap();
+        assert_eq!(replacement.queued(), 0);
+        assert_eq!(replacement.records().len(), 1);
+        drop(replacement);
+        let archives: Vec<_> = std::fs::read_dir(&guests)
+            .unwrap()
+            .filter_map(|e| {
+                let p = e.unwrap().path().join("product.wal");
+                p.is_file().then_some(p)
+            })
+            .collect();
+        assert_eq!(archives.len(), 1);
+        assert_eq!(std::fs::read(&archives[0]).unwrap(), before);
+        let fresh = host
+            .event(root.path(), "product", product_request())
+            .unwrap();
+        assert_eq!(
+            fresh["committed"]["journal"]["llm_requests"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn failed_replacement_keeps_active_wal_and_allows_retry() {
+        let root = tempfile::tempdir().unwrap();
+        let active = root.path().join("product.wal");
+        std::fs::write(&active, b"uncertain original").unwrap();
+        let archive = tempfile::tempdir_in(root.path()).unwrap();
+        let missing = root.path().join("not-prepared.wal");
+        assert!(install_product(&active, &missing, archive.path()).is_err());
+        assert_eq!(std::fs::read(&active).unwrap(), b"uncertain original");
+        assert_eq!(
+            std::fs::read(archive.path().join("product.wal")).unwrap(),
+            b"uncertain original"
+        );
+        let prepared = root.path().join("prepared.wal");
+        std::fs::write(&prepared, b"clean replacement").unwrap();
+        let retry_archive = tempfile::tempdir_in(root.path()).unwrap();
+        install_product(&active, &prepared, retry_archive.path()).unwrap();
+        assert_eq!(std::fs::read(&active).unwrap(), b"clean replacement");
+        assert_eq!(
+            std::fs::read(retry_archive.path().join("product.wal")).unwrap(),
+            b"uncertain original"
+        );
+    }
+
+    #[test]
+    fn product_observations_retain_one_runtime_without_reopening_history() {
+        let root = tempfile::tempdir().unwrap();
+        let mut host = Host::default();
+        host.step(root.path(), "product", product_bootstrap(), true)
+            .unwrap();
+        let mut elapsed = Vec::new();
+        let address = &host.runtimes["product"] as *const RuntimeService;
+        for seq in 1..=120 {
+            let wire = json!({"method":"mc.state","params":{"body":"h_pip","data":{"pos":{"x":seq,"y":70,"z":0}}}}).to_string();
+            let start = std::time::Instant::now();
+            host.step(root.path(), "product", json!({"source":WORLD,"kind":"world.observation","seq":seq,"logical_time":seq,"correlation_id":format!("{seq:032x}"),"payload":{"wire_json":wire}}), false).unwrap();
+            elapsed.push(start.elapsed().as_secs_f64() * 1000.0);
+            assert_eq!(address, &host.runtimes["product"] as *const RuntimeService);
+        }
+        let median = |v: &[f64]| {
+            let mut v = v.to_vec();
+            v.sort_by(f64::total_cmp);
+            v[v.len() / 2]
+        };
+        let first = median(&elapsed[..20]);
+        let last = median(&elapsed[100..]);
+        eprintln!("product observation ms: first median={first:.2}, last median={last:.2}");
+        assert!(last < 50.0, "typical product step exceeded 50ms: {last}");
+        assert!(
+            last < first * 3.0 + 5.0,
+            "step cost grew with uptime: {first} -> {last}"
+        );
+        assert_eq!(host.runtimes["product"].records().len(), 121);
     }
 
     #[test]

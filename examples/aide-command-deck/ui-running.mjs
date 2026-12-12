@@ -121,7 +121,7 @@ export const rackScript = String.raw`
     const capabilities = [...list(registration.actuators),...list(registration.sensors)];
     const strips = [
       ['Gaze Anchor · ' + gazeLabel + ' · ' + ageLabel,command.owner_snapshot],
-      ['Play profile · ' + (body?.play_profile ?? selectedBody().play_profile ?? '—') + ' · ' + capabilities.length + ' capabilities',capabilities],
+      ['Play profile · ' + (body?.play_profile ?? selectedBody().play_profile ?? '—') + ' · ' + capabilities.length + (capabilities.length === 1 ? ' capability' : ' capabilities'),capabilities],
       ['Inbox · ' + (inbox.counts ? pending + ' queued · ' + (inbox.counts.active ?? 0) + ' active · ' + steer.length + ' steer' : 'Unavailable'),
         {counts:inbox.counts,steer,direct_requests:inbox.direct_requests}]
     ];

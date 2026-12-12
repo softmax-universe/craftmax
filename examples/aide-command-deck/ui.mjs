@@ -34,7 +34,8 @@ ${shellHTML}
 ${rackHTML}
 </div>
 ${diagnosticsHTML}
-<section id="settings-popover" class="popover" hidden>${native ? nativeModelsHTML : modelsHTML}</section>
+<section id="settings-popover" class="popover" role="dialog" aria-label="Settings" hidden>
+<button id="settings-close" class="popover-close" type="button" aria-label="Close settings">×</button>${native ? nativeModelsHTML : modelsHTML}</section>
 </main>
 <script>
 (() => {
