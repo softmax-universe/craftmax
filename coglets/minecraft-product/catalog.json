@@ -474,6 +474,8 @@
           }
         }
       }
-    }
+    },
+    {"id":"kb_search","version":1,"op":"kb.search","description":"Look up the offline Minecraft knowledge base (memory/minecraft): exact block ids, block-state properties, recipes, mechanics and building palettes. Read-only, does not touch the world. args_json: {q?,category?,k?}; category is block, family, recipe, mechanic or palette; k 1..10 (default 5). Returns compact top-K summaries; follow with kb_read."},
+    {"id":"kb_read","version":1,"op":"kb.read","description":"Read one full memory/minecraft entry by id from a kb_search result (for example block:oak_stairs, recipe:lantern, palette:cottage, mechanic:gravity). Read-only. args_json: {id}."}
   ]
 }
