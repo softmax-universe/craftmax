@@ -81,12 +81,18 @@ export const busScript = String.raw`
     if (/database|memory|blackboard/.test(kind)) return 'Memory';
     return 'Interface';
   }
-  function healthy(item) { return ['healthy','running','ready','ok','connected','active','projected'].includes(String(item.health ?? item.status).toLowerCase()); }
+  const cogletState = item => String(item.health ?? item.status ?? 'unknown').toLowerCase();
+  function healthy(item) { return ['healthy','running','ready','ok','connected','active','projected'].includes(cogletState(item)); }
+  const cogletTone = item => healthy(item) ? 'healthy' : ['degraded','warning','warn'].includes(cogletState(item)) ? 'warning' : 'error';
+  function cogletReason(item) {
+    const reason = item.reason ?? item.last_error ?? item.error ?? item.internal?.state?.last_error;
+    return typeof reason === 'object' && reason !== null ? String(reason.message ?? reason.code ?? 'Unknown error') : reason == null ? '' : String(reason);
+  }
   function renderTopology(coglets,hops,mode) {
     const names = new Set(coglets.map(item => item.name));
     const edges = [...new Map(hops.filter(hop => hop.from !== hop.to && names.has(hop.from) && names.has(hop.to))
       .map(hop => [JSON.stringify([hop.from,hop.to]),[hop.from,hop.to]])).values()];
-    const key = JSON.stringify([coglets.map(item => [item.name,cogletClass(item),healthy(item)]),edges,mode,pickedCoglet]);
+    const key = JSON.stringify([coglets.map(item => [item.name,cogletClass(item),cogletState(item)]),edges,mode,pickedCoglet]);
     if (key !== topologyPaint) {
       topologyPaint = key;
       const target = $('topology');
@@ -99,8 +105,8 @@ export const busScript = String.raw`
         if (!nodes.length) continue;
         const group = {kind,nodes,y};
         groups.push(group);
-        nodes.forEach((item,index) => coords.set(item.name,[80 + (index%2)*153,y + 18 + Math.floor(index/2)*25]));
-        y += 23 + Math.ceil(nodes.length/2)*25;
+        nodes.forEach((item,index) => coords.set(item.name,[80 + (index%2)*153,y + 18 + Math.floor(index/2)*40]));
+        y += 23 + Math.ceil(nodes.length/2)*40;
       }
       const chart = svg('svg',{viewBox:'0 0 320 ' + Math.max(55,y),role:'group','aria-label':mode + ' coglet topology'});
       const caption = svg('text',{x:10,y:19,class:'topology-caption'});
@@ -117,13 +123,20 @@ export const busScript = String.raw`
         for (const item of group.nodes) {
           const [x,nodeY] = coords.get(item.name);
           const node = svg('g',{role:'button',tabindex:0,'aria-label':displayName(item.name),
-            'aria-pressed':String(pickedCoglet === item.name),class:'topology-node'});
+            'aria-pressed':String(pickedCoglet === item.name),class:'topology-node','data-health':cogletTone(item)});
           const title = svg('title'); title.textContent = displayName(item.name);
           const name = svg('text',{x:x-56,y:nodeY+4});
           const label = String(displayName(item.name));
           name.textContent = label.length > 20 ? label.slice(0,19) + '…' : label;
-          node.append(title,svg('rect',{x:x-70,y:nodeY-9,width:140,height:20,rx:4}),
-            svg('circle',{cx:x-63,cy:nodeY+1,r:3,class:healthy(item) ? 'online' : 'offline'}),name);
+          node.append(title,svg('rect',{x:x-70,y:nodeY-9,width:140,height:healthy(item) ? 20 : 35,rx:4,class:'node-card'}),
+            svg('circle',{cx:x-63,cy:nodeY+1,r:3,class:'status-dot'}),name);
+          if (!healthy(item)) {
+            const pill = svg('g',{class:'state-pill'});
+            const state = cogletState(item), text = svg('text',{x:x-54,y:nodeY+21});
+            text.textContent = state.length > 18 ? state.slice(0,17) + '…' : state;
+            pill.append(svg('rect',{x:x-58,y:nodeY+10,width:Math.min(112,state.length*6+10),height:13,rx:6}),text);
+            node.append(pill);
+          }
           const select = () => {
             pickedCoglet = pickedCoglet === item.name ? undefined : item.name;
             renderBus();
@@ -155,6 +168,13 @@ export const busScript = String.raw`
         ['Calls',item.calls],['p95',item.p95_ms == null ? null : milliseconds(item.p95_ms)]].filter(([,value]) => present(value)),true);
       // Structured internals: scalar rows and message lists, never raw JSON.
       const internal = object(item.internal), sections = [digest];
+      const reason = cogletReason(item);
+      if (!healthy(item) || reason) {
+        const health = make('div',undefined,'coglet-health'); health.dataset.health = cogletTone(item);
+        health.append(make('strong',healthy(item) ? 'Last error (recovered)' : cogletState(item)),
+          make('p',reason || 'No reason reported'));
+        sections.unshift(health);
+      }
       const plain = value => value === undefined || value === null ? '—' : typeof value === 'object' ? Object.entries(value)
         .map(([key,inner]) => key + ' ' + (inner === null || typeof inner !== 'object' ? inner : '…')).join(' · ') : String(value);
       const rows = (title,source) => {
@@ -174,7 +194,7 @@ export const busScript = String.raw`
       rows('State',internal.state); messages('Inbox',internal.inbox,'from');
       messages('Outbox',internal.outbox,'to'); rows('Context',internal.context);
       const all = make('details'); all.append(make('summary','All fields'),structured(item)); sections.push(all);
-      inspector.replaceChildren(copyJSON(item),...sections);
+      inspector.replaceChildren(...sections,copyJSON(item));
       if (item.name.startsWith('memory/')) {
         const open = make('button','Inspect ' + (item.title ?? item.name)); open.type = 'button';
         open.addEventListener('click',() => { setDisclosure('memory',true); renderMemory(); $('memory-' + item.name.split('/')[1])?.scrollIntoView?.({block:'nearest'}); });
@@ -206,7 +226,10 @@ export const busScript = String.raw`
     const latencies = coglets.map(item => item.p95_ms).filter(Number.isFinite);
     const p95 = status.bus_p95_ms ?? (latencies.length ? Math.max(...latencies) : null);
     const latest = hops.findLast(hop => hop.entry.type === 'bus');
-    rackSummary('bus',coglets.filter(healthy).length + '/' + coglets.length + ' healthy · Presence ' +
+    const unhealthy = coglets.filter(item => !healthy(item));
+    $('bus-toggle').dataset.health = unhealthy.length ? 'error' : 'healthy';
+    rackSummary('bus',(coglets.length-unhealthy.length) + '/' + coglets.length + ' healthy' +
+      (unhealthy.length ? ' · ' + unhealthy.length + ' unhealthy: ' + unhealthy.map(item => displayName(item.name)).join(', ') : '') + ' · Presence ' +
       (Array.isArray(present) ? present.length : present ?? '—') + '/' + (limit ?? '—') + ' · ' +
       (Array.isArray(held) ? held.length : held ?? '—') + ' held · ' +
       (p95 != null ? (status.bus_p95_ms != null ? 'p95 ' : 'max p95 ') + milliseconds(p95) : 'p95 —') +

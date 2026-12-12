@@ -59,6 +59,22 @@ test('bus hops carry from/to/kind/summary/rounded ms and update call counts, p95
   assert.equal(coglet(sidecar, 'slow').errors, 1);
 });
 
+test('failed guest recovers on a fresh committed event without losing error history', () => {
+  const { sidecar, telemetry } = fixture(); telemetry.ready();
+  telemetry.guestEvent({guest:'product',from:'deck',kind:'host.cancel',ok:false,error:'deadline exceeded'});
+  assert.equal(coglet(sidecar,'product').health,'failed');
+  assert.equal(coglet(sidecar,'product').status,'failed');
+  const errors = coglet(sidecar,'product').errors;
+  telemetry.guestEvent({guest:'product',from:'deck',kind:'user.request',ok:true});
+  assert.equal(coglet(sidecar,'product').health,'healthy');
+  assert.equal(coglet(sidecar,'product').status,'ready');
+  assert.equal(coglet(sidecar,'product').internal.state.last_error,'deadline exceeded');
+  assert.equal(coglet(sidecar,'product').errors,errors);
+  telemetry.closed();
+  telemetry.hop('deck','product','queued','not a restart');
+  assert.equal(coglet(sidecar,'product').health,'stopped');
+});
+
 test('unchanged projections are not re-emitted', () => {
   const { sidecar, telemetry } = fixture();
   telemetry.ready();
