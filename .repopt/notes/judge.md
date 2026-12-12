@@ -61,7 +61,6 @@
 
 - Roof gate: reject duplicate/missing changed cells, partial stock, native refusal fallback, stale-custody completion, or receipt-only world proof. Benchmark/core130 regression and approved product120/optional150 at150ms are different gates.
 
-- Blind-first/exact-head: read idea/active-spec acceptance, run subsystem fast_checks via repopt review-bundle BEFORE author summary; score AXIS_1_FAITHFUL/AXIS_2_IMPACT/AXIS_3_REPO on final HEAD. Every fix/base merge needs fresh exact-head approval.
 - Blind-first: read idea/spec acceptance, run subsystem fast_checks via `repopt review-bundle` before author prose. Score AXIS_1_FAITHFUL, AXIS_2_IMPACT, AXIS_3_REPO on exact final HEAD; fixes/base merges require fresh approval.
 - Gate/portal: require native consecutive gate state changes, empty-hand/packet fences, ten native obsidian placements and all six inbound portal cells plus flint damage. Foreign-build admission ends at the one final input; generated portal cells never acquire synthetic ownership. Late dimension change or pending internal look must deny effects and retire uncertainty.
 - Merchant: test ≤.05 physics/packet movement after revocation/Stop/deadline and permanent retirement, prediction rollback, and synchronous target/LOS/packet mutation. Native input-autofill faults must preserve inventory independently via RCON and refuse actor reuse; no Paper claim weakening.
@@ -71,7 +70,6 @@
 - **Partner & boundary audit:**
   1. Reject any change that leaks internal architecture into `docs/integration.md`, `docs/interface.md`, or `docs/demo/wire.md`, re-adds the host server-facing duplicates to `docs/design.md`, or copies partner-confidential text without authorization.
   2. Reject designs that place Softmax runtime state inside the host server's server process, bypass `mc.*` capability advertisement (`body.appeared`), allow x-ray / unseen-block cheating, or introduce GPL/LGPL dependencies.
-  3. Doctor --run-probes --quiz: zero errors/warnings, synced idea index/valid YAML, notes<=4,000 tokens, dead ends retained passed/weak-evidence/rejected with rationale. One PR/leaf (max_runs6–10), unavoidable thin rollup16–20, never sequential PR/review/deploy bundles. Native merge_queue waits>=3h, not 30–60m timer polls; main merge completes leaf independently of daemon/release deploys.
   3. Require `repopt doctor . --run-probes --quiz`: zero errors/warnings (`docs/ideas/README.md` in sync, valid YAML frontmatter, `.repopt/notes/*.md <= 4,000` tokens, dead ends preserved as `passed`, `weak-evidence`, or `rejected` with rationale). Require 1-PR leaves (never 3–6 sequential PRs/reviews/deploys per card; leaf `max_runs = 6–10`, thin rollup/cutover `max_runs = 16–20` only when unavoidable), native `merge_queue` waits with `>= 3h` backstop when queued (never 30–60m `timer` polls), and leaf completion on `main` merge, uncoupled from live daemon/release deploys.
 - Required partner/boundary audit and landing rules: [preflight review boundaries](../../docs/runbooks/preflight-review-boundaries.md); all remain binding.
 
@@ -102,6 +100,4 @@
 - Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone. D1b source drift requires six fresh CLI runs, never hash refresh.
 - Settings acceptance: `examples/aide-command-deck/model-settings.md`.
 
-- Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring≠Paper proof; no partner approval prerequisite (David authorization).
-- Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone.
 - Stop: hold Paper receipt; verify dispatch fence, working presence on refusal, confirmation clear. Rust: speech dedup across silence.

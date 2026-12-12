@@ -2123,45 +2123,6 @@
     "sendSites": [],
     "imports": []
   },
-  "connector/wire-log-recovery.mjs": {
-    "classification": "reviewed-runtime",
-    "executableSignature": "d915fdc2d07a9c437f85bfdfcd5b2098aaa6b4fceae6149c6343089d2a803a89",
-    "callsSignature": "735398a5b06eec00265e74f0541e26cbab827b131d1c71f77e03747c34b328a1",
-    "callCount": 27,
-    "sendSites": [],
-    "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:crypto",
-        "target": null,
-        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:fs",
-        "target": null,
-        "signature": "4009c9f72c695e95ae30f01890eb4ce3ecf28399b77d34cc51755d14b600f723"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:fs/promises",
-        "target": null,
-        "signature": "714cf4af706752d0e451e93b436996ab60bd639c94fc45eea3e052d685773d0d"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:path",
-        "target": null,
-        "signature": "7aa11df361fa452b70a7db5aaed8bbf61dd6556a7bf80013079ffa854bcfcec9"
-      },
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:timers/promises",
-        "target": null,
-        "signature": "66382979b37e786f9ffbc3fcae6f46d5591d2ee3d1e7c0a8e3df510385009cc3"
-      }
-    ]
-  },
   "connector/wire-log.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "3ce3d0f8ab53b6d230f91695cc9ffc93bac8fa6bb97871519dd0beffa892c043",
