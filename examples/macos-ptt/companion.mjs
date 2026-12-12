@@ -5,6 +5,8 @@ import {childLifetime} from './process.mjs';
 import {reconnectStream} from './reconnect.mjs';
 import {terminalLog} from './output.mjs';
 import {PCMPlayer} from './playback.mjs';
+import {FrameReader} from './frames.mjs';
+import {MAX_NATIVE_FRAME} from './limits.mjs';
 
 if(process.platform!=='darwin')throw Error('This companion requires macOS; portable tests use node --test examples/macos-ptt/test/*.test.mjs');
 const log=terminalLog(process.stderr);
@@ -29,15 +31,17 @@ try {
   player=new PCMPlayer(native.stdin);
   native.stdin.on('error',()=>{if(!closing)void close(1);});
   stopNative=childLifetime(native);
-  let pending='';
   native.stdout.setEncoding('utf8');
-  native.stdout.on('data',chunk=>{
-    pending+=chunk;if(pending.length>1_400_000){log('Native frame too large');void close(1);return;}
-    let end;while((end=pending.indexOf('\n'))>=0){
-      const line=pending.slice(0,end);pending=pending.slice(end+1);
-      try {const event=JSON.parse(line);if(!player.event(event))session.device(event);}catch{log('Invalid native event');void close(1);return;}
-    }
-  });
+  const frames=new FrameReader({maxFrame:MAX_NATIVE_FRAME,
+    onOversize:size=>{
+      // Non-fatal: drop only this frame, reset the turn and keep listening.
+      log(`Warning: native audio frame exceeded ${MAX_NATIVE_FRAME} bytes (${size}+); turn discarded, still listening.`);
+      session.cancel();
+    },
+    onFrame:line=>{
+      try {const event=JSON.parse(line);if(!player.event(event))session.device(event);}catch{log('Invalid native event');void close(1);}
+    }});
+  native.stdout.on('data',chunk=>frames.push(chunk));
   native.on('error',()=>{log('Native driver could not start');void close(1);});
   native.on('exit',code=>{native=null;void close(code??1);});
 } catch(error){log(error.message);await close(1);}
