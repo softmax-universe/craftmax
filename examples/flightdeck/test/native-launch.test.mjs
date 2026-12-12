@@ -116,12 +116,12 @@ test('native launch: HTTP chat -> model -> Face -> SSE, voice HUD and trace expo
   assert.equal(runtime.sidecar.view.chat.find(m => m.text === 'Native Face answer').receipt, true);
   assert.equal(adapter.applications.find(m => m.method === 'mc.reply').params.args.text, 'Native Face answer');
   assert.ok(capture.some(e => e.guest === 'face' && e.kind === 'face.say'));
-  await wait(() => hudCommands.some(command => command.includes('Native Face answer')));
+  assert.ok(hudCommands.every(command => command.endsWith(' clear')), 'Face answer never fills ActionBar');
   const trace = await (await get('/api/trace')).json();
   assert.ok(trace.entries.some(e => JSON.stringify(e).includes('Hello Pip')));
   assert.match(await (await get('/api/trace?format=md')).text(), /Native Face answer/);
   assert.equal((await post('/api/voice/hud', { state: 'listening', turn: 'turn1' })).status, 200);
-  await wait(() => hudCommands.some(command => command.includes('Listening')));
+  await wait(() => hudCommands.some(command => command.includes('🎙️ ▌')));
   assert.ok(hudCommands.every(command => command.startsWith(`helper hud ${body} `)));
   assert.equal((await post('/api/helper', { body: 'h_foreign' })).status, 400);
   assert.ok(performance.now() - start < 3000, 'HTTP/SSE native composition must remain under 3s');
@@ -176,7 +176,8 @@ for (const dataClass of ['adult', 'minor']) test('native Face caps Minecraft rep
   };
   const response = await runtime.post('/api/chat', { text: 'Hello' });
   assert.equal(response.status, 200);
-  await until(() => labels.some(label => label.includes(shown)));
+  await until(() => runtime.sidecar.view.chat.some(message => message.text === shown));
+  assert.ok(labels.every(label => label.endsWith(' clear')), 'helper replies never appear in ActionBar');
   await runtime.deck.products.get(bodyId(1)).idle;
   assert.equal(adapter.applications.length, 1);
   const frame = adapter.applications[0];
@@ -512,7 +513,7 @@ for (const revoke of [false, true]) test('native HUD fences delayed RCON and pub
     fixture.releaseAuth();
   }
   await until(() => runtime.sidecar.view.errors.some(e => e.data?.message?.includes('HUD sync failed')));
-  assert.equal(fixture.commands.some(command => command.endsWith('Listening…')), !revoke);
+  assert.equal(fixture.commands.some(command => command.endsWith('🎙️ ▌')), !revoke);
   assert.ok(hud().every(event => event.data.source !== 'voice'));
 });
 
@@ -529,7 +530,7 @@ for (const race of ['shutdown', 'startup cleanup']) test(`native HUD clear survi
   const clear = `helper hud ${first} clear`;
   await until(() => fixture.commands.includes(clear));
   runtime.deck.voiceHud({ state: 'listening', turn: 'held-clear' });
-  await until(() => fixture.commands.at(-1)?.endsWith('Listening…'));
+  await until(() => fixture.commands.at(-1)?.endsWith('🎙️ ▌'));
   if (race === 'startup cleanup') {
     const ws = adapter.latest, message = structuredClone(appearance);
     Object.assign(message.params, { body: first, seq: ++ws.seq, at: Date.now() });

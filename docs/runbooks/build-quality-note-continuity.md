@@ -39,10 +39,10 @@ Source: `4e5b72af2f09d6f9208fe298b078074367774b1b` `.repopt/notes/worker.md:2-21
 
 Source: the same integration SHA, `.repopt/notes/judge.md:4-8`.
 
-- Deck HUD: verify housekeeping filtering, busy-only Speaker fallback, send dedupe, retry/idle clear and serialized teardown. Voice: exact Host/Origin, 64-char labels, 3s TTL, blur/cancel clear and cross-request/late-listening fencing. Node proof≠Paper HUD delivery.
+- Deck HUD: player PTT only, never helper status; cursor → partials → final 2s → blank. Verify exact Host/Origin, 48-unit single-line labels, live 3s TTL, successful-send dedupe, retry/clear/serialized teardown, ordered previews and late-turn fences. Node tests != live Paper proof.
 - Trace: `examples/flightdeck/test/trace.test.mjs`; attempts≠receipts, missing counts≠zero.
 - FSF != native: pin identity/routes, fresh reconnect appearance; no replay/false task claims. Pause needs same-route adapter Stop receipt, never local/refused.
-- Deck HUD: active-task/housekeeping filters, busy-only Speaker fallback, send-success dedupe, retry/idle clear, serialized teardown. Voice: exact Host/Origin, 48-char single-line labels, 3s TTL, blur/cancel clear, cross-request admission/gesture fences (also late listening). Node tests != live Paper HUD proof.
+- Deck HUD: player PTT only, never helper status; cursor → partials → final 2s → blank. Verify exact Host/Origin, 48-unit single-line labels, live 3s TTL, successful-send dedupe, retry/clear/serialized teardown, ordered previews and late-turn fences. Node tests != live Paper proof.
 
 ## Repaired-main integration instructions
 
@@ -66,9 +66,15 @@ Source: `59bb82ce` merged notes; instructions remain active verbatim.
 
 ### Judge
 
+<<<<<<< HEAD
 - Trace: `examples/flightdeck/test/trace.test.mjs`; attempts≠receipts, missing counts≠zero.
 - FSF adapters != native: pin routes; fresh reconnect; no replay. Pause needs same-route adapter Stop receipt. FSF-3 != Work; terminal IDs never revive; no builder claims. `examples/flightdeck/fsf-{body,intent}.md`.
 - Deck HUD: active-task/housekeeping filters, busy-only Speaker fallback, send-success dedupe, retry/idle clear, serialized teardown. Voice: exact Host/Origin, 48-char single-line labels, 3s TTL, blur/cancel clear, cross-request admission/gesture fences (also late listening). Node tests != live Paper HUD proof.
+=======
+- Trace: `examples/aide-command-deck/test/trace.test.mjs`; attempts≠receipts, missing counts≠zero.
+- FSF adapters != native: pin routes; fresh reconnect; no replay. Pause needs same-route adapter Stop receipt. FSF-3 != Work; terminal IDs never revive; no builder claims. `examples/aide-command-deck/fsf-{body,intent}.md`.
+- Deck HUD: player PTT only, never helper status; cursor → partials → final 2s → blank. Verify exact Host/Origin, 48-unit single-line labels, live 3s TTL, successful-send dedupe, retry/clear/serialized teardown, ordered previews and late-turn fences. Node tests != live Paper proof.
+>>>>>>> dfbe6ca51e2441d319f60a2c74ce223dc7a49050
 
 ## Project relocated 2026-12-11
 
