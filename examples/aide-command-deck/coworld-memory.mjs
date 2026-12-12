@@ -10,6 +10,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fitsCogletRequest } from './coglet-host.mjs';
+import { skills, loadPhraseIndex } from '../../skills/cogent/library.mjs';
+import { skillRequirements } from '../../skills/cogent/capabilities.mjs';
 
 // Mirrors of the guest's hard limits (coglets/memory/src/coworld).
 export const LIMITS = Object.freeze({ worldVoxels: 8192, diffVoxels: 2048, maxSkills: 128, topK: 8,
@@ -97,8 +99,7 @@ export function cogentSkillRecords({ skills, phrases, requirements, readSource }
     requires: requirements(id), source: readSource(id) }));
 }
 
-export async function loadCogentSkills(root = new URL('../../skills/cogent/', import.meta.url)) {
-  const [{ skills, loadPhraseIndex }, { skillRequirements }] = await Promise.all([import(new URL('library.mjs', root)), import(new URL('capabilities.mjs', root))]);
+export function loadCogentSkills(root = new URL('../../skills/cogent/', import.meta.url)) {
   return cogentSkillRecords({ skills, phrases: loadPhraseIndex(), requirements: id => skillRequirements(id, {}, skills),
     readSource: id => readFileSync(new URL(`${id}.js`, root)) });
 }

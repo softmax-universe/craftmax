@@ -235,6 +235,58 @@
       }
     ]
   },
+  "examples/aide-command-deck/coworld-memory.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "df483f3252079c9b69adf9bebd74bac7e0d7870f53d522075d8635d340f7ae64",
+    "callsSignature": "774df8ede75922ecc7636299326c1aa6226dd240dd05d27657289f39942168ec",
+    "callCount": 225,
+    "sendSites": [
+      {
+        "context": "<module>/CoworldMemoryBridge/#write/reply",
+        "callee": "this.#send",
+        "type": "CallExpression",
+        "signature": "b63c3ffd42bc0bb797675769626fe39bb86572f5c75e638b30ea7b56a114e6d2"
+      },
+      {
+        "context": "<module>/CoworldMemoryBridge/#query/reply",
+        "callee": "this.#send",
+        "type": "CallExpression",
+        "signature": "b63c3ffd42bc0bb797675769626fe39bb86572f5c75e638b30ea7b56a114e6d2"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:crypto",
+        "target": null,
+        "signature": "3ac65ef99313c067c142634bcb489e1b6f743072f6f9704903243e1a65a7b185"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:fs",
+        "target": null,
+        "signature": "990f54858601050e8baca3788451698ccac9a60125f1dfdbd16a972a77f89f69"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./coglet-host.mjs",
+        "target": "examples/aide-command-deck/coglet-host.mjs",
+        "signature": "d30c9b1e7b77394f7b7728493c4fa62c3079d66eff14e148fbff5cf9fc0a3edc"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../skills/cogent/library.mjs",
+        "target": "skills/cogent/library.mjs",
+        "signature": "48d036554beb1ebfd96139cb76dade6842d30eb1069dc1389e271881c4242631"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../../skills/cogent/capabilities.mjs",
+        "target": "skills/cogent/capabilities.mjs",
+        "signature": "a4a5e8682884fe113a9816b759ed5bdb396b99ad21e649de0b9b343842f57d59"
+      }
+    ]
+  },
   "examples/aide-command-deck/diagnostic-sanitize.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "6c8956c997d06d81d434dfa567e1e8c9a76b8ec2144e8207a6616e91413abd8b",
