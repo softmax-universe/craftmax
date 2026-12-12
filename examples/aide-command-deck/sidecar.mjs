@@ -1,6 +1,6 @@
 // Read-only observation projection. This store never grants Minecraft authority.
 import { voiceRoutes } from './voice.mjs';
-import {voiceHudLabel,voiceTurnId} from './hud.mjs';
+import {voiceHudLabel,voiceHudMirror,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import {slowActivity,attributePublisher} from './activity.mjs';
@@ -407,6 +407,13 @@ export class Sidecar {
     const heartbeat = setInterval(() => this.write(res,': heartbeat\n\n'),15000);
     res.on('close',()=>{clearInterval(heartbeat);clearTimeout(this.draining.get(res));this.draining.delete(res);this.clients.delete(res);});
   }
+  // Ephemeral companion partials: streamed to Flightdeck only. No id, view, trace or chat retention, so a
+  // partial can never be replayed on reconnect or mistaken for an admitted turn.
+  voiceMirror(data) {
+    if(!this.clients.size)return;
+    const frame=`event: voice.hud\ndata: ${JSON.stringify(data)}\n\n`;
+    for(const res of this.clients)this.write(res,frame);
+  }
   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
 export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat,prewarm,cancel,history,selectHelper,action,getState,getTasks,getSettings,applySettings,getModels,setModels,getSlowLoop,voiceHud=()=>{},voice={}}) {
@@ -432,7 +439,7 @@ export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat
         let body='';const timer=setTimeout(()=>req.destroy(),1000);timer.unref();
         try {for await(const chunk of req){body+=chunk;if(Buffer.byteLength(body)>1024)throw Error('Request too large');}}
         finally {clearTimeout(timer);}
-        const value=JSON.parse(body);voiceHudLabel(value);voiceHud(value);json(200,{accepted:true});return true;
+        const value=JSON.parse(body);voiceHudLabel(value);sidecar.voiceMirror?.(voiceHudMirror(value));voiceHud(value);json(200,{accepted:true});return true;
       }
       if (['/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) {
         if(req.headers.origin !== origin)throw Error('Exact voice Origin required');

@@ -105,6 +105,8 @@ const retainedSources=[
  ['pre-MCP-resource-repair','eb4ce3d3ed69bb97221f073992f4c3a59964ed3c','d1b-eb4ce3d-product-stories.jsonl'],
  ['pre-bubbles-and-placement-repair','a9b3eac4b0ae80f71f7375f8b01304821cb8e237','d1b-a9b3eac-product-stories.jsonl'],
  ['pre-owner-teardown-repair','baf02abd','d1b-baf02abd-product-stories.jsonl'],
+ ['main-before-PR260-block-state-integration','81d3416a','d1b-81d3416a-product-stories.jsonl'],
+ ['main-before-PR260-after-RCON-requalification','8ee18f31','d1b-main-8ee18f31-product-stories.jsonl'],
 ];
 test('D1b retained source table has unique labels and evidence files',()=>{
  for(const column of [0,2])assert.equal(new Set(retainedSources.map(r=>r[column])).size,retainedSources.length);

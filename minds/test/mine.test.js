@@ -70,3 +70,43 @@ test('mine: false arrival and overhead outside claim stop without mutation',()=>
 test('mine: pre-dig state scan hazards are respected even if query misses them',()=>{
  const h=host();start(h);h.feed({kind:'mc.state',payload:{pos:{x:0,y:79,z:0},scan:[{pos:{...p,x:1},block:'minecraft:lava'}]}});scan(h);assert.equal(h.m.job.status,'needs-help');
 });
+test('mine: plain and bounded stateful block observations reach the same dig',()=>{
+ for(const fields of [{},{state:'x'},{state:'x'.repeat(512)}]) {
+  const h=host();start(h);const blocks=[{pos:p,block:dirt,...fields}];
+  h.feed({kind:'mc.state',payload:{pos:{x:0,y:79,z:0},scan:[{pos:p,block:dirt}]}});
+  assert.deepEqual(h.m.observation.scan,[{pos:p,block:dirt}]);
+  h.result({what:'nearest_blocks',blocks});const goal=h.m.inFlight.payload;
+  h.result({pos:{x:goal.x,y:goal.y,z:goal.z}},'arrived');h.result({what:'nearest_blocks',blocks});
+  assert.equal(h.m.inFlight.kind,'mc.dig');assert.deepEqual(h.m.inFlight.payload,{...p,expectedBlock:dirt});
+ }
+});
+test('mine: query-only state is rejected in pushed observations',()=>{
+ for(const state of ['x','x'.repeat(512)]) {
+  const h=host();start(h);const before=clone(h.m);
+  h.feed({kind:'mc.state',payload:{pos:{x:0,y:79,z:0},scan:[{pos:p,block:dirt,state}]}});
+  assert.deepEqual(h.m,before);
+ }
+});
+test('mine: invalid state and unknown row keys fail closed in query and state scans',()=>{
+ for(const fields of [{state:''},{state:'x'.repeat(513)},{state:null},{state:1},{state:false},{state:{}},{state:[]},{extra:true},{state:'x',extra:true}]) {
+  const h=host();start(h);const blocks=[{pos:p,block:dirt,...fields}],before=clone(h.m);
+  h.feed({kind:'mc.state',payload:{pos:{x:0,y:79,z:0},scan:blocks}});assert.deepEqual(h.m,before);
+  h.result({what:'nearest_blocks',blocks});assert.equal(h.m.job.status,'needs-help');assert.ok(h.m.stop);
+  assert.ok(!h.out.actions.some(a=>a.kind==='mc.dig'));
+ }
+});
+test('mine: stateful chest still fences query, cached scan and active dig',()=>{
+ const chest={pos:{...p,x:1},block:'minecraft:chest',state:'minecraft:chest[facing=north,type=single,waterlogged=false]'};
+ for(const phase of ['query','cached','dig']) {
+  const h=host();start(h);
+  if(phase==='query')scan(h,[chest]);
+  else {
+   if(phase==='dig')scan(h);
+   h.feed({kind:'mc.state',payload:{pos:{x:0,y:81,z:0},scan:[{pos:chest.pos,block:chest.block}]}});
+   if(phase==='cached')scan(h);
+  }
+  assert.equal(h.m.job.status,'needs-help');assert.ok(h.m.stop);
+  assert.ok(!h.out.actions.some(a=>a.kind==='mc.dig'));
+  assert.match(h.out.actions.find(a=>a.kind==='mc.reply').payload.text,/container/);
+ }
+});

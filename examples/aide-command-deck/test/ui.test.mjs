@@ -7,7 +7,7 @@ import { Sidecar, observeController } from '../sidecar.mjs';
 import { observeTraceConnector } from '../trace.mjs';
 
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
-const now = 1797000000000;
+let now = 1797000000000;
 const iso = ms => new Date(now + ms).toISOString();
 const fixture = () => ({
   status:{body:'h_a',connected:true,mode:'aide2',adapter:'Fabric',speaker_model:'model/speaker'},
@@ -136,6 +136,7 @@ function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=false,st
     tick(){ for (const fn of timers) fn(); },
     flush(){ for (const fn of frames.splice(0)) fn(); },
     key(event){ return fire(documentEvents,'keydown',event); },
+    raw(type,data){ streams.get(type)({data:JSON.stringify(data)}); },
     event(type,data,id=++serial,ms=Number(id) || 0){ streams.get(type)({data:JSON.stringify(packet(type,data,id,ms))}); }
   };
 }
@@ -661,4 +662,23 @@ test('native IntentReport projection reaches the Work rack summary and clears wh
   assert.match(h.$('work-toggle').textContent,/Mission running 3\/12 blocks/);
   h.event('state.update',{intent:null});
   assert.doesNotMatch(h.$('work-toggle').textContent,/Mission/);
+});
+
+test('macos-ptt voice.hud partials mirror in the composer preview without becoming chat, and clear on clear/admission/TTL',async () => {
+  const h = harness();await wait();
+  const before = h.$('chat-list').textContent;
+  const send = value => h.raw('voice.hud',value);
+  send({state:'listening',turn:'t1',text:'',source:'macos-ptt',key:'Right ⌥'});
+  assert.equal(h.$('voice-mirror').hidden,false);
+  assert.match(h.$('voice-mirror-badge').textContent,/macos-ptt · Right ⌥/);
+  send({state:'partial',turn:'t1',text:'build a <b>tower</b>',source:'macos-ptt',key:'Right ⌥'});
+  assert.match(h.$('voice-mirror-text').textContent,/build a <b>tower<\/b>/);
+  assert.equal(walk(h.$('voice-mirror')).some(n => n.tagName === 'B' && n.textContent === 'tower'),false);
+  assert.equal(h.$('chat-list').textContent,before);assert.equal(h.calls.some(c => c.path === '/api/chat'),false);
+  send({state:'clear',turn:'t1'});assert.equal(h.$('voice-mirror').hidden,true);
+  send({state:'partial',turn:'t2',text:'again',source:'macos-ptt',key:'Right ⌥'});assert.equal(h.$('voice-mirror').hidden,false);
+  h.event('chat.message',{id:'u1',role:'user',text:'again'});assert.equal(h.$('voice-mirror').hidden,true);
+  send({state:'partial',turn:'t3',text:'stale',source:'macos-ptt',key:'Right ⌥'});assert.equal(h.$('voice-mirror').hidden,false);
+  const savedNow = now; now += 10_000;h.tick();now = savedNow;assert.equal(h.$('voice-mirror').hidden,true);
+  send({state:'partial',turn:'t4',text:'x'});h.event('snapshot',{chat:[]});assert.equal(h.$('voice-mirror').hidden,true);
 });
