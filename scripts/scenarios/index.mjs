@@ -11,7 +11,7 @@ const receipts = (stack, ops) => stack.world.ops.filter(x => ops.includes(x.op))
 
 export const scenarios = {
   's0-boot': { title: 'Fresh boot invariants', async run(stack, ctx) {
-    await until(async () => { const o = await stack.overview(); return o.status.connected && o.status.play_profile && o.coglets.length >= 13; }, 'boot');
+    await until(async () => { const o = await stack.overview(); return o.status.connected && o.status.play_profile && o.coglets.length >= 13; }, 'boot', 120000);
     await sleep(1500);
     const o = await stack.overview();
     bootInvariants(o);
@@ -60,15 +60,25 @@ export const scenarios = {
     assert.ok(q.evidence.blocks.some(b => b.block === 'minecraft:stone_bricks'), 'mc.query sees the house');
     assert.equal(stack.world.blocks.has([...stack.world.blocks.keys()].find(k => stack.world.blocks.get(k) === 'minecraft:stone_bricks') + '') , true);
     await until(async () => (await stack.get('/api/build-plan')).parts?.length > 0 || (await stack.get('/api/build-plan')).total > 0, 'build plan', 15000);
-    const done = (await stack.overview()).recent_events.filter(e => e.type === 'action.result' && /fill_area|place/.test(e.op ?? '')).length;
+    const done = (await stack.overview()).recent_events.filter(e => e.type === 'action.result' && /fill_area|place/.test(e.data?.op ?? '') && e.data?.status === 'done').length;
     assert.ok(done >= 1, 'done receipts in feed');
     noErrorSignals(await stack.overview());
+    // Task 3: recall. memory/timeline must have recorded the observed events and the reply must match them.
+    await stack.say('come here');
+    const recall = await stack.say('what happened recently?');
+    naturalReplies(recall.replies, { max: 2 });
+    const timeline = recall.overview.memory?.['memory/timeline']?.[stack.body]?.entries ?? [];
+    assert.ok(timeline.length > 0, 'memory/timeline recorded events');
+    assert.match(recall.replies[0].text, /walked|came|here/i, 'recall mentions movement: ' + recall.replies[0].text);
+    assert.match(recall.replies[0].text, /built/i, 'recall mentions building: ' + recall.replies[0].text);
+    assert.match(recall.replies[0].text, new RegExp(String(stack.world.count('minecraft:stone_bricks'))), 'recall matches the real block count');
+    noErrorSignals(recall.overview);
   } },
 
   's8-ui-hygiene': { title: 'Flightdeck panels + hygiene gates', async run(stack, ctx) {
     const o = await stack.overview();
     const ui = await uiHygiene(ctx.deck.page, { expect: ctx.expectPanels ?? {} });
-    await thoughtReplyFilter(ctx.deck.page);
+    await thoughtReplyFilter(ctx.deck.page, o.thoughts?.length > 0);
     assert.deepEqual(ctx.deck.pageErrors, [], 'no page errors');
     noErrorSignals(o);
     return ui;

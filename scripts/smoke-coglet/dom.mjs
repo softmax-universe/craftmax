@@ -55,19 +55,21 @@ export async function uiHygiene(page, { expect = {} } = {}) {
   return { panels: out, dom };
 }
 
-// Thought vs Reply filter pills: toggling the Thought pill changes what the feed shows.
-export async function thoughtReplyFilter(page, thoughtText) {
+// Thought vs Reply filter pills. With thoughts in the feed, toggling the pill must change what is shown and
+// toggle back; on a fresh boot (nothing thought yet) the pill must at least flip its pressed state.
+export async function thoughtReplyFilter(page, hasThoughts) {
   const chat = () => page.$eval('#chat-list', n => n.innerText);
-  const before = await chat();
+  const pressed = () => page.$eval('#filter-thought', n => n.getAttribute('aria-pressed'));
+  const before = await chat(), p0 = await pressed();
   await page.click('#filter-thought');
   await page.waitForTimeout(250);
-  const toggled = await chat();
+  const toggled = await chat(), p1 = await pressed();
   await page.click('#filter-thought');
   await page.waitForTimeout(250);
   const restored = await chat();
-  assert.notEqual(before, toggled, 'Thought pill changes the feed');
+  assert.notEqual(p0, p1, 'Thought pill flips aria-pressed');
   assert.equal(before, restored, 'Thought pill toggles back');
-  if (thoughtText) assert.ok(before.includes(thoughtText) !== toggled.includes(thoughtText), 'thought text visibility flips');
+  if (hasThoughts) assert.notEqual(before, toggled, 'Thought pill changes the feed');
 }
 
 export async function settingsPanel(page) {
@@ -76,7 +78,9 @@ export async function settingsPanel(page) {
   const text = await page.$eval('#settings-popover', n => n.innerText);
   assert.ok(text.trim().length > 40, 'Settings non-empty');
   assert.doesNotMatch(text, /^\s*[{[]\s*"/m, 'Settings is not a raw JSON dump');
-  assert.match(text, /creative-sandbox/, 'Settings lists play profile');
+  const rows = await page.$$eval('#settings-popover table tr', r => r.length);
+  assert.ok(rows >= 5, `Settings is a structured table (header + Fast/Slow/Face/Factory rows), got ${rows}`);
+  for (const role of ['Fast', 'Slow', 'Face', 'Factory']) assert.match(text, new RegExp(role), `Settings lists ${role}`);
   const models = await page.$$eval('#model-pickers select option', o => o.map(x => x.textContent));
   assert.ok(models.length >= 2, 'model catalog has real choices: ' + models.join(','));
   return { text, models };

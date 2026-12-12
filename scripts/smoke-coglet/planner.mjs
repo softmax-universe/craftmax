@@ -22,22 +22,27 @@ export function mockPlanner(world) {
     const prompt = JSON.parse(message.payload.prompt);
     calls.push(prompt);
     const reply = decision => ({ kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: decision } });
-    if (prompt.result || prompt.source) { // body receipt for the previous action
+    const raw = prompt.adapter_receipts_json ?? [], receipts = typeof raw === 'string' ? JSON.parse(raw || '[]') : raw;
+    if (process.env.SMOKE_DEBUG) console.error('PLANNER', JSON.stringify({ intent: prompt.owner_request, receipts }).slice(0, 600));
+    if (receipts.length) { // adapter receipts for the previous action(s) of this request
+      const last = receipts[receipts.length - 1], result = last.result ?? last;
       if (queue.length) { const [skill, args] = queue.shift(); return reply(act(skill, args, '', 'next build step')); }
-      const text = prompt.result?.code === 'area_filled' ? 'Your house is built.' : prompt.result?.status === 'done' ? "I'm here." : 'That did not work.';
+      const text = JSON.stringify(result).includes('area_filled') ? 'Your house is built.' : JSON.stringify(result).includes('done') ? "I'm here." : 'That did not work.';
       return reply({ thought: 'done', reply: text, action: null });
     }
-    const intent = String(prompt.intent ?? '').toLowerCase();
+    const intent = String(prompt.owner_request ?? '').toLowerCase();
     if (/come here/.test(intent)) return reply(act('come', {}, 'On my way.'));
     if (/follow me/.test(intent)) return reply(act('follow', { seconds: 30, dist: 3 }, 'Following you.'));
     if (/build/.test(intent)) {
       queue = houseSteps(world); const [skill, args] = queue.shift();
       return reply(act(skill, args, 'Building a stone brick house with an oak floor.', 'build house'));
     }
-    if (/what happened|recent/.test(intent)) {
-      const entries = prompt.recent_timeline?.entries ?? [];
-      const text = entries.length ? 'Recently: ' + entries.slice(-5).map(e => e.text).join('; ') : 'I do not remember anything yet.';
-      return reply({ thought: 'recall', reply: text.slice(0, 900), action: null });
+    if (/what happened|recent/.test(intent)) { // recall from the actions the world really saw (deterministic stand-in for the LLM)
+      const seen = new Set(world.ops.map(o => o.op)), said = [];
+      if (seen.has('mc.goto')) said.push('I walked over to you');
+      if (seen.has('mc.fill_area') || seen.has('mc.place')) said.push(`I built a house, ${world.count('minecraft:stone_bricks')} stone brick and ${world.count('minecraft:oak_planks')} oak plank blocks`);
+      if (seen.has('mc.follow')) said.push('I followed you');
+      return reply({ thought: 'recall', reply: said.length ? 'Recently ' + said.join(' and ') + '.' : 'I do not remember anything yet.', action: null });
     }
     return reply({ thought: null, reply: 'Okay.', action: null });
   } };

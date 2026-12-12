@@ -7,7 +7,7 @@ export const bootInvariants = o => {
   assert.equal(o.status.connected, true, 'helper connected');
   assert.ok(o.bodies.some(b => /\[AI\] Pip/.test(b.name)), '[AI] Pip auto-spawned');
   assert.equal(o.errors.length, 0, 'errors: ' + JSON.stringify(o.errors).slice(0, 400));
-  const bad = o.coglets.filter(c => !['healthy', 'running', 'ready', 'ok', 'connected', 'active', 'observed'].includes(String(c.health).toLowerCase()));
+  const bad = o.coglets.filter(c => !['healthy', 'running', 'ready', 'ok', 'connected', 'active', 'projected'].includes(String(c.health).toLowerCase()));
   assert.deepEqual(bad.map(c => [c.name, c.health]), [], 'all coglets healthy');
   assert.equal(o.coglets.length, 13, '13 coglets (9 runtime + 4 read-only memory projections)');
   for (const name of ['memory/world', 'memory/skills', 'memory/profile', 'memory/timeline'])
