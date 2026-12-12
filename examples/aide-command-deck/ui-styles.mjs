@@ -134,12 +134,20 @@ figcaption {font-size:.85rem;color:var(--muted)}
 .pill {border-radius:999px;padding:1px 10px}
 #topology svg {display:block;width:100%;height:auto;background:var(--base);border-radius:5px}
 .topology-caption {font-size:10px;fill:var(--muted)}
-.topology-node {cursor:pointer}
-.topology-node rect {fill:var(--raised);stroke:var(--line)}
-.topology-node[aria-pressed=true] rect,.topology-node:focus rect {stroke:var(--accent)}
+.topology-node {cursor:pointer;--node-color:var(--accent);--node-bg:var(--raised)}
+.topology-node[data-health=error] {--node-color:#ff6577;--node-bg:#391f2b}
+.topology-node[data-health=warning] {--node-color:#ffc568;--node-bg:#392e20}
+.topology-node .node-card {fill:var(--node-bg);stroke:var(--node-color)}
+.topology-node[aria-pressed=true] .node-card,.topology-node:focus .node-card {stroke-width:2}
 .topology-node text {fill:var(--text);font-size:10px}
-.topology-node .online {fill:var(--accent)}
-.topology-node .offline {fill:var(--muted)}
+.topology-node .status-dot {fill:var(--node-color)}
+.topology-node .state-pill rect {fill:var(--node-color)}
+.topology-node .state-pill text {fill:var(--base);font-size:9px;font-weight:700}
+#bus-toggle[data-health=healthy] {color:var(--accent)}
+#bus-toggle[data-health=error] {color:#ff8998;background:#391f2b;border-color:#ff6577}
+.coglet-health {padding:7px;margin:5px 0;border-left:3px solid var(--accent);overflow-wrap:anywhere}
+.coglet-health[data-health=error] {color:#ff8998;background:#391f2b;border-color:#ff6577}
+.coglet-health[data-health=warning] {color:#ffc568;background:#392e20;border-color:#ffc568}
 .topology-edge {fill:none;stroke:#7ea5bd}
 .bus-hop {margin:3px 0}
 .bus-hop button {width:100%;text-align:left}

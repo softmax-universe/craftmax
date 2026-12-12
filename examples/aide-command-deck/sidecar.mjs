@@ -137,6 +137,7 @@ export class Sidecar {
     this.face = createFaceObserver({now});
     this.trace = createTrace({sanitize,limit});
     this.traceTasks = new Map(); this.traceChat = new Map(); this.traceSlow = null;
+    this.serverSession = crypto.randomUUID(); // lets browsers detect a restarted server and drop stale errors
     this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],memory:{},tasks:[],goals:[],chat:[],thoughts:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
   }
   pinThread(thread) {
@@ -288,7 +289,7 @@ export class Sidecar {
     'memory/timeline':this.view.memory?.['memory/timeline'] ?? {}}; }
   snapshot() {
     const memory=this.memorySnapshot();
-    return structuredClone({...this.view,memory,coglets:[...this.view.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(memory)],build_plan:this.buildSnapshot()});
+    return structuredClone({...this.view,server_session:this.serverSession,memory,coglets:[...this.view.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(memory)],build_plan:this.buildSnapshot()});
   }
   traceSnapshot() {
     const body=this.view.status.body;

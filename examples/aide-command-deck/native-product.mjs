@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto';
 import { capState } from '../../driver/src/adapter-limits.mjs';
 import { playProfile } from '../../connector/play-profile.mjs';
-import { CogletHost } from './coglet-host.mjs';
+import { CogletHost, fitsCogletRequest } from './coglet-host.mjs';
 import { validNativeChat } from './native-chat-text.mjs';
 import { guestReceipt } from './native-receipt.mjs';
+import { actWithApproach } from './native-approach.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
 import { TIMELINE_INSTRUCTION } from './episodic-timeline.mjs';
 import { performance } from 'node:perf_hooks';
@@ -29,15 +30,25 @@ const observationBytes = 16384; // Matches the Minecraft product guest's wire_js
 // The planner reply can carry a JSON-escaped observation and up to 15 receipts
 // plus their arguments in one prompt. The companion's input frame stays 32 KiB.
 const plannerResponseBytes = 1024 * 1024;
+const MAX_BATCH = 8;
+const MAX_ROUNDS = 64; // Matches the product guest.
+// Each round can emit a planner request, thought, Face request and speech,
+// plus an action and a working report per step. Reserve the initial planning
+// report and the terminal Face/speech/report.
+const MAX_TURN_OUTPUTS = MAX_ROUNDS * (2 * MAX_BATCH + 4) + 4;
+const STEP_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['skill', 'args_json'],
+  properties: { skill: { type: 'string', enum: skills }, args_json: { type: 'string', maxLength: maxArgsBytes } },
+};
 export const NATIVE_DECISION_SCHEMA = Object.freeze({
   type: 'object', additionalProperties: false, required: ['action'],
   properties: {
     thought: { description: 'Brief internal operational status, without detailed reasoning.', anyOf: [{ type: 'string', minLength: 1, maxLength: 160 }, { type: 'null' }] },
     reply: { description: 'Explicit owner-facing speech, or null for silent steps.', anyOf: [{ type: 'string', maxLength: 1024 }, { type: 'null' }] },
-    action: { anyOf: [{ type: 'null' }, {
-      type: 'object', additionalProperties: false, required: ['skill', 'args_json'],
-      properties: { skill: { type: 'string', enum: skills }, args_json: { type: 'string', maxLength: maxArgsBytes } },
-    }] },
+    action: { anyOf: [{ type: 'null' }, STEP_SCHEMA] },
+    // Bounded sequential batch run by the Fast Loop without a planner call per step.
+    actions: { description: 'Up to 8 grounded steps run in order; null when using action.',
+      anyOf: [{ type: 'null' }, { type: 'array', maxItems: MAX_BATCH, items: STEP_SCHEMA }] },
   },
 });
 
@@ -46,8 +57,13 @@ function decisionSchema(advertisedOps) {
   const available = skills.filter(skill => [...kbOps.values()].includes(skill) || allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
   const schema = structuredClone(NATIVE_DECISION_SCHEMA);
   const [noAction, action] = schema.properties.action.anyOf;
-  if (available.length) action.properties.skill.enum = available;
-  else schema.properties.action = noAction;
+  if (available.length) {
+    action.properties.skill.enum = available;
+    schema.properties.actions.anyOf[1].items.properties.skill.enum = available;
+  } else {
+    schema.properties.action = noAction;
+    delete schema.properties.actions;
+  }
   return schema;
 }
 
@@ -113,6 +129,7 @@ export class NativeProduct {
     this.epoch = 0;
     this.dispatchAbort = new AbortController();
     this.closeAbort = new AbortController();
+    this.maxRequestBytes = hostOptions.maxBytes;
     this.host = createHost({ maxResponseBytes: hostOptions.maxBytes ?? plannerResponseBytes, ...hostOptions, onOutput: output => {
       if (this.closed || !this.busy || this.outputs.length >= 128) throw Error('native output outside bounded product pump');
       this.outputs.push(structuredClone(output));
@@ -321,7 +338,7 @@ export class NativeProduct {
       let steps = 0;
       while (this.outputs.length) {
         this.check(epoch);
-        if (++steps > 256) throw Error('native product step bound exceeded');
+        if (++steps > MAX_TURN_OUTPUTS) throw Error('native product step bound exceeded');
         const output = this.outputs.shift();
         if (output.type === 'llm.complete') {
           if (output.guest !== 'product') throw Error('unbound native planner');
@@ -340,16 +357,26 @@ export class NativeProduct {
           if (this.abort === abort) this.abort = undefined;
           const modelMs = performance.now() - modelStarted;
           if (reply?.kind !== 'llm.reply' || reply.correlation_id !== request.id) throw Error('unmatched native model completion');
-          this.tel('hop', 'slow', 'model-port', 'llm.complete', 'planner completion', { ms: modelMs,
-            correlation_id: request.correlation_id, ok: !reply.payload?.error, error: 'model_failure' });
           await this.flushObservation(request.correlation_id);
           this.check(epoch);
+          const source = NATIVE_PRODUCT_SOURCES.planner, kind = 'model.result';
+          const correlation_id = request.correlation_id;
+          const payload = { request_id: request.id };
+          if (!reply.payload?.error) {
+            const decision_json = JSON.stringify(reply.payload?.reply ?? null);
+            const seq = Number.MAX_SAFE_INTEGER; // Reserve both event counters at their widest.
+            const event = { source, kind, payload: { ...payload, decision_json }, correlation_id, seq, logical_time: seq };
+            if (fitsCogletRequest({ op: 'event', guest: 'product', event }, this.maxRequestBytes))
+              payload.decision_json = decision_json;
+          }
+          if (!payload.decision_json) payload.error = 'model_failure';
+          this.tel('hop', 'slow', 'model-port', 'llm.complete', 'planner completion', { ms: modelMs,
+            correlation_id, ok: !payload.error, error: 'model_failure' });
           const selection = reply.payload?.reply?.action?.skill;
-          if (!reply.payload?.error && typeof selection === 'string' && skills.includes(selection))
-            this.onAction('skill.recall', {body:this.body,skill:selection,source:'native planner',status:'proposed (not retrieval proof)',message_id:request.correlation_id});
-          const payload = { request_id: request.id, ...(reply.payload?.error
-            ? { error: 'model_failure' } : { decision_json: JSON.stringify(reply.payload?.reply ?? null) }) };
-          await this.native('product', NATIVE_PRODUCT_SOURCES.planner, 'model.result', payload, request.correlation_id);
+          if (payload.decision_json && typeof selection === 'string' && skills.includes(selection))
+            this.onAction('skill.recall', {body:this.body,skill:selection,source:'native planner',status:'proposed (not retrieval proof)',message_id:correlation_id});
+          this.check(epoch);
+          await this.native('product', source, kind, payload, correlation_id);
           if (payload.decision_json) this.tel('planned', this.body, payload.decision_json, modelMs);
         } else if (output.type === 'minecraft.act') {
           if (output.guest !== 'product' || !(ops.has(output.action.args?.op) || kbOps.has(output.action.args?.op)) ||
@@ -395,8 +422,10 @@ export class NativeProduct {
           try {
             // The successor reconciles with Paper Stop. A late receipt must not
             // hold the retired journal owner open or reach the guest.
+            const act = (o, a, d) => this.bodyBinding.act(this.lease, o, a, { deadline_s: d });
             outcome = await Promise.race([retired,
-              (async () => this.bodyBinding.act(this.lease, op, args, { deadline_s }))()]);
+              (async () => actWithApproach({ act, op, args, deadline_s, playProfile: this.playProfile,
+                onStep: info => this.tel('hop', 'fast', 'paper', 'mc.goto', info.note, info) }))()]);
           } finally {
             signal.removeEventListener('abort', abandonReceipt);
             this.timeline?.active?.delete(output.action.id);
