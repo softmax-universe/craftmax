@@ -610,7 +610,7 @@ export function observeController(sidecar) {
     // Reject before projecting onto any retained or streamed surface, not only
     // the chat transcript. Diagnostics include thread identity, never its text.
     if(['chat.message','chat.thought','chat.state'].includes(event.type) && !sidecar.notice({method:event.type,params:p},'controller')) return;
-    sidecar.emit('bus',{publisher:name,event,direction:event.from?`${event.from} -> ${event.to ?? 'bus'}`:'<- Bus'});
+    sidecar.emit('bus',{publisher:name,event,direction:event.from?'-> Coglet':'<- Bus'});
     if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || ['mc_query','mc_clear_status','mc_build_status'].includes(p.sensor)))) {
       const id=p.request_id ?? event.id, op=p.op ?? (p.actuator ?? p.sensor).replace('_','.');
       const attribution=attributePublisher(name);

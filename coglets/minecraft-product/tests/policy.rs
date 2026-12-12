@@ -33,6 +33,59 @@ impl MemoryHost {
             "decision_json":json!({"reply":"I'm coming over.","action":action}).to_string()}), &"1".repeat(32)).unwrap();
     }
 }
+#[test]
+fn steering_drops_batch_and_replans_after_inflight_receipt() {
+    let mut h = MemoryHost::default();
+    let req = h.request();
+    let corr = "1".repeat(32);
+    let actions = json!([{"skill":"query","args_json":"{\"what\":\"ground\"}"},
+        {"skill":"query","args_json":"{\"what\":\"inventory\"}"}]);
+    h.event(PLANNER, "model.result", json!({"request_id":req,
+        "decision_json":json!({"actions":actions}).to_string()}), &corr).unwrap();
+    let flight = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    let snapshot = json!({"pos":{"x":1.25,"y":70,"z":2}});
+    h.event(USER, "user.steer", json!({"text":"Make the park five times larger",
+        "owner_snapshot_json":snapshot.to_string()}), &corr).unwrap();
+    let state: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    assert_eq!(state["active"]["queue"], json!([]));
+    assert_eq!(state["active"]["flight"]["id"], flight);
+    assert_eq!(h.models.len(), 1, "wait for the one in-flight operation");
+    h.event(BODY, "body.receipt", json!({"action_id":flight,
+        "outcome_json":json!({"source":"adapter","result":{"status":"done"}}).to_string()}), &corr).unwrap();
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 1);
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    assert!(prompt["owner_request"].as_str().unwrap().contains("five times larger"));
+    assert_eq!(prompt["command_owner_snapshot"], snapshot);
+}
+#[test]
+fn steering_after_reply_only_commit_replans_the_settled_goal() {
+    let mut h = MemoryHost::default(); let req = h.request(); let corr = "1".repeat(32);
+    h.event(PLANNER, "model.result", json!({"request_id":req,
+        "decision_json":json!({"reply":"Old reply","action":null}).to_string()}), &corr).unwrap();
+    h.event(USER, "user.steer", json!({"text":"Make the park larger"}), &corr).unwrap();
+    assert_eq!(h.models.len(), 2);
+    assert!(h.models.last().unwrap().input["prompt"].as_text().unwrap().contains("park larger"));
+}
+#[test]
+fn mismatched_steering_does_not_reactivate_a_settled_job() {
+    let mut h = MemoryHost::default(); let req = h.request(); let corr = "1".repeat(32);
+    h.event(PLANNER, "model.result", json!({"request_id":req,
+        "decision_json":json!({"action":null}).to_string()}), &corr).unwrap();
+    h.event(USER, "user.steer", json!({"text":"wrong turn"}), &"9".repeat(32)).unwrap();
+    h.event(USER, "user.request", json!({"intent":"New goal"}), &"2".repeat(32)).unwrap();
+    assert_eq!(h.models.len(), 2);
+}
+#[test]
+fn steering_invalidates_pending_model_and_rejects_foreign_source() {
+    let mut h = MemoryHost::default();
+    let req = h.request();
+    let corr = "1".repeat(32);
+    assert!(h.event(BODY, "user.steer", json!({"text":"foreign"}), &corr).is_err());
+    h.event(USER, "user.steer", json!({"text":"Use a bigger park"}), &corr).unwrap();
+    assert_eq!(h.models.len(), 2);
+    h.plan(&req, json!({"skill":"come","args_json":"{}"}));
+    assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
+}
 fn step(name: &str, args: Value) -> Step { Step { skill:name.into(), args_json:args.to_string() } }
 #[test]
 fn installed_skills_reject_capability_injection_and_malformed_args() {

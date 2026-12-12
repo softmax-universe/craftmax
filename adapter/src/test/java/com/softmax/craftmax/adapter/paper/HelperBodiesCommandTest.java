@@ -29,6 +29,11 @@ import org.mockito.MockedStatic;
 /** Exercises the real command, entity configuration/adoption and persisted body index.
  * Only the Paper platform is mocked: no alternate admission implementation. */
 class HelperBodiesCommandTest extends HelperBodiesFixture {
+    private Chunk loadedChunk() {
+        Chunk chunk = mock(Chunk.class);
+        when(chunk.getWorld()).thenReturn(world);
+        return chunk;
+    }
     @Test @SuppressWarnings("unchecked") void creativeTravelRespectsWorldBorderWithoutClaimLimit() throws Exception {
         config.set("creative-helper", true); config.set("enforce-claims", false);
         var border=mock(WorldBorder.class); when(world.getWorldBorder()).thenReturn(border);
@@ -444,13 +449,13 @@ class HelperBodiesCommandTest extends HelperBodiesFixture {
         }
         helpers.unloaded(new EntitiesUnloadEvent(mock(Chunk.class), List.of(mob)));
         for (BlockDisplay d : displays) verify(d).remove();
-        helpers.loaded(new org.bukkit.event.world.EntitiesLoadEvent(mock(Chunk.class), List.of(mob)));
+        helpers.loaded(new org.bukkit.event.world.EntitiesLoadEvent(loadedChunk(), List.of(mob)));
         assertEquals(20, displays.size());
         helpers.shutdown();
         for (BlockDisplay d : displays) verify(d).remove();
         helpers = new HelperBodies(plugin);
         // Include an old tagged part as a crash/legacy artifact; sweep precedes adoption.
-        helpers.loaded(new org.bukkit.event.world.EntitiesLoadEvent(mock(Chunk.class), List.of(mob, displays.getFirst())));
+        helpers.loaded(new org.bukkit.event.world.EntitiesLoadEvent(loadedChunk(), List.of(mob, displays.getFirst())));
         assertEquals(30, displays.size());
         verify(displays.getFirst(), times(2)).remove();
         command(helpers, owner, "dismiss");
@@ -830,7 +835,7 @@ class HelperBodiesCommandTest extends HelperBodiesFixture {
         assertEquals(offlineEpoch, field(body, "stopEpoch"));
         verify(endpoint, never()).event(eq("body.stopped"), anyString(), anyMap());
         helpers.unloaded(new EntitiesUnloadEvent(mock(Chunk.class), List.of(spawned.getFirst())));
-        helpers.loaded(new org.bukkit.event.world.EntitiesLoadEvent(mock(Chunk.class), List.of(spawned.getFirst())));
+        helpers.loaded(new org.bukkit.event.world.EntitiesLoadEvent(loadedChunk(), List.of(spawned.getFirst())));
         Object replacement = ((Map<String,Object>)field(helpers, "bodies")).get(id);
         assertNotSame(body, replacement); assertNotEquals(offlineEpoch, field(replacement, "stopEpoch"));
     }

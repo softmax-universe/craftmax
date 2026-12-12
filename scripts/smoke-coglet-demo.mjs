@@ -6,6 +6,10 @@
 import { scenarios, order, deferred } from './scenarios/index.mjs';
 import { bootMock, withHttp } from './smoke-coglet/stack.mjs';
 import { openDeck } from './smoke-coglet/dom.mjs';
+import { steeringSmoke } from './smoke-coglet/steering.mjs';
+// Assert mid-turn chat is visible in Flightdeck before releasing the held op.
+scenarios['s9-steering'] = { run: steeringSmoke };
+order.push('s9-steering');
 
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i < 0 ? undefined : args[i + 1]; };
 const pick = opt('--scenario') ?? 'all', mode = opt('--mode') ?? (process.env.CRAFTMAX_SMOKE_ORIGIN ? 'live' : 'mock');

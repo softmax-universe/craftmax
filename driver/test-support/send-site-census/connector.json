@@ -1237,8 +1237,8 @@
   },
   "connector/paper/restart.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c7bb7b127edd72d9f3cf32b34e2b856a837d742ec953793cae3fbe2ad746c4fd",
-    "callsSignature": "3ab35918f8ac652542d6edb863634e420b5efa302b44f55ee96b376d746c8cf3",
+    "executableSignature": "4690e48d92b6bedaa2d8c47c774fca88c943535b01c999d6b3ca5b92cdb20065",
+    "callsSignature": "ba0163f9c21ceab5011a9bc6a4d62f949934f45815dd89846a9f8621eea94990",
     "callCount": 228,
     "sendSites": [
       {
