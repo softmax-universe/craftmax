@@ -176,6 +176,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   };
   function productFor(target) {
     if (startups.has(target)) return startups.get(target);
+    automaticAttempts.set(target, custody.get(target));
     const startup = startProduct(target, startupTails.get(target));
     startupTails.set(target, startup);
     startups.set(target, startup);
@@ -368,7 +369,6 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (['body.appeared', 'mc.state'].includes(message.method) && isLive(target) && recoveries.has(target) &&
       !products.has(target) && (!automaticAttempts.has(target) || automaticAttempts.get(target) !== custody.get(target))) {
       // State ticks are observations, not retries of a failed host launch.
-      automaticAttempts.set(target, custody.get(target));
       productFor(target).catch(fail);
     }
     refresh();

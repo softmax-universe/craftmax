@@ -209,14 +209,19 @@ test('failed automatic replacement waits for explicit chat or fresh custody, not
   }
   assert.equal(hosts.length, 2);
   assert.deepEqual(errors, ['boot failed']);
+  await assert.rejects(deck.controls.chat('Come here.'), /boot failed/);
+  assert.equal(hosts.length, 3);
+  notify('mc.state', { owner });
+  await new Promise(setImmediate);
+  assert.equal(hosts.length, 3, 'failed chat-triggered boot also suppresses automatic retry');
   failBoot = false;
   assert.equal((await deck.controls.chat('Come here.')).accepted, true);
-  assert.equal(hosts.length, 3);
+  assert.equal(hosts.length, 4);
   await new Promise(setImmediate);
   failBoot = true;
   notify('body.appeared', { owner: { ...owner, data_class: 'public-minor' } });
   await new Promise(setImmediate);
-  assert.equal(hosts.length, 4, 'fresh custody permits one new automatic attempt');
+  assert.equal(hosts.length, 5, 'fresh custody permits one new automatic attempt');
 });
 
 test('Deck close awaits superseded fresh initialization after body removal', async t => {
