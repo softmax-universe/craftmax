@@ -195,7 +195,7 @@ public final class TaskRunner {
         if (task != t) return;
         if(body.walks()) body.navigate(target,radius,now,() -> permitted(t) && clock.getAsLong()<t.deadline);
         else {
-            boolean toOwner = targetsOwner(t.action) || body.ownerId().equals(t.action.args().get("player"));
+            boolean toOwner = targetsOwner(t.action) || (t.action.args().get("player") instanceof String player && player.equals(body.ownerId()));
             double dist = body.position().distance(target);
             if (toOwner && (dist > 32.0 || (t.stuck && now - t.lastProgress >= 3000))) {
                 Vec3 spot = findOpenNear(target);
