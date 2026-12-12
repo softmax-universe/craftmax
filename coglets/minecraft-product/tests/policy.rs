@@ -690,6 +690,16 @@ fn legacy_active_job_recovers_goal_before_receipt_continuation() {
     assert!(p["active_request"].as_str().unwrap().contains("come beside me"));
 }
 #[test]
+fn running_job_persists_receipt_history_once() {
+    let mut h = MemoryHost::default(); let req = h.request();
+    h.plan(&req, json!({"skill":"come","args_json":"{}"}));
+    let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":json!({"source":"adapter","result":{"status":"done"}}).to_string()}), &"1".repeat(32)).unwrap();
+    let saved: Value = serde_json::from_slice(&h.files["/data/minecraft-product.json"]).unwrap();
+    assert_eq!(saved["active"]["receipts"].as_array().unwrap().len(), 1);
+    assert_eq!(saved["goal_receipts"], json!([]));
+}
+#[test]
 fn confirmation_detection_is_conservative() {
     for yes in ["Yes, that's what I meant.", "yes", "Yeah exactly!", "Okay, go ahead", "Yes, that\u{2019}s what I meant", "sure thing", "Yes, that is what I meant, proceed.", "Yes, please continue", "Continue"] {
         assert!(is_confirmation(yes), "{yes}");
@@ -705,7 +715,7 @@ fn l1_requires_progress_tracking_and_never_stopping_before_all_counts_are_confir
     let p = prompt_json(&h, 0);
     let l1 = p["instruction"].as_str().unwrap();
     for needle in ["quantified or multi-part", "2/5 stories complete, starting story 3/5",
-        "NEVER set action to null until every requested count and part is confirmed by done receipts"] {
+        "NEVER set action to null (without a nonempty actions batch) until every requested count and part is confirmed by done receipts"] {
         assert!(l1.contains(needle), "L1 missing {needle:?}");
     }
     assert!(p["finish"].as_str().unwrap().contains("all N parts confirmed by receipts"));
