@@ -337,3 +337,10 @@ fn planner_distinguishes_command_snapshot_from_later_world_state() {
         }
     }
 }
+
+#[test]
+fn manifest_wall_budget_tolerates_desktop_load() {
+    // 50ms wedged the helper on a loaded desktop (53.7ms observation step); match minecraft-helper's 1000ms.
+    let manifest: Value = serde_json::from_str(include_str!("../manifest.json")).unwrap();
+    assert_eq!(manifest["budgets"]["wall_time_us"], 1_000_000);
+}
