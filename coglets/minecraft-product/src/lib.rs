@@ -296,23 +296,23 @@ fn is_world_state(wire: &str) -> bool {
     serde_json::from_str::<Value>(wire).is_ok_and(|value| value["method"] == "mc.state")
 }
 
-/// Target-preserving args projection: scalar fields (coordinates, block, floor)
-/// come first; list/object fields (filters) are reduced to item counts so they
-/// can never crowd the target out of the 96-character budget.
+/// Target geometry comes before optional block/filter detail. Flatten blueprint
+/// dimensions, and count filter lists instead of letting them crowd out targets.
 fn summarize_args(raw: &str) -> String {
-    let Ok(Value::Object(map)) = serde_json::from_str::<Value>(raw) else {
-        return raw.chars().take(96).collect();
+    let Ok(Value::Object(mut map)) = serde_json::from_str::<Value>(raw) else {
+        return raw.chars().take(150).collect();
     };
-    let (mut scalars, mut nested) = (Vec::new(), Vec::new());
-    for (key, value) in &map {
+    let mut fields = Vec::new();
+    for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size"] {
+        if let Some(value) = map.remove(key) { fields.push(format!("{key}={value}")); }
+    }
+    for (key, value) in map {
         match value {
-            Value::Array(items) => nested.push(format!("{key}=[{}]", items.len())),
-            Value::Object(items) => nested.push(format!("{key}={{{}}}", items.len())),
-            other => scalars.push(format!("{key}={other}")),
+            Value::Array(items) => fields.push(format!("{key}=[{}]", items.len())),
+            other => fields.push(format!("{key}={other}")),
         }
     }
-    scalars.extend(nested);
-    scalars.join(",").chars().take(96).collect()
+    fields.join(",").chars().take(150).collect()
 }
 /// One-line projection of an adapter receipt for older prompt entries.
 fn summarize_receipt(raw: &str) -> String {
@@ -348,7 +348,7 @@ fn summarize_receipt(raw: &str) -> String {
             line.push_str(&format!(" {label}={n}"));
         }
     }
-    line.chars().take(240).collect()
+    line.chars().take(320).collect()
 }
 /// Keep full detail only for the newest `FULL_RECEIPTS`; older ones collapse to
 /// one line. Idempotent: summaries are not JSON objects and stay unchanged.

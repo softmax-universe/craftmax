@@ -493,14 +493,26 @@ fn compact_receipts_preserve_completed_and_mark_retained_samples() {
 
 #[test]
 fn compact_receipts_keep_target_when_block_filters_are_long() {
-    let args = json!({"filters":["minecraft:stone_bricks","minecraft:deepslate_tiles","minecraft:polished_andesite","minecraft:oak_planks","minecraft:smooth_quartz"],
-        "x1":10,"y1":64,"z1":-20,"x2":18,"y2":70,"z2":-12,"floor_y":63}).to_string();
+    let args = json!({"blocks":["minecraft:stone_bricks","minecraft:deepslate_tiles","minecraft:polished_andesite","minecraft:oak_planks","minecraft:smooth_quartz"],
+        "x":10,"y":64,"z":-20,"x2":18,"y2":70,"z2":-12,"floor_y":63}).to_string();
     let full = json!({"op":"mc.clear_area","args_json":args,"outcome":{"source":"adapter",
         "result":{"status":"done","evidence":{"completed":40}}}}).to_string();
     let mut receipts = vec![full; 4];
     compact_receipts(&mut receipts);
     let line = &receipts[0];
-    for want in ["x1=10", "z2=-12", "floor_y=63", "filters=[5]", "completed=40"] {
+    for want in ["x=10", "z2=-12", "floor_y=63", "blocks=[5]", "completed=40"] {
         assert!(line.contains(want), "{want} missing from {line}");
+    }
+}
+
+#[test]
+fn compact_receipts_keep_blueprint_geometry_before_long_block_id() {
+    let args = json!({"x":29999990,"y":2000,"z":-29999990,"size":{"x":4,"y":3,"z":8},
+        "block":"minecraft:polished_blackstone_brick_stairs"}).to_string();
+    let full = json!({"op":"mc.blueprint","args_json":args,"outcome":{"result":{"status":"done"}}}).to_string();
+    let mut receipts = vec![full;4];
+    compact_receipts(&mut receipts);
+    for want in ["x=29999990","y=2000","z=-29999990", "size={\"x\":4,\"y\":3,\"z\":8}"] {
+        assert!(receipts[0].contains(want), "{want} missing from {}", receipts[0]);
     }
 }

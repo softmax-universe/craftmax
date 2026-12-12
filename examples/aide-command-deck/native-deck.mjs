@@ -360,7 +360,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (products.get(target) !== product) return;
     const entry = queuedChat.get(target);
     if (!entry) return;
-    if (closing || closed || entry.admission !== chatAdmission ||
+    if (closing || closed || product.closed || entry.admission !== chatAdmission ||
       entry.generation !== custody.get(target) || !isLive(target)) {
       queuedChat.delete(target);
       return;

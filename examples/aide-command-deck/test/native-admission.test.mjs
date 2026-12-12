@@ -368,3 +368,28 @@ test('Stop during a queued turn discards the remaining FIFO entries', async t =>
   await new Promise(setImmediate);
   assert.deepEqual(requests, ['first', 'second']);
 });
+
+test('fatal pump failure discards queued owner chat instead of restarting it', async t => {
+  const entered = deferred(), release = deferred(), requests = [];
+  const { deck } = await setup(t, {
+    async event(_guest, event) {
+      if (event.kind !== 'user.request') return;
+      requests.push(event.payload.intent);
+      if (requests.length === 1) {
+        entered.resolve(); await release.promise;
+        throw Error('fatal native protocol fault');
+      }
+    },
+  });
+  assert.equal((await deck.controls.chat('first')).accepted, true);
+  await entered.promise;
+  assert.equal((await deck.controls.chat('queued')).queued, true);
+  release.resolve();
+  await new Promise(setImmediate);
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, ['first']);
+  // Only a new explicit owner turn may recover the failed host.
+  assert.equal((await deck.controls.chat('fresh')).accepted, true);
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, ['first', 'fresh']);
+});
