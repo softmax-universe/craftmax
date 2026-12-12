@@ -191,6 +191,11 @@ test('farmstead accepts an alternate palette and route, and rejects a missing pa
   assert.equal(checkCapture(broken,caseSpec(entry)).pass,true);
   assert.equal(checkCatalogCapture(broken,entry).checks.connectedRoute,false);
   assert.equal(checkCatalogCapture(broken,entry).pass,false);
+  const isolated=entry.build().filter(c=>!['minecraft:gray_carpet','minecraft:light_gray_carpet'].includes(c.block));
+  isolated.push({x:0,y:1,z:7,block:'minecraft:dirt_path'},{x:1,y:1,z:7,block:'minecraft:dirt_path'});
+  const isolatedCapture=referenceCapture({...entry,build:()=>isolated});
+  assert.equal(checkCapture(isolatedCapture,caseSpec(entry)).pass,true);
+  assert.equal(checkCatalogCapture(isolatedCapture,entry).checks.connectedRoute,false);
 });
 
 test('live harness plans catalog inventory from caseSpec while retaining the default promptSet',()=>{

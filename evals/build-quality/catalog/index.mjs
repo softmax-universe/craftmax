@@ -67,7 +67,17 @@ export function checkCatalogCapture(capture,entry) {
     minMaterials:new Set(cells.map(c=>c.block)).size>=h.minMaterials};
   if(entry.sizeClass==='composition') {
     const route=cells.filter(c=>c.y===capture.groundY+1&&routeMaterials.has(c.block));
-    checks.connectedRoute=route.length>=2&&components(route).length===1;
+    // Catalog composition footprints are relative to the capture region. Count
+    // real ground-layer parts reached by the route, never empty declarations.
+    const reached=entry.components.filter(p=>!p.scenery).filter(({footprint:f})=>{
+      const part=cells.filter(c=>!routeMaterials.has(c.block)&&
+        c.x>=capture.region.min.x+f.x&&c.x<capture.region.min.x+f.x+f.w&&
+        c.z>=capture.region.min.z+f.z&&c.z<capture.region.min.z+f.z+f.d);
+      return part.length>=8&&route.some(c=>
+        c.x>=capture.region.min.x+f.x-1&&c.x<=capture.region.min.x+f.x+f.w&&
+        c.z>=capture.region.min.z+f.z-1&&c.z<=capture.region.min.z+f.z+f.d);
+    });
+    checks.connectedRoute=route.length>=2&&components(route).length===1&&reached.length>=3;
   }
   return {...result,checks,pass:Object.values(checks).every(Boolean)};
 }
