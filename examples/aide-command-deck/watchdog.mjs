@@ -105,6 +105,13 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     const active=new Set();
     for(const [id,h] of histories) {
       if(h.target.kind==='goal') {
+        for(const owner of new Set(h.owners.map(p=>p.task_id))) {
+          let task;try{task=lookupTask(owner);}catch{continue;}
+          if(task?.status!=='blocked')continue;
+          const keep=h.owners.map(p=>p.task_id!==owner);
+          h.receipts=h.receipts.filter((_,i)=>keep[i]);h.owners=h.owners.filter((_,i)=>keep[i]);
+          h.last.delete(owner);
+        }
         // A goal survives turnover in the bounded projection.
         if(!sidecar.view.goals.some(g=>g.id===h.target.id && g.status!=='active')){
           active.add(id);continue;
@@ -174,7 +181,11 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     catch {
       // A start without a Factory witness is still an unresolved admission.
       if(retrying)return;
-      if(starting && typed && !admission)admissions.set(data.id,{task_id:data.task_id,unverified:true});
+      if(starting && typed && !admission) {
+        const custody=[...pending.values()].find(p=>(p.task_ids ?? [p.id]).includes(data.task_id));
+        const revision=custody?.producerRevisions?.[data.task_id];
+        admissions.set(data.id,revision===undefined?{task_id:data.task_id,unverified:true}:{task_id:data.task_id,revision});
+      }
       if(starting && !typed)rememberStart(data.id,{task_id:data.task_id,unverified:true});
       if(!starting && typed && admission?.task_id===data.task_id)deferredAdmissions.set(data.id,data);
       // A missing observation may have been progress: never pause on stale zeros.
@@ -324,10 +335,14 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
               producerRevisions:{value:producerRevisions},
             });
             const ack=await pause(request);
+            const resumed=Object.entries(producerRevisions).some(([owner,revision])=>{
+              const task=lookupTask(owner);
+              return task?.status==='in_progress' && task.revision>revision;
+            });
             if(ack?.paused!==true && ack?.superseded!==true || ack.isCurrent?.()===false)
               throw Error('Watchdog retirement was not acknowledged');
-            superseded=ack.superseded===true;
-            paused=ack.paused===true;
+            superseded=ack.superseded===true || resumed;
+            paused=ack.paused===true && !superseded;
           }
           catch {if(!closed)sidecar.error({code:'watchdog.pause_failed',task_id,message:'Watchdog could not confirm producer retirement; retrying scoped pause.'});}
           if(closed || histories.get(id)!==h)return;
