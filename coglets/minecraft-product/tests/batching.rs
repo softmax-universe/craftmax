@@ -28,8 +28,9 @@ fn local_planning_cannot_be_batched_with_physical_actions() {
             let decision = json!({"action":null,"actions":steps});
             h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
             assert_eq!(acts(&h), 0);
-            assert_eq!(h.models.len(), 1);
-            assert!(h.actions.iter().any(|a| a.capability == "product.report" && a.args["status"].as_text() == Some("refused")));
+            assert_eq!(h.models.len(), 2, "rejected batch must replan, never partially dispatch");
+            let p: Value = serde_json::from_str(h.models[1].input["prompt"].as_text().unwrap()).unwrap();
+            assert!(p["plan_validation_errors"][0]["reason"].as_str().unwrap().contains(name));
         }
     }
 }

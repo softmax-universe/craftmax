@@ -23,31 +23,32 @@
         "planning",
         "brief"
       ],
-      "description": "Expand one building request into a cohesive architectural brief before placement; {} selects sensible defaults. Optional style, palette (4–6 block IDs), anchor {x,floor_y,z} from confirmed ground, facing, interior, roof. Context: observed memory/world and memory/profile; advisory only. Optional dimensions {width,depth,height}; site zone_names names the landmark then 3–6 secondary zones. Explicit owner requirements override defaults.",
+      "description": "Expand one building request into a cohesive architectural brief before placement; {} selects sensible defaults. Optional style, palette (1\u201312 distinct block IDs; duplicates normalized), anchor {x,floor_y,z} from confirmed ground, facing, interior, roof. Context: observed memory/world and memory/profile; advisory only. Optional dimensions {width,depth,height}; site zone_names names the landmark then 3\u20136 secondary zones. Explicit owner requirements override defaults. Advisory normalization: extra keys are ignored, anchor.y aliases floor_y, and style/roof/facing are clipped to 128 characters.",
       "input_schema": {
         "type": "object",
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "style": {
-            "type": "string",
-            "maxLength": 128
+            "type": "string"
           },
           "palette": {
             "type": "array",
-            "minItems": 4,
-            "maxItems": 6,
-            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 12,
+            "uniqueItems": false,
             "items": {
               "type": "string",
               "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
             }
           },
           "anchor": {
-            "type": "object",
-            "additionalProperties": false,
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true,
             "required": [
               "x",
-              "floor_y",
               "z"
             ],
             "properties": {
@@ -65,23 +66,38 @@
                 "type": "integer",
                 "minimum": -29999744,
                 "maximum": 29999744
+              },
+              "y": {
+                "type": "integer",
+                "minimum": -2048,
+                "maximum": 1980
               }
-            }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "floor_y"
+                ]
+              },
+              {
+                "required": [
+                  "y"
+                ]
+              }
+            ]
           },
           "facing": {
-            "type": "string",
-            "maxLength": 128
+            "type": "string"
           },
           "interior": {
             "type": "boolean"
           },
           "roof": {
-            "type": "string",
-            "maxLength": 128
+            "type": "string"
           },
           "dimensions": {
             "type": "object",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "required": [
               "width",
               "depth",
@@ -201,31 +217,32 @@
         "planning",
         "composition"
       ],
-      "description": "Compose a town square, park, retreat center or farmstead into a centerpiece and 3–6 separated sub-structure footprints, paths, lighting and landscaping. Same args as expand_build_brief. Missing anchor yields relative draft bounds, not world targets. Optional dimensions {width,depth,height}; site zone_names names the landmark then 3–6 secondary zones. Explicit owner requirements override defaults.",
+      "description": "Compose a town square, park, retreat center or farmstead into a centerpiece and 3\u20136 separated sub-structure footprints, paths, lighting and landscaping. Same args as expand_build_brief. Missing anchor yields relative draft bounds, not world targets. Optional dimensions {width,depth,height}; site zone_names names the landmark then 3\u20136 secondary zones. Explicit owner requirements override defaults. Advisory normalization: extra keys are ignored, anchor.y aliases floor_y, and style/roof/facing are clipped to 128 characters.",
       "input_schema": {
         "type": "object",
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "style": {
-            "type": "string",
-            "maxLength": 128
+            "type": "string"
           },
           "palette": {
             "type": "array",
-            "minItems": 4,
-            "maxItems": 6,
-            "uniqueItems": true,
+            "minItems": 1,
+            "maxItems": 12,
+            "uniqueItems": false,
             "items": {
               "type": "string",
               "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
             }
           },
           "anchor": {
-            "type": "object",
-            "additionalProperties": false,
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": true,
             "required": [
               "x",
-              "floor_y",
               "z"
             ],
             "properties": {
@@ -243,23 +260,38 @@
                 "type": "integer",
                 "minimum": -29999744,
                 "maximum": 29999744
+              },
+              "y": {
+                "type": "integer",
+                "minimum": -2048,
+                "maximum": 1980
               }
-            }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "floor_y"
+                ]
+              },
+              {
+                "required": [
+                  "y"
+                ]
+              }
+            ]
           },
           "facing": {
-            "type": "string",
-            "maxLength": 128
+            "type": "string"
           },
           "interior": {
             "type": "boolean"
           },
           "roof": {
-            "type": "string",
-            "maxLength": 128
+            "type": "string"
           },
           "dimensions": {
             "type": "object",
-            "additionalProperties": false,
+            "additionalProperties": true,
             "required": [
               "width",
               "depth",
@@ -419,10 +451,10 @@
         "planning",
         "refinement"
       ],
-      "description": "After confirmed shell receipts, assess missing depth and produce a finishing checklist before completion. args_json: {missing_details?:string[]}. Planning alone never proves details were placed.",
+      "description": "After confirmed shell receipts, assess missing depth and produce a finishing checklist before completion. args_json: {missing_details?:string[]}. Planning alone never proves details were placed. Advisory normalization: extra keys are ignored, anchor.y aliases floor_y, and style/roof/facing are clipped to 128 characters.",
       "input_schema": {
         "type": "object",
-        "additionalProperties": false,
+        "additionalProperties": true,
         "properties": {
           "missing_details": {
             "type": "array",
@@ -476,7 +508,17 @@
         }
       }
     },
-    {"id":"kb_search","version":1,"op":"kb.search","description":"Look up the offline Minecraft knowledge base (memory/minecraft): exact block ids, block-state properties, recipes, mechanics and building palettes. Read-only, does not touch the world. args_json: {q?,category?,k?}; category is block, family, recipe, mechanic or palette; k 1..10 (default 5). Returns compact top-K summaries; follow with kb_read."},
-    {"id":"kb_read","version":1,"op":"kb.read","description":"Read one full memory/minecraft entry by id from a kb_search result (for example block:oak_stairs, recipe:lantern, palette:cottage, mechanic:gravity). Read-only. args_json: {id}."}
+    {
+      "id": "kb_search",
+      "version": 1,
+      "op": "kb.search",
+      "description": "Look up the offline Minecraft knowledge base (memory/minecraft): exact block ids, block-state properties, recipes, mechanics and building palettes. Read-only, does not touch the world. args_json: {q?,category?,k?}; category is block, family, recipe, mechanic or palette; k 1..10 (default 5). Returns compact top-K summaries; follow with kb_read."
+    },
+    {
+      "id": "kb_read",
+      "version": 1,
+      "op": "kb.read",
+      "description": "Read one full memory/minecraft entry by id from a kb_search result (for example block:oak_stairs, recipe:lantern, palette:cottage, mechanic:gravity). Read-only. args_json: {id}."
+    }
   ]
 }

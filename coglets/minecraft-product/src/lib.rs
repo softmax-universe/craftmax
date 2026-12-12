@@ -7,6 +7,7 @@ use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 pub mod architecture;
 mod receipts;
+mod validation;
 pub use receipts::compact_receipts;
 
 pub const ID: &str = "coglet:9999999999999999999999999999999999999999999999999999999999999999";
@@ -71,6 +72,8 @@ struct Job {
     play_profile: Option<String>,
     advertised_ops: Option<Vec<String>>,
     rounds: u64,
+    #[serde(default)]
+    validation_errors: Vec<Value>,
     model: Option<String>,
     flight: Option<Flight>,
     receipts: Vec<String>,
@@ -188,8 +191,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
     let args: Value = serde_json::from_str(&step.args_json).map_err(|_| bad())?;
     let m = args.as_object().ok_or_else(bad)?;
     if architecture::is_planning(&step.skill) {
-        architecture::validate(&step.skill, &args)?;
-        return Ok(("local.plan", args));
+        return Ok(("local.plan", architecture::normalize(&step.skill, &args)?));
     }
     let (op, allowed): (&str, &[&str]) = match step.skill.as_str() {
         "request_capability" | "factory_ticket" => ("factory.request", factory::FIELDS),
@@ -405,47 +407,6 @@ fn is_world_state(wire: &str) -> bool {
     serde_json::from_str::<Value>(wire).is_ok_and(|value| value["method"] == "mc.state")
 }
 
-/// Validate a decision's step(s) into `(op, args)` pairs for this job.
-fn calls(
-    job: &Job,
-    decision: &Decision,
-    learned: &[learned::Recipe],
-) -> Result<Vec<(&'static str, Value)>, HostError> {
-    let steps: Vec<&Step> = match (&decision.action, &decision.actions) {
-        (Some(_), Some(batch)) if !batch.is_empty() => return Err(bad()),
-        (Some(step), _) => vec![step],
-        (None, Some(batch)) if batch.len() <= MAX_BATCH => batch.iter().collect(),
-        (None, Some(_)) => return Err(bad()),
-        (None, None) => vec![],
-    };
-    let mut expanded = Vec::new();
-    for step in steps {
-        if let Some(recipe) = learned.iter().find(|r| r.id == step.skill) {
-            if step.args_json != "{}" {
-                return Err(bad());
-            }
-            expanded.extend(recipe.steps.iter());
-        } else {
-            expanded.push(step);
-        }
-    }
-    if expanded.len() > MAX_BATCH {
-        return Err(bad());
-    }
-    expanded
-        .into_iter()
-        .map(|step| {
-            let call = skill(step)?;
-            if call.0 == "local.plan" {
-                // Local planners consume one round and cannot share a physical batch.
-                if decision.action.is_none() { return Err(bad()); }
-                Ok(call)
-            } else {
-                job.supports(call.0).then_some(call).ok_or_else(bad)
-            }
-        })
-        .collect()
-}
 fn dispatch<H: Host>(
     ctx: &mut Context<'_, H>,
     job: &mut Job,
@@ -535,6 +496,8 @@ fn request<H: Host>(
         ),
         "architecture_guidance": architecture::GUIDANCE,
         "round": job.rounds,
+        "plan_validation_errors": job.validation_errors,
+        "validation_guidance": "Rejected plans sent no actions. Correct the named skill/Decision using the validation reason and catalog, then continue the same request. These local errors are not adapter receipts or completion evidence.",
         "memory_context": job.memory_context,
         "build_plan": job.build_plan,
         "finishing_plan": job.finishing_plan,
@@ -712,6 +675,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 play_profile,
                 advertised_ops,
                 rounds: 0,
+                validation_errors: vec![],
                 model: None,
                 flight: None,
                 receipts: s.goal_receipts.clone(),
@@ -772,32 +736,19 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
                 return report(ctx, &job, "failed");
             }
-            let decision = serde_json::from_str::<Decision>(text(e, "decision_json")?);
-            let validated = decision.map_err(|_| bad()).and_then(|decision| {
-                if decision.reply.as_deref().is_some_and(|reply| {
-                    reply.len() > 1024 || reply.chars().any(|c| c.is_control() && c != '\n')
-                }) || decision.thought.as_deref().is_some_and(|thought| {
-                    thought.trim().is_empty()
-                        || thought.chars().count() > 160
-                        || thought.chars().any(char::is_control)
-                }) {
-                    return Err(bad());
+            let validated = validation::decision(&job, text(e, "decision_json")?, &s.learned);
+            let (decision, call) = match validated {
+                Ok(valid) => valid,
+                Err(reason) => {
+                    job.validation_errors.push(json!({"source":"local.validation","code":"invalid_plan","reason":reason}));
+                    if job.validation_errors.len() <= 2 && job.rounds < MAX_ROUNDS {
+                        request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                        s.active = Some(job);
+                        return Ok(());
+                    }
+                    say(ctx, "I couldn't use that plan. No further actions were sent.", &job.correlation)?;
+                    return report(ctx, &job, "refused");
                 }
-                if decision.goal_title.as_deref().is_some_and(|title| {
-                    !bounded(title, 240) || title.chars().any(char::is_control)
-                }) {
-                    return Err(bad());
-                }
-                let call = calls(&job, &decision, &s.learned)?;
-                Ok((decision, call))
-            });
-            let Ok((decision, call)) = validated else {
-                say(
-                    ctx,
-                    "I couldn't use that plan. No further actions were sent.",
-                    &job.correlation,
-                )?;
-                return report(ctx, &job, "refused");
             };
             if decision.thought.is_some() || decision.goal_title.is_some() {
                 emit(

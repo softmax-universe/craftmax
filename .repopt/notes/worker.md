@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Product planner validation retries are local-only (two per owner turn), persisted in plan_validation_errors, never adapter receipts or action retries. Advisory architecture input is normalized before planning; mutation skill validation stays strict. Offline regression: cargo test --locked --manifest-path coglets/minecraft-product/Cargo.toml.
+
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
 - Mandatory active instructions: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md). Relocated verbatim; all remain in force.

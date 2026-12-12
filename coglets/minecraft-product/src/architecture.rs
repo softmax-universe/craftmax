@@ -16,31 +16,42 @@ pub const GUIDANCE: &str = concat!(
 
 pub fn is_planning(id: &str) -> bool { SKILLS.contains(&id) }
 
-/// Small strict typed input shared by the three local skills. Anchor is supplied
-/// only from observed support; null means a draft still requiring a ground query.
-pub fn validate(id: &str, args: &Value) -> Result<(), HostError> {
-    let m = args.as_object().ok_or(HostError::InvalidArgument)?;
-    let allowed = if id == "refine_build_details" { & ["missing_details"][..] }
-        else { & ["style", "palette", "anchor", "facing", "interior", "roof", "dimensions", "zone_names"][..] };
-    if !is_planning(id) || m.keys().any(|k| !allowed.contains(&k.as_str())) { return Err(HostError::InvalidArgument); }
+/// Normalize advisory input only; these skills never grant block-write authority.
+pub fn normalize(id: &str, args: &Value) -> Result<Value, HostError> {
+    let mut m = args.as_object().cloned().ok_or(HostError::InvalidArgument)?;
+    let allowed = if id == "refine_build_details" { &["missing_details"][..] }
+        else { &["style", "palette", "anchor", "facing", "interior", "roof", "dimensions", "zone_names"][..] };
+    if !is_planning(id) { return Err(HostError::InvalidArgument); }
+    m.retain(|k, _| allowed.contains(&k.as_str()));
     for key in ["style", "facing", "roof"] {
-        if let Some(v) = m.get(key) {
-            if !v.as_str().is_some_and(|s| !s.trim().is_empty() && s.len() <= 128 && !s.chars().any(char::is_control)) { return Err(HostError::InvalidArgument); }
+        if let Some(v) = m.get_mut(key) {
+            let s = v.as_str().filter(|s| !s.trim().is_empty() && !s.chars().any(char::is_control))
+                .ok_or(HostError::InvalidArgument)?;
+            *v = json!(s.chars().take(128).collect::<String>());
         }
     }
     if m.get("interior").is_some_and(|v| !v.is_boolean()) { return Err(HostError::InvalidArgument); }
-    if let Some(p) = m.get("palette") {
-        let p = p.as_array().ok_or(HostError::InvalidArgument)?;
-        if !(4..=6).contains(&p.len()) || p.iter().enumerate().any(|(i,v)| !super::resource(Some(v)) || p[..i].contains(v)) { return Err(HostError::InvalidArgument); }
+    if let Some(p) = m.get_mut("palette") {
+        let p = p.as_array_mut().ok_or(HostError::InvalidArgument)?;
+        let mut unique = Vec::new();
+        for v in p.iter() {
+            if !super::resource(Some(v)) { return Err(HostError::InvalidArgument); }
+            if !unique.contains(v) { unique.push(v.clone()); }
+        }
+        if !(1..=12).contains(&unique.len()) { return Err(HostError::InvalidArgument); }
+        *p = unique;
     }
-    if let Some(a) = m.get("anchor") {
-        let a = a.as_object().ok_or(HostError::InvalidArgument)?;
-        if a.len() != 3 { return Err(HostError::InvalidArgument); }
+    if let Some(a) = m.get_mut("anchor").filter(|v| !v.is_null()) {
+        let a = a.as_object_mut().ok_or(HostError::InvalidArgument)?;
+        if !a.contains_key("floor_y") {
+            if let Some(y) = a.get("y").cloned() { a.insert("floor_y".into(), y); }
+        }
+        a.retain(|k, _| ["x", "floor_y", "z"].contains(&k.as_str()));
         for (k,lo,hi) in [("x",-29_999_744,29_999_744),("floor_y",-2048,1980),("z",-29_999_744,29_999_744)] { super::integer(a,k,lo,hi)?; }
     }
-    if let Some(d) = m.get("dimensions") {
-        let d = d.as_object().ok_or(HostError::InvalidArgument)?;
-        if d.len() != 3 { return Err(HostError::InvalidArgument); }
+    if let Some(d) = m.get_mut("dimensions") {
+        let d = d.as_object_mut().ok_or(HostError::InvalidArgument)?;
+        d.retain(|k, _| ["width", "depth", "height"].contains(&k.as_str()));
         for key in ["width", "depth", "height"] { super::integer(d, key, 3, 64)?; }
     }
     if let Some(names) = m.get("zone_names") {
@@ -51,10 +62,16 @@ pub fn validate(id: &str, args: &Value) -> Result<(), HostError> {
         let d = d.as_array().ok_or(HostError::InvalidArgument)?;
         if d.len() > 12 || d.iter().any(|v| !v.as_str().is_some_and(|s| !s.is_empty() && s.len() <= 160 && !s.chars().any(char::is_control))) { return Err(HostError::InvalidArgument); }
     }
-    Ok(())
+    Ok(Value::Object(m))
+}
+
+pub fn validate(id: &str, args: &Value) -> Result<(), HostError> {
+    normalize(id, args).map(|_| ())
 }
 
 pub fn plan(id: &str, request: &str, args: &Value, observation: Option<&str>, previous: Option<&Value>) -> Value {
+    let normalized = normalize(id, args).unwrap_or_else(|_| json!({}));
+    let args = &normalized;
     let wire: Value = observation.and_then(|s| serde_json::from_str(s).ok()).unwrap_or(Value::Null);
     let data = &wire["params"]["data"];
     let board = &data["blackboard"];
