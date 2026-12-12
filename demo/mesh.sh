@@ -103,7 +103,7 @@ up)
   for pidfile in "$DIR/a/paper.pid" "$DIR/b/paper.pid" "$DIR/velocity.pid"; do
     alive "$pidfile" && die "existing process in $pidfile; down this fixture first"
   done
-  for port in "$BASE" "$((BASE+10))" "$((BASE+15))" "$((BASE+100))" "$((BASE+110))" "$((BASE+115))" "$PROXY"; do
+  for port in "$BASE" "$((BASE+1))" "$((BASE+10))" "$((BASE+15))" "$((BASE+100))" "$((BASE+101))" "$((BASE+110))" "$((BASE+115))" "$PROXY"; do
     listening "$port" && die "loopback port $port is already in use"
   done
   [ -f "${ADAPTER_JAR:-$HERE/../adapter/build/libs/craftmax-adapter.jar}" ] || die 'build the reference adapter jar first'

@@ -41,7 +41,7 @@ OWN=true
 demo/server.sh up
 eval "$(demo/server.sh env)"
 node packs/demo-town/build-village.mjs --disposable > "$CRAFTMAX_STATE/village.json"
-echo "Village ready on 127.0.0.1:$MC_PORT (join with vanilla Minecraft 1.21.8)."
+echo "Village ready on 127.0.0.1:$MC_PORT (1.21.8 test-owner bridge); join vanilla Minecraft 26.4 at 127.0.0.1:$PAPER_MC_PORT."
 echo "Stop with: CRAFTMAX_STATE=$CRAFTMAX_STATE demo/village.sh --down"
 if [ "$DIRECTOR" = true ]; then
   export VILLAGE_ROSTER="$CRAFTMAX_STATE/village.json" VILLAGE_LEDGER="$CRAFTMAX_STATE/village-text-ledger"
