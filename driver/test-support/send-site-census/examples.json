@@ -426,9 +426,9 @@
   },
   "examples/aide-command-deck/hud.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "30af3932361acfa1c196012a92d439766163e02fdd19db631a2d9703302c3b84",
-    "callsSignature": "88f526df7cec757c7127bfae57a79084103fe86dd085022c3a2bc64bd0e84f6e",
-    "callCount": 111,
+    "executableSignature": "abee87659bcfe6646af387c0b48f56311653c389f2023af724408c312c584583",
+    "callsSignature": "e2fe566c9c5e17ed0ece4372266babc4827fa9cce8bca430e37c382a7be00950",
+    "callCount": 100,
     "sendSites": [
       {
         "context": "<module>/createHudSync/flush",
@@ -584,8 +584,8 @@
   },
   "examples/aide-command-deck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "1cc6844fa2da38e19bf659f434d81033937b4a85f74addb95f396f8270bdd2b4",
-    "callsSignature": "cb1018545de38b91274c3b882710200e86108278bb5538030ce02ad6681318ed",
+    "executableSignature": "5b9e9d735fc254e0f28b1b073891c3b1828c773d95337a3c8813c83e8abf0e2c",
+    "callsSignature": "98e61d9a15871404e3398c8b86cc34f6873f21a798b3e63e4f609c9a64b824a6",
     "callCount": 699,
     "sendSites": [
       {
@@ -1682,10 +1682,16 @@
   },
   "examples/aide-command-deck/voice-ui.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "2a5b23b459f63be2d67b24b95fab7605075fd986f7b791936acbaa5a595644b0",
-    "callsSignature": "bd57dbebf62da054df491da5edf3ca98edbea1d1ca4ef64b4d014e11c9441610",
-    "callCount": 220,
+    "executableSignature": "04ae6f74027b7e26ff3c055d1e466c7c4b39c359eb92d31a4bb5694752d9ce0e",
+    "callsSignature": "7fae6163660a3e9a521b95acd4d324f695aae601e1bb28e7f1a8161140d8c25c",
+    "callCount": 241,
     "sendSites": [
+      {
+        "context": "<module>/mountVoice/subtitle",
+        "callee": "fetch",
+        "type": "CallExpression",
+        "signature": "601588dedb300d8596f71593e8ed8a37b33c66882187c5e0f765a7f859157cd0"
+      },
       {
         "context": "<module>/mountVoice/start/session",
         "callee": "fetch",
@@ -1702,7 +1708,7 @@
         "context": "<module>/mountVoice/start/response",
         "callee": "fetch",
         "type": "CallExpression",
-        "signature": "ed7068efcd3f18f8448fc5761108d3e584d933c684f9d71cf9a2f11c4437d8a2"
+        "signature": "0bc96f1aa982ef1bc8725d9ba0f43788f9496997cda19e340a16dcaf52324cbd"
       },
       {
         "context": "<module>/mountVoice/pump/response",

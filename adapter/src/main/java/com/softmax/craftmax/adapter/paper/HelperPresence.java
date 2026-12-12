@@ -23,22 +23,28 @@ final class HelperPresence {
         return com.softmax.craftmax.adapter.core.HelperPresenceState.pose(mood, age);
     }
 
+    static boolean sameWorldOwner(Mob body, Player owner) {
+        return owner != null && owner.isOnline() && owner.getWorld().equals(body.getWorld());
+    }
+
+    void subtitle(HelperBodies.Body body, boolean enabled, String text) {
+        Player owner = body.player();
+        if (enabled && body.entity.isValid() && !body.entity.isDead() && body.presentable(owner))
+            HelperHud.renderSubtitle(owner, text);
+    }
+
     void present(HelperBodies.Body body, boolean presentable, boolean hudEnabled, long tick, HelperBubbles bubbles) {
         if (!presentable) body.clearPresence();
         boolean active = body.runner.activeId() != null;
-        body.lastHud = present(body.entity, body.player(), body.anchor, body.externalMood,
-            body.walker(), active, presentable && hudEnabled, tick, bubbles, body.name,
-            HelperHud.status(active, body.statusText, body.externalStatus), body.lastHud);
+        present(body.entity, body.player(), body.anchor, body.externalMood, body.walker(), active,
+            presentable && hudEnabled, tick, bubbles, HelperHud.status(active, body.statusText, body.externalStatus));
     }
 
-    /** Keep cosmetic animation, private label and ActionBar on one presentation clock. */
-    String present(Mob body, Player owner, Location anchor, HelperMood explicitMood,
-                   boolean walker, boolean active, boolean enabled, long tick,
-                   HelperBubbles bubbles, String name, String status, String lastHud) {
+    void present(Mob body, Player owner, Location anchor, HelperMood explicitMood,
+                 boolean walker, boolean active, boolean enabled, long tick, HelperBubbles bubbles, String status) {
         HelperMood current = tick(body, owner, anchor,
             explicitMood != null ? explicitMood : HelperMood.infer(status), walker, active, enabled, tick);
         bubbles.update(body, owner, status, current, enabled);
-        return enabled ? HelperHud.renderStatus(owner, name, active, status, status, lastHud, tick) : lastHud;
     }
 
     HelperMood tick(Mob body, Player owner, Location anchor, HelperMood next,

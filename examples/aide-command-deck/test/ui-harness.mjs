@@ -119,7 +119,7 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
     window:{addEventListener(){},AbortController,RTCPeerConnection:class {},AudioContext:class {},
       navigator:{mediaDevices:{getUserMedia:() => new Promise(() => {})}},localStorage:{getItem:key => storage.get(key),setItem:(key,value) => storage.set(key,value)}},
     Date:class extends Date { static now() { return now; } },
-    setTimeout:fn => { timeouts.push(fn); return timeouts.length; },clearTimeout(){},setInterval:fn => timers.push(fn),
+    setTimeout:fn => { timeouts.push(fn); return timeouts.length; },clearTimeout(){},setInterval:fn => timers.push(fn),clearInterval(){},
     fetch:async (path,options={}) => {
       const request = {path,method:options.method ?? 'GET',body:options.body ? JSON.parse(options.body) : undefined};
       calls.push(request);

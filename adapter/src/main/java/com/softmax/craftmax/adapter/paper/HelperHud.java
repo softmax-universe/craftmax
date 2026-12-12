@@ -9,7 +9,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-/** ActionBar status HUD formatting and `/helper hud` command handling. */
+/** Private bubble formatting and `/helper hud` subtitle transport. */
 final class HelperHud {
     static void resting(org.bukkit.entity.Player player, org.bukkit.World world, String name) {
         if (player != null && player.getWorld().equals(world))
@@ -72,15 +72,8 @@ final class HelperHud {
         return text.substring(0, split) + "\n" + text.substring(split + 1);
     }
 
-    static String renderStatus(Player owner, String name, boolean active, String actionText, String externalStatus,
-                               String lastHud, long ticks) {
-        if (owner == null) return lastHud;
-        String statusNow = status(active, actionText, externalStatus);
-        if (!statusNow.equals(lastHud) || ticks % 20 == 0) {
-            owner.sendActionBar(Component.text("[AI] " + name + ": " + statusNow));
-            return statusNow;
-        }
-        return lastHud;
+    static void renderSubtitle(Player owner, String text) {
+        owner.sendActionBar(text.isEmpty() ? Component.empty() : Component.text(text));
     }
 
     static boolean handleCommand(CommandSender sender, String[] args, java.util.function.BiFunction<String, HelperMood, String> setStatus) {

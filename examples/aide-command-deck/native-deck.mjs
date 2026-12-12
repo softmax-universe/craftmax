@@ -200,7 +200,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       sidecar.emit('presence.update', { mood: 'done', label: faceLabel.text, detail: '', milestoneText: null });
     if (isLive(activeBody)) {
       hudCustody ??= pinSelected(activeBody);
-      hud?.syncHud(sidecar.view);
+      hud?.syncHud({});
     }
   }
   const output = target => async value => {
@@ -246,7 +246,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (shown && current && target === activeBody && (missionNow === undefined || missionNow === 'done')) {
         faceLabel = { body: target, text: shownText, until: Date.now() + 3000 };
         sidecar.emit('presence.update', { mood: 'done', label: shownText, detail: '', milestoneText: null });
-        hud?.syncHud(sidecar.view);
+        hud?.syncHud({});
       } else if (!shown) {
         if (current) heldReply.delete(target); // A refused reply must not let an earlier interim one stand in for it.
       } else if (current && missionNow === 'working') {
@@ -478,7 +478,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson,
       memoryContextJson: JSON.stringify({ world: memory.world, profile: {
         preferences: memory.profile?.preferences, rules: memory.profile?.rules } }) });
-    hud?.admitTurn(turn);
+    if (turn) hud?.admitTurn(turn, text);
     refresh();
     pending.catch(fail).finally(refresh);
     return { accepted: true, id: correlation, thread: sidecar.thread };
