@@ -4,9 +4,17 @@
 const BUILD_OPS = new Set(['mc.place', 'mc.fill_area', 'mc.clear_area']);
 const APPROACH_RADIUS = 2; // adapter reach is 4 blocks; stop comfortably inside it.
 
-export const isOutOfReach = outcome => outcome?.source === 'adapter' &&
-  (outcome.result?.code === 'out_of_reach' || outcome.result?.note === 'out_of_reach') &&
-  ['rejected', 'failed'].includes(outcome.result?.status);
+function isZeroChangeReachRefusal(outcome) {
+  if (outcome?.source !== 'adapter' || outcome.truncated) return false;
+  const { status, code, note, evidence } = outcome.result ?? {};
+  const { changed, completed } = evidence ?? {};
+  if (evidence?.truncated || (changed !== undefined && (!Array.isArray(changed) || changed.length !== 0)) ||
+    (completed !== undefined && completed !== 0)) return false;
+  // Rejection is pre-effect. Interrupted work needs an explicit zero-change receipt.
+  return (status === 'rejected' && code === 'out_of_reach') ||
+    (status === 'failed' && (code === 'out_of_reach' || (code === 'interrupted' && note === 'out_of_reach')) &&
+      Array.isArray(changed) && completed === 0);
+}
 
 /** Centre of the action's target, from already-validated integer coordinates. */
 export function approachTarget(op, args) {
@@ -17,7 +25,7 @@ export function approachTarget(op, args) {
 
 export async function actWithApproach({ act, op, args, deadline_s, playProfile, onStep = () => {} }) {
   const outcome = await act(op, args, deadline_s);
-  if (playProfile !== 'creative-sandbox' || !isOutOfReach(outcome)) return outcome;
+  if (playProfile !== 'creative-sandbox' || !isZeroChangeReachRefusal(outcome)) return outcome;
   const target = approachTarget(op, args);
   if (!target) return outcome;
   let moved;

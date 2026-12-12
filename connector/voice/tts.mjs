@@ -31,8 +31,8 @@ export function providerTTS({key, endpoint='https://api.openai.com/v1/audio/spee
         continue;
       }
       if (response.ok) break;
-      await response.body?.cancel();
       failure = Object.assign(Error(`TTS failed (HTTP ${response.status})`),{status:response.status,attempts:attempt+1});
+      try { await response.body?.cancel(); } catch { /* Preserve the HTTP failure if cleanup fails. */ }
       if (response.status !== 429 && response.status < 500) break;
     }
     if (failure) throw failure;

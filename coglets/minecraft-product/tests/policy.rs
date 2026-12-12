@@ -456,3 +456,37 @@ fn large_builds_are_not_cut_off_at_sixteen_rounds() {
     assert!(h.models.len() > 17);
     assert!(!h.actions.iter().any(|a| a.capability == "face.say"));
 }
+
+#[test]
+fn repeated_movement_is_skipped_at_the_head_and_within_a_batch() {
+    let come = json!({"skill":"come","args_json":"{}"});
+    for already_arrived in [true, false] {
+        let (mut h, corr) = build_job();
+        if already_arrived {
+            let req = h.models.last().unwrap().id.clone();
+            let decision = json!({"action":come});
+            h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
+            done(&mut h, &corr, "done");
+        }
+        let req = h.models.last().unwrap().id.clone();
+        let decision = json!({"action":null,"actions":[come, come, place(0)]});
+        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
+        if !already_arrived {
+            assert_eq!(acts(&h), 1);
+            done(&mut h, &corr, "done");
+        }
+        assert_eq!(acts(&h), 2);
+        let action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap();
+        assert_eq!(action.args["op"].as_text(), Some("mc.place"));
+    }
+}
+
+#[test]
+fn compact_receipts_preserve_completed_and_mark_retained_samples() {
+    let full = json!({"op":"mc.clear_area","args_json":"{}","outcome":{
+        "source":"adapter","truncated":true,"result":{"status":"failed","code":"interrupted",
+        "evidence":{"completed":96,"changed":vec![0; 83]}}}}).to_string();
+    let mut receipts = vec![full; 4];
+    compact_receipts(&mut receipts);
+    assert!(receipts[0].contains("completed=96 truncated=true changed_samples=83"), "{}", receipts[0]);
+}

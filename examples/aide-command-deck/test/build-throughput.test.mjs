@@ -1,7 +1,7 @@
 // Build throughput: out_of_reach auto-approach, TTS retry/status reporting, queue-while-busy.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {actWithApproach,approachTarget,isOutOfReach} from '../native-approach.mjs';
+import {actWithApproach,approachTarget} from '../native-approach.mjs';
 import {providerTTS} from '../../../connector/voice/tts.mjs';
 import {voiceRoutes} from '../voice.mjs';
 import {createServer} from 'node:http';
@@ -32,7 +32,29 @@ test('auto-approach never loops, ignores other profiles/ops and surfaces the ori
   const throws=async(op)=>{if(op==='mc.goto')throw Error('revoked');return reach;};
   assert.equal((await actWithApproach({act:throws,op:'mc.place',args:{x:1,y:2,z:3},playProfile:'creative-sandbox'})).result.code,'out_of_reach');
   assert.equal(approachTarget('mc.place',{x:'1'}),undefined);
-  assert.equal(isOutOfReach(done('placed')),false);
+});
+
+test('area recovery requires a confirmed zero-change reach refusal', async () => {
+  for (const op of ['mc.fill_area', 'mc.clear_area']) {
+    for (const [source, evidence, truncated, recover] of [
+      ['adapter', { changed: [], completed: 0 }, false, true],
+      ['adapter', { changed: [{ x: 1, y: 70, z: 0 }], completed: 1 }, false, false],
+      ['adapter', { changed: [], completed: 1 }, false, false],
+      ['adapter', {}, false, false],
+      ['adapter', { changed: [], completed: 0 }, true, false],
+      ['protocol', { changed: [], completed: 0 }, false, false],
+    ]) {
+      const receipt = { source, truncated, result: { status: 'failed', code: 'interrupted', note: 'out_of_reach', evidence } };
+      const calls = [];
+      const act = async name => {
+        calls.push(name);
+        return calls.length === 1 ? receipt : done(name === 'mc.goto' ? 'arrived' : 'completed');
+      };
+      const result = await actWithApproach({ act, op, args: { x: 0, y: 70, z: 0 }, playProfile: 'creative-sandbox' });
+      assert.deepEqual(calls, recover ? [op, 'mc.goto', op] : [op]);
+      if (!recover) assert.equal(result, receipt);
+    }
+  }
 });
 
 test('TTS rejects unbounded or malformed retry configuration',()=>{
@@ -53,6 +75,19 @@ test('TTS retries transient failures with bounded backoff and reports the real H
   await assert.rejects(down('hi',{}),e=>e.status===500&&e.attempts===3&&/HTTP 500/.test(e.message)&&!/secret/.test(e.message));
   assert.equal(calls,3,'bounded');
 });
+test('TTS keeps HTTP status and retry count when an errored response body cannot cancel', async () => {
+  for (const [status, attempts] of [[503, 3], [401, 1]]) {
+    let calls = 0;
+    const speak = providerTTS({ key: 'k', sleep: async () => {}, transport: async () => {
+      calls++;
+      const body = new ReadableStream({ start(controller) { controller.error(Error('socket reset')); } });
+      return new Response(body, { status });
+    } });
+    await assert.rejects(speak('hi', {}), { message: `TTS failed (HTTP ${status})`, status, attempts });
+    assert.equal(calls, attempts);
+  }
+});
+
 test('TTS does not retry auth/validation errors and wraps network faults',async()=>{
   let calls=0;
   const bad=providerTTS({key:'k',sleep:async()=>{},transport:async()=>{calls++;return resp(401);}});

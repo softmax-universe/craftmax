@@ -315,29 +315,56 @@ test('Duplex retires the old server session after a helper switch and requires f
     [['h_dot', 'Hello Dot']]);
 });
 
-test('owner chat during an active turn is queued, coalesced, bounded and delivered as one follow-up', async t => {
-  const entered = deferred(), commit = deferred(), delivered = [];
+test('queued owner turns drain FIFO with their own snapshots and a four-message cap', async t => {
+  const entered = deferred(), commit = deferred(), requests = [];
   const { deck, connector } = await setup(t, {
     async event(_guest, event) {
-      delivered.push(event);
-      if (delivered.length === 1) { entered.resolve(); await commit.promise; }
+      if (event.kind !== 'user.request') return;
+      requests.push(event.payload);
+      if (requests.length === 1) { entered.resolve(); await commit.promise; }
     },
   });
-  connector.emit('notification', { server: 'paper', message: { method: 'body.appeared', params: { body: 'h_pip', seq: 1,
-    data: { owner: { player: 'p_owner', online: true } } } } });
-  connector.emit('notification', { server: 'paper', message: { method: 'mc.state', params: { body: 'h_pip', seq: 2,
-    data: { pos: { x: 2, y: 64, z: 0 }, owner: { player: 'p_owner', online: true } } } } });
-  await entered.promise;
   const c = deck.controls;
   assert.equal((await c.chat('first')).accepted, true);
+  await entered.promise;
   await assert.rejects(c.chat('x'.repeat(4097)), /Invalid native owner chat/);
-  assert.equal((await c.chat('second')).queued, true);
-  await assert.rejects(c.chat('x'.repeat(4090)), /4096-byte turn limit/);
-  for (const text of ['third', 'fourth', 'fifth']) assert.equal((await c.chat(text)).queued, true);
+  const heard = (seq, text, x) => connector.emit('notification', { server: 'paper', message: {
+    method: 'mc.heard', params: { body: 'h_pip', seq,
+      data: { player: 'p_owner', text, owner_snapshot: { looking_at: { x, y: 70, z: 0 } } } },
+  } });
+  heard(1, 'Clear this wall', 2);
+  heard(2, 'Build a door here', 9);
+  const ungrounded = 'x'.repeat(4096);
+  assert.equal((await c.chat(ungrounded)).position, 3);
+  heard(3, 'Place a block there', 14);
   await assert.rejects(c.chat('sixth'), /Too many owner messages queued/);
   commit.resolve();
-  for (let i = 0; i < 5; i++) await new Promise(setImmediate);
-  const requests = delivered.filter(e => e.kind === 'user.request');
-  assert.equal(requests.length, 2, 'first turn plus one coalesced follow-up');
-  assert.equal(requests[1].payload.intent, 'second\nthird\nfourth\nfifth');
+  await new Promise(setImmediate);
+  assert.deepEqual(requests.map(({ intent }) => intent),
+    ['first', 'Clear this wall', 'Build a door here', ungrounded, 'Place a block there']);
+  assert.deepEqual(requests.map(({ owner_snapshot_json }) =>
+    owner_snapshot_json && JSON.parse(owner_snapshot_json).looking_at.x), [undefined, 2, 9, undefined, 14]);
+});
+
+test('Stop during a queued turn discards the remaining FIFO entries', async t => {
+  const first = deferred(), second = deferred(), entered = deferred(), requests = [];
+  const { deck } = await setup(t, {
+    async event(_guest, event) {
+      if (event.kind !== 'user.request') return;
+      requests.push(event.payload.intent);
+      if (requests.length === 1) await first.promise;
+      if (requests.length === 2) { entered.resolve(); await second.promise; }
+    },
+  });
+  const c = deck.controls;
+  assert.equal((await c.chat('first')).accepted, true);
+  assert.equal((await c.chat('second')).queued, true);
+  assert.equal((await c.chat('third')).queued, true);
+  first.resolve();
+  await entered.promise;
+  const stopping = c.cancel();
+  second.resolve();
+  assert.equal((await stopping).paused, true);
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, ['first', 'second']);
 });

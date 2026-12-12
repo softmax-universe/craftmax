@@ -338,35 +338,38 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       observe({ server: 'paper', message: { jsonrpc: '2.0', method: 'mc.state', params: state } });
     return product;
   }
-  // Owner chat that arrives while this helper's own turn is running is queued
-  // (bounded, coalesced) and admitted as one follow-up turn when it ends, instead
-  // of being rejected. Stop, custody changes and other busy states still reject.
+  // Drain one owner turn at a time, keeping its original command-time snapshot.
   const queuedChat = new Map(), MAX_QUEUED_CHAT = 4;
   function queueWhileBusy(target, text, ownerSnapshotJson) {
     const product = products.get(target);
-    if (!product?.turnBusy || product.pausing || product.closed || product.needsRecovery || transitioning ||
+    const waiting = queuedChat.get(target);
+    const generation = custody.get(target);
+    const queued = waiting?.admission === chatAdmission && waiting.generation === generation;
+    if (!product || (!product.turnBusy && !queued) || product.pausing || product.closed || product.needsRecovery || transitioning ||
       startups.has(target) || directWork.has(target) || !product.current(product.epoch) ||
       [...products.values()].some(p => p !== product && isLive(p.body) && (p.turnBusy || p.pausing)) ||
       [...directWork].some(([, work]) => work.live() && !work.stopping)) return undefined;
-    const entry = queuedChat.get(target) ?? { texts: [], ownerSnapshotJson, admission: chatAdmission, generation: custody.get(target) };
-    if (entry.admission !== chatAdmission || entry.generation !== custody.get(target)) { entry.texts = []; entry.admission = chatAdmission; entry.generation = custody.get(target); }
-    if (entry.texts.length >= MAX_QUEUED_CHAT) throw Error('Too many owner messages queued behind the active turn');
-    if (!validNativeChat([...entry.texts, text].join('\n')))
-      throw Error('Queued owner messages exceed the 4096-byte turn limit');
-    entry.texts.push(text);
-    entry.ownerSnapshotJson = ownerSnapshotJson ?? entry.ownerSnapshotJson;
+    const entry = queued ? waiting : { messages: [], admission: chatAdmission, generation };
     queuedChat.set(target, entry);
-    return { accepted: true, queued: true, thread: sidecar.thread, position: entry.texts.length };
+    if (entry.messages.length >= MAX_QUEUED_CHAT) throw Error('Too many owner messages queued behind the active turn');
+    entry.messages.push({ text, ownerSnapshotJson });
+    return { accepted: true, queued: true, thread: sidecar.thread, position: entry.messages.length };
   }
-  function drainQueuedChat(target) {
+  function drainQueuedChat(target, product) {
+    if (products.get(target) !== product) return;
     const entry = queuedChat.get(target);
     if (!entry) return;
-    queuedChat.delete(target);
-    if (closing || closed || !entry.texts.length || entry.admission !== chatAdmission ||
-      entry.generation !== custody.get(target) || !isLive(target)) return; // Stop/custody change discards queued input.
-    const text = entry.texts.join('\n');
-    if (!validNativeChat(text)) return;
-    chatTo(target, text, undefined, entry.ownerSnapshotJson, { drain: true }).catch(fail);
+    if (closing || closed || entry.admission !== chatAdmission ||
+      entry.generation !== custody.get(target) || !isLive(target)) {
+      queuedChat.delete(target);
+      return;
+    }
+    const { text, ownerSnapshotJson } = entry.messages.shift();
+    if (!entry.messages.length) queuedChat.delete(target);
+    chatTo(target, text, undefined, ownerSnapshotJson, { drain: true }).catch(error => {
+      if (queuedChat.get(target) === entry) queuedChat.delete(target);
+      fail(error);
+    });
   }
   async function admit(target, text, turn, ownerSnapshotJson) {
     const product = products.get(target);
@@ -400,7 +403,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson });
     hud?.admitTurn(turn);
     refresh();
-    pending.catch(fail).finally(() => { refresh(); drainQueuedChat(target); });
+    pending.catch(fail).finally(() => { refresh(); drainQueuedChat(target, product); });
     return { accepted: true, id: correlation, thread: sidecar.thread };
   }
   const notification = ({ server, message }) => {

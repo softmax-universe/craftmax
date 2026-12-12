@@ -909,3 +909,52 @@ test('malformed committed area payloads and explicit follow players never reach 
     assert.equal(f.calls.length, 0);
   }
 });
+
+test('native pump drains 64 full eight-step rounds with speech and terminal report', async t => {
+  let rounds = 0, actions = 0;
+  const step = { skill: 'come', args_json: '{}' };
+  const f = fixture(t, {
+    dispatch: () => ({ action: null, actions: Array(8).fill(step), reply: 'Working.', thought: 'Working' }),
+    handle({ event, guest, model, output }) {
+      const dispatchStep = () => {
+        output('minecraft.act', { op: 'mc.goto', args_json: '{}' });
+        output('product.report', { status: 'working' });
+      };
+      if (event.kind === 'user.request') model();
+      if (event.kind === 'model.result') {
+        rounds++;
+        output('product.thought', { text: 'Working' });
+        output('face.say', { text: 'Working.' });
+        dispatchStep();
+      }
+      if (guest === 'face') output('speech.speak_chunk', event.payload, 'face');
+      if (event.kind === 'body.receipt') {
+        actions++;
+        if (actions === 64 * 8) {
+          output('face.say', { text: 'Reached the limit.' });
+          output('product.report', { status: 'bounded' });
+        } else if (actions % 8 === 0) model();
+        else dispatchStep();
+      }
+    },
+  });
+  await f.product.chat('Build', { correlation_id: corr });
+  assert.equal(rounds, 64);
+  assert.equal(f.calls.length, 512);
+  assert.equal(f.outputs.at(-1).action.args.status, 'bounded');
+  assert.equal(f.isClosed(), false);
+});
+
+test('oversized serialized model decisions become a guest failure without retiring the host', async t => {
+  const step = { skill: 'come', args_json: '{}'.padEnd(4096) };
+  const f = fixture(t, {
+    dispatch: (_message, _options, attempt) => ({ action: null, actions: Array(attempt === 1 ? 8 : 7).fill(step) }),
+    handle({ event, model }) { if (event.kind === 'user.request') model(); },
+  });
+  await f.product.chat('Oversized plan', { correlation_id: corr });
+  assert.deepEqual(f.events.at(-1).payload, { request_id: requestId, error: 'model_failure' });
+  assert.equal(f.isClosed(), false);
+  assert.equal(f.calls.length, 0);
+  await f.product.chat('Smaller plan', { correlation_id: corr });
+  assert.equal(JSON.parse(f.events.at(-1).payload.decision_json).actions.length, 7);
+});
