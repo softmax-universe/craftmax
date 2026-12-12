@@ -106,6 +106,37 @@ test('recoverable runtime deadline clears working display without bypassing Pape
   assert.notEqual(f.sidecar.view.presence.mood, 'working');
 });
 
+test('a runtime deadline after a shown reply never restores the stale done label on refresh', async t => {
+  const f = await setup(t);
+  f.connector.act = async (op, _b, args) => ({ source: 'adapter', result: op === 'mc.reply'
+    ? { status: 'done', code: 'shown', evidence: { shown: args.text } } : { status: 'done', code: 'stopped' } });
+  await f.say(emit => {
+    emit(report('answered', 'done', 1, 1, 'answered'));
+    emit({ type: 'speech.speak_chunk', guest: 'face', action: { id: 'b'.repeat(32), correlation_id: mission, args: { text: 'All done!' } } });
+  });
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(f.sidecar.view.presence.label, 'All done!');
+  f.loseRuntime(Error('coglet deadline; effects uncertain'));
+  f.deck.refresh();
+  f.deck.refresh();
+  assert.equal(f.sidecar.view.intent, null);
+  assert.notEqual(f.sidecar.view.presence.label, 'All done!');
+  assert.notEqual(f.sidecar.view.presence.mood, 'done');
+});
+
+test('reselecting a helper with a retained working mission restores its working presence', async t => {
+  const f = await setup(t);
+  f.connector.routes.set('h_dot', { server: 'paper', generation: 1 });
+  f.notify('body.appeared', { name: 'Dot', owner: { player: 'p_owner', online: true } }, 'h_dot');
+  await f.say(emit => emit(report('working', 'working', 1)));
+  assert.equal(f.sidecar.view.presence.mood, 'working');
+  await f.deck.controls.selectHelper('h_dot');
+  assert.equal(f.sidecar.view.presence.mood, 'idle');
+  await f.deck.controls.selectHelper('h_pip');
+  assert.equal(slow(f.sidecar.view).status, 'working');
+  assert.equal(f.sidecar.view.presence.mood, 'working');
+});
+
 test('body removal clears the IntentReport view', async t => {
   const f = await setup(t);
   await f.say(emit => emit(report('working', 'working', 1)));

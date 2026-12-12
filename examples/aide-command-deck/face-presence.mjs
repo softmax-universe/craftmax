@@ -134,14 +134,19 @@ export function createFaceObserver({now=()=>0}={}) {
     // A selection that restores a retained mission needing help carries that mission's state with it.
     const slowIntent=type==='state.update' ? d.intent?.inspectors?.find(i=>i.id==='slow') : undefined;
     const restoredHelp=slowIntent && ['needs_help','failed'].includes(slowIntent.status);
+    // A retained working mission (e.g. after a refused Stop) also carries its presence with it.
+    const restoredWork=slowIntent?.status==='working' && slowIntent.progress && !restoredHelp;
+    let restoring=false;
     if (selected!==selectedBody) {
       const switched=selectedBody!==undefined || face.snapshot().mood!=='idle';
       selectedBody=selected;
       if (switched) {
         const idle=reset();
-        if (type==='state.update' && !restoredHelp) return idle;
+        if (type==='state.update' && !restoredHelp && !restoredWork) return idle;
+        restoring=!!restoredWork;
       }
     }
+    if(restoring)return face.consume('intent.report',{mission:'restored',status:slowIntent.status,progress:slowIntent.progress});
     if(restoredHelp && face.snapshot().mood!=='snag')return face.consume('loop.activity',{status:slowIntent.status});
     if(type==='state.update' && d.status?.connected===false)return reset();
     // A cleared native mission means its runtime lost custody: its in-flight action will never

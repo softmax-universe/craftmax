@@ -32,7 +32,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const lastDisposition = new Map(), heldReply = new Map(), lastMission = new Map(), unshown = new Map(); // unshown: target -> Set of missions whose latest reply the owner never saw
   const intents = createNativeIntentFeed(sidecar, { selected: () => activeBody, pinCustody: pinIntent });
   const closeIntent = intents.close; // Custody loss also forgets the last guest disposition.
-  intents.close = target => { lastDisposition.delete(target); lastMission.delete(target); heldReply.delete(target); unshown.delete(target); closeIntent.call(intents, target); };
+  intents.close = target => { lastDisposition.delete(target); lastMission.delete(target); heldReply.delete(target); unshown.delete(target); if (faceLabel?.body === target) faceLabel = undefined; closeIntent.call(intents, target); };
   const bodies = new Map(), states = new Map(), stateRoutes = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
