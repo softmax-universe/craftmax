@@ -18,6 +18,7 @@ import { addressedHelper } from './helper-address.mjs';
 import { actionOutcome } from './outcome.mjs';
 import catalog from '../../coglets/minecraft-product/catalog.json' with {type:'json'};
 import {configuredWorldMemory} from './world-memory.mjs';
+import { BuildRegistry, WORLD_COGLET } from './build-registry.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
 import { NativeTelemetry } from './native-telemetry.mjs';
 import { NativeFactoryPatches } from './native-factory-patches.mjs';
@@ -30,7 +31,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   const port = await nativeModels({ env, directory, modelPort });
-  sidecar.memoryContext = {owner,skills:catalog.skills,worldMemory:configuredWorldMemory(env,directory,owner)};
+  // memory/world: one registry per owner so every helper knows the structures any helper built.
+  const buildRegistry = new BuildRegistry({ file: join(directory, 'build-registry', `${createHash('sha256').update(JSON.stringify({ owner, world: env.CRAFTMAX_WORLD ?? null })).digest('hex')}.json`),
+    onUpdate: entry => { if (closing) return; sidecar.emit('memory.world', entry);
+      sidecar.emit('coglet.status', { name: WORLD_COGLET, health: 'running', class: 'memory', calls: buildRegistry.builds.length }); } });
+  sidecar.memoryContext = {owner,skills:catalog.skills,worldMemory:configuredWorldMemory(env,directory,owner),buildRegistry};
   const lastDisposition = new Map(), heldReply = new Map(), lastMission = new Map(), unshown = new Map(); // unshown: target -> Set of missions whose latest reply the owner never saw
   const intents = createNativeIntentFeed(sidecar, { selected: () => activeBody, pinCustody: pinIntent });
   const closeIntent = intents.close; // Custody loss also forgets the last guest disposition.
@@ -348,7 +353,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       onClose: () => { if (products.get(target) === product) intents.close(target); },
       onUnavailable: () => { if (products.get(target) === product) intents.close(target); },
       onAdmit: mission => intents.admit(target, mission),
-      stateRoot, bin, needsRecovery: retained || recoveries.has(target), timeline, telemetry, ...(createHost ? { createHost } : {}), onOutput: output(target),
+      stateRoot, bin, needsRecovery: retained || recoveries.has(target), timeline, registry: buildRegistry, telemetry, ...(createHost ? { createHost } : {}), onOutput: output(target),
       onAction: (type, value) => { sidecar.emit(type, { ...value,
         ...(value.receipt ? actionOutcome(value.receipt) : {}) }); refresh(); } });
     products.set(target, product);

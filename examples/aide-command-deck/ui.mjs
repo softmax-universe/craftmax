@@ -158,6 +158,7 @@ ${diagnosticsHTML}
             [timeline.coglet ?? 'memory/timeline']:{...object(object(overview.memory)[timeline.coglet ?? 'memory/timeline']),[body]:timeline}};
           break;
         }
+        case 'memory.world': break; // reflected by the following memory.update snapshot
         case 'native.context': overview.native = data; break;
         case 'task.update':
           for (const key of ['tasks','goals']) if (Object.hasOwn(data,key)) overview[key] = data[key];
@@ -197,7 +198,7 @@ ${diagnosticsHTML}
   const stream = new EventSource('/api/stream');
   stream.addEventListener('open', () => { transport = 'Stream open'; scheduleRender(); });
   stream.addEventListener('snapshot', snapshot);
-  for (const type of ['state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','bus','voxel.delta','memory.update','memory.timeline'])
+  for (const type of ['state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','bus','voxel.delta','memory.update','memory.timeline','memory.world'])
     stream.addEventListener(type, event => receive(event, type));
   stream.addEventListener('error', event => {
     if (typeof event.data === 'string' && event.data.length) return receive(event,'error');
