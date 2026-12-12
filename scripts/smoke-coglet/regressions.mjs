@@ -29,6 +29,7 @@ export async function preserveOpenState(page) {
   await policy.evaluate(n => { n.open = true; }); await skill.evaluate(n => { n.open = true; });
   await coglet.click();
   await page.locator('#coglet-inspector').waitFor({ state: 'visible' });
+  await inspectorSummary(page);
   const detail = page.locator('#coglet-inspector details').first();
   await detail.evaluate(n => { n.open = true; });
   const names = await page.locator('#coglet-inspector .coglet-summary strong').allTextContents();

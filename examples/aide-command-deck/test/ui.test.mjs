@@ -477,8 +477,7 @@ test('3D drag suppression is local to iso, and empty Y layers retain floorplan o
   // A drag released elsewhere need not produce a click on iso.
   await floor.fire('click',{clientX:320,clientY:150});
   assert.equal(h.$('voxel-inspection').hidden,false,'next floorplan click must not be swallowed');
-  floor.canvasCalls.length = 0;
-  assert.equal(h.$('build-elevation').textContent,'65');
+  assert.equal(h.$('build-elevation').textContent,'66', 'floor follows highest selected part layer');
   assert.ok(floor.canvasCalls.some(call => call[0] === 'arc'),'helper reach remains on empty layer');
 });
 

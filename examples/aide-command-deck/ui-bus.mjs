@@ -172,7 +172,7 @@ export const busScript = String.raw`
       summary.append(copyJSON(item));
       const spark = (label,series) => {
         const chart = svg('svg',{viewBox:'0 0 160 24',width:160,height:24,role:'img','aria-label':label,class:'coglet-sparkline'});
-        chart.append(svg('title',{},label));
+        const title = svg('title'); title.textContent = label; chart.append(title);
         const peak = Math.max(1,...series.map(s => Number(s.ms) || 1));
         series.slice(-32).forEach((s,i,all) => {
           const x = 2 + i*154/Math.max(1,all.length-1), y = 22 - 20*(Number(s.ms) || 1)/peak;
