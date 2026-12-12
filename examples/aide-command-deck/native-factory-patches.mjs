@@ -48,8 +48,10 @@ export class NativeFactoryPatches {
   async propose(draft, { product, live, observedSkills, dispatch, notify }) {
     const generate = typeof draft?.generate_skill === 'string' && Object.keys(draft).length === 1;
     const target = draft?.generate_skill;
+    if (!generate && (typeof draft?.op !== 'string' || !Object.hasOwn(draft, 'op')))
+      throw new TypeError('Explicit patch op required');
     const proposal = normalizePatch(generate
-      ? { kind: 'skill', target, summary: `Update planner guidance for ${target}` }
+      ? { kind: 'skill', target, op: 'update', summary: `Update planner guidance for ${target}` }
       : draft);
     const observed = proposal.kind === 'skill' && observedSkills.find(skill => skill.id === proposal.target);
     if (generate && !observed) throw new TypeError('Installed skill required');

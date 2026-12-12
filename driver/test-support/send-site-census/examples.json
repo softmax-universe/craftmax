@@ -681,9 +681,9 @@
   },
   "examples/aide-command-deck/native-factory-patches.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "43279dc61c8646c9ae12b1d78b0527b4f3e32b6b35e26920e44fdcdbd1313dd0",
-    "callsSignature": "c61c6ea74c8f3a83df03c45017284a7e6f401f2f0a236792ec11fa32356fc043",
-    "callCount": 66,
+    "executableSignature": "68e935ba06ba177ea41f6bcd573198114e295ffb1d2bc5430932ba2615a7f15e",
+    "callsSignature": "7f579bec178efa1133a855fbaafb4fd123ebfa888a2dc40391f62af1b9d3432c",
+    "callCount": 68,
     "sendSites": [
       {
         "context": "<module>/NativeFactoryPatches/#draftGuidance",

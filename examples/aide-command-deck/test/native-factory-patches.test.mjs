@@ -60,6 +60,14 @@ for (const real of [false, true]) test(`Flightdeck Factory HTTP lifecycle (real 
   const draft = { kind: 'memory', target: 'journal', op: 'add', summary: 'Record journal note', payload: { text } };
   assert.equal((await post(patchPath, draft, 'https://foreign.example')).status, 400);
   assert.equal((await post(patchPath, { ...draft, payload: undefined })).status, 400);
+  for (const op of [undefined, null]) {
+    const response = await post(patchPath, { kind: 'skill', target: 'goto', op,
+      summary: 'Missing operation', payload: { guidance: 'Do not apply implicitly.' } });
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, /Explicit patch op required/);
+  }
+  assert.equal(runtime.sidecar.view.native.factory.patches.patches.length, 0,
+    'invalid drafts never enter the application ledger');
   const note = await submit(draft);
   assert.equal(note.status, 'applied');
   assert.equal(note.code, 'native_memory_committed');
