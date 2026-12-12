@@ -15,6 +15,7 @@ import { bindFsfBody } from './fsf-body.mjs';
 import { bindFsfEvents } from './fsf-events.mjs';
 import { createNativeIntentFeed } from './native-intent.mjs';
 import { addressedHelper } from './helper-address.mjs';
+import { spatialTarget } from './spatial-target.mjs';
 import { actionOutcome } from './outcome.mjs';
 import catalog from '../../coglets/minecraft-product/catalog.json' with {type:'json'};
 import { buildPlanSummary } from './architectural-summary.mjs';
@@ -47,6 +48,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const bodies = new Map(), states = new Map(), stateRoutes = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
+  let steering = {};
+  const observedRoutes = new Map();
   const voiceTurns = new Map(), custody = new Map();
   const factoryPatches = new NativeFactoryPatches();
   const telemetry = new NativeTelemetry({ body: () => activeBody, outcome: actionOutcome,
@@ -171,9 +174,26 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       worldMemory: sidecar.memoryContext.worldMemory,
     };
   }
+  const liveState = target => isLive(target) && stateRoutes.get(target) === ownedRoute(target)
+    ? states.get(target) : undefined;
   function refresh({ publishSelection = false } = {}) {
     if (closing) return;
     intents.reconcile();
+    for (const [target,route] of observedRoutes) {
+      if (ownedRoute(target) !== route || !isLive(target)) {
+        observedRoutes.delete(target);
+        sidecar.retireSpatial?.(target);
+      }
+    }
+    const route = ownedRoute(activeBody), generation = custody.get(activeBody);
+    const stopEpoch = liveState(activeBody)?.data?.owner?.stop_epoch;
+    if (steering.route !== route || steering.selection !== selection || steering.generation !== generation || steering.stopEpoch !== stopEpoch)
+      steering = {route,selection,generation,stopEpoch,scope:randomUUID(),used:new Set(),pending:new Set()};
+    const fleet = roster().map(item => {
+      const live = isLive(item.body), data = liveState(item.body)?.data;
+      if (live) observedRoutes.set(item.body,ownedRoute(item.body));
+      return {...item,pos:data?.pos ?? null,claim:data?.claim ?? null,live};
+    });
     const metadata = ownedRoute(activeBody) ? bodies.get(activeBody) : undefined, product = products.get(activeBody);
     const current = metadata && stateRoutes.get(activeBody) === connector.routes.get(activeBody)
       ? states.get(activeBody) : undefined, inventory = inventories.get(activeBody);
@@ -184,11 +204,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       ? { ...current, data: { ...current.data, inventory: inventory.value } } : current;
     const models = port.snapshot();
     sidecar.memoryContext.requestMemory = product?.requestMemory;
-    sidecar.emit('state.update', { status: { body: activeBody, mode: 'coglet', connected: isLive(activeBody),
+    sidecar.emit('state.update', { status: { body: activeBody, steering_scope: isLive(activeBody) ? steering.scope : null, mode: 'coglet', connected: isLive(activeBody),
       busy: product?.turnBusy === true || !!product?.pausing || directWork.has(activeBody), adapter: env.ADAPTER_URL ?? 'local Fabric',
       speaker_model: models.selected.slow, factory_model: models.selected.factory, models,
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
-      bodies: roster(), state: projected ?? null,
+      bodies: fleet, state: projected ?? null,
       ...(publishSelection ? { intent: intents.select(activeBody) } : {}) });
     sidecar.projectPresence('tick');
     if (hudCustody && !hudCustody()) {
@@ -510,9 +530,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     pending.catch(fail);
     return { accepted: true, steering: true, id: correlation, thread: sidecar.thread };
   }
-  async function admit(target, text, turn, ownerSnapshotJson) {
+  async function admit(target, text, turn, ownerSnapshotJson, stillCurrent = () => true) {
     const product = products.get(target);
     const check = () => {
+      if (!stillCurrent()) throw Error('Steering target changed; select it again');
       if (!isLive(target)) throw Error('Pinned helper/owner is not live');
       if (directWork.has(target)) throw Error('Native product busy; Stop the helper to reconcile outstanding work');
       if (transitioning || occupied() || startups.has(target) || !product || !product.current(product.epoch))
@@ -744,6 +765,39 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       finally { transitioning = false; refresh(); }
     },
     chat: (text, _options, turn) => chat(text, turn),
+    steer: async (text, request) => {
+      const target = activeBody, live = pinSelected(target), scope = steering;
+      if (!request || request.body !== target || request.scope !== scope.scope ||
+          !['steer','retry'].includes(request.mode) || !Array.isArray(request.cells) || request.cells.length>96)
+        throw Error('Invalid or stale steering target');
+      const stillCurrent = () => {
+        if (!live() || steering !== scope) return false;
+        const plan = sidecar.buildSnapshot(target);
+        return plan.revision === request.revision && (plan.job_id ?? null) === request.job_id;
+      };
+      if (!stillCurrent()) throw Error('Steering target changed; select it again');
+      const plan = sidecar.buildSnapshot(target), actual = spatialTarget(plan,request);
+      if (!actual || request.part_id !== actual.part_id || request.cells.length !== actual.cells.length ||
+          actual.cells.some((cell,index) => cell !== request.cells[index]) ||
+          (request.mode === 'retry' && !actual.reach)) throw Error('Steering cells do not match the current build');
+      const context = JSON.stringify({part:actual.name,bounds:actual.bbox,cells:actual.cells});
+      const message = request.mode === 'retry'
+        ? `[Retry from stance ${context}] Retry these exact out_of_reach cells from a closer stance within 4.0 m. Preserve the design.`
+        : `[Steer ${context}] ${text}`;
+      if (!validNativeChat(message)) throw Error('Invalid native owner chat');
+      const deliver = () => queueWhileBusy(target,message) ??
+        admit(target,message,undefined,undefined,stillCurrent);
+      if (request.mode !== 'retry') return deliver();
+      const key = JSON.stringify([plan.job_id,plan.revision,actual.cells]);
+      if (scope.used.has(key) || scope.pending.has(key) || scope.used.size + scope.pending.size >= 128)
+        throw Error('Retry already requested for this target');
+      scope.pending.add(key);
+      try {
+        const admission = await deliver();
+        scope.used.add(key);
+        return admission;
+      } finally { scope.pending.delete(key); }
+    },
     captureVoiceChat: () => {
       const target = activeBody, live = pinSelected(target);
       if (!live() || transitioning) throw Error('Selected helper unavailable');
@@ -800,6 +854,19 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       connector.act('mc.query', target, { what: 'owner' }, { deadline_s: 2, admit: () => permitted() ? permitted : false })
         .then(receipt => { if (connector.routes.get(target) === route) recordGaze(receipt, route); }, error => { gaze = null; fail(error); });
       return { accepted: true };
+    },
+    previewDecision: async (request) => {
+      const { decision, body: target, preview_id, digest, owner_stop_epoch } = request;
+      if (decision !== 'clear') throw Error('Invalid preview decision');
+      const live = pinSelected(target);
+      const permitted = () => !closing && live() && sidecar.previewMatches(request) &&
+        liveState(target)?.data?.owner?.stop_epoch === owner_stop_epoch;
+      if (!permitted()) throw Error('Draft or helper no longer current');
+      const out = await connector.act('mc.preview', target, { op: 'cancel', preview_id, digest, owner_stop_epoch },
+        { deadline_s: 10, waitForPacing: true, admit: () => permitted() ? permitted : false });
+      if (out?.source !== 'adapter' || out.result?.status !== 'done' || out.result.evidence?.preview?.state !== 'cancelled')
+        throw Error('Ghost clear was not accepted');
+      return {};
     },
     action: (op, args = {}, explicitBody) => {
       if (explicitBody !== undefined && (op !== 'mc.stop' || typeof explicitBody !== 'string')) throw Error('Invalid Stop target');

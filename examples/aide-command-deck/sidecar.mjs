@@ -18,6 +18,13 @@ const bodyId=value=>value?.body ?? value;
 const buildTerminals=new Set(['done','failed','cancelled','stopped']);
 const axes=['x','y','z'];
 const cellKey=cell=>axes.map(axis=>cell[axis]).join(',');
+// Observed spatial constraints for Flightdeck display only. Never grants authority:
+// the adapter still enforces claim, reach, stock and exact preview consent.
+const SPATIAL_BODIES=32;
+const int=v=>Number.isSafeInteger(v);
+const point3=p=>p && typeof p==='object' && axes.every(k=>int(p[k]));
+export const validClaim=c=>c && point3(c.min) && point3(c.max) && axes.every(k=>c.min[k]<=c.max[k])
+  ? {min:Object.fromEntries(axes.map(k=>[k,c.min[k]])),max:Object.fromEntries(axes.map(k=>[k,c.max[k]]))} : null;
 function designParts(design) {
   if(!design?.origin || !Array.isArray(design.cells) || design.cells.length>4096 ||
     !design.cells.some(cell=>cell?.part))return null;
@@ -135,6 +142,7 @@ export class Sidecar {
     this.progress = createProgressTracker(limit);
     this.buildPlan = createBuildPlanTracker();
     this.buildViews = new Map();
+    this.spatial = new Map();
     this.buildEndings = new Map();
     this.face = createFaceObserver({now});
     this.trace = createTrace({sanitize,limit});
@@ -175,7 +183,99 @@ export class Sidecar {
   buildSnapshot(body=this.view.status.body) {
     const id=typeof body==='string'?body:body?.body;
     const plan=this.buildPlan.snapshot(id);
-    return plan ? this.decorateBuild(plan) : {body:id??null,total:0,done:0,counts:{planned:0,inflight:0,confirmed:0,refused:0},parts:[],materials:[],voxels:[],revision:0};
+    const spatial=this.spatialFor(id);
+    const steering_scope = id===bodyId(this.view.status.body) ? this.view.status.steering_scope ?? null : null;
+    return plan ? {...this.decorateBuild(plan),spatial,steering_scope} : {body:id??null,total:0,done:0,counts:{planned:0,inflight:0,confirmed:0,refused:0},parts:[],materials:[],voxels:[],revision:0,spatial,steering_scope};
+  }
+  spatialFor(body) {
+    const s=this.spatial.get(body);
+    return structuredClone({preview:s?.preview ?? null,claim:s?.claim ?? null,floor_y:s?.floor?.y ?? null,floor_bounds:s?.floor?.bounds ?? null});
+  }
+  setSpatial(body,patch) {
+    if(typeof body!=='string')return;
+    const next={...this.spatial.get(body),...patch};
+    this.spatial.delete(body);this.spatial.set(body,next);
+    while(this.spatial.size>SPATIAL_BODIES)this.spatial.delete(this.spatial.keys().next().value);
+    this.emit('spatial.update',{body,...this.spatialFor(body)});
+  }
+  retireSpatial(body) {
+    if(!this.spatial.delete(body))return;
+    this.emit('spatial.update',{body,...this.spatialFor(body)});
+  }
+  ownerEpoch(body) {
+    const state=this.view.state;
+    const item=state?.body===body ? state.data?.owner : this.view.bodies.find(item=>item.body===body)?.owner;
+    return typeof item?.stop_epoch==='string' && item.stop_epoch ? item.stop_epoch : null;
+  }
+  projectSpatial(type,d) {
+    if(type==='state.update') {
+      const readings=new Map();
+      if(typeof d.state?.body==='string')readings.set(d.state.body,d.state.data?.claim);
+      for(const item of d.bodies ?? [])if(Object.hasOwn(item,'claim'))readings.set(item.body,item.claim);
+      for(const [body,value] of readings) {
+        const claim=validClaim(value), current=this.spatial.get(body);
+        const epoch=this.ownerEpoch(body), preview=current?.preview;
+        const patch={};
+        if(JSON.stringify(claim)!==JSON.stringify(current?.claim ?? null))patch.claim=claim;
+        if(preview?.owner_stop_epoch && epoch && preview.owner_stop_epoch!==epoch)patch.preview=null;
+        const floor=current?.floor;
+        if(floor && floor.epoch!==epoch)patch.floor=null;
+        if(Object.keys(patch).length)this.setSpatial(body,patch);
+      }
+      return;
+    }
+    if(!['action.start','action.result','trace.action'].includes(type) || typeof d.body!=='string')return;
+    const op=String(d.op ?? '').replace(/^mc_/,'mc.'), body=d.body;
+    if(this.transportTrace && type!=='trace.action')return;
+    const phase=type==='trace.action' ? (d.phase==='result'?'action.result':'action.start') : type;
+    const args=d.args ?? {}, current=this.spatial.get(body);
+    if(op==='mc.clear_area' && d.id!=null) {
+      if(phase==='action.result' && current?.floor?.id===d.id)this.setSpatial(body,{floor:null});
+      if(phase==='action.start' && int(args.floor_y) && axes.every(k=>int(args[k])&&int(args[k+'2']))) {
+        const min=Object.fromEntries(axes.map(k=>[k,Math.min(args[k],args[k+'2'])]));
+        const max=Object.fromEntries(axes.map(k=>[k,Math.max(args[k],args[k+'2'])]));
+        this.setSpatial(body,{floor:{id:d.id,y:args.floor_y,bounds:{min,max},epoch:this.ownerEpoch(body)}});
+      }
+    }
+    if(phase!=='action.result')return;
+    const receipt=sourcedReceipt(d.receipt), r=receipt?.source==='adapter'?receipt.result:null, p=r?.evidence?.preview;
+    if(op==='mc.stop' && r?.status==='done' && !d.keepsPreview) {
+      if(current?.preview || current?.floor)this.setSpatial(body,{preview:null,floor:null});
+      return;
+    }
+    if(op!=='mc.preview' || r?.status!=='done' || !p || typeof p!=='object')return;
+    if(p.state==='cancelled') {
+      if(current?.preview && !args.approval && !args.lease && !args.upload &&
+        (!args.preview_id || this.sameDraft({...args,body})))this.setSpatial(body,{preview:null});
+      return;
+    }
+    if(p.state==='uploading') {
+      if(current?.preview)this.setSpatial(body,{preview:null});
+      return;
+    }
+    if(typeof p.id!=='string' || typeof p.digest!=='string' || !['draft','confirmed','leased'].includes(p.state))return;
+    this.setSpatial(body,{preview:{body,preview_id:p.id,digest:p.digest,state:p.state,revision:typeof p.revision==='string'?p.revision:null,
+      count:int(p.count)?p.count:null,bbox:validClaim(p.bbox),owner_stop_epoch:typeof p.owner_stop_epoch==='string'?p.owner_stop_epoch:null,
+      expires_at:int(p.expires_at)?p.expires_at:null}});
+  }
+  sameDraft({body,preview_id,digest,owner_stop_epoch}) {
+    const current=this.spatial.get(body)?.preview;
+    return !!current && current.state==='draft' && current.preview_id===preview_id && current.digest===digest &&
+      typeof owner_stop_epoch==='string' && !!owner_stop_epoch && current.owner_stop_epoch===owner_stop_epoch;
+  }
+  previewMatches(tuple) {
+    return this.sameDraft(tuple) && this.ownerEpoch(tuple.body)===tuple.owner_stop_epoch &&
+      this.spatial.get(tuple.body).preview.expires_at>Date.now();
+  }
+  async decidePreview(request,execute) {
+    if(!request || typeof request!=='object' || Array.isArray(request))throw Error('Expected preview decision');
+    const {decision,body,preview_id,digest,owner_stop_epoch}=request;
+    if(decision!=='clear' || typeof body!=='string')throw Error('Invalid preview decision');
+    const tuple={body,preview_id,digest,owner_stop_epoch};
+    if(!this.previewMatches(tuple))throw Error('Stale preview or unavailable draft; refresh before clearing');
+    await execute({decision,...tuple});
+    if(this.sameDraft(tuple))this.setSpatial(body,{preview:null});
+    return {accepted:true,decision};
   }
   decorateBuild(plan) {
     const view=this.buildViews.get(plan.body);
@@ -423,6 +523,7 @@ export class Sidecar {
     }
     this.projectPresence(type,d);
     this.projectBuild(type,d);
+    this.projectSpatial(type,d);
     if (timelineMutated || ['chat.message','action.result','skill.recall','memory.world'].includes(feedEvent.type)) {
       if (d.body) this.observeMemory(d.body);
       this.emit('memory.update',this.memorySnapshot());
@@ -482,7 +583,7 @@ export class Sidecar {
   }
   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
-export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat,prewarm,cancel,history,selectHelper,action,getState,getTasks,getModels,setModels,getSlowLoop,proposeFactoryPatch,voiceHud=()=>{},voice={}}) {
+export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoiceChat,prewarm,cancel,history,selectHelper,action,previewDecision,getState,getTasks,getModels,setModels,getSlowLoop,proposeFactoryPatch,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,captureVoiceChat,...voice});
   const handleRealtime=realtimeRoutes({sidecar,chat,captureVoiceChat,...voice});
@@ -492,7 +593,7 @@ export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat
     if (path === '/api/models' && !(req.method === 'GET' ? getModels : (setModels ?? getModels))) return false;
     if (path === '/api/factory/patches' && !(req.method === 'POST' && proposeFactoryPatch)) return false;
     const kbRequest=req.method==='GET' && /^\/api\/kb\/(search|read)(\?|$)/.test(path);
-    if (!traceRequest && !kbRequest && path !== '/' && !['/api/build-plan','/api/factory/patches','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    if (!traceRequest && !kbRequest && path !== '/' && !['/api/build-plan','/api/factory/patches','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/preview','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
@@ -548,7 +649,10 @@ export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat
           json(200,await proposeFactoryPatch(p));
         } else if (path === '/api/chat') {
           if(typeof p.text !== 'string' || !p.text.trim()) throw Error('Expected nonempty text');
-          json(200,await chat(p.text,p.source==='voice'?{source:'voice'}:{},req.headers['x-craftmax-voice-turn']));
+          if(Object.hasOwn(p,'steer')) {
+            if(!steer || req.headers.origin!==origin)throw Error('Steering requires the Flightdeck Origin');
+            json(200,await steer(p.text,p.steer));
+          } else json(200,await chat(p.text,p.source==='voice'?{source:'voice'}:{},req.headers['x-craftmax-voice-turn']));
         } else if (path === '/api/voice/prewarm') {
           if(!p || typeof p!=='object' || Array.isArray(p) || Object.keys(p).length)throw Error('Expected empty object');
           if(!prewarm)json(503,{error:'Prewarm not configured'});
@@ -558,6 +662,11 @@ export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat
           json(200,await cancel({body:p.body,fleet:p.fleet===true}));
         }
         else if (path === '/api/helper') {if(typeof p.body !== 'string') throw Error('Expected body');json(200,await selectHelper(p.body));}
+        else if (path === '/api/preview') {
+          if (!previewDecision) throw Error('Preview decisions unavailable');
+          if (req.headers.origin !== origin) throw Error('Exact preview Origin required');
+          json(200,await sidecar.decidePreview(p,previewDecision));
+        }
         else if (path === '/api/action') {
           // Host controls revalidate live ownership at dispatch without changing
           // the fleet lock, chat body, or HUD target.

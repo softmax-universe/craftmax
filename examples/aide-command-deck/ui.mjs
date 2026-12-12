@@ -184,6 +184,7 @@ ${diagnosticsHTML}
         case 'action.result': recordAction(entry); break;
         case 'watchdog.stall': case 'watchdog.clear': projectWatchdog(overview,entry.type,data); break;
         case 'voxel.delta': applyVoxelDelta(data); break;
+        case 'spatial.update': applySpatial(data); break;
         case 'presence.update':
           if (data.body == null || data.body === selectedId()) overview.presence = data;
           break;
@@ -203,7 +204,7 @@ ${diagnosticsHTML}
   const stream = new EventSource('/api/stream');
   stream.addEventListener('open', () => { transport = 'Stream open'; scheduleRender(); });
   stream.addEventListener('snapshot', snapshot);
-  for (const type of ['state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','watchdog.stall','watchdog.clear','bus','voxel.delta','memory.update','memory.timeline','memory.world'])
+  for (const type of ['state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','watchdog.stall','watchdog.clear','bus','voxel.delta','spatial.update','memory.update','memory.timeline','memory.world'])
     stream.addEventListener(type, event => receive(event, type));
   stream.addEventListener('error', event => {
     if (typeof event.data === 'string' && event.data.length) return receive(event,'error');

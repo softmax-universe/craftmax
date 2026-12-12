@@ -55,7 +55,7 @@ Tests (pure Node and loopback dispatch, not Paper):
 inactivityTimeoutMs, maxWallMs, clock, fetchImpl})`, a host-supplied live
 model-port adapter. Import it explicitly and pass it as `backend` to
 `createModelPort({mode: 'live', backend})`; it is not selected by default and
-does not change the Minecraft `Connector`, AIDE bridge, or recorded demos.
+does not change the Minecraft `Connector` or recorded demos.
 Only the host supplies credentials; no automatic retry or redirects are allowed.
 HTTPS is required except on loopback, and URLs cannot contain credentials,
 queries, or fragments. Keep secrets in host headers, never prompts/logs.
@@ -94,8 +94,7 @@ before stopping the body; a body Stop alone does not retire Factory producers.
 
 `capability-catalog.mjs` generates the CraftMax `hello` registration (guide text,
 sensor/actuator descriptions and self-contained JSON schemas) and the Factory
-ticket actuator. The AIDE Harness V4 bridge (`aide2.mjs`, `Aide2Bridge`) was
-removed; the native Coglet host in `examples/aide-command-deck/` consumes this
+ticket actuator. The native Coglet host in `examples/aide-command-deck/` consumes this
 catalog and every world query/act still goes through `Connector.act`:
 advertised body capabilities, schema/length/deadline limits, pacing,
 `OwnerTextGate` and Paper moderation. Never retry an uncertain action or chat
@@ -196,27 +195,6 @@ Gone/disconnected helpers and backend lifecycle resets discard cached metadata.
 Act returns `{result: connectorOutcome}`; `mc_query` returns `{value: connectorOutcome}`.
 Both preserve `source`, request `id`, and the original adapter `result` (or explicitly
 local/protocol disposition); neither fabricates a success from transport admission.
-Invalid/unsupported AIDE requests return JSON-RPC `-32000` and `error.data.code`.
-
-Subscribe sensors: `mc_state` reports `{bodies:[{server,...eventParams}]}`, one latest
-`mc.state` per live helper; `mc_heard`, `menu_chosen`, `villager_clicked`,
-`body_appeared`, `body_gone` report ordered `{server,...eventParams}` events. `sense`
-notifications carry `sensor`, subscription-local `seq` (starting at 1), and either
-`value` or `events`/`dropped`. Replacement subscribe resets sequence/interval.
-Minimum interval is 50ms; events retain at most 64 pending entries per sensor and
-report overflow. Initial state is pushed immediately, then only on changes;
-state snapshots retain at most 256 bodies. Under the 0.6.0 contract, catalog-only
-hello retains subscriptions to still-registered sensors. Presence changes or
-connection loss end subscriptions and discard pending events, without replay.
-
-Transport bounds: fatal UTF-8/lexical-depth/node/string checks, 64KiB incoming
-frames, 100 frames/s (burst 200), 1MiB outgoing/backpressure ceiling, bounded RPC
-and handshake timers. Up to 1,024 unique inbound request IDs are retained per
-backend connection for duplicate suppression, including in-flight actions; once
-full, fresh requests return `busy` until reconnect (new work only, never replay
-uncertain effects). Production relay TLS is mandatory off loopback. Credentials
-and private frame contents are not logged by this bridge.
-
 Connector already sends WebSocket pings every 10s and treats budgeted ping/pong
 control frames as receive liveness, fenced to the current socket. Idle helpers
 therefore do not need actions or fabricated state events to stay registered.
@@ -229,7 +207,6 @@ Verification (fake adapter endpoint, real loopback WebSockets; NOT physical Pape
     npm --prefix connector ci
     npm --prefix connector test
     npm --prefix driver test
-    CRAFTMAX_AIDE_IDLE_MS=310000 node --test --test-name-pattern="idle ping/pong" connector/test/aide2.test.mjs
 
 The blocker regression is also discovered by `npm --prefix connector test`:
 `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node evals/blockers/run.mjs`.
@@ -242,9 +219,6 @@ prose; it is a finite regression oracle, not semantic moderation, live-model
 accuracy, or a Paper reproduction. Tests never regenerate recordings. Explicit
 authoring only: `node evals/blockers/author-recordings.mjs`; review full request
 and purpose/prompt/schema hash changes before replacing recordings.
-
-The long idle test uses production ping/silence intervals, asserts zero
-re-registration/backoff over 310s, then disables pongs to prove failure detection.
 
 ## Factory Ticket Sink (CM-1)
 
@@ -303,17 +277,12 @@ or endpoint URLs. There are no automatic POST retries: a failed/timeout request
 can have committed remotely; reconcile its dedupe key before a manual retry.
 Keep successful-receipt cache lifetime bounded by the host's sink lifetime.
 
-Live AIDE refresh uses `registrationDigest(registration(connector))`: canonical
-object keys, SHA-256, spec-ordered union of known live actuator capabilities.
-`body.appeared`, `body.gone` and server status/reconnect updates trigger the
-existing `hello` refresh path, including changes while hello is in flight.
-Unchanged unions (including reordered ops or another server providing the same
-ops) do not churn subscriptions. Every fresh relay/backend still requires its
-initial hello even if capabilities match the previous connection.
+`registrationDigest(registration(connector))` hashes canonical object keys and
+the spec-ordered union of known live actuator capabilities. Native hosts use the
+catalog without a relay/backend connection.
 
-Verification: `node --test connector/test/ticket-sink.test.mjs
-connector/test/aide2.test.mjs` uses local files, child writers and loopback HTTP/WS,
-without external issue creation or live credentials.
+Verification: `node --test connector/test/ticket-sink.test.mjs` uses local files,
+child writers and loopback HTTP, without external issue creation or live credentials.
 
 ## Mesh membership and bearer files (Part of #45)
 
@@ -745,15 +714,3 @@ model port, and compares all recorded-window action IDs/results against real
 extra, duplicate or altered records. The suite runs in the heavy demo CI lane,
 not PR smoke; it is excluded from the partner-only kit because it imports the
 Connector, model port and private server audit, not just the adapter interface.
-
-AIDE 2 continuous follow confirmation
-------------------------------------
-mc_follow additionally advertises bridge-only wait_for: started|completed
-(default completed), outside its nested args. started requires deadline_s >=
-args.seconds and returns source: observation, status: started only after the
-same live route incarnation emits mc.state with task equal to the action's
-wire ID. This is not a synthetic mc.result or terminal completion. The option
-never crosses onto the adapter wire. Connector's optional onStarted callback
-provides that observation while its normal act promise and pending/deadline
-remain responsible for the eventual terminal result/disconnect. Replaced
-bodies cannot confirm old tasks; duplicate bridge IDs never replay actions.
