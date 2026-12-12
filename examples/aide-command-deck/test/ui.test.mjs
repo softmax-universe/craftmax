@@ -165,9 +165,9 @@ test('thought notices remain distinct from player-facing speech at boot and live
   sidecar.notice(thought);
   sidecar.notice({method:'chat.message',params:{thread:'thread',message:{id:'said',seq:2,role:'cogent',text:'I can build that.',at:iso(2)}}});
   sidecar.notice({method:'chat.thought',params:{thread:'foreign',message:{id:'bad',text:'foreign secret'}}});
-  const boot = {...fixture(),chat:sidecar.snapshot().chat};
-  assert.equal(boot.chat.length,2); assert.equal(boot.chat[0].role,'thought');
-  assert.equal(boot.chat[0].receipt,undefined);
+  const snap = sidecar.snapshot(), boot = {...fixture(),chat:snap.chat,thoughts:snap.thoughts};
+  assert.equal(boot.chat.length,1); assert.equal(boot.thoughts.length,1); assert.equal(boot.thoughts[0].role,'thought');
+  assert.equal(boot.thoughts[0].receipt,undefined);
   const h = harness({boot});
   assert.doesNotMatch(h.$('chat-list').textContent,/Consider the roof/);
   assert.match(h.$('chat-list').textContent,/I can build that/);

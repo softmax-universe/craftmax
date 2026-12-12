@@ -161,11 +161,18 @@ ${diagnosticsHTML}
           for (const key of ['tasks','goals']) if (Object.hasOwn(data,key)) overview[key] = data[key];
           break;
         case 'chat.message': case 'chat.thought': {
-          const chat = [...list(overview.chat)];
-          if (entry.type === 'chat.thought') data.role = 'thought';
+          const key = type === 'chat.thought' ? 'thoughts' : 'chat';
+          if (type === 'chat.thought') data.role = 'thought';
+          const chat = [...list(overview[key])];
           const index = chat.findIndex(item => data.id != null && item.id === data.id);
           if (index < 0) chat.push(data); else chat[index] = data;
-          overview.chat = chat.slice(-LIMIT); if (data.role === 'user') clearMirror(); if (data.role !== 'thought') voice.reply(data); refreshSlow(); break;
+          overview[key] = chat.slice(-LIMIT);
+          if (type === 'chat.message') {
+            if (data.role === 'user') clearMirror();
+            voice.reply(data);
+            refreshSlow();
+          }
+          break;
         }
         case 'action.start': case 'action.result': recordAction(entry); break;
         case 'voxel.delta': applyVoxelDelta(data); break;

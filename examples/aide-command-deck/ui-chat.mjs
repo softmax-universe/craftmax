@@ -135,7 +135,7 @@ export const chatScript = String.raw`
     return node;
   }
   function chatRows() {
-    const rows = list(overview.chat).filter(message => layers.thought || (message.role !== 'thought' && message.type !== 'chat.thought')).map((message,index) => ({key:'chat:' + (message.id ?? message.seq ?? index),
+    const rows = [...list(overview.chat), ...list(overview.thoughts)].filter(message => layers.thought || (message.role !== 'thought' && message.type !== 'chat.thought')).map((message,index) => ({key:'chat:' + (message.id ?? message.seq ?? index),
       value:message, kind:'chat', time:stamp(message), order:message.seq ?? index}));
     if (layers.ops || layers.tools) for (const action of timelineActions()) {
       const body = action.body ?? action.args?.body;
