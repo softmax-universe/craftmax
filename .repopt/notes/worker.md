@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Coworld Memory pins include `build.sh`, native `REVISION`, host `COGLET_REVISION`, `upstream.revision` and profiling/docs. The guest consumes immutable inboxes via a durable byte cursor; never raise inbox caps or rewrite retained rows. Qualify with `coworld-native.test.mjs` (real Wasm/reopen); the 16 offline coworld/Stop tests are separate (<2s).
+- Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
 - Mandatory active instructions: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md). Relocated verbatim; all remain in force.
 # Worker notes
@@ -86,7 +86,6 @@
 
 - D1b: six real CLIs, never hash-only refresh. Small-jobs: pre-effect follow/collect/give captures; receive faults latch flush; close fences late receipts.
 
-- Clear: `connector/area-clear.README.md`; authorize reads/check generic+op receipts. Allay preflight: hypothetical feet/eye reach+first-hit LOS, not collision alone; rank remaining coverage/elevation/distance, recheck arrival. Creative clear_area only: ≤8 protected cells/tick, steady hover; keep survival timing/per-cell guards/cap96. Paper20x10x20: radius16; reinstall SDK after schema edits.
 - Fast-loop: `examples/aide-fast-loop/DAEMON.md`; canonical-spec tests. Reserve owner/body before discovery; concurrent commands (Stop too) refuse/no queue. Idle Stop accepts stale observations. Hash local daemon.
 - Clear: `connector/area-clear.README.md`. Authorize reads/generic+op receipts; hypothetical feet/eyes/first-hit LOS; rank coverage/elevation/distance, recheck arrival. Finite endpoints after NO_PATH; stop on reach; Fabric real/hypothetical policy agrees. Creative clear_area≤8 protected cells/tick+hover; survival timing/guards/cap96 intact. Paper20x10x20:radius16; reinstall SDK post-schema.
 - Scan: rank air with stone; retain support at cap256.
