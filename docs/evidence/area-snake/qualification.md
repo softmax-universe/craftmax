@@ -1,5 +1,9 @@
 # Area snake qualification status
 
+## Current-main conflict integration (9c98123c)
+
+Merged main 9c98123c (away-work/HelperBodies/Fabric changes; no AreaWork conflict). Re-captured six real US-OWN-05/07/20 x minor/adult public CLIs on owned Paper26.4 against the 732-file manifest: all exit 0, empty stderr; prior stream archived at `pre-integration-pr196-16c8c6dd.jsonl.gz`. D1b evidence test: 58 pass.
+
 ## Current-main conflict integration (0af493ec)
 
 Resolved AreaWork conflict hunks by retaining nearest-body snake/support-frontier selection and main outside-in clear depths, authorized air probes, collision-free placement vantages, post-probe deadline fences and bounded creative clear. Retained both test sets; legacy world mocks explicitly implement hypothetical reach. HelperBodiesCommandTest retains main joined-player fixture. Reviewed combined creative-build AST/import/call delta and refreshed only changed driver snapshots.
