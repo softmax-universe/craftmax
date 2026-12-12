@@ -1,0 +1,62 @@
+{
+  "purpose": "Diagnostic synthetic colour images; not calibration or quality evidence",
+  "billing": "subscription, zero incremental USD",
+  "results": [
+    {
+      "model": "claude-sonnet-5-5",
+      "expected": "red",
+      "actualModel": "claude-sonnet-5-5",
+      "answer": "Red",
+      "usage": {
+        "prompt_tokens": 168,
+        "completion_tokens": 4,
+        "total_tokens": 172,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    },
+    {
+      "model": "claude-sonnet-5-5",
+      "expected": "blue",
+      "actualModel": "claude-sonnet-5-5",
+      "answer": "Blue",
+      "usage": {
+        "prompt_tokens": 168,
+        "completion_tokens": 5,
+        "total_tokens": 173,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "expected": "red",
+      "actualModel": "gpt-6.1-sol",
+      "answer": "Red",
+      "usage": {
+        "prompt_tokens": 1860,
+        "completion_tokens": 137,
+        "total_tokens": 1997,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    },
+    {
+      "model": "gpt-6.1-sol",
+      "expected": "blue",
+      "actualModel": "gpt-6.1-sol",
+      "answer": "Blue",
+      "usage": {
+        "prompt_tokens": 1860,
+        "completion_tokens": 44,
+        "total_tokens": 1904,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    }
+  ]
+}

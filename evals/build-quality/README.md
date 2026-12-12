@@ -2,6 +2,7 @@
 
 BQ-2 judge port, frozen scoring policy and calibration: [JUDGES.md](JUDGES.md).
 BQ-3 owned Paper runner and recorded-suite scope: [PAPER.md](PAPER.md).
+BQ-4 capped nightly live run, report, Elo trend and alert: [NIGHTLY.md](NIGHTLY.md).
 
 Gate (no network, provider or key):
 

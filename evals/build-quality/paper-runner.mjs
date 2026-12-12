@@ -96,7 +96,7 @@ function validateBaseline(scan,region) {
  * checks, PNG capture and BQ-2 judge result. All scheduled slots get a result.
  */
 export async function runPaperRun({runId,scheduled,physicalPort,port,panel=defaultPanel,
-  helperModelIds,criticModelIds,caseTimeoutMs=600000,operationTimeoutMs=30000,timeoutMs=30000}) {
+  helperModelIds,criticModelIds,caseTimeoutMs=600000,operationTimeoutMs=30000,timeoutMs=30000,shouldStop=()=>false}) {
   ({runId,scheduled,panel,helperModelIds,criticModelIds}=clone({runId,scheduled,panel,helperModelIds,criticModelIds}));
   milliseconds(caseTimeoutMs,'case timeout');milliseconds(operationTimeoutMs,'operation timeout');
   if(typeof runId!=='string'||!runId.trim()||!Array.isArray(scheduled)||!scheduled.length)throw new TypeError('invalid run inventory');
@@ -112,9 +112,12 @@ export async function runPaperRun({runId,scheduled,physicalPort,port,panel=defau
   try {calibration=await calibrate(config);}
   catch {calibration={valid:false,cohort:cohortId,reason:'calibration-error'};}
   const results=[],worlds=new Set();
-  let unsafeToContinue=false;
+  let unsafeToContinue=false,stopped=false;
   for(const sample of scheduled) {
     const identity={id:sample.id,caseId:sample.caseId,cohort:cohortId};
+    if(shouldStop()) {
+      stopped=true;results.push({...identity,status:'ungraded',passed:false,quality:null,reason:'spend-admission-stopped'});continue;
+    }
     if(unsafeToContinue) {
       results.push({...identity,status:'errored',passed:false,quality:null,reason:'physical-cleanup-unconfirmed'});continue;
     }
@@ -138,14 +141,14 @@ export async function runPaperRun({runId,scheduled,physicalPort,port,panel=defau
       passed:judged.passed===true&&!physicalFailure,
       reason:physical.failureReason??judged.reason??null});
   }
-  const summary=summarize({runId,cohort:cohortId,scheduled:inventory,results,calibration});
+  const summary=summarize({runId,cohort:cohortId,scheduled:inventory,results,calibration,stopped});
   const counts=new Map();for(const s of scheduled)counts.set(s.caseId,(counts.get(s.caseId)??0)+1);
   const promptSetComplete=cases.size===counts.size&&new Set(counts.values()).size===1;
   const provenance=physicalPort.mode??'unspecified';
   // Fixture grades are useful assertions, never model-quality/promotion evidence.
   const diagnostic=summary.diagnostic||!promptSetComplete||provenance!=='live-paper'||port.mode!=='live';
   const {contentDigest:_,...report}=summary;
-  Object.assign(report,{provenance,promptSetComplete,diagnostic,
+  Object.assign(report,{stopped,provenance,promptSetComplete,diagnostic,
     visualUngraded:results.filter(r=>r.visualStatus==='ungraded').length,
     baselineEligible:summary.baselineEligible&&!diagnostic,
     quality:diagnostic?null:summary.quality,aggregateElo:diagnostic?null:summary.aggregateElo});

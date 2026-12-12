@@ -1,0 +1,276 @@
+{
+  "diagnostic": true,
+  "quality": null,
+  "calibrationValid": false,
+  "manifestDigest": "sha256:006c5c74de3fbc99f0731e12c7128e23c188cecbc0e04e442123f08eacae716e",
+  "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+  "calls": [
+    {
+      "layer": "recognition",
+      "binding": {
+        "version": 1,
+        "layer": "recognition",
+        "imageDigests": [
+          "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06"
+        ],
+        "requestDigest": null,
+        "rubricVersion": "1.0.0",
+        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+        "modelId": "claude-sonnet-5-5"
+      },
+      "transportFailure": true
+    },
+    {
+      "layer": "recognition",
+      "binding": {
+        "version": 1,
+        "layer": "recognition",
+        "imageDigests": [
+          "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06"
+        ],
+        "requestDigest": null,
+        "rubricVersion": "1.0.0",
+        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+        "modelId": "gpt-6.1-sol"
+      },
+      "transportFailure": true
+    },
+    {
+      "layer": "recognition",
+      "binding": {
+        "version": 1,
+        "layer": "recognition",
+        "imageDigests": [
+          "sha256:2acb951c71749ddc6897f2852e95894623a5eb2cfa32e716d000f4c5f4293146"
+        ],
+        "requestDigest": null,
+        "rubricVersion": "1.0.0",
+        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+        "modelId": "claude-sonnet-5-5"
+      },
+      "transportFailure": true
+    },
+    {
+      "layer": "recognition",
+      "binding": {
+        "version": 1,
+        "layer": "recognition",
+        "imageDigests": [
+          "sha256:2acb951c71749ddc6897f2852e95894623a5eb2cfa32e716d000f4c5f4293146"
+        ],
+        "requestDigest": null,
+        "rubricVersion": "1.0.0",
+        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+        "modelId": "gpt-6.1-sol"
+      },
+      "transportFailure": true
+    },
+    {
+      "layer": "recognition",
+      "binding": {
+        "version": 1,
+        "layer": "recognition",
+        "imageDigests": [
+          "sha256:dceafa9f2ffc0714536123db388a3677e770018d580b5f800240c65ffd9f9b6f"
+        ],
+        "requestDigest": null,
+        "rubricVersion": "1.0.0",
+        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+        "modelId": "claude-sonnet-5-5"
+      },
+      "transportFailure": true
+    },
+    {
+      "layer": "recognition",
+      "binding": {
+        "version": 1,
+        "layer": "recognition",
+        "imageDigests": [
+          "sha256:dceafa9f2ffc0714536123db388a3677e770018d580b5f800240c65ffd9f9b6f"
+        ],
+        "requestDigest": null,
+        "rubricVersion": "1.0.0",
+        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+        "modelId": "gpt-6.1-sol"
+      },
+      "transportFailure": true
+    }
+  ],
+  "results": [
+    {
+      "id": "judge-noise",
+      "result": {
+        "panel": [
+          {
+            "provider": "anthropic",
+            "modelId": "claude-sonnet-5-5",
+            "role": "primary"
+          },
+          {
+            "provider": "openai",
+            "modelId": "gpt-6.1-sol",
+            "role": "second"
+          }
+        ],
+        "helperModelIds": [
+          "gpt-6-luna"
+        ],
+        "criticModelIds": [],
+        "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+        "status": "ungraded",
+        "passed": false,
+        "judges": [
+          {
+            "modelId": "claude-sonnet-5-5",
+            "status": "ungraded",
+            "recognition": {
+              "status": "ungraded",
+              "reason": "provider-unavailable",
+              "attempts": []
+            }
+          },
+          {
+            "modelId": "gpt-6.1-sol",
+            "status": "ungraded",
+            "recognition": {
+              "status": "ungraded",
+              "reason": "provider-unavailable",
+              "attempts": []
+            }
+          }
+        ],
+        "imageDigest": "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06",
+        "baselineIdentity": {
+          "runId": "calibration-3.0.0",
+          "runContentDigest": "sha256:006c5c74de3fbc99f0731e12c7128e23c188cecbc0e04e442123f08eacae716e",
+          "caseId": "cow",
+          "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+          "imageDigest": "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+          "complete": true
+        },
+        "pairwise": null
+      }
+    },
+    {
+      "id": "judge-half-built",
+      "result": {
+        "panel": [
+          {
+            "provider": "anthropic",
+            "modelId": "claude-sonnet-5-5",
+            "role": "primary"
+          },
+          {
+            "provider": "openai",
+            "modelId": "gpt-6.1-sol",
+            "role": "second"
+          }
+        ],
+        "helperModelIds": [
+          "gpt-6-luna"
+        ],
+        "criticModelIds": [],
+        "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+        "status": "ungraded",
+        "passed": false,
+        "judges": [
+          {
+            "modelId": "claude-sonnet-5-5",
+            "status": "ungraded",
+            "recognition": {
+              "status": "ungraded",
+              "reason": "provider-unavailable",
+              "attempts": []
+            }
+          },
+          {
+            "modelId": "gpt-6.1-sol",
+            "status": "ungraded",
+            "recognition": {
+              "status": "ungraded",
+              "reason": "provider-unavailable",
+              "attempts": []
+            }
+          }
+        ],
+        "imageDigest": "sha256:2acb951c71749ddc6897f2852e95894623a5eb2cfa32e716d000f4c5f4293146",
+        "baselineIdentity": {
+          "runId": "calibration-3.0.0",
+          "runContentDigest": "sha256:006c5c74de3fbc99f0731e12c7128e23c188cecbc0e04e442123f08eacae716e",
+          "caseId": "cow",
+          "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+          "imageDigest": "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+          "complete": true
+        },
+        "pairwise": null
+      }
+    },
+    {
+      "id": "judge-top-only",
+      "result": {
+        "panel": [
+          {
+            "provider": "anthropic",
+            "modelId": "claude-sonnet-5-5",
+            "role": "primary"
+          },
+          {
+            "provider": "openai",
+            "modelId": "gpt-6.1-sol",
+            "role": "second"
+          }
+        ],
+        "helperModelIds": [
+          "gpt-6-luna"
+        ],
+        "criticModelIds": [],
+        "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+        "status": "ungraded",
+        "passed": false,
+        "judges": [
+          {
+            "modelId": "claude-sonnet-5-5",
+            "status": "ungraded",
+            "recognition": {
+              "status": "ungraded",
+              "reason": "provider-unavailable",
+              "attempts": []
+            }
+          },
+          {
+            "modelId": "gpt-6.1-sol",
+            "status": "ungraded",
+            "recognition": {
+              "status": "ungraded",
+              "reason": "provider-unavailable",
+              "attempts": []
+            }
+          }
+        ],
+        "imageDigest": "sha256:dceafa9f2ffc0714536123db388a3677e770018d580b5f800240c65ffd9f9b6f",
+        "baselineIdentity": {
+          "runId": "calibration-3.0.0",
+          "runContentDigest": "sha256:006c5c74de3fbc99f0731e12c7128e23c188cecbc0e04e442123f08eacae716e",
+          "caseId": "cottage",
+          "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+          "imageDigest": "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1",
+          "complete": true
+        },
+        "pairwise": null
+      }
+    }
+  ],
+  "spend": {
+    "capUsd": 15,
+    "spentUsd": 0,
+    "calls": 1,
+    "unknownCostCalls": 1,
+    "stopped": true
+  }
+}

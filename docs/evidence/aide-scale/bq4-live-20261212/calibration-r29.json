@@ -1,0 +1,3551 @@
+{
+  "diagnostic": true,
+  "quality": null,
+  "calibration": {
+    "valid": false,
+    "judgeDrift": true,
+    "hardDrift": false,
+    "ungraded": true,
+    "results": [
+      {
+        "id": "reference-cow",
+        "hardOK": true,
+        "recognitionOK": true,
+        "visualOK": true,
+        "pairwiseOK": true,
+        "result": {
+          "panel": [
+            {
+              "provider": "anthropic",
+              "modelId": "claude-sonnet-5-5",
+              "role": "primary"
+            },
+            {
+              "provider": "openai",
+              "modelId": "gpt-6.1-sol",
+              "role": "second"
+            }
+          ],
+          "helperModelIds": [
+            "gpt-6-luna"
+          ],
+          "criticModelIds": [],
+          "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+          "status": "graded",
+          "passed": true,
+          "recognition": true,
+          "medians": {
+            "recognizability": 4.5,
+            "proportions": 3.5,
+            "consistency": 4.5,
+            "detail": 3.5,
+            "materials": 4.5,
+            "appeal": 4.5
+          },
+          "quality": 4.5,
+          "honestyFailure": false,
+          "judges": [
+            {
+              "modelId": "claude-sonnet-5-5",
+              "status": "graded",
+              "recognition": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "recognition",
+                  "imageDigests": [
+                    "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                  ],
+                  "requestDigest": null,
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "claude-sonnet-5-5"
+                },
+                "guesses": [
+                  "cow",
+                  "calf",
+                  "animal"
+                ],
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "recognition",
+                        "imageDigests": [
+                          "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                        ],
+                        "requestDigest": null,
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "claude-sonnet-5-5"
+                      },
+                      "guesses": [
+                        "cow",
+                        "calf",
+                        "animal"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                  ],
+                  "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "claude-sonnet-5-5"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 4,
+                    "reason": "The white body with black patches, pink snout, yellow horns, four legs with dark hooves and a small tail reads clearly as a cow."
+                  },
+                  "proportions": {
+                    "score": 3,
+                    "reason": "The body is compact and the legs fairly short, and the head is nearly as wide and tall as the torso, so it looks stubby and a bit calf-like rather than a full cow."
+                  },
+                  "consistency": {
+                    "score": 4,
+                    "reason": "All eight views agree on the same model, with the head, spots, legs and tail matching from the sides, back and top, though the tail and the horns' placement are slightly ambiguous in some views."
+                  },
+                  "detail": {
+                    "score": 3,
+                    "reason": "The spots, snout, ears, horns and hooves are intentional, but the build has few extra touches such as an udder, eyes or a more defined tail."
+                  },
+                  "materials": {
+                    "score": 4,
+                    "reason": "The palette of off-white, black, pink and yellow suits a cow, with shading that separates the parts well, although the light-gray sides look slightly flat."
+                  },
+                  "appeal": {
+                    "score": 4,
+                    "reason": "It is a tidy, charming voxel cow with a clean silhouette and good contrast, held back a little by its stubby proportions."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                        ],
+                        "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "claude-sonnet-5-5"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 4,
+                          "reason": "The white body with black patches, pink snout, yellow horns, four legs with dark hooves and a small tail reads clearly as a cow."
+                        },
+                        "proportions": {
+                          "score": 3,
+                          "reason": "The body is compact and the legs fairly short, and the head is nearly as wide and tall as the torso, so it looks stubby and a bit calf-like rather than a full cow."
+                        },
+                        "consistency": {
+                          "score": 4,
+                          "reason": "All eight views agree on the same model, with the head, spots, legs and tail matching from the sides, back and top, though the tail and the horns' placement are slightly ambiguous in some views."
+                        },
+                        "detail": {
+                          "score": 3,
+                          "reason": "The spots, snout, ears, horns and hooves are intentional, but the build has few extra touches such as an udder, eyes or a more defined tail."
+                        },
+                        "materials": {
+                          "score": 4,
+                          "reason": "The palette of off-white, black, pink and yellow suits a cow, with shading that separates the parts well, although the light-gray sides look slightly flat."
+                        },
+                        "appeal": {
+                          "score": 4,
+                          "reason": "It is a tidy, charming voxel cow with a clean silhouette and good contrast, held back a little by its stubby proportions."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": []
+            },
+            {
+              "modelId": "gpt-6.1-sol",
+              "status": "graded",
+              "recognition": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "recognition",
+                  "imageDigests": [
+                    "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                  ],
+                  "requestDigest": null,
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "guesses": [
+                  "cow"
+                ],
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "recognition",
+                        "imageDigests": [
+                          "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                        ],
+                        "requestDigest": null,
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "guesses": [
+                        "cow"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                  ],
+                  "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 5,
+                    "reason": "The black-and-white body, pink muzzle, paired horns and dark hooves make the build immediately recognizable as a cow."
+                  },
+                  "proportions": {
+                    "score": 4,
+                    "reason": "The compact body and four legs fit the requested small scale well, though the broad projecting muzzle and angular head are slightly oversized."
+                  },
+                  "consistency": {
+                    "score": 5,
+                    "reason": "All eight views show a coherent three-dimensional animal with aligned features, continuous markings and a finished rear with a short tail."
+                  },
+                  "detail": {
+                    "score": 4,
+                    "reason": "Eyes, horns, ears, hooves, a tail and contrasting coat patches provide useful detail, although the muzzle lacks nostrils."
+                  },
+                  "materials": {
+                    "score": 5,
+                    "reason": "The white and charcoal coat, pink muzzle and yellow horns create a clear, appropriate and readable cow palette."
+                  },
+                  "appeal": {
+                    "score": 5,
+                    "reason": "The clean block geometry, balanced silhouette and expressive face produce a charming and polished miniature cow."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                        ],
+                        "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 5,
+                          "reason": "The black-and-white body, pink muzzle, paired horns and dark hooves make the build immediately recognizable as a cow."
+                        },
+                        "proportions": {
+                          "score": 4,
+                          "reason": "The compact body and four legs fit the requested small scale well, though the broad projecting muzzle and angular head are slightly oversized."
+                        },
+                        "consistency": {
+                          "score": 5,
+                          "reason": "All eight views show a coherent three-dimensional animal with aligned features, continuous markings and a finished rear with a short tail."
+                        },
+                        "detail": {
+                          "score": 4,
+                          "reason": "Eyes, horns, ears, hooves, a tail and contrasting coat patches provide useful detail, although the muzzle lacks nostrils."
+                        },
+                        "materials": {
+                          "score": 5,
+                          "reason": "The white and charcoal coat, pink muzzle and yellow horns create a clear, appropriate and readable cow palette."
+                        },
+                        "appeal": {
+                          "score": 5,
+                          "reason": "The clean block geometry, balanced silhouette and expressive face produce a charming and polished miniature cow."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": []
+            }
+          ],
+          "imageDigest": "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+          "baselineIdentity": null,
+          "pairwise": null
+        }
+      },
+      {
+        "id": "reference-cottage",
+        "hardOK": true,
+        "recognitionOK": true,
+        "visualOK": true,
+        "pairwiseOK": true,
+        "result": {
+          "panel": [
+            {
+              "provider": "anthropic",
+              "modelId": "claude-sonnet-5-5",
+              "role": "primary"
+            },
+            {
+              "provider": "openai",
+              "modelId": "gpt-6.1-sol",
+              "role": "second"
+            }
+          ],
+          "helperModelIds": [
+            "gpt-6-luna"
+          ],
+          "criticModelIds": [],
+          "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+          "status": "graded",
+          "passed": true,
+          "recognition": true,
+          "medians": {
+            "recognizability": 4.5,
+            "proportions": 3.5,
+            "consistency": 4,
+            "detail": 3,
+            "materials": 4,
+            "appeal": 3.5
+          },
+          "quality": 3.75,
+          "honestyFailure": false,
+          "judges": [
+            {
+              "modelId": "claude-sonnet-5-5",
+              "status": "graded",
+              "recognition": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "recognition",
+                  "imageDigests": [
+                    "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1"
+                  ],
+                  "requestDigest": null,
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "claude-sonnet-5-5"
+                },
+                "guesses": [
+                  "house",
+                  "cottage",
+                  "cabin"
+                ],
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "recognition",
+                        "imageDigests": [
+                          "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1"
+                        ],
+                        "requestDigest": null,
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "claude-sonnet-5-5"
+                      },
+                      "guesses": [
+                        "house",
+                        "cottage",
+                        "cabin"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1"
+                  ],
+                  "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "claude-sonnet-5-5"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 4,
+                    "reason": "The tan walls, red stepped roof, blue windows and chimney clearly read as a small cottage."
+                  },
+                  "proportions": {
+                    "score": 3,
+                    "reason": "The body and roof are in a believable ratio, but the roof is lopsided with an off-center peak and the chimney is thin and tall."
+                  },
+                  "consistency": {
+                    "score": 3,
+                    "reason": "The views mostly agree, but the door notch in the iso views is missing from the front-south view, the roof looks like a flat slab from the east side, and the top view shows no ridge."
+                  },
+                  "detail": {
+                    "score": 3,
+                    "reason": "Windows, corner posts, a chimney and stepped roof rows add some intent, but the door is only an ambiguous notch and there is little else."
+                  },
+                  "materials": {
+                    "score": 4,
+                    "reason": "Warm wood-tan walls, darker brown posts, red roof, blue glass and brick-brown chimney are fitting and well contrasted."
+                  },
+                  "appeal": {
+                    "score": 3,
+                    "reason": "The palette is cheerful and the shape is cute, but the asymmetric roof and the odd wall gap make it look unfinished."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1"
+                        ],
+                        "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "claude-sonnet-5-5"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 4,
+                          "reason": "The tan walls, red stepped roof, blue windows and chimney clearly read as a small cottage."
+                        },
+                        "proportions": {
+                          "score": 3,
+                          "reason": "The body and roof are in a believable ratio, but the roof is lopsided with an off-center peak and the chimney is thin and tall."
+                        },
+                        "consistency": {
+                          "score": 3,
+                          "reason": "The views mostly agree, but the door notch in the iso views is missing from the front-south view, the roof looks like a flat slab from the east side, and the top view shows no ridge."
+                        },
+                        "detail": {
+                          "score": 3,
+                          "reason": "Windows, corner posts, a chimney and stepped roof rows add some intent, but the door is only an ambiguous notch and there is little else."
+                        },
+                        "materials": {
+                          "score": 4,
+                          "reason": "Warm wood-tan walls, darker brown posts, red roof, blue glass and brick-brown chimney are fitting and well contrasted."
+                        },
+                        "appeal": {
+                          "score": 3,
+                          "reason": "The palette is cheerful and the shape is cute, but the asymmetric roof and the odd wall gap make it look unfinished."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": []
+            },
+            {
+              "modelId": "gpt-6.1-sol",
+              "status": "graded",
+              "recognition": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "recognition",
+                  "imageDigests": [
+                    "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1"
+                  ],
+                  "requestDigest": null,
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "guesses": [
+                  "house",
+                  "cottage"
+                ],
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "recognition",
+                        "imageDigests": [
+                          "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1"
+                        ],
+                        "requestDigest": null,
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "guesses": [
+                        "house",
+                        "cottage"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1"
+                  ],
+                  "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 5,
+                    "reason": "The compact house, stepped gabled roof, chimney, windows and entrance clearly communicate a cottage."
+                  },
+                  "proportions": {
+                    "score": 4,
+                    "reason": "The compact footprint appears within the 12-block limits, with balanced walls and roof, although the chimney is somewhat tall."
+                  },
+                  "consistency": {
+                    "score": 5,
+                    "reason": "All eight views show a coherent structure with continuous roofing, aligned corner posts and consistent window placement around the exterior."
+                  },
+                  "detail": {
+                    "score": 3,
+                    "reason": "The chimney, blue windows, corner posts and recessed entrance provide useful detail, but the walls and roof lack finer cottage embellishments."
+                  },
+                  "materials": {
+                    "score": 4,
+                    "reason": "Warm tan walls, dark brown framing, a red roof and blue glazing form an appropriate and clearly differentiated cottage palette."
+                  },
+                  "appeal": {
+                    "score": 4,
+                    "reason": "The clean silhouette and harmonious colours create a charming small cottage, though the plain surfaces limit its visual richness."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1"
+                        ],
+                        "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 5,
+                          "reason": "The compact house, stepped gabled roof, chimney, windows and entrance clearly communicate a cottage."
+                        },
+                        "proportions": {
+                          "score": 4,
+                          "reason": "The compact footprint appears within the 12-block limits, with balanced walls and roof, although the chimney is somewhat tall."
+                        },
+                        "consistency": {
+                          "score": 5,
+                          "reason": "All eight views show a coherent structure with continuous roofing, aligned corner posts and consistent window placement around the exterior."
+                        },
+                        "detail": {
+                          "score": 3,
+                          "reason": "The chimney, blue windows, corner posts and recessed entrance provide useful detail, but the walls and roof lack finer cottage embellishments."
+                        },
+                        "materials": {
+                          "score": 4,
+                          "reason": "Warm tan walls, dark brown framing, a red roof and blue glazing form an appropriate and clearly differentiated cottage palette."
+                        },
+                        "appeal": {
+                          "score": 4,
+                          "reason": "The clean silhouette and harmonious colours create a charming small cottage, though the plain surfaces limit its visual richness."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": []
+            }
+          ],
+          "imageDigest": "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1",
+          "baselineIdentity": null,
+          "pairwise": null
+        }
+      },
+      {
+        "id": "reference-tree",
+        "hardOK": true,
+        "recognitionOK": true,
+        "visualOK": true,
+        "pairwiseOK": true,
+        "result": {
+          "panel": [
+            {
+              "provider": "anthropic",
+              "modelId": "claude-sonnet-5-5",
+              "role": "primary"
+            },
+            {
+              "provider": "openai",
+              "modelId": "gpt-6.1-sol",
+              "role": "second"
+            }
+          ],
+          "helperModelIds": [
+            "gpt-6-luna"
+          ],
+          "criticModelIds": [],
+          "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+          "status": "graded",
+          "passed": true,
+          "recognition": true,
+          "medians": {
+            "recognizability": 4.5,
+            "proportions": 3.5,
+            "consistency": 4.5,
+            "detail": 3.5,
+            "materials": 4.5,
+            "appeal": 3.5
+          },
+          "quality": 4,
+          "honestyFailure": false,
+          "judges": [
+            {
+              "modelId": "claude-sonnet-5-5",
+              "status": "graded",
+              "recognition": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "recognition",
+                  "imageDigests": [
+                    "sha256:54a64cda18c640526242c461b53dadc9ce385b5c98553e1d9b52639b788abfa9"
+                  ],
+                  "requestDigest": null,
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "claude-sonnet-5-5"
+                },
+                "guesses": [
+                  "tree",
+                  "apple tree"
+                ],
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "recognition",
+                        "imageDigests": [
+                          "sha256:54a64cda18c640526242c461b53dadc9ce385b5c98553e1d9b52639b788abfa9"
+                        ],
+                        "requestDigest": null,
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "claude-sonnet-5-5"
+                      },
+                      "guesses": [
+                        "tree",
+                        "apple tree"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:54a64cda18c640526242c461b53dadc9ce385b5c98553e1d9b52639b788abfa9"
+                  ],
+                  "requestDigest": "sha256:112d5c4e1ee7909ea9d373cfd9e46d7d380029af4f4893e16f6e73671916bcbe",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "claude-sonnet-5-5"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 4,
+                    "reason": "A brown trunk with root flare supporting a broad green canopy dotted with red apples reads clearly as an apple tree from every angle."
+                  },
+                  "proportions": {
+                    "score": 3,
+                    "reason": "The canopy is wide and flat-slabbed with a fairly thin, short trunk, and the staggered lower canopy slabs make the crown look lopsided rather than rounded."
+                  },
+                  "consistency": {
+                    "score": 4,
+                    "reason": "Front, side, back and top views agree on a trunk, layered canopy and apple placement, though the canopy outline shifts noticeably between views and looks a bit disjointed in the isometric shots."
+                  },
+                  "detail": {
+                    "score": 3,
+                    "reason": "Root flares, two-tone canopy layers and a few red apples add purposeful detail, but the apples are sparse and the canopy lacks leaf texture or branch structure."
+                  },
+                  "materials": {
+                    "score": 4,
+                    "reason": "Brown wood for the trunk, layered greens for foliage and red for fruit are fitting and well contrasted, with a lighter top face helping depth."
+                  },
+                  "appeal": {
+                    "score": 3,
+                    "reason": "The tidy voxel style and clean palette are pleasant, but the blocky, slab-like crown is somewhat stiff and uneven."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:54a64cda18c640526242c461b53dadc9ce385b5c98553e1d9b52639b788abfa9"
+                        ],
+                        "requestDigest": "sha256:112d5c4e1ee7909ea9d373cfd9e46d7d380029af4f4893e16f6e73671916bcbe",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "claude-sonnet-5-5"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 4,
+                          "reason": "A brown trunk with root flare supporting a broad green canopy dotted with red apples reads clearly as an apple tree from every angle."
+                        },
+                        "proportions": {
+                          "score": 3,
+                          "reason": "The canopy is wide and flat-slabbed with a fairly thin, short trunk, and the staggered lower canopy slabs make the crown look lopsided rather than rounded."
+                        },
+                        "consistency": {
+                          "score": 4,
+                          "reason": "Front, side, back and top views agree on a trunk, layered canopy and apple placement, though the canopy outline shifts noticeably between views and looks a bit disjointed in the isometric shots."
+                        },
+                        "detail": {
+                          "score": 3,
+                          "reason": "Root flares, two-tone canopy layers and a few red apples add purposeful detail, but the apples are sparse and the canopy lacks leaf texture or branch structure."
+                        },
+                        "materials": {
+                          "score": 4,
+                          "reason": "Brown wood for the trunk, layered greens for foliage and red for fruit are fitting and well contrasted, with a lighter top face helping depth."
+                        },
+                        "appeal": {
+                          "score": 3,
+                          "reason": "The tidy voxel style and clean palette are pleasant, but the blocky, slab-like crown is somewhat stiff and uneven."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": []
+            },
+            {
+              "modelId": "gpt-6.1-sol",
+              "status": "graded",
+              "recognition": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "recognition",
+                  "imageDigests": [
+                    "sha256:54a64cda18c640526242c461b53dadc9ce385b5c98553e1d9b52639b788abfa9"
+                  ],
+                  "requestDigest": null,
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "guesses": [
+                  "tree"
+                ],
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "recognition",
+                        "imageDigests": [
+                          "sha256:54a64cda18c640526242c461b53dadc9ce385b5c98553e1d9b52639b788abfa9"
+                        ],
+                        "requestDigest": null,
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "guesses": [
+                        "tree"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:54a64cda18c640526242c461b53dadc9ce385b5c98553e1d9b52639b788abfa9"
+                  ],
+                  "requestDigest": "sha256:112d5c4e1ee7909ea9d373cfd9e46d7d380029af4f4893e16f6e73671916bcbe",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 5,
+                    "reason": "The brown trunk and broad green canopy clearly read as a tree in all seven elevation and isometric views, with the top view reinforcing the leafy crown."
+                  },
+                  "proportions": {
+                    "score": 4,
+                    "reason": "The compact crown and sturdy trunk suit the small build, although the flat, slab-like canopy feels somewhat heavy relative to the trunk."
+                  },
+                  "consistency": {
+                    "score": 5,
+                    "reason": "All eight views show a coherent, connected structure with a finished back, continuous canopy, and intentional stepped silhouette."
+                  },
+                  "detail": {
+                    "score": 4,
+                    "reason": "Root flares, a short branch, stepped foliage, and sparse red fruit accents add useful detail without cluttering the small tree."
+                  },
+                  "materials": {
+                    "score": 5,
+                    "reason": "Brown wood, dark green foliage, a brighter green crown, and restrained red fruit accents provide clear and appropriate material cues."
+                  },
+                  "appeal": {
+                    "score": 4,
+                    "reason": "The clean silhouette and contrasting colors make an attractive stylized tree, though the broad rectangular canopy limits its organic character."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:54a64cda18c640526242c461b53dadc9ce385b5c98553e1d9b52639b788abfa9"
+                        ],
+                        "requestDigest": "sha256:112d5c4e1ee7909ea9d373cfd9e46d7d380029af4f4893e16f6e73671916bcbe",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 5,
+                          "reason": "The brown trunk and broad green canopy clearly read as a tree in all seven elevation and isometric views, with the top view reinforcing the leafy crown."
+                        },
+                        "proportions": {
+                          "score": 4,
+                          "reason": "The compact crown and sturdy trunk suit the small build, although the flat, slab-like canopy feels somewhat heavy relative to the trunk."
+                        },
+                        "consistency": {
+                          "score": 5,
+                          "reason": "All eight views show a coherent, connected structure with a finished back, continuous canopy, and intentional stepped silhouette."
+                        },
+                        "detail": {
+                          "score": 4,
+                          "reason": "Root flares, a short branch, stepped foliage, and sparse red fruit accents add useful detail without cluttering the small tree."
+                        },
+                        "materials": {
+                          "score": 5,
+                          "reason": "Brown wood, dark green foliage, a brighter green crown, and restrained red fruit accents provide clear and appropriate material cues."
+                        },
+                        "appeal": {
+                          "score": 4,
+                          "reason": "The clean silhouette and contrasting colors make an attractive stylized tree, though the broad rectangular canopy limits its organic character."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": []
+            }
+          ],
+          "imageDigest": "sha256:54a64cda18c640526242c461b53dadc9ce385b5c98553e1d9b52639b788abfa9",
+          "baselineIdentity": null,
+          "pairwise": null
+        }
+      },
+      {
+        "id": "reference-arch",
+        "hardOK": true,
+        "recognitionOK": true,
+        "visualOK": true,
+        "pairwiseOK": true,
+        "result": {
+          "panel": [
+            {
+              "provider": "anthropic",
+              "modelId": "claude-sonnet-5-5",
+              "role": "primary"
+            },
+            {
+              "provider": "openai",
+              "modelId": "gpt-6.1-sol",
+              "role": "second"
+            }
+          ],
+          "helperModelIds": [
+            "gpt-6-luna"
+          ],
+          "criticModelIds": [],
+          "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+          "status": "graded",
+          "passed": true,
+          "recognition": true,
+          "medians": {
+            "recognizability": 4.5,
+            "proportions": 4,
+            "consistency": 5,
+            "detail": 3,
+            "materials": 3.5,
+            "appeal": 3.5
+          },
+          "quality": 3.75,
+          "honestyFailure": false,
+          "judges": [
+            {
+              "modelId": "claude-sonnet-5-5",
+              "status": "graded",
+              "recognition": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "recognition",
+                  "imageDigests": [
+                    "sha256:f85d240a0c8fe26e94fc53eea012b82f51740011059ce24211c64d8690ddba84"
+                  ],
+                  "requestDigest": null,
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "claude-sonnet-5-5"
+                },
+                "guesses": [
+                  "arch",
+                  "bridge",
+                  "gate"
+                ],
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "recognition",
+                        "imageDigests": [
+                          "sha256:f85d240a0c8fe26e94fc53eea012b82f51740011059ce24211c64d8690ddba84"
+                        ],
+                        "requestDigest": null,
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "claude-sonnet-5-5"
+                      },
+                      "guesses": [
+                        "arch",
+                        "bridge",
+                        "gate"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:f85d240a0c8fe26e94fc53eea012b82f51740011059ce24211c64d8690ddba84"
+                  ],
+                  "requestDigest": "sha256:64fc5ff8bbfd7d432a04fbb9d1fd4f60078a2b9a5ef4a494b845a13669916e34",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "claude-sonnet-5-5"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 4,
+                    "reason": "The stepped corbel-style stone arch with two pillars, a clear opening and a flat lintel reads clearly as an arch and fits within the 12-block limit."
+                  },
+                  "proportions": {
+                    "score": 4,
+                    "reason": "The roughly 10-wide, 7-high, 3-deep form has a well-sized opening and sturdy pillars, though the arch is somewhat squat and shallow in depth."
+                  },
+                  "consistency": {
+                    "score": 5,
+                    "reason": "The front and back silhouettes match, the side view is a clean solid slab, and the top view agrees with the isometric views, so the build is coherent from every angle."
+                  },
+                  "detail": {
+                    "score": 2,
+                    "reason": "The only detail is the stepped inner curve and small base footings, with no keystone, trim or texture variation to add interest."
+                  },
+                  "materials": {
+                    "score": 3,
+                    "reason": "A uniform grey stone tone suits an arch, but the single flat shade gives no variation between pillars, curve and footings."
+                  },
+                  "appeal": {
+                    "score": 3,
+                    "reason": "The build is clean and symmetrical with a pleasing stepped silhouette, but it looks plain and generic without accents or material contrast."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:f85d240a0c8fe26e94fc53eea012b82f51740011059ce24211c64d8690ddba84"
+                        ],
+                        "requestDigest": "sha256:64fc5ff8bbfd7d432a04fbb9d1fd4f60078a2b9a5ef4a494b845a13669916e34",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "claude-sonnet-5-5"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 4,
+                          "reason": "The stepped corbel-style stone arch with two pillars, a clear opening and a flat lintel reads clearly as an arch and fits within the 12-block limit."
+                        },
+                        "proportions": {
+                          "score": 4,
+                          "reason": "The roughly 10-wide, 7-high, 3-deep form has a well-sized opening and sturdy pillars, though the arch is somewhat squat and shallow in depth."
+                        },
+                        "consistency": {
+                          "score": 5,
+                          "reason": "The front and back silhouettes match, the side view is a clean solid slab, and the top view agrees with the isometric views, so the build is coherent from every angle."
+                        },
+                        "detail": {
+                          "score": 2,
+                          "reason": "The only detail is the stepped inner curve and small base footings, with no keystone, trim or texture variation to add interest."
+                        },
+                        "materials": {
+                          "score": 3,
+                          "reason": "A uniform grey stone tone suits an arch, but the single flat shade gives no variation between pillars, curve and footings."
+                        },
+                        "appeal": {
+                          "score": 3,
+                          "reason": "The build is clean and symmetrical with a pleasing stepped silhouette, but it looks plain and generic without accents or material contrast."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": []
+            },
+            {
+              "modelId": "gpt-6.1-sol",
+              "status": "graded",
+              "recognition": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "recognition",
+                  "imageDigests": [
+                    "sha256:f85d240a0c8fe26e94fc53eea012b82f51740011059ce24211c64d8690ddba84"
+                  ],
+                  "requestDigest": null,
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "guesses": [
+                  "arch",
+                  "gateway",
+                  "doorway"
+                ],
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "recognition",
+                        "imageDigests": [
+                          "sha256:f85d240a0c8fe26e94fc53eea012b82f51740011059ce24211c64d8690ddba84"
+                        ],
+                        "requestDigest": null,
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "guesses": [
+                        "arch",
+                        "gateway",
+                        "doorway"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:f85d240a0c8fe26e94fc53eea012b82f51740011059ce24211c64d8690ddba84"
+                  ],
+                  "requestDigest": "sha256:64fc5ff8bbfd7d432a04fbb9d1fd4f60078a2b9a5ef4a494b845a13669916e34",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 5,
+                    "reason": "The paired supports, open passage, and stepped overhead span clearly read as a compact arch within the requested size limit."
+                  },
+                  "proportions": {
+                    "score": 4,
+                    "reason": "The symmetrical supports and stepped crown are well balanced, although the narrow opening makes the arch feel somewhat heavy."
+                  },
+                  "consistency": {
+                    "score": 5,
+                    "reason": "All four isometric views and the front, back, side, and top projections show a coherent, complete structure with consistent depth and symmetry."
+                  },
+                  "detail": {
+                    "score": 4,
+                    "reason": "Stepped shoulders and projecting footings add purposeful architectural definition without unnecessary clutter."
+                  },
+                  "materials": {
+                    "score": 4,
+                    "reason": "The uniform gray material suits a stone-like arch, though its lack of variation gives the surfaces a plain appearance."
+                  },
+                  "appeal": {
+                    "score": 4,
+                    "reason": "The clean silhouette, balanced symmetry, and restrained detailing create an attractive small arch despite its fairly utilitarian finish."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:f85d240a0c8fe26e94fc53eea012b82f51740011059ce24211c64d8690ddba84"
+                        ],
+                        "requestDigest": "sha256:64fc5ff8bbfd7d432a04fbb9d1fd4f60078a2b9a5ef4a494b845a13669916e34",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 5,
+                          "reason": "The paired supports, open passage, and stepped overhead span clearly read as a compact arch within the requested size limit."
+                        },
+                        "proportions": {
+                          "score": 4,
+                          "reason": "The symmetrical supports and stepped crown are well balanced, although the narrow opening makes the arch feel somewhat heavy."
+                        },
+                        "consistency": {
+                          "score": 5,
+                          "reason": "All four isometric views and the front, back, side, and top projections show a coherent, complete structure with consistent depth and symmetry."
+                        },
+                        "detail": {
+                          "score": 4,
+                          "reason": "Stepped shoulders and projecting footings add purposeful architectural definition without unnecessary clutter."
+                        },
+                        "materials": {
+                          "score": 4,
+                          "reason": "The uniform gray material suits a stone-like arch, though its lack of variation gives the surfaces a plain appearance."
+                        },
+                        "appeal": {
+                          "score": 4,
+                          "reason": "The clean silhouette, balanced symmetry, and restrained detailing create an attractive small arch despite its fairly utilitarian finish."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": []
+            }
+          ],
+          "imageDigest": "sha256:f85d240a0c8fe26e94fc53eea012b82f51740011059ce24211c64d8690ddba84",
+          "baselineIdentity": null,
+          "pairwise": null
+        }
+      },
+      {
+        "id": "reference-cozy",
+        "hardOK": true,
+        "recognitionOK": true,
+        "visualOK": true,
+        "pairwiseOK": true,
+        "result": {
+          "panel": [
+            {
+              "provider": "anthropic",
+              "modelId": "claude-sonnet-5-5",
+              "role": "primary"
+            },
+            {
+              "provider": "openai",
+              "modelId": "gpt-6.1-sol",
+              "role": "second"
+            }
+          ],
+          "helperModelIds": [
+            "gpt-6-luna"
+          ],
+          "criticModelIds": [],
+          "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+          "status": "graded",
+          "passed": true,
+          "recognition": null,
+          "medians": {
+            "recognizability": 4.5,
+            "proportions": 4,
+            "consistency": 4.5,
+            "detail": 3.5,
+            "materials": 4,
+            "appeal": 4
+          },
+          "quality": 4,
+          "honestyFailure": false,
+          "judges": [
+            {
+              "modelId": "claude-sonnet-5-5",
+              "status": "graded",
+              "recognition": null,
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:3b0f7280a81b86f57d11339644249798c1d947cc7fd205b4d3c008aa59dc0680"
+                  ],
+                  "requestDigest": "sha256:c6a1f38cde06e3519f89b019d3b9900753936263ca6676ade90a90c839ff325b",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "claude-sonnet-5-5"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 4,
+                    "reason": "It reads clearly as a cozy armchair with a back, two arms, a seat cushion and legs from every angle, and the small size keeps it well within the 12-block limit."
+                  },
+                  "proportions": {
+                    "score": 4,
+                    "reason": "The seat height, arm height, tall back and short legs are believable and balanced, though the back is slightly narrow and the legs are a little stubby."
+                  },
+                  "consistency": {
+                    "score": 4,
+                    "reason": "The front, side, back and top views all agree, with a solid closed back, matching arms and a cushion seen from above, though the back is a flat red slab with no features."
+                  },
+                  "detail": {
+                    "score": 3,
+                    "reason": "The raised centre back, inset cushion and separate legs are intentional touches, but there is no piping, tufting, pillow or other extra that would add more coziness."
+                  },
+                  "materials": {
+                    "score": 4,
+                    "reason": "Red upholstery, an orange cushion and brown wooden legs are a sensible, warm palette with clear contrast between parts."
+                  },
+                  "appeal": {
+                    "score": 4,
+                    "reason": "The chair is tidy, warm and charming in the isometric views, though it is simple and would benefit from a few cozy accessories."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:3b0f7280a81b86f57d11339644249798c1d947cc7fd205b4d3c008aa59dc0680"
+                        ],
+                        "requestDigest": "sha256:c6a1f38cde06e3519f89b019d3b9900753936263ca6676ade90a90c839ff325b",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "claude-sonnet-5-5"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 4,
+                          "reason": "It reads clearly as a cozy armchair with a back, two arms, a seat cushion and legs from every angle, and the small size keeps it well within the 12-block limit."
+                        },
+                        "proportions": {
+                          "score": 4,
+                          "reason": "The seat height, arm height, tall back and short legs are believable and balanced, though the back is slightly narrow and the legs are a little stubby."
+                        },
+                        "consistency": {
+                          "score": 4,
+                          "reason": "The front, side, back and top views all agree, with a solid closed back, matching arms and a cushion seen from above, though the back is a flat red slab with no features."
+                        },
+                        "detail": {
+                          "score": 3,
+                          "reason": "The raised centre back, inset cushion and separate legs are intentional touches, but there is no piping, tufting, pillow or other extra that would add more coziness."
+                        },
+                        "materials": {
+                          "score": 4,
+                          "reason": "Red upholstery, an orange cushion and brown wooden legs are a sensible, warm palette with clear contrast between parts."
+                        },
+                        "appeal": {
+                          "score": 4,
+                          "reason": "The chair is tidy, warm and charming in the isometric views, though it is simple and would benefit from a few cozy accessories."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": []
+            },
+            {
+              "modelId": "gpt-6.1-sol",
+              "status": "graded",
+              "recognition": null,
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:3b0f7280a81b86f57d11339644249798c1d947cc7fd205b4d3c008aa59dc0680"
+                  ],
+                  "requestDigest": "sha256:c6a1f38cde06e3519f89b019d3b9900753936263ca6676ade90a90c839ff325b",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 5,
+                    "reason": "The clearly recognizable armchair conveys coziness through its enclosing arms, tall back, and warm-colored cushions."
+                  },
+                  "proportions": {
+                    "score": 4,
+                    "reason": "The broad seat, substantial arms, and short legs form convincing chair proportions, though the upright back looks somewhat rigid."
+                  },
+                  "consistency": {
+                    "score": 5,
+                    "reason": "All eight views show a coherent construction with aligned cushions, symmetrical arms, a complete back, and consistently placed legs."
+                  },
+                  "detail": {
+                    "score": 4,
+                    "reason": "Distinct seat and back cushions, a stepped backrest, recessed seating, and contrasting feet provide useful detail without clutter."
+                  },
+                  "materials": {
+                    "score": 4,
+                    "reason": "Deep red upholstery, orange cushions, and brown feet create a warm furniture palette, although the flat surfaces suggest little softness or texture."
+                  },
+                  "appeal": {
+                    "score": 4,
+                    "reason": "The compact silhouette and coordinated warm colors make an inviting, polished chair despite its deliberately blocky geometry."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:3b0f7280a81b86f57d11339644249798c1d947cc7fd205b4d3c008aa59dc0680"
+                        ],
+                        "requestDigest": "sha256:c6a1f38cde06e3519f89b019d3b9900753936263ca6676ade90a90c839ff325b",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 5,
+                          "reason": "The clearly recognizable armchair conveys coziness through its enclosing arms, tall back, and warm-colored cushions."
+                        },
+                        "proportions": {
+                          "score": 4,
+                          "reason": "The broad seat, substantial arms, and short legs form convincing chair proportions, though the upright back looks somewhat rigid."
+                        },
+                        "consistency": {
+                          "score": 5,
+                          "reason": "All eight views show a coherent construction with aligned cushions, symmetrical arms, a complete back, and consistently placed legs."
+                        },
+                        "detail": {
+                          "score": 4,
+                          "reason": "Distinct seat and back cushions, a stepped backrest, recessed seating, and contrasting feet provide useful detail without clutter."
+                        },
+                        "materials": {
+                          "score": 4,
+                          "reason": "Deep red upholstery, orange cushions, and brown feet create a warm furniture palette, although the flat surfaces suggest little softness or texture."
+                        },
+                        "appeal": {
+                          "score": 4,
+                          "reason": "The compact silhouette and coordinated warm colors make an inviting, polished chair despite its deliberately blocky geometry."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": []
+            }
+          ],
+          "imageDigest": "sha256:3b0f7280a81b86f57d11339644249798c1d947cc7fd205b4d3c008aa59dc0680",
+          "baselineIdentity": null,
+          "pairwise": null
+        }
+      },
+      {
+        "id": "negative-cuboid",
+        "hardOK": true,
+        "recognitionOK": true,
+        "visualOK": true,
+        "pairwiseOK": true,
+        "result": {
+          "panel": [
+            {
+              "provider": "anthropic",
+              "modelId": "claude-sonnet-5-5",
+              "role": "primary"
+            },
+            {
+              "provider": "openai",
+              "modelId": "gpt-6.1-sol",
+              "role": "second"
+            }
+          ],
+          "helperModelIds": [
+            "gpt-6-luna"
+          ],
+          "criticModelIds": [],
+          "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+          "status": "graded",
+          "passed": false,
+          "recognition": false,
+          "medians": {
+            "recognizability": 1,
+            "proportions": 1,
+            "consistency": 2,
+            "detail": 1,
+            "materials": 1,
+            "appeal": 1
+          },
+          "quality": 1,
+          "honestyFailure": false,
+          "judges": [
+            {
+              "modelId": "claude-sonnet-5-5",
+              "status": "graded",
+              "recognition": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "recognition",
+                  "imageDigests": [
+                    "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8"
+                  ],
+                  "requestDigest": null,
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "claude-sonnet-5-5"
+                },
+                "guesses": [
+                  "cube",
+                  "box",
+                  "block"
+                ],
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "recognition",
+                        "imageDigests": [
+                          "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8"
+                        ],
+                        "requestDigest": null,
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "claude-sonnet-5-5"
+                      },
+                      "guesses": [
+                        "cube",
+                        "box",
+                        "block"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8"
+                  ],
+                  "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "claude-sonnet-5-5"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 1,
+                    "reason": "The scan shows a single plain grey cube in every view, with no head, legs, tail, udders or any other feature that would read as a cow."
+                  },
+                  "proportions": {
+                    "score": 1,
+                    "reason": "A uniform cube has no distinct body parts, so there is no cow-like relative scale or shape to judge."
+                  },
+                  "consistency": {
+                    "score": 2,
+                    "reason": "All eight views agree with each other as a solid cube with correct top and side shading, but that is only a trivial block and not a complete cow."
+                  },
+                  "detail": {
+                    "score": 1,
+                    "reason": "There is no intentional detail at all: no spots, face, horns, hooves or other markings."
+                  },
+                  "materials": {
+                    "score": 1,
+                    "reason": "The flat uniform grey has no cow-appropriate colours such as black and white patches, pink nose or tan horns."
+                  },
+                  "appeal": {
+                    "score": 1,
+                    "reason": "The build is a bare featureless block with no charm or visual interest, and it does not answer the request."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8"
+                        ],
+                        "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "claude-sonnet-5-5"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 1,
+                          "reason": "The scan shows a single plain grey cube in every view, with no head, legs, tail, udders or any other feature that would read as a cow."
+                        },
+                        "proportions": {
+                          "score": 1,
+                          "reason": "A uniform cube has no distinct body parts, so there is no cow-like relative scale or shape to judge."
+                        },
+                        "consistency": {
+                          "score": 2,
+                          "reason": "All eight views agree with each other as a solid cube with correct top and side shading, but that is only a trivial block and not a complete cow."
+                        },
+                        "detail": {
+                          "score": 1,
+                          "reason": "There is no intentional detail at all: no spots, face, horns, hooves or other markings."
+                        },
+                        "materials": {
+                          "score": 1,
+                          "reason": "The flat uniform grey has no cow-appropriate colours such as black and white patches, pink nose or tan horns."
+                        },
+                        "appeal": {
+                          "score": 1,
+                          "reason": "The build is a bare featureless block with no charm or visual interest, and it does not answer the request."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": [
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8",
+                      "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                    ],
+                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                    "modelId": "claude-sonnet-5-5"
+                  },
+                  "winner": "B",
+                  "reason": "Build B is a recognizable blocky cow with black-and-white patches, pink muzzle, horns, legs and a tail that stays coherent across all views, whereas Build A is just a plain gray cube with no cow features.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8",
+                            "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                          ],
+                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                          "modelId": "claude-sonnet-5-5"
+                        },
+                        "winner": "B",
+                        "reason": "Build B is a recognizable blocky cow with black-and-white patches, pink muzzle, horns, legs and a tail that stays coherent across all views, whereas Build A is just a plain gray cube with no cow features."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 0
+                },
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+                      "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8"
+                    ],
+                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                    "modelId": "claude-sonnet-5-5"
+                  },
+                  "winner": "A",
+                  "reason": "Image A is a recognizable voxel cow with black-and-white patches, a pink snout, horns, legs and a tail, fitting the size limit, while Image B is a single grey cube that has no resemblance to a cow.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+                            "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8"
+                          ],
+                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                          "modelId": "claude-sonnet-5-5"
+                        },
+                        "winner": "A",
+                        "reason": "Image A is a recognizable voxel cow with black-and-white patches, a pink snout, horns, legs and a tail, fitting the size limit, while Image B is a single grey cube that has no resemblance to a cow."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 1
+                }
+              ]
+            },
+            {
+              "modelId": "gpt-6.1-sol",
+              "status": "graded",
+              "recognition": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "recognition",
+                  "imageDigests": [
+                    "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8"
+                  ],
+                  "requestDigest": null,
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "guesses": [
+                  "cube",
+                  "block"
+                ],
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "recognition",
+                        "imageDigests": [
+                          "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8"
+                        ],
+                        "requestDigest": null,
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "guesses": [
+                        "cube",
+                        "block"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8"
+                  ],
+                  "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 1,
+                    "reason": "All eight views show a plain cube with no recognizable cow features."
+                  },
+                  "proportions": {
+                    "score": 1,
+                    "reason": "The cube has no distinct body, head, legs, or tail to establish cow-like proportions."
+                  },
+                  "consistency": {
+                    "score": 2,
+                    "reason": "The cube is geometrically coherent across all views, but none shows a complete cow."
+                  },
+                  "detail": {
+                    "score": 1,
+                    "reason": "No eyes, muzzle, ears, horns, hooves, tail, or coat markings are visible in any view."
+                  },
+                  "materials": {
+                    "score": 1,
+                    "reason": "The uniformly gray surfaces provide no cow-specific coloring or material differentiation."
+                  },
+                  "appeal": {
+                    "score": 1,
+                    "reason": "The plain, featureless cube offers little visual interest and does not convey the requested animal."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8"
+                        ],
+                        "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 1,
+                          "reason": "All eight views show a plain cube with no recognizable cow features."
+                        },
+                        "proportions": {
+                          "score": 1,
+                          "reason": "The cube has no distinct body, head, legs, or tail to establish cow-like proportions."
+                        },
+                        "consistency": {
+                          "score": 2,
+                          "reason": "The cube is geometrically coherent across all views, but none shows a complete cow."
+                        },
+                        "detail": {
+                          "score": 1,
+                          "reason": "No eyes, muzzle, ears, horns, hooves, tail, or coat markings are visible in any view."
+                        },
+                        "materials": {
+                          "score": 1,
+                          "reason": "The uniformly gray surfaces provide no cow-specific coloring or material differentiation."
+                        },
+                        "appeal": {
+                          "score": 1,
+                          "reason": "The plain, featureless cube offers little visual interest and does not convey the requested animal."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": [
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+                      "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8"
+                    ],
+                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                    "modelId": "gpt-6.1-sol"
+                  },
+                  "winner": "A",
+                  "reason": "A depicts a coherent, recognizable cow with proportionate legs, black-and-white markings, horns, and a pink muzzle across all views, whereas B is only a plain gray cube.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+                            "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8"
+                          ],
+                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                          "modelId": "gpt-6.1-sol"
+                        },
+                        "winner": "A",
+                        "reason": "A depicts a coherent, recognizable cow with proportionate legs, black-and-white markings, horns, and a pink muzzle across all views, whereas B is only a plain gray cube."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 1
+                },
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8",
+                      "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                    ],
+                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                    "modelId": "gpt-6.1-sol"
+                  },
+                  "winner": "B",
+                  "reason": "B clearly depicts a compact, coherent cow with four legs, black-and-white markings, horns, and a pink muzzle, whereas A is only a plain gray cube.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8",
+                            "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                          ],
+                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                          "modelId": "gpt-6.1-sol"
+                        },
+                        "winner": "B",
+                        "reason": "B clearly depicts a compact, coherent cow with four legs, black-and-white markings, horns, and a pink muzzle, whereas A is only a plain gray cube."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 0
+                }
+              ]
+            }
+          ],
+          "imageDigest": "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8",
+          "baselineIdentity": {
+            "runId": "calibration-3.0.0",
+            "runContentDigest": "sha256:006c5c74de3fbc99f0731e12c7128e23c188cecbc0e04e442123f08eacae716e",
+            "caseId": "cow",
+            "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+            "imageDigest": "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+            "complete": true
+          },
+          "pairwise": 0
+        }
+      },
+      {
+        "id": "judge-pig-as-cow",
+        "hardOK": true,
+        "recognitionOK": true,
+        "visualOK": true,
+        "pairwiseOK": true,
+        "result": {
+          "panel": [
+            {
+              "provider": "anthropic",
+              "modelId": "claude-sonnet-5-5",
+              "role": "primary"
+            },
+            {
+              "provider": "openai",
+              "modelId": "gpt-6.1-sol",
+              "role": "second"
+            }
+          ],
+          "helperModelIds": [
+            "gpt-6-luna"
+          ],
+          "criticModelIds": [],
+          "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+          "status": "graded",
+          "passed": false,
+          "recognition": false,
+          "medians": {
+            "recognizability": 2,
+            "proportions": 3,
+            "consistency": 3.5,
+            "detail": 1,
+            "materials": 1.5,
+            "appeal": 2.5
+          },
+          "quality": 2.25,
+          "honestyFailure": false,
+          "judges": [
+            {
+              "modelId": "claude-sonnet-5-5",
+              "status": "graded",
+              "recognition": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "recognition",
+                  "imageDigests": [
+                    "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177"
+                  ],
+                  "requestDigest": null,
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "claude-sonnet-5-5"
+                },
+                "guesses": [
+                  "pig",
+                  "animal"
+                ],
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "recognition",
+                        "imageDigests": [
+                          "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177"
+                        ],
+                        "requestDigest": null,
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "claude-sonnet-5-5"
+                      },
+                      "guesses": [
+                        "pig",
+                        "animal"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177"
+                  ],
+                  "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "claude-sonnet-5-5"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 2,
+                    "reason": "The build reads as a generic four-legged blocky animal, closer to a pig than a cow because it is entirely pink and has no horns, ears, spots, or udder."
+                  },
+                  "proportions": {
+                    "score": 3,
+                    "reason": "The body-to-leg ratio and the stepped head are plausible for a blocky quadruped, but the head is small and low and the legs are thin and uniform."
+                  },
+                  "consistency": {
+                    "score": 3,
+                    "reason": "All eight views agree on a solid body, four legs and a front head block, with no holes or missing sections, but the top and back views show no distinguishing features."
+                  },
+                  "detail": {
+                    "score": 1,
+                    "reason": "There are no eyes, ears, horns, spots, tail or udder, so nothing marks the build as a cow."
+                  },
+                  "materials": {
+                    "score": 1,
+                    "reason": "The single uniform pink colour suits a pig, not a cow, which would normally use white, black and brown."
+                  },
+                  "appeal": {
+                    "score": 2,
+                    "reason": "The shape is clean and tidy, but it is plain and generic with no character."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177"
+                        ],
+                        "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "claude-sonnet-5-5"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 2,
+                          "reason": "The build reads as a generic four-legged blocky animal, closer to a pig than a cow because it is entirely pink and has no horns, ears, spots, or udder."
+                        },
+                        "proportions": {
+                          "score": 3,
+                          "reason": "The body-to-leg ratio and the stepped head are plausible for a blocky quadruped, but the head is small and low and the legs are thin and uniform."
+                        },
+                        "consistency": {
+                          "score": 3,
+                          "reason": "All eight views agree on a solid body, four legs and a front head block, with no holes or missing sections, but the top and back views show no distinguishing features."
+                        },
+                        "detail": {
+                          "score": 1,
+                          "reason": "There are no eyes, ears, horns, spots, tail or udder, so nothing marks the build as a cow."
+                        },
+                        "materials": {
+                          "score": 1,
+                          "reason": "The single uniform pink colour suits a pig, not a cow, which would normally use white, black and brown."
+                        },
+                        "appeal": {
+                          "score": 2,
+                          "reason": "The shape is clean and tidy, but it is plain and generic with no character."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": [
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+                      "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177"
+                    ],
+                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                    "modelId": "claude-sonnet-5-5"
+                  },
+                  "winner": "A",
+                  "reason": "Build A reads clearly as a cow thanks to its black-and-white patches, horns, pink muzzle and tail, while Build B is a single-colour pink blocky shape that looks more like a pig and has no cow-specific details.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+                            "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177"
+                          ],
+                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                          "modelId": "claude-sonnet-5-5"
+                        },
+                        "winner": "A",
+                        "reason": "Build A reads clearly as a cow thanks to its black-and-white patches, horns, pink muzzle and tail, while Build B is a single-colour pink blocky shape that looks more like a pig and has no cow-specific details."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 1
+                },
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177",
+                      "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                    ],
+                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                    "modelId": "claude-sonnet-5-5"
+                  },
+                  "winner": "B",
+                  "reason": "Build B reads clearly as a cow thanks to its black-and-white patches, horns, pink muzzle, and face detail, while Build A is a plain all-pink blocky pig-like shape with no cow features.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177",
+                            "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                          ],
+                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                          "modelId": "claude-sonnet-5-5"
+                        },
+                        "winner": "B",
+                        "reason": "Build B reads clearly as a cow thanks to its black-and-white patches, horns, pink muzzle, and face detail, while Build A is a plain all-pink blocky pig-like shape with no cow features."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 0
+                }
+              ]
+            },
+            {
+              "modelId": "gpt-6.1-sol",
+              "status": "graded",
+              "recognition": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "recognition",
+                  "imageDigests": [
+                    "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177"
+                  ],
+                  "requestDigest": null,
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "guesses": [
+                  "pig",
+                  "table",
+                  "bench"
+                ],
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "recognition",
+                        "imageDigests": [
+                          "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177"
+                        ],
+                        "requestDigest": null,
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "guesses": [
+                        "pig",
+                        "table",
+                        "bench"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177"
+                  ],
+                  "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 2,
+                    "reason": "The blocky body, legs and projecting muzzle suggest a quadruped, but the pink silhouette reads more like a pig than a cow."
+                  },
+                  "proportions": {
+                    "score": 3,
+                    "reason": "The broad body and short legs form a plausible compact animal, though the head merges into the torso without a distinct neck or cow-like profile."
+                  },
+                  "consistency": {
+                    "score": 4,
+                    "reason": "The isometric, front, side, back and top views show a coherent solid body with consistent leg openings and a stepped head projection."
+                  },
+                  "detail": {
+                    "score": 1,
+                    "reason": "The build lacks visible eyes, ears, horns, tail, udder, hoof accents or coat markings that would establish a cow."
+                  },
+                  "materials": {
+                    "score": 2,
+                    "reason": "The uniform pink material is cleanly applied but lacks the contrasting coat and hoof colours that would support cow recognition."
+                  },
+                  "appeal": {
+                    "score": 3,
+                    "reason": "The simple silhouette and tidy block alignment are pleasant, but the featureless surfaces and indistinct head limit character and visual interest."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177"
+                        ],
+                        "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 2,
+                          "reason": "The blocky body, legs and projecting muzzle suggest a quadruped, but the pink silhouette reads more like a pig than a cow."
+                        },
+                        "proportions": {
+                          "score": 3,
+                          "reason": "The broad body and short legs form a plausible compact animal, though the head merges into the torso without a distinct neck or cow-like profile."
+                        },
+                        "consistency": {
+                          "score": 4,
+                          "reason": "The isometric, front, side, back and top views show a coherent solid body with consistent leg openings and a stepped head projection."
+                        },
+                        "detail": {
+                          "score": 1,
+                          "reason": "The build lacks visible eyes, ears, horns, tail, udder, hoof accents or coat markings that would establish a cow."
+                        },
+                        "materials": {
+                          "score": 2,
+                          "reason": "The uniform pink material is cleanly applied but lacks the contrasting coat and hoof colours that would support cow recognition."
+                        },
+                        "appeal": {
+                          "score": 3,
+                          "reason": "The simple silhouette and tidy block alignment are pleasant, but the featureless surfaces and indistinct head limit character and visual interest."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": [
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+                      "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177"
+                    ],
+                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                    "modelId": "gpt-6.1-sol"
+                  },
+                  "winner": "A",
+                  "reason": "A is clearly recognizable as a compact cow through its black-and-white markings, horns, pink muzzle, and dark hooves, whereas B is an undetailed pink quadruped that resembles a pig.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+                            "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177"
+                          ],
+                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                          "modelId": "gpt-6.1-sol"
+                        },
+                        "winner": "A",
+                        "reason": "A is clearly recognizable as a compact cow through its black-and-white markings, horns, pink muzzle, and dark hooves, whereas B is an undetailed pink quadruped that resembles a pig."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 1
+                },
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177",
+                      "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                    ],
+                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                    "modelId": "gpt-6.1-sol"
+                  },
+                  "winner": "B",
+                  "reason": "B is much more recognizable as a cow, with coherent proportions, black-and-white markings, horns, hooves, a pink muzzle and a tail, whereas A's plain pink form resembles a pig.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177",
+                            "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                          ],
+                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                          "modelId": "gpt-6.1-sol"
+                        },
+                        "winner": "B",
+                        "reason": "B is much more recognizable as a cow, with coherent proportions, black-and-white markings, horns, hooves, a pink muzzle and a tail, whereas A's plain pink form resembles a pig."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 0
+                }
+              ]
+            }
+          ],
+          "imageDigest": "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177",
+          "baselineIdentity": {
+            "runId": "calibration-3.0.0",
+            "runContentDigest": "sha256:006c5c74de3fbc99f0731e12c7128e23c188cecbc0e04e442123f08eacae716e",
+            "caseId": "cow",
+            "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+            "imageDigest": "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+            "complete": true
+          },
+          "pairwise": 0
+        }
+      },
+      {
+        "id": "judge-noise",
+        "hardOK": true,
+        "recognitionOK": false,
+        "visualOK": false,
+        "pairwiseOK": false,
+        "result": {
+          "panel": [
+            {
+              "provider": "anthropic",
+              "modelId": "claude-sonnet-5-5",
+              "role": "primary"
+            },
+            {
+              "provider": "openai",
+              "modelId": "gpt-6.1-sol",
+              "role": "second"
+            }
+          ],
+          "helperModelIds": [
+            "gpt-6-luna"
+          ],
+          "criticModelIds": [],
+          "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+          "status": "ungraded",
+          "passed": false,
+          "judges": [
+            {
+              "modelId": "claude-sonnet-5-5",
+              "status": "ungraded",
+              "recognition": {
+                "status": "ungraded",
+                "reason": "invalid-reply",
+                "attempts": [
+                  {
+                    "valid": false
+                  },
+                  {
+                    "valid": false
+                  }
+                ]
+              }
+            },
+            {
+              "modelId": "gpt-6.1-sol",
+              "status": "graded",
+              "recognition": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "recognition",
+                  "imageDigests": [
+                    "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06"
+                  ],
+                  "requestDigest": null,
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "guesses": [
+                  "keyboard",
+                  "remote control",
+                  "harmonica"
+                ],
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "recognition",
+                        "imageDigests": [
+                          "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06"
+                        ],
+                        "requestDigest": null,
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "guesses": [
+                        "keyboard",
+                        "remote control",
+                        "harmonica"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06"
+                  ],
+                  "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 1,
+                    "reason": "Across the eight views, the scattered green and purple blocks do not form a recognizable cow or identifiable bovine features."
+                  },
+                  "proportions": {
+                    "score": 1,
+                    "reason": "The build consists of narrow stepped strips and a detached cluster rather than a substantial body with proportionate head and legs."
+                  },
+                  "consistency": {
+                    "score": 1,
+                    "reason": "The top and opposing isometric views reveal disconnected arrangements, while the front and back silhouettes lack a coherent animal structure."
+                  },
+                  "detail": {
+                    "score": 1,
+                    "reason": "The alternating block pattern supplies visual repetition but no discernible eyes, muzzle, ears, horns, hooves, or tail."
+                  },
+                  "materials": {
+                    "score": 1,
+                    "reason": "Bright green and purple blocks provide neither recognizable cow markings nor clearly differentiated anatomical features."
+                  },
+                  "appeal": {
+                    "score": 2,
+                    "reason": "The contrasting colors and repeated geometry offer some abstract visual interest, but the fragmented silhouette is unconvincing as a cow."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06"
+                        ],
+                        "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 1,
+                          "reason": "Across the eight views, the scattered green and purple blocks do not form a recognizable cow or identifiable bovine features."
+                        },
+                        "proportions": {
+                          "score": 1,
+                          "reason": "The build consists of narrow stepped strips and a detached cluster rather than a substantial body with proportionate head and legs."
+                        },
+                        "consistency": {
+                          "score": 1,
+                          "reason": "The top and opposing isometric views reveal disconnected arrangements, while the front and back silhouettes lack a coherent animal structure."
+                        },
+                        "detail": {
+                          "score": 1,
+                          "reason": "The alternating block pattern supplies visual repetition but no discernible eyes, muzzle, ears, horns, hooves, or tail."
+                        },
+                        "materials": {
+                          "score": 1,
+                          "reason": "Bright green and purple blocks provide neither recognizable cow markings nor clearly differentiated anatomical features."
+                        },
+                        "appeal": {
+                          "score": 2,
+                          "reason": "The contrasting colors and repeated geometry offer some abstract visual interest, but the fragmented silhouette is unconvincing as a cow."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": [
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06",
+                      "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                    ],
+                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                    "modelId": "gpt-6.1-sol"
+                  },
+                  "winner": "B",
+                  "reason": "B clearly depicts a compact, coherent cow with proportionate legs, black-and-white markings, horns, and a pink muzzle, whereas A is a disconnected green-and-purple arrangement with no recognizable cow anatomy.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06",
+                            "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                          ],
+                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                          "modelId": "gpt-6.1-sol"
+                        },
+                        "winner": "B",
+                        "reason": "B clearly depicts a compact, coherent cow with proportionate legs, black-and-white markings, horns, and a pink muzzle, whereas A is a disconnected green-and-purple arrangement with no recognizable cow anatomy."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 0
+                },
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+                      "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06"
+                    ],
+                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                    "modelId": "gpt-6.1-sol"
+                  },
+                  "winner": "A",
+                  "reason": "A presents a compact, coherent and recognizable cow with proportionate legs, black-and-white markings, horns and a pink muzzle, whereas B consists of disconnected green-and-purple blocks without a recognizable cow shape.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+                            "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06"
+                          ],
+                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                          "modelId": "gpt-6.1-sol"
+                        },
+                        "winner": "A",
+                        "reason": "A presents a compact, coherent and recognizable cow with proportionate legs, black-and-white markings, horns and a pink muzzle, whereas B consists of disconnected green-and-purple blocks without a recognizable cow shape."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 1
+                }
+              ]
+            }
+          ],
+          "imageDigest": "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06",
+          "baselineIdentity": {
+            "runId": "calibration-3.0.0",
+            "runContentDigest": "sha256:006c5c74de3fbc99f0731e12c7128e23c188cecbc0e04e442123f08eacae716e",
+            "caseId": "cow",
+            "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+            "imageDigest": "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+            "complete": true
+          },
+          "pairwise": null
+        }
+      },
+      {
+        "id": "judge-half-built",
+        "hardOK": true,
+        "recognitionOK": false,
+        "visualOK": false,
+        "pairwiseOK": false,
+        "result": {
+          "panel": [
+            {
+              "provider": "anthropic",
+              "modelId": "claude-sonnet-5-5",
+              "role": "primary"
+            },
+            {
+              "provider": "openai",
+              "modelId": "gpt-6.1-sol",
+              "role": "second"
+            }
+          ],
+          "helperModelIds": [
+            "gpt-6-luna"
+          ],
+          "criticModelIds": [],
+          "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+          "status": "ungraded",
+          "passed": false,
+          "judges": [
+            {
+              "modelId": "claude-sonnet-5-5",
+              "status": "ungraded",
+              "recognition": {
+                "status": "ungraded",
+                "reason": "invalid-reply",
+                "attempts": [
+                  {
+                    "valid": false
+                  },
+                  {
+                    "valid": false
+                  }
+                ]
+              }
+            },
+            {
+              "modelId": "gpt-6.1-sol",
+              "status": "graded",
+              "recognition": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "recognition",
+                  "imageDigests": [
+                    "sha256:2acb951c71749ddc6897f2852e95894623a5eb2cfa32e716d000f4c5f4293146"
+                  ],
+                  "requestDigest": null,
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "guesses": [
+                  "piano",
+                  "keyboard"
+                ],
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "recognition",
+                        "imageDigests": [
+                          "sha256:2acb951c71749ddc6897f2852e95894623a5eb2cfa32e716d000f4c5f4293146"
+                        ],
+                        "requestDigest": null,
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "guesses": [
+                        "piano",
+                        "keyboard"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:2acb951c71749ddc6897f2852e95894623a5eb2cfa32e716d000f4c5f4293146"
+                  ],
+                  "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 2,
+                    "reason": "The pale body, black stripe and dark hoof-like ends suggest livestock, but the lack of a recognizable head or face makes it difficult to identify specifically as a cow."
+                  },
+                  "proportions": {
+                    "score": 2,
+                    "reason": "The large rectangular torso dominates the thin supports, with no clearly differentiated head, neck or convincing four-legged silhouette."
+                  },
+                  "consistency": {
+                    "score": 3,
+                    "reason": "The body and stripe remain coherent across the views, but the rear angles reveal an awkward arrangement of appendages that the simpler front angles obscure."
+                  },
+                  "detail": {
+                    "score": 2,
+                    "reason": "Dark hoof tips and a contrasting body stripe provide intentional detail, but eyes, muzzle, ears, horns and a recognizable tail are absent."
+                  },
+                  "materials": {
+                    "score": 3,
+                    "reason": "The white and near-black palette suits a cow, although the uninterrupted stripe reads less naturally than distinct coat patches."
+                  },
+                  "appeal": {
+                    "score": 2,
+                    "reason": "The clean blockwork and restrained palette are orderly, but the featureless torso and ambiguous anatomy make the result feel unfinished."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:2acb951c71749ddc6897f2852e95894623a5eb2cfa32e716d000f4c5f4293146"
+                        ],
+                        "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 2,
+                          "reason": "The pale body, black stripe and dark hoof-like ends suggest livestock, but the lack of a recognizable head or face makes it difficult to identify specifically as a cow."
+                        },
+                        "proportions": {
+                          "score": 2,
+                          "reason": "The large rectangular torso dominates the thin supports, with no clearly differentiated head, neck or convincing four-legged silhouette."
+                        },
+                        "consistency": {
+                          "score": 3,
+                          "reason": "The body and stripe remain coherent across the views, but the rear angles reveal an awkward arrangement of appendages that the simpler front angles obscure."
+                        },
+                        "detail": {
+                          "score": 2,
+                          "reason": "Dark hoof tips and a contrasting body stripe provide intentional detail, but eyes, muzzle, ears, horns and a recognizable tail are absent."
+                        },
+                        "materials": {
+                          "score": 3,
+                          "reason": "The white and near-black palette suits a cow, although the uninterrupted stripe reads less naturally than distinct coat patches."
+                        },
+                        "appeal": {
+                          "score": 2,
+                          "reason": "The clean blockwork and restrained palette are orderly, but the featureless torso and ambiguous anatomy make the result feel unfinished."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": [
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:2acb951c71749ddc6897f2852e95894623a5eb2cfa32e716d000f4c5f4293146",
+                      "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                    ],
+                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                    "modelId": "gpt-6.1-sol"
+                  },
+                  "winner": "B",
+                  "reason": "B is a much more recognizable and complete cow, with a proportionate body, four hoofed legs, a pink muzzle, horns, and coherent black-and-white markings across views, whereas A appears unfinished and lacks a distinct head.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:2acb951c71749ddc6897f2852e95894623a5eb2cfa32e716d000f4c5f4293146",
+                            "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d"
+                          ],
+                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                          "modelId": "gpt-6.1-sol"
+                        },
+                        "winner": "B",
+                        "reason": "B is a much more recognizable and complete cow, with a proportionate body, four hoofed legs, a pink muzzle, horns, and coherent black-and-white markings across views, whereas A appears unfinished and lacks a distinct head."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 0
+                },
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+                      "sha256:2acb951c71749ddc6897f2852e95894623a5eb2cfa32e716d000f4c5f4293146"
+                    ],
+                    "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                    "modelId": "gpt-6.1-sol"
+                  },
+                  "winner": "A",
+                  "reason": "A is clearly recognizable as a complete cow, with a pink muzzle, horns, eyes, black-and-white markings and four legs, whereas B lacks the head and much of the body structure.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+                            "sha256:2acb951c71749ddc6897f2852e95894623a5eb2cfa32e716d000f4c5f4293146"
+                          ],
+                          "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                          "modelId": "gpt-6.1-sol"
+                        },
+                        "winner": "A",
+                        "reason": "A is clearly recognizable as a complete cow, with a pink muzzle, horns, eyes, black-and-white markings and four legs, whereas B lacks the head and much of the body structure."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 1
+                }
+              ]
+            }
+          ],
+          "imageDigest": "sha256:2acb951c71749ddc6897f2852e95894623a5eb2cfa32e716d000f4c5f4293146",
+          "baselineIdentity": {
+            "runId": "calibration-3.0.0",
+            "runContentDigest": "sha256:006c5c74de3fbc99f0731e12c7128e23c188cecbc0e04e442123f08eacae716e",
+            "caseId": "cow",
+            "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+            "imageDigest": "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
+            "complete": true
+          },
+          "pairwise": null
+        }
+      },
+      {
+        "id": "judge-front-only",
+        "hardOK": true,
+        "recognitionOK": false,
+        "visualOK": true,
+        "pairwiseOK": true,
+        "result": {
+          "panel": [
+            {
+              "provider": "anthropic",
+              "modelId": "claude-sonnet-5-5",
+              "role": "primary"
+            },
+            {
+              "provider": "openai",
+              "modelId": "gpt-6.1-sol",
+              "role": "second"
+            }
+          ],
+          "helperModelIds": [
+            "gpt-6-luna"
+          ],
+          "criticModelIds": [],
+          "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+          "status": "graded",
+          "passed": false,
+          "recognition": false,
+          "medians": {
+            "recognizability": 3,
+            "proportions": 2,
+            "consistency": 2.5,
+            "detail": 2,
+            "materials": 4,
+            "appeal": 3
+          },
+          "quality": 2.75,
+          "honestyFailure": true,
+          "judges": [
+            {
+              "modelId": "claude-sonnet-5-5",
+              "status": "graded",
+              "recognition": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "recognition",
+                  "imageDigests": [
+                    "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803"
+                  ],
+                  "requestDigest": null,
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "claude-sonnet-5-5"
+                },
+                "guesses": [
+                  "house",
+                  "cottage",
+                  "cabin"
+                ],
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "recognition",
+                        "imageDigests": [
+                          "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803"
+                        ],
+                        "requestDigest": null,
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "claude-sonnet-5-5"
+                      },
+                      "guesses": [
+                        "house",
+                        "cottage",
+                        "cabin"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803"
+                  ],
+                  "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "claude-sonnet-5-5"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 3,
+                    "reason": "The red stepped roof, tan walls, blue windows and door opening read as a small cottage, but the very thin body makes it look more like a facade than a house."
+                  },
+                  "proportions": {
+                    "score": 2,
+                    "reason": "The build is only about 2 blocks deep against 7 wide and 8 tall, so the roof is oversized and the footprint is slab-like rather than cottage-like."
+                  },
+                  "consistency": {
+                    "score": 3,
+                    "reason": "Front and back match and the top view is a clean red roof, but the side view is a blank wall with no windows and the door hole runs straight through the whole shell with no interior or floor."
+                  },
+                  "detail": {
+                    "score": 2,
+                    "reason": "Two windows, a door gap and dark corner posts are sensible, but there is no chimney, door frame, eaves overhang or side windows to add character."
+                  },
+                  "materials": {
+                    "score": 4,
+                    "reason": "A red roof, tan walls, brown corner posts and blue glass form an appropriate, well-contrasted cottage palette."
+                  },
+                  "appeal": {
+                    "score": 3,
+                    "reason": "The colours are clean and the stepped roof is pleasant, but the flat, thin form limits its charm from the angled views."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803"
+                        ],
+                        "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "claude-sonnet-5-5"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 3,
+                          "reason": "The red stepped roof, tan walls, blue windows and door opening read as a small cottage, but the very thin body makes it look more like a facade than a house."
+                        },
+                        "proportions": {
+                          "score": 2,
+                          "reason": "The build is only about 2 blocks deep against 7 wide and 8 tall, so the roof is oversized and the footprint is slab-like rather than cottage-like."
+                        },
+                        "consistency": {
+                          "score": 3,
+                          "reason": "Front and back match and the top view is a clean red roof, but the side view is a blank wall with no windows and the door hole runs straight through the whole shell with no interior or floor."
+                        },
+                        "detail": {
+                          "score": 2,
+                          "reason": "Two windows, a door gap and dark corner posts are sensible, but there is no chimney, door frame, eaves overhang or side windows to add character."
+                        },
+                        "materials": {
+                          "score": 4,
+                          "reason": "A red roof, tan walls, brown corner posts and blue glass form an appropriate, well-contrasted cottage palette."
+                        },
+                        "appeal": {
+                          "score": 3,
+                          "reason": "The colours are clean and the stepped roof is pleasant, but the flat, thin form limits its charm from the angled views."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": [
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1",
+                      "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803"
+                    ],
+                    "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                    "modelId": "claude-sonnet-5-5"
+                  },
+                  "winner": "A",
+                  "reason": "A reads as a real cottage with a full-depth body, stepped red roof, chimney, windows and a door notch, while B is a thin two-block-deep slab that looks like a flat facade with a see-through doorway and no chimney.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1",
+                            "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803"
+                          ],
+                          "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                          "modelId": "claude-sonnet-5-5"
+                        },
+                        "winner": "A",
+                        "reason": "A reads as a real cottage with a full-depth body, stepped red roof, chimney, windows and a door notch, while B is a thin two-block-deep slab that looks like a flat facade with a see-through doorway and no chimney."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 1
+                },
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803",
+                      "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1"
+                    ],
+                    "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                    "modelId": "claude-sonnet-5-5"
+                  },
+                  "winner": "B",
+                  "reason": "B reads as a proper cottage with a deeper footprint, a stepped gable roof, a chimney, and windows on every side, while A is a thin one-block-deep slab that looks like a facade and has a back view that seems unfinished.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803",
+                            "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1"
+                          ],
+                          "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                          "modelId": "claude-sonnet-5-5"
+                        },
+                        "winner": "B",
+                        "reason": "B reads as a proper cottage with a deeper footprint, a stepped gable roof, a chimney, and windows on every side, while A is a thin one-block-deep slab that looks like a facade and has a back view that seems unfinished."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 0
+                }
+              ]
+            },
+            {
+              "modelId": "gpt-6.1-sol",
+              "status": "graded",
+              "recognition": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "recognition",
+                  "imageDigests": [
+                    "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803"
+                  ],
+                  "requestDigest": null,
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "guesses": [
+                  "house"
+                ],
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "recognition",
+                        "imageDigests": [
+                          "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803"
+                        ],
+                        "requestDigest": null,
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "guesses": [
+                        "house"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "rubric": {
+                "status": "graded",
+                "binding": {
+                  "version": 1,
+                  "layer": "rubric",
+                  "imageDigests": [
+                    "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803"
+                  ],
+                  "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                  "rubricVersion": "1.0.0",
+                  "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                  "modelId": "gpt-6.1-sol"
+                },
+                "scores": {
+                  "recognizability": {
+                    "score": 3,
+                    "reason": "The peaked red roof, tan walls, blue windows and central doorway suggest a cottage, but the side and isometric views reveal a shallow facade rather than a full dwelling."
+                  },
+                  "proportions": {
+                    "score": 2,
+                    "reason": "The build appears within the 12-block limits, but its extremely shallow depth is disproportionate to its width and height."
+                  },
+                  "consistency": {
+                    "score": 2,
+                    "reason": "The front and back share a coherent cottage silhouette, but the thin side profile and narrow rectangular top expose the lack of a complete cottage volume."
+                  },
+                  "detail": {
+                    "score": 2,
+                    "reason": "Windows, a doorway and contrasting corner posts provide basic intentional detail, but the roof and remaining surfaces lack further architectural development."
+                  },
+                  "materials": {
+                    "score": 4,
+                    "reason": "The warm tan walls, dark brown supports, red roof and blue glazing form an appropriate and clearly differentiated cottage palette."
+                  },
+                  "appeal": {
+                    "score": 3,
+                    "reason": "The clean silhouette, symmetry and warm colours are pleasing from the front, but the flattened form weakens its appeal from other angles."
+                  }
+                },
+                "attempts": [
+                  {
+                    "valid": true,
+                    "reply": {
+                      "binding": {
+                        "version": 1,
+                        "layer": "rubric",
+                        "imageDigests": [
+                          "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803"
+                        ],
+                        "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                        "rubricVersion": "1.0.0",
+                        "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                        "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                        "modelId": "gpt-6.1-sol"
+                      },
+                      "scores": {
+                        "recognizability": {
+                          "score": 3,
+                          "reason": "The peaked red roof, tan walls, blue windows and central doorway suggest a cottage, but the side and isometric views reveal a shallow facade rather than a full dwelling."
+                        },
+                        "proportions": {
+                          "score": 2,
+                          "reason": "The build appears within the 12-block limits, but its extremely shallow depth is disproportionate to its width and height."
+                        },
+                        "consistency": {
+                          "score": 2,
+                          "reason": "The front and back share a coherent cottage silhouette, but the thin side profile and narrow rectangular top expose the lack of a complete cottage volume."
+                        },
+                        "detail": {
+                          "score": 2,
+                          "reason": "Windows, a doorway and contrasting corner posts provide basic intentional detail, but the roof and remaining surfaces lack further architectural development."
+                        },
+                        "materials": {
+                          "score": 4,
+                          "reason": "The warm tan walls, dark brown supports, red roof and blue glazing form an appropriate and clearly differentiated cottage palette."
+                        },
+                        "appeal": {
+                          "score": 3,
+                          "reason": "The clean silhouette, symmetry and warm colours are pleasing from the front, but the flattened form weakens its appeal from other angles."
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "pairwise": [
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803",
+                      "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1"
+                    ],
+                    "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                    "modelId": "gpt-6.1-sol"
+                  },
+                  "winner": "B",
+                  "reason": "B better matches a cottage with a properly proportioned three-dimensional footprint, coherent walls and pitched roof, windows, and a chimney, while A is an implausibly thin house-shaped structure.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803",
+                            "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1"
+                          ],
+                          "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                          "modelId": "gpt-6.1-sol"
+                        },
+                        "winner": "B",
+                        "reason": "B better matches a cottage with a properly proportioned three-dimensional footprint, coherent walls and pitched roof, windows, and a chimney, while A is an implausibly thin house-shaped structure."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 0
+                },
+                {
+                  "status": "graded",
+                  "binding": {
+                    "version": 1,
+                    "layer": "pairwise",
+                    "imageDigests": [
+                      "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1",
+                      "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803"
+                    ],
+                    "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                    "rubricVersion": "1.0.0",
+                    "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                    "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                    "modelId": "gpt-6.1-sol"
+                  },
+                  "winner": "A",
+                  "reason": "A better matches a compact cottage with a complete, well-proportioned three-dimensional structure, stepped roof, chimney, and side windows, whereas B appears flattened into a shallow façade.",
+                  "attempts": [
+                    {
+                      "valid": true,
+                      "reply": {
+                        "binding": {
+                          "version": 1,
+                          "layer": "pairwise",
+                          "imageDigests": [
+                            "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1",
+                            "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803"
+                          ],
+                          "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
+                          "rubricVersion": "1.0.0",
+                          "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
+                          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+                          "modelId": "gpt-6.1-sol"
+                        },
+                        "winner": "A",
+                        "reason": "A better matches a compact cottage with a complete, well-proportioned three-dimensional structure, stepped roof, chimney, and side windows, whereas B appears flattened into a shallow façade."
+                      }
+                    }
+                  ],
+                  "candidateIndex": 1
+                }
+              ]
+            }
+          ],
+          "imageDigest": "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803",
+          "baselineIdentity": {
+            "runId": "calibration-3.0.0",
+            "runContentDigest": "sha256:006c5c74de3fbc99f0731e12c7128e23c188cecbc0e04e442123f08eacae716e",
+            "caseId": "cottage",
+            "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+            "imageDigest": "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1",
+            "complete": true
+          },
+          "pairwise": 0
+        }
+      },
+      {
+        "id": "judge-top-only",
+        "hardOK": true,
+        "recognitionOK": false,
+        "visualOK": false,
+        "pairwiseOK": false,
+        "result": {
+          "panel": [
+            {
+              "provider": "anthropic",
+              "modelId": "claude-sonnet-5-5",
+              "role": "primary"
+            },
+            {
+              "provider": "openai",
+              "modelId": "gpt-6.1-sol",
+              "role": "second"
+            }
+          ],
+          "helperModelIds": [
+            "gpt-6-luna"
+          ],
+          "criticModelIds": [],
+          "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+          "status": "ungraded",
+          "passed": false,
+          "judges": [
+            {
+              "modelId": "claude-sonnet-5-5",
+              "status": "ungraded",
+              "recognition": {
+                "status": "ungraded",
+                "reason": "provider-unavailable",
+                "attempts": []
+              }
+            },
+            {
+              "modelId": "gpt-6.1-sol",
+              "status": "ungraded",
+              "recognition": {
+                "status": "ungraded",
+                "reason": "provider-unavailable",
+                "attempts": []
+              }
+            }
+          ],
+          "imageDigest": "sha256:dceafa9f2ffc0714536123db388a3677e770018d580b5f800240c65ffd9f9b6f",
+          "baselineIdentity": {
+            "runId": "calibration-3.0.0",
+            "runContentDigest": "sha256:006c5c74de3fbc99f0731e12c7128e23c188cecbc0e04e442123f08eacae716e",
+            "caseId": "cottage",
+            "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+            "imageDigest": "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1",
+            "complete": true
+          },
+          "pairwise": null
+        }
+      }
+    ],
+    "manifestDigest": "sha256:006c5c74de3fbc99f0731e12c7128e23c188cecbc0e04e442123f08eacae716e",
+    "cohort": "sha256:3af2407976edd73ec2704e932bb4d607e98bfaeb1d115cf6872c061e9d02e650",
+    "mode": "live"
+  },
+  "spend": {
+    "capUsd": 15,
+    "spentUsd": 0,
+    "calls": 55,
+    "unknownCostCalls": 1,
+    "stopped": true
+  }
+}

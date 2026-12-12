@@ -31,7 +31,7 @@ export function makeRequest(layer,judge,captures,request=null) {
   const images=captures.map(image),ownerRequest=layer==='recognition'?null:request;
   const binding={version:1,layer,imageDigests:captures.map(c=>c.imageDigest),requestDigest:ownerRequest===null?null:hash(ownerRequest),
     rubricVersion:rubric.version,rubricDigest:digest(rubric),policyDigest:digest(policy),modelId:judge.modelId};
-  const instruction=layer==='recognition'?'What is this? Give one to three guesses. No target label is supplied.':
+  const instruction=layer==='recognition'?'What is this? Give one to three guesses as concise common object or category nouns (for example, no material, colour, size or style adjectives). No target label or vocabulary is supplied.':
     layer==='rubric'?'Score the scanned build from every view using the rubric.':'Which build better matches the request? Images are A then B. Choose A, B or tie.';
   return {layer,modelId:judge.modelId,provider:judge.provider,images,binding,
     prompt:{instruction,...(ownerRequest===null?{}:{request:ownerRequest,rubric}),

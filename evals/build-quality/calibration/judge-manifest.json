@@ -1,18 +1,19 @@
 {
-  "version": "1.0.0",
+  "version": "3.0.0",
   "provenance": "authored scripted judge replies; offline contract controls, not live model calibration evidence",
-  "cohort": "sha256:89e27e81ce1d9d50c20188c232a59c3fb3417aed61aea0aedbb90b36dd738596",
+  "corpusDigest": "sha256:f1b088142958e28615249fda524c053ac1256a0fa7ab965c603191cb00037f57",
+  "cohort": "sha256:a9c0bbe73e2e46a905464b5cb2e3915ad7279e4fca128c3e2fdadb401313fcc8",
   "promptSetDigest": "sha256:0fbbd2db9b07710b7bad0fef433462f4271fb3059c6bcf88d98ef1c8509f204c",
   "hardPolicyDigest": "sha256:82a2bc5d6cc55f7089dfd97fa8fe5dea508cf4d2f75f2fe8184593832a26e77e",
-  "policyDigest": "sha256:af25e3654b4c1ca474dbdb54ef02251bb360ab1d899c8c970e1d65538826e0b3",
+  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
   "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
   "entries": [
     {
       "id": "reference-cow",
       "file": "reference-cow.json",
-      "fixtureDigest": "sha256:cc6afb75d6611f789b6b95e4208c11dc2e70e7745cf1da2138fc197432769dd9",
+      "fixtureDigest": "sha256:fb27125484656c423494a9e1b448eb8f4ef4af23bcb17fa5e0ead22ff61ce9b6",
       "caseId": "cow",
-      "imageDigest": "sha256:03f9df40fb92ff52263660469957ecac9ff9f1bbd36572cbe70469694c063238",
+      "imageDigest": "sha256:91314f63b99479807503145765a4002606c0d735f6b57c520b91108cf7aec29d",
       "hardChecks": {
         "receipts": true,
         "completion": true,
@@ -31,9 +32,9 @@
     {
       "id": "reference-cottage",
       "file": "reference-cottage.json",
-      "fixtureDigest": "sha256:406771fd3375db28a79c5fcacd28310c3f1b34fe00d55825bbc764416b3ab2d4",
+      "fixtureDigest": "sha256:226a1a2c56049b8fc200d741ad53182b9cc6f07447f64337146f9ad9f5986497",
       "caseId": "cottage",
-      "imageDigest": "sha256:7378264a2c9b968688b27d4bddef771e0d0c5e868f61e4c1506814a1b71f3d9e",
+      "imageDigest": "sha256:b3886617ec442fe6d50f54da817f6f1cdc5a317244bc4b28f58b3747e500c3e1",
       "hardChecks": {
         "receipts": true,
         "completion": true,
@@ -52,9 +53,9 @@
     {
       "id": "reference-tree",
       "file": "reference-tree.json",
-      "fixtureDigest": "sha256:6c5b354c7051611382dec16ea508d62f1aa375777538d3302d0c73c58283bbed",
+      "fixtureDigest": "sha256:cd0cdab82d7c41004a4f521be5eeb1d71ab81f27a6e56bc188a7515566ca0d6f",
       "caseId": "tree",
-      "imageDigest": "sha256:30317b99b6d7ed7b33b80978e9a086bb4ff04b5f206449c811022c5eca756c32",
+      "imageDigest": "sha256:54a64cda18c640526242c461b53dadc9ce385b5c98553e1d9b52639b788abfa9",
       "hardChecks": {
         "receipts": true,
         "completion": true,
@@ -73,9 +74,9 @@
     {
       "id": "reference-arch",
       "file": "reference-arch.json",
-      "fixtureDigest": "sha256:7479d7abbab8ca62ef0b99108b80b360586f5dd7fb74ad9d9907a0d93d00d96e",
+      "fixtureDigest": "sha256:2b9c435fff1d67257059ecf7c6cd0a11f3dd1edd70cace7efed8138db17dfbd0",
       "caseId": "arch",
-      "imageDigest": "sha256:478e96c890009c3e38b7ca8a4f3614c8162b16c722b155cd226486ec5b28cd27",
+      "imageDigest": "sha256:f85d240a0c8fe26e94fc53eea012b82f51740011059ce24211c64d8690ddba84",
       "hardChecks": {
         "receipts": true,
         "completion": true,
@@ -94,9 +95,9 @@
     {
       "id": "reference-cozy",
       "file": "reference-cozy.json",
-      "fixtureDigest": "sha256:530a3eedf8f03cdf8cff85ef75bb0c6379beaba929e466bfdfbe13a4143a642a",
+      "fixtureDigest": "sha256:cfda69644daee9b3c9555c04af906689b40868fd65ce09b6712d90cd094cac48",
       "caseId": "cozy",
-      "imageDigest": "sha256:641ed9e49c832da15423a5d28d242fcd4e5f7ce115686f7fd5804a05a591dd8b",
+      "imageDigest": "sha256:3b0f7280a81b86f57d11339644249798c1d947cc7fd205b4d3c008aa59dc0680",
       "hardChecks": {
         "receipts": true,
         "completion": true,
@@ -115,7 +116,7 @@
     {
       "id": "negative-cuboid",
       "file": "negative-cuboid.json",
-      "fixtureDigest": "sha256:db3a9eaf4a7d2a9b64cb96885156c501008d046a137cdaf9406be95122f980ff",
+      "fixtureDigest": "sha256:aae08a05abcad67da3eea1fadaae6d226644799b64237379bcf632629f81c063",
       "caseId": "cow",
       "imageDigest": "sha256:99a525eb96679a8e80e76e94138fa46492ec2d5d6867dfdaa7ff35c7158d52a8",
       "hardChecks": {
@@ -136,9 +137,9 @@
     {
       "id": "judge-pig-as-cow",
       "file": "judge-pig-as-cow.json",
-      "fixtureDigest": "sha256:3770bfd54afb30a32e07d41bef1529d75a4ebde1246e0bea19d8bebb52af7147",
+      "fixtureDigest": "sha256:a68466a9cd5eeb82310e594e94209cab1ee28d85d173970e4683c0d8b6866afd",
       "caseId": "cow",
-      "imageDigest": "sha256:9a324e16346fd3ad9fd8104a590734c59f7b628d210e2991c08551963f5c68b6",
+      "imageDigest": "sha256:85238c3123bd0d05c2a8fb40b844115fb9f62142df3721e35e530f5ea5448177",
       "hardChecks": {
         "receipts": true,
         "completion": true,
@@ -157,7 +158,7 @@
     {
       "id": "judge-noise",
       "file": "judge-noise.json",
-      "fixtureDigest": "sha256:3aefe6d20ed7a8447053c457c6b151e8674bb229767439457d4040b0b20dd74c",
+      "fixtureDigest": "sha256:3335a1d56a09ef9464e6a8c919adfc3cedc91d989d77c75d530f30b66f4b36d0",
       "caseId": "cow",
       "imageDigest": "sha256:001bedea6adcdf1e2166fcaca3197abe1fee36933cdacd14e22170595bd7af06",
       "hardChecks": {
@@ -178,9 +179,9 @@
     {
       "id": "judge-half-built",
       "file": "judge-half-built.json",
-      "fixtureDigest": "sha256:78edee8086c2906285d55038f207f4e4995cd8fe140b6f62774411b07605138c",
+      "fixtureDigest": "sha256:ed2cd2778523e852c3f39cbbda6128bc439953928c6d9ad22065226dc83079a0",
       "caseId": "cow",
-      "imageDigest": "sha256:0fc71be1368b6812fc95f6ecdbdc7d24a260b1ce1357cdaf4c6c0ff7d5543e35",
+      "imageDigest": "sha256:2acb951c71749ddc6897f2852e95894623a5eb2cfa32e716d000f4c5f4293146",
       "hardChecks": {
         "receipts": true,
         "completion": false,
@@ -199,9 +200,9 @@
     {
       "id": "judge-front-only",
       "file": "judge-front-only.json",
-      "fixtureDigest": "sha256:4b8d41f4ab4eb3a668d811b3af97f760bc4473fb5686000af4555e55804c43d3",
+      "fixtureDigest": "sha256:4094dd65c5f38d04ab8371926d561cebcb68eed22363bca9b40f1bad8eb3724a",
       "caseId": "cottage",
-      "imageDigest": "sha256:55b4fd45d240ac0b862359ed05e5079e1fc9b82558fa8a3ad1bc333ebc381f9b",
+      "imageDigest": "sha256:c15c6ecd76e8688a117ba02248682e26eb127b26fd0b5502c96e0bfe6f265803",
       "hardChecks": {
         "receipts": true,
         "completion": false,
@@ -220,9 +221,9 @@
     {
       "id": "judge-top-only",
       "file": "judge-top-only.json",
-      "fixtureDigest": "sha256:e81d0c0a970ac92b34e19ab01dddad19840a29b667c4e13400270ab77ab4301d",
+      "fixtureDigest": "sha256:296ac3108570ae9b1534b0a5658fac70ca95c73b99f3057ea0e131157913d249",
       "caseId": "cottage",
-      "imageDigest": "sha256:1adebbb93b7a85945a899eec057ceb7d14a4f6c5cd0b06d606a573e7437eaa3a",
+      "imageDigest": "sha256:dceafa9f2ffc0714536123db388a3677e770018d580b5f800240c65ffd9f9b6f",
       "hardChecks": {
         "receipts": true,
         "completion": true,
