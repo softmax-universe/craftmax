@@ -90,6 +90,16 @@ export const rackScript = String.raw`
       if (slowAgain) { slowAgain = false; void refreshSlow(); }
     }
   }
+  // Standing policy reads as prose, not a metadata table; size/source stay as a caption.
+  function policyDetails(item) {
+    const key = 'xray:' + item.id, node = make('details');
+    node.dataset.key = key; node.open = expanded.get(key) === true;
+    const policy = item.policy, body = make('div',undefined,'inspection');
+    body.append(make('pre',policy.text),make('p',[policy.source,policy.estimate?.count != null ? '~' + policy.estimate.count + ' tok' : null,
+      policy.truncated ? 'truncated' : null].filter(Boolean).join(' · '),'muted'));
+    node.append(make('summary',item.id + ' · ' + item.title),body);
+    return node;
+  }
   function refreshInstruments() {
     void refreshBuild();
     void refreshSlow();
@@ -127,7 +137,8 @@ export const rackScript = String.raw`
     rememberDetails(grounding); rememberDetails(target);
     grounding.replaceChildren(...strips.map(([title,value],index) => details(title,value,'grounding:' + index)));
     target.replaceChildren(...layers.map(item => {
-      const node = details(item.id + ' · ' + item.title,item,'xray:' + item.id);
+      const node = item.id === 'L1' && typeof item.policy?.text === 'string' && item.policy.available !== false ? policyDetails(item) :
+        details(item.id + ' · ' + item.title,item,'xray:' + item.id);
       if (changedLayers.has(item.id)) node.firstChild.append(make('span','CHANGED','badge'));
       return node;
     }));

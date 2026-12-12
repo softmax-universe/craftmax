@@ -134,15 +134,16 @@ async function nativeFixture(t) {
   return { deck, emitted, calls };
 }
 
-test('native Slow Prompt advertises live capabilities and L5 instead of L2/L5 unavailable', async t => {
+test('native Slow Prompt advertises live capabilities and waits for the first planner request without v4 prose', async t => {
   const { deck } = await nativeFixture(t);
   const xray = await deck.controls.getSlowLoop();
   const layer = id => xray.layers.find(l => l.id === id);
   assert.equal(layer('L2').available, true);
   assert.deepEqual(layer('L2').actuators, ['mc.goto', 'mc.query', 'mc.stop', 'mc.follow']);
-  assert.equal(layer('L5').available, true);
-  assert.equal(layer('L5').counts.active, 0);
+  assert.equal(layer('L1').policy.reason, 'Waiting for the first native planner request');
+  assert.equal(layer('L5').available, false);
   assert.equal(layer('L3').available, false);
+  assert.ok(!JSON.stringify(xray).match(/refs\/heads\/speaker|non-v4|speaker_sha|Speaker Inbox/));
 });
 
 test('native admitted chat grounds L3 and Stop never attaches to the historical user turn', async t => {

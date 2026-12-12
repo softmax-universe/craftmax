@@ -276,12 +276,9 @@ export class Sidecar {
     const xray=projectSlowLoopXRay({activeBody:body,
       bodies:v.bodies,states:v.state?[v.state]:[],registration:this.registration,
       ...context,workspaceDir:this.thread ? context.workspaceDir : undefined,
-      lastCommand:admitted ?? (this.thread ? {thread:this.thread} : null),sanitize});
-    const {nativeInbox}=context;
-    if(nativeInbox && !xray.layers[4]?.available)xray.layers[4]={id:'L5',title:'Speaker Inbox & Direct Requests',available:true,scope:'native',
-      counts:{queued:0,sending:0,active:nativeInbox.active??0,done:0},recent:[],direct_requests:{available:false,recent:[]},
-      reason:'Native runtime has no Speaker inbox; active reflects the in-flight turn'};
-    if(!admitted)xray.layers[2]={id:'L3',title:'Command-Time Envelope & Gaze Grounding',available:false,owner_snapshot:null};
+      lastCommand:admitted ?? (this.thread && context.nativePrompt===undefined ? {thread:this.thread} : null),sanitize});
+    // Native layers come from the live native.slow_loop.prompt_xray; only AIDE v4 needs the admitted-command guard.
+    if(context.nativePrompt===undefined && !admitted)xray.layers[2]={id:'L3',title:'Command-Time Envelope & Gaze Grounding',available:false,owner_snapshot:null};
     return xray;
   }
   memorySnapshot() { return {...sanitize(projectMemory({view:this.view,...this.memoryContext})),

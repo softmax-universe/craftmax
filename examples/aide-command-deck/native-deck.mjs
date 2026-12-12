@@ -138,7 +138,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return {
       ...(route && { registration: { app: { id: 'craftmax', name: 'CraftMax native', kind: 'native' },
         actuators: ops.map(name => ({ name })), sensors: [] } }),
-      nativeInbox: { active: product?.turnBusy === true || directWork.has(activeBody) ? 1 : 0 },
+      nativePrompt: telemetry.plannerInput(activeBody),
     };
   }
   function refresh() {
