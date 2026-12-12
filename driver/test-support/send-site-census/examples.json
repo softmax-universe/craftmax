@@ -807,7 +807,7 @@
   },
   "examples/flightdeck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "cf8eb8530673bda066ecc11374b803b9e721b5fe84b21d168b6819f9ba76a520",
+    "executableSignature": "0cd607ffa93f9915fb2b9ed2b05c640580a110d0ae2aedf841179b39faae49bb",
     "callsSignature": "1ffd4cf78cc2748bedab1536fe815d14bffdcacdabac0f569c274f232a47b976",
     "callCount": 638,
     "sendSites": [
@@ -1077,9 +1077,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "517284caed5f42506447cb009dc5af9060abdc618302c01ce2439e9a5aaa096b",
-    "callsSignature": "178d5a917aa00f98284b6ff7aea0e2adecfc1e710a484d9642657ca7f9ac7d4d",
-    "callCount": 323,
+    "executableSignature": "5217b0d72359d9f6acc72f6f630d5f365bb18c7bc545f97134ceab1cebcef8c0",
+    "callsSignature": "f5ffcceb563fa6b48391e41b4fca01c3f44d5b05578113444fa7275502b3c48f",
+    "callCount": 326,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/constructor",
@@ -1215,9 +1215,9 @@
   },
   "examples/flightdeck/native-telemetry.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "fb83c04451741cce4f97e2e85860048371e2414016c5fa44187d192dd8c87202",
-    "callsSignature": "3e65dc9faacf1c5c8e5fc37042663e01fe64f2430622c729ad87cf90d77207b3",
-    "callCount": 235,
+    "executableSignature": "1eca2295fabf8e54dbea9100ab2110b4cef16109c33299ae3d148e636dbf91f2",
+    "callsSignature": "852266778344c402e74fe9cbbecae8c5d18ba284cc53d7c3bdb2e6739da1d708",
+    "callCount": 273,
     "sendSites": [],
     "imports": [
       {
