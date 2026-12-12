@@ -211,7 +211,7 @@ impl Host {
         // Payloads never choose authority: pin each admitted guest/kind pair here.
         let expected = match (name, kind) {
             ("product", "user.request" | "host.cancel") => USER,
-            ("product", "world.observation") => WORLD,
+            ("product", "world.observation" | "world.surprise") => WORLD,
             ("product", "model.result") => PLANNER,
             ("product", "body.receipt") => {
                 "surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"

@@ -11,6 +11,7 @@ import { StaleVoiceCapture } from './voice-session.mjs';
 import { nativeModels } from './native-models.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
 import { bindFsfEvents } from './fsf-events.mjs';
+import { createNativeIntentFeed } from './native-intent.mjs';
 import { addressedHelper } from './helper-address.mjs';
 import { actionOutcome } from './outcome.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
@@ -20,6 +21,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   const port = await nativeModels({ env, directory, modelPort });
+  const intents = createNativeIntentFeed(sidecar, { selected: () => activeBody });
   const bodies = new Map(), states = new Map(), stateRoutes = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
@@ -159,6 +161,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       }
     } else if (value.type === 'product.report') {
       sidecar.emit('bus', { publisher: 'native/product', event: value.action, direction: '<- Coglet' });
+      // Only the committed guest report reaches the read-only IntentReport projection.
+      if (isLive(target)) intents.report(target, value.action);
     }
   };
   function productFor(target) {
@@ -327,7 +331,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       directWork.delete(target);
       bootStops.delete(target); custody.delete(target); bodies.delete(target); states.delete(target); stateRoutes.delete(target);
       appearances.delete(target); inventories.delete(target); currentTurns.delete(target);
-      ingresses.get(target)?.close(); ingresses.delete(target);
+      ingresses.get(target)?.close(); ingresses.delete(target); intents.close(target);
       const product = products.get(target);
       if (product) {
         products.delete(target);
@@ -415,7 +419,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
           hud = previous ? createHud(previous, () => pinSelected(previous)) : null;
           throw Error('Helper unavailable or Stop active work before switching helper');
         }
-        activeBody = target; selection = {}; hudCustody = undefined; faceLabel = undefined;
+        activeBody = target; selection = {}; hudCustody = undefined; faceLabel = undefined; intents.select(target);
         hud = createHud(target, () => pinSelected(target));
         return { body: target };
       } finally { transitioning = false; refresh(); }
@@ -513,6 +517,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
           closed = true;
           connector.off('notification', notification); connector.off('transport-closed', disconnected);
           for (const binding of ingresses.values()) binding.close();
+          intents.closeAll();
           await Promise.all([Promise.allSettled(startups.values()), ...retiring.values(),
             ...[...products.values()].map(product => product.close())]);
         }

@@ -76,6 +76,7 @@ export class NativeProduct {
     this.outputs = [];
     this.seq = Date.now() * 1000;
     this.ingressSeq = 0;
+    this.pendingSurprises = [];
     this.closed = false;
     this.busy = false;
     this.turnBusy = false;
@@ -200,6 +201,23 @@ export class NativeProduct {
         return { observation: 'retired' };
       }
     }
+    if (input.kind === 'world.surprise' && input.source === NATIVE_PRODUCT_SOURCES.world) {
+      // Data for the next plan, never authority: it cannot start, retry or cancel work.
+      const { reason, key } = input.payload ?? {};
+      if (!object(input.payload) || Object.keys(input.payload).some(k => k !== 'reason' && k !== 'key') ||
+        typeof reason !== 'string' || !reason || reason.length > 64 || /\p{Cc}/u.test(reason) ||
+        typeof key !== 'string' || !key || key.length > 128 || /\p{Cc}/u.test(key)) throw Error('invalid native product surprise');
+      this.ingressSeq = input.seq;
+      if (this.pendingSurprises.length >= 8) this.pendingSurprises.shift();
+      this.pendingSurprises.push({ reason, key });
+      if (this.busy || this.turnBusy || this.pausing || this.needsCancel || this.needsRecovery || !this.live) return { surprise: 'coalesced' };
+      const epoch = this.epoch;
+      try { return await this.run(async () => this.flushObservation(input.correlation_id), epoch); }
+      catch (error) {
+        if (this.closed || epoch === this.epoch) throw error;
+        return { surprise: 'retired' };
+      }
+    }
     if (input.kind !== 'user.request' || input.source !== NATIVE_PRODUCT_SOURCES.user ||
       typeof input.payload?.intent !== 'string') throw Error('unbound native product ingress');
     if (!validNativeChat(input.payload.intent)) throw Error('invalid native owner chat');
@@ -209,13 +227,19 @@ export class NativeProduct {
   }
   async flushObservation(correlation) {
     const wire_json = this.observation, epoch = this.epoch;
-    if (wire_json === undefined || wire_json === this.committedObservation) return;
-    await this.native('product', NATIVE_PRODUCT_SOURCES.world, 'world.observation', { wire_json }, correlation);
-    if (this.current(epoch)) this.committedObservation = wire_json;
+    if (wire_json !== undefined && wire_json !== this.committedObservation) {
+      await this.native('product', NATIVE_PRODUCT_SOURCES.world, 'world.observation', { wire_json }, correlation);
+      if (this.current(epoch)) this.committedObservation = wire_json;
+    }
+    // Each surprise is consumed before its commit: an uncertain delivery is never replayed.
+    while (this.pendingSurprises.length && this.current(epoch)) {
+      await this.native('product', NATIVE_PRODUCT_SOURCES.world, 'world.surprise', this.pendingSurprises.shift(), correlation);
+    }
   }
   async cancelGuest() {
     await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id());
     this.committedObservation = undefined;
+    this.pendingSurprises.length = 0;
   }
   async confirmGuestCancellation(epoch) {
     this.check(epoch);

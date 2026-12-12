@@ -1,5 +1,6 @@
 //! Offline policy tests. Authored completions are not live-model evidence.
 use craftmax_minecraft_product::{BODY, PLANNER, USER, Step, skill, wake};
+use coglet_types::Value as Cbor;
 use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, Operation};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -137,4 +138,163 @@ fn confirmed_failure_statuses_preserve_adapter_reasons() {
         assert!(!h.actions.iter().any(|a| a.args.get("status").and_then(|v| v.as_text()) == Some("uncertain")));
         assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 1);
     }
+}
+#[test]
+fn reports_carry_one_reconciled_mission_progress_per_request() {
+    let mut h = MemoryHost::default();
+    let req = h.request();
+    h.plan(&req, json!({"skill":"come","args_json":"{}"}));
+    let action = h
+        .actions
+        .iter()
+        .find(|a| a.capability == "minecraft.act")
+        .unwrap()
+        .id
+        .clone();
+    let outcome =
+        json!({"source":"adapter","result":{"status":"done","code":"arrived"}}).to_string();
+    h.event(
+        BODY,
+        "body.receipt",
+        json!({"action_id":action,"outcome_json":outcome}),
+        &"1".repeat(32),
+    )
+    .unwrap();
+    let second = h.models.last().unwrap().id.clone();
+    h.plan(&second, json!(null));
+    let reports: Vec<_> = h
+        .actions
+        .iter()
+        .filter(|a| a.capability == "product.report")
+        .collect();
+    assert_eq!(
+        reports.len(),
+        4,
+        "planning, working, working (next round), answered"
+    );
+    let uint = |v: &Cbor| u64::try_from(i128::from(v.as_integer().unwrap())).unwrap();
+    let mut last_done = 0;
+    for r in &reports {
+        assert_eq!(r.args["mission"].as_text(), Some("1".repeat(32).as_str()));
+        assert!(
+            r.args["intent"]
+                .as_text()
+                .unwrap()
+                .contains("come beside me")
+        );
+        let progress: BTreeMap<_, _> = r.args["progress"]
+            .as_map()
+            .unwrap()
+            .iter()
+            .map(|(k, v)| (k.as_text().unwrap().to_string(), v.clone()))
+            .collect();
+        let (done, total) = (uint(&progress["done"]), uint(&progress["total"]));
+        assert!(
+            done <= total && done >= last_done,
+            "bounded monotonic progress"
+        );
+        assert_eq!(progress["unit"].as_text(), Some("steps"));
+        last_done = done;
+    }
+    let first = &reports[0].args;
+    assert_eq!(
+        (first["status"].as_text(), first["intent_status"].as_text()),
+        (Some("planning"), Some("working"))
+    );
+    let last = &reports[3].args;
+    assert_eq!(
+        (last["status"].as_text(), last["intent_status"].as_text()),
+        (Some("answered"), Some("done"))
+    );
+    assert_eq!(last_done, 1);
+}
+#[test]
+fn intent_status_maps_every_product_status_to_native_vocabulary() {
+    for (status, native) in [
+        ("planning", "working"),
+        ("working", "working"),
+        ("uncertain", "needs_help"),
+        ("answered", "done"),
+        ("failed", "failed"),
+        ("refused", "failed"),
+        ("bounded", "failed"),
+        ("cancelled", "failed"),
+    ] {
+        assert_eq!(
+            craftmax_minecraft_product::intent_status(status).0,
+            native,
+            "{status}"
+        );
+    }
+}
+#[test]
+fn world_surprise_is_bounded_data_for_the_next_plan_and_never_authority() {
+    use craftmax_minecraft_product::WORLD;
+    let mut h = MemoryHost::default();
+    let req = h.request();
+    let before = h.actions.len();
+    h.event(
+        WORLD,
+        "world.surprise",
+        json!({"reason":"block_changed","key":"1,64,2"}),
+        &"1".repeat(32),
+    )
+    .unwrap();
+    assert!(
+        h.event(
+            BODY,
+            "world.surprise",
+            json!({"reason":"block_changed","key":"1,64,2"}),
+            &"1".repeat(32)
+        )
+        .is_err(),
+        "foreign source"
+    );
+    assert!(
+        h.event(
+            WORLD,
+            "world.surprise",
+            json!({"reason":"","key":"k"}),
+            &"1".repeat(32)
+        )
+        .is_err(),
+        "empty reason"
+    );
+    assert!(
+        h.event(
+            WORLD,
+            "world.surprise",
+            json!({"reason":"r","key":"k".repeat(129)}),
+            &"1".repeat(32)
+        )
+        .is_err(),
+        "oversized key"
+    );
+    assert_eq!(
+        h.actions.len(),
+        before,
+        "a surprise emits nothing and cannot start an action"
+    );
+    h.plan(&req, json!({"skill":"come","args_json":"{}"}));
+    let action = h
+        .actions
+        .iter()
+        .find(|a| a.capability == "minecraft.act")
+        .unwrap()
+        .id
+        .clone();
+    let outcome =
+        json!({"source":"adapter","result":{"status":"done","code":"arrived"}}).to_string();
+    h.event(
+        BODY,
+        "body.receipt",
+        json!({"action_id":action,"outcome_json":outcome}),
+        &"1".repeat(32),
+    )
+    .unwrap();
+    let prompt = h.models.last().unwrap().input["prompt"]
+        .as_text()
+        .unwrap()
+        .to_string();
+    assert!(prompt.contains("block_changed:1,64,2"), "{prompt}");
 }
