@@ -531,20 +531,22 @@ mod tests {
         };
         let first = median(&elapsed[..20]);
         let last = median(&elapsed[100..]);
-        let overall = median(&elapsed);
+        // Typical cost is the median over the whole 120-step run, not the
+        // last-20 window: CI shows step cost rising ~2.5-2.9x across the run on
+        // every runner (first~20ms, last 43-60ms), so the last window alone sits
+        // on the 50ms line and flips with runner speed. Growth is still bounded
+        // separately below.
+        let typical = median(&elapsed);
         eprintln!(
-            "product observation ms: first median={first:.2}, last median={last:.2}, overall median={overall:.2}"
+            "product observation ms: first median={first:.2}, overall median={typical:.2}, last median={last:.2}"
         );
-        // The pinned runtime still copy-on-writes its retained journal on each
-        // step, so cost rises gently with history (not with reopening the WAL).
-        // Gate the typical step over the whole run rather than one noisy tail
-        // window on a shared runner, and keep a hard bound on the tail so a real
-        // blow-up (e.g. reopening/replaying history per step) still fails.
         assert!(
-            overall < 50.0,
-            "typical product step exceeded 50ms: {overall}"
+            typical < 50.0,
+            "typical product step exceeded 50ms: {typical}"
         );
-        assert!(last < 100.0, "tail product step exceeded 2x budget: {last}");
+        // Absolute backstop for the late window (CI max observed 61.8ms): the
+        // relative growth bound alone scales with a slow `first`.
+        assert!(last < 100.0, "late product step exceeded 100ms: {last}");
         assert!(
             last < first * 3.0 + 5.0,
             "step cost grew with uptime: {first} -> {last}"
