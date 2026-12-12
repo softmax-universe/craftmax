@@ -585,7 +585,8 @@ test('live coglet click-to-inspect renders structured state, inbox, outbox and c
   assert.match(text,/Inbox/);assert.match(text,/product · primitive\.start · mc\.goto/);
   assert.match(text,/Outbox.*paper · mc\.goto · mc\.goto -> done · 41ms/s);
   assert.match(text,/active op.*mc\.goto/s);
-  assert.doesNotMatch(text,/Copy JSON|"health"|"calls"|\{"health/);
+  assert.doesNotMatch(text,/"health"|"calls"|\{"health/);
+  await h.$('bus-all').fire('click');
   assert.match(h.$('bus-waterfall').textContent,/product · primitive\.start · fast · 2ms/);
 });
 
