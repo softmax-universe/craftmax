@@ -16,6 +16,7 @@ export async function processFactory(epoch, source) {
       catch {
         this.check(epoch);
         await this.factory(ticket,{op:'failed',reason:'skill_generation_failed'});
+        this.tel('guestEvent', {guest:'factory',from:'product',kind:'factory.generate',ok:false,error:'skill_generation_failed',correlation_id:ticket});
         this.requestMemory.update(request.id,'waiting_for_capability'); continue;
       }
       this.check(epoch);

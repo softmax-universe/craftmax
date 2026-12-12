@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { generateSkill } from '../factory-skills.mjs';
 import { NativeTelemetry } from '../native-telemetry.mjs';
+import { processFactory } from '../native-factory-skills.mjs';
 
 const ticket = 'a'.repeat(32);
 const catalog = {skills:[{id:'goto',op:'mc.goto'}]};
@@ -26,6 +27,25 @@ test('truly unavailable world support is rejected after two bounded attempts, pr
   assert.equal(await generateSkill({dispatch:async m=>{calls++;return {kind:'llm.reply',correlation_id:m.correlation_id,payload:{reply:{skill:null}}};}},ticket,{},catalog),null);
   assert.equal(calls,2);
   await assert.rejects(generateSkill({dispatch:async()=>({kind:'llm.reply',correlation_id:ticket,payload:{error:'timeout'}})},ticket,{},catalog),/generation failed/);
+});
+test('provider timeout through Factory processing remains a visible runtime failure',async()=>{
+  const telemetry = new NativeTelemetry({emit(){}}); telemetry.ready();
+  const updates = [];
+  const context = {
+    check(){},
+    requestMemory:{snapshot:()=>({requests:[{id:ticket,factory_ticket_id:ticket,status:'waiting_for_factory'}]}),update:(...args)=>updates.push(args)},
+    factoryWorker:async()=>{throw Error('provider timeout');},
+    factory:async(id,command)=>{
+      const record = command.op==='result' ? {state:'queued',request:{goal:'{}'}} : {state:command.op==='failed'?'failed':'building',failure:command.reason};
+      telemetry.factoryRecord(id,record,1); return record;
+    },
+    tel:(method,...args)=>telemetry[method](...args),
+  };
+  await processFactory.call(context,1,'product');
+  assert.equal(telemetry.coglets.get('factory').health,'failed');
+  assert.equal(telemetry.coglets.get('factory').errors,1);
+  assert.equal(telemetry.factory.get(ticket).status,'failed');
+  assert.deepEqual(updates,[[ticket,'waiting_for_capability']]);
 });
 test('valid failed verdict keeps Factory healthy, runtime errors still fail it',()=>{
   const telemetry = new NativeTelemetry({emit(){}}); telemetry.ready();

@@ -418,15 +418,15 @@
   },
   "examples/aide-command-deck/factory-skills.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "593b364936c6f1ad2cf88e254e3da211dae257f25adbd7215a9fa4dfdac6a125",
-    "callsSignature": "8e49cf7d8ee2bdbdd414cb345cf93d7b43b1c49aa81e047e335ae9630c9ecd5a",
+    "executableSignature": "d465261579775b5cfb53fc59b3e566396728c2220c0c40ec6a8c02bbcb052a5d",
+    "callsSignature": "421a4f0df82327c8775077887c66b9a88311ed7475ba5448923e31b8657624d9",
     "callCount": 7,
     "sendSites": [
       {
         "context": "<module>/generateSkill/reply",
         "callee": "port.dispatch",
         "type": "CallExpression",
-        "signature": "6b7c7daa4dbd7b7c940f7b935fbac7eae79c3e360e666b086d96d8dfae8005a5"
+        "signature": "a6f6964e2418b660b80886827b3fc44d1dceb718208579c41e6c38e3eb8985e6"
       }
     ],
     "imports": [
@@ -995,6 +995,21 @@
       }
     ]
   },
+  "examples/aide-command-deck/native-factory-skills.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "6934898e1ee77808036324d6a3841f572823da4991928ad60317bf1fb6d5a6e9",
+    "callsSignature": "aa6795845da287526c69e4c57710c85ec05d9f2c9304d62462bdd6680ca2fcef",
+    "callCount": 30,
+    "sendSites": [],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./factory-skills.mjs",
+        "target": "examples/aide-command-deck/factory-skills.mjs",
+        "signature": "a7fbd195f90fdcc633edc8e42eeda8e830dd4ad412d06681869915fc83f4e58a"
+      }
+    ]
+  },
   "examples/aide-command-deck/native-intent.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "c532ed6834abdc2a6e0165f3a523fae5f71ccefcef59a2ebcf0555aaa16b7822",
@@ -1058,9 +1073,9 @@
   },
   "examples/aide-command-deck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "cae4c5d68ae8bea87aa290eb266a75665c9d50950691af05cf1d40863af36c6f",
-    "callsSignature": "58ccc44d02652a67060d874b76b4a4103f8b9aa794da6bc7d5866b12af1bbe31",
-    "callCount": 521,
+    "executableSignature": "71c6a197ae3e5f54540de24f0e99c484b77c678ad17b1561975d305eb7ff2c7b",
+    "callsSignature": "ddf11dc5c81573521ddde778099957cfd9d5963c6c76406e4d32d879e95dbba2",
+    "callCount": 496,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/constructor",
@@ -1204,9 +1219,9 @@
       },
       {
         "kind": "ImportDeclaration",
-        "specifier": "./factory-skills.mjs",
-        "target": "examples/aide-command-deck/factory-skills.mjs",
-        "signature": "a7fbd195f90fdcc633edc8e42eeda8e830dd4ad412d06681869915fc83f4e58a"
+        "specifier": "./native-factory-skills.mjs",
+        "target": "examples/aide-command-deck/native-factory-skills.mjs",
+        "signature": "d8713fe172f2260269f7e4d9c73e3dbbd37e7d01a4c0aec6751f225f679ce0dc"
       },
       {
         "kind": "ImportExpression",
@@ -1232,8 +1247,8 @@
   },
   "examples/aide-command-deck/native-telemetry.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "67be5042ebc45ad2224aace0d61ca87befb76ba7b15fa7faae07ccb305c18705",
-    "callsSignature": "bdf8c6307015d961e4cecdb931c215cdea135b394c6d40e3740988e516b29d08",
+    "executableSignature": "1e370cdbc997ac5794f1f279445b10de41659ba9eecd0df7bb5ff03d74daff05",
+    "callsSignature": "5ec9e81a2283bccf5967c233c6127921ff52c97553f9fbc17ef7eb3cc2cb34a5",
     "callCount": 274,
     "sendSites": [],
     "imports": [
@@ -2050,21 +2065,15 @@
   },
   "examples/coglet-companion/factory_smoke.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "dabc9a8e00f386b6c93a5986b5f39b937290839e4f1ab304b94e274bc4ba1cba",
-    "callsSignature": "a5166880077090c4365490bd6ec4a1b42cf4a6fe4dbef30eaa06ac0d4f15d55c",
-    "callCount": 74,
+    "executableSignature": "556e75b8066be3daeef7d161d6b046c24be2f6c22f53c3bb663baef40f2914af",
+    "callsSignature": "e1b5a6d049eebf5f5f6202475cc75a3cf7a30778c3f027f33e31eb63867aef97",
+    "callCount": 81,
     "sendSites": [
       {
         "context": "<module>",
         "callee": "product.chat",
         "type": "CallExpression",
-        "signature": "dbe51c0db90b91e2d5c61658d0f4caa741aafcdb69806401d16dcb1d525d4d8f"
-      },
-      {
-        "context": "<module>",
-        "callee": "product.chat",
-        "type": "CallExpression",
-        "signature": "3f07859c96eed6f14df37ae2a025f7f4064bfc20e8e8ab50251615bb30e8e9a4"
+        "signature": "7664a8b750df72c53012466c22379b74a789fe3267d4dbfda2d52545ab934a1b"
       }
     ],
     "imports": [
