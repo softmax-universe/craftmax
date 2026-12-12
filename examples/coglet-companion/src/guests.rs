@@ -460,7 +460,6 @@ mod tests {
             .unwrap_err();
         assert!(error.contains("explicit reconciliation"), "{error}");
         host.reset_product(root.path()).unwrap();
-        let (setup, _) = setup("product").unwrap();
         let replacement = RuntimeService::open(&guests.join("product.wal"), &setup, 4).unwrap();
         assert_eq!(replacement.queued(), 0);
         assert_eq!(replacement.records().len(), 1);
