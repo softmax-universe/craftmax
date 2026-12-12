@@ -73,6 +73,10 @@ def alive(pid):
     try:
         os.kill(pid, 0)
         # A zombie cannot own ports and must not consume the shutdown budget.
+        if sys.platform == 'darwin':
+            status = subprocess.run(['ps', '-p', str(pid), '-o', 'stat='],
+                                    capture_output=True, text=True, check=False)
+            return status.returncode == 0 and bool(status.stdout.strip()) and not status.stdout.strip().startswith('Z')
         proc = Path(f'/proc/{pid}/stat')
         return not (proc.exists() and proc.read_text().split(')')[-1].split()[0] == 'Z')
     except ProcessLookupError:
@@ -98,13 +102,50 @@ def identity(pid):
 
 
 def require_pidfds():
+    # Darwin has no pidfds. This is a trusted-local fixture protected by the
+    # state flock; use the existing process birth/command identity there.
+    if sys.platform == 'darwin':
+        return
     if not hasattr(os, 'pidfd_open') or not hasattr(signal, 'pidfd_send_signal'):
-        raise RuntimeError('Linux with Python pidfd support is required for race-free process custody')
+        raise RuntimeError('Linux pidfds or macOS required for local process custody')
+
+
+def stop_darwin(name, pid):
+    record = json.loads((STATE / (name + '.pid')).read_text())
+    def owned():
+        if not alive(pid):
+            return False
+        try:
+            same = identity(pid) == record['identity']
+        except subprocess.CalledProcessError:
+            return False
+        if not same:
+            if not alive(pid):
+                return False
+            raise RuntimeError(f'{name} PID custody lost; retaining record')
+        return True
+    for sig, budget in [(signal.SIGTERM, 45), (signal.SIGKILL, 10)]:
+        if not owned():
+            return
+        try:
+            os.kill(pid, sig)
+        except ProcessLookupError:
+            return
+        deadline = time.monotonic() + budget
+        while time.monotonic() < deadline:
+            if not owned():
+                return
+            time.sleep(.1)
+    raise RuntimeError(f'{name} did not exit; retaining custody record and refusing wipe')
 
 
 def stop():
     for name in ['proxy', 'fabric']:
         pid = process(name)
+        if pid and sys.platform == 'darwin':
+            stop_darwin(name, pid)
+            (STATE / (name + '.pid')).unlink(missing_ok=True)
+            continue
         if pid:
             require_pidfds()
             try:
@@ -211,7 +252,8 @@ def up():
              'broadcast-rcon-to-ops': 'false', 'enforce-secure-profile': 'false', 'spawn-protection': 0,
              'view-distance': 8, 'simulation-distance': 6, 'difficulty': 'peaceful', 'gamemode': 'creative' if creative else 'survival',
              'pvp': 'false', 'level-type': 'minecraft\\:flat', 'level-seed': 1,
-             'generator-settings': generator, 'generate-structures': 'false', 'max-players': 20}
+             'generator-settings': generator, 'generate-structures': 'false', 'max-players': 20,
+             'max-tick-time': -1}
     properties = SERVER / 'server.properties'
     properties.write_text(''.join(f'{key}={value}\n' for key, value in props.items()))
     properties.chmod(0o600)

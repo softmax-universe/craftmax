@@ -98,6 +98,7 @@ level-type=minecraft\:flat
 level-seed=1
 generator-settings=$GENERATOR
 generate-structures=false
+max-tick-time=-1
 enforce-secure-profile=false
 EOF
   # Disposable fixture clients reconnect rapidly from one tailnet address. Bukkit's
@@ -192,7 +193,8 @@ wipe)
 env)
   [ -f "$DIR/rcon.secret" ] || die "no server state in $DIR; run up first"
   if [ -f "$DIR/transport" ]; then
-    mapfile -t MODE < "$DIR/transport"
+    MODE=()
+    while IFS= read -r line; do MODE+=("$line"); done < "$DIR/transport"
     printf 'export CRAFTMAX_TRANSPORT=%q ADAPTER_AUTH=%q\n' "${MODE[0]}" "${MODE[1]}"
     if [ "${MODE[0]}" != ws ]; then printf 'export ADAPTER_CA_FILE=%q\n' "$DIR/tls/ca.pem"; fi
     if [ "${MODE[1]}" = mtls ]; then printf 'export ADAPTER_CERT_FILE=%q ADAPTER_KEY_FILE=%q\n' "$DIR/tls/client.pem" "$DIR/tls/client.key"; fi
