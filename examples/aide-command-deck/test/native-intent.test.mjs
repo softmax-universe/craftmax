@@ -44,7 +44,7 @@ async function setup(t) {
   const say = async (run, text = 'build me a small house', target = 'h_pip') => {
     script.run = run; await deck.controls.chat(text); await deck.products.get(target).idle;
   };
-  return { deck, sidecar, connector, events, say, notify, script, loseRuntime: () => loseRuntime() };
+  return { deck, sidecar, connector, events, say, notify, script, loseRuntime: error => loseRuntime(error) };
 }
 const slow = view => view.intent.inspectors.find(i => i.id === 'slow');
 
@@ -71,6 +71,39 @@ test('malformed reports never reach the projection', async t => {
   const noMission = report('working', 'working', 1); delete noMission.action.args.mission;
   await f.say(emit => { emit(overrun); emit(bogus); emit(noMission); });
   assert.equal(f.sidecar.view.intent, undefined);
+});
+
+test('fresh authenticated admissions rotate a full display ledger and fence old reports', async t => {
+  const f = await setup(t);
+  for (let n = 0; n < 130; n++) {
+    const expected = n.toString(16).padStart(32, '0');
+    await f.say(emit => {
+      const r = report('answered', 'done', 1, 1, 'answered');
+      r.action.correlation_id = expected; r.action.args.mission = expected;
+      f.deck.products.get('h_pip').admitted.add(expected);
+      // The fixture maps its first request only; exercise authenticated admission explicitly.
+      f.deck.products.get('h_pip').onAdmit(expected);
+      emit(r);
+      if (n >= 128) {
+        const old = report('working', 'working', 100);
+        old.action.correlation_id = old.action.args.mission = '0'.repeat(32);
+        emit(old);
+      }
+    });
+    assert.equal(slow(f.sidecar.view).status, 'done');
+  }
+});
+
+test('recoverable runtime deadline clears working display without bypassing Paper Stop', async t => {
+  const f = await setup(t);
+  await f.say(emit => emit(report('working', 'working', 1)));
+  const product = f.deck.products.get('h_pip');
+  f.loseRuntime(Error('coglet deadline; effects uncertain'));
+  f.deck.refresh();
+  assert.equal(product.closed, false);
+  assert.equal(product.needsRecovery, true);
+  assert.equal(f.sidecar.view.intent, null);
+  assert.notEqual(f.sidecar.view.presence.mood, 'working');
 });
 
 test('body removal clears the IntentReport view', async t => {

@@ -18,7 +18,7 @@ const validProgress = a => statuses.has(a.intent_status) && a.progress !== null 
 /** `sidecar` supplies emit(type, data). One feed serves many helpers, one
  * projection per body, so a helper's mission never displays for another. */
 export function createNativeIntentFeed(sidecar, { selected, pinCustody }) {
-  const bodies = new Map();
+  const bodies = new Map(), admissions = new Map();
   let visible = false; // A clear is emitted only when a mission view is actually shown.
   const clear = () => { if (visible) { visible = false; sidecar.emit('state.update', { intent: null }); } };
   const fresh = target => ({ projection: createFsfIntentProjection({ routerSource, missionSource }),
@@ -29,11 +29,22 @@ export function createNativeIntentFeed(sidecar, { selected, pinCustody }) {
     sidecar.emit('state.update', { intent: state.projection.snapshot() });
   }
   return {
+    // Rotate only at fresh owner admission, never in response to a guest report.
+    // Old missions cannot refocus a new display lifetime after ledger exhaustion.
+    admit(target, mission) {
+      let admitted = admissions.get(target);
+      if (!admitted || admitted.size >= 128) {
+        if (admitted) this.close(target);
+        admitted = new Set();
+        admissions.set(target, admitted);
+      }
+      admitted.add(mission);
+    },
     /** Returns true when the report was admitted to the projection. */
     report(target, action) {
       const a = action?.args, correlation = action?.correlation_id;
       if (!a || typeof a.mission !== 'string' || !hex32.test(a.mission) || a.mission !== correlation ||
-        !validProgress(a)) return false;
+        !validProgress(a) || (admissions.has(target) && !admissions.get(target).has(a.mission))) return false;
       this.reconcile();
       let state = bodies.get(target);
       if (!state) {
@@ -72,6 +83,7 @@ export function createNativeIntentFeed(sidecar, { selected, pinCustody }) {
     /** Custody loss: clear the view before anything else can disclose it. */
     close(target) {
       const state = bodies.get(target);
+      admissions.delete(target);
       if (state) { state.projection.close(); bodies.delete(target); }
       // Even with no ledger entry (a full display ledger) the selected helper's runtime
       // is gone: always emit the clear so presence cannot keep stale in-flight action text.

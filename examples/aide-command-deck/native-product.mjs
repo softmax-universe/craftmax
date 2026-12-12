@@ -81,11 +81,11 @@ export async function nativeModelPortFromConfig({ env = process.env, fetchImpl =
  * direct model-to-Connector path, action retry, or reference body.advance. */
 export class NativeProduct {
   constructor({ connector, server, body, owner, modelPort, onOutput = () => {},
-    createHost = options => new CogletHost(options), onAction = () => {}, onClose = () => {}, needsRecovery = false, timeline, telemetry, deckOpen = () => true, ...hostOptions }) {
+    createHost = options => new CogletHost(options), onAction = () => {}, onClose = () => {}, onAdmit = () => {}, onUnavailable = () => {}, needsRecovery = false, timeline, telemetry, deckOpen = () => true, ...hostOptions }) {
     if (!connector?.routes || typeof connector.act !== 'function' || typeof server !== 'string' || !server ||
       !/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner) ||
       typeof modelPort?.dispatch !== 'function' || typeof onOutput !== 'function') throw Error('invalid native product configuration');
-    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, onClose, needsRecovery, timeline, telemetry, deckOpen });
+    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, onClose, onAdmit, onUnavailable, needsRecovery, timeline, telemetry, deckOpen });
     // FSF owns its lease/route fence. Add the narrower product presence/epoch
     // fence to its final callback: mc.state can revoke custody after Connector
     // hooks ran but before the wire send, without replacing the route object.
@@ -121,6 +121,7 @@ export class NativeProduct {
         this.needsRecovery = true;
         this.needsCancel = true;
         this.outputs.length = 0;
+        this.onUnavailable();
         return; // Only a confirmed Paper Stop may reset this failed journal.
       }
       // An owner Stop in flight keeps its custody until Paper's receipt settles; teardown follows it.
@@ -234,7 +235,7 @@ export class NativeProduct {
       this.tel('guestEvent', { guest, from, kind, ms: performance.now() - started, correlation_id: correlation, summary });
       return result;
     } catch (error) {
-      if (recoverableGuestError(error)) this.guestFailed = error;
+      if (recoverableGuestError(error)) { this.guestFailed = error; this.onUnavailable(); }
       this.tel('guestEvent', { guest, from, kind, ms: performance.now() - started, ok: false, error: error.message, correlation_id: correlation, summary });
       throw error;
     }
@@ -520,6 +521,7 @@ export class NativeProduct {
     this.turnBusy = true;
     // Only a mission the owner's request admitted may ever be displayed (bounded; oldest forgotten).
     this.admitted.add(correlation_id);
+    this.onAdmit(correlation_id);
     if (this.admitted.size > 32) this.admitted.delete(this.admitted.values().next().value);
     let epoch = this.epoch, outcome = 'interrupted';
     try {

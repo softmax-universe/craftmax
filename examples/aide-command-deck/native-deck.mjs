@@ -120,7 +120,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     // to the live Paper route and journal owner until confirmation.
     const route = ownedRoute(target), product = products.get(target);
     return () => !!route && isLive(target) && ownedRoute(target) === route &&
-      !!product && products.get(target) === product && !product.closed;
+      !!product && products.get(target) === product && !product.closed && !product.guestFailed;
   }
   function pinHelper(target, live = isLive, pinProduct = true) {
     const route = ownedRoute(target), generation = custody.get(target);
@@ -337,6 +337,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const product = new NativeProduct({ connector, server: 'paper', body: target, owner, modelPort: port,
       deckOpen: () => !closing,
       onClose: () => { if (products.get(target) === product) intents.close(target); },
+      onUnavailable: () => { if (products.get(target) === product) intents.close(target); },
+      onAdmit: mission => intents.admit(target, mission),
       stateRoot, bin, needsRecovery: retained || recoveries.has(target), timeline, telemetry, ...(createHost ? { createHost } : {}), onOutput: output(target),
       onAction: (type, value) => { sidecar.emit(type, { ...value,
         ...(value.receipt ? actionOutcome(value.receipt) : {}) }); refresh(); } });
