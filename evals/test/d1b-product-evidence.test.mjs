@@ -55,6 +55,7 @@ test('D1b preserves pre-merchant executions at their original exact source ident
  }
 });
 const retainedSources=[
+ ['main-before-RCON-dispatch-custody','2464a1e3','d1b-main-2464a1e3-product-stories.jsonl'],
  ['main-before-final-PR263-shape-fanout-integration','434db478','d1b-main-434db478-product-stories.jsonl'],
  ['PR263-before-lamp-repair','567b5bab7cfe8f5b191c809e88dbcd75ce589b74','d1b-pr263-567b5bab-product-stories.jsonl'],
  ['PR263-before-final-main-integration','a6bfba887fd868ebea73fb238affd5e7c9e7c321','d1b-pr263-a6bfba88-product-stories.jsonl'],
@@ -105,6 +106,7 @@ const retainedSources=[
  ['pre-bubbles-and-placement-repair','a9b3eac4b0ae80f71f7375f8b01304821cb8e237','d1b-a9b3eac-product-stories.jsonl'],
  ['pre-owner-teardown-repair','baf02abd','d1b-baf02abd-product-stories.jsonl'],
  ['main-before-PR260-block-state-integration','81d3416a','d1b-81d3416a-product-stories.jsonl'],
+ ['main-before-PR260-after-RCON-requalification','8ee18f31','d1b-main-8ee18f31-product-stories.jsonl'],
 ];
 test('D1b retained source table has unique labels and evidence files',()=>{
  for(const column of [0,2])assert.equal(new Set(retainedSources.map(r=>r[column])).size,retainedSources.length);

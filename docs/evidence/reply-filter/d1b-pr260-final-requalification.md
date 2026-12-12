@@ -154,3 +154,10 @@ through the repository's serial capture runner, which checks the complete 732-pa
 manifest before and after each subprocess. All six exited 0 with empty stderr and
 passed `checkStoryExecution`; they replace only the active canonical rows. No
 historical recapture, no hash-only refresh. The fixture is stopped after capture.
+
+Main then advanced to `d589063b` (#353), which only replaced main's own active rows
+(captured at `8ee18f31`, without block-state support) and added evidence docs; no
+selected source path changed. Those rows are retained byte-for-byte as
+`d1b-main-8ee18f31-product-stories.jsonl` under a historical-test row bound to
+`8ee18f31`; PR260's six combined-source executions above stay the active rows, since
+only they cover the merged source.
