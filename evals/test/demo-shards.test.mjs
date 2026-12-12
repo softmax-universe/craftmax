@@ -73,7 +73,7 @@ test('only multi-helper offline launchers raise capacity, with third team spawn 
   const cap='CRAFTMAX_MAX_HELPERS_PER_OWNER';
   assert.equal(jobs['paper-team'].env[cap],2);
   assert.equal(jobs['paper-conformance-shard'].env[cap],"${{ matrix.shard == 'owner-team' && 2 || 1 }}");
-  assert.equal(jobs['paper-stories-and-soak'].env[cap],"${{ matrix.group == 'connector' && 2 || 1 }}");
+  assert.equal(jobs['paper-stories-and-soak'].env[cap],"${{ (matrix.group == 'connector' || matrix.group == 'stories' || matrix.group == 'mutation') && 2 || 1 }}");
   const owners=Object.entries(jobs).filter(([,job])=>job.env?.[cap]!==undefined).map(([name])=>name).sort();
   assert.deepEqual(owners,['paper-conformance-shard','paper-stories-and-soak','paper-team']);
   for(const name of owners){

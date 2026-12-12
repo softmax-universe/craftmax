@@ -28,7 +28,8 @@ backend() {
   local side="$1" command="$2" offset=0 peer=demo-b mesh_side=west
   if [ "$side" = b ]; then offset=100; peer=demo-a; mesh_side=east; fi
   BIND=127.0.0.1 CRAFTMAX_STATE="$DIR/$side" SERVER_NAME="demo-$side" \
-    MC_PORT=$((BASE + offset)) RCON_PORT=$((BASE + offset + 10)) ADAPTER_PORT=$((BASE + offset + 15)) \
+    MC_PORT=$((BASE + offset)) PAPER_MC_PORT=$((BASE + offset + 1)) \
+    RCON_PORT=$((BASE + offset + 10)) ADAPTER_PORT=$((BASE + offset + 15)) \
     CRAFTMAX_MESH_REGISTRY="$REGISTRY" CRAFTMAX_MESH_SIDE="$mesh_side" CRAFTMAX_MESH_PEER="$peer" \
     CRAFTMAX_PLAYER_KEY="$PLAYER_KEY" ADAPTER_JAR="$DIR/adapter.jar" CRAFTMAX_TRANSPORT=ws ADAPTER_AUTH=token \
     "$HERE/server.sh" "$command"
