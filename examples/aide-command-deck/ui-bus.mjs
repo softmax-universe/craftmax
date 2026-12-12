@@ -147,10 +147,12 @@ export const busScript = String.raw`
     if (item && inspection !== cogletPaint) {
       cogletPaint = inspection;
       const digest = make('dl');
+      // Host/adapter nodes have no /code, /data or Grants: omit N/A rows rather than print 'unknown'.
+      const present = value => value !== undefined && value !== null && value !== '' && !(Array.isArray(value) && !value.length);
       fields(digest,[['Coglet',displayName(item.name)],['State',item.state ?? item.health ?? item.status],
         ['/code',item.code_revision ?? item.tree_hash ?? item.TreeHash ?? item.sha ?? item.revision],
         ['/data',item.data_revision],['Grants',item.grants ?? item.capabilities],
-        ['Calls',item.calls],['p95',item.p95_ms == null ? '—' : milliseconds(item.p95_ms)]],true);
+        ['Calls',item.calls],['p95',item.p95_ms == null ? null : milliseconds(item.p95_ms)]].filter(([,value]) => present(value)),true);
       // Structured internals: scalar rows and message lists, never raw JSON.
       const internal = object(item.internal), sections = [digest];
       const plain = value => value === undefined || value === null ? '—' : typeof value === 'object' ? Object.entries(value)
