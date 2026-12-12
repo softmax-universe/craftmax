@@ -198,6 +198,13 @@ test('farmstead accepts an alternate palette and route, and rejects a missing pa
   assert.equal(checkCatalogCapture(isolatedCapture,entry).checks.connectedRoute,false);
 });
 
+test('composition route must reach lots by faces, not diagonal corners',()=>{
+  const entry=getEntry('connected-twin-houses');
+  const cells=entry.build().filter(c=>!['minecraft:gray_carpet','minecraft:light_gray_carpet'].includes(c.block));
+  for(let x=7;x<=15;x++)cells.push({x,y:1,z:6,block:'minecraft:dirt_path'});
+  assert.equal(checkCatalogCapture(referenceCapture({...entry,build:()=>cells}),entry).checks.connectedRoute,false);
+});
+
 test('live harness plans catalog inventory from caseSpec while retaining the default promptSet',()=>{
   const single=planRun(['--plan','--case','lighthouse']);
   assert.deepEqual(single.cases,[caseSpec(getEntry('lighthouse'))]);

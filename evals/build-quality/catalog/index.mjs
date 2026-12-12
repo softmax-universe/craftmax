@@ -73,9 +73,12 @@ export function checkCatalogCapture(capture,entry) {
       const part=cells.filter(c=>!routeMaterials.has(c.block)&&
         c.x>=capture.region.min.x+f.x&&c.x<capture.region.min.x+f.x+f.w&&
         c.z>=capture.region.min.z+f.z&&c.z<capture.region.min.z+f.z+f.d);
-      return part.length>=8&&route.some(c=>
-        c.x>=capture.region.min.x+f.x-1&&c.x<=capture.region.min.x+f.x+f.w&&
-        c.z>=capture.region.min.z+f.z-1&&c.z<=capture.region.min.z+f.z+f.d);
+      const x0=capture.region.min.x+f.x,z0=capture.region.min.z+f.z;
+      return part.length>=8&&route.some(c=>{
+        const dx=Math.max(x0-c.x,0,c.x-(x0+f.w-1));
+        const dz=Math.max(z0-c.z,0,c.z-(z0+f.d-1));
+        return dx+dz<=1;
+      });
     });
     checks.connectedRoute=route.length>=2&&components(route).length===1&&reached.length>=3;
   }

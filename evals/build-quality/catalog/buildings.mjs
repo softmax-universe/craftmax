@@ -69,7 +69,7 @@ export const amphitheater=()=>{
   for(let x=0;x<=20;x++)for(let z=cz;z<=cz+10;z++){
     const r=Math.hypot(x-10,z-cz);
     if(r<=3.5)cells.push(...box(x,1,z,1,1,1,B('smooth_quartz')));
-    else if(r>=5&&r<=10.5){const h=Math.min(5,1+Math.floor((r-5)/1.2));cells.push(...box(x,1,z,1,h,1,r>9.5?sb:h%2?B('stone_brick_slab').replace('_slab',''):B('smooth_stone')));}
+    else if(r>=5&&r<=10.5){const h=Math.min(5,1+Math.floor((r-5)/1.2));cells.push(...box(x,1,z,1,h,1,r>9.5?sb:h%2?B('stone_brick_slab'):B('smooth_stone')));}
   }
   cells=cells.filter(c=>!(c.z<cz));
   const backwall=box(2,1,0,17,4,3,sb).filter(c=>Math.abs(c.x-10)>=2||c.y>1);
