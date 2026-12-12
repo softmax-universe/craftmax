@@ -127,6 +127,7 @@ export const chatScript = String.raw`
     const header = make('header');
     node.dataset.tone = thought ? 'thinking' : message.type === 'error' || message.role === 'error' ? 'error' : user ? 'user' : 'reply';
     header.append(feedMark(thought ? '·' : user ? '↑' : '✦',thought ? 'Thought' : user ? 'User turn' : 'Helper reply'),make('strong',label),make('small',time(message.time ?? message.at)));
+    if (user && message.steering === true) header.append(make('small','steering','steering-badge'));
     if (label === '✓') header.setAttribute('aria-label','Shown receipt');
     node.append(header,markdown(message.text ?? message.title ?? message.task));
     return node;
