@@ -457,15 +457,17 @@ jobs:
       - name: Stop Paper
         if: always()
         run: demo/server.sh down
-      - name: Paper creative block-state extension smoke
+      - name: Paper creative block-state and entity movement smoke
         env:
           CRAFTMAX_CREATIVE_HELPER: 'true'
+          CRAFTMAX_ENFORCE_CLAIMS: 'false'
           CRAFTMAX_STATE: ${{ runner.temp }}/paper-creative-block-states
         run: |
           trap 'demo/server.sh down' EXIT
           demo/server.sh up
           eval "$(demo/server.sh env)"
           node --test driver/smoke/block-states-paper.test.mjs
+          node --test driver/smoke/entity-movement.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
