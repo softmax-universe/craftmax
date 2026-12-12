@@ -126,8 +126,8 @@ export class NativeTelemetry {
     const ctx = this.ctx(body), previous = ctx.goal;
     // Never show a raw confirmation as the goal: keep the request it confirms.
     const carried = isConfirmation(text) && previous?.title ? previous : undefined;
-    ctx.goal = { id: `goal-${correlation_id ?? ++this.seq}`, title: carried ? carried.title : clip(text, 120), status: 'active', at: this.clock(),
-      ...(carried?.progress && { progress: carried.progress }) };
+    ctx.goal = { id: `goal-${correlation_id ?? ++this.seq}`, title: carried ? carried.title : isConfirmation(text) ? 'Awaiting goal context' : clip(text, 240), status: 'active', at: this.clock(),
+      ...(carried?.synthesized && { synthesized: true }), ...(carried?.progress && { progress: carried.progress }) };
     ctx.goals = [ctx.goal];
     ctx.plan = null;
     this.activeGoal = ctx.goal;
@@ -143,14 +143,17 @@ export class NativeTelemetry {
     let input; try { input = JSON.parse(String(prompt)); } catch { /* Non-JSON/custom model input. */ }
     // The guest pins the original request across confirmations; show that as the goal.
     const pinned = typeof input?.active_request === 'string' ? input.active_request.trim() : '';
-    if (pinned && ctx.goal?.status === 'active' && ctx.goal.title !== clip(pinned, 120) && !isConfirmation(pinned)) {
-      ctx.goal = { ...ctx.goal, title: clip(pinned, 120) };
+    if (pinned && ctx.goal?.status === 'active' && !ctx.goal.synthesized && ctx.goal.title !== clip(pinned, 240) && !isConfirmation(pinned)) {
+      ctx.goal = { ...ctx.goal, title: clip(pinned, 240) };
       if (this.activeGoal?.id === ctx.goal.id) { this.activeGoal = ctx.goal; this.setContext('product', { active_goal: this.goalLabel(ctx.goal) }); }
     }
     const sections = [
       ['L1', 'Standing policy & output contract', input ? { instruction: input.instruction, output: input.output, finish: input.finish } : undefined],
       ['L2', 'Installed skill catalog', input?.catalog],
-      ['L3', 'Owner request', input?.owner_request],
+      ['L3', 'Owner request', input?.active_request ? {
+        active_request: input.active_request, owner_request: input.owner_request,
+        recent_user_requests: input.recent_user_requests,
+      } : input?.owner_request],
       ['L4', 'World observation', input?.observation_wire_json],
       ['L5', 'Adapter receipts', input?.adapter_receipts_json],
     ];
@@ -173,8 +176,10 @@ export class NativeTelemetry {
       ? { skill: decision.action.skill, args: clip(decision.action.args_json ?? '', 120) } : null,
     model_ms: round(ms), at: this.clock(), step: (ctx.plan?.step ?? 0) + 1 };
     const progress = progressOf(decision?.thought);
-    if (progress && ctx.goal?.status === 'active' && ctx.goal.progress !== progress) {
-      ctx.goal = { ...ctx.goal, progress };
+    const title = typeof decision?.goal_title === 'string' && decision.goal_title.trim()
+      && !isConfirmation(decision.goal_title) ? clip(decision.goal_title.trim(), 240) : undefined;
+    if (ctx.goal?.status === 'active' && (title || progress)) {
+      ctx.goal = { ...ctx.goal, ...(title && { title, synthesized: true }), ...(progress && { progress }) };
       if (this.activeGoal?.id === ctx.goal.id) { this.activeGoal = ctx.goal; this.setContext('product', { active_goal: this.goalLabel(ctx.goal) }); }
     }
     this.setContext('slow', { plan: ctx.plan.action ? `${ctx.plan.action.skill} ${ctx.plan.action.args}` : 'reply only' });

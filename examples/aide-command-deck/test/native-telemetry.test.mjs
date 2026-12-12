@@ -223,9 +223,15 @@ test('Goal never shows a raw confirmation; it keeps the original request with li
   assert.deepEqual(goal(), { title: five, status: 'active' });
   assert.equal(coglet(sidecar, 'product').internal.context.active_goal, five);
   telemetry.plannerRequest('h_pip', JSON.stringify({ instruction: 'x', owner_request: "Yes, that's what I meant.", active_request: five }));
-  telemetry.planned('h_pip', JSON.stringify({ thought: '2/5 stories complete, starting story 3/5', action: null }), 5);
-  assert.deepEqual(goal(), { title: `${five} (2/5)`, status: 'active', progress: '2/5' });
-  assert.equal(coglet(sidecar, 'product').internal.context.active_goal, `${five} (2/5)`);
+  const synthesized = 'Add 5 stories with windows and doors to the 5x5 stone-brick house';
+  telemetry.planned('h_pip', JSON.stringify({ goal_title: synthesized, thought: '2/5 stories complete, starting story 3/5', action: null }), 5);
+  assert.deepEqual(goal(), { title: `${synthesized} (2/5)`, status: 'active', progress: '2/5' });
+  assert.equal(coglet(sidecar, 'product').internal.context.active_goal, `${synthesized} (2/5)`);
+  assert.match(sidecar.view.native.slow_loop.prompt_xray.layers[2].content, /five stories/);
+  telemetry.plannerRequest('h_pip', JSON.stringify({ owner_request: "Yes, that's what I meant.", active_request: five }));
+  assert.equal(goal().title, `${synthesized} (2/5)`);
+  telemetry.planned('h_pip', JSON.stringify({ goal_title: "Yes, that's what I meant.", action: null }), 5);
+  assert.equal(goal().title, `${synthesized} (2/5)`);
   telemetry.turnEnded('h_pip', requestId, 'done');
   assert.equal(goal().status, 'done');
   assert.doesNotMatch(goal().title, /what I meant/);

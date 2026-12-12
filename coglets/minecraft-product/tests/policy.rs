@@ -663,3 +663,24 @@ fn l1_requires_progress_tracking_and_never_stopping_before_all_counts_are_confir
     assert!(p["finish"].as_str().unwrap().contains("all N parts confirmed by receipts"));
     assert!(p["active_request"].as_str().unwrap().contains("come beside me"));
 }
+
+#[test]
+fn planner_accepts_synthesized_goal_title_without_changing_action_authority() {
+    let mut h = MemoryHost::default(); let req = h.request();
+    h.event(PLANNER, "model.result", json!({"request_id":req,
+        "decision_json":json!({"goal_title":"Stand beside the owner","thought":"0/1 moves complete",
+            "action":{"skill":"come","args_json":"{}"}}).to_string()}), &"1".repeat(32)).unwrap();
+    assert!(h.actions.iter().any(|a| a.capability == "minecraft.act"));
+}
+#[test]
+fn cancellation_retires_goal_context_and_old_state_without_goal_fields_still_loads() {
+    let mut h = MemoryHost::default();
+    h.files.insert("/data/minecraft-product.json".into(),
+        json!({"seen":{},"requests":[],"observation":null,"active":null}).to_string().into_bytes());
+    h.event(USER, "user.request", json!({"intent":FIVE}), &"1".repeat(32)).unwrap();
+    h.event(USER, "host.cancel", json!({}), &"1".repeat(32)).unwrap();
+    h.event(USER, "user.request", json!({"intent":"Yes"}), &"2".repeat(32)).unwrap();
+    let p = prompt_json(&h, 1);
+    assert_eq!(p["active_request"], "Yes");
+    assert_eq!(p["recent_user_requests"], json!([]));
+}

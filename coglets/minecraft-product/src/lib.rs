@@ -93,6 +93,9 @@ impl Job {
 #[serde(deny_unknown_fields)]
 pub struct Decision {
     pub thought: Option<String>,
+    /// Human-readable synthesized goal, excluding confirmation filler.
+    #[serde(default)]
+    pub goal_title: Option<String>,
     pub reply: Option<String>,
     pub action: Option<Step>,
     /// Bounded sequential batch (at most `MAX_BATCH` steps). Mutually exclusive with `action`.
@@ -522,7 +525,8 @@ fn request<H: Host>(
         "observation_wire_json": observation,
         "adapter_receipts_json": job.receipts,
         "output": {
-            "thought": "Short internal operational status (at most 160 characters), such as Checking ground. No detailed reasoning. Use null if unnecessary.",
+            "goal_title": "Synthesize a clear human-readable goal from active_request, recent_user_requests and this turn: retain original quantities and grounded target details, e.g. Add 5 stories with windows and doors to the 5x5 stone-brick house. Never use a raw confirmation as the goal. Do not invent target details. Use null only if no goal is known.",
+            "thought": "Short internal operational status (at most 160 characters). For quantified or multi-part requests include receipt-confirmed progress, e.g. 2/5 stories complete, starting story 3/5. No detailed reasoning. Use null only if unnecessary.",
             "reply": "Concise first-person text only when explicitly speaking to the owner. Use null for intermediate steps.",
             "action": "{\"skill\":\"installed id\",\"args_json\":\"JSON object\"} or null when the request is satisfied",
             "actions": "optional array of up to 8 such steps run sequentially; null when using action"
@@ -684,6 +688,11 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     thought.trim().is_empty()
                         || thought.chars().count() > 160
                         || thought.chars().any(char::is_control)
+                }) {
+                    return Err(bad());
+                }
+                if decision.goal_title.as_deref().is_some_and(|title| {
+                    !bounded(title, 240) || title.chars().any(char::is_control)
                 }) {
                     return Err(bad());
                 }
