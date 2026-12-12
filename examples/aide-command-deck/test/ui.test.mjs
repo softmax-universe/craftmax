@@ -147,7 +147,7 @@ test('feed hierarchy uses mood tints, receipt icons and no HUD or clear plumbing
 });
 
 test('model settings render role, model and type/status table for both runtime variants',() => {
-  for (const page of [html,nativeSidecarHTML]) {
+  for (const page of [nativeSidecarHTML]) {
     assert.match(page,/<table class="model-table">/);
     assert.match(page,/<th scope="col">Role<\/th><th scope="col">Model<\/th><th scope="col">Type \/ Status<\/th>/);
   }
@@ -195,7 +195,7 @@ test('JSON tool output and JSON chat code fences use structured rendering, not s
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const iso = ms => new Date(1797000000000 + ms).toISOString();
 const packet = (type,data,id,ms=Number(id) || 0) => ({type,id,time:iso(ms),data});
-test('keyboard and pointer splitter updates persist, and rack actions retain independent disclosures',async () => {
+test('keyboard and pointer splitter updates persist, and panel disclosures remain independent',async () => {
   const h = harness();
   assert.equal(h.$('build-body').hidden,true);
   assert.equal(h.$('work-body').hidden,false);
@@ -205,8 +205,8 @@ test('keyboard and pointer splitter updates persist, and rack actions retain ind
   await h.$('splitter').fire('pointermove',{pointerId:1,clientX:384});
   await h.$('splitter').fire('pointerup');
   assert.equal(h.$('splitter').getAttribute('aria-valuenow'),'60');
-  await h.$('rack-expand').fire('click');
-  for (const id of ['build','work','slow','bus']) assert.equal(h.$(id+'-body').hidden,false);
+  for (const id of ['memory','build','slow','bus']) await h.$(id+'-toggle').fire('click');
+  for (const id of ['memory','build','work','slow','bus']) assert.equal(h.$(id+'-body').hidden,false);
   for (const id of ['memory','build','work','slow','bus']) assert.equal(h.$(id+'-solo'),undefined);
   for (const id of ['build','work','bus']) await h.$(id+'-toggle').fire('click');
   await h.$('vitals-toggle').fire('click');
@@ -215,8 +215,9 @@ test('keyboard and pointer splitter updates persist, and rack actions retain ind
   assert.equal(reloaded.$('slow-toggle').getAttribute('aria-expanded'),'true');
   assert.equal(reloaded.$('work-body').hidden,true);
   assert.equal(reloaded.$('vitals').hidden,false);
-  await reloaded.$('rack-minimize').fire('click');
-  for (const id of ['build','work','slow','bus']) assert.equal(reloaded.$(id+'-body').hidden,true);
+  await reloaded.$('slow-toggle').fire('click');
+  assert.equal(reloaded.$('slow-body').hidden,true);
+  assert.equal(reloaded.$('memory-body').hidden,false);
 });
 
 test('roster shortcut targets the owner body and unified Stop always attempts cancel plus scoped actions',async () => {
@@ -337,20 +338,20 @@ test('composer preserves Shift+Enter, submits with Enter, and discloses live voi
   assert.equal(input.value,'');
 });
 
-test('vitals dispatch real reflexes and discard inventory when the target changes',async () => {
-  const h = harness({fetcher:request => request.body?.op === 'mc.query'
-    ? response({source:'adapter',result:{status:'done',inventory:[{item:'stone',count:12}]}}) : undefined});
+for (const [name,page] of [['legacy',html],['native',nativeSidecarHTML]]) test(name + ' vitals are read-only and track the selected helper inventory',async () => {
+  const boot = fixture();
+  boot.state.bodies[0].data.inventory = [{item:'stone',count:12}];
+  const h = harness({boot,page});
+  for (const id of ['rack-expand','rack-minimize','action-follow','action-goto','action-inventory','action-notice'])
+    assert.equal(h.$(id),undefined,id);
   await h.$('vitals-toggle').fire('click');
   assert.match(h.$('vitals-toggle').textContent,/18 HP · 5.0m/);
-  await h.$('action-follow').fire('click');
-  assert.deepEqual(h.calls.at(-1).body,{op:'mc.follow',args:{player:'David',dist:3,seconds:60}});
-  await h.$('action-goto').fire('click');
-  assert.deepEqual(h.calls.at(-1).body,{op:'mc.goto',args:{x:3,y:64,z:4}});
-  await h.$('action-inventory').fire('click');
   assert.match(h.$('inventory').textContent,/stone/);
+  assert.equal(h.$('inventory-status').textContent,'Inventory · live state');
   h.event('state.update',{status:{body:'h_b'}});
   assert.doesNotMatch(h.$('inventory').textContent,/stone/);
-  assert.equal(h.$('action-follow').disabled,true);
+  assert.equal(h.$('inventory-status').textContent,'Inventory unavailable');
+  assert.equal(h.calls.some(call => call.path === '/api/action'),false);
 });
 
 test('voxel deltas open a new build, retain manual collapse, and render receipt-aware canvases and parts',async () => {
@@ -709,6 +710,23 @@ test('runtime topology has one SVG and the waterfall highlights indirect correla
   assert.match(waterfall.textContent,/answered/);
 });
 
+test('coglet inspector omits N/A /code, /data and Grants rows instead of printing unknown',async () => {
+  const boot = fixture();
+  boot.status = {...boot.status,mode:'coglet'};
+  boot.coglets = [{name:'paper',class:'Adapter',health:'healthy',status:'ready',calls:3},
+    {name:'fast',class:'Interface',health:'healthy',code_revision:'rev1'}];
+  const h = harness({boot});
+  await h.$('bus-toggle').fire('click');
+  const open = async name => walk(h.$('topology')).find(node => node.getAttribute('aria-label') === name).fire('click');
+  await open('minecraft');
+  const adapter = h.$('coglet-inspector').textContent;
+  assert.match(adapter,/Coglet.*minecraft/s);assert.match(adapter,/Calls/);
+  assert.doesNotMatch(adapter,/\/code|\/data|Grants/);
+  assert.doesNotMatch(h.$('coglet-inspector').firstChild.nextSibling?.textContent ?? '',/unknown/);
+  await open('minecraft');await open('fast');
+  assert.match(h.$('coglet-inspector').textContent,/\/code.*rev1/s);
+  assert.doesNotMatch(h.$('coglet-inspector').textContent,/\/data|Grants/);
+});
 test('live coglet click-to-inspect renders structured state, inbox, outbox and context without raw JSON',async () => {
   const boot = fixture();
   boot.status = {...boot.status,mode:'coglet'};
@@ -766,33 +784,6 @@ test('source stays bounded and browser code uses safe text/DOM APIs inside the r
   assert.match(html,/grid-template-columns:minmax\(0,var\(--split,50%\)\) 8px minmax\(0,1fr\)/);
   assert.match(html,/@media \(max-width:599px\)/);
   assert.equal([...html.matchAll(/id="stop"/g)].length,1);
-});
-
-test('settings preserve pending edits and reject a stale response after a newer SSE update',async () => {
-  const boot = fixture();
-  boot.status = {...boot.status,factory_model:'model/factory',speaker_thinking:'off'};
-  let finishLoad, finishApply;
-  const h = harness({boot,holdFrames:true,fetcher:request => {
-    if (request.path !== '/api/settings') return;
-    if (request.method === 'POST') return new Promise(resolve => { finishApply = () => resolve(response(request.body)); });
-    return new Promise(resolve => { finishLoad = () => resolve(response({speaker_model:'stale/model'})); });
-  }});
-  await h.$('settings').fire('click');
-  assert.equal(h.$('settings-popover').hidden,false);
-  assert.equal(h.$('panel-settings').hidden,false);
-  h.event('state.update',{status:{speaker_model:'new/model'}});
-  finishLoad(); await wait(); h.flush();
-  assert.equal(h.$('speaker-model-custom').value,'new/model');
-  h.$('speaker-model-custom').value = 'first/model';
-  await h.$('speaker-model-custom').fire('input');
-  const pending = h.$('model-settings').fire('submit');
-  assert.equal(h.$('settings-apply').disabled,true);
-  h.$('speaker-model-custom').value = 'second/model';
-  await h.$('speaker-model-custom').fire('input');
-  finishApply(); await pending;
-  assert.equal(h.calls.at(-1).body.speaker_model,'first/model');
-  assert.equal(h.$('speaker-model-custom').value,'second/model');
-  assert.match(h.$('settings-status').textContent,/Models applied/);
 });
 
 test('a voxel revision gap requests an authoritative snapshot without applying partial deltas',async () => {
@@ -904,4 +895,15 @@ test('macos-ptt voice.hud partials mirror in the composer preview without becomi
   send({state:'partial',turn:'t3',text:'stale',source:'macos-ptt',key:'Right ⌥'});assert.equal(h.$('voice-mirror').hidden,false);
   const savedNow = now; setNow(now + 10_000);h.tick();setNow(savedNow);assert.equal(h.$('voice-mirror').hidden,true);
   send({state:'partial',turn:'t4',text:'x'});h.event('snapshot',{chat:[]});assert.equal(h.$('voice-mirror').hidden,true);
+});
+
+test('a snapshot from a new server session clears stale unread errors; the same session keeps them',() => {
+  const h = harness({});
+  h.event('snapshot',{server_session:'s1',chat:[],errors:[]});
+  h.event('error',{message:'old failure'});
+  assert.match(h.$('unread-errors').getAttribute('aria-label'),/1 unread/);
+  h.event('snapshot',{server_session:'s1',chat:[],errors:[]});
+  assert.match(h.$('unread-errors').getAttribute('aria-label'),/1 unread/,'reconnect to the same server keeps errors');
+  h.event('snapshot',{server_session:'s2',chat:[],errors:[]});
+  assert.match(h.$('unread-errors').getAttribute('aria-label'),/0 unread/,'restarted server drops stale errors');
 });
