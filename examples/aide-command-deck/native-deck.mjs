@@ -27,7 +27,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
   const voiceTurns = new Map(), custody = new Map();
-  const telemetry = new NativeTelemetry({ body: () => activeBody,
+  const telemetry = new NativeTelemetry({ body: () => activeBody, outcome: actionOutcome,
     emit: (type, data) => sidecar.emit(type, data),
     xray: () => sidecar.slowSnapshot(), factoryTickets: () => capabilityTickets(directory, { limit: 16 }) });
   telemetry.start();

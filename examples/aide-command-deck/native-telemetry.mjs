@@ -2,7 +2,6 @@
 // sidecar. Read-only: it observes committed host events and never grants or
 // retries any effect. Field names avoid token/secret/key words because the
 // sidecar sanitizer redacts such keys.
-import { actionOutcome } from './outcome.mjs';
 
 const clip = (value, limit = 160) => {
   const text = typeof value === 'string' ? value : JSON.stringify(value) ?? '';
@@ -35,10 +34,10 @@ const FACTORY_PHASE = { queued: 'cond', building: 'work', gate_running: 'verify'
 const CONSENT = 10_000; // Matches the native action deadline_s (10).
 
 export class NativeTelemetry {
-  constructor({ emit, body = () => undefined, xray = () => null, factoryTickets = () => [],
+  constructor({ emit, outcome = () => ({ status: 'unknown' }), body = () => undefined, xray = () => null, factoryTickets = () => [],
     clock = Date.now, limit = 8 } = {}) {
     if (typeof emit !== 'function') throw new TypeError('NativeTelemetry requires emit');
-    Object.assign(this, { emit, body, xray, factoryTickets, clock, limit });
+    Object.assign(this, { emit, outcome, body, xray, factoryTickets, clock, limit });
     this.seq = 0;
     this.epoch = clock().toString(36);
     this.coglets = new Map(NATIVE_COGLETS.map(def => [def.name, { ...def, health: 'starting', status: 'starting',
@@ -148,7 +147,7 @@ export class NativeTelemetry {
     this.hop('product', 'fast', 'primitive.start', `${op} ${clip(args ?? {}, 80)}`, { correlation_id: String(id) });
   }
   actionResult(body, { id, op, receipt, ms }) {
-    const ctx = this.ctx(body), outcome = actionOutcome(receipt);
+    const ctx = this.ctx(body), outcome = this.outcome(receipt);
     push(ctx.receipts, { id: String(id).slice(0, 12), op, status: outcome.status, code: outcome.code, ms: round(ms),
       at: this.clock() }, this.limit);
     ctx.active_op = null;

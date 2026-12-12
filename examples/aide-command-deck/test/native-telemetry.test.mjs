@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
+import { actionOutcome } from '../outcome.mjs';
 import { Sidecar } from '../sidecar.mjs';
 import { NativeProduct } from '../native-product.mjs';
 import { NativeTelemetry, NATIVE_COGLETS } from '../native-telemetry.mjs';
@@ -13,7 +14,7 @@ const stateWire = JSON.stringify({ method: 'mc.state', params: { body: 'h_pip', 
 
 function fixture(clock = () => 1_800_000_000_000, extra = {}) {
   const sidecar = new Sidecar();
-  const telemetry = new NativeTelemetry({ emit: (type, data) => sidecar.emit(type, data), body: () => 'h_pip', clock,
+  const telemetry = new NativeTelemetry({ emit: (type, data) => sidecar.emit(type, data), body: () => 'h_pip', outcome: actionOutcome, clock,
     xray: () => ({ total: { estimate: { count: 900 } }, layers: [
       { id: 'L1', title: 'Policy', size: { estimate: { count: 300 } } }, { id: 'L3', title: 'Command', available: false }] }), ...extra });
   return { sidecar, telemetry };
