@@ -87,8 +87,8 @@ export class CreativeBuildJob {
   confirmStop() {
     this.#memory.stop=null;this.#settled=true;clearTimeout(this.#expiryTimer);
   }
-  #barrier(internal=true) {
-    if(this.#stopTask&&(internal||!this.#stopInternal))return this.#stopTask;
+  #barrier(internal=true,requireScope=false) {
+    if(this.#stopTask&&(this.#stopInternal===internal||internal&&!requireScope))return this.#stopTask;
     this.#stopInternal=internal;
     this.#memory.stop={unconfirmed:true};
     // Automatic cancellation belongs to this build's original preview lease.
@@ -104,6 +104,8 @@ export class CreativeBuildJob {
     this.#stopTask=task;return task;
   }
   async stop() {this.halt('cancelled');return this.#barrier(false);}
+  // A watchdog retry cannot take its acknowledgement from a bare Stop.
+  async stopScoped() {this.halt('cancelled');return this.#barrier(true,true);}
   async run() {
     if(this.#running)throw fail('busy');this.#running=true;
     this.#expiryTimer=setTimeout(()=>{

@@ -8,6 +8,7 @@ export const vitalsHTML = `<div class="filter-strip">
   </div>
   <button id="vitals-toggle" class="disclosure" type="button" aria-controls="vitals" aria-expanded="false">Vitals</button>
 </div>
+<p id="watchdog-status" role="status" hidden></p>
 <div id="vitals" hidden>
   <dl id="vital-fields"></dl>
   <small id="inventory-status"></small><div id="inventory"></div>
@@ -44,6 +45,9 @@ export const vitalsScript = String.raw`
     return outcome;
   }
   function renderVitals() {
+    const watchdog = overview.status?.watchdog, label = $('watchdog-status');
+    label.hidden = !watchdog;
+    label.textContent = watchdog ? (watchdog.paused ? 'Paused: no net progress' : 'Stalled: pause unconfirmed') : '';
     const state = selectedState(), owner = liveOwner(), helper = position(state.pos), target = position(owner.pos);
     const sameWorld = !state.pos?.world || !owner.pos?.world || state.pos.world === owner.pos.world;
     const distance = helper && target && sameWorld ? Math.hypot(helper.x-target.x,helper.y-target.y,helper.z-target.z).toFixed(1) + 'm' : '—';

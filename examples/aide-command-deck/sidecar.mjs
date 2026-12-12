@@ -132,6 +132,7 @@ export function hint(value) {
   ]) if (pattern.test(text)) return advice;
   return 'Inspect the authoritative receipt and service logs before retrying.';
 }
+import {projectWatchdog} from './watchdog-status.mjs';
 import {sanitize} from './diagnostic-sanitize.mjs';
 export {sanitize} from './diagnostic-sanitize.mjs';
 export class Sidecar {
@@ -507,6 +508,7 @@ export class Sidecar {
       this.memoryUpdates.bind(body,owner);
       timelineMutated = owner && this.memoryUpdates.observeTimeline(body,snapshot.entries) > 0;
     }
+    if (['state.update','watchdog.stall','watchdog.clear','action.start'].includes(type))projectWatchdog(v,type,d);
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'native.context') v.native = d;
     if (type === 'coglet.status') {
@@ -539,7 +541,7 @@ export class Sidecar {
       if(this.transportTrace && outcome.source!=='controller') {
         input='action.settled';
       } else d={...data,...outcome};
-    } else if(!['action.start','state.update','task.update','intent.report','loop.activity','controller.job.ended','tick'].includes(type))return;
+    } else if(!['action.start','state.update','task.update','intent.report','loop.activity','controller.job.ended','tick','watchdog.stall','watchdog.clear'].includes(type))return;
     const presence=this.face.consume(input,d,this.view);
     const previous=this.view.presence;
     const body=bodyId(this.view.status.body);
@@ -728,8 +730,12 @@ export function observeController(sidecar) {
       const message_id = attribution.origin==='builder' || op==='mc.stop' ? undefined : [...sidecar.view.chat].reverse().find(m=>m.role==='user')?.id;
       const envelope = p.args ?? {};
       const {body,deadline_s,wait_for,landmark,...flatArgs} = envelope;
-      const args = ['act','pull'].includes(event.type) ? envelope.args ?? flatArgs : p.args;
-      actions.set(id,{id,op,body:p.body ?? body,args,...attribution,message_id,started:Date.now()});
+      // Typed status sensors receive flat args at the Connector. An extra nested
+      // args object must not supply a different job ID for a refused poll.
+      const typedStatus=event.type==='pull' && ['mc_clear_status','mc_build_status'].includes(p.sensor);
+      const args = typedStatus ? flatArgs : ['act','pull'].includes(event.type) ? envelope.args ?? flatArgs : p.args;
+      const task_id=/^factory\/builder\/(.+)$/.exec(name ?? '')?.[1];
+      actions.set(id,{id,op,args,body:typedStatus ? body : p.body ?? body,...attribution,task_id,publisher:name,message_id,started:Date.now()});
       if(actions.size>500)actions.delete(actions.keys().next().value);
       sidecar.emit('action.start',{...actions.get(id),direction:'-> Minecraft',status:'running'});
     }

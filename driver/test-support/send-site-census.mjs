@@ -54,6 +54,8 @@ const fixtureTools = new Set([
   'examples/aide-command-deck/ui-running.mjs', 'examples/aide-command-deck/ui-messages.mjs',
   'examples/aide-command-deck/ui-dom.mjs',
   'examples/aide-command-deck/activity.mjs',
+  'examples/aide-command-deck/watchdog.mjs', 'examples/aide-command-deck/watchdog-control.mjs',
+  'examples/aide-command-deck/watchdog-control-coglet.mjs',
   // Opt-in native input companion for the local Command Deck, not product ingress.
   'examples/macos-ptt/client.mjs', 'examples/macos-ptt/companion.mjs',
   'examples/macos-ptt/process.mjs', 'examples/macos-ptt/state.mjs',

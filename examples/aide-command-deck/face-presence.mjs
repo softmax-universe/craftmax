@@ -143,9 +143,15 @@ export function createFaceObserver({now=()=>0}={}) {
       selectedBody=selected;
       if (switched) {
         const idle=reset();
-        if (type==='state.update' && !restoredHelp && !restoredWork) return idle;
+        if (type==='state.update' && !view.status?.watchdog && !restoredHelp && !restoredWork) return idle;
         restoring=!!restoredWork;
       }
+    }
+    if(view.status?.watchdog && view.status.connected!==false)
+      return face.consume('loop.activity',{status:'stuck'});
+    if(type==='watchdog.stall' || type==='watchdog.clear') {
+      if(selected && d.body && d.body!==selected)return face.snapshot();
+      return face.consume('loop.activity',type==='watchdog.stall'?{status:'stuck'}:{phase:'thinking'});
     }
     if(restoring)return face.consume('intent.report',{mission:'restored',status:slowIntent.status,progress:slowIntent.progress});
     if(restoredHelp && face.snapshot().mood!=='snag')return face.consume('loop.activity',{status:slowIntent.status});

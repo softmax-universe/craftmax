@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import Ajv from '../../driver/node_modules/ajv/dist/2020.js';
 import {AreaClears,clearActuator,clearSensor,supportsClear} from '../area-clear.mjs';
+import {watchdogJobRetirement} from '../../examples/aide-command-deck/watchdog-control.mjs';
 
 const body='h_00000001',other='h_00000002';
 const ops=['mc.clear_area','mc.stop','mc.query'];
@@ -464,4 +465,96 @@ test('survival and absent creative capability keep time-budget-safe native child
     assert.ok(children.every(a=>Math.abs(a.args.x2-a.args.x)+1===8));
     assert.equal(status().removed,128);
   }
+});
+
+test('watchdog clear Stop retries keep the original epoch even after an owner epoch change',async t=>{
+  const {c,m,start}=setup(t),held=deferred();
+  let epoch='default';
+  c.handler=a=>{
+    if(a.op!=='mc.stop')return held.promise;
+    if(a.args.owner_stop_epoch!==undefined && a.args.owner_stop_epoch!==epoch)
+      return adapter(a,{status:'rejected',code:'authority_revoked'});
+    return c.apply(a);
+  };
+  const {initial,status}=start();
+  await until(()=>c.calls.length===1);
+  const retire=watchdogJobRetirement({clears:m},body),jobs=[{controller:'clears',id:initial.job_id}];
+  const retirement=retire(jobs);
+  epoch='next';
+  c.state({owner:{online:true,stop_epoch:epoch}});
+  await assert.rejects(retirement,/not acknowledged/);
+  assert.equal(status().stop_unconfirmed,true);
+  await assert.rejects(retire(jobs),/not acknowledged/);
+  const stops=()=>c.calls.filter(a=>a.op==='mc.stop').map(a=>a.args);
+  assert.deepEqual(stops(),[{owner_stop_epoch:'default'},{owner_stop_epoch:'default'}]);
+  assert.equal((await m.stop(body)).result.code,'stopped');
+  assert.deepEqual(stops().at(-1),{});
+  const successor=start();
+  await retire(jobs);
+  assert.equal(m.active(body,successor.initial.job_id),true);
+  assert.equal(stops().length,3);
+  held.resolve({source:'local'});
+});
+
+test('an owner Stop that races a rejected watchdog Stop supersedes it and frees the body',async t=>{
+  const {c,m,start}=setup(t),held=deferred();
+  let epoch='default';
+  c.handler=a=>{
+    if(a.op!=='mc.stop')return held.promise;
+    if(a.args.owner_stop_epoch!==undefined && a.args.owner_stop_epoch!==epoch)
+      return adapter(a,{status:'rejected',code:'authority_revoked'});
+    return c.apply(a);
+  };
+  const {initial,status}=start();
+  await until(()=>c.calls.length===1);
+  const retire=watchdogJobRetirement({clears:m},body),jobs=[{controller:'clears',id:initial.job_id}];
+  const retirement=retire(jobs);
+  epoch='next';
+  c.state({owner:{online:true,stop_epoch:epoch}});
+  await assert.rejects(retirement,/not acknowledged/);
+  assert.equal(status().stop_unconfirmed,true);
+  c.emit('notification',{server:'s',message:{method:'body.stopped',params:{body,data:{reason:'owner_stop',stop_epoch:'next'}}}});
+  assert.equal(m.active(body,initial.job_id),false);
+  assert.equal(status().stop_unconfirmed,false);
+  held.resolve({source:'local'});
+});
+
+test('an owner Stop seen only on reappearance supersedes a rejected watchdog Stop',async t=>{
+  const {c,m,start}=setup(t),held=deferred();
+  let epoch='default';
+  c.handler=a=>{
+    if(a.op!=='mc.stop')return held.promise;
+    if(a.args.owner_stop_epoch!==undefined && a.args.owner_stop_epoch!==epoch)
+      return adapter(a,{status:'rejected',code:'authority_revoked'});
+    return c.apply(a);
+  };
+  const {initial,status}=start();
+  await until(()=>c.calls.length===1);
+  const retire=watchdogJobRetirement({clears:m},body),jobs=[{controller:'clears',id:initial.job_id}];
+  const retirement=retire(jobs);
+  epoch='next';
+  await assert.rejects(retirement,/not acknowledged/);
+  assert.equal(status().stop_unconfirmed,true);
+  c.appear(body,true,{owner:{stop_epoch:'next'}});
+  assert.equal(m.active(body,initial.job_id),false);
+  assert.equal(status().stop_unconfirmed,false);
+  held.resolve({source:'local'});
+});
+
+test('a reappearance that omits stop_epoch cannot supersede an unconfirmed scoped Stop',async t=>{
+  const {c,m,start}=setup(t),held=deferred();
+  c.handler=a=>{
+    if(a.op!=='mc.stop')return held.promise;
+    return adapter(a,{status:'rejected',code:'authority_revoked'});
+  };
+  const {initial,status}=start();
+  await until(()=>c.calls.length===1);
+  c.state({owner:{online:true,stop_epoch:'default'}});
+  const retire=watchdogJobRetirement({clears:m},body);
+  await assert.rejects(retire([{controller:'clears',id:initial.job_id}]),/not acknowledged/);
+  assert.equal(status().stop_unconfirmed,true);
+  c.emit('notification',{server:'s',message:{method:'body.appeared',params:{body,data:{pos:{x:0,y:64,z:0},owner:{online:true}}}}});
+  assert.equal(m.active(body,initial.job_id),true,'body stays held without epoch evidence');
+  assert.equal(status().stop_unconfirmed,true);
+  held.resolve({source:'local'});
 });

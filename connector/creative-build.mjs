@@ -50,7 +50,7 @@ export class CreativeBuilds {
     }
     this.#onOutcome({id:job.id,body:job.body,route,landmark,owner,cells,complete:first.done});
   }
-  active(body){const j=this.#bodies.get(body);return this.#pending.has(body)||!!(j&&(j.active||j.ownerStop||(j.cleanup||j.cleanupError)&&!j.nativeStopped));}
+  active(body,job_id){const j=this.#bodies.get(body);return (job_id===undefined&&this.#pending.has(body))||!!j&&(job_id===undefined||j.id===job_id)&&!!(j.active||j.ownerStop||(j.cleanup||j.cleanupError)&&!j.nativeStopped);}
   async start(envelope,options={}) {
     const {landmark,owner,onEnded=this.#onEnded}=typeof options==='function'?{onEnded:options}:options;
     if(!object(envelope)||Object.keys(envelope).some(k=>!['body','deadline_s','source','placements','design','approval','dry','snapshots'].includes(k)))throw invalid('invalid');
@@ -115,6 +115,7 @@ export class CreativeBuilds {
     accepted=true;this.#previewRoutes.delete(body);
     job.retireDispatch=retireDispatch;job.route=route;job.onEnded=onEnded;job.cleanup=!!lease.release;
     job.release=lease.release&&(()=>lease.release());
+    job.hasStopScope=!!(lease.previewLease||lease.stopArgs?.owner_stop_epoch);
     void job.run().catch(()=>{job.runError=true;}).then(()=>{
       // Advisory memory failure cannot alter cleanup or terminal notification.
       try {this.#publish(job,route,landmark,owner);} catch { /* Host owns diagnostics. */ }
@@ -144,6 +145,19 @@ export class CreativeBuilds {
     if(job.ownerStop)out.stop_unconfirmed=true;
     if((job.cleanup&&!job.active)||job.cleanupError){out.done=false;out.status=job.cleanupError?'cleanup_failed':'settling';}
     return out;
+  }
+  async stopJob(body,id) {
+    const job=this.#bodies.get(body);
+    if(!job||job.id!==id||!(job.active||job.ownerStop))return null;
+    if(!job.hasStopScope)throw invalid('stop_scope_required');
+    job.stopping=(job.stopping??0)+1;
+    try {
+      const out=await job.stopScoped();
+      if(out?.source==='adapter'&&out.result?.status==='done'&&out.result.code==='stopped')this.#confirmedStop(job);
+      return out;
+    } finally {
+      job.stopping--;this.#ended(job);
+    }
   }
   async stop(body) {
     const p=this.#pending.get(body),job=this.#bodies.get(body),route=this.#connector.routes.get(body),preview=this.#previewRoutes.get(body);this.#pending.delete(body);

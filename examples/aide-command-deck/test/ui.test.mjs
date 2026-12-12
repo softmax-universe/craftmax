@@ -910,6 +910,26 @@ test('macos-ptt voice.hud partials mirror in the composer preview without becomi
   send({state:'partial',turn:'t4',text:'x'});h.event('snapshot',{chat:[]});assert.equal(h.$('voice-mirror').hidden,true);
 });
 
+test('browser retains background stalls across snapshot, selection and exact clears',()=>{
+  const boot=fixture(),a={body:'h_a',task_id:'one',paused:true},b={body:'h_b',task_id:'one',paused:false};
+  const h=harness({page:nativeSidecarHTML,boot:{...boot,status:{...boot.status,watchdog:a},watchdog_stalls:[a,b]}});
+  const label=h.$('watchdog-status');
+  h.event('state.update',{status:{body:'h_b'}},'boot-select-b');
+  assert.match(label.textContent,/unconfirmed/);
+  h.event('state.update',{status:{body:'h_a'}},'boot-select-a');
+  h.event('watchdog.stall',b,'b');
+  assert.match(label.textContent,/Paused/);
+  h.event('watchdog.stall',{body:'h_a',task_id:'two',paused:false},'a2');
+  h.event('watchdog.clear',{body:'h_a',task_id:'two'},'clear-a2');
+  assert.match(label.textContent,/Paused/);
+  h.event('state.update',{status:{body:'h_b'}},'select-b');
+  assert.match(label.textContent,/unconfirmed/);
+  h.event('watchdog.clear',a,'clear-a');
+  assert.match(label.textContent,/unconfirmed/);
+  h.event('state.update',{status:{body:'h_a'}},'select-a');
+  assert.equal(label.hidden,true);
+});
+
 test('a snapshot from a new server session clears stale unread errors; the same session keeps them',() => {
   const h = harness({});
   h.event('snapshot',{server_session:'s1',chat:[],errors:[]});
