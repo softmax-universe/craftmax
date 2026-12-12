@@ -1,3 +1,4 @@
+// Browser-only helper presence; never an action-bar HUD source.
 // Pure observation reducer: no runtime, transport, model, timers or world authority.
 // Embeddings fence observations first and supply a monotonic millisecond clock.
 const clean = value => typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}§]/gu,' ').replace(/\s+/gu,' ').trim() : '';

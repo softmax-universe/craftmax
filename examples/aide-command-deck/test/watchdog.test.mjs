@@ -12,12 +12,12 @@ function setup(pause=async()=>({paused:true})) {
  const action=(i,r=receipt(0),extra={})=>sidecar.emit('action.result',{id:String(i),task_id:'job',body:'h_test',receipt:r,...extra});
  return {sidecar,watchdog,action,get interval(){return interval;},get cleared(){return cleared;},callback};
 }
-test('15 completed zero changes pause one job at 20s and project stall to deck and Face HUD',async()=>{
+test('15 completed zero changes pause one job at 20s and project stall to deck (action bar stays subtitle-only)',async()=>{
  const calls=[];const s=setup(async target=>{calls.push(target);return {paused:true};});assert.equal(s.interval,20000);
  for(let i=0;i<14;i++)s.action(i);await s.watchdog.tick();assert.equal(calls.length,0);
  s.action(14);await s.watchdog.tick();assert.deepEqual(calls,[{kind:'task',id:'job'}]);
  const stall=s.sidecar.view.recent_events.findLast(e=>e.type==='watchdog.stall');assert.equal(stall.data.paused,true);assert.equal(stall.data.consecutive,15);
- assert.equal(hudLabel(s.sidecar.view),'Paused: no net progress');await s.watchdog.tick();assert.equal(calls.length,1);s.watchdog.close();assert.ok(s.cleared);
+ assert.equal(hudLabel(s.sidecar.view),'');await s.watchdog.tick();assert.equal(calls.length,1);s.watchdog.close();assert.ok(s.cleared);
 });
 test('steady positive progress, intermittent progress and unknown success break zero streak',async()=>{
  let calls=0;const s=setup(async()=>{calls++;return {paused:true};});

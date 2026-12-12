@@ -76,7 +76,7 @@ test('owner-only startup discovers watchdogs and a Deck switch retains per-body 
   assert.deepEqual(stopped,[pip,dot]);
   assert.deepEqual(requests.slice(2),[['dot-task',false],['dot-task',true]]);
   assert.equal(sidecar.view.status.watchdog.body,dot);
-  assert.equal(hudLabel(sidecar.view),'Paused: no net progress');
+  assert.equal(hudLabel(sidecar.view),'');
 
   await watchdog.close();
   await watchdog.close();
