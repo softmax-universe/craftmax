@@ -110,7 +110,8 @@ ${diagnosticsHTML}
     try {
       const value = object(ingest(event, 'snapshot').data);
       observeNativeModels(value.status,true);
-      overview = value; invalidateInventory();
+      adoptServerSession(value.server_session);
+      overview = value;
       voice.seed(list(value.chat).filter(message => message.role !== 'thought' && message.type !== 'chat.thought'));
       messages = []; for (const entry of list(value.recent_events)) appendFeed(messages,entry);
       seen = new Set(messages.filter(item => item.id != null).map(item => String(item.id)));
@@ -142,9 +143,8 @@ ${diagnosticsHTML}
           if (before !== selectedId()) {
             overview.status = {...overview.status,hud:'',hud_source:null,hud_mood:null};
             overview.presence = null; slowData = null;
-            invalidateInventory(); refreshInstruments();
+            refreshInstruments();
           }
-          else if (data.state !== undefined && selectedState().inventory !== undefined) invalidateInventory();
           break;
         }
         case 'memory.update': overview.memory = {...data,'memory/timeline':object(overview.memory)['memory/timeline']}; break;

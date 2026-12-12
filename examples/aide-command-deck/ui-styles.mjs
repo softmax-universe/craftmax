@@ -62,7 +62,7 @@ ol.structured {padding-left:20px;margin:0}
 #splitter:hover,#splitter:focus-visible {background:var(--raised)}
 #conversation,#instrument-rack {min-width:0;min-height:0}
 #conversation {display:flex;flex-direction:column}
-.filter-strip,.rack-actions {display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px;background:var(--panel);border-bottom:1px solid var(--line)}
+.filter-strip {display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px;background:var(--panel);border-bottom:1px solid var(--line)}
 .filter-strip {justify-content:space-between}
 .disclosure {min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .disclosure::before {content:'▸ ';color:var(--accent)}
