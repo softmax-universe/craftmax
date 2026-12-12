@@ -5811,6 +5811,12 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
               "minimum": 0,
               "type": "integer"
             },
+            "max_helpers_per_owner": {
+              "description": "Host-advertised owner capacity when the local staff spawn hook is enabled. Persistent unloaded helpers can also occupy slots.",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer"
+            },
             "moves": {
               "enum": [
                 "fly",

@@ -28,10 +28,11 @@ import { NativeFactoryPatches } from './native-factory-patches.mjs';
 import { capabilityTickets } from './factory-tickets.mjs';
 import { RequestMemory } from './request-memory.mjs';
 import { COGLET_REVISION } from './coglet-host.mjs';
+import { helperSpawn } from './helper-spawn.mjs';
 import { sanitize } from './diagnostic-sanitize.mjs';
 
 export async function nativeDeck({ env, directory, connector, sidecar, body, owner, modelPort,
-  createHost, createHud = () => null }) {
+  createHost, sendSpawn, createHud = () => null }) {
   if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   const port = await nativeModels({ env, directory, modelPort });
@@ -126,6 +127,21 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (!closed && route?.server === 'paper' && appearances.get(target)?.route === route && bodies.get(target)?.owner?.player === owner) return route;
   };
   const roster = () => [...bodies.values()].filter(b => ownedRoute(b.body));
+  // A fresh helper has no native state; production starts it only under the explicit bootstrap approval.
+  const spawnAuthorized = sendSpawn && (createHost || env.CRAFTMAX_INIT === '1');
+  const spawns = helperSpawn({ send: spawnAuthorized ? sendSpawn : undefined, fleet: roster, routeFor: ownedRoute,
+    isOnline: target => isLive(target) && bodies.get(target)?.owner?.online === true,
+    selectedBody: () => activeBody,
+    sessionFor: route => {
+      const transport = connector.servers?.get(route?.server);
+      if (transport?.ready && !transport.draining && transport.generation === route.generation)
+        return transport.hello?.session;
+    },
+    presenceFor: target => {
+      const observed = liveState(target)?.data?.owner;
+      if (observed?.player === owner && observed.online === true) return observed.presence_epoch;
+    },
+    selection: () => selection, select: (target, admit) => controls.selectHelper(target, admit) });
   function hasLiveOwner(target) {
     return !!ownedRoute(target) &&
       appearances.get(target)?.stoppedEpoch === undefined &&
@@ -177,6 +193,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     ? states.get(target) : undefined;
   function refresh({ publishSelection = false } = {}) {
     if (closing) return;
+    spawns.reconcile();
     intents.reconcile();
     for (const [target,route] of observedRoutes) {
       if (ownedRoute(target) !== route || !isLive(target)) {
@@ -203,7 +220,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       ? { ...current, data: { ...current.data, inventory: inventory.value } } : current;
     const models = port.snapshot();
     sidecar.memoryContext.requestMemory = product?.requestMemory;
-    sidecar.emit('state.update', { status: { body: activeBody, steering_scope: isLive(activeBody) ? steering.scope : null, mode: 'coglet', connected: isLive(activeBody),
+    sidecar.emit('state.update', { status: { ...spawns.status(), body: activeBody, steering_scope: isLive(activeBody) ? steering.scope : null, mode: 'coglet', connected: isLive(activeBody),
       busy: product?.turnBusy === true || !!product?.pausing || directWork.has(activeBody), adapter: env.ADAPTER_URL ?? 'local Fabric',
       speaker_model: models.selected.slow, factory_model: models.selected.factory, models,
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
@@ -594,6 +611,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       // State ticks are observations, not retries of a failed host launch.
       productFor(target).catch(fail);
     }
+    if (message.method === 'body.appeared') spawns.observe(target);
     refresh();
     if (autoSelect && isLive(target)) {
       autoSelect = false;
@@ -738,12 +756,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       };
     },
     history: async () => ({ thread: sidecar.thread, messages: sidecar.snapshot().chat, more: false }),
-    selectHelper: async target => {
-      if (!isLive(target)) throw Error('Helper/owner is not live');
+    ...(spawnAuthorized ? { spawnHelper: spawns.spawn } : {}),
+    selectHelper: async (target, admit = () => true) => {
+      if (!admit() || !isLive(target)) throw Error('Helper/owner is not live');
       if (transitioning || occupied()) throw Error('Stop active work before switching helper');
       if (target === activeBody && products.has(target)) return { body: target };
       const route = ownedRoute(target);
-      const stillAvailable = () => !closing && isLive(target) && ownedRoute(target) === route && !occupied();
+      const stillAvailable = () => admit() && !closing && isLive(target) && ownedRoute(target) === route && !occupied();
       transitioning = true;
       try {
         const selected = await productFor(target);
@@ -871,6 +890,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     transitioning = true;
     // Set the close fence before invoking HUD cleanup, whose pin can still clear the old route.
     closing = Promise.resolve().then(async () => {
+      spawns.reconcile();
       const stops = Promise.allSettled([
         ...[...products.values()].map(product => product.pausing),
         ...[...bootStops.values()].filter(record => record.pending).map(record => record.result),

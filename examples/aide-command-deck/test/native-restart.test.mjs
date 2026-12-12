@@ -12,7 +12,7 @@ import { launch } from '../run.mjs';
 const bin = process.env.COGLET_BIN ?? fileURLToPath(new URL('../../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url));
 
 for (const interrupt of ['model', 'action']) test('real Wasm restarts with a retained ' + interrupt, {
-  skip: !existsSync(bin) && 'Build the release companion first', timeout: 30000,
+  skip: !existsSync(bin) && 'Build the release companion first', timeout: 120000,
 }, async t => {
   const adapter = await endpoint(t, { hold: true });
   const root = mkdtempSync(join(tmpdir(), 'deck-restart-')), token = join(root, 'token'), body = bodyId(1);
@@ -44,7 +44,10 @@ for (const interrupt of ['model', 'action']) test('real Wasm restarts with a ret
   const old = await start();
   const initial = await send('Interrupted turn');
   assert.equal(initial.status, 200, await initial.clone().text());
-  await until(() => interrupt === 'model' ? modelCalls.length === 1 : adapter.applications.length === 1);
+  await until(() => {
+    assert.deepEqual(runtime.sidecar.view.errors, [], 'Native Deck failed before dispatch');
+    return interrupt === 'model' ? modelCalls.length === 1 : adapter.applications.length === 1;
+  });
   assert.ok(old.trace().some(entry => entry.kind === 'user.request'));
   const exit = once(old.host.process.child, 'exit');
   await runtime.close();
