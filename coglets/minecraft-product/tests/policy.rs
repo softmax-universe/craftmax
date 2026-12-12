@@ -165,8 +165,8 @@ fn native_composites_reject_invalid_arguments_and_geometry() {
         step("fill_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"block":"minecraft:stone","hollow":"false"})),
         step("fill_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":2048,"z2":0,"block":"minecraft:stone"})),
         step("fill_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0})),
-        step("clear_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"blocks":["minecraft:dirt","minecraft:dirt"]})),
-        step("clear_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"blocks":[]})),
+        step("clear_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"floor_y":69,"blocks":["minecraft:dirt","minecraft:dirt"]})),
+        step("clear_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"floor_y":69,"blocks":[]})),
         step("clear_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"floor_y":2048})),
         step("blueprint", json!({"x":0,"y":70,"z":0,"shape":"roof","block":"minecraft:stone","size":{"x":2,"y":1,"z":2}})),
         step("blueprint", json!({"x":0,"y":70,"z":0,"shape":"floor","block":"minecraft:stone","size":{"x":2,"y":2,"z":2}})),
@@ -262,4 +262,46 @@ fn clear_accepts_sixteen_max_length_ids_with_a_bounded_argument_payload() {
     assert!(skill(&action).is_ok());
     action.args_json.push(' ');
     assert!(skill(&action).is_err());
+}
+
+#[test]
+fn native_clear_without_a_floor_is_refused_before_dispatch() {
+    let mut h = MemoryHost::default();
+    h.event(USER, "user.request", json!({"intent":"Clear this structure","advertised_ops":["mc.clear_area"]}), &"1".repeat(32)).unwrap();
+    let req = h.models[0].id.clone();
+    let args = json!({"x":0,"y":69,"z":0,"x2":0,"y2":71,"z2":0});
+    h.plan(&req, json!({"skill":"clear_area","args_json":args.to_string()}));
+    assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act"));
+    assert!(h.actions.iter().any(|a| a.capability == "product.report" &&
+        a.args["status"].as_text() == Some("refused")));
+}
+
+#[test]
+fn planner_distinguishes_command_snapshot_from_later_world_state() {
+    let captured = json!({"pos":{"x":1.25,"y":70,"z":0},"looking_at":{"x":3,"y":70,"z":0}});
+    let later = json!({"method":"mc.state","params":{"data":{"owner":{"snapshot":{"looking_at":{"x":9,"y":70,"z":0}}}}}}).to_string();
+    for expected in [captured.clone(), Value::Null] {
+        let mut h = MemoryHost::default();
+        let corr = "1".repeat(32);
+        h.event(craftmax_minecraft_product::WORLD, "world.observation", json!({"wire_json":later}), &corr).unwrap();
+        let mut payload = json!({"intent":"Clear this","advertised_ops":["mc.query"]});
+        if !expected.is_null() {
+            payload["owner_snapshot_json"] = json!(captured.to_string());
+        }
+        h.event(USER, "user.request", payload, &corr).unwrap();
+        let req = h.models[0].id.clone();
+        h.plan(&req, json!({"skill":"query","args_json":"{\"what\":\"ground\"}"}));
+        let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        let outcome = json!({"source":"adapter","result":{"status":"done","code":"queried"}});
+        h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":outcome.to_string()}), &corr).unwrap();
+        assert_eq!(h.models.len(), 2);
+        for model in h.models {
+            let prompt: Value = serde_json::from_str(model.input["prompt"].as_text().unwrap()).unwrap();
+            assert_eq!(prompt["command_owner_snapshot"], expected);
+            assert_eq!(prompt["observation_wire_json"], later);
+            let instruction = prompt["instruction"].as_str().unwrap();
+            assert!(instruction.contains("treat the target as unknown and ask for clarification"));
+            assert!(instruction.contains("Never substitute later gaze or position"));
+        }
+    }
 }

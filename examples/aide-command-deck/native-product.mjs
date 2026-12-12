@@ -343,7 +343,7 @@ export class NativeProduct {
       throw error;
     } finally { this.busy = false; settled(); }
   }
-  async chat(text, { correlation_id = id() } = {}) {
+  async chat(text, { correlation_id = id(), ownerSnapshotJson } = {}) {
     this.check();
     if (this.turnBusy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');
     if (!validNativeChat(text) ||
@@ -375,7 +375,8 @@ export class NativeProduct {
         this.check(epoch);
         const advertised_ops = this.advertisedOps;
         await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request',
-          { intent: text, play_profile: this.playProfile, ...(advertised_ops && { advertised_ops }) }, correlation_id);
+          { intent: text, play_profile: this.playProfile, ...(advertised_ops && { advertised_ops }),
+            ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) }, correlation_id);
       }, epoch);
     } finally { this.turnBusy = false; }
   }

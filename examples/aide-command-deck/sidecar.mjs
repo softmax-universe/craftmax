@@ -137,7 +137,7 @@ export class Sidecar {
     this.face = createFaceObserver({now});
     this.trace = createTrace({sanitize,limit});
     this.traceTasks = new Map(); this.traceChat = new Map(); this.traceSlow = null;
-    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
+    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],thoughts:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
   }
   pinThread(thread) {
     if (typeof thread !== 'string' || !thread) throw Error('Expected conversation thread');
@@ -328,12 +328,13 @@ export class Sidecar {
     if(type==='hud.update')data={...data,body:data.body ?? bodyId(this.view.status.body)};
     const v = this.view, d = sanitize(data);
     if (chat) {
-      const messages = [...v.chat];
+      const key = type === 'chat.thought' ? 'thoughts' : 'chat';
+      const messages = [...v[key]];
       const at = messages.findIndex(m => m.id === d.id);
       if (at < 0) messages.push(d); else messages[at] = d;
       const next = messages.slice(-this.limit);
-      if (type === 'chat.message') this.persistChat?.(next.filter(message => message.role !== 'thought'));
-      v.chat = next;
+      if (type === 'chat.message') this.persistChat?.(next);
+      v[key] = next;
     }
     const event = {id:++this.sequence,type,time:new Date().toISOString(),data:d};
     this.recordTrace(type,d,event.time);

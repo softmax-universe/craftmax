@@ -154,10 +154,11 @@ ${diagnosticsHTML}
           for (const key of ['tasks','goals']) if (Object.hasOwn(data,key)) overview[key] = data[key];
           break;
         case 'chat.message': case 'chat.thought': {
-          const chat = [...list(overview.chat)];
+          const key = type === 'chat.thought' ? 'thoughts' : 'chat';
+          const chat = [...list(overview[key])];
           const index = chat.findIndex(item => data.id != null && item.id === data.id);
           if (index < 0) chat.push(data); else chat[index] = data;
-          overview.chat = chat.slice(-LIMIT);
+          overview[key] = chat.slice(-LIMIT);
           if (type === 'chat.message') {
             if (data.role === 'user') clearMirror();
             voice.reply(data);
