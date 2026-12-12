@@ -410,3 +410,22 @@ test('a refused final reply never promotes an earlier interim reply to the done 
   await new Promise(r => setTimeout(r, 20));
   assert.notEqual(f.sidecar.view.presence.label, 'I will check.');
 });
+
+test('a reply from another mission neither replaces the held reply nor paints a finished mission', async t => {
+  const f = await setup(t);
+  const other = '8'.repeat(32);
+  f.connector.act = async (op, _b, args) => ({ source: 'adapter', result: op !== 'mc.reply' ? { status: 'done', code: 'stopped' }
+    : { status: 'done', code: 'shown', evidence: { shown: args.text } } });
+  const say = (text, id, corr = mission) => ({ type: 'speech.speak_chunk', guest: 'face', action: { id: id.repeat(32), correlation_id: corr, args: { text } } });
+  await f.say(emit => { emit(report('planning', 'working', 0, 1, 'planning')); emit(say('A reply', 'b')); });
+  await new Promise(r => setTimeout(r, 20));
+  await f.say(emit => emit(say('B reply', 'c', other)), 'again');
+  await new Promise(r => setTimeout(r, 20));
+  await f.say(emit => emit(report('answered', 'done', 1, 1, 'answered')), 'again');
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(f.sidecar.view.presence.label, 'A reply');
+  await f.say(emit => emit(say('B late', 'd', other)), 'again');
+  await new Promise(r => setTimeout(r, 20));
+  assert.notEqual(f.sidecar.view.presence.label, 'B late');
+  assert.notEqual(f.sidecar.view.presence.label, 'B reply');
+});

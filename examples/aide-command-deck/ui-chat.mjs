@@ -113,7 +113,7 @@ export const chatScript = String.raw`
   function bubble(message) {
     const user = message.role === 'user';
     const node = make('article',undefined,'bubble ' + (user ? 'user' : 'cogent'));
-    const label = message.receipt === true || message.role === 'shown' ? 'Minecraft shown receipt' :
+    const label = message.role === 'thought' ? 'Helper status' : message.receipt === true || message.role === 'shown' ? 'Minecraft shown receipt' :
       message.role === 'delegation' || message.type === 'delegation' ? 'Task delegation' : user ? 'You' : 'Helper';
     const header = make('header');
     header.append(make('strong',label),make('small',time(message.time ?? message.at)));
@@ -121,7 +121,7 @@ export const chatScript = String.raw`
     return node;
   }
   function chatRows() {
-    const rows = list(overview.chat).map((message,index) => ({key:'chat:' + (message.id ?? message.seq ?? index),
+    const rows = [...list(overview.chat), ...list(overview.thoughts)].map((message,index) => ({key:'chat:' + (message.id ?? message.seq ?? index),
       value:message, kind:'chat', time:stamp(message), order:message.seq ?? index}));
     if (layers.ops || layers.tools) for (const action of timelineActions()) {
       const body = action.body ?? action.args?.body;

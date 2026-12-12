@@ -145,7 +145,22 @@ fn step(
     if !fresh && !path.is_file() {
         return Err("guest WAL missing; no implicit initialization".into());
     }
-    let mut runtime = RuntimeService::open(&path, setup, 4)?;
+    let mut runtime = RuntimeService::open(&path, setup, 4).map_err(|error| {
+        // The pinned runtime compares the original WAL setup, including the
+        // manifest, Wasm and provenance, before admitting any new events.
+        if name == "product" && !fresh && error == "original WAL setup differs from configuration" {
+            format!(
+                "Retained product guest at {} differs from the bundled revision. \
+                 Use Stop in the Minecraft helper menu and shut down Flightdeck. \
+                 Keep the old state and restart with CRAFTMAX_STATE_ROOT set to a new directory \
+                 and CRAFTMAX_INIT=1. For direct companion use, run --init --approve-bootstrap \
+                 with a new state directory.",
+                path.display()
+            )
+        } else {
+            error
+        }
+    })?;
     if runtime.queued() != 0 {
         return Err(
             "recovered pending guest events require explicit reconciliation; no implicit replay"
@@ -237,6 +252,95 @@ impl Host {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn product_bootstrap() -> Value {
+        json!({"source":USER,"kind":"host.bootstrap","seq":0,"logical_time":0,"payload":{},"correlation_id":"00000000000000000000000000000000"})
+    }
+
+    fn product_request() -> Value {
+        json!({"source":USER,"kind":"user.request","seq":1,"logical_time":1,"payload":{"intent":"Check my inventory"},"correlation_id":"11111111111111111111111111111111"})
+    }
+
+    #[test]
+    fn current_product_reopens_without_redispatching_a_model_request() {
+        let root = tempfile::tempdir().unwrap();
+        let mut host = Host::default();
+        host.step(root.path(), "product", product_bootstrap(), true)
+            .unwrap();
+        let request = product_request();
+        let first = host
+            .step(root.path(), "product", request.clone(), false)
+            .unwrap();
+        assert_eq!(
+            first["committed"]["journal"]["llm_requests"][0]["capability"],
+            "llm.complete"
+        );
+        drop(host);
+
+        let replay = Host::default()
+            .step(root.path(), "product", request, false)
+            .unwrap();
+        assert_eq!(replay["committed"]["journal"]["llm_requests"], json!([]));
+        assert_eq!(replay["committed"]["journal"]["actions"], json!([]));
+    }
+
+    #[test]
+    fn stale_product_refuses_without_writing_and_fresh_product_accepts() {
+        let retained = tempfile::tempdir().unwrap();
+        let path = retained.path().join("product.wal");
+        let (mut prior_setup, code) = setup("product").unwrap();
+        prior_setup["manifest"]["required_capabilities"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|cap| cap != "product.thought");
+        let engine = NativeEngine::new(
+            code,
+            &prior_setup["manifest"]["budgets"],
+            32 * 1024 * 1024,
+            65536,
+        )
+        .unwrap();
+        let mut prior_host = Host::default();
+        prior_host
+            .engines
+            .insert("product".into(), (prior_setup, engine));
+        prior_host
+            .step(retained.path(), "product", product_bootstrap(), true)
+            .unwrap();
+        let active = prior_host
+            .step(retained.path(), "product", product_request(), false)
+            .unwrap();
+        assert_eq!(
+            active["committed"]["journal"]["llm_requests"][0]["capability"],
+            "llm.complete"
+        );
+        drop(prior_host);
+        let before = std::fs::read(&path).unwrap();
+
+        let error = Host::default()
+            .step(retained.path(), "product", product_request(), false)
+            .unwrap_err();
+        assert!(
+            error.contains("differs from the bundled revision"),
+            "{error}"
+        );
+        assert!(error.contains("CRAFTMAX_INIT=1"), "{error}");
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+
+        let fresh = tempfile::tempdir().unwrap();
+        let mut host = Host::default();
+        host.step(fresh.path(), "product", product_bootstrap(), true)
+            .unwrap();
+        let first = host
+            .step(fresh.path(), "product", product_request(), false)
+            .unwrap();
+        assert_eq!(
+            first["committed"]["journal"]["llm_requests"][0]["capability"],
+            "llm.complete"
+        );
+        assert_eq!(std::fs::read(&path).unwrap(), before);
+    }
+
     #[test]
     fn retained_module_lease_preserves_replay_and_error_fences() {
         let root = tempfile::tempdir().unwrap();

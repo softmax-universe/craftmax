@@ -140,6 +140,14 @@ missing WALs fail closed. Errors latch the enclosing session closed until reopen
 Old Factory-only installations are not implicitly upgraded: event requires a guest
 WAL created during fresh approved initialization.
 
+The product guest also refuses a retained WAL whose initial setup differs from
+the bundled revision. The supported upgrade is an explicit fresh deployment.
+Stop any active helper in Minecraft, shut down its host, and keep the prior
+state directory. Run `craftmax-coglet-companion --init --approve-bootstrap NEW_STATE_ROOT`
+with a path that does not exist, then point the host to that deployment. For
+Flightdeck, set `CRAFTMAX_STATE_ROOT` to a new directory and launch once with
+`CRAFTMAX_INIT=1`. Retained jobs and effects are not replayed into the new state.
+
 `python3 guest_smoke.py` uses the release executable and verifies five real
 initial guest commits, actual `slow.route` emission, typed Slow `slow.intent`
 producing `intent.report` / `slow.start`, and both replay fences after process
