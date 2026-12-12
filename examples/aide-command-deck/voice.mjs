@@ -3,6 +3,7 @@ import {unsupportedChatControl} from './native-chat-text.mjs';
 import {providerSTT} from '../../connector/voice/sidecar.mjs'; import {providerTTS} from '../../connector/voice/tts.mjs';
 import {openAIProvider} from '../voice-companion/provider.mjs';
 import {deckSessionConfig} from './voice-session.mjs';
+import {MAX_STT_BYTES,STT_DEADLINE_MS} from '../../connector/voice/limits.mjs';
 import {Readable,Transform} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {randomUUID} from 'node:crypto';
@@ -11,7 +12,7 @@ export function configuredVoice(env=process.env) {
     speak:providerTTS({key:env.OPENAI_API_KEY,endpoint:env.VOICE_TTS_ENDPOINT,model:env.VOICE_TTS_MODEL,voice:env.VOICE_TTS_VOICE,speed:env.VOICE_TTS_SPEED}),
     realtime:openAIProvider({key:env.OPENAI_API_KEY,config:deckSessionConfig}),
   }; }
-export function voiceRoutes({sidecar,chat,captureVoiceChat,transcribe,speak,timeoutMs=15000}) {
+export function voiceRoutes({sidecar,chat,captureVoiceChat,transcribe,speak,timeoutMs}) {
   const busy=new Set(), recordings=new Map();
   return async (req,res,json) => {
     const stt=req.url === '/api/voice/stt', kind=stt?'STT':'TTS';
@@ -47,13 +48,13 @@ export function voiceRoutes({sidecar,chat,captureVoiceChat,transcribe,speak,time
       if (!recording || recording.expiresAt<=Date.now() || recording.thread!==sidecar.thread)
         throw Error('PTT recording session missing or expired; start a new recording');
     }
-    busy.add(kind); const abort=new AbortController(), signal=AbortSignal.any([abort.signal,AbortSignal.timeout(timeoutMs)]); const disconnected=()=>abort.abort();res.once('close',disconnected);
+    busy.add(kind); const abort=new AbortController(), signal=AbortSignal.any([abort.signal,AbortSignal.timeout(timeoutMs??(stt?STT_DEADLINE_MS:15000))]); const disconnected=()=>abort.abort();res.once('close',disconnected);
     // Bound slow uploads too, not only provider inference. A closed socket cannot admit chat.
-    const uploadTimer=setTimeout(()=>req.destroy(),5000); try {
+    const uploadTimer=setTimeout(()=>req.destroy(),stt?30000:5000); try {
       const admit = stt ? (recording?.admit ?? captureVoiceChat?.() ?? chat) : undefined;
       if (stt ? !/^audio\/(?:wav|webm(?:\s*;\s*codecs=opus)?)$/.test(type) : type.split(';')[0] !== 'application/json')
         throw Error(stt?'Expected audio/webm (Opus) or audio/wav':'Expected application/json');
-      const limit=stt?1_000_000:4096;       if (Number(req.headers['content-length'])>limit) throw Error('Request too large');
+      const limit=stt?MAX_STT_BYTES:4096;       if (Number(req.headers['content-length'])>limit) throw Error('Request too large');
       let bytes=0;const chunks=[];
       for await (const chunk of req) {
         bytes+=chunk.length;if(bytes>limit)throw Error('Request too large');chunks.push(chunk);
