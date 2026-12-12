@@ -56,11 +56,11 @@ export async function nativeModelPortFromConfig({ env = process.env, fetchImpl =
  * direct model-to-Connector path, action retry, or reference body.advance. */
 export class NativeProduct {
   constructor({ connector, server, body, owner, modelPort, onOutput = () => {},
-    createHost = options => new CogletHost(options), onAction = () => {}, needsRecovery = false, telemetry, ...hostOptions }) {
+    createHost = options => new CogletHost(options), onAction = () => {}, needsRecovery = false, telemetry, deckOpen = () => true, ...hostOptions }) {
     if (!connector?.routes || typeof connector.act !== 'function' || typeof server !== 'string' || !server ||
       !/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner) ||
       typeof modelPort?.dispatch !== 'function' || typeof onOutput !== 'function') throw Error('invalid native product configuration');
-    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, needsRecovery, telemetry });
+    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, needsRecovery, telemetry, deckOpen });
     // FSF owns its lease/route fence. Add the narrower product presence/epoch
     // fence to its final callback: mc.state can revoke custody after Connector
     // hooks ran but before the wire send, without replacing the route object.
@@ -161,7 +161,7 @@ export class NativeProduct {
     this.abort?.abort();
   }
   current(epoch) {
-    return !this.closed && epoch === this.epoch && this.live && this.connector.routes.get(this.body) === this.route;
+    return this.deckOpen() && !this.closed && epoch === this.epoch && this.live && this.connector.routes.get(this.body) === this.route;
   }
   check(epoch) {
     if (this.closed || (epoch !== undefined && !this.current(epoch))) throw Error('native product custody revoked');
@@ -326,6 +326,11 @@ export class NativeProduct {
       }
       return this.trace();
     } catch (error) {
+      // Deck cleanup will close the host after clearing its HUD.
+      if (!this.deckOpen()) {
+        this.outputs.length = 0;
+        throw error;
+      }
       // Explicit local Stop retires this pump, not its durable host. host.cancel
       // clears the guest job before a new request can be admitted.
       if (this.pausing && !this.closed && epoch !== undefined && epoch !== this.epoch) {
@@ -354,8 +359,8 @@ export class NativeProduct {
     // Reserve the turn before waiting for an observation commit. Stop still
     // waits only for the current guest pump and can fence this queued turn.
     this.turnBusy = true;
+    let epoch = this.epoch, outcome = 'interrupted';
     try {
-      let epoch = this.epoch;
       if (this.busy) await this.idle;
       this.check(epoch);
       if (this.needsCancel && this.lease) {
@@ -368,7 +373,7 @@ export class NativeProduct {
         epoch = this.epoch;
       }
       this.check(epoch);
-      return await this.run(async () => {
+      const result = await this.run(async () => {
         if (this.needsCancel) {
           await this.cancelGuest();
           this.check(epoch);
@@ -379,7 +384,13 @@ export class NativeProduct {
         this.tel('goal', this.body, text, correlation_id);
         await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request', { intent: text }, correlation_id);
       }, epoch);
-    } finally { this.turnBusy = false; this.tel('turnEnded', this.body); }
+      this.check(epoch);
+      outcome = 'done';
+      return result;
+    } finally {
+      this.turnBusy = false;
+      this.tel('turnEnded', this.body, correlation_id, outcome);
+    }
   }
   pause(authority, { explicit = false } = {}) {
     // Revocation/abort is synchronous, before a pending model can publish. Stop

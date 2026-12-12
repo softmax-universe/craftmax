@@ -34,7 +34,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     emit: (type, data) => sidecar.emit(type, data),
     xray: () => sidecar.slowSnapshot(), factoryTickets: () => capabilityTickets(directory, { limit: 16 }) });
   telemetry.start();
-  let hud = body ? createHud(body, () => pinSelected(body)) : null, hudCustody;
+  let hud = body ? createHud(body, () => pinSelected(body, hasLiveOwner)) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
   const retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
   const pendingStartups = new Set(), startupTails = new Map(), automaticAttempts = new Map();
@@ -102,17 +102,20 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (!closed && route?.server === 'paper' && appearances.get(target)?.route === route && bodies.get(target)?.owner?.player === owner) return route;
   };
   const roster = () => [...bodies.values()].filter(b => ownedRoute(b.body));
-  const isLive = target => !!ownedRoute(target) &&
-    appearances.get(target)?.stoppedEpoch === undefined && bodies.get(target)?.owner?.online === true && states.get(target)?.data?.owner?.online !== false;
-  function pinHelper(target) {
+  function hasLiveOwner(target) {
+    return !!ownedRoute(target) &&
+      appearances.get(target)?.stoppedEpoch === undefined && bodies.get(target)?.owner?.online === true && states.get(target)?.data?.owner?.online !== false;
+  }
+  const isLive = target => !closing && hasLiveOwner(target);
+  function pinHelper(target, live = isLive) {
     const route = ownedRoute(target), generation = custody.get(target);
     const product = products.get(target), epoch = product?.epoch;
-    const available = isLive(target);
-    return () => available && isLive(target) && ownedRoute(target) === route &&
+    const available = live(target);
+    return () => available && live(target) && ownedRoute(target) === route &&
       custody.get(target) === generation && (!product || (products.get(target) === product && product.epoch === epoch));
   }
-  function pinSelected(target) {
-    const selected = selection, live = pinHelper(target);
+  function pinSelected(target, availableFor) {
+    const selected = selection, live = pinHelper(target, availableFor);
     const available = target === activeBody;
     return () => available && selection === selected && live();
   }
@@ -123,7 +126,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         reply_allowed: isLive(target), mode: replyModeForBody(metadata) } };
   }
   function refresh() {
-    if (closed) return;
+    if (closing) return;
     const metadata = ownedRoute(activeBody) ? bodies.get(activeBody) : undefined, product = products.get(activeBody);
     const current = metadata && stateRoutes.get(activeBody) === connector.routes.get(activeBody)
       ? states.get(activeBody) : undefined, inventory = inventories.get(activeBody);
@@ -208,7 +211,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const sameCustody = custody.get(target) === generation ||
         (stopped?.route === appearanceRoute && stopped?.priorGeneration === generation &&
           stopped?.generation === custody.get(target));
-      if (closed || (appearanceRoute && (ownedRoute(target) !== appearanceRoute || !sameCustody)))
+      if (closing || (appearanceRoute && (ownedRoute(target) !== appearanceRoute || !sameCustody)))
         throw Error('Helper custody changed during startup');
     };
     // Superseding epochs must not initialize or open the same journal in parallel.
@@ -227,6 +230,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     }
     checkStartup();
     const product = new NativeProduct({ connector, server: 'paper', body: target, owner, modelPort: port,
+      deckOpen: () => !closing,
       stateRoot, bin, needsRecovery: retained || recoveries.has(target), telemetry, ...(createHost ? { createHost } : {}), onOutput: output(target),
       onAction: (type, value) => { sidecar.emit(type, { ...value,
         ...(value.receipt ? actionOutcome(value.receipt) : {}) }); refresh(); } });
@@ -319,7 +323,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return { accepted: true, id: correlation, thread: sidecar.thread };
   }
   const notification = ({ server, message }) => {
-    if (closed || server !== 'paper') return;
+    if (closing || server !== 'paper') return;
     const target = message?.params?.body, data = message?.params?.data;
     if (message.method === 'mc.heard') {
       // Connector has authenticated and sequenced this event. The adapter
@@ -333,9 +337,12 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       // transport object survived a class/profile change. Retire the journal
       // owner before booting its successor; never revive old queued effects.
       const previous = appearances.get(target);
-      if (data?.owner?.player === owner && data.owner.online === true &&
-        ((previous && (previous.route !== connector.routes.get(target) ||
-          JSON.stringify(previous.message.params.data) !== JSON.stringify(data))) || products.get(target)?.closed)) {
+      const route = connector.routes.get(target), product = products.get(target);
+      const priorRoute = previous?.route ?? product?.route;
+      if (data?.owner?.player === owner && (
+        (priorRoute && priorRoute !== route) ||
+        (data.owner.online === true && (product?.closed ||
+          (previous && JSON.stringify(previous.message.params.data) !== JSON.stringify(data)))))) {
         custody.set(target, {});
         states.delete(target); stateRoutes.delete(target);
         retire(target);
@@ -489,13 +496,15 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         if (!stillAvailable()) throw Error('Helper unavailable or Stop active work before switching helper');
         await hud?.close();
         if (!stillAvailable()) {
-          const previous = activeBody;
-          hudCustody = undefined;
-          hud = previous ? createHud(previous, () => pinSelected(previous)) : null;
+          if (!closing) {
+            const previous = activeBody;
+            hudCustody = undefined;
+            hud = previous ? createHud(previous, () => pinSelected(previous, hasLiveOwner)) : null;
+          }
           throw Error('Helper unavailable or Stop active work before switching helper');
         }
         activeBody = target; selection = {}; hudCustody = undefined; faceLabel = undefined;
-        hud = createHud(target, () => pinSelected(target));
+        hud = createHud(target, () => pinSelected(target, hasLiveOwner));
         return { body: target };
       } finally { transitioning = false; refresh(); }
     },
@@ -590,17 +599,20 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   function closeDeck() {
     if (closing) return closing;
     transitioning = true;
-    closing = (async () => {
+    // Set the close fence before invoking HUD cleanup, whose pin can still clear the old route.
+    closing = Promise.resolve().then(async () => {
       try { await hud?.close(); }
       finally {
         closed = true;
         telemetry.closed();
         connector.off('notification', notification); connector.off('transport-closed', disconnected);
         for (const binding of ingresses.values()) binding.close();
-        await Promise.all([Promise.allSettled(pendingStartups), ...retiring.values(),
+        const drained = await Promise.allSettled([Promise.allSettled(pendingStartups), ...retiring.values(),
           ...[...products.values()].map(product => product.close())]);
+        const rejected = drained.find(result => result.status === 'rejected');
+        if (rejected) throw rejected.reason;
       }
-    })();
+    });
     return closing;
   }
 }

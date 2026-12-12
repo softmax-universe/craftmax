@@ -96,7 +96,7 @@ test('Fast and Slow loop context snapshots follow observation, plan, action and 
   now += 50;
   telemetry.actionResult('h_pip', { id: actionId, op: 'mc.goto', ms: 1200.6,
     receipt: { id: 'w', source: 'adapter', result: { status: 'done', code: 'arrived' } } });
-  telemetry.turnEnded('h_pip');
+  telemetry.turnEnded('h_pip', corr, 'done');
   ({ fast_loop: fast, slow_loop: slow } = sidecar.view.native);
   assert.equal(fast.active_op, null);
   assert.deepEqual(fast.receipts.map(r => [r.op, r.status, r.ms]), [['mc.goto', 'done', 1201]]);
@@ -181,4 +181,18 @@ test('NativeProduct drives live hops, loop context and a Factory command through
     params: { body: 'h_pip', data: { owner: { player: 'p_owner', online: true } } } } });
   await broken.boot();
   await broken.chat('hello', { correlation_id: '4'.repeat(32) });
+});
+
+
+test('late settlement for an interrupted turn leaves the successor goal active', () => {
+  const { sidecar, telemetry } = fixture();
+  telemetry.goal('h_pip', 'Old turn', corr);
+  telemetry.turnEnded('h_pip', corr, 'interrupted');
+  assert.equal(sidecar.view.native.slow_loop.active_goal.status, 'interrupted');
+  telemetry.goal('h_pip', 'Fresh turn', requestId);
+  telemetry.turnEnded('h_pip', corr, 'done');
+  assert.deepEqual(sidecar.view.native.slow_loop.active_goal, { title: 'Fresh turn', status: 'active' });
+  assert.equal(coglet(sidecar, 'product').internal.context.active_goal, 'Fresh turn');
+  telemetry.turnEnded('h_pip', requestId, 'done');
+  assert.equal(sidecar.view.native.slow_loop.active_goal.status, 'done');
 });

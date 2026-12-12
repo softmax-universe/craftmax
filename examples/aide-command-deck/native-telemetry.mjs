@@ -116,6 +116,7 @@ export class NativeTelemetry {
     ctx.goal = { id: `goal-${correlation_id ?? ++this.seq}`, title: clip(text, 120), status: 'active', at: this.clock() };
     ctx.goals = [ctx.goal];
     ctx.plan = null;
+    this.activeGoal = ctx.goal;
     this.setContext('product', { active_goal: ctx.goal.title });
     this.publish();
   }
@@ -170,10 +171,15 @@ export class NativeTelemetry {
       { ms, correlation_id: String(id), ok: !['failed', 'timed_out'].includes(outcome.status), error: outcome.code ?? outcome.status });
     return outcome;
   }
-  turnEnded(body) {
-    const ctx = this.ctx(body);
-    if (ctx.goal) ctx.goal = { ...ctx.goal, status: 'done' };
-    this.setContext('product', { active_goal: null });
+  turnEnded(body, correlationId, outcome) {
+    const ctx = this.ctx(body), goal = ctx.goal;
+    if (goal?.id !== `goal-${correlationId}` || goal.status !== 'active' ||
+      !['done', 'interrupted'].includes(outcome)) return;
+    ctx.goal = { ...goal, status: outcome };
+    if (this.activeGoal === goal) {
+      this.activeGoal = undefined;
+      this.setContext('product', { active_goal: null });
+    }
     this.publish();
   }
   factoryRecord(ticket, record, ms) {
