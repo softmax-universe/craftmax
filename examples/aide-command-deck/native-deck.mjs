@@ -21,7 +21,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   const port = await nativeModels({ env, directory, modelPort });
+  const lastDisposition = new Map();
   const intents = createNativeIntentFeed(sidecar, { selected: () => activeBody, pinCustody: pinIntent });
+  const closeIntent = intents.close; // Custody loss also forgets the last guest disposition.
+  intents.close = target => { lastDisposition.delete(target); closeIntent.call(intents, target); };
   const bodies = new Map(), states = new Map(), stateRoutes = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
@@ -170,7 +173,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         ...(capped ? { id: `shown:${message.id}`, supplemental: true } : {}) });
       sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Paper' });
       // Speech precedes the mission disposition: only an idle or finished mission may show the reply as `done`.
-      const missionNow = intents.snapshot(target)?.inspectors.find(i => i.id === 'slow')?.status;
+      // The last guest-reported disposition is tracked even when the display ledger is full.
+      const missionNow = lastDisposition.get(target);
       if (shown && target === activeBody && (missionNow === undefined || missionNow === 'done')) {
         faceLabel = { body: target, text: shownText, until: Date.now() + 3000 };
         sidecar.emit('presence.update', { mood: 'done', label: shownText, detail: '', milestoneText: null });
@@ -181,6 +185,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const { intent: _owner, ...busArgs } = value.action.args ?? {};
       sidecar.emit('bus', { publisher: 'native/product', event: { ...value.action, args: busArgs }, direction: '<- Coglet' });
       // Cancellation reconciles a retired guest job. Its trace remains visible.
+      if (isLive(target)) lastDisposition.set(target, value.action.args?.status === 'cancelled' ? undefined : value.action.args?.intent_status);
       if (isLive(target) && value.action.args?.status !== 'cancelled') {
         intents.report(target, value.action);
         if (['needs_help', 'failed'].includes(value.action.args?.intent_status) && faceLabel?.body === target) {

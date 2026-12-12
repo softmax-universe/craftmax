@@ -281,3 +281,11 @@ test('a shown clarification never publishes done presence while the mission is w
   assert.equal(f.sidecar.view.recent_events.some(e => e.type === 'presence.update' && e.data.mood === 'done'), false);
   assert.equal(slow(f.sidecar.view).status, 'needs_help');
 });
+
+test('an answer-only mission never announces blocks placed', async t => {
+  const f = await setup(t);
+  await f.say(emit => { emit(report('planning', 'working', 0, 1, 'planning')); emit(report('answered', 'done', 0, 1, 'answered')); });
+  const done = f.sidecar.view.recent_events.filter(e => e.type === 'presence.update' && e.data.mood === 'done');
+  assert.ok(done.length > 0);
+  assert.equal(done.some(e => /blocks placed/.test(e.data.label ?? '') || /blocks placed/.test(e.data.milestoneText ?? '')), false);
+});

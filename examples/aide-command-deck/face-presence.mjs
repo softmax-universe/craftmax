@@ -32,10 +32,10 @@ export function createFacePresence({now=()=>0, milestoneIntervalMs=1500}={}) {
   const reset=id=>{mission=id;placed=0;recovering=false;doneUntil=null;completed=false;settled.clear();};
   const plan=at=>transition(recovering?'revising':'planning',recovering?'revising':'thinking',recovering?'Revising plan…':'Planning layout…','',at);
   const snag=at=>{recovering=true;doneUntil=null;return transition('snag','snag','Hit a snag — adapting…','',at);};
-  const done=at=>{
+  const done=(at,plain=false)=>{
     if(completed)return {...state,milestoneText:null};
     completed=true;doneUntil=at+3000;recovering=false;
-    return transition('done','done',`Done! (${placed} blocks placed)`,'',at);
+    return transition('done','done',plain?'Done!':`Done! (${placed} blocks placed)`,'',at);
   };
   const action=(data,at)=>{
     const op=normalizedOp(data.op), args=data.args ?? {}, p=data.progress ?? {};
@@ -64,8 +64,10 @@ export function createFacePresence({now=()=>0, milestoneIntervalMs=1500}={}) {
       if(completed)return {...state};
       if(failures.has(data.status))return snag(at);
       if(data.status==='done') {
-        if(/blocks? placed/i.test(data.progress.unit) && count(data.progress.done)!==null)placed=data.progress.done;
-        return done(at);
+        const blocks=/blocks? placed/i.test(data.progress.unit) && count(data.progress.done)!==null;
+        if(blocks)placed=data.progress.done;
+        // A non-build mission (steps/answers) never claims blocks were placed.
+        return done(at,!blocks && placed===0 && /^(steps?|answers?)$/i.test(data.progress.unit));
       }
       const p=clean(data.progress.phase).toLowerCase();
       if(['planning','condition','thinking','revising'].includes(p))return plan(at);
