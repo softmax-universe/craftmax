@@ -55,9 +55,15 @@ test('D1b preserves pre-merchant executions at their original exact source ident
  }
 });
 const retainedSources=[
+ ['PR86-before-main-27acdd46-integration','6ac6fdea7f8d3f9da4652df79cc63f0f82927fb0','d1b-pr86-6ac6fdea-product-stories.jsonl'],
  ['PR86-before-021916c7','954bcd370e6c48f04403b526169515e2daa5f866','d1b-main-954bcd37-product-stories.jsonl'],
  ['PR86-before-e29dd38','f3091b3e6a2abb478b7684def64a823e889756b1','d1b-e29dd38-pre-requalification-product-stories.jsonl'],
  ['PR86-before-Paper-26.4-merge','249c4811','d1b-pr86-249c4811-product-stories.jsonl'],
+ ['PR370-before-area-snake-main-integration','bfbbf2e6d1eeb27ff5704f5274f4e08621415078','d1b-pr370-bfbbf2e6-product-stories.jsonl'],
+ ['main-before-Paper-26.4-regression-repair-integration','124fcc99','d1b-main-124fcc99-product-stories.jsonl'],
+ ['PR370-before-latest-main-integration','c506992794a2883d5e307d48c00192cbf4896451','d1b-pr370-c5069927-product-stories.jsonl'],
+ ['PR370-before-delayed-entity-adoption-repair','5d5b79289cf5ce83cff268b3380ccd73083f0803','d1b-pr370-5d5b7928-product-stories.jsonl'],
+ ['main-before-Paper-26.4-regression-repair','8ea30e6a108effbd21de5d20b9bd55b5448ba8c6','d1b-main-8ea30e6a-product-stories.jsonl'],
  ['main-before-Paper-26.4-upgrade','77167dbf','d1b-main-77167dbf-product-stories.jsonl'],
  ['main-before-RCON-dispatch-custody','2464a1e3','d1b-main-2464a1e3-product-stories.jsonl'],
  ['main-before-final-PR263-shape-fanout-integration','434db478','d1b-main-434db478-product-stories.jsonl'],

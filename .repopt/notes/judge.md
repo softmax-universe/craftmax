@@ -9,6 +9,7 @@
 - Deck Factory proof: native Memory WAL commit and next planner prompt with patched guidance. Unsupported promotion rejects.
 - Boot Stop: dispatch pre-boot, dedupe, reject stale route, cancel guest before work. Factory CI: release restart on loopback, physical Deck on owned Paper.
 - Deck: match scope/thread/history, read-only WAL reuse; reject absent/ambiguous scope. Projection restore≠effects. `test/native-launch.test.mjs`: restart/removal/Duplex.
+- Steering: policy tests fence batches/drafts; Node tests fence ingress/Stop; `s9-steering` checks held-op DOM chat→next prompt/timeline. Mock≠Fabric.
 - CB-7: require four exact PNG/request/rubric bindings, independent full-plot server/client equality, chest+hand+drop conservation and consumed-approval rejection. Authored judgments are fixed-case regression only.
 - Fabric upgrades: verify published proxy digest and explicit 26.4 (778), not auto-detect fallback; native full-suite proof remains required.
 - Fabric live-loop: `demo/fabric-server.md#one-command-creative-deck-loop`; require native gaze/HUD, distant chat admission, fill receipt+client blocks and reconnect. Status fixture≠LLM grounding.
@@ -47,6 +48,23 @@
 ## Physical and native proof
 
 - Mandatory reading before Pip E2E, Fabric, away/quickstart, multi-helper, smelt, client/table-crafting, Village, preemption or Deck/voice review: [active physical/native proof instructions](../../docs/runbooks/merge-note-physical-continuity.md#judge-instructions). All relocated safety, evidence and acceptance requirements remain active; fixture/mock evidence never replaces native or physical proof.
+- Pip E2E: fixture captures cannot pass live acceptance. Verify every scenario ID, trace provenance, lossless sparse-air coverage, ground/roof/door geometry and terminal adapter receipts; busy-to-idle is not world success. Reject unknown HUD/spend and malformed Claude output. Offline bridge tests are not a full Paper/AIDE run.
+
+- Fabric: full13 on real `demo/fabric-server.sh`; require protection jar/replacement-position proof, physics-enabled owners. Unload/cross-half/snapshot fences stay native; max Y inclusive.
+
+- OWN17 capture: distinguish current `product-away` full volatile checkpoints from historical `reference-away` durable projection. Require both classes, real return summary, then stopped ports and exact guarded commands; matching failed prefixes are not story passes.
+
+- Quickstart: prove fresh Compose/all54 cells/source counts, not mock construction. Owner-wide class/presence revocation stops physical work; explicit Stop survives class changes, not body replacement. Plain build never picks up drops; recheck source type after navigation. Remote HTTP refused. D1 CLIs have deterministic stdout: retain real capture-run output alongside refreshed hashes, never rewrite hashes alone.
+
+- Offline multi-helper Paper fixtures must explicitly provision host capacity; team construction needs cap 2 because its third spawn is a refusal control. Keep host default 1 / Village 3 and never bypass caps through spawn-team. Follow position witnesses must parse signed scientific exponents, including near-zero E-4 SNBT doubles.
+- Smelt tests must exercise actual native transfer with deferred replies and actual release-use; synchronous fake frames hide native continuation failure. Physical proof includes output/material RCON and mid-source Stop/deadline/revocation actor retirement.
+- Client proof: serialized bounded Paper via `client-conformance.sh`; native callbacks retain ClientProof/authorize both double halves; GoalFollow tracks authenticated live entity. Use upstream Mineflayer factory/postinstall, not observer deps; `native-owner.mjs` pins observer hash. Withdrawal needs real clicks and authoritative slot/cursor reconciliation before continuation; uncertainty fences reuse. Replacement snapshots require menu release/fixture-proven committed swap. Partial pickup needs raw metadata, real observer re-tracking/count-free tracker refresh, and unchanged server Item before/after. Never replace caches/synthesize collect. Evidence: `docs/evidence/client-adapter/`; no upstream patch, synthetic success or six-suite waiver.
+- Table crafting needs real Vec3 activation and native menu layout/reopen tests; reject held-item/sneak authority after look. Interrupted opened menus require permanent native retirement unless the pinned lexical craft continuation is independently reconciled; actual cursor/grid return alone is insufficient.
+- Village: require recorded alternation/memory, late-reply interruption, product gate/drop custody and graph rejection of disposable hosts. Privacy stories need a no-click socket window, clicker positive control, real shown/audit match and nearby silence. Finite selection is not unconstrained prose; synthetic receipts are not Paper proof.
+
+
+- Owner preemption: authored plans≠live accuracy; require retired publication rejection and actual Paper views. Shared-thread confirmation≠moderated Minecraft text or Deck button qualification.
+- Deck: test shared deck/mc.heard frontend, >64KiB history, foreign-thread rejection, escaped boot JSON. Admission≠model/Paper latency. Voice mocks: release-before-permission, late STT/TTS, mute/dedupe, HTTP bounds; no acoustic claim.
 
 ## Contract and partner boundaries
 
