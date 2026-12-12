@@ -1,10 +1,10 @@
 # Worker notes
-- Paper26.4: getLevel, random_tick_speed; compare live inventories. Restart ports two apart. StartupHoldTest fences adoption+attach/400 ticks; body tickets ref-counted.
-- Area: `docs/evidence/area-snake/qualification.md`.
-- Demo away on; `CRAFTMAX_AWAY_WORK=off` opts out. Normal servers off. Offline work ≠ text/HUD/pose (`test/away-work.test.mjs`).
+- Paper26.4: getLevel, random_tick_speed; compare live inventories. Restart ports 2 apart. StartupHoldTest fences adoption+attach/400 ticks; body tickets ref-counted.
+- Area: `docs/evidence/area-snake/qualification.md`
+- Demo away on, `CRAFTMAX_AWAY_WORK=off` opts out. Normal servers off. Offline work ≠ text/HUD/pose (`test/away-work.test.mjs`).
 - Episodic: `test/{episodic-timeline,native-timeline}.test.mjs`; advisory `memory/timeline` survives projections/SSE. Absence/proximity≠air/authorship; require same-cell changes.
-- Stale WAL: deploy fresh; retain state. Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
-- Deck `test/native-factory-patches.test.mjs`; release proves Memory commit. Audit omits payload.
+- Stale WAL: deploy fresh. Boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
+- Deck `test/native-factory-patches.test.mjs`; release proves Memory commit; audit omits payload.
 - Deck: optional body, owned routes/prefixes, fenced voice/HUD; `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
 - FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind pre-start, preserve floats/epochs, no replay. Mutations reserve until terminal/Stop/body.gone; Follow60s. Transport loss retains uncertainty; reads release. Inventory pins route/epoch/seq, traces owned routes. Paper HUD needs exact shown; validate IDs early.
@@ -101,7 +101,7 @@
 - Inventory epochs fence snapshots/helper ABA; position updates preserve custody. POST timeout65s uncertain; never auto-retry.
 - Voice: Deck README; pinned chat/server keys/opt-in/no replay; response-ID/late audio/permission fences, close tracks/context. Mute track `enabled` after late permission, independent TTS/jobs. Consume ignored Pip IDs≠privacy. `outcome.mjs` inner status owns chips; RPC/follow≠completion.
 - PTT: `examples/macos-ptt/README.md`+tests; smoke≠acoustics. Partials display-only; release≤1.5s/latest nonempty else same-turn WAV≤1MB (cloud WAV). Fence callbacks/focus/permission; no retry/client keys. Silent reconnect/loss cancels. Signals/EOF+timed SIGKILL; atomic lock/no blind PID kill.
-- Activity: bounded public events; `test/{activity,ui}.test.mjs`.
+- Activity: bounded public; `test/{activity,ui}.test.mjs`.
 
 - CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.
 - BQ evidence: `evals/build-quality/README.md`; refused/question may lack a target. Match specified target properties to world state; identifier-only receipts never attest property transitions.

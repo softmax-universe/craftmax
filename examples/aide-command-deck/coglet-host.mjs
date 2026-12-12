@@ -12,11 +12,12 @@ export const fitsCogletRequest = (command, maxBytes = COGLET_REQUEST_BYTES) =>
 
 // Trusted-local JSONL only. Never retry a command whose commit is uncertain.
 export class CogletProcess {
-  constructor({ bin, args = [], maxBytes = COGLET_REQUEST_BYTES, maxResponseBytes = maxBytes, timeoutMs = 5000, maxPending = 16 }) {
+  constructor({ bin, args = [], maxBytes = COGLET_REQUEST_BYTES, maxResponseBytes = maxBytes, timeoutMs = 5000, maxPending = 16, onFailure = () => {} }) {
     this.maxBytes = maxBytes;
     this.maxResponseBytes = maxResponseBytes;
     this.timeoutMs = timeoutMs;
     this.maxPending = maxPending;
+    this.onFailure = onFailure;
     this.pending = new Map();
     this.nextId = 0;
     this.buffer = Buffer.alloc(0);
@@ -31,6 +32,10 @@ export class CogletProcess {
   }
 
   fail(error) {
+    if (this.shutdown(error)) this.onFailure(error);
+  }
+
+  shutdown(error) {
     if (this.closed) return;
     this.closed = true;
     for (const { reject, timer } of this.pending.values()) {
@@ -39,6 +44,7 @@ export class CogletProcess {
     }
     this.pending.clear();
     this.child.kill();
+    return true;
   }
 
   receive(chunk) {
@@ -77,7 +83,7 @@ export class CogletProcess {
   }
 
   close() {
-    this.fail(new Error('coglet process closed; effects uncertain'));
+    this.shutdown(new Error('coglet process closed; effects uncertain'));
     return this.exited;
   }
 }
