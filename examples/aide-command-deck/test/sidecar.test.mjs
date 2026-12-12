@@ -206,13 +206,36 @@ test('FD-5 scoped Stop follows accepted Speaker ownership through pending and re
   settle[0]({result:{accepted:true}});
   assert.equal((await controls.chat('b, hello')).accepted,true);
   assert.equal(bridge.replyCustody.body,'b');
-  assert.equal(controls.cancel({body:'b'}).skipped,true);
+  assert.equal(controls.cancel({body:'b'}).pending,true);
   settle[1]({error:{message:'Speaker refused'}});
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(controls.cancel({body:'b'}).skipped,true);
   assert.equal(controls.cancel({body:'a'}).skipped,undefined);
   assert.deepEqual(chat,['chat.send','chat.send','chat.cancel']);
   assert.deepEqual(cancelled,['b','b','a']);
+});
+test('FD-5 Stop retires late accepted submissions without cancelling an admitted sibling on rejection',async()=>{
+  const store=new Sidecar();store.pinThread('thread');
+  const calls=[],settle=[];
+  const bridge={ready:true,bodies:new Map(['a','b'].map(body=>[body,{body,name:body,owner:{player:'p'}}])),states:new Map()};
+  const connector={routes:new Map(['a','b'].map(body=>[body,{}])),act:async()=>({source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:null}}})};
+  const relay={ready:true,thread:'thread',request:(method)=>{
+    calls.push(method);return method==='chat.send' ? new Promise(resolve=>settle.push(resolve)) : Promise.resolve({accepted:true});
+  }};
+  const controls=deckControls({sidecar:store,relay,connector,bridge,body:'a',owner:'p'});
+  await controls.chat('b, build');
+  controls.cancel({body:'b'});
+  assert.deepEqual(calls,['chat.send','chat.cancel']);
+  settle[0]({accepted:true});await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(calls,['chat.send','chat.cancel','chat.cancel']);
+  store.lastCommand={thread:'thread',context:{body:'a'}};
+  await controls.chat('b, again');
+  assert.equal(controls.cancel({body:'b'}).pending,true);
+  settle[1]({accepted:false});await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls.filter(x=>x==='chat.cancel').length,2,'rejected sibling does not cancel a');
+  await controls.chat('b, accepted');controls.cancel({body:'b'});
+  settle[2]({accepted:true});await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(calls.filter(x=>x==='chat.cancel').length,3,'late accepted b is cancelled');
 });
 test('FD-5 fleet Stop uses a live owner helper when the selected route disappears',async t=>{
   const store=new Sidecar(), cancelled=[],requests=[];

@@ -8,7 +8,7 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
   const inventories=new Map(), warming=new Set();
   const inventoryQueries=new Map();
   let submissionGeneration=0;
-  const bodyGenerations=new Map();
+  const bodyGenerations=new Map(), pendingSubmissions=new Set();
   const roster=()=>[...bridge.bodies.values()].filter(b=>connector.routes.has(b.body) && b.owner?.player===owner);
   const addressedBody=text=>{
     const matches=roster().filter(b=>{
@@ -35,7 +35,15 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
     live(body);if(!relay.ready)throw Error('CraftMax conversation not ready');
     const id = randomUUID();
     // Never wait for Speaker completion or hold a per-turn UI lock: mid-turn chat is steering.
-    relay.request(method,params).catch(e=>sidecar.error({id,message:e.message}));
+    const pending=method==='chat.send' ? {body,thread:relay.thread,stopped:false} : null;
+    if(pending)pendingSubmissions.add(pending);
+    relay.request(method,params).then(result=>{
+      // A scoped Stop during admission must also retire a late accepted turn.
+      // Rejections leave the previously admitted sibling untouched.
+      if(pending?.stopped && result?.accepted===true && relay.thread===pending.thread)
+        admit('chat.cancel',{},body);
+    }).catch(e=>sidecar.error({id,message:e.message}))
+      .finally(()=>{if(pending)pendingSubmissions.delete(pending);});
 
     return {accepted:true,id,thread:relay.thread};
   };
@@ -73,8 +81,11 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
       // Grounding commits at send time. Only Speaker admission owns the shared turn.
       const command=sidecar.lastCommand;
       const active=command?.thread===relay.thread ? command?.context?.body : undefined;
-      const admission=fleet || body===undefined || active===target
-        ? admit('chat.cancel',{},target) : {accepted:true,skipped:true};
+      const pending=[...pendingSubmissions].filter(p=>p.thread===relay.thread &&
+        (fleet || body===undefined || p.body===target));
+      for(const p of pending)p.stopped=true;
+      const admission=fleet || body===undefined || active===target || (!active && pending.length)
+        ? admit('chat.cancel',{},target) : pending.length ? {accepted:true,pending:true} : {accepted:true,skipped:true};
       if(fleet || body===undefined)submissionGeneration++;
       else bodyGenerations.set(target,(bodyGenerations.get(target) ?? 0)+1);
       for(const b of fleet || body===undefined ? helpers : [{body:target}])bridge.cancelGrounding?.(b.body);
