@@ -11,8 +11,8 @@ const clip = (value, limit = 160) => {
 // A short "Yes, that's what I meant" reply is never a goal: the Slow Loop keeps
 // working on the preceding request. Mirrors `is_confirmation` in minecraft-product.
 const FILLER = new Set(('yes yeah yep yup ya ok okay sure correct right exactly absolutely definitely affirmative indeed please do it go ahead ' +
-  'that that\'s thats this is was what i meant mean want wanted thanks thank you so just the one sir thing proceed continue of').split(' '));
-const CONFIRM = new Set('yes yeah yep yup ya ok okay sure correct right exactly absolutely definitely affirmative indeed meant mean want wanted go do proceed continue'.split(' '));
+  'that that\'s thats this is was what i meant mean want wanted thanks thank you so just the one sir thing proceed continue of sounds good great fine perfect alright').split(' '));
+const CONFIRM = new Set('yes yeah yep yup ya ok okay sure correct right exactly absolutely definitely affirmative indeed meant mean want wanted go do proceed continue good great fine perfect alright'.split(' '));
 export const isConfirmation = text => {
   const words = String(text ?? '').toLowerCase().replace(/\u2019/g, "'").split(/[^\p{L}\p{N}']+/u).filter(Boolean);
   return words.length > 0 && words.length <= 12 && words.every(word => FILLER.has(word)) && words.some(word => CONFIRM.has(word));

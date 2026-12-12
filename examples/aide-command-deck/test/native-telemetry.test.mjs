@@ -257,6 +257,8 @@ test('continue confirmations keep the original goal title', () => {
   telemetry.turnEnded('h_pip', corr, 'done');
   telemetry.goal('h_pip', 'Yes, please continue', requestId);
   assert.equal(sidecar.view.native.slow_loop.active_goal.title, 'Add another five stories to this house.');
+  telemetry.goal('h_pip', 'Sounds good.', requestId);
+  assert.equal(sidecar.view.native.slow_loop.active_goal.title, 'Add another five stories to this house.');
 });
 
 test('cancel retires carryable title and progress before a bare confirmation', async () => {

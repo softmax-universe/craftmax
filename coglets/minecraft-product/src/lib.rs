@@ -120,11 +120,12 @@ const RECENT_REQUEST_CHARS: usize = 1024;
 /// ("Yes, that's what I meant") rather than stating a new one. Every word must
 /// be confirmation filler, so "yes, build a castle" stays a new request.
 pub fn is_confirmation(intent: &str) -> bool {
-    const FILLER: [&str; 44] = [
+    const FILLER: [&str; 50] = [
         "yes", "yeah", "yep", "yup", "ya", "ok", "okay", "sure", "correct", "right", "exactly",
         "absolutely", "definitely", "affirmative", "indeed", "please", "do", "it", "go", "ahead",
         "that", "that's", "thats", "this", "is", "was", "what", "i", "meant", "mean", "want",
         "wanted", "thanks", "thank", "you", "so", "just", "the", "one", "sir", "thing", "proceed", "continue", "of",
+        "sounds", "good", "great", "fine", "perfect", "alright",
     ];
     let norm = intent.to_lowercase().replace('\u{2019}', "'");
     let words: Vec<&str> = norm
@@ -136,7 +137,8 @@ pub fn is_confirmation(intent: &str) -> bool {
         && words.iter().all(|w| FILLER.contains(w))
         && words.iter().any(|w| matches!(*w, "yes" | "yeah" | "yep" | "yup" | "ya" | "ok" | "okay" | "sure"
             | "correct" | "right" | "exactly" | "absolutely" | "definitely" | "affirmative" | "indeed"
-            | "meant" | "mean" | "want" | "wanted" | "go" | "do" | "proceed" | "continue"))
+            | "meant" | "mean" | "want" | "wanted" | "go" | "do" | "proceed" | "continue"
+            | "good" | "great" | "fine" | "perfect" | "alright"))
 }
 fn clip_chars(s: &str, cap: usize) -> String {
     s.chars().take(cap).collect()

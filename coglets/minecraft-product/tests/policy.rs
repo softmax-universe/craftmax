@@ -701,10 +701,10 @@ fn running_job_persists_receipt_history_once() {
 }
 #[test]
 fn confirmation_detection_is_conservative() {
-    for yes in ["Yes, that's what I meant.", "yes", "Yeah exactly!", "Okay, go ahead", "Yes, that\u{2019}s what I meant", "sure thing", "Yes, that is what I meant, proceed.", "Yes, please continue", "Continue"] {
+    for yes in ["Yes, that's what I meant.", "yes", "Yeah exactly!", "Okay, go ahead", "Yes, that\u{2019}s what I meant", "sure thing", "Yes, that is what I meant, proceed.", "Yes, please continue", "Continue", "Sounds good.", "Alright, perfect"] {
         assert!(is_confirmation(yes), "{yes}");
     }
-    for no in ["Yes, build a castle", "come here", "", "Add five stories to the house", "no, that's not what I meant"] {
+    for no in ["Yes, build a castle", "come here", "", "Add five stories to the house", "no, that's not what I meant", "good tower please", "Sounds good, build a castle"] {
         assert!(!is_confirmation(no), "{no}");
     }
 }
