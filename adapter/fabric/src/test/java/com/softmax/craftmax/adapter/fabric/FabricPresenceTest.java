@@ -56,7 +56,7 @@ class FabricPresenceTest {
     @AfterEach void cleanup() throws Exception { bubbles.close(); fixture.cleanup(); }
     void ticks(int n) {for(int i=0;i<n;i++) presence.tick();}
 
-    @Test void explicitPresenceSuppressesDuplicateHudAndClearRestoresActionFallback() throws Exception {
+    @Test void subtitleCommandsSendExactPacketsWhileBothHelpersTick() throws Exception {
         CommandSourceStack source=mock(CommandSourceStack.class);when(source.getServer()).thenReturn(runtime.server);
         PermissionSet permissions=mock(PermissionSet.class);when(source.permissions()).thenReturn(permissions);
         when(permissions.hasPermission(any())).thenReturn(true);
@@ -64,21 +64,31 @@ class FabricPresenceTest {
         var follow=new Action("follow","mc.follow",body.helper.id(),10,Map.of("distance",2));
         body.submit(follow,r->{});body.hud.action(follow);
         assertEquals("follow",body.runner.activeId());
-        assertEquals(1,dispatcher.execute("helper hud h_native --mood revising Full status text",source));
-        presence.tick();body.hud.tick(1);
-        assertEquals(HelperMood.REVISING,presence.displayed);
-        verify(presence.bubble).show(owner,"Full status text",HelperMood.REVISING);
-        verify(owner.connection,times(1)).send(argThat(p->p instanceof ClientboundSetActionBarTextPacket));
-        verify(fixture.level,never()).addFreshEntity(any());
-        verify(fixture.entity,never()).snapTo(anyDouble(),anyDouble(),anyDouble());
-        assertEquals(1,dispatcher.execute("helper hud h_native clear",source));
-        assertEquals("",presence.text);assertEquals("",body.hud.external);
-        assertEquals("Following you",body.hud.status());
         body.hud.factory=()->null;
-        clearInvocations(owner.connection);
-        presence.tick();body.hud.tick(2);
-        verify(owner.connection).send(argThat(p->p instanceof ClientboundSetActionBarTextPacket bar
-            && bar.text().getString().equals("[AI] Pip: Following you")));
+
+        var helper=body.helper;
+        var otherRecord=new FabricState.Helper("h_other",helper.owner(),"Dot",UUID.randomUUID(),
+            helper.dimension(),"golem",0,0);
+        var other=new FabricBody(runtime,otherRecord,fixture.entity);
+        runtime.bodies.put(otherRecord.id(),other);runtime.state.helpers.put(otherRecord.id(),otherRecord);
+        body.hud.tick(20);other.hud.tick(20);
+        verify(owner.connection,never()).send(isA(ClientboundSetActionBarTextPacket.class));
+
+        var ordered=inOrder(owner.connection);
+        for (String text : List.of("🎙️ ▌", "🎙️ build a ▌", "🎙️ build a tower", "")) {
+            assertEquals(1,dispatcher.execute("helper hud h_native "+(text.isEmpty()?"clear":"--mood listening "+text),source));
+            other.presence.status("Thinking",HelperMood.THINKING);
+            for (int tick=1;tick<=40;tick++) {
+                if (tick==20) other.presence.clear();
+                presence.tick();body.hud.tick(tick);
+                other.presence.tick();other.hud.tick(tick);
+            }
+            ordered.verify(owner.connection).send(argThat(p -> p instanceof ClientboundSetActionBarTextPacket bar
+                && bar.text().getString().equals(text)));
+        }
+        verify(owner.connection,times(4)).send(isA(ClientboundSetActionBarTextPacket.class));
+        verify(presence.bubble,atLeastOnce()).show(owner,"🎙️ build a ▌",HelperMood.LISTENING);
+        assertEquals("Following you",body.hud.status());
         assertEquals("follow",body.runner.activeId());
     }
 
@@ -227,10 +237,11 @@ class FabricPresenceTest {
         presence.status("Thinking",HelperMood.THINKING);runtime.stop();assertEquals("",presence.text);
     }
 
-    @Test void fullActionbarIsOwnerOnlyWhileBubbleReceivesUnabridgedSource() {
+    @Test void presenceOnlySendsPrivateBubble() {
         String full="Thinking about a very long instruction with unicode 🐝 and more words";
         presence.status(full,HelperMood.THINKING);ticks(1);
-        verify(owner.connection).send(argThat(packet -> packet instanceof ClientboundSetActionBarTextPacket bar && bar.text().getString().endsWith(full)));
+        presence.clear();ticks(20);
+        verify(owner.connection,never()).send(isA(ClientboundSetActionBarTextPacket.class));
         verify(presence.bubble).show(owner,full,HelperMood.THINKING);
         verify(runtime.server.getPlayerList(),never()).broadcastAll(any());
     }

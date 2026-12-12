@@ -872,18 +872,6 @@ class HelperBodiesCommandTest extends HelperBodiesFixture {
         assertEquals("Moving",HelperHud.describeAction(new Action("g","mc.goto","h_1",5,Map.of("x",1,"y",80,"z",2))));
     }
 
-    @Test void externalFaceHudStatusTakesPrecedenceOverMicroActions() {
-        Player owner = mock(Player.class);
-        assertEquals("Clearing the grey horse",
-            HelperHud.renderStatus(owner, "Pip", true, "Moving to (1, 80, 2)", "Clearing the grey horse", "", 1));
-        assertEquals("Listening: \"build a tower\"",
-            HelperHud.renderStatus(owner, "Pip", true, "Checking inventory", "Listening: \"build a tower\"", "", 2));
-        assertEquals("Moving to (1, 80, 2)",
-            HelperHud.renderStatus(owner, "Pip", true, "Moving to (1, 80, 2)", "", "", 3));
-        assertEquals("waiting for orders.",
-            HelperHud.renderStatus(owner, "Pip", false, "Moving to (1, 80, 2)", "", "", 4));
-    }
-
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(strings = {"dismiss", "unload", "death", "shutdown", "disconnect", "quit", "kill", "revoke"})
     @SuppressWarnings("unchecked") void headBubbleWiredThroughHudAndBodyRemovalPaths(String removal) throws Exception {
@@ -897,11 +885,20 @@ class HelperBodiesCommandTest extends HelperBodiesFixture {
         var live = (Map<String, Object>)field(helpers, "bodies");
         String id = live.keySet().iterator().next();
         Mob entity = spawned.getLast();
+        for (int tick = 0; tick < 20; tick++) helpers.tick();
+        verify(owner, never()).sendActionBar(any(net.kyori.adventure.text.Component.class));
         command(helpers, owner, "hud", id, "Listening…");
+        command(helpers, owner, "hud", id, "🎙️ build a ▌");
+        command(helpers, owner, "hud", id, "🎙️ build a tower");
+        for (int tick = 0; tick < 40; tick++) helpers.tick();
         helpers.tick();
         TextDisplay display = bubbles.getLast();
         verify(owner).showEntity(plugin, display);
         command(helpers, owner, "hud", id, "clear"); helpers.tick();
+        var subtitleOrder = inOrder(owner);
+        for (String text : List.of("Listening…", "🎙️ build a ▌", "🎙️ build a tower", ""))
+            subtitleOrder.verify(owner).sendActionBar(net.kyori.adventure.text.Component.text(text));
+        verify(owner, times(4)).sendActionBar(any(net.kyori.adventure.text.Component.class));
         verify(display).remove();
         command(helpers, owner, "hud", id, "Working"); helpers.tick();
         display = bubbles.getLast();
