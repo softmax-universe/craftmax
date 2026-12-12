@@ -97,6 +97,12 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         try {runner.tick();} finally {tickCustody=null;if(hadTask || runner.activeId()!=null)presence.anchor();}
     }
     void submit(Action action,java.util.function.Consumer<Result> done) {
+        // This host cannot apply Paper block-data strings. Refuse before admission
+        // (and retain the check/commit fence for callers using the world port).
+        if(action.op().equals("mc.place") && action.args().containsKey("state")) {
+            done.accept(Result.rejected("unsupported", "explicit placement state unavailable on Fabric"));
+            return;
+        }
         if(action.op().equals("mc.stop")) {
             presence.clear();
             hud.clear();
@@ -267,6 +273,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public String block(Action a) { return claimed(at(a)) ? blockId(level().getBlockState(at(a))) : "minecraft:air"; }
     @Override public String snapshot(Action a) { return claimed(at(a)) ? level().getBlockState(at(a)).toString() : "unclaimed"; }
     @Override public String check(Action a, String original) {
+        if (a.op().equals("mc.place") && a.args().containsKey("state")) return "unsupported";
         BlockPos p = at(a); String refusal = access(p); if (refusal != null) return refusal;
         BlockState current = level().getBlockState(p);
         if (original != null && !current.toString().equals(original)) return "target_changed";

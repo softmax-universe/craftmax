@@ -61,6 +61,41 @@ function recover(r,patch={}) {
   r.clear();r.event('transport.disconnected');r.event('transport.disconnected');
   r.event('body.appeared',{...admission,...patch});assert.deepEqual(r.q.map(a=>a.kind),['mc.stop']);
 }
+test('remaining: plain and bounded stateful rows preserve observation-driven completion',()=>{
+  for(const kind of ['mine','collect','move-block'])for(const fields of [{},{state:'x'},{state:'x'.repeat(512)}]) {
+    const r=rig(kind);
+    while(r.q.length) {
+      const a=r.q.shift(),result=r.apply(a);
+      if(result.evidence.blocks)result.evidence.blocks=result.evidence.blocks.map(b=>({...b,...fields}));
+      r.receipt(a,result);
+      if(r.m.job.phase==='return-state')r.state();
+    }
+    assert.equal(r.m.job.status,'done');invariant(r,kind);
+  }
+});
+test('remaining: invalid state and unknown row keys stop before mutations',()=>{
+  for(const kind of ['mine','collect','move-block'])for(const fields of [{state:''},{state:'x'.repeat(513)},{state:null},{state:1},{state:false},{state:{}},{state:[]},{extra:true},{state:'x',extra:true}]) {
+    const r=rig(kind);
+    while(!(r.q[0]?.kind==='mc.query'&&r.q[0].payload.what==='nearest_blocks'))r.next();
+    const a=r.q.shift(),result=r.apply(a);Object.assign(result.evidence.blocks[0],fields);r.receipt(a,result);r.run();
+    assert.equal(r.m.job.status,'needs-help');assert.equal(r.mutations.length,0);
+    assert.ok(r.sent.some(a=>a.kind==='mc.stop'));
+  }
+});
+test('remaining: stateful chest hazards still fence queries and active state scans',()=>{
+  for(const kind of ['mine','collect','move-block'])for(const phase of ['query','dig']) {
+    const r=rig(kind),chest={pos:{x:0,y:78,z:1},block:'minecraft:chest',state:'minecraft:chest[facing=north,type=single,waterlogged=false]'};
+    if(phase==='query') {
+      while(!(r.q[0]?.kind==='mc.query'&&r.q[0].payload.what==='nearest_blocks'))r.next();
+      const a=r.q.shift(),result=r.apply(a);result.evidence.blocks.push(chest);r.receipt(a,result);
+    } else {
+      while(r.q[0]?.kind!=='mc.dig')r.next();
+      r.q.shift();r.event('mc.state',{pos:r.world.pos,scan:[chest]});
+    }
+    assert.equal(r.m.job.status,'needs-help');assert.equal(r.mutations.length,0);
+    assert.ok(r.q.some(a=>a.kind==='mc.stop'));
+  }
+});
 function invariant(r,kind) {
   const w=r.world;
   if(['mine','move-block','collect'].includes(kind)) {

@@ -113,3 +113,34 @@ test('provider transports reject upstream failure, oversized output and empty MP
   await assert.rejects(hugeTTS('text',{signal}),/response limit/);
   const empty=providerTTS({key:'server',transport:async()=>new Response('')});await assert.rejects(empty('text',{signal}),/Empty/);
 });
+function wav(samples,amplitude) {
+  const data=Buffer.alloc(samples*2);for(let i=0;i<samples;i++)data.writeInt16LE(Math.round(amplitude*(i%2?1:-1)*32767),i*2);
+  const h=Buffer.alloc(44);h.write('RIFF',0);h.writeUInt32LE(36+data.length,4);h.write('WAVEfmt ',8);h.writeUInt32LE(16,16);h.writeUInt16LE(1,20);h.writeUInt16LE(1,22);
+  h.writeUInt32LE(16000,24);h.writeUInt32LE(32000,28);h.writeUInt16LE(2,32);h.writeUInt16LE(16,34);h.write('data',36);h.writeUInt32LE(data.length,40);
+  return Buffer.concat([h,data]);
+}
+test('STT sends a language hint (default en, explicit override, or disabled)',async()=>{
+  const forms=[];const transport=async(_u,p)=>{forms.push(p.body);return Response.json({text:'hi'});};
+  const loud=wav(1600,0.2),signal=AbortSignal.timeout(1000),opts={signal,contentType:'audio/wav'};
+  await providerSTT({key:'k',transport})(loud,opts);
+  await providerSTT({key:'k',language:'ko',transport})(loud,opts);
+  await providerSTT({key:'k',language:'',transport})(loud,opts);
+  assert.deepEqual(forms.map(f=>f.get('language')),['en','ko',null]);
+  assert.equal(typeof configuredVoice({OPENAI_API_KEY:'k',VOICE_STT_LANGUAGE:'es'}).transcribe,'function');
+});
+test('near-silent WAV returns empty without calling the STT provider; speech still transcribes',async()=>{
+  let calls=0;const transcribe=providerSTT({key:'k',transport:async()=>{calls++;return Response.json({text:'안녕하세요'});}});
+  const signal=AbortSignal.timeout(1000),opts={signal,contentType:'audio/wav'};
+  assert.equal(await transcribe(wav(1600,0),opts),'');
+  assert.equal(await transcribe(wav(1600,0.0005),opts),'');
+  assert.equal(calls,0);
+  assert.equal(await transcribe(wav(1600,0.2),opts),'안녕하세요');assert.equal(calls,1);
+  const off=providerSTT({key:'k',silenceRms:0,transport:async()=>{calls++;return Response.json({text:'x'});}});
+  assert.equal(await off(wav(1600,0),opts),'x');assert.equal(calls,2);
+});
+test('silent PTT capture is rejected as an empty transcript and never admitted to chat',async t=>{
+  let calls=0,admitted=0;const transcribe=providerSTT({key:'k',transport:async()=>{calls++;return Response.json({text:'안녕하세요'});}});
+  const s=await serve(t,{transcribe},()=>{admitted++;return {accepted:true};});
+  const r=await s.post('stt',wav(1600,0),{'content-type':'audio/wav'});
+  assert.equal(r.status,400);assert.match((await r.json()).error,/empty transcript/i);assert.equal(calls,0);assert.equal(admitted,0);
+});

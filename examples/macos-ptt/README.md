@@ -145,7 +145,7 @@ Speech interruption never stops Minecraft jobs; use the existing deck Cancel
 or in-game Stop separately. Text replies remain available if audio fails.
 
 The companion sends best-effort voice HUD updates to the deck's loopback
-`/api/voice/hud` hook: Listening, partial transcript, Sending, then clear on
+`/api/voice/hud` hook: Listening, partial transcript, Heard/Thinking (wire state `sending`), then clear on
 completion/cancel/focus loss/exit. Updates coalesce at 150 ms, use a single bounded
 HTTP request, and refresh every second while held. Unsupported/offline HUDs never
 block recording or admission. If the deck has its optional RCON HUD configured,

@@ -7,6 +7,7 @@ case "${1:-}" in
   --help|-h)
     printf '%s\n' 'Usage: scripts/demo-coglet.sh [--preflight]' \
       'Requires OPENAI_API_KEY (inference + voice), LLM_MODEL and CRAFTMAX_PLAYER (offline login name).' \
+      'Settings model catalog: LLM_MODEL plus gpt-4.1, gpt-4.1-mini, o4-mini (OPENAI_API_KEY) and OpenRouter models (OPENROUTER_API_KEY); CRAFTMAX_MODELS overrides.' \
       'Fabric is default (current pinned release / Java25). CRAFTMAX_SERVER_ADAPTER=paper selects Paper 1.21.8.' \
       'Install: npm --prefix driver ci; npm --prefix connector ci; npm --prefix minds ci' \
       'Build runtime: bash examples/coglet-companion/build.sh --release' \
@@ -40,9 +41,11 @@ unset CRAFTMAX_BODY
 (cd "$ADAPTER" && ./gradlew --no-daemon jar)
 owned=0
 deck=''
+joiner=''
 cleanup() {
   local result=$?
   trap - EXIT INT TERM
+  if [[ -n "$joiner" ]]; then kill -TERM "$joiner" 2>/dev/null || true; wait "$joiner" 2>/dev/null || true; fi
   if [[ -n "$deck" ]]; then kill -TERM "$deck" 2>/dev/null || true; wait "$deck" || true; fi
   if [[ "$owned" == 1 ]]; then bash "$SERVER" down || result=1; fi
   exit "$result"
@@ -54,6 +57,11 @@ owned=1
 bash "$SERVER" up
 eval "$(bash "$SERVER" env)"
 export CRAFTMAX_OWNER="$(node scripts/demo-coglet-owner.mjs)"
+# Owner must be adult (else public-minor/strict-allowlist) and the world stays creative, day, clear.
+node scripts/demo-coglet-setup.mjs
+# Once the player joins: creative mode and an auto-spawned Pip, so Flightdeck binds without manual /helper commands.
+node scripts/demo-coglet-setup.mjs --join &
+joiner=$!
 echo "Run: $RUN"
 echo "Join Minecraft at 127.0.0.1:$MC_PORT, claim/spawn a helper, then open http://127.0.0.1:$COMMAND_DECK_PORT"
 node examples/aide-command-deck/run.mjs &

@@ -1,4 +1,6 @@
+import {memoryHTML} from './ui-memory.mjs';
 const panels = [
+  ['memory','Memory',memoryHTML],
   ['build','Build Plan',`<div id="preview-bar" class="preview-bar" role="group" aria-label="Ghost preview approval" hidden>
       <span id="preview-text"></span>
       <button id="preview-approve" type="button" class="primary">✓ Approve Preview</button>
@@ -35,8 +37,8 @@ export const rackHTML = `<aside id="instrument-rack" aria-label="Instrument rack
 </aside>`;
 
 export const rackScript = String.raw`
-  const panelIds = ['build','work','slow','bus'];
-  const panelNames = ['Build Plan','Work & Factory','Slow Prompt','Coglets & Bus'];
+  const panelIds = ['memory','build','work','slow','bus'];
+  const panelNames = ['Memory','Build Plan','Work & Factory','Slow Prompt','Coglets & Bus'];
   const panelOpen = Object.fromEntries(panelIds.map(id => [id,loadPref(id,id === 'work') === true]));
   function setDisclosure(id,open,persist = true) {
     $(id === 'vitals' ? id : id + '-body').hidden = !open;
@@ -68,7 +70,7 @@ export const rackScript = String.raw`
     button.title = label;
   }
   function renderRack() {
-    renderBuild(); renderWork(); renderSlow(); renderBus();
+    renderBuild(); renderWork(); renderSlow(); renderBus(); renderMemory();
   }
   let slowData = null, slowUnavailable = false, slowBusy = false, slowAgain = false;
   let slowTurn, slowBaseline = new Map(), slowCurrent = new Map(), changedLayers = new Set(), slowPaint;
