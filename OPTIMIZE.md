@@ -13,10 +13,14 @@ This file defines the standard contract for autonomous workers, reviewers, and h
 The always-on `regression-gate` job runs `bash scripts/check.sh fast` against the
 exact PR base baseline, including docs-only PRs. It names dropped metrics and
 requires same-PR improvement ratchets. `regression-gate-physical` measures the full
-384-score tier on fresh owned Paper before merge for all non-prose/unknown diffs;
+recorded tier on fresh owned Paper before merge for all non-prose/unknown diffs;
 known prose-only changes report a cheap pass (offline scores still run). Main
 protection requires both gates and `demo`; the aggregate rejects missing, skipped
-or cancelled physical gates. See [scope and commands](evals/gate/README.md).
+or cancelled physical gates. PRs explicitly select `--story-scope pr-smoke`, which
+reports executable D2 MIN01..05/GOL01..02 stories as unmeasured, never passed;
+main/schedule/dispatch and local full runs retain every metric. D2 landing also
+requires its separate full35/both-class readiness gate. See
+[scope and commands](evals/gate/README.md).
 
 ## 2. How Agents Record New Ideas
 

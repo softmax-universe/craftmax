@@ -1,0 +1,17 @@
+**approve** for the bounded integration delta `2b0c4813 → 92a921793eb5359ebc19a2eb965370ab033078f5`. No blocking merge-source findings.
+
+Verified:
+
+- Parents are `2b0c4813f715c7f171daff8793aae9035dbf6e3e` and `e4d0700df59caa829a702a3e8c326e9661ba02ee`.
+- Imported product source and tests match the main parent exactly.
+- Minds census preserves the disjoint union: two branch entries and four main entries. Driver census also preserves both sides.
+- First-parent D1b captures are archived byte-for-byte; canonical D1b matches the main parent. Other retained reply-filter evidence is unchanged.
+- Partner documentation, adapter, and dependency-manifest boundary paths are unchanged.
+
+Actual checks executed: `repopt review-bundle --base 2b0c4813`; isolated census test (**51 passed**, including mutation/refusal controls); independent Git/blob/JSON/hash comparisons; targeted D1b qualification test; `git diff --check`. The latter reports only trailing blank lines in two inherited tests.
+
+**Full PR acceptance remains unfinished.** The targeted D1b test fails the current-source manifest assertion at [d1b-product-evidence.test.mjs:172](evals/test/d1b-product-evidence.test.mjs#L172). Current-source hashing also finds 17 differing pins in canonical evidence and four in the archived first-parent evidence. These are historical captures; the ongoing six-CLI recapture is **not current/green**.
+
+Bounded review axes: `AXIS_1_FAITHFUL: PASS`, `AXIS_2_IMPACT: PASS`, `AXIS_3_REPO: PASS`; `OVERALL_VERDICT: APPROVE`.
+
+No broad npm suites or Paper runs launched. No edits, commits, or pushes; working tree remains clean.

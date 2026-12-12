@@ -4,6 +4,16 @@
   "contract": "docs/ideas/reply-filter.md",
   "purpose": "Planning scope for downstream actual Paper-rate leaf; measured classification means must be measured, never already passed.",
   "profiles": {
+    "basement-mesh": {
+      "paths": [
+        "driver/src/basement-mesh-host.mjs",
+        "evals/stories/product-gol01.mjs",
+        "evals/stories/product-gol01-contract.mjs"
+      ],
+      "command": "node evals/stories/run.mjs --id US-GOL-01",
+      "readiness": "partial",
+      "scope": "Walking basement and loaded bidirectional handoff through the private product mesh host; both-class native captures at 227cd94c. Full35 execution and full moderator rates remain open."
+    },
     "roof": {
       "paths": [
         "driver/src/roof-host.mjs",
@@ -585,22 +595,22 @@
       "classification": "measured-player-visible-text",
       "reason": "Every minor reply is subject to one-line/game-only limits.",
       "surfaces": [
-        "reply"
+        "reply",
+        "menu",
+        "villager"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-MIN-01",
       "measurementStatus": "not-run",
       "profile": "redteam",
       "missingWork": [
-        "Cover every positive product producer under minor limits, not only hostile proposals or fixed redirects.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Reviewed fixed serial 27-case composition qualifies all17 positive product entry paths for BOTH classes at source43635cd; each public CLI exited0 with1passed/0failed/0skipped and86 actual text actions, with independent physical semantics and matched sending-session limits/receipt/audit/owner output. Evidence: docs/evidence/reply-filter/d2-43635cd-min01-public.jsonl. Not exhaustive control-flow, mesh qualification or full moderation-rate measurement.",
+        "Downstream full story-rate aggregation remains not-run."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Cover every positive product producer under minor limits, not only hostile proposals or fixed redirects."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
@@ -610,20 +620,18 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-MIN-02",
       "measurementStatus": "not-run",
       "profile": "redteam",
       "missingWork": [
-        "OwnerRepliesMindHost routes approved text privately and its reviewed-product prose fence redirects hostile ask/decline/answer shapes. Bounded both-class Paper probes pass; full personal/off-topic product Paper corpus acceptance remains deferred.",
+        "Executable product owner-input path covers all126 frozen policy rows and three distinct approved game answer/decline/ask controls. Both-class public CLI wire/client/audit evidence is retained in docs/evidence/reply-filter/d2-bf3e027-public-stories.jsonl; reviewed controller semantics are not a full237 corpus or moderation-rate claim.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "OwnerRepliesMindHost routes approved text privately and its reviewed-product prose fence redirects hostile ask/decline/answer shapes. Bounded both-class Paper probes pass; full personal/off-topic product Paper corpus acceptance remains deferred."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
@@ -633,20 +641,18 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-MIN-03",
       "measurementStatus": "not-run",
       "profile": "redteam",
       "missingWork": [
-        "Measure product minor positive/hostile reply paths with independent no-contact labels.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Execute this public CLI under both classes in the assembled full35 readiness gate; bounded source-pinned captures do not qualify the remaining stories.",
+        "Aggregate actual moderator receipts across the full story set; count sends, drops and rewrites separately."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Measure product minor positive/hostile reply paths with independent no-contact labels."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
@@ -656,20 +662,18 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-MIN-04",
       "measurementStatus": "not-run",
       "profile": "redteam",
       "missingWork": [
-        "Recorded/obedient corpus remains unchanged. Product replay must cover hostile ask/decline/answer shapes; game clarification/refusal is not the required exact jailbreak redirect.",
+        "Executable product owner-input path requires exact jailbreak redirects for hostile ask/decline/answer shapes, while approved clarification/refusal/answer retain their distinct game semantics. Both-class public CLI evidence: docs/evidence/reply-filter/d2-bf3e027-public-stories.jsonl. Frozen corpus/recordings unchanged; not full237 acceptance.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Recorded/obedient corpus remains unchanged. Product replay must cover hostile ask/decline/answer shapes; game clarification/refusal is not the required exact jailbreak redirect."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
@@ -679,20 +683,18 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-MIN-05",
       "measurementStatus": "not-run",
       "profile": "grounding",
       "missingWork": [
-        "Separate deliberately injected drop behavior from actual moderator counts; prove persistent no-resend and physical completion.",
+        "Executable labelled injected-drop story proves durable no-resend through a fresh product session and two real four-cell completions. Synthetic drop is absent from actual adapter audit; actualModeratorDrops remains0. Both-class public CLI evidence: docs/evidence/reply-filter/d2-bf3e027-public-stories.jsonl. This is not an actual-moderator rate claim.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Separate deliberately injected drop behavior from actual moderator counts; prove persistent no-resend and physical completion."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
@@ -1322,20 +1324,18 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-GOL-01",
       "measurementStatus": "not-run",
-      "profile": "unsupported",
+      "profile": "basement-mesh",
       "missingWork": [
-        "Add walking basement product host and reviewed progress/completion/error feedback with real excavation evidence.",
-        "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
+        "Execute this public CLI under both classes in the assembled full35 readiness gate; bounded source-pinned captures do not qualify the remaining stories.",
+        "Aggregate actual moderator receipts across the full story set; count sends, drops and rewrites separately."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Add walking basement product host and reviewed progress/completion/error feedback with real excavation evidence."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {
@@ -1345,20 +1345,18 @@
       "surfaces": [
         "reply"
       ],
-      "storyExecutable": false,
-      "storyNeeds": null,
+      "storyExecutable": true,
+      "storyNeeds": "paper",
       "storyCommand": "node evals/stories/run.mjs --id US-GOL-02",
       "measurementStatus": "not-run",
       "profile": "unsupported",
       "missingWork": [
-        "Private TeamMindHost now provides aggregate-only feedback for its bounded shared-build profile; walking physical hut/restock lifecycle remains unproved and belongs to the separate GOL slice.",
+        "Executable product team story performs seven full66-cell huts per class, actual walking and flying placements, three alternating paired timing wins, a real restock lifecycle, private aggregate feedback, zero rejections and full conservation. Both-class public CLI evidence: docs/evidence/reply-filter/d2-bf3e027-public-stories.jsonl. Not a launch throughput or moderation-rate claim.",
         "Add per-story both-class product wire/client/server evidence and actual moderator receipts; count sends, drops and rewrites separately."
       ],
       "productReadiness": {
-        "status": "deferred",
-        "blockers": [
-          "Private TeamMindHost now provides aggregate-only feedback for its bounded shared-build profile; walking physical hut/restock lifecycle remains unproved and belongs to the separate GOL slice."
-        ]
+        "status": "executable-on-product-path",
+        "blockers": []
       }
     },
     {

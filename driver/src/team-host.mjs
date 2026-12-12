@@ -6,6 +6,7 @@ import {filterLine} from '../../minds/reply-filter/index.js';
 const clone=structuredClone;
 export class TeamMindHost {
  #context;#deliver;#custodies=new Map();#memory;#session=randomUUID();#tasks=new Set();#closed=false;#started=false;#fault;
+ #wake;#restockReported=false;#text=new Map();
  constructor({context,deliver,params,helpers}){
   this.#context=context;this.#deliver=deliver;
   if(!Array.isArray(helpers)||!helpers.length||helpers.length>2)throw Error('one or two team helpers required');
@@ -29,7 +30,19 @@ export class TeamMindHost {
  async start(){
   if(this.#closed||this.#started)throw Error('team controller unavailable');this.#started=true;
   this.#feed({kind:'team.tick'});
-  while(this.#tasks.size)await Promise.all([...this.#tasks]);
+  do {
+   while(this.#tasks.size)await Promise.all([...this.#tasks]);
+   if(this.#closed||this.#memory.status!=='running')break;
+   const waiting=this.#memory.members.filter(h=>h.memory.job?.status==='waiting-material');
+   if(!waiting.length)throw Error('shared build settled without a terminal or material wait');
+   // Keep the body-group slot while waiting. Poll only read-only source
+   // admission; never replay the old failed take/place or reallocate a region.
+   await new Promise(resolve=>{const timer=setTimeout(()=>{this.#wake=undefined;resolve(undefined);},1000);
+    this.#wake=()=>{clearTimeout(timer);this.#wake=undefined;resolve(undefined);};});
+   if(this.#closed)break;
+   if([...this.#custodies].some(([body,custody])=>this.#context(body)?.custody!==custody)){this.close();break;}
+   for(const h of waiting)this.#feed({kind:'job.tick',body:h.body});
+  }while(!this.#closed);
   if(this.#fault)throw this.#fault;return {disposition:'settled',status:this.#memory.status};
  }
  #feed(event){
@@ -43,6 +56,12 @@ export class TeamMindHost {
    out.actions.push({kind:'mc.reply',body,correlation_id:`team-summary-${randomUUID()}`,payload:{text:this.#memory.status==='done'
     ?`Shared build complete: ${total} / ${total} cells verified.`:'The shared build needs help. Please check the helpers and materials.'}});
   }
+  if(this.#memory.status==='running'&&!this.#restockReported&&this.#memory.members.some(h=>h.memory.job?.status==='waiting-material')){
+   this.#restockReported=true;
+   out.actions.push({kind:'mc.reply',body:this.#memory.members[0].body,correlation_id:`team-restock-${randomUUID()}`,
+    payload:{text:'Shared build is waiting for materials. Restock the source chest; the helpers will continue.'}});
+  }
+  for(const a of out.actions)if(a.kind==='mc.reply')this.#text.set(a.correlation_id,{text:a.payload.text,status:this.#memory.status});
   const byBody=new Map();for(const a of out.actions){if(!byBody.has(a.body))byBody.set(a.body,[]);byBody.get(a.body).push(a);}
   for(const actions of byBody.values()){
    const task=this.#effects(actions).catch(e=>{this.#fault=e;this.close();}).finally(()=>this.#tasks.delete(task));this.#tasks.add(task);
@@ -54,17 +73,22 @@ export class TeamMindHost {
    if(this.#closed||c?.custody!==custody){this.close();return;}
    const admit=()=>{
     if(this.#closed||this.#context(a.body)?.custody!==custody)return false;
-    if(a.kind==='mc.reply')return ['done','needs-help'].includes(this.#memory.status);
+    if(a.kind==='mc.reply'){
+     const intended=this.#text.get(a.correlation_id);
+     return intended?.text===a.payload.text&&intended.status===this.#memory.status
+      &&(intended.status!=='running'||this.#memory.members.some(h=>h.memory.job?.status==='waiting-material'));
+    }
     if(a.kind==='mc.stop')return this.#memory.pendingStops?.some(s=>s.body===a.body&&s.id===a.correlation_id)===true;
     if(this.#memory.status!=='running')return false;
     const member=this.#memory.members.find(h=>h.body===a.body),pending=member?.memory.inFlight;
     return (pending?.action??pending)?.correlation_id===a.correlation_id;
    };
-   if(!admit())continue;
-   if(a.kind==='mc.reply'&&filterLine(a.payload.text,{...c.policy,reply_chars:{minor:512,adult:512}},[],'template').decision!=='allow')throw Error('unreviewed team summary');
-   const event=await this.#deliver(a,custody,admit);if(event.kind==='mc.result')this.#feed(event);
+   if(!admit()){this.#text.delete(a.correlation_id);continue;}
+   if(a.kind==='mc.reply'&&filterLine(a.payload.text,c.policy,[],'template').text!==a.payload.text)throw Error('unreviewed team summary');
+   const event=await this.#deliver(a,custody,admit);this.#text.delete(a.correlation_id);
+   if(event.kind==='mc.result')this.#feed(event);
   }
  }
  snapshot(){if(this.#fault)throw this.#fault;return clone(this.#memory);}
- close(){this.#closed=true;}
+ close(){this.#closed=true;this.#text.clear();this.#wake?.();}
 }

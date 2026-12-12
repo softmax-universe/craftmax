@@ -70,6 +70,13 @@ export function step(event,memory){
   if(m.policy?.owner_online!==true)cancel();
   return {actions,memory:m};
  }
+ // Private host queue retirement is not a receipt: bind both ID and exact text,
+ // and never credit work or ban text that was not sent for moderation.
+ if(event.kind==='reply.unsent'){
+  if(typeof event.correlation_id==='string'&&Object.hasOwn(m.replies,event.correlation_id)
+   &&exact(event.payload,['text'])&&event.payload.text===m.replies[event.correlation_id])delete m.replies[event.correlation_id];
+  return {actions,memory:m};
+ }
  if(event.kind==='mc.result'&&Object.hasOwn(m.replies,event.correlation_id)){
   const text=m.replies[event.correlation_id];delete m.replies[event.correlation_id];
   if(event.payload?.code==='moderation_dropped'&&!m.banned.includes(text))m.banned.push(text);

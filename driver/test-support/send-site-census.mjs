@@ -61,6 +61,7 @@ const fixtureTools = new Set([
     // Actual native guest smoke owns disposable local state, never product ingress.
   'examples/coglet-companion/host_smoke.mjs',
   'examples/coglet-companion/product_smoke.mjs',
+  'examples/coglet-companion/factory_smoke.mjs',
 
 
 ]);

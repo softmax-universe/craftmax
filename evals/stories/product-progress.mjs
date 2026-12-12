@@ -52,6 +52,9 @@ export function productProgressSession(story,{dataClass='minor',replayPath}={}){
   await handViews(f,null);
   const all=rows(trace),sent=all.filter(r=>r.direction==='out'&&r.message.params?.body===f.body),audit=rows(auditFile).slice(baseline);
   assert.deepEqual(sent.filter(r=>['mc.goto','mc.dig','mc.place'].includes(r.message.method)).map(r=>r.message.method),['mc.goto','mc.dig','mc.goto','mc.place']);
+  const expectedLines=['I will move one block inside your claim.','Blocks placed: 0/1; source dug: 0/1.','Blocks placed: 0/1; source dug: 1/1.','I moved the block.','Blocks placed: 1/1; source dug: 1/1.'];
+  assert.deepEqual(sent.filter(r=>r.message.method==='mc.reply').map(r=>r.message.params.args.text),expectedLines);
+  assert.deepEqual(messages.filter(s=>s.startsWith(`${f.data.name}: `)),expectedLines.map(s=>`${f.data.name}: ${s}`));
   const statuses=sent.filter(r=>r.message.method==='mc.reply'&&r.message.params.args.text.startsWith('Blocks placed:'));
   assert.deepEqual(statuses.map(r=>r.message.params.args.text),['Blocks placed: 0/1; source dug: 0/1.','Blocks placed: 0/1; source dug: 1/1.','Blocks placed: 1/1; source dug: 1/1.']);
   for(const s of sent){const result=all.filter(r=>r.direction==='in'&&r.message.id===s.message.id&&r.message.result),a=audit.filter(r=>(r.id??r.action?.id)===s.message.id);assert.equal(result.length,1);assert.equal(a.length,1);assert.deepEqual(a[0].result,result[0].message.result);if(s.message.method==='mc.reply')assert.equal(result[0].message.result.evidence.shown,s.message.params.args.text);}
