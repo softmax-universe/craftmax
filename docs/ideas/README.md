@@ -132,7 +132,7 @@ The order to build these in, and what each depends on, is in [roadmap.md](../roa
 | [Flightdeck: Look-and-Talk gaze target routing, live `macos-ptt` partial bridge, warm PTT mic & streaming PCM TTS](flightdeck-gaze-ptt-and-voice-bridge.md) | `shipped` | high | [#309](https://github.com/softmax-universe/craftmax/issues/309) | Flightdeck gameplay UX audit (`voice-ui.mjs`, `macos-ptt`, `owner_snapshot.entity`) |
 | [Flightdeck: Interactive `Build Plan` spatial controls, `mc.preview` ghost approval bar & pre-flight `claim`/`floor_y` overlay](flightdeck-spatial-controls-and-constraint-overlay.md) | `shipped` | high | [#310](https://github.com/softmax-universe/craftmax/issues/310) | Flightdeck spatial UX audit (`build-plan.mjs`, `build-approval.mjs`, `adapter/preview.md`) |
 | [Flightdeck: Receipt-backed per-part and last-task Creative Undo (`Revert Part & Re-Steer`)](flightdeck-creative-part-undo.md) | `idea` | medium | [#311](https://github.com/softmax-universe/craftmax/issues/311) | Flightdeck creative building UX audit (`build-plan.mjs` + adapter receipts) |
-| [Flightdeck: Loopback 1-click `[+ Helper]` spawning and body-class picker (`Allay` / `Silicon Golem` / `Villager`)](flightdeck-helper-spawn-and-class-picker.md) | `idea` | medium | [#312](https://github.com/softmax-universe/craftmax/issues/312) | Flightdeck multi-helper UX audit (`FD-1`, `FabricRuntime`, `HelperBodies`) |
+| [Flightdeck: Loopback 1-click `[+ Helper]` spawning and body-class picker (`Allay` / `Silicon Golem` / `Villager`)](flightdeck-helper-spawn-and-class-picker.md) | `shipped` | medium | [#312](https://github.com/softmax-universe/craftmax/issues/312) | Flightdeck multi-helper UX audit (`FD-1`, `FabricRuntime`, `HelperBodies`) |
 
 ## Source catalogs
 

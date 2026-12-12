@@ -50,9 +50,12 @@ ol.structured {padding-left:20px;margin:0}
 
 .row {display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
 .flightdeck {height:100dvh;display:grid;grid-template-rows:36px minmax(0,1fr)}
-.topbar {display:flex;align-items:center;gap:4px;padding:3px 6px;background:var(--panel);border-bottom:1px solid var(--line);min-width:0}
+.topbar {position:relative;z-index:2;display:flex;align-items:center;gap:4px;padding:3px 6px;background:var(--panel);border-bottom:1px solid var(--line);min-width:0}
 .topbar > button {white-space:nowrap;flex:none}
 #roster {display:flex;align-items:center;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+#helper-picker {position:absolute;top:100%;right:10px;z-index:6;display:grid;gap:6px;padding:10px;width:min(260px,90vw)}
+#helper-picker[hidden] {display:none}
+#helper-spawn-status {position:absolute;top:100%;right:10px;z-index:5;padding:5px 8px;background:var(--panel);font-size:.75rem}
 #roster button {flex:none;max-width:145px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stop,.bad,.unread {color:var(--danger)}
 #workspace {
