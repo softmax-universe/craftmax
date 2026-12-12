@@ -10,7 +10,7 @@ const clip = (value, limit = 160) => {
 // A short "Yes, that's what I meant" reply is never a goal: the Slow Loop keeps
 // working on the preceding request. Mirrors `is_confirmation` in minecraft-product.
 const FILLER = new Set(('yes yeah yep yup ya ok okay sure correct right exactly absolutely definitely affirmative indeed please do it go ahead ' +
-  'that that\'s thats this is was what i meant mean want wanted thanks thank you so just the one sir').split(' '));
+  'that that\'s thats this is was what i meant mean want wanted thanks thank you so just the one sir thing proceed of').split(' '));
 const CONFIRM = new Set('yes yeah yep yup ya ok okay sure correct right exactly absolutely definitely affirmative indeed meant mean want wanted go do'.split(' '));
 export const isConfirmation = text => {
   const words = String(text ?? '').toLowerCase().replace(/\u2019/g, "'").split(/[^\p{L}\p{N}']+/u).filter(Boolean);
@@ -175,15 +175,21 @@ export class NativeTelemetry {
     ctx.plan = { reply: clip(decision?.reply ?? '', 160), action: decision?.action
       ? { skill: decision.action.skill, args: clip(decision.action.args_json ?? '', 120) } : null,
     model_ms: round(ms), at: this.clock(), step: (ctx.plan?.step ?? 0) + 1 };
-    const progress = progressOf(decision?.thought);
+    this.setContext('slow', { plan: ctx.plan.action ? `${ctx.plan.action.skill} ${ctx.plan.action.args}` : 'reply only' });
+    this.hop('slow', 'product', 'plan.decision', ctx.plan.action ? `${ctx.plan.action.skill} ${ctx.plan.action.args}` : clip(ctx.plan.reply, 80), { ms });
+  }
+  // Only the guest's validated, committed event can change goal/progress.
+  acceptedGoal(body, decision, correlation_id) {
+    const ctx = this.ctx(body);
+    if (ctx.goal?.id !== `goal-${correlation_id}`) return;
+    const progress = progressOf(decision?.text);
     const title = typeof decision?.goal_title === 'string' && decision.goal_title.trim()
       && !isConfirmation(decision.goal_title) ? clip(decision.goal_title.trim(), 240) : undefined;
     if (ctx.goal?.status === 'active' && (title || progress)) {
       ctx.goal = { ...ctx.goal, ...(title && { title, synthesized: true }), ...(progress && { progress }) };
       if (this.activeGoal?.id === ctx.goal.id) { this.activeGoal = ctx.goal; this.setContext('product', { active_goal: this.goalLabel(ctx.goal) }); }
     }
-    this.setContext('slow', { plan: ctx.plan.action ? `${ctx.plan.action.skill} ${ctx.plan.action.args}` : 'reply only' });
-    this.hop('slow', 'product', 'plan.decision', ctx.plan.action ? `${ctx.plan.action.skill} ${ctx.plan.action.args}` : clip(ctx.plan.reply, 80), { ms });
+    this.publish();
   }
   actionStart(body, { id, op, args }) {
     const ctx = this.ctx(body);

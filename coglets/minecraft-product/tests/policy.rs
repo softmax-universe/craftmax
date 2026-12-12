@@ -642,9 +642,57 @@ fn new_substantive_request_replaces_the_pinned_goal_and_confirmations_chain() {
     assert_eq!(p["recent_user_requests"].as_array().unwrap().len(), 4);
 }
 #[test]
+fn confirmation_carries_grounding_and_receipts_but_new_goals_and_cancel_retire_them() {
+    let mut h = MemoryHost::default();
+    let first = "1".repeat(32);
+    let snapshot = json!({"target":{"x":7,"y":70,"z":9}});
+    h.event(USER, "user.request", json!({"intent":FIVE,"owner_snapshot_json":snapshot.to_string()}), &first).unwrap();
+    let req = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"action":{"skill":"come","args_json":"{}"}}).to_string()}), &first).unwrap();
+    let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":json!({"source":"adapter","result":{"status":"done","code":"arrived"}}).to_string()}), &first).unwrap();
+    let req = h.models.last().unwrap().id.clone();
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null}"}), &first).unwrap();
+    for (i, intent) in ["sure thing", "Yes, that is what I meant, proceed.", "Build a new tower"].iter().enumerate() {
+        let corr = format!("{:032x}", i + 2);
+        h.event(USER, "user.request", json!({"intent":intent,"owner_snapshot_json":"{}"}), &corr).unwrap();
+        let p = prompt_json(&h, h.models.len()-1);
+        if i < 2 {
+            assert_eq!(p["active_request"], FIVE);
+            assert_eq!(p["command_owner_snapshot"], snapshot);
+            assert!(p["adapter_receipts_json"][0].as_str().unwrap().contains("arrived"));
+        } else {
+            assert_eq!(p["command_owner_snapshot"], json!({}));
+            assert_eq!(p["adapter_receipts_json"], json!([]));
+        }
+        let req = h.models.last().unwrap().id.clone();
+        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null}"}), &corr).unwrap();
+    }
+    h.event(USER, "host.cancel", json!({}), &first).unwrap();
+    h.event(USER, "user.request", json!({"intent":"Yes"}), &"9".repeat(32)).unwrap();
+    let p = prompt_json(&h, h.models.len()-1);
+    assert_eq!(p["command_owner_snapshot"], Value::Null);
+    assert_eq!(p["adapter_receipts_json"], json!([]));
+}
+#[test]
+fn legacy_active_job_recovers_goal_before_receipt_continuation() {
+    let mut h = MemoryHost::default(); let req = h.request();
+    h.plan(&req, json!({"skill":"come","args_json":"{}"}));
+    let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    let path = "/data/minecraft-product.json";
+    let mut saved: Value = serde_json::from_slice(&h.files[path]).unwrap();
+    for name in ["goal", "goal_snapshot", "goal_receipts", "recent_requests"] { saved.as_object_mut().unwrap().remove(name); }
+    for name in ["active_request", "recent_user_requests"] { saved["active"].as_object_mut().unwrap().remove(name); }
+    h.files.insert(path.into(), serde_json::to_vec(&saved).unwrap());
+    h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":json!({"source":"adapter","result":{"status":"done"}}).to_string()}), &"1".repeat(32)).unwrap();
+    let p = prompt_json(&h, 1);
+    assert_eq!(p["active_request"], p["owner_request"]);
+    assert!(p["active_request"].as_str().unwrap().contains("come beside me"));
+}
+#[test]
 fn confirmation_detection_is_conservative() {
-    for yes in ["Yes, that's what I meant.", "yes", "Yeah exactly!", "Okay, go ahead", "Yes, that\u{2019}s what I meant", "sure thing"] {
-        assert_eq!(is_confirmation(yes), yes != "sure thing", "{yes}");
+    for yes in ["Yes, that's what I meant.", "yes", "Yeah exactly!", "Okay, go ahead", "Yes, that\u{2019}s what I meant", "sure thing", "Yes, that is what I meant, proceed."] {
+        assert!(is_confirmation(yes), "{yes}");
     }
     for no in ["Yes, build a castle", "come here", "", "Add five stories to the house", "no, that's not what I meant"] {
         assert!(!is_confirmation(no), "{no}");
@@ -671,6 +719,16 @@ fn planner_accepts_synthesized_goal_title_without_changing_action_authority() {
         "decision_json":json!({"goal_title":"Stand beside the owner","thought":"0/1 moves complete",
             "action":{"skill":"come","args_json":"{}"}}).to_string()}), &"1".repeat(32)).unwrap();
     assert!(h.actions.iter().any(|a| a.capability == "minecraft.act"));
+    let accepted = h.actions.iter().find(|a| a.capability == "product.thought").unwrap();
+    assert_eq!(accepted.args["goal_title"].as_text(), Some("Stand beside the owner"));
+}
+#[test]
+fn rejected_decisions_cannot_publish_goal_or_progress() {
+    let mut h = MemoryHost::default(); let req = h.request();
+    h.event(PLANNER, "model.result", json!({"request_id":req, "decision_json":json!({
+        "goal_title":"Invented success", "thought":"5/5 complete",
+        "action":{"skill":"uninstalled","args_json":"{}"}}).to_string()}), &"1".repeat(32)).unwrap();
+    assert!(!h.actions.iter().any(|a| a.capability == "product.thought"));
 }
 #[test]
 fn cancellation_retires_goal_context_and_old_state_without_goal_fields_still_loads() {

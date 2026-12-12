@@ -165,6 +165,8 @@ test('NativeProduct drives live hops, loop context and a Factory command through
       if (event.kind === 'user.request') emit({ type: 'llm.complete', guest: 'product', record_hash: 'b'.repeat(64),
         request: { id: requestId, model: 'minecraft-planner', correlation_id: corr, input: { prompt: 'PROMPT' } } });
       if (event.kind === 'model.result') {
+        emit({ type: 'product.thought', guest: 'product', action: { id: actionId, correlation_id: event.correlation_id,
+          args: { text: '0/1 moves complete', goal_title: 'Walk to the grounded destination' } } });
         if (++turn === 1) emit({ type: 'minecraft.act', guest: 'product', record_hash: 'a'.repeat(64),
           action: { id: actionId, correlation_id: corr, args: { op: 'mc.goto', args_json: '{"x":1}' } } });
       }
@@ -183,6 +185,7 @@ test('NativeProduct drives live hops, loop context and a Factory command through
     'deck>product:user.request', 'product>slow:plan.request', 'slow>model-port:llm.complete', 'model-port>product:model.result',
     'slow>product:plan.decision', 'product>fast:primitive.start', 'fast>paper:mc.goto', 'paper>product:body.receipt'].filter(Boolean));
   assert.equal(sidecar.view.native.slow_loop.plan.action.skill, 'goto');
+  assert.equal(sidecar.view.native.slow_loop.active_goal.title, 'Walk to the grounded destination (0/1)');
   assert.equal(sidecar.view.native.fast_loop.receipts[0].status, 'done');
   assert.equal(sidecar.view.native.slow_loop.active_goal.status, 'done');
   await product.factory(ticket, { goal: 'Add mc.sleep' });
@@ -224,13 +227,16 @@ test('Goal never shows a raw confirmation; it keeps the original request with li
   assert.equal(coglet(sidecar, 'product').internal.context.active_goal, five);
   telemetry.plannerRequest('h_pip', JSON.stringify({ instruction: 'x', owner_request: "Yes, that's what I meant.", active_request: five }));
   const synthesized = 'Add 5 stories with windows and doors to the 5x5 stone-brick house';
-  telemetry.planned('h_pip', JSON.stringify({ goal_title: synthesized, thought: '2/5 stories complete, starting story 3/5', action: null }), 5);
+  telemetry.planned('h_pip', JSON.stringify({ goal_title: 'Unvalidated title', thought: '5/5 complete', action: null }), 5);
+  assert.equal(goal().title, five);
+  telemetry.acceptedGoal('h_pip', { goal_title: synthesized, text: '2/5 stories complete, starting story 3/5' }, requestId);
   assert.deepEqual(goal(), { title: `${synthesized} (2/5)`, status: 'active', progress: '2/5' });
   assert.equal(coglet(sidecar, 'product').internal.context.active_goal, `${synthesized} (2/5)`);
   assert.match(sidecar.view.native.slow_loop.prompt_xray.layers[2].content, /five stories/);
   telemetry.plannerRequest('h_pip', JSON.stringify({ owner_request: "Yes, that's what I meant.", active_request: five }));
   assert.equal(goal().title, `${synthesized} (2/5)`);
-  telemetry.planned('h_pip', JSON.stringify({ goal_title: "Yes, that's what I meant.", action: null }), 5);
+  telemetry.acceptedGoal('h_pip', { goal_title: "Yes, that's what I meant." }, requestId);
+  telemetry.acceptedGoal('h_pip', { goal_title: 'Stale title', text: '5/5 complete' }, corr);
   assert.equal(goal().title, `${synthesized} (2/5)`);
   telemetry.turnEnded('h_pip', requestId, 'done');
   assert.equal(goal().status, 'done');

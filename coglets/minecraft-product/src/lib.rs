@@ -32,6 +32,10 @@ struct State {
     /// (e.g. "five stories") stay pinned across every planner round.
     #[serde(default)]
     goal: Option<String>,
+    #[serde(default)]
+    goal_snapshot: Option<Value>,
+    #[serde(default)]
+    goal_receipts: Vec<String>,
     /// Rolling window of the most recent owner turns, oldest first.
     #[serde(default)]
     recent_requests: Vec<String>,
@@ -116,11 +120,11 @@ const RECENT_REQUEST_CHARS: usize = 1024;
 /// ("Yes, that's what I meant") rather than stating a new one. Every word must
 /// be confirmation filler, so "yes, build a castle" stays a new request.
 pub fn is_confirmation(intent: &str) -> bool {
-    const FILLER: [&str; 40] = [
+    const FILLER: [&str; 43] = [
         "yes", "yeah", "yep", "yup", "ya", "ok", "okay", "sure", "correct", "right", "exactly",
         "absolutely", "definitely", "affirmative", "indeed", "please", "do", "it", "go", "ahead",
         "that", "that's", "thats", "this", "is", "was", "what", "i", "meant", "mean", "want",
-        "wanted", "thanks", "thank", "you", "so", "just", "the", "one", "sir",
+        "wanted", "thanks", "thank", "you", "so", "just", "the", "one", "sir", "thing", "proceed", "of",
     ];
     let norm = intent.to_lowercase().replace('\u{2019}', "'");
     let words: Vec<&str> = norm
@@ -573,6 +577,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
         "host.cancel" => {
             s.observation = None;
             s.goal = None;
+            s.goal_snapshot = None;
+            s.goal_receipts.clear();
             s.recent_requests.clear();
             if let Some(job) = s.active.take() {
                 report(ctx, &job, "cancelled")?;
@@ -630,7 +636,12 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 })
                 .transpose()?;
             s.requests.push(e.correlation_id.clone());
-            let active_request = match (&s.goal, is_confirmation(intent)) {
+            let continuing = s.goal.is_some() && is_confirmation(intent);
+            if !continuing {
+                s.goal_snapshot = command_owner_snapshot.clone();
+                s.goal_receipts.clear();
+            }
+            let active_request = match (&s.goal, continuing) {
                 (Some(goal), true) => goal.clone(),
                 _ => intent.to_owned(),
             };
@@ -646,13 +657,13 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 intent: intent.into(),
                 active_request,
                 recent_user_requests,
-                command_owner_snapshot,
+                command_owner_snapshot: s.goal_snapshot.clone(),
                 play_profile,
                 advertised_ops,
                 rounds: 0,
                 model: None,
                 flight: None,
-                receipts: vec![],
+                receipts: s.goal_receipts.clone(),
                 last_done: None,
                 last_reply: None,
                 queue: vec![],
@@ -707,11 +718,11 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
                 return report(ctx, &job, "refused");
             };
-            if let Some(thought) = decision.thought {
+            if decision.thought.is_some() || decision.goal_title.is_some() {
                 emit(
                     ctx,
                     "product.thought",
-                    json!({"text":thought}),
+                    json!({"text":decision.thought,"goal_title":decision.goal_title}),
                     &job.correlation,
                 )?;
             }
@@ -781,6 +792,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
             job.receipts.push(json!({"action_id":flight.id,"op":flight.op,"args_json":flight.args_json,"outcome":receipt}).to_string());
             compact_receipts(&mut job.receipts);
+            s.goal_receipts = job.receipts.clone();
             job.flight = None;
             // A bounded batch continues in the Fast Loop only after a confirmed
             // `done`; any other terminal status drops the rest back to the planner.
@@ -812,6 +824,16 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
         Some(_) => return Err(HostError::ResourceExhausted),
         None => State::default(),
     };
+    // Old checkpoints predate the pinned goal fields. Repair from the active
+    // job before processing a receipt or model continuation.
+    if let Some(job) = &mut s.active {
+        if job.active_request.is_empty() { job.active_request = job.intent.clone(); }
+        if s.goal.is_none() {
+            s.goal = Some(job.active_request.clone());
+            s.goal_snapshot = job.command_owner_snapshot.clone();
+            s.goal_receipts = job.receipts.clone();
+        }
+    }
     for event in events {
         apply(ctx, &mut s, event)?;
     }

@@ -98,6 +98,7 @@
 - Deck `test/{progress,inspector,ui}.test.mjs`: counts≠ACKs; only visible Errors read. UI: README#ui-module-ownership.
 
 - Deck: `test/native-*.test.mjs`; release/`CRAFTMAX_INIT=1`. Node≠Paper. Stop pins owner/route; reconnect drops inventory.
+- Slow goals: confirmations carry the original request/snapshot/receipts; new substantive goals and Stop retire them. Flightdeck titles/counts come from validated `product.thought`, not raw model completions. Policy tests: `cargo test --locked --manifest-path coglets/minecraft-product/Cargo.toml`.
 - Native: state≤16KiB, receipts≤8KiB; summaries keep totals/truncation. Chat FIFO≤4 pins each snapshot. Plans fit32KiB frames. Full trace; prose needs adult custody/committed observations. Cold WAMR may time out.
 
 - Inventory epochs fence snapshots/helper ABA; position updates preserve custody. POST timeout65s uncertain; never auto-retry.
