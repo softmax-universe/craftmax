@@ -1,5 +1,6 @@
 // Command Deck's native product edge: observations, controls and Face projection.
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { EpisodicTimeline, TIMELINE_COGLET, TIMELINE_LIMIT } from './episodic-timeline.mjs';
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
@@ -17,6 +18,9 @@ import { actionOutcome } from './outcome.mjs';
 import catalog from '../../coglets/minecraft-product/catalog.json' with {type:'json'};
 import {configuredWorldMemory} from './world-memory.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
+import { NativeTelemetry } from './native-telemetry.mjs';
+import { capabilityTickets } from './factory-tickets.mjs';
+import { COGLET_REVISION } from './coglet-host.mjs';
 
 export async function nativeDeck({ env, directory, connector, sidecar, body, owner, modelPort,
   createHost, createHud = () => null }) {
@@ -32,6 +36,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
   const voiceTurns = new Map(), custody = new Map();
+  const telemetry = new NativeTelemetry({ body: () => activeBody, outcome: actionOutcome,
+    emit: (type, data) => sidecar.emit(type, data),
+    xray: () => sidecar.slowSnapshot(), factoryTickets: () => capabilityTickets(directory, { limit: 16 }) });
+  telemetry.start();
   let hud = body ? createHud(body, () => pinSelected(body)) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
   const retiring = new Map(), startups = new Map(), bootStops = new Map();
@@ -175,6 +183,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (shown) sidecar.shown({ ...message, text: shownText, source: 'adapter',
         ...(capped ? { id: `shown:${message.id}`, supplemental: true } : {}) });
       sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Paper' });
+      telemetry.hop('face', 'paper', 'mc.reply', shown ? 'shown to owner' : 'reply refused', { ok: shown, error: 'not shown' });
       // Speech precedes the mission disposition: only an idle or finished mission may show the reply as `done`.
       // The last guest-reported disposition is tracked even when the display ledger is full.
       const missionNow = lastDisposition.get(target);
@@ -197,6 +206,21 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       }
     }
   };
+  // Fast Loop episodic memory lives beside World-Memory under the state root, one bounded file per
+  // owner/body. It is advisory recall for the Slow Loop and Flightdeck, never an authority input.
+  function episodicTimeline(target) {
+    const key = createHash('sha256').update(JSON.stringify({ owner, body: target })).digest('hex');
+    const publish = snapshot => {
+      if (closed) return;
+      sidecar.emit('memory.timeline', { body: target, ...snapshot });
+      sidecar.emit('coglet.status', { name: TIMELINE_COGLET, health: 'running', class: 'memory',
+        calls: snapshot.entries.length, data_revision: snapshot.revision });
+    };
+    const timeline = new EpisodicTimeline({ file: join(directory, 'episodic-timeline', `${key}.json`), onChange: publish,
+      limit: Number(env.CRAFTMAX_TIMELINE_LIMIT ?? TIMELINE_LIMIT) });
+    publish(timeline.snapshot());
+    return timeline;
+  }
   function productFor(target) {
     if (startups.has(target)) return startups.get(target);
     const startup = startProduct(target);
@@ -220,6 +244,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     checkStartup();
     if (products.has(target)) return products.get(target);
     const stateRoot = join(directory, target);
+    const timeline = episodicTimeline(target);
     const bin = env.COGLET_BIN ?? fileURLToPath(new URL('../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url));
     const retained = existsSync(stateRoot);
     if (!createHost && !retained) {
@@ -230,7 +255,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     }
     checkStartup();
     const product = new NativeProduct({ connector, server: 'paper', body: target, owner, modelPort: port,
-      stateRoot, bin, needsRecovery: retained, ...(createHost ? { createHost } : {}), onOutput: output(target),
+      stateRoot, bin, needsRecovery: retained, timeline, telemetry, ...(createHost ? { createHost } : {}), onOutput: output(target),
       onClose: () => { if (products.get(target) === product) intents.close(target); },
       onAction: (type, value) => { sidecar.emit(type, { ...value,
         ...(value.receipt ? actionOutcome(value.receipt) : {}) }); refresh(); } });
@@ -238,6 +263,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     let appearance;
     try {
       await product.boot();
+      telemetry.ready(COGLET_REVISION);
       if (closed || products.get(target) !== product) throw Error('Helper custody changed during startup');
       // A helper selected after startup inherits only its retained authenticated
       // announcement, never another helper's lease, pending request or journal.
@@ -565,6 +591,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         try { await hud?.close(); }
         finally {
           closed = true;
+          telemetry.closed();
           connector.off('notification', notification); connector.off('transport-closed', disconnected);
           for (const binding of ingresses.values()) binding.close();
           intents.closeAll();

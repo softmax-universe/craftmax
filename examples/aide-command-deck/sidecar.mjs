@@ -137,7 +137,7 @@ export class Sidecar {
     this.face = createFaceObserver({now});
     this.trace = createTrace({sanitize,limit});
     this.traceTasks = new Map(); this.traceChat = new Map(); this.traceSlow = null;
-    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
+    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],memory:{},tasks:[],goals:[],chat:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
   }
   pinThread(thread) {
     if (typeof thread !== 'string' || !thread) throw Error('Expected conversation thread');
@@ -280,7 +280,8 @@ export class Sidecar {
     if(!admitted)xray.layers[2]={id:'L3',title:'Command-Time Envelope & Gaze Grounding',available:false,owner_snapshot:null};
     return xray;
   }
-  memorySnapshot() { return sanitize(projectMemory({view:this.view,...this.memoryContext})); }
+  memorySnapshot() { return {...sanitize(projectMemory({view:this.view,...this.memoryContext})),
+    'memory/timeline':this.view.memory?.['memory/timeline'] ?? {}}; }
   snapshot() {
     const memory=this.memorySnapshot();
     return structuredClone({...this.view,memory,coglets:[...this.view.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(memory)],build_plan:this.buildSnapshot()});
@@ -357,15 +358,24 @@ export class Sidecar {
     }
     if (type === 'presence.update') v.presence = d;
     if (type === 'memory.update') {
-      v.memory = d;
-      v.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(d)];
+      v.memory = {...d,'memory/timeline':v.memory?.['memory/timeline']};
+      v.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/') || c.name === 'memory/timeline'),...memoryCogletStatuses(d)];
+    }
+    // Fast Loop episodic timeline projection: latest bounded snapshot per body, keyed by coglet name.
+    if (type === 'memory.timeline' && typeof d.body === 'string') {
+      const {body,...snapshot} = d;
+      // Bound the aggregate reconnect projection as well as each persisted timeline.
+      const timelines = {...v.memory?.['memory/timeline']}; delete timelines[body];
+      timelines[body] = {...snapshot,entries:(snapshot.entries ?? []).slice(-100)};
+      v.memory = {...v.memory,'memory/timeline':Object.fromEntries(Object.entries(timelines).slice(-8))};
     }
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
+    if (type === 'native.context') v.native = d;
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
-    if (type !== 'memory.update' && type !== 'state.update' && type !== 'task.update' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
+    if (type !== 'memory.update' && type !== 'memory.timeline' && type !== 'state.update' && type !== 'task.update' && type !== 'native.context' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
     // No subscriber needs a wire frame yet; the sanitized projection above is
     // still retained for reconnect snapshots.
     if (this.clients.size) {
