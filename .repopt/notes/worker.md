@@ -93,9 +93,9 @@
 
 ## Deck voice
 
-- PCM ≤2MB, cancel on disconnect/deadline; MP3 buffered. TTS max2 retries (network/429/5xx), status retained/body redacted. Busy chat <=4/4096 bytes; Stop/custody discards. Deck tests≠acoustics.
+- PCM ≤2MB; cancel on disconnect/deadline. TTS max2 retries (network/429/5xx), status retained/body redacted. Busy chat <=4/4096 bytes, discarded on Stop/custody loss. Tests≠acoustics.
 
-- Deck `test/{progress,inspector,ui}.test.mjs`: counts≠ACKs. Select tab before expanding; only visible Errors read. UI/ARIA: README#ui-module-ownership.
+- Deck `test/{progress,inspector,ui}.test.mjs`: counts≠ACKs; only visible Errors read. UI: README#ui-module-ownership.
 
 - Native Deck: README, `test/native-*.test.mjs`; release/`CRAFTMAX_INIT=1`. Node≠Paper/acoustics. Final Stop pins owner/route; reconnect drops old inventory.
 - Native Paper: guest state ≤16 KiB, receipt ≤8 KiB with truncation marker. Full action trace. Prose proof needs adult custody and committed observation. Cold WAMR setup may time out.
