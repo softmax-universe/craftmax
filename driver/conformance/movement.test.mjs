@@ -67,12 +67,11 @@ test('an enclosed body reports stuck after three seconds, stays running and expi
   await sleep(300); await agree(f,end,0.15);
 });
 
-test('roam and non-owner gates reject movement without any world effect',async t=>{
+test('roam and unavailable-target gates reject movement without any world effect',async t=>{
   const f=await fixture(t),at=await serverPos(f);
   assert.equal((await f.c.act('mc.goto',f.body,{x:200,y:80,z:0})).result.code,'not_in_claim');
   const other=await f.c.act('mc.follow',f.body,{player:'p_stranger',dist:3,seconds:1});
   assert.equal(other.result.status,'rejected');
-  assert.equal(other.result.code,'not_in_claim');
-  assert.equal(other.result.note,"supplied player ID is not this body's owner");
+  assert.equal(other.result.code,'no_path');
   await agree(f,at,0.15);
 });

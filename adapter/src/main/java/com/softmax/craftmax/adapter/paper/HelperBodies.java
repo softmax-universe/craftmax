@@ -917,6 +917,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (p == null || !p.getWorld().equals(entity.getWorld())) return null;
             Location l = p.getLocation(); return new Vec3(l.getX(), l.getY(), l.getZ());
         }
+        public Vec3 targetPosition(String id) { return MovementTargets.resolve(entity, id, HelperBodies.this::playerId, key -> bodies.containsKey(key) ? bodies.get(key).entity : null); }
+        public boolean fastTravel() { return plugin.getConfig().getBoolean("creative-helper", false) && !plugin.getConfig().getBoolean("enforce-claims", true); }
         public boolean canRoam(Vec3 to) {
             if (!plugin.getConfig().getBoolean("enforce-claims", true)) {
                 return to.y() >= entity.getWorld().getMinHeight() && to.y() < entity.getWorld().getMaxHeight();

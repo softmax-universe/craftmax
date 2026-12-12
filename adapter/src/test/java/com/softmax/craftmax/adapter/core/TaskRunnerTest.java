@@ -84,6 +84,30 @@ class TaskRunnerTest {
         world.blocked=false; tick(50);
         assertEquals("arrived",results.getFirst().code());
     }
+    @Test void followsAnyLiveTargetAndFailsWhenItDisappears() {
+        Vec3[] target={new Vec3(12,80,0)};
+        World host=new World() { public Vec3 targetPosition(String id) { return target[0]; } };
+        var r=new TaskRunner(host,()->now,(id,pos)->{});
+        r.submit(new Action("entity","mc.follow","h_1",5,Map.of("entity","e_cow","dist",2,"seconds",5)),results::add);
+        for(int i=0;i<30;i++){now+=50;r.tick();}
+        assertTrue(host.pos.distance(target[0])<=2);
+        target[0]=new Vec3(20,80,0);
+        for(int i=0;i<30;i++){now+=50;r.tick();}
+        assertTrue(host.pos.distance(target[0])<=2);
+        target[0]=null;r.tick();
+        assertEquals("interrupted",results.getFirst().code());
+    }
+    @Test void creativeLongRangeGotoUsesOneActionAndStillChecksRoam() {
+        World host=new World(){ public boolean fastTravel(){return true;} };
+        var r=new TaskRunner(host,()->now,(id,pos)->{});
+        r.submit(new Action("far","mc.goto","h_1",5,Map.of("x",10000,"y",80,"z",10000)),results::add);
+        r.tick();
+        assertEquals("arrived",results.getFirst().code());
+        assertTrue(host.pos.distance(new Vec3(10000,80,10000))<=1);
+        host.allowed=false;
+        r.submit(new Action("denied","mc.goto","h_1",5,Map.of("x",20000,"y",80,"z",20000)),results::add);
+        assertEquals("not_in_claim",results.getLast().code());
+    }
     @Test void followTracksAMovingOwnerAndCompletesAtEqualDeadline() {
         runner.submit(new Action("f","mc.follow","h_1",3,Map.of("player","p_owner","dist",2,"seconds",3)),results::add);
         tick(25); world.owner=new Vec3(15,80,0); tick(35);
@@ -130,8 +154,7 @@ class TaskRunnerTest {
         for(String op:List.of("mc.follow","mc.goto")) {
             runner.submit(new Action(op,op,"h_1",5,Map.of("player","p_other","seconds",3)),results::add);
             assertEquals("rejected",results.getLast().status());
-            assertEquals("not_in_claim",results.getLast().code());
-            assertEquals("supplied player ID is not this body's owner",results.getLast().note());
+            assertEquals("no_path",results.getLast().code());
         }
         assertEquals(0,world.moves); assertNull(runner.activeId());
     }
@@ -157,7 +180,7 @@ class TaskRunnerTest {
         assertEquals("rejected",results.getLast().status());
         world.owner=null;
         runner.submit(new Action("f","mc.goto","h_1",5,Map.of("player","p_owner")),results::add);
-        assertEquals("no_owner_online",results.getLast().code());
+        assertEquals("no_path",results.getLast().code());
         world.allowed=false; runner.submit(go("a",5),results::add);
         assertEquals("not_in_claim",results.getLast().code()); assertEquals(0,world.moves);
     }
