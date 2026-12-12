@@ -1,5 +1,6 @@
 export const chatHTML = `<div id="chat-list" role="log" aria-live="polite" aria-relevant="additions text"></div>
   <div id="hud-whisper" hidden></div>
+  <div id="voice-mirror" class="voice-mirror" role="status" aria-live="polite" hidden><b id="voice-mirror-badge"></b> <span id="voice-mirror-text"></span></div>
   <form id="chat-form" class="composer">
     <div class="composer-line">
       <button id="voice-record" type="button" aria-label="Hold V to talk" aria-pressed="false" title="Hold V to talk" hidden>Hold V</button>

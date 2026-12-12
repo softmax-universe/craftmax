@@ -42,6 +42,12 @@ test('structure queries fail closed on the partial client adapter without world 
   assert.deepEqual(f.calls, []);
 });
 
+test('nearest_blocks opt-in still returns plain rows on the client adapter', async () => {
+  const f = fixture();
+  const response = await outcome(f.session, request('mc.query', {what: 'nearest_blocks', include_state: true}), 'done', 'queried');
+  assert.deepEqual(response.evidence, {what: 'nearest_blocks', blocks: [{pos: point, block: 'minecraft:stone'}]});
+});
+
 test('announcement and afterResult validate actual schemas, order, capabilities, immutable metadata', async () => {
   const f = fixture(); f.metadata.player = 'p_changed'; f.metadata.data_class = 'adult';
   f.announce();
@@ -382,6 +388,16 @@ test('obsidian uses the same policy, reach and exact material-loss placement con
   }
 });
 const placeRequest = () => request('mc.place', { ...point, block: 'minecraft:dirt', face: 'top' });
+
+test('explicit place state is refused before block inspection or upstream submission', async () => {
+  const f = placementFixture('obsidian');
+  f.bridge.inspectBlock = () => assert.fail('must not inspect target');
+  f.bridge.port.run = () => assert.fail('must not submit');
+  const before = structuredClone(f.o.inventory);
+  await outcome(f.session, request('mc.place', {...point, block: 'minecraft:obsidian', state: 'minecraft:obsidian'}), 'rejected', 'unsupported');
+  assert.deepEqual(f.o.inventory, before);
+  assert.deepEqual(f.o.near, [block('air')]);
+});
 
 test('place requires a fresh visible block change AND exactly one own item consumed without movement', async () => {
   for (const variant of ['good', 'settled', 'unchanged', 'wrong', 'no_loss', 'two_lost', 'moved', 'stale', 'old_session', 'occluded', 'missing']) {

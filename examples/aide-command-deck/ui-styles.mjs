@@ -57,6 +57,8 @@ dt {color:var(--muted)} dd {margin:0}
 .receipt summary::before {content:'▸ '}
 .receipt[open] > summary::before {content:'▾ '}
 .burst > .receipt {margin-left:8px}
+#voice-mirror {padding:2px 8px;font-size:.88rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#voice-mirror b {color:var(--accent,inherit)}
 #hud-whisper {padding:2px 8px;font-size:.88rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .composer {padding:6px;background:var(--panel);border-top:1px solid var(--line)}
 .composer-line {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px;align-items:end}

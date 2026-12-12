@@ -134,7 +134,7 @@ A completed box is attached as `region: {min:{x,y,z}, max:{x,y,z}}` to the next 
 | `mc.goto` | `x`, `y`, `z` **or** `player` (owner only); optional `r` (1 to 8, default 1) | The helper is within `r` blocks of the target (`arrived`) | `pos` (where it ended) |
 | `mc.follow` | `player` (owner), `dist`, `seconds` | The requested duration ends while it is following (`deadline_reached`); the runtime sends it again to keep following | `pos` |
 | `mc.dig` | `x`, `y`, `z`, optional `expectedBlock` | The block is air (`broken`) | `changed` (`[{pos, from, to}]`), inventory evidence |
-| `mc.place` | `x`, `y`, `z`, `block`, optional `face` | The block is there (`placed`) | `changed`, inventory evidence |
+| `mc.place` | `x`, `y`, `z`, `block`, optional `face`, optional `state` | The block is there (`placed`); `state` is a Bukkit block-data string or `[properties]` suffix matching `block`, with explicit properties overriding `face`. Invalid native properties reject `bad_args`. One cell per action, including door halves and bed parts. | `changed`, inventory evidence |
 | `mc.take` | `x`, `y`, `z`, `item`, `count` | At least one item moved from an authorized container (`taken`) | `item`, positive actual `count`, `held` (stack or null) |
 | `mc.store` | `x`, `y`, `z`, `item`, `count` | At least one held item moved into the container (`stored`) | `item`, positive actual `count`, `held` |
 | `mc.give` | `item`, `count` (integer 1–64) | Items transferred only to the authenticated helper owner (`given`) | `item`, positive actual `given` (1–64) |
@@ -225,6 +225,7 @@ The v0.1 observation payloads are concrete, strict objects:
 - `owner` is `{online, away_work: "on"|"off", pos?}`; `pos` is included only when the owner is visible. For owner-bound allay actions, the adapter checks that `player` is this helper's owner; the schema only checks the pseudonymous ID shape.
 - `near` and `scan` are arrays of `{pos, block}`; `entities` is an array of `{kind, pos, player?, data_class?}`. All positions are integer blocks and names are namespaced resource IDs. Arrays are bounded by the schema and the connection's 64 KB frame cap.
 - `mc.query` evidence includes `what` and exactly its answer field: `blocks` for `nearest_blocks`, `inventory` for `inventory`, `entities` for `entities`, boolean `clear` for `clear_path`, or `owner_snapshot` for `owner`. The visibility-bounded scan (or the owning player's explicit context) determines the read-only answer; no separate event cursor is returned.
+- `nearest_blocks` accepts optional boolean `include_state`. Omitted or false returns `{pos, block}` rows. With true, Paper can add a canonical `state` string for visible blocks with properties. Other query kinds reject the argument. Fabric and the client adapter return plain rows and reject `mc.place` with `state` as `unsupported`.
 - `mc.dig` and `mc.place` result evidence retains `held` (`{item,count}` or `null`) beside `changed`; the full post-action inventory arrives in `mc.state`.
 - `mc.follow` requires `player`, `dist` (2–8 blocks) and `seconds` (1–60). Its duration is distinct from `deadline_s`: expiry of the latter first is `timed_out` / `deadline`.
 - `mc.place` accepts optional `face`: `top`, `bottom`, `north`, `south`, `east`, `west` or `side`.
@@ -424,6 +425,7 @@ Standard task-slot, Stop/disconnect and connection-local idempotent receipts app
 | `status` | `code` | Meaning |
 | --- | --- | --- |
 | `done` | `arrived`, `deadline_reached`, `broken`, `placed`, `queried`, `stopped`, `shown`, `taken`, `stored`, `given`, `container_viewed`, `picked_up`, `menu_opened`, `area_cleared`, `area_filled`, `blueprint_built`, `collected`, `crafted`, `smelted`, `traded`, `lit`, `harvested`, `sown`, `explored`, `attacked`, `fed`, `bred`, `interacted`, `ignited`, `eaten`, `slept`, `looked`, `previewed` | See the table above |
+| `rejected` | `bad_args` | Block-state properties are invalid or do not match the requested placement material |
 | `rejected` | `unknown_body` | No such helper on this server |
 | `rejected` | `not_here` | The helper has left for another server |
 | `rejected` | `owner_away` | Owner offline with away work off |

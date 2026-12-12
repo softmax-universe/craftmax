@@ -128,7 +128,8 @@ export function remainingStep(event,memory) {
   const readWorld=e=>{
     const j=m.job;
     if(e?.what!=='nearest_blocks'||!Array.isArray(e.blocks)||e.blocks.length>4096
-      ||!e.blocks.every(b=>keys(b,['pos','block'])&&point(b.pos)&&resource(b.block))
+      ||!e.blocks.every(b=>keys(b,['pos','block'],['state'])&&point(b.pos)&&resource(b.block)
+        &&(!Object.hasOwn(b,'state')||typeof b.state==='string'&&b.state.length>=1&&b.state.length<=512))
       ||new Set(e.blocks.map(b=>at(b.pos))).size!==e.blocks.length){fail();return;}
     j.observed=copy(e.blocks);
     if(!j.cells) {
