@@ -157,6 +157,8 @@ export const memoryScript = String.raw`
       typeof item.complete === 'boolean' ? pill(item.complete ? 'Complete' : 'Partial',undefined,item.complete ? 'ok' : 'warn') : null],[
       meta('',item.fact ? scalar(item.fact) : undefined),
       meta('Bounds',item.bbox ? point(item.bbox.min) + ' → ' + point(item.bbox.max) : undefined),
+      meta('Center',item.center ? point(item.center) : undefined),meta('Floor Y',Number.isFinite(item.floor_y) ? String(item.floor_y) : undefined),
+      meta('Doorway',item.doorway ? point(item.doorway.center) : undefined),
       list(item.materials).length ? (() => { const row = make('div',undefined,'mem-chips'); for (const m of list(item.materials)) row.append(pill(scalar(m))); return row; })() : null,
       meta('Recorded',item.built_at || item.taught_at ? time(item.built_at ?? item.taught_at) : undefined),
       meta('Gaze',item.gaze ? scalar(item.gaze) + (Number.isFinite(item.distance) ? ' · ' + item.distance + ' blocks' : '') : undefined)]);
@@ -201,6 +203,7 @@ export const memoryScript = String.raw`
     worldPane.append(make('small',(streamStale ? 'Last observed' : 'Live') + ' · ' + (world.world ?? 'No world loaded') + (world.source ? ' · ' + scalar(world.source) : ''),'mem-meta'));
     group(worldPane,'Landmarks',landmarks,place('📍'),'world');
     group(worldPane,'Recent builds',builds,place('🏗'),'world');
+    group(worldPane,'Memory Update Log · memory/world',list(world.updates).slice().reverse(),u => card('world','📝',scalar(u.action),[],[meta('',scalar(u.summary)),meta('Time',u.at ? time(u.at) : scalar(u.timestamp)),meta('Coglet',scalar(u.coglet))]),'world');
     group(worldPane,'Gaze-grounded references',candidates,place('👁'),'world');
     if (gaze.selected) worldPane.append(make('p','Selected reference · ' + scalar(gaze.selected),'mem-meta'));
     if (gaze.question) worldPane.append(make('p',scalar(gaze.question),'mem-meta'));
