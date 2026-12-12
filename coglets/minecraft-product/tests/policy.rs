@@ -653,7 +653,7 @@ fn confirmation_carries_grounding_and_receipts_but_new_goals_and_cancel_retire_t
     h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":json!({"source":"adapter","result":{"status":"done","code":"arrived"}}).to_string()}), &first).unwrap();
     let req = h.models.last().unwrap().id.clone();
     h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":"{\"action\":null}"}), &first).unwrap();
-    for (i, intent) in ["sure thing", "Yes, that is what I meant, proceed.", "Build a new tower"].iter().enumerate() {
+    for (i, intent) in ["Proceed.", "Please proceed", "Build a new tower"].iter().enumerate() {
         let corr = format!("{:032x}", i + 2);
         h.event(USER, "user.request", json!({"intent":intent,"owner_snapshot_json":"{}"}), &corr).unwrap();
         let p = prompt_json(&h, h.models.len()-1);

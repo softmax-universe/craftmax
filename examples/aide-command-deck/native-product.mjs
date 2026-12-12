@@ -305,6 +305,7 @@ export class NativeProduct {
   }
   async cancelGuest() {
     await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id());
+    this.tel('cancelGoal', this.body);
     this.committedObservation = undefined;
   }
   async confirmGuestCancellation(epoch, stopFence) {
@@ -320,6 +321,7 @@ export class NativeProduct {
       await this.host.resetProduct(() => this.check(epoch, stopFence));
       this.check(epoch, stopFence);
       this.outputs.length = 0;
+      this.tel('cancelGoal', this.body);
       this.committedObservation = undefined;
     }
     this.check(epoch, stopFence);

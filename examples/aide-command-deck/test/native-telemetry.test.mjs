@@ -250,6 +250,21 @@ test('Goal never shows a raw confirmation; it keeps the original request with li
   assert.doesNotMatch(goal().title, /what I meant/);
 });
 
+test('cancel retires carryable title and progress before a bare confirmation', async () => {
+  const { sidecar, telemetry } = fixture();
+  const connector = new EventEmitter();
+  connector.routes = new Map(); connector.act = async () => {};
+  const product = new NativeProduct({ connector, server: 'paper', body: 'h_pip', owner: 'p_owner', telemetry,
+    modelPort: { dispatch: async () => {} }, createHost: () => ({ boot: async () => {}, close() {}, trace: () => [], event: async () => {} }) });
+  // Exercise the committed cancellation hook, not just the projection reducer.
+  product.native = async () => {};
+  telemetry.goal('h_pip', 'Build five stories', corr);
+  telemetry.acceptedGoal('h_pip', { goal_title: 'Add 5 stories', text: '2/5 stories complete' }, corr);
+  await product.cancelGuest();
+  telemetry.goal('h_pip', 'Please proceed', requestId);
+  assert.deepEqual(sidecar.view.native.slow_loop.active_goal, { title: 'Awaiting goal context', status: 'active' });
+});
+
 test('guest-pinned active_request replaces a raw confirmation goal when no prior goal is known', () => {
   const { sidecar, telemetry } = fixture();
   telemetry.goal('h_pip', 'Yeah, exactly', corr);

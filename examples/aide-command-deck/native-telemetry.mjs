@@ -12,7 +12,7 @@ const clip = (value, limit = 160) => {
 // working on the preceding request. Mirrors `is_confirmation` in minecraft-product.
 const FILLER = new Set(('yes yeah yep yup ya ok okay sure correct right exactly absolutely definitely affirmative indeed please do it go ahead ' +
   'that that\'s thats this is was what i meant mean want wanted thanks thank you so just the one sir thing proceed of').split(' '));
-const CONFIRM = new Set('yes yeah yep yup ya ok okay sure correct right exactly absolutely definitely affirmative indeed meant mean want wanted go do'.split(' '));
+const CONFIRM = new Set('yes yeah yep yup ya ok okay sure correct right exactly absolutely definitely affirmative indeed meant mean want wanted go do proceed'.split(' '));
 export const isConfirmation = text => {
   const words = String(text ?? '').toLowerCase().replace(/\u2019/g, "'").split(/[^\p{L}\p{N}']+/u).filter(Boolean);
   return words.length > 0 && words.length <= 12 && words.every(word => FILLER.has(word)) && words.some(word => CONFIRM.has(word));
@@ -133,6 +133,12 @@ export class NativeTelemetry {
     ctx.plan = null;
     this.activeGoal = ctx.goal;
     this.setContext('product', { active_goal: this.goalLabel(ctx.goal) });
+    this.publish();
+  }
+  cancelGoal(body) {
+    const ctx = this.ctx(body), previous = ctx.goal;
+    ctx.goal = null; ctx.goals = [];
+    if (this.activeGoal?.id === previous?.id) { this.activeGoal = undefined; this.setContext('product', { active_goal: null }); }
     this.publish();
   }
   goalLabel(goal) { return goal.progress ? `${goal.title} (${goal.progress})` : goal.title; }

@@ -136,7 +136,7 @@ pub fn is_confirmation(intent: &str) -> bool {
         && words.iter().all(|w| FILLER.contains(w))
         && words.iter().any(|w| matches!(*w, "yes" | "yeah" | "yep" | "yup" | "ya" | "ok" | "okay" | "sure"
             | "correct" | "right" | "exactly" | "absolutely" | "definitely" | "affirmative" | "indeed"
-            | "meant" | "mean" | "want" | "wanted" | "go" | "do"))
+            | "meant" | "mean" | "want" | "wanted" | "go" | "do" | "proceed"))
 }
 fn clip_chars(s: &str, cap: usize) -> String {
     s.chars().take(cap).collect()
