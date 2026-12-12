@@ -1,0 +1,167 @@
+TAP version 13
+# Subtest: only pinned server system refusal syntax is accepted; no raw names escape
+ok 1 - only pinned server system refusal syntax is accepted; no raw names escape
+  ---
+  duration_ms: 2.329925
+  type: 'test'
+  ...
+# Subtest: block confirmation uses inbound target state, never optimistic local blockUpdate or unrelated packets
+ok 2 - block confirmation uses inbound target state, never optimistic local blockUpdate or unrelated packets
+  ---
+  duration_ms: 0.516419
+  type: 'test'
+  ...
+# Subtest: dig replacement refuses synchronously from the original target, not the updated local world
+ok 3 - dig replacement refuses synchronously from the original target, not the updated local world
+  ---
+  duration_ms: 0.788792
+  type: 'test'
+  ...
+# Subtest: inbound mid-dig replacement cancels before a finish can destroy it and caches the failure
+ok 4 - inbound mid-dig replacement cancels before a finish can destroy it and caches the failure
+  ---
+  duration_ms: 10.257099
+  type: 'test'
+  ...
+# Subtest: guard cancellation waits for unwind, caches refusal, and detaches before next task
+not ok 5 - guard cancellation waits for unwind, caches refusal, and detaches before next task
+  ---
+  duration_ms: 72.956242
+  type: 'test'
+  location: '/tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/work/craftmax/driver/test/client-guard.test.mjs:100:1'
+  failureType: 'testCodeFailure'
+  error: 'body did not release its executor before cleanup budget'
+  code: 'cleanup_failed'
+  stack: |-
+    file:///tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/work/craftmax/client-adapter/task-port.mjs:20:71
+    runNextTicks (node:internal/process/task_queues:64:5)
+    process.processTimers (node:internal/timers:518:9)
+    async TestContext.<anonymous> (file:///tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/work/craftmax/driver/test/client-guard.test.mjs:106:13)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: optimistic done cannot outrun a later server refusal; absent confirmation times out without quarantine
+ok 6 - optimistic done cannot outrun a later server refusal; absent confirmation times out without quarantine
+  ---
+  duration_ms: 1027.413158
+  type: 'test'
+  ...
+# Subtest: actual server freeze cancels as killed only after executor unwind
+ok 7 - actual server freeze cancels as killed only after executor unwind
+  ---
+  duration_ms: 35.239982
+  type: 'test'
+  ...
+# Subtest: guard callback never hides failed executor cleanup or clears quarantine
+ok 8 - guard callback never hides failed executor cleanup or clears quarantine
+  ---
+  duration_ms: 65.828312
+  type: 'test'
+  ...
+# Subtest: API and actual guarded CLI: six of ten
+ok 9 - API and actual guarded CLI: six of ten
+  ---
+  duration_ms: 7023.903873
+  type: 'test'
+  ...
+# Subtest: API and actual guarded CLI: exactly half
+ok 10 - API and actual guarded CLI: exactly half
+  ---
+  duration_ms: 8071.610959
+  type: 'test'
+  ...
+# Subtest: API and actual guarded CLI: normal
+ok 11 - API and actual guarded CLI: normal
+  ---
+  duration_ms: 9129.691165
+  type: 'test'
+  ...
+# Subtest: API and actual guarded CLI: empty
+ok 12 - API and actual guarded CLI: empty
+  ---
+  duration_ms: 8705.654337
+  type: 'test'
+  ...
+# Subtest: same ID is independent across session/server/generation/body; null-body roots join uniquely
+ok 13 - same ID is independent across session/server/generation/body; null-body roots join uniquely
+  ---
+  duration_ms: 18.28365
+  type: 'test'
+  ...
+# Subtest: all uncertain outcomes retain the denominator and never become success
+ok 14 - all uncertain outcomes retain the denominator and never become success
+  ---
+  duration_ms: 32689.575953
+  type: 'test'
+  ...
+# Subtest: missing receipts cannot inflate a bad ratio; an incomplete flagged run is still incomplete
+ok 15 - missing receipts cannot inflate a bad ratio; an incomplete flagged run is still incomplete
+  ---
+  duration_ms: 160.801702
+  type: 'test'
+  ...
+# Subtest: excluded operations and foreign receipts cannot create dispatches or resolve ambiguous roots
+ok 16 - excluded operations and foreign receipts cannot create dispatches or resolve ambiguous roots
+  ---
+  duration_ms: 22.464683
+  type: 'test'
+  ...
+# Subtest: unknown/invalid/redacted coordinates stay unknown; coordinates are scoped not physical cells
+ok 17 - unknown/invalid/redacted coordinates stay unknown; coordinates are scoped not physical cells
+  ---
+  duration_ms: 98.003253
+  type: 'test'
+  ...
+# Subtest: source canaries/IDs/path/coordinates/text never appear in deterministic API/CLI output or new files
+not ok 18 - source canaries/IDs/path/coordinates/text never appear in deterministic API/CLI output or new files
+  ---
+  duration_ms: 3470.624373
+  type: 'test'
+  location: '/tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/work/craftmax/evals/test/action-stalls.test.mjs:171:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'node[103363]: pthread_create: Resource temporarily unavailable\n' +
+    +   'Warning: Failed to load CA certificates off thread: resource temporarily unavailable\n'
+    - ''
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: ''
+  actual: |-
+    node[103363]: pthread_create: Resource temporarily unavailable
+    Warning: Failed to load CA certificates off thread: resource temporarily unavailable
+    
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/hermes-work/608b28eb-2c73-4c03-8353-8b9f57151e39/work/craftmax/evals/test/action-stalls.test.mjs:184:63)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: bounded reader and CLI fail closed with fixed safe errors and preserve bytes
+ok 19 - bounded reader and CLI fail closed with fixed safe errors and preserve bytes
+  ---
+  duration_ms: 38319.362045
+  type: 'test'
+  ...
+# Subtest: network guard used for every CLI child actually refuses networking
+ok 20 - network guard used for every CLI child actually refuses networking
+  ---
+  duration_ms: 37.064615
+  type: 'test'
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 18
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 111168.047444

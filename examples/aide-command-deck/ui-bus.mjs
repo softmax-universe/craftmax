@@ -233,7 +233,8 @@ export const busScript = String.raw`
       node.setAttribute('aria-pressed',String(key === pickedHop));
     }
   }
-  function renderBus() {
+  function renderBus() { return retainUI($('bus-body'),paintBus); }
+  function paintBus() {
     const status = object(overview.status), coglets = list(overview.coglets);
     const mode = /native|fsf|coglet/i.test(status.mode) ? 'Native FSF' : 'Coglet runtime';
     const hops = busHops();
@@ -263,7 +264,7 @@ export const busScript = String.raw`
     hopButtons.clear();
     const target = $('bus-waterfall');
     target.replaceChildren(...visible.map(hop => {
-      const row = make('div',undefined,'bus-hop'), entry = hop.entry;
+      const row = make('div',undefined,'bus-hop'), entry = hop.entry; row.dataset.key = 'hop:' + hop.seq;
       const ms = object(object(entry.data).event).ms;
       const button = make('button',[time(entry.time),displayName(hop.from),hop.op,displayName(hop.to),Number.isFinite(ms) ? milliseconds(ms) : null].filter(Boolean).join(' · '));
       button.type = 'button';

@@ -60,3 +60,22 @@ actual results, timestamps and durations; earlier captures remain in Git history
 After fetching the 12 historical commit objects absent from the single-branch
 clone, the exact-source and security provenance tests passed 24/24 in 75329 ms.
 No historical evidence, thresholds or assertions were weakened.
+
+## PR86 current-main integration requalification (e29dd38)
+
+After integrating current main into PR86, the exact-source test failed in CI
+(`evals-unit`, `demo`): `driver/src/creative-build-job.mjs` and
+`spec/v0.1/ops/mc.preview.json` differed from the retained capture. Old rows
+were not rehashed. The previous canonical capture is retained verbatim in
+`d1b-e29dd38-pre-requalification-product-stories.jsonl`, pinned by the
+historical test to `f3091b3e6a2abb478b7684def64a823e889756b1`.
+
+Rebuilt the adapter with the pinned Java 21 JDK, started an owned loopback
+Paper fixture with `CRAFTMAX_FILL_AREA=true`, and ran the public command
+`node evals/stories/run.mjs --id ID --data-class CLASS` serially for
+US-OWN-05/07/20 in minor and adult classes: six real executions, exit 0, empty
+stderr, each passing `checkStoryExecution`, complete source manifest identical
+before/after. The OWN-05 required/optional roof floors (120/150 blocks/min at
+150 ms added RTT) are unchanged and passed. The owned fixture was stopped
+afterwards. No thresholds, assertions, recordings, providers or timeouts changed.
+`node --test evals/test/d1b-product-evidence.test.mjs evals/test/d1b-security-provenance.test.mjs`: 43/43 pass, zero skipped.

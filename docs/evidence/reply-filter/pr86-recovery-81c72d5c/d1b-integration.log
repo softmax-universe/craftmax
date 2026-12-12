@@ -1,0 +1,274 @@
+TAP version 13
+# Subtest: D1b retains c689628 executions with their original full source identity
+ok 1 - D1b retains c689628 executions with their original full source identity
+  ---
+  duration_ms: 1643.099564
+  type: 'test'
+  ...
+# Subtest: D1b preserves a211774 integration executions with their original complete source identity
+ok 2 - D1b preserves a211774 integration executions with their original complete source identity
+  ---
+  duration_ms: 1558.843062
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-cleanup review executions without relabeling their source
+ok 3 - D1b preserves pre-cleanup review executions without relabeling their source
+  ---
+  duration_ms: 1514.794496
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-merchant executions at their original exact source identity
+ok 4 - D1b preserves pre-merchant executions at their original exact source identity
+  ---
+  duration_ms: 1555.192818
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-recipe eddd1b3 executions with their complete original source identity
+ok 5 - D1b preserves pre-recipe eddd1b3 executions with their complete original source identity
+  ---
+  duration_ms: 1626.623294
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-HUD executions with their complete original source identity
+ok 6 - D1b preserves pre-HUD executions with their complete original source identity
+  ---
+  duration_ms: 1832.473321
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-instant-dig executions with their complete original source identity
+ok 7 - D1b preserves pre-instant-dig executions with their complete original source identity
+  ---
+  duration_ms: 1825.448519
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-MCP-resource executions with their complete original source identity
+ok 8 - D1b preserves pre-MCP-resource executions with their complete original source identity
+  ---
+  duration_ms: 1884.606215
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-bubble executions with their complete original source identity
+ok 9 - D1b preserves pre-bubble executions with their complete original source identity
+  ---
+  duration_ms: 1861.076385
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-PR86-021916c7-integration executions with their complete original source identity
+ok 10 - D1b preserves main-before-PR86-021916c7-integration executions with their complete original source identity
+  ---
+  duration_ms: 2003.896255
+  type: 'test'
+  ...
+# Subtest: D1b preserves PR86-before-e29dd38-requalification executions with their complete original source identity
+ok 11 - D1b preserves PR86-before-e29dd38-requalification executions with their complete original source identity
+  ---
+  duration_ms: 2130.520774
+  type: 'test'
+  ...
+# Subtest: D1b preserves PR313-before-latest-main executions with their complete original source identity
+ok 12 - D1b preserves PR313-before-latest-main executions with their complete original source identity
+  ---
+  duration_ms: 1966.174169
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-latest-PR313 executions with their complete original source identity
+ok 13 - D1b preserves main-before-latest-PR313 executions with their complete original source identity
+  ---
+  duration_ms: 2040.192403
+  type: 'test'
+  ...
+# Subtest: D1b preserves PR313-before-presence-integration executions with their complete original source identity
+ok 14 - D1b preserves PR313-before-presence-integration executions with their complete original source identity
+  ---
+  duration_ms: 1940.051894
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-PR313-integration executions with their complete original source identity
+ok 15 - D1b preserves main-before-PR313-integration executions with their complete original source identity
+  ---
+  duration_ms: 2086.886959
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-PR313-live-loop executions with their complete original source identity
+ok 16 - D1b preserves pre-PR313-live-loop executions with their complete original source identity
+  ---
+  duration_ms: 2060.662427
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-connector-and-presence executions with their complete original source identity
+ok 17 - D1b preserves pre-connector-and-presence executions with their complete original source identity
+  ---
+  duration_ms: 2002.112473
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-creative-held executions with their complete original source identity
+ok 18 - D1b preserves pre-creative-held executions with their complete original source identity
+  ---
+  duration_ms: 1966.672535
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-survival-break-main-repair executions with their complete original source identity
+ok 19 - D1b preserves pre-survival-break-main-repair executions with their complete original source identity
+  ---
+  duration_ms: 1997.760919
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-claim-radius-main-repair executions with their complete original source identity
+ok 20 - D1b preserves pre-claim-radius-main-repair executions with their complete original source identity
+  ---
+  duration_ms: 2018.639879
+  type: 'test'
+  ...
+# Subtest: D1b preserves PR182-before-main executions with their complete original source identity
+ok 21 - D1b preserves PR182-before-main executions with their complete original source identity
+  ---
+  duration_ms: 2037.829695
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-clear-air-repair executions with their complete original source identity
+ok 22 - D1b preserves pre-clear-air-repair executions with their complete original source identity
+  ---
+  duration_ms: 2079.291458
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-MCP-resource-repair executions with their complete original source identity
+ok 23 - D1b preserves pre-MCP-resource-repair executions with their complete original source identity
+  ---
+  duration_ms: 2092.637333
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-bubbles-and-placement-repair executions with their complete original source identity
+ok 24 - D1b preserves pre-bubbles-and-placement-repair executions with their complete original source identity
+  ---
+  duration_ms: 2115.809428
+  type: 'test'
+  ...
+# Subtest: D1b retains exact-source product executions for all three IDs and both authenticated classes
+ok 25 - D1b retains exact-source product executions for all three IDs and both authenticated classes
+  ---
+  duration_ms: 70.468612
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 08aad7d71c5b2f94092dbac9c4cc5611c6a3a4f4 exact-source executions without relabeling them current
+ok 26 - D1b retains historical 08aad7d71c5b2f94092dbac9c4cc5611c6a3a4f4 exact-source executions without relabeling them current
+  ---
+  duration_ms: 2047.174363
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 08662454a24e6510c84ec3933986405cbd6a52d8 exact-source executions without relabeling them current
+ok 27 - D1b retains historical 08662454a24e6510c84ec3933986405cbd6a52d8 exact-source executions without relabeling them current
+  ---
+  duration_ms: 2089.409627
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 1a9a4bb9c001e530a4db94f8ddc0bbe22e72369d exact-source executions without relabeling them current
+ok 28 - D1b retains historical 1a9a4bb9c001e530a4db94f8ddc0bbe22e72369d exact-source executions without relabeling them current
+  ---
+  duration_ms: 2289.588119
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 6e251afb1ae0ff3f6e5dbd3fc178f65cc669bdec exact-source executions without relabeling them current
+ok 29 - D1b retains historical 6e251afb1ae0ff3f6e5dbd3fc178f65cc669bdec exact-source executions without relabeling them current
+  ---
+  duration_ms: 2499.638981
+  type: 'test'
+  ...
+# Subtest: D1b retains historical e4951a6017a9ed80d54a48170abf163e142087c6 exact-source executions without relabeling them current
+ok 30 - D1b retains historical e4951a6017a9ed80d54a48170abf163e142087c6 exact-source executions without relabeling them current
+  ---
+  duration_ms: 2423.889181
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 2670ec1bb45aaa59fb22a6105a3c31c9e4b28ee4 exact-source executions without relabeling them current
+ok 31 - D1b retains historical 2670ec1bb45aaa59fb22a6105a3c31c9e4b28ee4 exact-source executions without relabeling them current
+  ---
+  duration_ms: 2373.36894
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 78ac388c92c21a61d06e4dff3e7100bc3818b10f exact-source executions without relabeling them current
+ok 32 - D1b retains historical 78ac388c92c21a61d06e4dff3e7100bc3818b10f exact-source executions without relabeling them current
+  ---
+  duration_ms: 2364.016183
+  type: 'test'
+  ...
+# Subtest: D1b retains historical eb93706114481139504066a04cd9c49123a145e7 exact-source executions without relabeling them current
+ok 33 - D1b retains historical eb93706114481139504066a04cd9c49123a145e7 exact-source executions without relabeling them current
+  ---
+  duration_ms: 2361.102425
+  type: 'test'
+  ...
+# Subtest: D1b retains historical eb4ce3d3ed69bb97221f073992f4c3a59964ed3c exact-source executions without relabeling them current
+ok 34 - D1b retains historical eb4ce3d3ed69bb97221f073992f4c3a59964ed3c exact-source executions without relabeling them current
+  ---
+  duration_ms: 2297.421204
+  type: 'test'
+  ...
+# Subtest: D1b retains historical a9b3eac4b0ae80f71f7375f8b01304821cb8e237 exact-source executions without relabeling them current
+ok 35 - D1b retains historical a9b3eac4b0ae80f71f7375f8b01304821cb8e237 exact-source executions without relabeling them current
+  ---
+  duration_ms: 2340.294823
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 2ea0174313a199c2e19a88e75b0dc113f944d2bd exact-source executions without relabeling them current
+ok 36 - D1b retains historical 2ea0174313a199c2e19a88e75b0dc113f944d2bd exact-source executions without relabeling them current
+  ---
+  duration_ms: 2535.632732
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 000722abb770332f1ca9276b35d197b7c1c0ea40 exact-source executions without relabeling them current
+ok 37 - D1b retains historical 000722abb770332f1ca9276b35d197b7c1c0ea40 exact-source executions without relabeling them current
+  ---
+  duration_ms: 2659.625777
+  type: 'test'
+  ...
+# Subtest: D1b retains historical a6c6ba91c037fda38796a9ca2b89644d1f782d79 exact-source executions without relabeling them current
+ok 38 - D1b retains historical a6c6ba91c037fda38796a9ca2b89644d1f782d79 exact-source executions without relabeling them current
+  ---
+  duration_ms: 2503.033253
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 731a78156b8a2f3069a63e791e312f65012f1e1d exact-source executions without relabeling them current
+ok 39 - D1b retains historical 731a78156b8a2f3069a63e791e312f65012f1e1d exact-source executions without relabeling them current
+  ---
+  duration_ms: 2618.675866
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 64e08e4f8fffe6f1c9ad91aeed4b79b936d30b91 exact-source executions without relabeling them current
+ok 40 - D1b retains historical 64e08e4f8fffe6f1c9ad91aeed4b79b936d30b91 exact-source executions without relabeling them current
+  ---
+  duration_ms: 2639.168802
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 039843ad868bb2235ed61c40574d1300e1728808 exact-source executions without relabeling them current
+ok 41 - D1b retains historical 039843ad868bb2235ed61c40574d1300e1728808 exact-source executions without relabeling them current
+  ---
+  duration_ms: 2842.36876
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 233de3a8a384d67f9c5c2025f5c376d83a567892 exact-source executions without relabeling them current
+ok 42 - D1b retains historical 233de3a8a384d67f9c5c2025f5c376d83a567892 exact-source executions without relabeling them current
+  ---
+  duration_ms: 2755.633271
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 04d07d79313faf227ffb81354170294966196641 exact-source executions without relabeling them current
+ok 43 - D1b retains historical 04d07d79313faf227ffb81354170294966196641 exact-source executions without relabeling them current
+  ---
+  duration_ms: 3182.606848
+  type: 'test'
+  ...
+# Subtest: GitGuardian flagged evidence line contains only proven source hashes and public failure metadata
+ok 44 - GitGuardian flagged evidence line contains only proven source hashes and public failure metadata
+  ---
+  duration_ms: 1640.393567
+  type: 'test'
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 44
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 90879.32468

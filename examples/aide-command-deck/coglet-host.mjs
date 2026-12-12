@@ -110,6 +110,7 @@ export class CogletHost {
     if (result?.revision !== COGLET_REVISION || result.state !== 'ready') {
       this.close(); throw Error('native Coglet revision/readiness mismatch');
     }
+    this.productBase = result.product_base;
     this.ready = true;
     return result;
   }

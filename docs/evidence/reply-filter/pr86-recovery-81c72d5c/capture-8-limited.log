@@ -1,0 +1,9 @@
+up: paper 29900, rcon 29910, adapter 29915 on 127.0.0.1 (whitelist false); state in /tmp/hermes-work/b37069e5-1aa0-4ad2-ba1a-a294380a8fb2/work/paper-8
+US-OWN-12/minor passed
+US-OWN-12/adult passed
+US-OWN-23/minor passed
+US-OWN-23/adult passed
+US-NBR-04/minor passed
+US-NBR-04/adult passed
+US-GOL-03/minor passed
+US-GOL-03/adult passed

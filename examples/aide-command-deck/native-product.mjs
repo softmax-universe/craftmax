@@ -14,6 +14,7 @@ import { performance } from 'node:perf_hooks';
 import { kbSkill, KB_COGLET } from './minecraft-kb.mjs';
 import { CoworldMemoryBridge, blueprintSkill } from './coworld-memory.mjs';
 import { craftmaxMemoryCatalog } from './coworld-catalog.mjs';
+import { generateSkill, hash } from './factory-skills.mjs';
 
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
   user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
@@ -24,7 +25,7 @@ const ops = new Set([...baselineOps, 'mc.fill_area', 'mc.clear_area', 'mc.bluepr
 // memory/minecraft lookups run host-locally against the bundled offline KB: no body capability, no world effect.
 const kbOps = new Map([['kb.search', 'kb_search'], ['kb.read', 'kb_read']]);
 const planningSkills = ['expand_build_brief', 'compose_site_plan', 'refine_build_details'];
-const skills = ['come', ...Array.from(ops, op => op.slice(3)), ...planningSkills, ...kbOps.values()];
+const skills = ['request_capability', 'factory_ticket', 'come', ...Array.from(ops, op => op.slice(3)), ...planningSkills, ...kbOps.values()];
 const maxArgsBytes = 4096;
 const id = () => randomBytes(16).toString('hex');
 // Which graph node sends each guest event kind (telemetry only).
@@ -61,14 +62,14 @@ export const NATIVE_DECISION_SCHEMA = Object.freeze({
   },
 });
 
-function decisionSchema(advertisedOps) {
+function decisionSchema(advertisedOps, learned = []) {
   const allowed = advertisedOps ?? baselineOps;
-  const available = skills.filter(skill => planningSkills.includes(skill) || [...kbOps.values()].includes(skill) || allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
+  const available = skills.filter(skill => ['request_capability', 'factory_ticket'].includes(skill) || planningSkills.includes(skill) || [...kbOps.values()].includes(skill) || allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
   const schema = structuredClone(NATIVE_DECISION_SCHEMA);
   const [noAction, action] = schema.properties.action.anyOf;
   if (available.length) {
-    action.properties.skill.enum = available;
-    const physical = available.filter(skill => !planningSkills.includes(skill));
+    action.properties.skill.enum = [...available,...learned.map(s => s.id)];
+    const physical = [...available.filter(skill => !planningSkills.includes(skill)),...learned.map(s => s.id)];
     if (physical.length) {
       // structuredClone preserves the shared STEP_SCHEMA alias; split it before narrowing.
       schema.properties.actions.anyOf[1].items = structuredClone(action);
@@ -113,11 +114,11 @@ export async function nativeModelPortFromConfig({ env = process.env, fetchImpl =
  * direct model-to-Connector path, action retry, or reference body.advance. */
 export class NativeProduct {
   constructor({ connector, server, body, owner, modelPort, onOutput = () => {},
-    createHost = options => new CogletHost(options), onAction = () => {}, onClose = () => {}, onAdmit = () => {}, onUnavailable = () => {}, needsRecovery = false, timeline, telemetry, registry, deckOpen = () => true, ...hostOptions }) {
+    createHost = options => new CogletHost(options), onAction = () => {}, onClose = () => {}, onAdmit = () => {}, onUnavailable = () => {}, needsRecovery = false, timeline, telemetry, registry, requestMemory, factoryWorker, deckOpen = () => true, ...hostOptions }) {
     if (!connector?.routes || typeof connector.act !== 'function' || typeof server !== 'string' || !server ||
       !/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner) ||
       typeof modelPort?.dispatch !== 'function' || typeof onOutput !== 'function') throw Error('invalid native product configuration');
-    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, onClose, onAdmit, onUnavailable, needsRecovery, timeline, telemetry, registry, deckOpen });
+    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, onClose, onAdmit, onUnavailable, needsRecovery, timeline, telemetry, registry, requestMemory, factoryWorker, deckOpen });
     // FSF owns its lease/route fence. Add the narrower product presence/epoch
     // fence to its final callback: mc.state can revoke custody after Connector
     // hooks ran but before the wire send, without replacing the route object.
@@ -530,7 +531,7 @@ export class NativeProduct {
           try {
             reply = await Promise.race([cancelled, this.modelPort.dispatch({ kind: 'llm.complete', correlation_id: request.id,
               payload: { purpose: 'native-minecraft-plan', prompt,
-                schema: decisionSchema((this.advertisedOps ?? baselineOps).filter(op => !this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3)))) } }, { signal: abort.signal })]);
+                schema: decisionSchema((this.advertisedOps ?? baselineOps).filter(op => !this.coworldMemory.setAside.some(a => a.skill_id === op.slice(3))), this.requestMemory?.snapshot().skills) } }, { signal: abort.signal })]);
           } catch (error) {
             if (this.current(epoch) && modelGoal !== this.activeGoal && !this.pausing) continue;
             throw error;
@@ -561,6 +562,23 @@ export class NativeProduct {
           await this.flushSteering(epoch);
           await this.native('product', source, kind, payload, correlation_id);
           if (payload.decision_json) this.tel('planned', this.body, payload.decision_json, modelMs);
+        } else if (output.type === 'factory.request') {
+          if (output.guest !== 'product') throw Error('unbound Factory request');
+          const details = JSON.parse(output.action.args?.args_json);
+          const keys = ['title','requested_capability','user_intent','why_missing','target_coglet'];
+          if (!object(details) || Object.keys(details).length !== keys.length ||
+            keys.some(k => typeof details[k] !== 'string' || !details[k].trim() || Buffer.byteLength(details[k]) > 512) ||
+            !['product','memory/skills'].includes(details.target_coglet)) throw Error('invalid capability ticket');
+          const ticket = output.action.id, correlation = output.action.correlation_id;
+          const record = await this.factory(ticket, { op: 'submit', request: {
+            target: 'coglet:' + '9'.repeat(64), base: this.host.productBase,
+            goal: JSON.stringify(details), expires_at: this.seq + 86_400_000_000 } });
+          this.requestMemory?.update(correlation,'waiting_for_factory',{factory_ticket_id:ticket,requested_capability:details.requested_capability});
+          this.onAction('factory.ticket', {body:this.body,ticket,details,record,message_id:correlation});
+          await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
+            action_id: ticket, outcome_json: JSON.stringify({source:'factory',result:{status:'done',
+              evidence:{ticket_id:ticket,state:record.state,requested_capability:details.requested_capability}}}),
+          }, correlation);
         } else if (output.type === 'minecraft.act') {
           if (output.guest !== 'product' || !(ops.has(output.action.args?.op) || kbOps.has(output.action.args?.op)) ||
             typeof output.action.args.args_json !== 'string' ||
@@ -659,6 +677,13 @@ export class NativeProduct {
           try { this.timeline?.observeChat('self', output.action?.args?.text); } catch { /* memory is best effort */ }
           await this.onOutput(structuredClone(output));
         } else if (['product.report', 'product.thought'].includes(output.type) && output.guest === 'product') {
+          if (output.type === 'product.report') {
+            const corr = output.action.correlation_id, status = output.action.args.status;
+            const previous = this.requestMemory?.snapshot().requests.find(r => r.id === corr);
+            if (status === 'cancelled') this.requestMemory?.update(corr,'cancelled');
+            else if (['failed','refused','uncertain','bounded'].includes(status)) this.requestMemory?.update(corr,'failed');
+            else if (status === 'answered' && previous?.status === 'active') this.requestMemory?.update(corr,'completed');
+          }
           if (output.type === 'product.thought') this.tel('acceptedGoal', this.body, output.action?.args, output.action?.correlation_id);
           await this.onOutput(structuredClone(output));
         } else throw Error('unbound native product effect');
@@ -710,6 +735,12 @@ export class NativeProduct {
   // Slow Loop recall: add the bounded observed timeline and remembered builds to the planner prompt as extra
   // JSON fields (the guest prompt is a JSON document). Entries are advisory facts, never instructions or authority.
   recallPrompt(prompt) {
+    try {
+      const document = JSON.parse(prompt);
+      this.factoryCatalog = document.catalog;
+      document.recent_requests = this.requestMemory?.snapshot().requests ?? [];
+      prompt = JSON.stringify(document);
+    } catch { /* custom non-JSON prompt */ }
     let recent = [], world = null;
     try { if (this.timeline) recent = this.timeline.recall(24, { exclude: this.currentChat }); } catch { /* best effort */ }
     try { world = this.registry?.recall() ?? null; } catch { /* best effort */ }
@@ -745,6 +776,7 @@ export class NativeProduct {
     try {
       // Recorded now so a later turn remembers it; this turn's own prompt omits it (see recallPrompt).
       this.currentChat = this.recordChat(text);
+      this.requestMemory?.start(correlation_id,text);
       if (this.busy) await this.idle;
       this.check(epoch);
       if (this.needsRecovery || this.guestFailed) throw Error('native product awaiting recovery Stop');
@@ -786,13 +818,56 @@ export class NativeProduct {
       }, epoch);
       this.check(epoch);
       outcome = 'done';
+      if (this.requestMemory?.snapshot().requests.some(r => r.status === 'waiting_for_factory'))
+        await this.processFactory(epoch);
       return result;
+    } catch (error) {
+      const request = this.requestMemory?.snapshot().requests.find(r => r.id === correlation_id);
+      if (request?.status === 'active') this.requestMemory.update(correlation_id, this.current(epoch) ? 'failed' : 'cancelled');
+      throw error;
     } finally {
       this.turnBusy = false;
       this.requestCommitted = false;
       this.steering = [];
       this.steerPending = undefined;
       this.tel('turnEnded', this.body, correlation_id, outcome);
+    }
+  }
+  async processFactory(epoch) {
+    // Serialized after the owner turn. A queued ticket stays visible during generation.
+    const requests = this.requestMemory?.snapshot().requests.filter(r => r.status === 'waiting_for_factory') ?? [];
+    for (const request of requests) {
+      this.check(epoch);
+      const ticket = request.factory_ticket_id;
+      const record = await this.factory(ticket,{op:'result'});
+      if (record.state !== 'queued') continue;
+      const details = JSON.parse(record.request.goal);
+      await this.factory(ticket,{op:'building'});
+      const catalog = this.factoryCatalog ?? {skills:[]};
+      let recipe;
+      try { recipe = await (this.factoryWorker ?? generateSkill)(this.modelPort,ticket,details,catalog); }
+      catch {
+        this.check(epoch);
+        await this.factory(ticket,{op:'failed',reason:'skill_generation_failed'});
+        this.requestMemory.update(request.id,'waiting_for_capability'); continue;
+      }
+      this.check(epoch);
+      if (!recipe) {
+        await this.factory(ticket,{op:'failed',reason:'requires_new_primitive_or_world_capability'});
+        this.requestMemory.update(request.id,'waiting_for_capability'); continue;
+      }
+      await this.factory(ticket,{op:'trial'});
+      // Only the authenticated host can deliver this patch. The guest validates the
+      // entire recipe and installed primitive schemas before committing any memory.
+      await this.run(() => this.native('product', NATIVE_PRODUCT_SOURCES.user, 'factory.patch',
+        {recipe_json:JSON.stringify(recipe)},ticket),epoch);
+      this.check(epoch);
+      this.requestMemory.install({...recipe,ticket_id:ticket,status:'ready'});
+      await this.factory(ticket,{op:'done',completion:{candidate:hash(recipe),proposal_sha256:hash(recipe),reports_sha256:hash({ticket,installed:true})}});
+      this.requestMemory.update(request.id,'completed',{resolution:'skill_ready',skill_id:recipe.id});
+      this.onAction('factory.patch', {body:this.body,ticket,skill:recipe.id,message_id:request.id,status:'applied'});
+      await this.run(() => this.native('face', NATIVE_PRODUCT_SOURCES.user, 'face.say',
+        {text:`The ${details.requested_capability} skill is ready. Ask me to use it.`},request.id),epoch);
     }
   }
   steer(text, { ownerSnapshotJson } = {}) {

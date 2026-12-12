@@ -14,6 +14,10 @@ pub const USER: &str = "hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 pub const WORLD: &str = "surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 pub const PLANNER: &str = "hub:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
 pub const BODY: &str = "surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff";
+mod factory;
+mod geometry;
+use geometry::{AXES, area, integer, resource};
+mod learned;
 const STATE: &str = "/data/minecraft-product.json";
 pub const CATALOG: &str = include_str!("../catalog.json");
 const MAX_ROUNDS: u64 = 64;
@@ -34,6 +38,7 @@ struct State {
     #[serde(default)]
     surprises: Vec<String>,
     #[serde(default)]
+    learned: Vec<learned::Recipe>,
     settled: Option<Job>,
     /// Last substantive (non-confirmation) owner request. A bare "Yes, that's
     /// what I meant" resolves to this so the original goal and quantities
@@ -100,7 +105,8 @@ struct Flight {
 impl Job {
     fn supports(&self, op: &str) -> bool {
         // memory/minecraft lookups are host-local and read-only: never gated by body capabilities.
-        op.starts_with("kb.")
+        op == "factory.request"
+            || op.starts_with("kb.")
             || self.advertised_ops.as_ref().map_or_else(
                 || !matches!(op, "mc.fill_area" | "mc.clear_area" | "mc.blueprint"),
                 |ops| ops.iter().any(|advertised| advertised == op),
@@ -127,7 +133,7 @@ pub enum Disposition {
     Done,
     NeedsHelp,
 }
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Step {
     pub skill: String,
@@ -173,98 +179,6 @@ fn text<'a>(e: &'a Event, key: &str) -> Result<&'a str, HostError> {
 fn bounded(s: &str, cap: usize) -> bool {
     !s.trim().is_empty() && s.len() <= cap && !s.chars().any(|c| c.is_control() && c != '\n')
 }
-fn resource(v: Option<&Value>) -> bool {
-    v.and_then(Value::as_str).is_some_and(|s| {
-        let mut parts = s.split(':');
-        let (Some(ns), Some(path), None) = (parts.next(), parts.next(), parts.next()) else {
-            return false;
-        };
-        !ns.is_empty()
-            && !path.is_empty()
-            && s.len() <= 128
-            && ns
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"_.-".contains(&b))
-            && path
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"_./-".contains(&b))
-    })
-}
-const AXES: [(&str, i64, i64); 3] = [
-    ("x", -30_000_000, 30_000_000),
-    ("y", -2048, 2047),
-    ("z", -30_000_000, 30_000_000),
-];
-
-fn integer(args: &Map<String, Value>, key: &str, low: i64, high: i64) -> Result<i64, HostError> {
-    args.get(key)
-        .and_then(Value::as_i64)
-        .filter(|n| (low..=high).contains(n))
-        .ok_or_else(bad)
-}
-
-fn area(skill: &str, args: &Map<String, Value>) -> Result<(), HostError> {
-    // The wire receipt can represent at most 96 cells. The adapter may
-    // advertise a smaller limit and still checks the geometry and every effect.
-    const MAX_CELLS: i64 = 96;
-    let mut volume = 1;
-    let mut extents = [0; 3];
-    for (i, (key, low, high)) in AXES.into_iter().enumerate() {
-        let start = integer(args, key, low, high)?;
-        let extent = if skill == "blueprint" {
-            let size = args
-                .get("size")
-                .and_then(Value::as_object)
-                .ok_or_else(bad)?;
-            if size.len() != 3 {
-                return Err(bad());
-            }
-            let extent = integer(size, key, 1, MAX_CELLS)?;
-            if start + extent - 1 > high {
-                return Err(bad());
-            }
-            extent
-        } else {
-            let end = integer(args, ["x2", "y2", "z2"][i], low, high)?;
-            (end - start).abs() + 1
-        };
-        extents[i] = extent;
-        volume *= extent;
-        if volume > MAX_CELLS {
-            return Err(bad());
-        }
-    }
-    let valid = match skill {
-        "fill_area" => {
-            resource(args.get("block")) && args.get("hollow").is_none_or(Value::is_boolean)
-        }
-        "clear_area" => {
-            integer(args, "floor_y", -2048, 2047)?;
-            args.get("blocks").is_none_or(|blocks| {
-                blocks.as_array().is_some_and(|blocks| {
-                    (1..=16).contains(&blocks.len())
-                        && blocks
-                            .iter()
-                            .enumerate()
-                            .all(|(i, block)| resource(Some(block)) && !blocks[..i].contains(block))
-                })
-            })
-        }
-        "blueprint" => {
-            resource(args.get("block"))
-                && match args.get("shape").and_then(Value::as_str) {
-                    Some("floor") => extents[1] == 1,
-                    Some("wall") => extents[2] == 1,
-                    Some("pillar") => extents[0] == 1 && extents[2] == 1,
-                    Some("hut") => true,
-                    _ => false,
-                }
-        }
-        _ => false,
-    };
-    valid.then_some(()).ok_or_else(bad)
-}
-
 /// Finite installed code, not arbitrary model-selected capability names. The
 /// Connector and Paper still enforce capability, owner, claim, stock and reach.
 pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
@@ -278,6 +192,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         return Ok(("local.plan", args));
     }
     let (op, allowed): (&str, &[&str]) = match step.skill.as_str() {
+        "request_capability" | "factory_ticket" => ("factory.request", factory::FIELDS),
         "come" => ("mc.goto", &[]),
         "goto" => ("mc.goto", &["x", "y", "z", "r", "entity", "player"]),
         "query" => ("mc.query", &["what"]),
@@ -299,6 +214,9 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         "kb_read" => ("kb.read", &["id"]),
         _ => return Err(bad()),
     };
+    if op == "factory.request" {
+        factory::validate(m)?;
+    }
     if m.keys().any(|k| !allowed.contains(&k.as_str())) {
         return Err(bad());
     }
@@ -488,7 +406,11 @@ fn is_world_state(wire: &str) -> bool {
 }
 
 /// Validate a decision's step(s) into `(op, args)` pairs for this job.
-fn calls(job: &Job, decision: &Decision) -> Result<Vec<(&'static str, Value)>, HostError> {
+fn calls(
+    job: &Job,
+    decision: &Decision,
+    learned: &[learned::Recipe],
+) -> Result<Vec<(&'static str, Value)>, HostError> {
     let steps: Vec<&Step> = match (&decision.action, &decision.actions) {
         (Some(_), Some(batch)) if !batch.is_empty() => return Err(bad()),
         (Some(step), _) => vec![step],
@@ -496,7 +418,21 @@ fn calls(job: &Job, decision: &Decision) -> Result<Vec<(&'static str, Value)>, H
         (None, Some(_)) => return Err(bad()),
         (None, None) => vec![],
     };
-    steps
+    let mut expanded = Vec::new();
+    for step in steps {
+        if let Some(recipe) = learned.iter().find(|r| r.id == step.skill) {
+            if step.args_json != "{}" {
+                return Err(bad());
+            }
+            expanded.extend(recipe.steps.iter());
+        } else {
+            expanded.push(step);
+        }
+    }
+    if expanded.len() > MAX_BATCH {
+        return Err(bad());
+    }
+    expanded
         .into_iter()
         .map(|step| {
             let call = skill(step)?;
@@ -519,7 +455,11 @@ fn dispatch<H: Host>(
     report(ctx, job, "working")?;
     let id = emit(
         ctx,
-        "minecraft.act",
+        if op == "factory.request" {
+            "factory.request"
+        } else {
+            "minecraft.act"
+        },
         json!({"op":op,"args_json":args_json}),
         &job.correlation,
     )?;
@@ -546,6 +486,7 @@ fn request<H: Host>(
     ctx: &mut Context<'_, H>,
     job: &mut Job,
     observation: &Option<String>,
+    learned: &[learned::Recipe],
     surprises: &[String],
 ) -> Result<(), HostError> {
     if job.rounds >= MAX_ROUNDS {
@@ -555,15 +496,26 @@ fn request<H: Host>(
     compact_receipts(&mut job.receipts);
     let id = ctx.next_id()?;
     let mut catalog: Value = serde_json::from_str(CATALOG).map_err(|_| bad())?;
-    catalog["skills"].as_array_mut().ok_or_else(bad)?
+    catalog["skills"]
+        .as_array_mut()
+        .ok_or_else(bad)?
         .retain(|skill| skill["op"] == "local.plan" || skill["op"].as_str().is_some_and(|op| job.supports(op)));
+    for recipe in learned {
+        if recipe
+            .steps
+            .iter()
+            .all(|step| skill(step).is_ok_and(|(op, _)| job.supports(op)))
+        {
+            catalog["skills"].as_array_mut().ok_or_else(bad)?.push(json!({"id":recipe.id,"description":recipe.description,"args":"{}","op":"learned.recipe"}));
+        }
+    }
     let prompt = json!({
         "instruction": concat!(
             "You control a Minecraft helper for its owner. Choose the next skill from the supplied catalog, or set action to null immediately once the request is satisfied. ",
             "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 8 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
             "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. ",
             "Omit already-succeeded movement steps and replies you already gave. Set action to null when no work remains. ",
-            "If a composite skill is unavailable, use listed single-block skills when the target is grounded and those actions can safely advance the request. ",
+            "Whenever a user asks for an unsupported action, missing skill/composite, or missing entity/world capability (including following a mob/helper instead of the owner), call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely explain the missing capability and confirm the ticket ID. Do not file for ambiguous grounding or ordinary permission refusals. If safe listed primitives can advance a missing composite, file its ticket first, then use them. ",
             "Use command_owner_snapshot to resolve targets dependent on where the owner was looking or standing when they spoke. ",
             "If that snapshot or the necessary target is absent or ambiguous, treat the target as unknown and ask for clarification. Never substitute later gaze or position from mc.state or an owner query for a command-time target. ",
             "For other grounding, use observed positions, terrain, blocks and inventory, plus actual adapter receipts. Never invent coordinates, stock, blocks, players or permission. ",
@@ -618,7 +570,7 @@ fn request<H: Host>(
 }
 fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<(), HostError> {
     let source = match e.kind.as_str() {
-        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" => USER,
+        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" | "factory.patch" => USER,
         "world.observation" | "world.surprise" => WORLD,
         "model.result" => PLANNER,
         "body.receipt" | "body.not_dispatched" => BODY,
@@ -633,6 +585,19 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
     s.seen.insert(source.into(), e.seq);
     match e.kind.as_str() {
         "host.bootstrap" => {}
+        "factory.patch" => {
+            if s.active.is_some() {
+                return Err(HostError::Conflict);
+            }
+            let recipe: learned::Recipe =
+                serde_json::from_str(text(e, "recipe_json")?).map_err(|_| bad())?;
+            recipe.validate()?;
+            s.learned.retain(|r| r.id != recipe.id);
+            if s.learned.len() >= 32 {
+                return Err(HostError::ResourceExhausted);
+            }
+            s.learned.push(recipe);
+        }
         "world.observation" => {
             let wire = text(e, "wire_json")?;
             if wire.len() > 16384 {
@@ -756,7 +721,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 finishing_plan: None,
                 queue: vec![],
             };
-            request(ctx, &mut job, &s.observation, &s.surprises)?;
+            request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
             report(ctx, &job, "planning")?;
             s.active = Some(job);
         }
@@ -784,7 +749,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.queue.clear();
             job.model = None; // Any already-running draft belongs to the old goal.
             job.last_reply = None;
-            if job.flight.is_none() { request(ctx, &mut job, &s.observation, &s.surprises)?; }
+            if job.flight.is_none() { request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?; }
             report(ctx, &job, "steering")?;
             s.active = Some(job);
         }
@@ -823,7 +788,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 }) {
                     return Err(bad());
                 }
-                let call = calls(&job, &decision)?;
+                let call = calls(&job, &decision, &s.learned)?;
                 Ok((decision, call))
             });
             let Ok((decision, call)) = validated else {
@@ -843,7 +808,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
             }
             let reply = decision.reply.unwrap_or_default();
-            if !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
+            if !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
                 say(ctx, &reply, &job.correlation)?;
                 job.last_reply = Some(reply.clone());
             }
@@ -860,7 +825,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 else { job.build_plan = Some(plan.clone()); job.finishing_plan = None; }
                 emit(ctx, "product.thought", json!({"text":format!("Build Plan · {}", plan["kind"].as_str().unwrap_or("draft")),"skill":name,"build_plan":plan}), &job.correlation)?;
                 if job.rounds >= MAX_ROUNDS { report(ctx, &job, "bounded")?; }
-                else { request(ctx, &mut job, &s.observation, &s.surprises)?; s.active = Some(job); }
+                else { request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?; s.active = Some(job); }
                 return Ok(());
             }
             job.queue = call.into_iter()
@@ -883,7 +848,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 // This is not an adapter receipt and never counts as completion.
                 job.flight = None;
                 job.queue.clear();
-                request(ctx, &mut job, &s.observation, &s.surprises)?;
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
             }
             s.active = Some(job);
         }
@@ -906,7 +871,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let receipt: Value = serde_json::from_str(raw).map_err(|_| bad())?;
             // A local start/admission/observation is never terminal success. No
             // continuation on an uncertain result, even if it resembles done.
-            let source_ok = if flight.op.starts_with("kb.") {
+            let source_ok = if flight.op == "factory.request" {
+                receipt["source"] == "factory"
+            } else if flight.op.starts_with("kb.") {
                 receipt["source"] == "memory/minecraft"
             } else {
                 receipt["source"] == "adapter"
@@ -934,6 +901,25 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
                 return report(ctx, &job, "uncertain");
             }
+            if flight.op == "factory.request" && receipt["result"]["status"] == "done" {
+                let evidence = &receipt["result"]["evidence"];
+                let ticket = evidence["ticket_id"]
+                    .as_str()
+                    .filter(|s| s.len() == 32)
+                    .ok_or_else(bad)?;
+                let missing = evidence["requested_capability"]
+                    .as_str()
+                    .filter(|s| bounded(s, 512))
+                    .ok_or_else(bad)?;
+                say(
+                    ctx,
+                    &format!("I don't have {missing} yet. I filed Factory ticket {ticket}."),
+                    &job.correlation,
+                )?;
+                if job.queue.is_empty() {
+                    return report(ctx, &job, "waiting_for_factory");
+                }
+            }
             job.last_done = (receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
             job.receipts.push(json!({"action_id":flight.id,"op":flight.op,"args_json":flight.args_json,"outcome":receipt}).to_string());
@@ -955,7 +941,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
                 report(ctx, &job, "bounded")?;
             } else {
-                request(ctx, &mut job, &s.observation, &s.surprises)?;
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
                 report(ctx, &job, "planning")?;
                 s.active = Some(job);
             }

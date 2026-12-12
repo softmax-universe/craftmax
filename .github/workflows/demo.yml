@@ -231,11 +231,15 @@ jobs:
         run: |
           eval "$(demo/server.sh env)"
           CRAFTMAX_JOBS_DISPOSABLE=yes CRAFTMAX_ISOLATION_PAPER=1 node --test --test-name-pattern='elevated mine spawn' evals/jobs/isolation-paper.test.mjs
-      - name: Gate all 384 scores against exact base and candidate baseline
+      - name: Gate recorded scores (PR smoke, full on main/dispatch)
         if: steps.scope.outputs.physical == 'true'
         run: |
           eval "$(demo/server.sh env)"
-          CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts/check.sh full
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts/check.sh full --story-scope pr-smoke
+          else
+            CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts/check.sh full
+          fi
       - name: Stop owned Paper
         if: always() && steps.scope.outputs.physical == 'true'
         run: demo/server.sh down
