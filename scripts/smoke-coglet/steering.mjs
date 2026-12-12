@@ -34,7 +34,7 @@ export async function steeringSmoke(stack, { deck }) {
     await deck.page.locator('.steering-badge').getByText('steering', { exact: true }).waitFor({ timeout: 5000 });
     release();
     await until(async () => !(await stack.overview()).status.busy, 'steered turn settles');
-    assert.equal(prompts.length, 2, 'one replan after in-flight receipt');
+    assert.equal(prompts.length, 2, `one replan after in-flight receipt: ${JSON.stringify(await stack.overview())}`);
     assert.ok(prompts[1].owner_request.includes(adjustment));
     assert.ok(prompts[1].recent_timeline.entries.some(e => e.text.includes(adjustment)), 'memory/timeline steering');
     assert.ok(!stack.world.ops.some(o => o.op === 'mc.query' && o.args?.what === 'inventory'), 'remaining batch cancelled');

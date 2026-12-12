@@ -3,8 +3,6 @@
 - Boot Stop: dispatch pre-boot, dedupe, reject stale route, cancel guest before work. Factory CI: release restart on loopback, physical Deck on owned Paper.
 - Deck: match scope/thread/history, read-only WAL reuse; reject absent/ambiguous scope. Projection restore≠effects. `test/native-launch.test.mjs`: restart/removal/Duplex.
 - Steering: policy tests fence batches/drafts; Node tests fence ingress/Stop; `s9-steering` checks held-op DOM chat→next prompt/timeline. Mock≠Fabric.
-- Native boot Stop evidence needs dispatch before boot resolves, a single dispatch for repeated requests, stale-route rejection, and guest cancellation before new work. Factory CI checks release restart against loopback and physical Deck behavior against owned Paper.
-- Deck: same scope/thread/history and read-only WAL reuse; missing or ambiguous scope rejected. Projection restore≠effects. `test/native-launch.test.mjs`: restart/removal/Duplex.
 - CB-7: require four exact PNG/request/rubric bindings, independent full-plot server/client equality, chest+hand+drop conservation and consumed-approval rejection. Authored judgments are fixed-case regression only.
 - Fabric upgrades: verify published proxy digest and explicit 26.4 (778), not auto-detect fallback; native full-suite proof remains required.
 - Fabric live-loop: `demo/fabric-server.md#one-command-creative-deck-loop`; require native gaze/HUD, distant chat admission, fill receipt+client blocks and reconnect. Status fixture≠LLM grounding.
