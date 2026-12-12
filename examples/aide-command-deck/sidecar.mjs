@@ -364,7 +364,10 @@ export class Sidecar {
     // Fast Loop episodic timeline projection: latest bounded snapshot per body, keyed by coglet name.
     if (type === 'memory.timeline' && typeof d.body === 'string') {
       const {body,...snapshot} = d;
-      v.memory = {...v.memory,[snapshot.coglet ?? 'memory/timeline']:{...v.memory?.[snapshot.coglet ?? 'memory/timeline'],[body]:snapshot}};
+      // Bound the aggregate reconnect projection as well as each persisted timeline.
+      const timelines = {...v.memory?.['memory/timeline']}; delete timelines[body];
+      timelines[body] = {...snapshot,entries:(snapshot.entries ?? []).slice(-100)};
+      v.memory = {...v.memory,'memory/timeline':Object.fromEntries(Object.entries(timelines).slice(-8))};
     }
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'coglet.status') {

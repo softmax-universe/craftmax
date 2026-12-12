@@ -47,7 +47,7 @@ export function narrate(entry) {
   const d = entry.data ?? {};
   switch (entry.category) {
     case 'move': return d.distance >= MIN_STEP
-      ? `You walked about ${Math.round(d.distance)} blocks ${compass(d.from, d.to)}, from ${at(d.from)} to ${at(d.to)}.`
+      ? `You walked about ${Math.round(d.distance)} blocks${Math.hypot(d.to.x - d.from.x, d.to.z - d.from.z) >= d.distance * 0.8 ? ' ' + compass(d.from, d.to) : ' around'}, from ${at(d.from)} to ${at(d.to)}.`
       : `You moved around near ${at(d.to)}.`;
     case 'dig': case 'place': {
       const verb = entry.category === 'dig' ? 'dug' : 'placed', passive = entry.category === 'dig' ? 'removed' : 'added';
@@ -81,9 +81,9 @@ export class EpisodicTimeline {
       const saved = JSON.parse(readFileSync(this.file, 'utf8'));
       if (saved?.version !== 1 || !Array.isArray(saved.entries)) return;
       for (const e of saved.entries.slice(-this.limit)) {
-        if (Number.isFinite(e?.id) && Number.isFinite(e.at) && Number.isFinite(e.until) && e.category in ICONS &&
-          typeof e.text === 'string' && e.data && typeof e.data === 'object')
-          this.entries.push({ id: e.id, at: e.at, until: e.until, category: e.category, count: e.count ?? 1, text: clip(e.text, 400), data: e.data });
+        if (Number.isSafeInteger(e?.id) && Number.isFinite(e.at) && Math.abs(e.at) <= 8.64e15 && Number.isFinite(e.until) && Math.abs(e.until) <= 8.64e15 && e.category in ICONS &&
+          typeof e.text === 'string' && e.text.length <= 400 && e.data && typeof e.data === 'object' && JSON.stringify(e.data).length <= 2048)
+          this.entries.push({ id: e.id, at: e.at, until: e.until, category: e.category, count: e.count ?? 1, text: clip(e.text, 400), data: e.data, loaded: true });
       }
       this.seq = this.entries.reduce((m, e) => Math.max(m, e.id), 0);
     } catch { /* Missing or corrupt advisory memory starts empty; the next save replaces it. */ }
@@ -95,7 +95,7 @@ export class EpisodicTimeline {
     if (!window) return null;
     for (let i = this.entries.length - 1; i >= 0; i--) {
       const e = this.entries[i];
-      if (e.category === category) return time - e.until <= window && (!same || same(e.data)) ? e : null;
+      if (e.category === category) return !e.loaded && time - e.until <= window && (!same || same(e.data)) ? e : null;
       if (category === 'gaze' || e.category !== 'gaze') return null;
     }
     return null;
@@ -191,11 +191,16 @@ export class EpisodicTimeline {
   diffGaze(body, target, time) {
     const pos = cell(target), key = pos && typeof target.block === 'string' ? `${at(pos)}:${target.block}` : null;
     let pending = this.gaze.get(body);
+    if (pending && pending.key !== key && !pending.recorded && time - pending.since >= DWELL_MS)
+      this.recordGaze(pending.target);
     if (!key) { this.gaze.delete(body); return; }
-    if (pending?.key !== key) { this.gaze.set(body, pending = { key, since: time, recorded: false }); return; }
+    if (pending?.key !== key) { this.gaze.set(body, pending = { key, target, since: time, recorded: false }); return; }
     if (pending.recorded || time - pending.since < DWELL_MS) return;
     pending.recorded = true;
-    const block = name(target.block);
+    this.recordGaze(target);
+  }
+  recordGaze(target) {
+    const pos = cell(target), block = name(target.block);
     this.record('gaze', { targets: [block], at: pos }, (d, n) => {
       d.at = n.at;
       if (d.targets.at(-1) === block) return;
@@ -214,7 +219,7 @@ export class EpisodicTimeline {
     const ok = status === 'done' || status === 'started';
     this.record('action', { op: d.op, args: clipArgs(d.args), ok: ok ? 1 : 0, failed: ok ? 0 : 1, status: verbal[status] ?? status }, (m, n) => {
       m.ok += n.ok; m.failed += n.failed; m.args = n.args; m.status = n.status;
-    }, previous => previous.op === d.op);
+    }, previous => previous.op === d.op && previous.status === (verbal[status] ?? status) && JSON.stringify(previous.args) === JSON.stringify(clipArgs(d.args)));
   }
   observeChat(role, text) {
     const clean = clip(text);

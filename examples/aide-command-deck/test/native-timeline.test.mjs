@@ -82,6 +82,15 @@ test('foreign-owner ticks are not recorded and an empty timeline adds nothing to
   assert.equal(prompts[0], 'PLANNER PROMPT: what happened?');
 });
 
+test('revoked actions do not permanently suppress future observations', async t => {
+  const timeline = new EpisodicTimeline();
+  const {product} = fixture(t,timeline);
+  timeline.observeAction('action.start',{id:'pending',op:'mc.dig'});
+  product.revoke();
+  assert.equal(timeline.active.size,0);
+  assert.equal(timeline.prev.size,0);
+});
+
 test('a throwing timeline never breaks custody or the planner turn', async t => {
   const broken = { observeState() { throw Error('boom'); }, observeChat() { throw Error('boom'); },
     observeAction() { throw Error('boom'); }, recall() { return []; }, close() {} };
@@ -105,6 +114,16 @@ test('sidecar exposes memory/timeline in /api/overview snapshots and SSE without
   assert.equal(view.memory['memory/timeline'].h_pip.entries[0].text, 'You told me: “dig here”');
   assert.equal(view.recent_events.some(e => e.type === 'memory.timeline'), false);
   assert.ok(frames.some(f => f.includes('event: memory.timeline')));
+});
+
+test('aggregate Flightdeck timelines stay bounded across many helpers', () => {
+  const sidecar=new Sidecar(), timeline=new EpisodicTimeline({limit:1000});
+  for(let i=0;i<1000;i++) timeline.observeChat('owner','x'.repeat(140));
+  for(let i=0;i<12;i++) sidecar.emit('memory.timeline',{body:'h_'+i,...timeline.snapshot()});
+  const projected=sidecar.snapshot().memory['memory/timeline'];
+  assert.equal(Object.keys(projected).length,8);
+  assert.ok(Object.values(projected).every(s=>s.entries.length===100));
+  assert.ok(Buffer.byteLength(JSON.stringify(sidecar.snapshot()))<1024*1024);
 });
 
 function panelHarness(page, overview) {

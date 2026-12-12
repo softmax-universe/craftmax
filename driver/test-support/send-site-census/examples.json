@@ -249,9 +249,9 @@
   },
   "examples/aide-command-deck/episodic-timeline.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "27122ab42a90ab21e8c95ecd06ede35984eb3799cebd5734ed368522d12c7d61",
-    "callsSignature": "45c8ffc94cfbb86a0a158abf5c31ac94a88ac5128330fbe0edd80df8349ff972",
-    "callCount": 157,
+    "executableSignature": "15b56b8d04a6104d58c107bcf2b70c500d45379e07760096d509e84d85af1dff",
+    "callsSignature": "c95690c203c0098f80a75bcd3c4b2fc2db5376a985db0509ce90de272f963001",
+    "callCount": 167,
     "sendSites": [],
     "imports": [
       {
@@ -702,9 +702,9 @@
   },
   "examples/aide-command-deck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "3cdf992e7efe332f4a57acc39797c1de47099ab07f289fa0ae905fb1daf44066",
-    "callsSignature": "8703d0995410874a8bb545b7fa633be539daa201d774bd782cf01c8b364bfac9",
-    "callCount": 209,
+    "executableSignature": "d5f6edcf220d9a67ca77916daf60f0d39cd91dba78f6b51a6b236f14d8f9d9b3",
+    "callsSignature": "5195b19b4e9a29dea4b5af50507838695cceb6a46759a2985dd3db9b7e482229",
+    "callCount": 213,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/constructor",
@@ -731,7 +731,7 @@
         "signature": "6a339b13d0274a4610269976e448f125069f7b2e1c216c70a886478c2736ffd7"
       },
       {
-        "context": "<module>/NativeProduct/run/outcome",
+        "context": "<module>/NativeProduct/run",
         "callee": "this.bodyBinding.act",
         "type": "CallExpression",
         "signature": "83d21f1d03d5e3c1a0184d578c3ad44fc8b60e134f4ac489e36f9419b2e57cc2"
@@ -923,9 +923,9 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "853ed8d937f942df72bce751e96af6dfed12a1ffef00986aed5a2de918901eed",
-    "callsSignature": "b0b172dc0cece9718c4c131db008b188bcd7a6dd7b13d9374c0553ce5e297d66",
-    "callCount": 454,
+    "executableSignature": "54075e5a2f4c12b36569d4430ab695acbbb4704d99fcb78cfb6ad210ab5f8acf",
+    "callsSignature": "bc7a03ca16716e84f6ab25f3991cf13817d1d7a0cf48739dbd6655efcaa3a4b0",
+    "callCount": 458,
     "sendSites": [
       {
         "context": "<module>/Sidecar/emit",

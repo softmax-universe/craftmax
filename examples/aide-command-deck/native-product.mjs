@@ -149,6 +149,9 @@ export class NativeProduct {
     connector.on('transport-closed', this.disconnected);
   }
   revoke() {
+    this.timeline?.active?.clear();
+    this.timeline?.prev?.clear();
+    this.timeline?.gaze?.clear();
     this.stoppedEpoch = undefined;
     this.observation = undefined;
     this.committedObservation = undefined;
@@ -276,7 +279,9 @@ export class NativeProduct {
           this.onAction('action.start', { id: output.action.id, op, args, body: this.body,
             message_id: output.action.correlation_id, status: 'running', direction: '-> Paper' });
           this.check(epoch);
-          const outcome = await this.bodyBinding.act(this.lease, op, args, { deadline_s: 10 });
+          let outcome;
+          try { outcome = await this.bodyBinding.act(this.lease, op, args, { deadline_s: 10 }); }
+          finally { this.timeline?.active?.delete(output.action.id); }
           this.check(epoch);
           this.observeAction('action.result', { id: output.action.id, op, args, receipt: outcome });
           this.onAction('action.result', { id: output.action.id, op, args, body: this.body,

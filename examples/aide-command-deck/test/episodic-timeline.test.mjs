@@ -158,6 +158,38 @@ test('timeline persists atomically under the state root, reloads bounded, and ig
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('failed destinations never replace successful receipts', () => {
+  const {tl} = make();
+  for (const [x,status] of [[12,'done'],[99,'rejected']]) tl.observeAction('action.result',{
+    id:String(x),op:'mc.goto',args:{x,y:70,z:0},receipt:{source:'adapter',result:{status}}});
+  assert.equal(tl.entries.length,2);
+  assert.match(texts(tl)[0], /walked to \(12, 70, 0\)/);
+  assert.match(texts(tl)[1], /tried to walk/);
+});
+
+test('out-and-back walking is around, not a compass direction', () => {
+  const {tl} = make();
+  for (const x of [0,4,0]) tl.observeState('h_a',state({owner:{x,y:64,z:0}}));
+  assert.match(texts(tl)[0], /8 blocks around/);
+});
+
+test('a gaze dwell is recorded on departure when unchanged ticks are suppressed', () => {
+  const {tl,c} = make();
+  tl.observeState('h_a',state({gaze:{x:1,y:64,z:0,block:'minecraft:stone'}}));
+  c.tick(3000); tl.observeState('h_a',state());
+  assert.match(texts(tl)[0], /looked at stone/);
+});
+
+test('malformed persisted rows cannot disable valid recall', () => {
+  const dir=mkdtempSync(join(tmpdir(),'timeline-'));
+  try {
+    const file=join(dir,'timeline.json');
+    writeFileSync(file,JSON.stringify({version:1,entries:[{id:1,at:1e20,until:1e20,category:'chat',text:'bad',data:{}}]}));
+    const tl=new EpisodicTimeline({file}); tl.observeChat('owner','valid');
+    assert.equal(tl.recall().length,1); tl.close();
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
 test('change notifications are debounced and snapshots expose structured rows, not raw tick data', async () => {
   const seen = [], { tl } = make({ notifyDelayMs: 5, onChange: snapshot => seen.push(snapshot) });
   tl.observeChat('owner', 'one'); tl.observeChat('owner', 'two');
