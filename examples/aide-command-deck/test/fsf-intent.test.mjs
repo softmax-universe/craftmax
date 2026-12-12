@@ -138,8 +138,12 @@ test('configuration is exact, focus ledger is bounded, close clears and permanen
   }
   const p = createFsfIntentProjection(config);
   for (let i = 1; i <= 128; i++) assert.equal(p.accept(event('face.focus', focus(`m${i}`), i)), true);
+  assert.equal(p.accept(event('intent.report', report('m128'), 1)), true);
   assert.equal(p.accept(event('face.focus', focus('overflow'), 129)), false);
-  assert.equal(p.accept(event('face.focus', focus('m1'), 130)), false);
+  assert.deepEqual(p.snapshot(), createFsfIntentProjection(config).snapshot());
+  assert.equal(p.accept(event('intent.report', report('m128'), 2)), false);
+  assert.equal(p.accept(event('face.focus', focus('m128'), 130)), false);
+  assert.equal(p.accept(event('face.focus', focus('m1'), 131)), false);
   assert.equal(p.snapshot().inspectors[1].progress, null);
   p.close();
   const idle = createFsfIntentProjection(config).snapshot();

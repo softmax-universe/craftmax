@@ -412,7 +412,7 @@ export class Sidecar {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
-    if (type !== 'memory.update' && type !== 'memory.timeline' && type !== 'state.update' && type !== 'task.update' && type !== 'native.context' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
+    if (type !== 'memory.update' && type !== 'memory.timeline' && type !== 'memory.world' && type !== 'state.update' && type !== 'task.update' && type !== 'native.context' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
     // No subscriber needs a wire frame yet; the sanitized projection above is
     // still retained for reconnect snapshots.
     if (this.clients.size) {
@@ -421,7 +421,7 @@ export class Sidecar {
     }
     this.projectPresence(type,d);
     this.projectBuild(type,d);
-    if (timelineMutated || ['chat.message','action.result','skill.recall'].includes(feedEvent.type)) {
+    if (timelineMutated || ['chat.message','action.result','skill.recall','memory.world'].includes(feedEvent.type)) {
       if (d.body) this.observeMemory(d.body);
       this.emit('memory.update',this.memorySnapshot());
     }
@@ -610,7 +610,7 @@ export function observeController(sidecar) {
     // Reject before projecting onto any retained or streamed surface, not only
     // the chat transcript. Diagnostics include thread identity, never its text.
     if(['chat.message','chat.thought','chat.state'].includes(event.type) && !sidecar.notice({method:event.type,params:p},'controller')) return;
-    sidecar.emit('bus',{publisher:name,event,direction:event.from?`${event.from} -> ${event.to ?? 'bus'}`:'<- Bus'});
+    sidecar.emit('bus',{publisher:name,event,direction:event.from?'-> Coglet':'<- Bus'});
     if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || ['mc_query','mc_clear_status','mc_build_status'].includes(p.sensor)))) {
       const id=p.request_id ?? event.id, op=p.op ?? (p.actuator ?? p.sensor).replace('_','.');
       const attribution=attributePublisher(name);

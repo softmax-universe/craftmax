@@ -229,13 +229,38 @@ test('Stop fences previously unseen status jobs and focused task snapshots',()=>
   assert.equal(sidecar.snapshot().presence.label,'Thinking…');
 });
 
-test('HUD mood opt-in, safe rejection fallback and mood-only transitions',async()=>{
-  const commands=[],timers=[];
-  const hud=createHudSync({body:'h_pip',supportsMood:true,send:async c=>{commands.push(c);if(c.includes('--mood'))throw Error('old adapter');},schedule:fn=>{timers.push(fn);return timers.length;},unschedule:()=>{}});
-  const flush=async()=>{timers.splice(0).forEach(fn=>fn());await new Promise(setImmediate);};
-  hud.syncHud({presence:{label:'Revising plan…',mood:'revising'}});await flush();
-  assert.deepEqual(commands,['helper hud h_pip --mood revising ⛏️ Revising plan…','helper hud h_pip ⛏️ Revising plan…']);
-  hud.syncHud({presence:{label:'Revising plan…',mood:'working'}});await flush();
-  assert.equal(commands.at(-1),'helper hud h_pip ⛏️ Revising plan…');
+test('HUD mood opt-in applies only to subtitles, with safe old-adapter fallback',async()=>{
+  const commands=[];
+  const hud=createHudSync({body:'h_pip',supportsMood:true,send:async c=>{commands.push(c);if(c.includes('--mood'))throw Error('old adapter');}});
+  hud.voiceHud({state:'listening',turn:'v'});await new Promise(setImmediate);
+  assert.deepEqual(commands,['helper hud h_pip --mood listening 🎙️ ▌','helper hud h_pip 🎙️ ▌']);
   await hud.close();
+});
+
+
+test('reselected retained work survives a busy Stop refresh and refusal',()=>{
+  const observer=createFaceObserver();
+  const intent={inspectors:[{id:'slow',status:'working',progress:{done:1,total:3,unit:'steps',phase:'acting'}}]};
+  const pip={status:{body:'h_pip',mode:'coglet',connected:true,busy:false},intent};
+  const dot={status:{body:'h_dot',mode:'coglet',connected:true,busy:false},intent:null};
+  observer.consume('state.update',pip,pip);
+  observer.consume('state.update',dot,dot);
+  assert.equal(observer.consume('state.update',pip,pip).mood,'working');
+  const busy={...pip,status:{...pip.status,busy:true}};
+  assert.equal(observer.consume('state.update',busy,busy).mood,'working');
+  assert.equal(observer.consume('action.result',{id:1,body:'h_pip',op:'mc.stop',status:'rejected'},busy).mood,'working');
+  assert.equal(observer.consume('state.update',pip,pip).mood,'working');
+});
+
+
+test('selection resets preserve retired action fences after runtime custody loss',()=>{
+  const observer=createFaceObserver();
+  const pip={status:{body:'h_pip',mode:'coglet',connected:true,busy:false},intent:null};
+  const dot={status:{body:'h_dot',mode:'coglet',connected:true,busy:false},intent:null};
+  observer.consume('state.update',pip,pip);
+  observer.consume('action.start',{id:77,body:'h_pip',op:'mc.goto'},pip);
+  assert.equal(observer.consume('state.update',pip,pip).mood,'idle');
+  observer.consume('state.update',dot,dot);
+  observer.consume('state.update',pip,pip);
+  assert.equal(observer.consume('action.result',{id:77,body:'h_pip',op:'mc.goto',status:'rejected'},pip).mood,'idle');
 });

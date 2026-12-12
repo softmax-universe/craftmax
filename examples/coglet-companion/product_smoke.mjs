@@ -19,7 +19,7 @@ const blocks = Array.from({ length: 256 }, (_, i) => ({
 async function trial(t, { uncertain = false, invalidSkill = false, dense = false, status = 'done' } = {}) {
   const intent = dense ? 'Scan nearby blocks.' : 'Come beside me and confirm when you arrive.';
   const firstAction = dense ? { skill: 'query', args_json: '{"what":"nearest_blocks"}' }
-    : { skill: invalidSkill ? 'goto' : 'come', args_json: '{}' };
+    : { skill: invalidSkill ? 'not_an_installed_skill' : 'come', args_json: '{}' };
   const completionText = dense ? 'I scanned nearby blocks.' : 'I arrived beside you.';
   const tmp = mkdtempSync(join(tmpdir(), 'native-product-'));
   const stateRoot = join(tmp, 'state');
@@ -47,7 +47,7 @@ async function trial(t, { uncertain = false, invalidSkill = false, dense = false
       assert.equal(prompt.catalog.skills[0].id, 'come');
       const reply = prompts.length === 1
         ? { reply: '', action: firstAction }
-        : { reply: invalidSkill ? 'Yes, I can answer.' : completionText, action: null };
+        : { reply: invalidSkill ? 'Yes, I can answer.' : completionText, action: null, disposition: 'done' };
       if (!invalidSkill && !dense && prompts.length === 2) {
         const receipt = JSON.parse(prompt.adapter_receipts_json[0]);
         assert.equal(receipt.outcome.source, 'adapter');

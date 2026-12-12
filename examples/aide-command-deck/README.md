@@ -40,6 +40,37 @@ Required instruction relocated verbatim from `.repopt/notes/worker.md` at b5f418
 
 - Deck models: reserve relay admissions until call.start; hold Speaker calls through reload/rollback readiness. Track all busy threads. Deck `test/{settings,relay}.test.mjs`.
 
+## Architectural planning skills
+
+The native `memory/skills` catalog exposes `expand_build_brief`,
+`compose_site_plan` and `refine_build_details`, with category/tags and input/output
+schemas in the Skills inspector. Factory source changes use the ordinary native
+product build/restart path; this projection does not grant an execution bypass.
+
+Required invariant: architectural briefs are advisory, never stock, claim,
+visibility or completion evidence. The Slow planner is instructed to select a
+brief/site skill on round one before placement, query unknown support silently,
+then select a finishing pass after shell receipts. Explicit owner requirements
+(including roofless builds) override aesthetic defaults. No keyword intent router
+or location/material questionnaire is added.
+
+Suggested mechanism: `expand_build_brief {}` creates a timber/stone default with
+six material roles, framed 1×2 entrance, articulated roof, windows, porch and
+furnishings. Optional style, palette, dimensions, facing, interior and roof refine
+it. The observed owner-scoped World/Profile projection is passed at turn admission;
+remembered materials/preferences remain advisory. `compose_site_plan` accepts
+`zone_names` (landmark followed by 3–6 secondary zones), emits disjoint footprints
+including overhangs, connecting paths, planting, lighting and work order. Without
+an observed `{x,floor_y,z}` anchor it emits relative offsets only. Native results
+persist across planner rounds and appear under Thought as a readable Build Plan;
+skill selection is visible in Active Recall. Finishing checklists never mark cells
+as placed; only normal adapter receipts can do that.
+
+Offline coverage: `cargo test --locked --manifest-path
+coglets/minecraft-product/Cargo.toml` and `node --test
+examples/aide-command-deck/test/*.test.mjs`. Authored decisions prove policy and
+projection, not live-model adherence or the appearance of a Paper build.
+
 ## Face presence
 
 [Face presence & narrator](face-presence.md) projects live phases and bounded
@@ -137,7 +168,7 @@ deterministic guests at this revision; their selections are retained, not falsel
 reported as inference. Settings apply only to later calls and refuse active turns.
 
 Face answers flow to chat/SSE and existing PTT/Duplex TTS. Optional RCON HUD sync
-(`RCON_PORT`, `RCON_PASSWORD`) delivers the same bounded Face label to ActionBar
+(`RCON_PORT`, `RCON_PASSWORD`) delivers only the player's PTT subtitles to ActionBar
 and the adapter's owner-private TextDisplay bubble; no Minecraft acts use RCON.
 Fast test: `node --test examples/aide-command-deck/test/native-launch.test.mjs`.
 Real Wasm composition: `node examples/coglet-companion/product_smoke.mjs`.
@@ -231,28 +262,24 @@ Model selection lives in the native model panel (`native-models.mjs`, `POST /api
 Fast model/UI regression (no Paper or inference):
 `node --test examples/aide-command-deck/test/native-launch.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
 
-Optional Paper ActionBar intent: configure both `RCON_PORT` and `RCON_PASSWORD`
+Optional Paper ActionBar subtitles: configure both `RCON_PORT` and `RCON_PASSWORD`
 in the launcher's environment (`MC_HOST` defaults to `127.0.0.1`). Without both,
 the Deck works normally and opens no RCON connection. Keep RCON private; these
 are staff credentials, never browser settings. Only `helper hud <pinned-body>`
-is sent; direct controls still use Connector. The 150 ms debounce coalesces
-updates and sends only changed labels (Factory is polled each second). An active
-non-housekeeping Factory task title wins; a busy Speaker without a task title
-shows `Thinking…`, never a raw user prompt. All formatted labels are capped at
-48 characters with word-boundary ellipsis, including quotes and progress.
-Explicit numeric `progress_pct`, `progress_percent`, or
-`progress` in 0..100 adds a percentage; no progress is inferred from loop phase.
-Registration-memory tasks under `shared/{general,coworlds/<id>}/apps/*.md` and
-explicit housekeeping markers are excluded. Idle and graceful shutdown clear
-the external label; failed sends retry on the next update, without blocking work.
-Face-driven external status takes precedence over Paper's micro-action labels.
+is sent; direct controls still use Connector. The action bar is blank when idle:
+helper tasks, thoughts, movement, completion and Face replies never fill it.
+On PTT key-down it immediately shows `🎙️ ▌`; partial speech fills `🎙️ words ▌`.
+The final transcript shows `🎙️ words` for two seconds, then clears to blank,
+including after chat admission/client cleanup. New PTT input supersedes that hold.
+Labels are sanitized, Unicode-safe and capped at 48 characters including the
+microphone/cursor. Stalled listening/partials expire after three seconds; clients
+refresh while held. Browser SpeechRecognition supplies optional live previews;
+server STT still owns admission (browsers without it show listening then final).
+Helper presence remains in the browser's roster/mission diagnostics, not the HUD.
 The loopback-only `POST /api/voice/hud` hook accepts JSON `{state, text?, turn?}`:
-`listening`, `partial`, `sending`, or `clear`. Exact Host and Origin are required;
-text is single-line/control-free and the rendered voice label is capped at 48
-characters. Voice temporarily overrides task intent, refreshes while PTT is held,
-and expires after 3 seconds without updates. Clear or chat/STT admission restores
-the latest task intent. The companion supplies an optional opaque turn ID, also
-sent in `X-Craftmax-Voice-Turn` on admission, to fence delayed HUD requests.
+`listening`, `partial`, `final`, `sent`, legacy `sending`, or `clear`.
+Exact Host and Origin are required. The companion/browser supplies an opaque turn
+ID, also sent in `X-CraftMax-Voice-Turn` on admission, to fence delayed HUD requests.
 The same sanitized payload is mirrored once, ephemerally, as a `voice.hud` SSE
 frame (no id, no chat, no snapshot retention) so Flightdeck shows a
 `macos-ptt · Right ⌥` badge and the live partial words above the composer. The
@@ -278,7 +305,7 @@ Fast Node checks: `node --test examples/aide-command-deck/test/inspector.test.mj
 and `node --test examples/aide-command-deck/test/progress.test.mjs`.
 
 Successful HUD writes publish `hud.update` (`{text, source, at}`; source is
-`voice`, `task`, or `clear`) and project the text into `status.hud`. Command Deck
+`voice` or `clear`) and project the text into `status.hud`. Command Deck
 shows the current label in telemetry and compact `HUD · <text>` chips in Chat.
 Identical labels, including refresh/reconnect writes, do not add duplicate chips;
 clear is an empty string in the event and appears as `HUD · clear`. Failed writes
@@ -299,6 +326,15 @@ is session/task elapsed, not an inferred per-phase duration.
 See also [Connector](../../connector/README.md)
 for transport/owner-text custody. Do not attach two Connectors to one adapter:
 a second adapter connection replaces the first.
+
+## Memory navigation and search
+
+Click any `memory/*` graph node to open its compact view and focus Memory Search.
+The shared search bar filters collapsed entry text immediately; choose Active coglet
+or All Memory (Timeline, World & Builds, Skills, Profile, Minecraft KB, Updates).
+Counts show matching entries, not occurrences. Clear restores the current scope.
+Minecraft KB renders the bundled Java 26.4 entries from `minecraft-kb.mjs`;
+references and remembered context remain advisory, never action authority.
 
 ## Optional push-to-talk and spoken replies
 
@@ -467,6 +503,12 @@ happened recently?" is answered from observed facts only. It is advisory memory 
 
 Flightdeck: `/api/overview` carries `memory["memory/timeline"][body]`, SSE emits `memory.timeline`, and the Memory
 panel renders time/icon/narrative rows with a Copy JSON pill. The coglet also appears in Coglets & Bus as a Memory node.
+
+memory/world build registry (`build-registry.mjs`): completed `mc.fill_area`/`mc.place`/`mc.clear_area`/`mc.blueprint` adapter
+receipts are recorded by the host (not the model) per owner under `<state>/build-registry/`: name, inclusive bounds, center,
+floor_y, materials, doorway/notes, timestamp. Each change emits `memory.world` (`{timestamp, coglet:'memory/world', action,
+summary}`) which feeds the Memory panel's update log, and the planner prompt gains a `world_memory` field (Slow L4) so the
+helper knows its own structures without re-exploring. Bounds are advisory and never action authority.
 
 ## Memory panel tabs and Update Log
 

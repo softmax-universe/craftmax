@@ -90,6 +90,9 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
     node.checked = /(?:^|\s)checked(?:\s|$)/.test(match[2]);
     nodes.set(match[3],node);
   }
+  // Preserve the static Timeline nesting used by Memory search traversal.
+  nodes.get('memory-timeline').append(nodes.get('timeline-list'));
+  nodes.get('memory-minecraft').append(nodes.get('memory-minecraft-entries'));
   nodes.get('voice-mode').value = 'off';
   document = {
     activeElement:null, getElementById:id => nodes.get(id) ?? null,
@@ -116,7 +119,7 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
     window:{addEventListener(){},AbortController,RTCPeerConnection:class {},AudioContext:class {},
       navigator:{mediaDevices:{getUserMedia:() => new Promise(() => {})}},localStorage:{getItem:key => storage.get(key),setItem:(key,value) => storage.set(key,value)}},
     Date:class extends Date { static now() { return now; } },
-    setTimeout:fn => { timeouts.push(fn); return timeouts.length; },clearTimeout(){},setInterval:fn => timers.push(fn),
+    setTimeout:fn => { timeouts.push(fn); return timeouts.length; },clearTimeout(){},setInterval:fn => timers.push(fn),clearInterval(){},
     fetch:async (path,options={}) => {
       const request = {path,method:options.method ?? 'GET',body:options.body ? JSON.parse(options.body) : undefined};
       calls.push(request);

@@ -190,7 +190,9 @@ test('T-CONF-optional: none, each executable operation, all; T-JOB-equivalence e
     for(const [shape,size] of [['floor',{x:1,y:1,z:2}],['wall',{x:1,y:2,z:1}],['pillar',{x:1,y:2,z:1}],['hut',{x:1,y:2,z:2}]]){
       const args={x:4,y:78,z:0,shape,size,block:'minecraft:dirt'};
       await reset(f,'mc.blueprint',args);const a=await verify(f,'mc.blueprint',args,await run(f,'mc.blueprint',args));
-      await reset(f,'mc.blueprint',args);const b=await verify(f,'mc.blueprint',args,await run(f,'mc.blueprint',args,true));assert.deepEqual(a,b);
+      await reset(f,'mc.blueprint',args);const b=await verify(f,'mc.blueprint',args,await run(f,'mc.blueprint',args,true));
+      // Native traversal order is hover-dependent (layer snakes); the exact cell/block set must still match.
+      const key=c=>`${c.pos.y},${c.pos.x},${c.pos.z}`,byPos=(x,y)=>key(x)<key(y)?-1:1;assert.deepEqual([...a].sort(byPos),[...b].sort(byPos));
       // Do not leave a roof in the next shape's visibility path.
       for(const p of planOptional('mc.blueprint',args))await setBlock(f,p,'minecraft:air');
     }
