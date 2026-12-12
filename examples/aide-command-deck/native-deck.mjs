@@ -202,7 +202,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       sidecar.emit('presence.update', { mood: 'done', label: faceLabel.text, detail: '', milestoneText: null });
     if (isLive(activeBody)) {
       hudCustody ??= pinSelected(activeBody);
-      hud?.syncHud(sidecar.view);
+      hud?.syncHud({});
     }
   }
   const output = target => async value => {
@@ -234,7 +234,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (shown && target === activeBody) {
         faceLabel = { body: target, text: shownText, until: Date.now() + 3000 };
         sidecar.emit('presence.update', { mood: 'done', label: shownText, detail: '', milestoneText: null });
-        hud?.syncHud(sidecar.view);
+        hud?.syncHud({});
       }
     } else if (value.type === 'product.thought' && typeof value.action.args.text === 'string') {
       sidecar.emit('chat.thought', { id: value.action.id, thread: sidecar.thread, role: 'thought',
@@ -425,7 +425,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson,
       memoryContextJson: JSON.stringify({ world: memory.world, profile: {
         preferences: memory.profile?.preferences, rules: memory.profile?.rules } }) });
-    hud?.admitTurn(turn);
+    if (turn) hud?.admitTurn(turn, text);
     refresh();
     pending.catch(fail).finally(refresh);
     return { accepted: true, id: correlation, thread: sidecar.thread };

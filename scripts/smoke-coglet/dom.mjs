@@ -33,6 +33,9 @@ export async function panelText(page, id) {
 // S8: every panel structured + non-empty, hygiene gates. `expect` lists panel-specific needles.
 export async function uiHygiene(page, { expect = {} } = {}) {
   const out = {};
+  const snapshot = await page.evaluate(async()=> (await fetch('/api/overview')).json());
+  assert.ok(!snapshot.status?.hud || snapshot.status?.hud_source === 'voice', 'action bar contains only player subtitles');
+  assert.ok(!(snapshot.recent_events ?? []).some(e=>e.type==='hud.update' && e.data?.source==='task'), 'helper work never publishes HUD events');
   const removed = await page.$$eval('#rack-expand,#rack-minimize,.rack-actions,#action-follow,#action-goto,#action-inventory,#action-notice', nodes => nodes.map(n => n.id || n.className));
   assert.deepEqual(removed, [], 'bulk panel and direct helper action controls are removed');
   for (const [id, title] of PANELS) {

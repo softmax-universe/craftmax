@@ -1,99 +1,80 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createHudSync,hudLabel,housekeeping} from '../hud.mjs';
+import {createHudSync,hudLabel,voiceHudLabel} from '../hud.mjs';
+import {createFacePresence} from '../face-presence.mjs';
+export const tick=()=>new Promise(resolve=>setImmediate(resolve));
+export function clock(){let time=0,seq=0;const timers=new Map();return {
+  schedule:(fn,ms)=>{timers.set(++seq,{fn,at:time+ms});return seq;},unschedule:id=>timers.delete(id),
+  async advance(ms){time+=ms;for(const [id,v] of [...timers])if(v.at<=time){timers.delete(id);v.fn();}await tick();},timers,
+};}
 
-const task = (extra={}) => ({title:'Plan and build Eiffel Tower',status:'in_progress',...extra});
-const tick = () => new Promise(resolve=>setImmediate(resolve));
-function fixture(send) {
-  const commands=[],timers=new Map();let seq=0;
-  const hud=createHudSync({body:'h_pip',send:send ?? (async command=>commands.push(command)),
-    schedule:fn=>{timers.set(++seq,fn);return seq;},unschedule:id=>timers.delete(id)});
-  const flush=async()=>{for(const [id,fn] of [...timers]){timers.delete(id);fn();}await tick();};
-  return {hud,commands,timers,flush};
-}
-
-test('HUD formats active intent and explicit percentage without inventing progress',()=>{
-  assert.equal(hudLabel({tasks:[task()]}),'⛏️ Plan and build Eiffel Tower');
-  for(const key of ['progress_pct','progress_percent','progress'])
-    assert.equal(hudLabel({tasks:[task({[key]:42.3})]}),'⛏️ Plan and build Eiffel Tower (42%)');
-  assert.equal(hudLabel({tasks:[task({progress:0})]}),'⛏️ Plan and build Eiffel Tower (0%)');
-  for(const progress of [NaN,Infinity,-1,101,'42',{phase:'building'}])
-    assert.equal(hudLabel({tasks:[task({progress})]}),'⛏️ Plan and build Eiffel Tower');
-  const long=hudLabel({tasks:[task({title:'X'.repeat(150),progress:100})]});
-  assert.equal(long.length,48);assert.ok(long.endsWith(' (100%)'));
-  assert.equal(hudLabel({tasks:[task({title:'Build\n\0 a\t tower'})]}),'⛏️ Build a tower');
-  assert.equal(hudLabel({tasks:[task({title:'CLEAR'})]}),'⛏️ Task: CLEAR');
-});
-
-test('HUD ignores housekeeping and inactive work, prefers world task over Speaker',()=>{
-  const memory=task({title:'Learn app capabilities',description:'Write registration to shared/general/apps/craftmax.md, changing no code.'});
-  assert.equal(housekeeping(memory),true);
-  assert.equal(housekeeping(task({description:'Write to shared/coworlds/ab12/apps/craftmax.md'})),true);
-  assert.equal(housekeeping(task({title:'Build a memory palace'})),false);
-  for(const extra of [{housekeeping:true},{kind:'housekeeping'},{type:'housekeeping'}])
-    assert.equal(hudLabel({tasks:[task(extra)]}),'');
-  const view={tasks:[memory,task()],status:{busy:true,activity:'Thinking'},chat:[{role:'user',text:'Build a cabin'}]};
-  assert.equal(hudLabel(view),'⛏️ Plan and build Eiffel Tower');
-  for(const status of ['done','failed','cancelled','blocked','paused','pending','queued','ended'])
-    assert.equal(hudLabel({tasks:[task({status,loop:{phase:'working'}})]}),'');
-  assert.equal(hudLabel({tasks:[task({loop:{phase:'ended'}})]}),'');
-  assert.equal(hudLabel({tasks:[memory],status:{busy:true,activity:'Thinking'},chat:view.chat}),'💭 Thinking…');
-  assert.equal(hudLabel({status:{busy:true,activity:'Thinking'}}),'💭 Thinking…');
-  assert.equal(hudLabel({status:{busy:true}}),'💭 Thinking…');
-  assert.equal(hudLabel({status:{busy:false,activity:'Thinking'},chat:view.chat}),'');
-});
-
-test('HUD never displays internal Using tool labels, preferring a human-friendly goal',()=>{
-  for(const title of ['Using task_list','Using task_create','  USING\nmc_query  ']) {
-    assert.equal(hudLabel({tasks:[task({title})]}),'💭 Thinking…');
-    assert.equal(hudLabel({tasks:[task({title,name:'Using task_update',goal:'Build a tower'})]}),'⛏️ Build a tower');
-    assert.equal(hudLabel({tasks:[task({title,progress:42})]}),'💭 Thinking… (42%)');
+test('S8: helper thinking, building, moving, done and idle NEVER own the action bar',async()=>{
+  const c=clock(),commands=[],face=createFacePresence();
+  const hud=createHudSync({body:'h_pip',send:async x=>commands.push(x),...c});
+  const events=[['objective',{id:'tower'}],['action.start',{op:'mc.build'}],['action.start',{op:'mc.goto'}],['loop.activity',{status:'done'}],['reset',{}]];
+  for(const [type,data] of events){
+    const view={presence:face.consume(type,data),status:{busy:true},tasks:[{title:'Building tower',status:'working'}]};
+    assert.equal(hudLabel(view),'');hud.syncHud(view);await c.advance(150);
   }
-  assert.equal(hudLabel({tasks:[task({title:'Build using stone'})]}),'⛏️ Build using stone');
+  assert.deepEqual(commands,['helper hud h_pip clear']);
+  hud.voiceHud({state:'listening',turn:'one'});await tick();
+  assert.equal(commands.at(-1),'helper hud h_pip 🎙️ ▌');
+  for(const label of ['Thinking…','Building…','Moving…','waiting for orders']){
+    hud.syncHud({presence:{mood:'working',label}});await c.advance(150);
+    assert.equal(commands.at(-1),'helper hud h_pip 🎙️ ▌');
+  }
+  await hud.close();assert.equal(c.timers.size,0);
 });
 
-test('HUD debounces changes, deduplicates successful sends and clears idle once',async()=>{
-  const {hud,commands,timers,flush}=fixture();
-  hud.syncHud({tasks:[task()]});hud.syncHud({tasks:[task({progress:42})]});
-  hud.syncHud({tasks:[task({progress:42})]});assert.equal(timers.size,1);
-  await flush();assert.deepEqual(commands,['helper hud h_pip ⛏️ Plan and build Eiffel Tower (42%)']);
-  hud.syncHud({tasks:[task({progress:42})]});await flush();assert.equal(commands.length,1);
-  hud.syncHud({tasks:[task({status:'done'})]});await flush();
-  hud.syncHud({});await flush();assert.equal(commands.at(-1),'helper hud h_pip clear');assert.equal(commands.length,2);
-  hud.invalidate();hud.syncHud({});await flush();assert.equal(commands.length,3);
+test('S8: PTT listening -> partial -> final -> blank, with no helper fallback or admission flash',async()=>{
+  for(const state of ['sending','final','sent']){
+    const c=clock(),commands=[];
+    const hud=createHudSync({body:'h_pip',send:async x=>commands.push(x),...c});
+    hud.voiceHud({state:'listening',turn:'one'});await tick();
+    hud.voiceHud({state:'partial',turn:'one',text:'build a'});await tick();
+    hud.voiceHud({state,turn:'one',text:'build a tower'});await tick();
+    hud.admitTurn('one','build a tower');hud.voiceHud({state:'clear',turn:'one'});
+    hud.syncHud({presence:{label:'Thinking…',mood:'thinking'}});
+    await c.advance(1999);assert.equal(commands.at(-1),'helper hud h_pip 🎙️ build a tower');
+    await c.advance(1);assert.equal(commands.at(-1),'helper hud h_pip clear');
+    assert.deepEqual(commands,['helper hud h_pip 🎙️ ▌','helper hud h_pip 🎙️ build a ▌','helper hud h_pip 🎙️ build a tower','helper hud h_pip clear']);
+    await hud.close();
+  }
 });
 
-test('HUD serializes updates and clears after in-flight work on close',async()=>{
-  let release;const commands=[];
-  const {hud,flush}=fixture(async command=>{commands.push(command);if(commands.length===1)await new Promise(r=>{release=r;});});
-  hud.syncHud({tasks:[task()]});await flush();
-  hud.syncHud({tasks:[task({progress:80})]});await flush();assert.equal(commands.length,1);
-  release();await tick();await flush();assert.equal(commands.length,2);assert.ok(commands[1].endsWith('(80%)'));
-  hud.syncHud({tasks:[task({progress:90})]});await hud.close();await flush();
-  assert.equal(commands.length,3);assert.equal(commands[2],'helper hud h_pip clear');
-  hud.syncHud({tasks:[task()]});await flush();assert.equal(commands.length,3);
+test('retired turns never resurrect on late admission, but final admission may correct preview',async()=>{
+  for(const retire of ['clear','expiry','invalidate']){
+    const c=clock(),commands=[],hud=createHudSync({body:'h_pip',send:async x=>commands.push(x),...c});
+    hud.voiceHud({state:'listening',turn:'old'});await tick();
+    if(retire==='clear')hud.voiceHud({state:'clear',turn:'old'});
+    else if(retire==='expiry')await c.advance(3000);
+    else {hud.invalidate();hud.syncHud({});await c.advance(150);}
+    await tick();hud.admitTurn('old','late words');await tick();assert.ok(!commands.some(x=>x.includes('late words')));await hud.close();
+  }
+  const c=clock(),commands=[],hud=createHudSync({body:'h_pip',send:async x=>commands.push(x),...c});
+  hud.voiceHud({state:'sending',turn:'new',text:'preview'});await tick();
+  hud.voiceHud({state:'clear',turn:'new'});hud.admitTurn('new','corrected words');await tick();
+  assert.match(commands.at(-1),/corrected words$/);await c.advance(2000);assert.match(commands.at(-1),/ clear$/);await hud.close();
 });
 
-test('HUD retries failed sends instead of deduplicating an unconfirmed write',async()=>{
-  let attempts=0;const errors=[];const timers=[];
-  const hud=createHudSync({body:'h_pip',schedule:fn=>{timers.push(fn);return 1;},unschedule:()=>{},
-    onError:e=>errors.push(e),send:async()=>{if(++attempts===1)throw Error('offline');}});
-  for(let i=0;i<3;i++){hud.syncHud({tasks:[task()]});timers.shift()?.();await tick();}
-  assert.equal(attempts,2);assert.equal(errors.length,1);
-  assert.throws(()=>createHudSync({body:'h_pip\nstop',send:()=>{}}),/Invalid HUD body/);
+test('subtitle formatting is bounded, Unicode-safe and strips controls',()=>{
+  assert.equal(voiceHudLabel({state:'partial',text:'build\n\0§\u202e a\t tower'}),'🎙️ build a tower ▌');
+  for(const text of ['word '.repeat(80),'X'.repeat(100),'🌲'.repeat(80)])for(const state of ['partial','final']){
+    const label=voiceHudLabel({state,text});assert.ok(label.length<=48);assert.ok(label.isWellFormed());
+  }
+  for(const v of [null,{},[],{state:'bad'},{state:'partial',text:42}])assert.throws(()=>voiceHudLabel(v));
 });
 
-test('HUD holds each task label for minDwellMs while keeping voice overlays immediate',async()=>{
-  let t=1000;const delays=[],timers=[],commands=[];
-  const hud=createHudSync({body:'h_pip',delayMs:150,minDwellMs:2000,now:()=>t,
-    schedule:(fn,ms)=>{delays.push(ms);timers.push(fn);return timers.length;},unschedule:()=>{},
-    send:async c=>commands.push(c)});
-  hud.syncHud({presence:{label:'Checking roof…',mood:'thinking'}});
-  assert.equal(delays.at(-1),150);
-  timers.pop()();await tick();assert.equal(commands.at(-1),'helper hud h_pip 💭 Checking roof…');
-  t=1200;
-  hud.syncHud({presence:{label:'Revising plan…',mood:'revising'}});
-  assert.equal(delays.at(-1),1800);
-  hud.voiceHud({state:'listening',turn:'v1'});await tick();
-  assert.equal(commands.at(-1),'helper hud h_pip 🎧 Listening…');
+test('HUD serializes writes, retries failures, reconnects blank and clears after in-flight close',async()=>{
+  const c=clock(),commands=[];let release,fail=true;
+  const hud=createHudSync({body:'h_pip',...c,send:async command=>{
+    if(fail){fail=false;throw Error('offline');}commands.push(command);
+    if(commands.length===1)await new Promise(r=>release=r);
+  }});
+  hud.syncHud({});await c.advance(150);hud.syncHud({});await c.advance(150);
+  hud.voiceHud({state:'partial',turn:'one',text:'hello'});await tick();assert.equal(commands.length,1);
+  release();await tick();await c.advance(150);assert.match(commands.at(-1),/hello ▌$/);
+  hud.invalidate();hud.syncHud({});await c.advance(150);assert.equal(commands.at(-1),'helper hud h_pip clear');
+  await hud.close();assert.equal(commands.at(-1),'helper hud h_pip clear');
+  assert.throws(()=>createHudSync({body:'h_pip\nstop',send(){}}),/Invalid HUD body/);
 });

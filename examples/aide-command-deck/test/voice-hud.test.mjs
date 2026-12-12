@@ -10,42 +10,42 @@ function clock(){let time=0,seq=0;const timers=new Map();return {
   async advance(ms){time+=ms;for(const [id,v] of [...timers])if(v.at<=time){timers.delete(id);v.fn();}await tick();},timers,
 };}
 test('voice HUD is single-line, strips controls/formatting and caps the whole label at 48',()=>{
-  assert.equal(voiceHudLabel({state:'listening'}),'🎧 Listening…');
-  assert.equal(voiceHudLabel({state:'partial',text:'build\n\0§\u202e a\t tower'}),'🎧 Listening: "build a tower"');
-  assert.equal(voiceHudLabel({state:'sending',text:'tower'}),'💭 Heard: "tower"');
+  assert.equal(voiceHudLabel({state:'listening'}),'🎙️ ▌');
+  assert.equal(voiceHudLabel({state:'partial',text:'build\n\0§\u202e a\t tower'}),'🎙️ build a tower ▌');
+  assert.equal(voiceHudLabel({state:'sending',text:'tower'}),'🎙️ tower');
   for(const state of ['partial','sending'])assert.equal(voiceHudLabel({state,text:'x'.repeat(200)}).length,48);
   for(const v of [null,{},[],{state:'bad'},{state:'partial',text:42}])assert.throws(()=>voiceHudLabel(v));
 });
-test('voice overrides tasks, heartbeat renews TTL, expiry and clear restore latest task without idle flash',async()=>{
+test('voice overrides tasks, heartbeat renews TTL, expiry and clear return to blank without helper fallback',async()=>{
   const c=clock(),commands=[];const hud=createHudSync({body:'h_pip',send:async x=>commands.push(x),...c});
   const view=title=>({tasks:[{title,status:'active'}]});
   hud.syncHud(view('Build tower'));await c.advance(150);
-  hud.voiceHud({state:'listening'});await tick();assert.match(commands.at(-1),/Listening/);
-  hud.syncHud(view('Clear tower'));await c.advance(2000);assert.match(commands.at(-1),/Listening/);
-  hud.voiceHud({state:'partial',text:'demolish'});await tick();await c.advance(2999);assert.match(commands.at(-1),/"demolish"/);
-  await c.advance(1);assert.match(commands.at(-1),/Clear tower$/);
-  hud.voiceHud({state:'sending',text:'tower'});await tick();hud.voiceHud({state:'clear'});await tick();assert.match(commands.at(-1),/Clear tower$/);
-  assert.ok(!commands.some(x=>x.endsWith(' clear')));await hud.close();assert.equal(c.timers.size,0);
+  hud.voiceHud({state:'listening'});await tick();assert.match(commands.at(-1),/🎙️ ▌/);
+  hud.syncHud(view('Clear tower'));await c.advance(2000);assert.match(commands.at(-1),/🎙️ ▌/);
+  hud.voiceHud({state:'partial',text:'demolish'});await tick();await c.advance(2999);assert.match(commands.at(-1),/demolish ▌/);
+  await c.advance(1);assert.match(commands.at(-1),/ clear$/);
+  hud.voiceHud({state:'sending',text:'tower'});await tick();hud.voiceHud({state:'clear'});await tick();assert.match(commands.at(-1),/🎙️ tower$/);await c.advance(2000);assert.match(commands.at(-1),/ clear$/);
+  assert.ok(commands.some(x=>x.endsWith(' clear')));await hud.close();assert.equal(c.timers.size,0);
 });
-test('admission clears overlay and fences delayed sending; serialized writes end on restored task',async()=>{
+test('admission without transcript clears and fences delayed sending',async()=>{
   const c=clock(),commands=[];let release;
   const hud=createHudSync({body:'h_pip',...c,send:async x=>{commands.push(x);if(commands.length===1)await new Promise(r=>release=r);}});
   hud.syncHud({status:{busy:true,activity:'Planning'}});hud.voiceHud({state:'listening'});await tick();
   hud.admitTurn();hud.voiceHud({state:'sending',text:'late'});release();await tick();await c.advance(150);
-  assert.match(commands.at(-1),/Thinking…$/);assert.ok(!commands.some(x=>x.includes('late')));
-  hud.voiceHud({state:'listening'});await tick();assert.match(commands.at(-1),/Listening/);await hud.close();
+  assert.match(commands.at(-1),/ clear$/);assert.ok(!commands.some(x=>x.includes('late')));
+  hud.voiceHud({state:'listening'});await tick();assert.match(commands.at(-1),/🎙️ ▌/);await hud.close();
 });
 test('gesture identity fences late listening/admission/clear without losing a coalesced new gesture',async()=>{
   const c=clock(),commands=[];
   const hud=createHudSync({body:'h_pip',...c,send:async x=>commands.push(x)});
   hud.syncHud({tasks:[{title:'Build',status:'active'}]});await c.advance(150);
   hud.admitTurn('old'); // Chat may beat the independent listening HTTP request.
-  hud.voiceHud({state:'listening',turn:'old'});await tick();assert.match(commands.at(-1),/Build$/);
+  hud.voiceHud({state:'listening',turn:'old'});await tick();assert.match(commands.at(-1),/ clear$/);
   hud.voiceHud({state:'partial',text:'new words',turn:'new'});await tick();assert.match(commands.at(-1),/new words/);
   hud.admitTurn('old');hud.voiceHud({state:'clear',turn:'old'});await tick();assert.match(commands.at(-1),/new words/);
-  hud.admitTurn('new');hud.voiceHud({state:'sending',text:'late',turn:'new'});await tick();assert.match(commands.at(-1),/Build$/);
+  hud.admitTurn('new');hud.voiceHud({state:'sending',text:'late',turn:'new'});await tick();assert.match(commands.at(-1),/ clear$/);
   hud.voiceHud({state:'partial',text:'third',turn:'third'});await tick();
-  hud.voiceHud({state:'clear',turn:'third'});hud.voiceHud({state:'listening',turn:'third'});await tick();assert.match(commands.at(-1),/Build$/);
+  hud.voiceHud({state:'clear',turn:'third'});hud.voiceHud({state:'listening',turn:'third'});await tick();assert.match(commands.at(-1),/ clear$/);
   await hud.close();
 });
 test('HTTP HUD hook requires exact Host and Origin and valid bounded JSON POST; no provider needed',async t=>{

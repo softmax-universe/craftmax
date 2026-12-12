@@ -3,13 +3,9 @@ package com.softmax.craftmax.adapter.fabric;
 import com.softmax.craftmax.adapter.core.HelperMood;
 import com.softmax.craftmax.adapter.core.HelperPresenceState;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
-
-import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-
 import net.minecraft.world.phys.Vec3;
 
 /** Presentation has no task authority. Its anchor is never a navigation target. */
@@ -25,7 +21,6 @@ final class FabricPresence {
     ServerLevel anchorLevel;
     private boolean celebrated;
     private boolean settling;
-    private ServerPlayer statusRecipient;
 
     FabricPresence(FabricBody body) { this.body = body; bubble = new FabricBubble(body); }
 
@@ -38,9 +33,6 @@ final class FabricPresence {
     }
 
     void clear() {
-        if (statusRecipient != null && statusRecipient.connection != null)
-            statusRecipient.connection.send(new ClientboundSetActionBarTextPacket(Component.empty()));
-        statusRecipient = null;
         if (!text.isEmpty()) settling = true;
         text = ""; requested = HelperMood.IDLE; displayed = HelperMood.IDLE;
         state.mood(requested, clock);
@@ -60,8 +52,7 @@ final class FabricPresence {
         if (owner == null || !body.runtime.current(body) || !body.runtime.visible(body)) {
             clear(); anchor(); settling = false; return;
         }
-        // With no explicit Face status, upstream action/idle HUD owns presentation.
-        // Do not rotate or move the same body through two cosmetic controllers.
+        // The action/idle bubble renderer owns the pose when explicit Face status is absent.
         // One guarded idle-pose tick returns a cleared bounce to its original anchor.
         if (text.isEmpty() && !settling) { anchor(); return; }
         displayed = state.mood(requested, clock);
@@ -98,14 +89,8 @@ final class FabricPresence {
             body.entity.setYRot(bodyYaw); body.entity.setYHeadRot(yaw); body.entity.setYBodyRot(bodyYaw); body.entity.setXRot(pitch);
             if (displayed == HelperMood.DONE && !celebrated) { celebrate(owner); celebrated = true; }
         }
-        if (!text.isEmpty()) {
-            if ((clock % 10 == 1 || statusRecipient != owner) && owner.connection != null) {
-                owner.connection.send(new ClientboundSetActionBarTextPacket(Component.literal("[AI] " + body.helper.name() + ": " + text)));
-                statusRecipient = owner;
-            }
-            if (displayed != HelperMood.IDLE) bubble.show(owner, text, displayed);
-            else bubble.close();
-        } else bubble.close();
+        if (!text.isEmpty() && displayed != HelperMood.IDLE) bubble.show(owner, text, displayed);
+        else bubble.close();
     }
 
     private void celebrate(ServerPlayer owner) {
