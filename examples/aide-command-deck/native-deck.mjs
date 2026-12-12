@@ -35,17 +35,17 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     emit: (type, data) => sidecar.emit(type, data),
     xray: () => sidecar.slowSnapshot(), factoryTickets: () => capabilityTickets(directory, { limit: 16 }) });
   telemetry.start();
-  let hud = body ? createHud(body, () => pinSelected(body, hasLiveOwner)) : null, hudCustody;
+  let hud = body ? hudFor(body) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
   const retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
   const pendingStartups = new Set(), startupTails = new Map(), automaticAttempts = new Map();
   function retire(target) {
     const product = products.get(target);
-    startups.delete(target); // A superseded startup must not absorb the new epoch.
+    const superseded = startups.delete(target);
+    if (superseded || product) recoveries.add(target);
     if (!product) return false;
     products.delete(target);
     ingresses.get(target)?.close(); ingresses.delete(target);
-    recoveries.add(target);
     const retirement = product.close();
     retiring.set(target, retirement);
     retirement.then(() => { if (retiring.get(target) === retirement) retiring.delete(target); }, fail);
@@ -108,17 +108,21 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       appearances.get(target)?.stoppedEpoch === undefined && bodies.get(target)?.owner?.online === true && states.get(target)?.data?.owner?.online !== false;
   }
   const isLive = target => !closing && hasLiveOwner(target);
-  function pinHelper(target, live = isLive) {
+  function pinHelper(target, live = isLive, pinProduct = true) {
     const route = ownedRoute(target), generation = custody.get(target);
-    const product = products.get(target), epoch = product?.epoch;
+    const product = pinProduct ? products.get(target) : undefined, epoch = product?.epoch;
     const available = live(target);
     return () => available && live(target) && ownedRoute(target) === route &&
       custody.get(target) === generation && (!product || (products.get(target) === product && product.epoch === epoch));
   }
-  function pinSelected(target, availableFor) {
-    const selected = selection, live = pinHelper(target, availableFor);
+  function pinSelected(target, availableFor, pinProduct) {
+    const selected = selection, live = pinHelper(target, availableFor, pinProduct);
     const available = target === activeBody;
     return () => available && selection === selected && live();
+  }
+  function hudFor(target) {
+    // Clearing a selected body's HUD belongs to its Paper custody, even if startup removes its guest.
+    return createHud(target, (_body, { clear = false } = {}) => pinSelected(target, hasLiveOwner, !clear));
   }
   function textContext(target) {
     const metadata = bodies.get(target), route = connector.routes.get(target);
@@ -516,12 +520,12 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
           if (!closing) {
             const previous = activeBody;
             hudCustody = undefined;
-            hud = previous ? createHud(previous, () => pinSelected(previous, hasLiveOwner)) : null;
+            hud = previous ? hudFor(previous) : null;
           }
           throw Error('Helper unavailable or Stop active work before switching helper');
         }
         activeBody = target; selection = {}; hudCustody = undefined; faceLabel = undefined;
-        hud = createHud(target, () => pinSelected(target, hasLiveOwner));
+        hud = hudFor(target);
         return { body: target };
       } finally { transitioning = false; refresh(); }
     },

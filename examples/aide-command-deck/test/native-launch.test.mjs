@@ -8,6 +8,7 @@ import { createServer as createHttpServer } from 'node:http';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setImmediate as tick } from 'node:timers/promises';
 import { endpoint, until, bodyId } from '../../../connector/test/endpoint.mjs';
 import { launch } from '../run.mjs';
 import { createHudSync } from '../hud.mjs';
@@ -513,4 +514,50 @@ for (const revoke of [false, true]) test('native HUD fences delayed RCON and pub
   await until(() => runtime.sidecar.view.errors.some(e => e.data?.message?.includes('HUD sync failed')));
   assert.equal(fixture.commands.some(command => command.endsWith('Listening…')), !revoke);
   assert.ok(hud().every(event => event.data.source !== 'voice'));
+});
+
+for (const race of ['shutdown', 'startup cleanup']) test(`native HUD clear survives held RCON during ${race}`, async t => {
+  const first = bodyId(1), second = bodyId(2);
+  const adapter = await endpoint(t, { bodies: [first, second] }), { fixture, env } = await hudEndpoint(t);
+  const boot = Promise.withResolvers();
+  let firstBoots = 0;
+  const runtime = await launchWithAdapter(t, adapter, ({ stateRoot }) => ({
+    async boot() { if (stateRoot.endsWith(first) && ++firstBoots === 2) await boot.promise; },
+    close() {}, trace: () => [], async event() {},
+  }), { env });
+  await until(() => runtime.deck.isLive(second));
+  const clear = `helper hud ${first} clear`;
+  await until(() => fixture.commands.includes(clear));
+  runtime.deck.voiceHud({ state: 'listening', turn: 'held-clear' });
+  await until(() => fixture.commands.at(-1)?.endsWith('Listening…'));
+  if (race === 'startup cleanup') {
+    const ws = adapter.latest, message = structuredClone(appearance);
+    Object.assign(message.params, { body: first, seq: ++ws.seq, at: Date.now() });
+    message.params.data.name = 'Replacement';
+    ws.send(JSON.stringify(message));
+    await until(() => firstBoots === 2);
+  }
+  const before = fixture.commands.filter(command => command === clear).length;
+  fixture.holdAuth = true;
+  const selecting = runtime.deck.controls.selectHelper(second);
+  const selected = race === 'shutdown' ? assert.rejects(selecting, /Helper unavailable/) : selecting;
+  let closing, closed = false;
+  try {
+    await until(() => fixture.releaseAuth);
+    if (race === 'shutdown') {
+      closing = runtime.deck.close().then(() => { closed = true; });
+      await tick();
+      assert.equal(closed, false, 'shutdown waits for the clear started by selection');
+    } else {
+      boot.reject(Error('replacement boot failed'));
+      await until(() => !runtime.deck.products.has(first));
+    }
+    assert.equal(fixture.commands.filter(command => command === clear).length, before);
+  } finally {
+    boot.resolve();
+    fixture.releaseAuth?.();
+    await selected;
+    await closing;
+  }
+  assert.equal(fixture.commands.filter(command => command === clear).length, before + 1);
 });

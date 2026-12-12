@@ -1,8 +1,7 @@
 # Worker notes
-- Native reannouncement: retire changed metadata/route or closed hosts, await journal close, then boot current appearance. Fresh chat requires confirmed Paper Stop + guest cancellation; never replay old turns. Guard: `node --test examples/aide-command-deck/test/native-product.test.mjs`.
-- Episodic Deck memory: `test/{episodic-timeline,native-timeline}.test.mjs`; `memory/timeline` is host advisory recall. Preserve it across memory/state projections and subscribe its SSE event. Block absence/nearby owner never proves air/authorship; require explicit same-cell changes.
+- Retire changed Deck routes/metadata or closed hosts. Recovery waits for the prior init/journal owner. Live state can queue one successor after supersession, including pre-host init. Fresh chat requires Paper Stop + guest cancellation, with no turn replay. Tests: `test/{native-product,native-launch}.test.mjs`.
 - Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
-- Native Deck: optional body, owned routes/prefixes, fenced voice/HUD; Deck `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
+- Native Deck: optional body, owned routes/prefixes, fenced voice/HUD; `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
 - FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind pre-start, preserve floats/epochs, no replay. Mutations reserve until terminal/Stop/body.gone; Follow60s. Transport loss retains uncertainty; reads release. Inventory pins route/epoch/seq, traces owned routes. Paper HUD needs exact shown; validate IDs early.
 - BQ-3: `evals/build-quality/PAPER.md`; restart preserves named WAL/custody; pending≠terminal. Owner uses ended protocol; RCON test owns port/reporter.

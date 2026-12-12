@@ -5,6 +5,8 @@ import { test } from 'node:test';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { until } from '../../../connector/test/endpoint.mjs';
+import { COGLET_REVISION } from '../coglet-host.mjs';
 import { nativeDeck } from '../native-deck.mjs';
 import { NativeProduct, NATIVE_PRODUCT_SOURCES as sources } from '../native-product.mjs';
 
@@ -256,6 +258,58 @@ test('Deck close awaits superseded fresh initialization after body removal', asy
   writeFileSync(release, 'go');
   await closing;
   assert.equal(connector.listenerCount('notification'), 0);
+});
+
+test('online state queues one recovery behind superseded pre-host initialization', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'native-init-recovery-'));
+  const bin = join(directory, 'companion'), entered = join(directory, 'entered'), release = join(directory, 'release');
+  const commands = join(directory, 'commands'), body = 'h_pip', owner = 'p_owner';
+  writeFileSync(bin, `#!${process.execPath}
+import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
+import { createInterface } from 'node:readline';
+import { setTimeout as sleep } from 'node:timers/promises';
+if (process.argv[2] === '--init') {
+  appendFileSync(${JSON.stringify(entered)}, 'init\\n');
+  while (!existsSync(${JSON.stringify(release)})) await sleep(5);
+  mkdirSync(process.argv[4]);
+} else {
+  for await (const line of createInterface({ input: process.stdin })) {
+    const { id, op, guest, event } = JSON.parse(line);
+    appendFileSync(${JSON.stringify(commands)}, (event?.kind ?? op) + '\\n');
+    console.log(JSON.stringify({ id, ok: true, result: { revision: '${COGLET_REVISION}',
+      state: 'ready', guest, committed: { journal: { status: 'committed', record_hash: 'a'.repeat(64), actions: [] } } } }));
+  }
+}
+`, { mode: 0o755 });
+  const connector = new EventEmitter();
+  connector.routes = new Map([[body, { server: 'paper', generation: 1 }]]);
+  connector.act = async () => { assert.fail('unexpected action'); };
+  const deck = await nativeDeck({ env: { LLM_MODEL: 'test', CRAFTMAX_INIT: '1', COGLET_BIN: bin }, directory, connector, owner,
+    sidecar: { thread: 'init-recovery', view: {}, emit() {}, projectPresence() {}, error() {} },
+    modelPort: { dispatch() { assert.fail('unexpected model'); } },
+  });
+  t.after(async () => { writeFileSync(release, 'go'); await deck.close(); rmSync(directory, { recursive: true, force: true }); });
+  let seq = 0;
+  const send = (method, online) => connector.emit('notification', { server: 'paper', message: {
+    method, params: { body, seq: ++seq, at: Date.now(), data: { owner: { player: owner, online } } },
+  } });
+  send('body.appeared', true);
+  await until(() => existsSync(entered));
+  connector.routes.set(body, { server: 'paper', generation: 2 });
+  send('body.appeared', false);
+  assert.equal(deck.isLive(body), false);
+  send('mc.state', true);
+  send('mc.state', true);
+  assert.equal(deck.isLive(body), true);
+  assert.equal(deck.products.has(body), false);
+  writeFileSync(release, 'go');
+  await until(() => deck.products.get(body)?.host.ready);
+  const product = deck.products.get(body);
+  await product.idle;
+  assert.equal(product.current(product.epoch), true);
+  assert.equal(product.needsRecovery, true);
+  assert.equal(readFileSync(entered, 'utf8'), 'init\n');
+  assert.deepEqual(readFileSync(commands, 'utf8').trim().split('\n').filter(kind => kind !== 'world.observation'), ['boot']);
 });
 
 test('reconnect retires held inference and commits cancellation before a fresh turn without replay', async t => {
