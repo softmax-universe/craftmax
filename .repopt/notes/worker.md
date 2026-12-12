@@ -1,4 +1,5 @@
 # Worker notes
+- Minecraft KB: `examples/aide-command-deck/minecraft-kb/README.md`; 26.4 mcmeta state/registry/recipe exports, no runtime network. Refresh census after reviewing imports/calls; smoke graph is 9 runtime + 5 projected memories. Retrieval never grants placement authority.
 - Episodic Deck memory: `test/{episodic-timeline,native-timeline}.test.mjs`; `memory/timeline` is host advisory recall. Preserve it across memory/state projections and subscribe its SSE event. Block absence/nearby owner never proves air/authorship; need explicit same-cell changes.
 - Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
 - Stale product WAL: fresh deployment; keep old state.

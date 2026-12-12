@@ -1,11 +1,11 @@
 // memory/minecraft: curated offline Minecraft reference memory (blocks + state properties, recipes,
 // mechanics, architectural palettes). Read-only, in-process and bounded: lookups never touch the
 // Minecraft server and never grant action authority. Data lives in ./minecraft-kb/*.json
-// (blocks are generated from PrismarineJS/minecraft-data pc/1.21.4 by minecraft-kb/generate.mjs).
+// (26.4 registry/state/recipe provenance is recorded in minecraft-kb/README.md).
 import { readFileSync } from 'node:fs';
 
 export const KB_COGLET = 'memory/minecraft';
-export const KB_VERSION = 'minecraft 26.4 reference (block data pc/1.21.4)';
+export const KB_VERSION = 'Minecraft Java 26.4';
 export const KB_CATEGORIES = Object.freeze(['block', 'family', 'recipe', 'mechanic', 'palette']);
 export const KB_MAX_K = 10, KB_DEFAULT_K = 5, KB_SUMMARY_MAX = 140;
 const CATEGORY_ALIAS = Object.freeze({ blocks: 'block', state: 'block', states: 'block', block_state: 'block', block_states: 'block',

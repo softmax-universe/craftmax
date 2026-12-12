@@ -13,7 +13,7 @@ export const minecraftKbHTML = `<section id="memory-minecraft"><h2>Minecraft KB<
 export const minecraftKbScript = String.raw`
   let kbPaint, kbSeq = 0;
   const kbOf = () => object(object(overview.memory).minecraft);
-  const kbScalar = value => ['string','number','boolean'].includes(typeof value) ? String(value) : '—';
+  const kbScalar = value => Array.isArray(value) ? value.map(kbScalar).join(' or ') : ['string','number','boolean'].includes(typeof value) ? String(value) : '—';
   async function kbFetch(path) {
     const response = await fetch(path,{cache:'no-store'});
     if (response.ok === false) throw Error('KB unavailable');

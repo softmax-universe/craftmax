@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
 import http from 'node:http';
+import { readFileSync } from 'node:fs';
 import { kbSearch, kbRead, kbSkill, kbProjection, isValidMinecraftId, KB_COGLET, KB_MAX_K } from '../minecraft-kb.mjs';
 import { NativeProduct } from '../native-product.mjs';
 import { Sidecar, createSidecarHandler } from '../sidecar.mjs';
@@ -38,7 +39,7 @@ test('every KB block, recipe and palette id is a real minecraft id', () => {
   }
   const all = kbSearch({ q: '', k: 10 });
   assert.equal(all.results.length, 10);
-  const idsIn = value => JSON.stringify(value).match(/minecraft:[a-z0-9_]+/g) ?? [];
+  const idsIn = ({ source_recipe, ...value }) => JSON.stringify(value).match(/(?<![#a-z0-9_])minecraft:[a-z0-9_]+/g) ?? [];
   let checked = 0;
   for (const category of ['recipe', 'palette', 'mechanic', 'block']) for (const topic of kbSearch({ category, k: 10 }).results.concat(kbSearch({ q: 'oak stone glass lantern', category, k: 10 }).results)) {
     for (const id of idsIn(kbRead(topic.id).entry)) { assert.ok(isValidMinecraftId(id), `${topic.id}: ${id}`); checked++; }
@@ -47,6 +48,14 @@ test('every KB block, recipe and palette id is a real minecraft id', () => {
     for (const mc of idsIn(kbRead(id).entry)) { assert.ok(isValidMinecraftId(mc), `${id}: ${mc}`); checked++; }
   assert.ok(checked > 100);
   assert.equal(isValidMinecraftId('minecraft:not_a_block'), false);
+  assert.equal(isValidMinecraftId('minecraft:chain'), false, 'obsolete pre-26.4 name');
+  assert.equal(kbRead('iron_chain').entry.block, 'minecraft:iron_chain');
+  for (const file of ['blocks', 'recipes', 'mechanics', 'palettes']) {
+    const rows = JSON.parse(readFileSync(new URL('../minecraft-kb/' + file + '.json', import.meta.url), 'utf8'));
+    for (const row of rows) for (const id of idsIn(row)) assert.ok(isValidMinecraftId(id), row.id + ': ' + id);
+  }
+  assert.equal(kbRead('recipe:hay_block').entry.type, 'crafting_shapeless');
+  assert.match(kbRead('mechanic:campfire-lantern').entry.text, /Rain does not extinguish/);
 });
 
 test('kb_search finds blocks, recipes, mechanics and palettes with compact bounded top-K', () => {
@@ -74,8 +83,8 @@ test('kb_search finds blocks, recipes, mechanics and palettes with compact bound
 
 test('kb_read returns full recipes, palettes and mechanics, and suggests on a miss', () => {
   const lantern = kbRead('recipe:lantern').entry;
-  assert.deepEqual([lantern.result, lantern.count, lantern.pattern], ['minecraft:lantern', 1, ['NNN', 'NTN', 'NNN']]);
-  assert.deepEqual(lantern.key, { N: 'minecraft:iron_nugget', T: 'minecraft:torch' });
+  assert.deepEqual([lantern.result, lantern.count, lantern.pattern], ['minecraft:lantern', 1, ['XXX', 'X#X', 'XXX']]);
+  assert.deepEqual(lantern.key, { '#': 'minecraft:torch', X: 'minecraft:iron_nugget' });
   assert.equal(kbRead('recipe:stonecut_stone_brick_slab').entry.count, 2);
   assert.equal(kbRead('recipe:glass').entry.type, 'smelting');
   const cottage = kbRead('palette:cottage').entry;
