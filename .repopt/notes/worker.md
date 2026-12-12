@@ -1,4 +1,5 @@
 # Worker notes
+- Paper26.4: CraftBlock.getLevel (not getHandle), gamerule random_tick_speed; compare live container inventory after callbacks, not detached tile snapshots. Restart owner ports must be two apart (native Paper uses +1). Startup chunk tickets wait for both entity adoption and connector attachment, bounded at 400 ticks; shared body tickets remain reference-counted. StartupHoldTest covers early attach/delayed load/timeout; away conformance covers offline recovery.
 - Episodic Deck memory: `test/{episodic-timeline,native-timeline}.test.mjs`; `memory/timeline` is host advisory recall. Preserve it across memory/state projections and subscribe its SSE event. Block absence/nearby owner never proves air/authorship; need explicit same-cell changes.
 - Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
 - Stale product WAL: fresh deployment; keep old state.

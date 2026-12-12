@@ -249,7 +249,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     }
     @EventHandler public void loaded(EntitiesLoadEvent event) {
         sweepParts(event.getEntities());
-        for (Entity e : event.getEntities()) adopt(e);
+        for (Entity e : event.getEntities()) adopt(e); startup.loaded(event.getChunk());
     }
     @EventHandler public void unloaded(org.bukkit.event.world.EntitiesUnloadEvent event) {
         for (Entity e : event.getEntities()) {
@@ -328,7 +328,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         CloseDiagnostic.record("paper-opened", c, "session=" + sessionId);
         villagers.opened(c);
         for (Body b : bodies.values()) { b.stateCadence.reset(); appeared(b); state(b); }
-        startup.releaseAll();
+        startup.attached();
     }
     @Override public void closed(Object c) {
         CloseDiagnostic.record("paper-close-entry", c, "session=" + sessionId + " current=" + (connection == c));
