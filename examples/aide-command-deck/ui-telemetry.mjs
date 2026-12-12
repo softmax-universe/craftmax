@@ -1,5 +1,15 @@
 export const shellHTML = `<header class="topbar">
   <nav id="roster" aria-label="Fleet target lock"></nav>
+  <button id="helper-add" type="button" aria-controls="helper-picker" aria-expanded="false" hidden>+ Helper</button>
+  <div id="helper-picker" class="popover" aria-label="Add a helper" hidden>
+    <label for="helper-name">Name (optional)</label>
+    <input id="helper-name" type="text" maxlength="16" autocomplete="off" aria-describedby="helper-name-error">
+    <span id="helper-name-error" role="status" hidden>Use up to 16 letters or digits.</span>
+    <button id="helper-allay" type="button">Allay · Fly</button>
+    <button id="helper-golem" type="button">Silicon Golem · Walk (9-stack)</button>
+    <button id="helper-villager" type="button" disabled title="Unavailable for owner-scoped spawning">Villager</button>
+  </div>
+  <span id="helper-spawn-status" role="status" hidden></span>
   <button id="stop" type="button" title="Shift-click to stop the fleet">■ Stop</button>
   <button id="connection" type="button" aria-controls="diagnostics" aria-expanded="false">Connecting</button>
   <button id="unread-errors" type="button" aria-controls="error-popover" aria-expanded="false">⚠ Errors</button>
@@ -20,13 +30,57 @@ export const shellScript = String.raw`
       $(panel).hidden = panel !== id;
       $(button).setAttribute('aria-expanded', String(panel === id));
     }
+    if (id) showHelperPicker(false);
     if (id === 'settings-popover') { $('panel-settings').hidden = false; loadModels(); }
     renderDiagnostics();
   }
   for (const [button,panel] of popovers) $(button).addEventListener('click', () => openPopover($(panel).hidden ? panel : null));
   $('settings-close').addEventListener('click', () => { openPopover(null); $('settings').focus(); });
   const roster = $('roster'), splitter = $('splitter'), workspace = $('workspace');
-  let rosterKey, selecting = false;
+  let rosterKey, selecting = false, spawning = false;
+  const addHelper = $('helper-add'), helperPicker = $('helper-picker'), helperName = $('helper-name');
+  const spawnStatus = $('helper-spawn-status');
+  function showHelperPicker(open) {
+    helperPicker.hidden = !open;
+    addHelper.setAttribute('aria-expanded', String(open));
+    if (open) {
+      openPopover(null);
+      $('helper-name-error').hidden = true;
+      helperName.focus();
+      showSpawnStatus('');
+    }
+  }
+  function showSpawnStatus(text) {
+    spawnStatus.textContent = text;
+    spawnStatus.hidden = !text;
+  }
+  addHelper.addEventListener('click', () => showHelperPicker(helperPicker.hidden));
+  for (const kind of ['allay','golem']) $('helper-' + kind).addEventListener('click', async () => {
+    if (spawning || addHelper.hidden || helperPicker.hidden) return;
+    const name = helperName.value;
+    if (name && (name.length > 16 || /[^A-Za-z0-9]/.test(name))) {
+      $('helper-name-error').hidden = false;
+      helperName.focus();
+      return;
+    }
+    spawning = true;
+    showHelperPicker(false);
+    addHelper.focus();
+    addHelper.disabled = true;
+    showSpawnStatus('Waiting for helper confirmation…');
+    try {
+      const result = await post('/api/helper/spawn', {kind, ...(name ? {name} : {})});
+      if (result.confirmed) {
+        helperName.value = '';
+        showSpawnStatus(result.selected ? '' : 'Helper confirmed. Current target lock kept.');
+      } else showSpawnStatus('Helper spawn unconfirmed.');
+    } catch {
+      showSpawnStatus('Helper spawn unavailable or unconfirmed.');
+    } finally {
+      spawning = false;
+      addHelper.disabled = false;
+    }
+  });
   function renderIdentity() {
     const bodies = list(overview.bodies), id = selectedId();
     const key = JSON.stringify(bodies.map(body => [body.body,body.name,rosterVerb(body),body.body === id]));
@@ -45,6 +99,9 @@ export const shellScript = String.raw`
       }));
       if (!bodies.length) roster.append(make('span','No live helpers','muted'));
     }
+    const max = overview.status?.max_helpers_per_owner;
+    addHelper.hidden = overview.status?.spawn_available !== true || !Number.isSafeInteger(max) || bodies.length >= max;
+    if (addHelper.hidden) showHelperPicker(false);
     renderVitals();
     renderWhisper();
   }
@@ -106,6 +163,7 @@ export const shellScript = String.raw`
   for (const type of ['pointerup','pointercancel','lostpointercapture']) splitter.addEventListener(type, () => { drag = null; });
   document.addEventListener('keydown',event => {
     if (event.key === 'Escape') {
+      if (!helperPicker.hidden) { showHelperPicker(false); addHelper.focus(); }
       const open = popovers.find(([,panel]) => !$(panel).hidden);
       if (open) { openPopover(null); $(open[0]).focus(); }
     }

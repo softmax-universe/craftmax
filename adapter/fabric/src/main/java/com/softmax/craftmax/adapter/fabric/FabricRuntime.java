@@ -35,7 +35,7 @@ final class FabricRuntime implements ActionHandler {
     final long awayMillis;
     final int awayActions;
     // Host/demo policy, shared with the native ports and owner HUD.
-    final boolean creativeHelper, enforceClaims, requireOwnerOnline, awayWorkDefault;
+    final boolean creativeHelper, enforceClaims, requireOwnerOnline, awayWorkDefault, flightdeckSpawn;
     final int areaMaxCells;
     final int maxHelpersPerOwner;
     final List<String> operations;
@@ -56,6 +56,7 @@ final class FabricRuntime implements ActionHandler {
         try { maxHelpersPerOwner=Integer.parseInt(config.getProperty("max-helpers-per-owner","1").strip()); }
         catch(NumberFormatException e) { throw new IOException("max-helpers-per-owner must be a positive integer",e); }
         if(maxHelpersPerOwner<1) throw new IOException("max-helpers-per-owner must be positive");
+        flightdeckSpawn=Boolean.parseBoolean(config.getProperty("flightdeck-spawn","false"));
         state=new FabricState(dir);
         creativeHelper=Boolean.parseBoolean(config.getProperty("creative-helper","false"));
         awayWorkDefault=Boolean.parseBoolean(config.getProperty("away-work-default","false"));
@@ -150,7 +151,10 @@ final class FabricRuntime implements ActionHandler {
     void spawn(ServerPlayer owner,String name) throws IOException {
         spawn(owner,name,"allay");
     }
-    void spawn(ServerPlayer owner,String name,String kind) throws IOException {
+    String spawn(ServerPlayer owner,String name,String kind) throws IOException {
+        return spawn(owner,name,kind,()->true);
+    }
+    String spawn(ServerPlayer owner,String name,String kind,java.util.function.BooleanSupplier admit) throws IOException {
         assertThread();
         if(!Set.of("allay","golem").contains(kind))throw new IllegalArgumentException("spawn <name> [allay|golem]");
         if(!FabricState.validName(name)) throw new IllegalArgumentException("name must be 1..24 ASCII letters/digits (start with a letter)");
@@ -158,6 +162,7 @@ final class FabricRuntime implements ActionHandler {
         checkHelperCapacity(owner.getUUID());
         ServerLevel level=(ServerLevel)owner.level();
         if(!claimed(owner.getUUID(),level.dimension().identifier().toString(),new Vec3(owner.getX(),owner.getY(),owner.getZ()))) throw new IllegalArgumentException("claim here first");
+        if(!admit.getAsBoolean()) throw new IllegalArgumentException("helper: spawn unavailable");
         net.minecraft.world.entity.Mob allay=kind.equals("golem")?EntityTypes.IRON_GOLEM.create(level,EntitySpawnReason.COMMAND):EntityTypes.ALLAY.create(level,EntitySpawnReason.COMMAND);
         if(allay==null) throw new IllegalStateException("cannot create helper");
         allay.snapTo(owner.getX()+1,owner.getY()+(kind.equals("allay")?1:0),owner.getZ());
@@ -165,13 +170,22 @@ final class FabricRuntime implements ActionHandler {
         var h=new FabricState.Helper(id,owner.getUUID(),name,allay.getUUID(),level.dimension().identifier().toString(),kind,allay.chunkPosition().x(),allay.chunkPosition().z());
         FabricBody body=new FabricBody(this,h,allay);
         if(!body.canRoam(body.position()) || body.blocked(body.position())) throw new IllegalArgumentException("spawn obstructed or outside claim");
+        if(!admit.getAsBoolean()) throw new IllegalArgumentException("helper: spawn unavailable");
         state.helpers.put(id,h);
         try { state.save(); } catch(IOException e) { state.helpers.remove(id); throw e; }
+        // The endpoint can replace the session while the server thread saves.
+        if(!admit.getAsBoolean()) {
+            state.helpers.remove(id);
+            try { state.save(); }
+            catch(IOException e) { healthy=false; throw e; }
+            throw new IllegalArgumentException("helper: spawn unavailable");
+        }
         // ENTITY_LOAD may run inline during addFreshEntity. Publish one body/runner
         // before insertion so adoption cannot replace it or announce it twice.
         bodies.put(id,body);
         if(!level.addFreshEntity(allay)) { bodies.remove(id); state.helpers.remove(id); state.save(); throw new IllegalStateException("entity spawn refused"); }
         appeared(body); state(body);
+        return id;
     }
     FabricState.Helper resolveHelper(UUID owner,String name,boolean staff) {
         List<FabricState.Helper> found=state.helpers.values().stream().filter(h->(staff || h.owner().equals(owner)) && (h.name().equalsIgnoreCase(name) || h.id().equals(name))).toList();
@@ -223,6 +237,7 @@ final class FabricRuntime implements ActionHandler {
         caps.put("moves",b.walks()?"walk":"fly");caps.put("inventory_stacks",b.cargo.capacity());
         caps.put("ops",operations);caps.put("handoff",false);caps.put("data_class",true);
         if(creativeHelper) caps.put("creative",true);
+        if(flightdeckSpawn) caps.put("max_helpers_per_owner",maxHelpersPerOwner);
         emit("body.appeared",b,Map.of("kind",b.helper.kind(),"name","[AI] "+b.helper.name(),"owner",Map.of("player",b.ownerId(),"data_class",dataClass(b.helper.owner()),"online",b.owner()!=null,"away_work",b.away.setting(),"delegates",List.of(),"delegation_epoch",delegationEpoch,"presence_epoch",b.presenceEpoch,"stop_epoch",b.stopEpoch),"pos",TaskRunner.pos(b.position()),"capabilities",caps));
     }
     boolean current(FabricBody b) {
