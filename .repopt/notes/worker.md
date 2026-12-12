@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Class/away before spawn. Deck selection follows same-transport boots; never replay chat. `native-startup-*.test.mjs`: injected-host/HTTP, not Paper.
+
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
 - Mandatory active instructions: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md). Relocated verbatim; all remain in force.

@@ -364,6 +364,21 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     startup.then(settled, settled);
     return startup;
   }
+  async function currentProduct(target) {
+    // Selection/construction may follow an already scheduled replacement boot.
+    // Never retry failed launches or replay a chat pinned to the old custody.
+    let startup = productFor(target);
+    for (;;) {
+      try { return await startup; }
+      catch (error) {
+        const successor = startups.get(target), product = products.get(target);
+        if (!isLive(target)) throw error;
+        if (successor && successor !== startup) startup = successor;
+        else if (product?.current(product.epoch)) return product;
+        else throw error;
+      }
+    }
+  }
   async function startProduct(target, predecessor) {
     const appearanceRoute = ownedRoute(target), generation = custody.get(target);
     const checkStartup = (drainingStop = false) => {
@@ -549,7 +564,12 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const priorRoute = previous?.route ?? product?.route;
       const workMetadata = value => {
         const copy = structuredClone(value);
-        if (copy?.owner) { delete copy.owner.online; delete copy.owner.away_work; }
+        if (copy?.owner) {
+          delete copy.owner.online;
+          // Away policy is compatible with running work, but a boot must use
+          // the final policy rather than finishing under superseded metadata.
+          if (!startups.has(target)) delete copy.owner.away_work;
+        }
         return JSON.stringify(copy);
       };
       const metadataChanged = previous && workMetadata(previous.message.params.data) !== workMetadata(data);
@@ -624,19 +644,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   connector.on('transport-closed', disconnected);
   if (body) {
     try {
-      // Discovery may supersede the configured helper's boot before Deck is
-      // returned. Follow only that already-started successor, not a failed boot.
-      let startup = productFor(body);
-      for (;;) {
-        try { await startup; break; }
-        catch (error) {
-          const successor = startups.get(body), product = products.get(body);
-          if (!isLive(body)) throw error;
-          if (successor && successor !== startup) startup = successor;
-          else if (product?.current(product.epoch)) break;
-          else throw error;
-        }
-      }
+      await currentProduct(body);
     }
     catch (error) {
       // A superseding boot may already own a host/ingress. Failed Deck
@@ -762,10 +770,16 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (transitioning || occupied()) throw Error('Stop active work before switching helper');
       if (target === activeBody && products.has(target)) return { body: target };
       const route = ownedRoute(target);
-      const stillAvailable = () => admit() && !closing && isLive(target) && ownedRoute(target) === route && !occupied();
+      const stillAvailable = () => {
+        const current = ownedRoute(target);
+        // Connector replaces the route object on metadata reannouncement too.
+        // Follow its boot on the same transport, never a reconnect/other server.
+        return admit() && !closing && isLive(target) && current?.server === route.server &&
+          current.generation === route.generation && !occupied();
+      };
       transitioning = true;
       try {
-        const selected = await productFor(target);
+        const selected = await currentProduct(target);
         await selected.idle; // Initial retained observation is read-only boot work.
         if (!stillAvailable()) throw Error('Helper unavailable or Stop active work before switching helper');
         await hud?.close();

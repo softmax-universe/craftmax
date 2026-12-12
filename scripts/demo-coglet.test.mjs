@@ -57,8 +57,8 @@ test('creative-sandbox demo classifies the owner adult and locks creative day/cl
 });
 test('demo waits for the owner, then sets creative and auto-spawns Pip without manual /helper commands', async () => {
   const { joinCommands, onJoinDemo } = await import('./demo-coglet-setup.mjs');
-  assert.deepEqual(joinCommands('Notch'), ['gamemode creative Notch', 'helper class Notch adult', 'execute as Notch at Notch run helper claim',
-    'execute as Notch at Notch run helper spawn Pip', 'helper class Notch adult', 'execute as Notch at Notch run helper away on']);
+  assert.deepEqual(joinCommands('Notch'), ['gamemode creative Notch', 'execute as Notch at Notch run helper claim',
+    'helper class Notch adult', 'execute as Notch at Notch run helper away on', 'execute as Notch at Notch run helper spawn Pip']);
   const ran = []; let lists = 0, closed = false;
   const results = await onJoinDemo({ CRAFTMAX_PLAYER: 'Notch', RCON_PORT: '1', RCON_PASSWORD: 'pw' }, {
     wait: async () => {}, connect: async () => ({ close: () => { closed = true; }, run: async c => {
@@ -69,8 +69,15 @@ test('demo waits for the owner, then sets creative and auto-spawns Pip without m
     } }) });
   assert.equal(lists, 3); assert.equal(closed, true);
   assert.deepEqual(ran.slice(3), joinCommands('Notch'));
-  assert.equal(results.length, 6);
-  assert.ok(joinCommands('Notch', 'Pip', 'off').at(-1).endsWith('helper away off'));
+  assert.equal(results.length, 5);
+  for (const away of ['on', 'off']) {
+    const commands = joinCommands('Notch', 'Pip', away);
+    const spawn = commands.findIndex(c => c.endsWith('helper spawn Pip'));
+    assert.equal(commands.filter(c => c === 'helper class Notch adult').length, 1);
+    assert.ok(commands.indexOf('helper class Notch adult') < spawn);
+    assert.ok(commands.findIndex(c => c.endsWith(`helper away ${away}`)) < spawn);
+    assert.equal(spawn, commands.length - 1, 'no post-spawn metadata reannouncement');
+  }
   assert.throws(() => joinCommands('Notch', 'Pip', 'invalid'), /Invalid away/);
   const never = await onJoinDemo({ CRAFTMAX_PLAYER: 'Notch' }, { attempts: 2, wait: async () => {},
     connect: async () => ({ close() {}, run: async () => 'There are 0 of a max of 20 players online: ' }) });
