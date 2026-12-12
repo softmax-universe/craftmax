@@ -169,11 +169,12 @@ export class NativeProduct {
     // Replacement-route appearance explicitly retires this lease instead.
     this.abort?.abort();
   }
-  current(epoch) {
-    return this.deckOpen() && !this.closed && epoch === this.epoch && this.live && this.connector.routes.get(this.body) === this.route;
+  current(epoch, stopFence) {
+    return (stopFence ? stopFence() : this.deckOpen()) && !this.closed && epoch === this.epoch &&
+      this.live && this.connector.routes.get(this.body) === this.route;
   }
-  check(epoch) {
-    if (this.closed || (epoch !== undefined && !this.current(epoch))) throw Error('native product custody revoked');
+  check(epoch, stopFence) {
+    if (this.closed || (epoch !== undefined && !this.current(epoch, stopFence))) throw Error('native product custody revoked');
   }
   async boot() { this.check(); return this.host.boot(); }
   event(source, kind, payload, correlation_id) {
@@ -250,21 +251,23 @@ export class NativeProduct {
     await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id());
     this.committedObservation = undefined;
   }
-  async confirmGuestCancellation(epoch) {
-    this.check(epoch);
-    await this.run(() => this.cancelGuest(), epoch);
-    this.check(epoch);
+  async confirmGuestCancellation(epoch, stopFence) {
+    this.check(epoch, stopFence);
+    await this.run(() => this.cancelGuest(), epoch, stopFence);
+    this.check(epoch, stopFence);
     this.needsCancel = false;
     this.needsRecovery = false;
   }
-  async run(start, epoch) {
+  async run(start, epoch, stopFence) {
     if (this.busy) throw Error('native product busy');
     this.busy = true;
     let settled;
     this.idle = new Promise(resolve => { settled = resolve; });
     try {
       await start();
-      this.check(epoch);
+      this.check(epoch, stopFence);
+      // A committed cancellation may emit a report. Drain only the cancellation itself.
+      if (stopFence && !this.deckOpen()) this.outputs.length = 0;
       let steps = 0;
       while (this.outputs.length) {
         this.check(epoch);
@@ -439,11 +442,12 @@ export class NativeProduct {
     const route = authority?.route ?? this.route;
     const permitted = authority?.admit ?? (() => this.live && this.route === route);
     if (!route || this.connector.routes.get(this.body) !== route || !permitted()) throw Error('native Stop custody revoked');
-    this.stopFence = () => this.connector.routes.get(this.body) === route && permitted();
+    const pinned = () => this.connector.routes.get(this.body) === route && permitted();
     if (this.closed) {
       // A failed guest cannot resume, but operator Stop must still reach Paper.
       // Reuse FSF's existing receipt and route fencing, not a second stop path.
       if (!authority) throw Error('closed native Stop requires fresh owner authority');
+      this.stopFence = pinned;
       const binding = this.stopBinding = bindFsfBody({ connector: this.fencedConnector, body: this.body });
       const lease = binding.acquire('slow');
       this.pausing = Promise.resolve().then(() => binding.pause(lease))
@@ -460,6 +464,7 @@ export class NativeProduct {
     this.dispatchAbort = new AbortController();
     this.abort?.abort();
     const epoch = this.epoch;
+    const stopFence = this.stopFence = () => epoch === this.epoch && pinned();
     const operation = async () => {
       // Stop also covers direct-control work, before any wait for native I/O.
       if (binding !== this.bodyBinding) return { paused: false, superseded: true };
@@ -467,10 +472,14 @@ export class NativeProduct {
       // In-game Stop retires the binding even if matching state has already
       // restored the route. Its successor still needs to commit cancellation.
       if (binding !== this.bodyBinding) return { ...result, paused: false, superseded: true };
-      if (!result.paused) { this.close(); return result; } // uncertainty never grants a new lease
+      if (!result.paused) {
+        if (this.deckOpen()) this.close(); // During drain, Deck owns host teardown.
+        return result;
+      }
       this.lease = undefined;
       await idle;
-      await this.confirmGuestCancellation(epoch);
+      // Only this cancellation can finish during Deck drain. Its outputs still use the normal fence.
+      await this.confirmGuestCancellation(epoch, stopFence);
       return result;
     };
     this.pausing = Promise.resolve().then(operation).finally(() => { this.pausing = undefined; this.stopFence = undefined; });

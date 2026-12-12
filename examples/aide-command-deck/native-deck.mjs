@@ -63,7 +63,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const priorGeneration = custody.get(target);
     if (!recovery) custody.set(target, {});
     const generation = custody.get(target);
-    const admit = () => !closing && isLive(target) && ownedRoute(target) === route &&
+    const admit = () => hasLiveOwner(target) && ownedRoute(target) === route &&
       custody.get(target) === generation;
     const reservation = directWork.get(target);
     if (reservation) reservation.stopping = true; // Fence dispatch without releasing uncertain work.
@@ -91,7 +91,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       result = await record.result;
     } else {
       result = await product.pause({
-        route, admit: () => isLive(target) && ownedRoute(target) === route,
+        route, admit: () => hasLiveOwner(target) && ownedRoute(target) === route,
       }, { explicit: !recovery });
     }
     if (result.paused && directWork.get(target) === reservation) directWork.delete(target);
@@ -198,7 +198,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   function episodicTimeline(target) {
     const key = createHash('sha256').update(JSON.stringify({ owner, body: target })).digest('hex');
     const publish = snapshot => {
-      if (closed) return;
+      if (closing) return;
       sidecar.emit('memory.timeline', { body: target, ...snapshot });
       sidecar.emit('coglet.status', { name: TIMELINE_COGLET, health: 'running', class: 'memory',
         calls: snapshot.entries.length, data_revision: snapshot.revision });
@@ -278,8 +278,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
           ownedRoute(target) !== stopped.route || custody.get(target) !== stopped.generation)
           throw Error('Native startup Stop unconfirmed');
         stopped.consumed = true;
-        await product.confirmGuestCancellation(epoch);
-        if (bootStops.get(target) === stopped) bootStops.delete(target);
+        try {
+          await product.confirmGuestCancellation(epoch);
+        } catch (error) {
+          recoveries.add(target);
+          throw error;
+        } finally {
+          if (bootStops.get(target) === stopped) bootStops.delete(target);
+        }
       }
     } catch (error) {
       await product.close();
@@ -344,7 +350,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return { accepted: true, id: correlation, thread: sidecar.thread };
   }
   const notification = ({ server, message }) => {
-    if (closing || server !== 'paper') return;
+    if (closed || server !== 'paper') return;
     const target = message?.params?.body, data = message?.params?.data;
     if (message.method === 'mc.heard') {
       // Connector has authenticated and sequenced this event. The adapter
@@ -368,7 +374,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         states.delete(target); stateRoutes.delete(target);
         retire(target);
       }
-      if (!isLive(target) || data?.owner?.online !== true || data.owner.player !== owner) custody.set(target, {});
+      if (!hasLiveOwner(target) || data?.owner?.online !== true || data.owner.player !== owner) custody.set(target, {});
       if (appearances.get(target)?.route !== connector.routes.get(target) || data?.owner?.player !== owner) {
         states.delete(target); stateRoutes.delete(target);
       }
@@ -405,6 +411,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       ingresses.get(target)?.close(); ingresses.delete(target);
       retire(target);
     }
+    if (closing) return;
     if (message.method === 'mc.state' && isLive(target) && products.get(target)?.closed) retire(target);
     if (['body.appeared', 'mc.state'].includes(message.method) && isLive(target) && recoveries.has(target) &&
       !products.has(target) && (!automaticAttempts.has(target) || automaticAttempts.get(target) !== custody.get(target))) {
@@ -622,8 +629,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     transitioning = true;
     // Set the close fence before invoking HUD cleanup, whose pin can still clear the old route.
     closing = Promise.resolve().then(async () => {
+      const stops = Promise.allSettled([
+        ...[...products.values()].map(product => product.pausing),
+        ...[...bootStops.values()].filter(record => record.pending).map(record => record.result),
+      ]);
       try { await hud?.close(); }
       finally {
+        await stops;
         closed = true;
         telemetry.closed();
         connector.off('notification', notification); connector.off('transport-closed', disconnected);

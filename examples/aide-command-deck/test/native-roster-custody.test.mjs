@@ -316,15 +316,15 @@ test('offline route replacement retires the old turn and gates fresh chat on Sto
 });
 
 
-test('close fences custody and reannouncement startup while the HUD clear is held', async t => {
+test('close revokes changed HUD custody and fences reannouncement startup', async t => {
   const entered = Promise.withResolvers(), release = Promise.withResolvers();
   const { deck, send, connector, boots } = await setup(t, { createHud: (_body, capture) => ({
     syncHud() {}, invalidate() {},
     async close() {
-      const clear = capture();
+      const clear = capture(pip, { clear: true });
       entered.resolve(clear);
       await release.promise;
-      assert.equal(clear(), true);
+      assert.equal(clear(), false);
     },
   }) });
   const product = deck.products.get(pip);
@@ -333,13 +333,15 @@ test('close fences custody and reannouncement startup while the HUD clear is hel
   try {
     assert.equal(product.current(epoch), false);
     const clear = await entered.promise;
+    send(pip, 'body.appeared', { name: 'Pip', owner: presence });
+    assert.equal(clear(), true);
     connector.routes.set(dot, { server: 'paper', generation: 2 });
     send(pip, 'body.appeared', { name: 'New Pip', owner: presence });
     send(dot, 'body.appeared', { name: 'Dot', owner: presence });
     await assert.rejects(deck.controls.chat('Fresh turn'), /not live|unavailable/);
     await tick();
     assert.deepEqual(boots, [pip]);
-    assert.equal(clear(), true);
+    assert.equal(clear(), false);
   } finally {
     release.resolve();
     await closing;
