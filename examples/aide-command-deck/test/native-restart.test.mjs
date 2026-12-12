@@ -1,0 +1,72 @@
+// Real companion and loopback adapter, based on the cold review's restart repro.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { endpoint, until, bodyId } from '../../../connector/test/endpoint.mjs';
+import { launch } from '../run.mjs';
+
+const bin = process.env.COGLET_BIN ?? fileURLToPath(new URL('../../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url));
+
+for (const interrupt of ['model', 'action']) test('real Wasm restarts with a retained ' + interrupt, {
+  skip: !existsSync(bin) && 'Build the release companion first', timeout: 30000,
+}, async t => {
+  const adapter = await endpoint(t, { hold: true });
+  const root = mkdtempSync(join(tmpdir(), 'deck-restart-')), token = join(root, 'token'), body = bodyId(1);
+  writeFileSync(token, adapter.config.token);
+  const env = { COGLET_BIN: bin, CRAFTMAX_BODY: body, CRAFTMAX_OWNER: 'p_19c2b04d', ADAPTER_TOKEN_FILE: token,
+    ADAPTER_URL: adapter.config.url, COMMAND_DECK_PORT: '0', CRAFTMAX_STATE_ROOT: root, CRAFTMAX_INIT: '1' };
+  const modelCalls = [];
+  let runtime, restarted = false;
+  t.after(async () => { await runtime?.close(); rmSync(root, { recursive: true, force: true }); });
+  const modelPort = { async dispatch(message) {
+    modelCalls.push(JSON.parse(message.payload.prompt).owner_request);
+    if (!restarted && interrupt === 'model') return new Promise(() => {});
+    return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: {
+      reply: { reply: '', action: restarted ? null : { skill: 'come', args_json: '{}' } },
+    } };
+  } };
+  const start = async () => {
+    runtime = await launch(env, { modelPort });
+    await until(() => {
+      assert.deepEqual(runtime.sidecar.view.errors, [], 'Native Deck reported a restart readiness error');
+      const product = runtime.deck.products.get(body);
+      return runtime.deck.isLive(body) && product?.current(product.epoch) && !product.busy;
+    });
+    return runtime.deck.products.get(body);
+  };
+  const send = text => fetch(runtime.origin + '/api/chat', { method: 'POST',
+    headers: { origin: runtime.origin, 'content-type': 'application/json' }, body: JSON.stringify({ text }) });
+
+  const old = await start();
+  const initial = await send('Interrupted turn');
+  assert.equal(initial.status, 200, await initial.clone().text());
+  await until(() => interrupt === 'model' ? modelCalls.length === 1 : adapter.applications.length === 1);
+  assert.ok(old.trace().some(entry => entry.kind === 'user.request'));
+  const exit = once(old.host.process.child, 'exit');
+  await runtime.close();
+  await exit;
+
+  restarted = true;
+  const current = await start();
+  const pending = send('Fresh turn');
+  await until(() => adapter.applications.some(frame => frame.method === 'mc.stop'));
+  assert.deepEqual(modelCalls, ['Interrupted turn']);
+  assert.deepEqual(runtime.sidecar.view.chat.map(message => message.text), ['Interrupted turn']);
+  assert.equal((await send('Competing turn')).status, 400);
+  adapter.respond(adapter.latest, adapter.applications.at(-1));
+  assert.equal((await pending).status, 200);
+  await until(() => modelCalls.length === 2);
+  await current.idle;
+  assert.deepEqual(modelCalls, ['Interrupted turn', 'Fresh turn']);
+  assert.equal(current.closed, false);
+  assert.deepEqual(adapter.applications.map(frame => frame.method),
+    interrupt === 'model' ? ['mc.stop'] : ['mc.goto', 'mc.stop']);
+  const trace = current.trace();
+  assert.deepEqual(trace.filter(entry => ['host.cancel', 'user.request'].includes(entry.kind)).map(entry => entry.kind),
+    ['host.cancel', 'user.request']);
+  assert.ok(trace.find(entry => entry.kind === 'host.cancel').actions.some(action => action.args.status === 'cancelled'));
+});

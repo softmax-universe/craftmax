@@ -63,10 +63,22 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         configure();
     }
     void cancel(String reason) {
+        cancel(reason,false);
+    }
+    void ownerStop() {
+        clearSelection();
+        cancel("stopped",true);
+        runtime.state(this);
+    }
+    private void cancel(String reason,boolean ownerStop) {
         presence.clear();
         hud.clear();
-        generation++;stopEpoch=UUID.randomUUID().toString();
+        generation++;
+        // Transport/runtime cancellation fences tasks, not explicit owner intent.
+        if(ownerStop)stopEpoch=UUID.randomUUID().toString();
         if(admitting) admissionCancellation=reason;
+        // Publish the owner fence before cancellation can deliver a task receipt.
+        if(ownerStop) runtime.emit("body.stopped",this,Map.of("reason","owner_stop","stop_epoch",stopEpoch));
         runner.cancel(reason);
     }
     long generation() { return generation; }
@@ -88,7 +100,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         if(action.op().equals("mc.stop")) {
             presence.clear();
             hud.clear();
-            generation++;stopEpoch=UUID.randomUUID().toString();
+            generation++;
             if(admitting) admissionCancellation="stopped";
             runner.submit(action,done);
             return;
@@ -220,9 +232,14 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             && level().mayInteract(player, p);
     }
     String access(BlockPos p) {
+        return accessFrom(p,entity.position());
+    }
+    // Candidate feet and actual feet must use identical policy, eye-offset,
+    // distance and first-hit LOS checks. A flight endpoint is not authorization.
+    String accessFrom(BlockPos p,net.minecraft.world.phys.Vec3 feet) {
         String policy = workRefusal(); if (policy != null) return policy;
         if (!claimed(p) || !nativeInteraction(p)) return "not_in_claim";
-        return visible(net.minecraft.world.phys.Vec3.atCenterOf(p), p, 4) ? null : "out_of_reach";
+        return visibleFrom(feet,net.minecraft.world.phys.Vec3.atCenterOf(p), p, 4) ? null : "out_of_reach";
     }
     static boolean simple(BlockState s) { Identifier id = BuiltInRegistries.BLOCK.getKey(s.getBlock()); return id.getNamespace().equals("minecraft") && SIMPLE.contains(id.getPath()); }
     static Block requested(Action a) {
@@ -245,10 +262,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     }
     @Override public String observeCheck(Action a) { return access(at(a)); }
     @Override public String observeCheckFrom(Action a, Vec3 feet) {
-        BlockPos p = at(a);
-        String policy = workRefusal(); if (policy != null) return policy;
-        if (!claimed(p) || !nativeInteraction(p)) return "not_in_claim";
-        return visibleFrom(new net.minecraft.world.phys.Vec3(feet.x(), feet.y(), feet.z()), net.minecraft.world.phys.Vec3.atCenterOf(p), p, 4) ? null : "out_of_reach";
+        return accessFrom(at(a),new net.minecraft.world.phys.Vec3(feet.x(),feet.y(),feet.z()));
     }
     @Override public String block(Action a) { return claimed(at(a)) ? blockId(level().getBlockState(at(a))) : "minecraft:air"; }
     @Override public String snapshot(Action a) { return claimed(at(a)) ? level().getBlockState(at(a)).toString() : "unclaimed"; }
@@ -392,7 +406,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         Map<String,Object> owner = new LinkedHashMap<>(); owner.put("player",ownerId()); owner.put("online",owner()!=null); owner.put("away_work",away.setting());
         if(owner()!=null && visible(owner().getEyePosition(),null,16)) owner.put("pos",TaskRunner.pos(ownerPosition()));
         refreshOwner(); boolean online=owner()!=null || !runtime.requireOwnerOnline || away.runningRefusal()==null;
-        owner.put("delegates",List.of()); owner.put("delegation_epoch",runtime.delegationEpoch);owner.put("presence_epoch",presenceEpoch);
+        owner.put("delegates",List.of()); owner.put("delegation_epoch",runtime.delegationEpoch);owner.put("presence_epoch",presenceEpoch);owner.put("stop_epoch",stopEpoch);
         var snapshot=ownerSnapshot(); if(snapshot!=null)owner.put("snapshot",snapshot);
         result.put("owner",owner); result.put("near",online?scan(4,128):List.of()); result.put("scan",online?scan(16,Integer.MAX_VALUE):List.of()); result.put("entities",online?entities():List.of()); result.put("task",runner.activeId()); return result;
     }

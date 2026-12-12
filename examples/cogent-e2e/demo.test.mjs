@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import {mkdtemp,readFile,mkdir,writeFile,access,symlink,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
+import {createRequire} from 'node:module';
+import {once} from 'node:events';
+const {WebSocket}=createRequire(new URL('../../connector/package.json',import.meta.url))('ws');
 import {execFile,spawn} from 'node:child_process';
 import {Connector} from '../../connector/index.mjs';
 import {createLoopback} from './aide-loopback.mjs';
@@ -29,7 +33,8 @@ async function peer(t,options={}) {
 test('all three paths use real policy, simulator, bridge receipts and deduplicated JSONL', {timeout:30000},async t=>{
   const parent=await temporary(t),out=join(parent,'fresh');
   // Child isolation matters: the pack deliberately maintains its hot-loaded registry.
-  const {stdout}=await exec(process.execPath,['examples/cogent-e2e/run.mjs','--offline','--out',out],{timeout:25000});
+  const runner=fileURLToPath(new URL('./run.mjs',import.meta.url));
+  const {stdout}=await exec(process.execPath,[runner,'--offline','--out',out],{cwd:parent,timeout:25000});
   assert.match(stdout,/"status":"passed"/);
   const report=await json(join(out,'report.json'));
   assert.deepEqual(report.paths,['recall','synthesis-hot-load','ticket-refresh']);
@@ -43,6 +48,11 @@ test('all three paths use real policy, simulator, bridge receipts and deduplicat
   const pending=await json(join(out,'policy/pending-tickets.json'));
   assert.equal(pending.tickets[0].status,'resolved');
   await assert.rejects(access(join(out,'policy/policy.lock')), {code:'ENOENT'});
+});
+for(const modes of [[],['--offline','--disposable']])test(`explicit exclusive mode required: ${modes.join(' ')||'none'}`,async t=>{
+  const parent=await temporary(t),out=join(parent,'out');
+  await assert.rejects(exec(process.execPath,['examples/cogent-e2e/run.mjs',...modes,'--out',out]),e=>e.code===1&&/choose exactly one mode/.test(e.stderr));
+  await assert.rejects(access(out),{code:'ENOENT'});
 });
 test('removed sibling option is refused before creating output',async t=>{
   const parent=await temporary(t),out=join(parent,'out');
@@ -68,6 +78,54 @@ test('fresh state before terminal reply is accepted without a heartbeat; repeate
   assert.equal(state.data.pos.x,2);
   assert.equal((await call()).code,'arrived');
   assert.ok(performance.now()-start>=200,'two actions must not burst through adapter quotas');
+});
+test('offline restart holds heartbeats until hello and starts a new event sequence', {timeout:10000},async t=>{
+  t.mock.timers.enable({apis:['setInterval']});
+  const fixture=await createOffline({FixtureAide,fixtureConfig,heartbeatMs:5});
+  const sockets=[];
+  t.after(async()=>{for(const ws of sockets)ws.terminate();await fixture.close();});
+  async function connect(previous){
+    const ws=new WebSocket(fixture.server.url),frames=[];
+    sockets.push(ws);ws.on('message',bytes=>frames.push(JSON.parse(bytes)));
+    await once(ws,'open');
+    if(previous){
+      const closed=once(previous,'close');
+      previous.send(JSON.stringify({jsonrpc:'2.0',id:'stale-hello',method:'hello',params:{token:fixture.server.token}}));
+      await closed;
+    }
+    // Force heartbeat callbacks before hello; its reply flushes prior frames.
+    t.mock.timers.tick(40);
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:'hello',method:'hello',params:{token:fixture.server.token}}));
+    await until(()=>frames.some(m=>m.method==='mc.state'));
+    assert.equal(frames[0].id,'hello','no adapter events before hello');
+    const events=frames.filter(m=>m.method);
+    assert.equal(events[0].method,'body.appeared');
+    assert.deepEqual(events.map(m=>m.params.seq),events.map((_,i)=>i+1));
+    ws.send(JSON.stringify({jsonrpc:'2.0',id:'hello-again',method:'hello',params:{token:fixture.server.token}}));
+    await until(()=>frames.some(m=>m.id==='hello-again')&&frames.filter(m=>m.method).length>=4);
+    const repeated=frames.filter(m=>m.method);
+    assert.deepEqual(repeated.map(m=>m.params.seq),repeated.map((_,i)=>i+1),'repeated hello must not reset sequence');
+    return ws;
+  }
+  const first=await connect();
+  const replacement=await connect(first);
+  const closed=once(replacement,'close');
+  await fixture.refresh({resetSeq:true});await closed;
+  await connect();
+});
+test('host-targeted notification survives refresh without reviving stale command reply custody',async t=>{
+  const {loop,fixture}=await peer(t);
+  const bridge=loop.bridge;
+  assert.equal(bridge.prepareCommand(null).commit(),true);
+  const custody=bridge.replyCustody;
+  await fixture.refresh();
+  await loop.ready();
+  await until(()=>bridge.connector.routes.get(fixture.body)!==custody.route && bridge.ready);
+  const seq=bridge.chatSeq;
+  await loop.io.chat('Minecraft go-to: done');
+  assert.equal(loop.chats.at(-1).shown,'The Minecraft demo task is done.');
+  assert.equal(bridge.replyCustody,custody,'host notification must not manufacture command admission');
+  assert.equal(bridge.chatSeq,seq,'host notification is an explicitly targeted actuator, not untagged cogent chat');
 });
 test('registration refresh resets state epoch without replaying work', {timeout:10000},async t=>{
   const {loop,fixture}=await peer(t);

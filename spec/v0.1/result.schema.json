@@ -186,6 +186,20 @@
         },
         "preview": {
           "$ref": "ops/mc.preview.json#/$defs/done/properties/evidence/properties/preview"
+        },
+        "attempted": {
+          "description": "A bounded interaction write was admitted; completion is not confirmed.",
+          "type": "integer",
+          "const": 1
+        },
+        "action": {
+          "$ref": "ops/mc.interact.json#/$defs/done/properties/evidence/oneOf/1/properties/action"
+        },
+        "before": {
+          "$ref": "ops/mc.interact.json#/$defs/done/properties/evidence/oneOf/1/properties/before"
+        },
+        "after": {
+          "$ref": "ops/mc.interact.json#/$defs/done/properties/evidence/oneOf/1/properties/after"
         }
       }
     }

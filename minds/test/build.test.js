@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {initialMemory,step,expandBuild} from '../core/index.js';
+import {preflightBuild,simulateOrder} from '../core/build-plan.js';
+import {snapshotsFor} from '../test-support/build-plan.js';
 const source={x:-6,y:78,z:0},origin={x:0,y:78,z:0},block='minecraft:oak_planks';
 const clone=v=>JSON.parse(JSON.stringify(v));
 const key=p=>`${p.x},${p.y},${p.z}`;
@@ -9,7 +11,7 @@ function rig(params={source,shape:'floor',origin,size:{width:3,depth:3},block}, 
  let memory=initialMemory('pip'),held=options.held??null,stock=options.stock??4096,world=new Map(options.world??[]),queue=[],trace=[],replies=[];
  const supports=options.supports??Array.from({length:49},(_,i)=>[`${i%7-1},77,${Math.floor(i/7)-1}`,'minecraft:stone']);
  const feed=e=>{if(options.compact)memory.history=[];const before=clone(memory),one=step(freeze(clone(e)),freeze(clone(memory))),two=step(clone(e),clone(memory));assert.deepEqual(one,two);assert.deepEqual(memory,before);memory=one.memory;queue.push(...one.actions);trace.push({event:e,output:clone(one)});};
- feed({kind:'job.start',body:'pip',payload:{id:'build',kind:'build',params}});
+ feed({kind:'job.start',body:'pip',payload:{id:'build',kind:'build',params,...(options.preflight?{preflight:options.preflight}:{})}});
  const pump=(hook=()=>{})=>{for(let n=0;queue.length;n++){
    assert.ok(n<10000);const a=queue.shift();hook(a);let evidence={},code,status='done';
    if(a.kind==='mc.reply'){replies.push(a.payload.text);continue;}
@@ -111,6 +113,43 @@ for(const support of ['air','water','lava','short_grass','unknown_block']) test(
  const r=rig({source,placements:[{...origin,block}]},{supports:[['0,77,0',`minecraft:${support}`]]});r.pump();
  assert.equal(r.memory.job.status,'needs-help');assert.equal(r.memory.job.placed,0);
 });
+
+test('complete matching unsupported preflight refuses before inventory/Stop/reply with bounded cells',()=>{
+ const placements=Array.from({length:20},(_,x)=>({x,y:81,z:0,block})),params={source,placements};
+ const current=snapshotsFor(placements),report=preflightBuild(params,current);
+ assert.equal(report.status,'unsupported');
+ const out=step({kind:'job.start',body:'pip',payload:{id:'unsupported',kind:'build',params,preflight:{report,current}}},initialMemory('pip'));
+ assert.equal(out.code,'unsupported_design');assert.deepEqual(out.actions,[]);assert.equal(out.diagnostics.length,16);assert.equal(out.memory.job,null);
+});
+test('stale complete preflight rejects; draft or absent evidence preserves legacy admission',()=>{
+ const params={source,placements:[{...origin,block}]},current=snapshotsFor(params.placements),report=preflightBuild(params,current);
+ for(const changed of [{...current,claim:{...current.claim,revision:'revoked'}},{...current,stock:{...current.stock,fresh:false}},{...current,design:{...current.design,origin:{...origin,x:1}}}]) {
+  const out=step({kind:'job.start',body:'pip',payload:{id:'mismatch',kind:'build',params,preflight:{report,current:changed}}},initialMemory('pip'));
+  assert.equal(out.code,'preflight_mismatch');assert.deepEqual(out.actions,[]);
+ }
+ for(const preflight of [undefined,{report:preflightBuild(params,{}),current:{}}]) {
+  const r=rig(params,{preflight});assert.equal(r.queue[0].kind,'mc.query');r.pump();assert.equal(r.memory.job.status,'done');
+ }
+});
+test('matching supported preflight does not waive current support or runtime reach refusal',()=>{
+ const params={source,placements:[{...origin,block}]},current=snapshotsFor(params.placements),report=preflightBuild(params,current);
+ const r=rig(params,{preflight:{report,current},supports:[]});r.pump();assert.equal(r.memory.job.failure.code,'no_supported_frontier');
+ let out=step({kind:'job.start',body:'pip',payload:{id:'reach',kind:'build',params,preflight:{report,current}}},initialMemory('pip'));
+ out=step({kind:'mc.result',body:'pip',correlation_id:out.actions[0].correlation_id,payload:{status:'done',code:'queried',evidence:{what:'inventory',inventory:[]}}},out.memory);
+ out=step({kind:'mc.result',body:'pip',correlation_id:out.actions[0].correlation_id,payload:{status:'rejected',code:'out_of_reach'}},out.memory);
+ assert.equal(out.memory.job.failure.code,'out_of_reach');assert.equal(out.memory.job.placed,0);assert.ok(out.actions.some(a=>a.kind==='mc.stop'));
+});
+test('seeded plans agree with actual executor placement/no-frontier outcomes',()=>{
+ let seed=127;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ for(let n=0;n<24;n++) {
+  const placements=Array.from({length:8},(_,i)=>({x:i%4,y:78+Math.floor(i/4),z:0,block})),params={source,placements},current=snapshotsFor(placements,{ground:false});
+  for(const p of current.survey.cells)if(p.y===77&&random()<0.3)p.block='minecraft:bedrock';
+  const simulated=simulateOrder(placements,current.survey,source),supports=current.survey.cells.filter(p=>p.block!=='minecraft:air').map(p=>[key(p),p.block]);
+  const r=rig(params,{supports});r.pump();assert.equal(r.memory.job.placed,simulated.order.length);
+  assert.equal(r.memory.job.status,simulated.unsupported.length?'needs-help':'done');
+ }
+});
+
 test('unsupported disconnected block list stops boundedly without placing or fetching',()=>{
  const placements=[0,1,2].map(x=>({x,y:81,z:0,block}));
  const r=rig({source,placements},{supports:[]});r.pump();

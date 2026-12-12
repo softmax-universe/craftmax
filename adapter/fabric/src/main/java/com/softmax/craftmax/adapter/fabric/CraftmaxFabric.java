@@ -47,7 +47,7 @@ public final class CraftmaxFabric implements DedicatedServerModInitializer {
             try {
                 Path dir=FabricLoader.getInstance().getConfigDir().resolve("craftmax"); Files.createDirectories(dir);
                 Path file=dir.resolve("adapter.properties");
-                if(!Files.exists(file)) Files.writeString(file,"bind=127.0.0.1\nport=25680\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\n");
+                if(!Files.exists(file)) Files.writeString(file,"bind=127.0.0.1\nport=25680\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\nmax-helpers-per-owner=1\n");
                 Properties config=new Properties(); try(var in=Files.newInputStream(file)) { config.load(in); }
                 runtime=new FabricRuntime(server,dir,config,FabricHostIntegration::resolve); runtime.start();
             } catch(Exception e) { throw new IllegalStateException("CraftMax Fabric initialization failed closed (configure config/craftmax/token)",e); }

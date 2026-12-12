@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {once} from 'node:events';
+import {once,EventEmitter} from 'node:events';
 import {randomUUID} from 'node:crypto';
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -11,17 +11,31 @@ import {Connector} from '../index.mjs';
 import {Aide2Bridge,registration} from '../aide2.mjs';
 import {BUILD_OPS} from '../../driver/src/creative-build-job.mjs';
 import {CreativeBuilds} from '../creative-build.mjs';
+import {preflightBuild,billOfMaterials} from '../../minds/core/build-plan.js';
+import {snapshotsFor} from '../../minds/test-support/build-plan.js';
+import {BuildObservations} from '../creative-build-context.mjs';
 import {buildRequest} from '../../driver/src/creative-build-job.mjs';
 import {createArtifact,validateArtifact} from '../../minds/design/index.js';
 import {localBuildApproval} from '../../examples/aide-command-deck/build-approval.mjs';
 import {world,placements,source,body,contextFor} from '../../driver/test-support/creative-build-fixture.mjs';
 import {endpoint,until} from './endpoint.mjs';
-async function setup(t,{approve,buildConsentGuide,nativeApproval=false,maxRequests=1024,connectionRate=1000,creative=false,dataClass='adult'}={}) {
+async function setup(t,{approve,buildConsentGuide,nativeApproval=false,maxRequests=1024,connectionRate=1000,creative=false,fabric=false,dataClass='adult'}={}) {
   const e=await endpoint(t,{limits:{actions_per_s_body:1000,actions_per_s_connection:connectionRate}}),w=world(),worlds=new Map([[body,w]]);
   const announced=JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/event.body.appeared.json',import.meta.url))).message;
   e.announce=(ws,b)=>{const m=structuredClone(announced);m.params.body=b;m.params.seq=++ws.seq;m.params.data.capabilities.ops=[...BUILD_OPS];
     if(creative){m.params.data.capabilities.creative=true;m.params.data.owner.stop_epoch='epoch-one';}
-    m.params.data.owner.data_class=dataClass;ws.send(JSON.stringify(m));};
+    m.params.data.owner.data_class=dataClass;
+    if(fabric)delete m.params.data.owner.stop_epoch;
+    ws.send(JSON.stringify(m));
+    if(fabric) {
+      const state=JSON.parse(readFileSync(new URL('../../spec/v0.1/examples/valid/event.mc.state.owner-flight.json',import.meta.url))).message;
+      Object.assign(state.params,{body:b,seq:++ws.seq});state.params.data.pos=m.params.data.pos;
+      state.params.data.owner.player=m.params.data.owner.player;
+      state.params.data.owner.presence_epoch='presence-one';
+      Object.assign(state.params.data.owner.snapshot,{presence_epoch:'presence-one',stop_epoch:'epoch-one'});
+      ws.send(JSON.stringify(state));
+    }
+  };
   e.respond=async(ws,m)=>{
     let r;
     if(creative&&m.method==='mc.place') {
@@ -45,7 +59,7 @@ async function setup(t,{approve,buildConsentGuide,nativeApproval=false,maxReques
     if(consumed||request.approval!=='owner-approved'||request.digest!==w.request.digest)return null;
     consumed=true;return {context:contextFor(placements),valid:()=>true};
   });
-  const b=new Aide2Bridge({connector:c,platformURL:`http://127.0.0.1:${wss.address().port}`,workspaceId:'build',token:'fixture',...(nativeApproval?{}:{buildApproval}),buildConsentGuide,maxRequests});
+  const b=new Aide2Bridge({connector:c,platformURL:`http://127.0.0.1:${wss.address().port}`,workspaceId:'build',token:'fixture',chatOwner:'p_19c2b04d',...(nativeApproval?{}:{buildApproval}),buildConsentGuide,maxRequests});
   t.after(async()=>{b.stop();for(const ws of wss.clients)ws.terminate();await new Promise(r=>wss.close(r));});b.start();
   await until(()=>b.ready&&relay.hello?.actuators.some(a=>a.name==='mc_build'));
   const start=(extra={},id)=>relay.request('act',{actuator:'mc_build',args:{body,source,placements,approval:'owner-approved',...extra}},id);
@@ -133,6 +147,48 @@ test('adult creative sandbox builds directly without approval, preview or chest 
   assert.equal(out.done,true);assert.equal(out.placed,24);assert.equal(approvals,0);
   assert.ok(out.cells.every(c=>e.applications.some(a=>a.id===c.receipt.id&&a.method==='mc.place')));
   assert.ok(!e.applications.some(a=>['mc.preview','mc.view_container','mc.take','mc.store'].includes(a.method)));
+});
+test('Fabric snapshot-only state admits mc_build without preview or approval',async t=>{
+  const {start,status,b}=await setup(t,{creative:true,fabric:true,nativeApproval:true});
+  const started=await start({source:undefined,approval:undefined});
+  assert.ok(started.result,JSON.stringify(started));
+  const job=started.result.result;
+  await until(()=>!b.builds.active(body));
+  assert.equal((await status(job.job_id)).result.value.done,true);
+});
+for(const mode of ['snapshot','top-level'])test(`Fabric ${mode} owner epochs admit leases and fence rotation/missing/offline ABA`,()=>{
+  const connector=new EventEmitter(),route={server:'fabric',capabilities:{creative:true,moves:'fly',inventory_stacks:1}};
+  connector.routes=new Map([[body,route]]);
+  const observations=new BuildObservations(connector);
+  const owner={player:'p_owner1',online:true,presence_epoch:'presence-one'};
+  const emit=(method,data)=>connector.emit('notification',{server:'fabric',message:{method,params:{body,data}}});
+  const state=(epoch,extra={})=>emit('mc.state',{pos:{x:0,y:64,z:0},owner:{...owner,
+    ...(mode==='top-level'?{stop_epoch:epoch}:{snapshot:{stop_epoch:epoch,presence_epoch:'presence-one'}}),...extra}});
+  emit('body.appeared',{pos:{x:0,y:64,z:0},capabilities:route.capabilities,owner:{...owner,data_class:'adult'}});
+  assert.throws(()=>observations.lease(body,route,{placements}),{code:'context_required'});
+  state('epoch-one');
+  assert.equal(observations.direct(body,route),true);
+  const lease=observations.lease(body,route,{placements});assert.equal(lease.valid(),true);
+  state('epoch-one');assert.equal(lease.valid(),true,'same epoch preserves custody');
+  state('epoch-two');assert.equal(lease.valid(),false);assert.equal(lease.canStop(),false);
+  const rotated=observations.lease(body,route,{placements});assert.equal(rotated.valid(),true);
+  state(undefined);assert.equal(rotated.valid(),false);
+  assert.throws(()=>observations.lease(body,route,{placements}),{code:'context_required'});
+  state('epoch-two');assert.equal(rotated.valid(),false,'missing epoch revokes through ABA');
+  const fresh=observations.lease(body,route,{placements});
+  emit('mc.state',{pos:{x:0,y:64,z:0},owner:{...owner}});
+  assert.equal(fresh.valid(),false,'a previous snapshot cannot supply the current epoch');
+  assert.throws(()=>observations.lease(body,route,{placements}),{code:'context_required'});
+  state('epoch-two');assert.equal(fresh.valid(),false,'omitted snapshot revokes through ABA');
+  const online=observations.lease(body,route,{placements});
+  state('epoch-two',{online:false});assert.equal(online.valid(),false);
+  assert.throws(()=>observations.lease(body,route,{placements}),{code:'context_required'});
+  state('epoch-two');assert.equal(online.valid(),false,'offline/return revokes through ABA');
+  state('epoch-two',{stop_epoch:'top-level-wins',snapshot:{stop_epoch:'ignored'}});
+  const preferred=observations.lease(body,route,{placements});
+  state('epoch-two',{stop_epoch:'top-level-wins',snapshot:{stop_epoch:'changed-ignored'}});
+  assert.equal(preferred.valid(),true,'top-level epoch takes precedence');
+  observations.close();
 });
 test('default host advertises direct creative builds without mc.preview capability',async t=>{
   const {start,status,b}=await setup(t,{creative:true,nativeApproval:true});
@@ -226,6 +282,59 @@ test('catalog requires complete per-body capability set + trusted approval port;
   assert.equal(valid({body,source,placements,approval:'a'}),true);assert.equal(valid({body,source,placements}),true); // Profile-dependent approval is enforced at dispatch.
   assert.equal(valid({body,source,placements,design:{},approval:'a'}),false);
   connector.routes.get(body).capabilities.ops.pop();assert.equal(registration(connector,undefined,{builds:true}).actuators.some(a=>a.name==='mc_build'),false);
+});
+
+test('dry composite uses only supplied snapshots: zero mc.* including missing/stale survey/stock and no approval consumption',async t=>{
+ let approvals=0;
+ const {start,e}=await setup(t,{approve:()=>{approvals++;throw Error('dry must never approve');}});
+ const cells=placements,s=snapshotsFor(cells);
+ for(const snapshots of [s,{}, {...s,survey:{...s.survey,fresh:false}}, {...s,stock:{...s.stock,fresh:false}}, {...s,stock:undefined}]) {
+  const response=await start({dry:true,snapshots,approval:undefined});
+  assert.ok(response.result,JSON.stringify(response));const out=response.result.result;
+  assert.equal(out.source,'planner');assert.equal(out.dry,true);assert.equal(out.executionAuthority,false);assert.equal(out.reachability,'unavailable');
+  assert.deepEqual(out.bill,billOfMaterials(cells,snapshots.survey,snapshots.stock));
+  if(!snapshots.survey?.fresh||!snapshots.stock?.fresh)assert.equal(out.status,'draft');
+ }
+ assert.equal(approvals,0);assert.deepEqual(e.applications,[]);
+});
+test('source-less creative dry planning stays snapshot-only; survival still requires source',async()=>{
+ const connector={routes:new Map([[body,{capabilities:{ops:[...BUILD_OPS],creative:true}}]]),act:()=>{throw Error('dry emitted an action');}};
+ const builds=new CreativeBuilds(connector,()=>{throw Error('dry consumed approval');});
+ const out=await builds.start({body,placements,dry:true});
+ assert.equal(out.binding.source,null);assert.equal(out.status,'draft');
+ assert.equal(out.executionAuthority,false);assert.equal(out.bill.stockKnown,false);
+ connector.routes.get(body).capabilities.creative=false;
+ await assert.rejects(builds.start({body,placements,dry:true}),{code:'invalid'});
+ builds.close();
+});
+test('trusted complete unsupported preflight refuses connector admission with zero adapter actions',async t=>{
+ const floating=placements.map(p=>({...p,y:p.y+20}));
+ const {start,e}=await setup(t,{approve:({request})=>{
+  const current=snapshotsFor(request.placements,{revision:request.digest,origin:request.designOrigin}),report=preflightBuild({source:request.source,placements:request.placements},current);
+  return {context:contextFor(floating),preflight:{report,current},valid:()=>true};
+ }});
+ const response=await start({placements:floating});assert.equal(response.error.data.code,'unsupported_design');assert.deepEqual(e.applications,[]);
+});
+test('trusted preflight binds raw design origin/revision, not only normalized placement digest',async t=>{
+ const design={revision:'design-1',origin:{x:0,y:0,z:0},cells:placements};
+ const {start,e}=await setup(t,{approve:({request})=>{
+  const current=snapshotsFor(request.placements,{revision:'other-revision',origin:request.designOrigin});
+  return {context:contextFor(placements),preflight:{report:preflightBuild({source,placements},current),current},valid:()=>true};
+ }});
+ const response=await start({placements:undefined,design});assert.equal(response.error.data.code,'preflight_mismatch');assert.deepEqual(e.applications,[]);
+ const request=buildRequest({source,design,approval:'a'});assert.deepEqual(request.designOrigin,design.origin);
+});
+
+test('equivalent reordered snapshot design keys admit exact approved geometry',async t=>{
+ const {start,status,w}=await setup(t,{approve:({request})=>{
+  const current=snapshotsFor(request.placements,{revision:request.digest,origin:request.designOrigin});
+  const {x,y,z}=current.design.origin;
+  current.design={origin:{z,y,x},revision:current.design.revision};
+  return {context:contextFor(placements),preflight:{report:preflightBuild({source,placements},current),current},valid:()=>true};
+ }});
+ const response=await start();assert.ok(response.result,JSON.stringify(response));
+ const id=response.result.result.job_id;await until(()=>w.cells.size===24);
+ await until(()=>!w.held);assert.equal((await status(id)).result.value.placed,24);
 });
 test('real AIDE WebSocket starts typed job, polls exact receipt-linked cells, and deduplicates request IDs',async t=>{
   const {start,status,w,e,relay}=await setup(t),id='same-request';
@@ -657,4 +766,15 @@ test('requested ghost preview cannot be bypassed by omitting approval',async t=>
   assert.equal((await start({source:undefined,approval:'fabricated'})).error.data.code,'approval_required');
   assert.equal(approvals,1);assert.equal(e.applications.length,0);
 
+});
+test('standing consent permits approval-free snapshot dry run but not execution',async t=>{
+ const {relay,e}=await setup(t,{buildConsentGuide:'Standing consent requires local-auto marker.'});
+ const args={body,source,placements,dry:true};
+ const c=new Ajv({strict:false}).compile(relay.hello.actuators.find(a=>a.name==='mc_build').args);
+ assert.equal(c(args),true,JSON.stringify(c.errors));
+ assert.equal(c({...args,dry:false}),false);
+ const out=await relay.request('act',{actuator:'mc_build',args});
+ assert.ok(out.result,JSON.stringify(out));assert.equal(e.applications.length,0);
+ assert.equal((await relay.request('act',{actuator:'mc_build',args:{...args,dry:false}})).error.data.code,'approval_required');
+ assert.equal(e.applications.length,0);
 });

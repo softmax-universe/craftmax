@@ -152,6 +152,7 @@ away-work:
   actions: ${CRAFTMAX_AWAY_ACTIONS:-100}
 creative-helper: ${CRAFTMAX_CREATIVE_HELPER:-false}
 optional-acts:
+  interact: ${CRAFTMAX_INTERACT:-${CRAFTMAX_CREATIVE_HELPER:-false}}
   clear_area: ${CRAFTMAX_CLEAR_AREA:-false}
   fill_area: ${CRAFTMAX_FILL_AREA:-false}
   blueprint: ${CRAFTMAX_BLUEPRINT:-false}

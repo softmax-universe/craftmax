@@ -12,7 +12,7 @@ export function mountVoice({window,document,fetch,onError,createDuplex,meter={st
   syncMicMute();micMute?.addEventListener('click',toggleMicMute);
   duplex?.setWakeWord(!!wakeWord?.checked);
   wakeWord?.addEventListener('change',()=>duplex?.setWakeWord(wakeWord.checked));
-  let muted=true, held=null, acquiring=false, recording=null, uploading=false, epoch=0, speechEpoch=0; let uploadAbort, speechAbort, player, audioURL, speaking=false, queue=[]; const seen=new Set();
+  let muted=true, held=null, acquiring=false, recording=null, uploading=false, epoch=0, speechEpoch=0; let startAbort, uploadAbort, speechAbort, player, audioURL, speaking=false, queue=[]; const seen=new Set();
   const supported=!!(window.MediaRecorder?.isTypeSupported('audio/webm;codecs=opus') && window.navigator?.mediaDevices?.getUserMedia); mic.disabled=!supported; function display(message,quiet=false) {
     mic.setAttribute('aria-pressed',String(!!recording)); mic.textContent=recording?'● Recording — release to send':'Hold to talk · V'; status.textContent=message;status.dataset.muted=String(quiet);
   }
@@ -24,6 +24,7 @@ export function mountVoice({window,document,fetch,onError,createDuplex,meter={st
     speaking=false;
   }
   function stop(discard=false) {
+    if(discard || !recording)startAbort?.abort();
     held=null; if(discard)uploading=false; if(discard || !recording)epoch++; const r=recording;if(!r)return; clearTimeout(r.timer);recording=null; if(!discard)uploading=true; if(r.recorder.state !== 'inactive')r.recorder.stop();
     r.stream.getTracks().forEach(t=>t.stop());meter.stop(); display(discard?'Recording discarded.':'Transcribing…');
   }
@@ -32,7 +33,17 @@ export function mountVoice({window,document,fetch,onError,createDuplex,meter={st
   }
   async function start(source) {
     if(mode!=='ptt' || !supported || held || acquiring || recording || uploading)return; silence();held=source;const turn=++epoch;acquiring=true;let stream; display('Waiting for microphone permission…'); try {
-      // Best effort while the owner speaks; never block recording or retry.
+      // Pin custody at key-down, in parallel with permission and prewarm.
+      const startController=new window.AbortController();startAbort=startController;
+      const startTimer=setTimeout(()=>startController.abort(),5000);
+      const session=fetch('/api/voice/stt',{method:'POST',headers:{'X-CraftMax-PTT':'start'},signal:startController.signal})
+        .then(async response=>{
+          const result=await response.json();
+          if (!response.ok || typeof result.id!=='string' || !result.id) throw Error(result.error??'PTT session unavailable');
+          return {id:result.id};
+        })
+        .catch(error=>({error}))
+        .finally(()=>{clearTimeout(startTimer);if(startAbort===startController)startAbort=null;});
       void fetch('/api/voice/prewarm',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{});
       stream=await window.navigator.mediaDevices.getUserMedia({audio:true}); if(turn!==epoch || held!==source){stream.getTracks().forEach(t=>t.stop());return;}
       meter.start(stream);
@@ -42,7 +53,10 @@ export function mountVoice({window,document,fetch,onError,createDuplex,meter={st
         stream.getTracks().forEach(t=>t.stop());clearTimeout(r.timer); if(recording===r){recording=null;held=null;}
         if(turn!==epoch)return; if(!bytes || bytes>1_000_000){uploading=false;display('Empty recording discarded.');return;}
         uploading=true;const controller=new window.AbortController();uploadAbort=controller; try {
-          const response=await fetch('/api/voice/stt',{method:'POST',headers:{'Content-Type':'audio/webm;codecs=opus'},
+          const {id,error}=await session;
+          if(turn!==epoch)return;
+          if(!id){fail('Voice session unavailable. Start a new recording.',error);return;}
+          const response=await fetch('/api/voice/stt',{method:'POST',headers:{'Content-Type':'audio/webm;codecs=opus','X-CraftMax-PTT':id},
             body:new window.Blob(chunks,{type:'audio/webm;codecs=opus'}),signal:controller.signal});
           const result=await response.json(); if(turn!==epoch)return; if(!response.ok || result.error)throw Error(result.error??'Transcription failed');
           display('You said: '+result.text+' · admitted to helper chat.');
@@ -97,6 +111,7 @@ export function mountVoice({window,document,fetch,onError,createDuplex,meter={st
     reply(message) {
       if(message.id===undefined || seen.has(message.id))return;remember(message.id); if(muted || acquiring || recording || uploading || !['cogent','assistant'].includes(message.role) ||
           typeof message.text!=='string' || !message.text.trim() || message.text.length>4096)return;
+      if(message.receipt === true && message.supplemental === true)return;
       if(mode==='duplex'){duplex?.reply(message);return;}if(mode==='off')return;
       if(queue.length<5)queue.push(message.id);pump();
     },

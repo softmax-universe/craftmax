@@ -13,6 +13,8 @@ MC_PORT="${MC_PORT:-25665}"
 ADAPTER_PORT="${ADAPTER_PORT:-25680}"
 RCON_PORT="${RCON_PORT:-25675}"
 DECK_PORT="${COMMAND_DECK_PORT:-25800}"
+# Opt into a multi-helper demo with CRAFTMAX_MAX_HELPERS_PER_OWNER=2 (or higher).
+MAX_HELPERS_PER_OWNER="${CRAFTMAX_MAX_HELPERS_PER_OWNER:-1}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -90,6 +92,7 @@ transport=ws
 token-file=token
 enforce-claims=false
 creative-helper=$CREATIVE_HELPER
+max-helpers-per-owner=$MAX_HELPERS_PER_OWNER
 optional-area-acts=true
 area-max-cells=2000
 demo-overlapping-claims=true
@@ -193,7 +196,7 @@ if [[ -n "$BODY_ID" && -n "$OWNER_ID" ]]; then
         -e AIDE_SPEAKER_MODEL_CONFIG=/workspace/deck/model.json -e AIDE_BUILDER_MODEL_CONFIG=/workspace/deck/model.json \
         -e ADAPTER_TOKEN_FILE=\"$SECRETS/adapter.token\" -e ADAPTER_URL=ws://127.0.0.1:$ADAPTER_PORT \
         -e CRAFTMAX_BODY=$BODY_ID -e CRAFTMAX_OWNER=$OWNER_ID \
-        -e COMMAND_DECK_PORT=$DECK_PORT -e DECK_ENTRY=\"$ROOT/examples/aide-command-deck/run.mjs\" \
+        -e COMMAND_DECK_PORT=$DECK_PORT -e DECK_ENTRY=\"$ROOT/examples/aide-command-deck/run-v4.mjs\" \
         --entrypoint sh aide-harness-v4:demo -c \"mkdir -p /workspace/deck && cp -r /opt/aide/seed/coglets.git /workspace/deck/coglets.git && ln -s /opt/aide/controller/node_modules /workspace/deck/node_modules && node -e \\\"const f=require(\\\\\\\"fs\\\\\\\"),r=JSON.parse(f.readFileSync(\\\\\\\"/opt/aide/seed/registry.json\\\\\\\",\\\\\\\"utf8\\\\\\\"));delete r.craftmax;f.writeFileSync(\\\\\\\"/workspace/deck/registry.json\\\\\\\",JSON.stringify(r));f.writeFileSync(\\\\\\\"/workspace/deck/model.json\\\\\\\",JSON.stringify({providers:{openrouter:{apiKey:process.env.OPENROUTER_API_KEY}}}),{mode:0o600})\\\" && exec node \\\"\\\$DECK_ENTRY\\\"\"
     " >/tmp/craftmax-deck.log 2>&1 </dev/null &
   sleep 3

@@ -2,18 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync,readdirSync} from 'node:fs';
-import {sidecarHTML as html} from '../ui.mjs';
+import {sidecarHTML as html,nativeSidecarHTML} from '../ui.mjs';
 
-const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const fixture = () => ({status:{body:'helper-a',busy:true}, bodies:[{body:'helper-a',name:'Oak'}], state:{body:'helper-a',data:{hp:18,pos:{x:0,y:64,z:0},owner:{player:'David',online:true,pos:{x:3,y:64,z:4}}}},tasks:[{id:'t',title:'Build shelter',status:'running'}],goals:[{title:'Stay safe',status:'active'}]});
-function harness({boot=fixture(),mobile=false,fetcher,clipboard,requestAnimationFrame,now=Date.now(),AbortSignal=globalThis.AbortSignal}={}) {
+function harness({page=html,boot=fixture(),mobile=false,fetcher,clipboard,requestAnimationFrame,now=Date.now(),AbortSignal=globalThis.AbortSignal}={}) {
   const nodes = new Map(), calls = [], streamEvents = new Map(), docEvents = new Map(), timers = [];
   let document;
   class Node {
     constructor(tag='div') { this.tagName=tag.toUpperCase(); this.children=[]; this.dataset={}; this.attrs={}; this.events=new Map(); this.value=''; this.disabled=false; this.hidden=false; this._text=''; this.className=''; this.inert=false; this.style={}; }
     set textContent(v) { this._text=String(v); this.children=[]; }
     get textContent() { return this._text + this.children.map(n=>n.textContent).join(''); }
-    append(...children) { this.children.push(...children); }
+    append(...children) { this.children.push(...children);
+      if (this.tagName==='SELECT') for (const child of children) { if (child.selected || !this.value) this.value=child.value; }
+    }
     replaceChildren(...children) { this.children=children; this._text=''; }
     setAttribute(k,v) { this.attrs[k]=String(v); }
     removeAttribute(k) { delete this.attrs[k]; }
@@ -29,7 +30,7 @@ function harness({boot=fixture(),mobile=false,fetcher,clipboard,requestAnimation
     async fire(type,extra={}) { let prevented=false; await this.events.get(type)?.({preventDefault(){prevented=true;},...extra}); return prevented; }
     requestSubmit() { return this.fire('submit'); }
   }
-  for (const match of html.matchAll(/<([a-z]+)\b([^>]*\bid="([^"]+)"[^>]*)>/g)) {
+  for (const match of page.matchAll(/<([a-z]+)\b([^>]*\bid="([^"]+)"[^>]*)>/g)) {
     const node = new Node(match[1]);
     for (const attr of match[2].matchAll(/([\w-]+)="([^"]*)"/g)) {
       node.attrs[attr[1]]=attr[2];
@@ -42,7 +43,7 @@ function harness({boot=fixture(),mobile=false,fetcher,clipboard,requestAnimation
   body.classList={toggle(name,on){if(on)classes.add(name);else classes.delete(name);},contains:name=>classes.has(name)};
   const drawer=nodes.get('helper-drawer');
   drawer.append(...['drawer-close','helper','action-follow','action-goto','action-stop','action-inventory'].map(id=>nodes.get(id)));
-  document={body,activeElement:null,getElementById:id=>nodes.get(id)??null,createElement:tag=>new Node(tag),createTextNode:text=>{const n=new Node('#text');n.textContent=text;return n;},querySelector:()=>telemetry,querySelectorAll:selector=>selector==='[data-tab]'?[...nodes.values()].filter(n=>n.dataset.tab):selector==='[data-filter]'?filters:[],addEventListener:(name,fn)=>docEvents.set(name,fn)};
+  document={body,activeElement:null,getElementById:id=>nodes.get(id)??[...nodes.values()].flatMap(walk).find(node=>node.id===id)??null,createElement:tag=>new Node(tag),createTextNode:text=>{const n=new Node('#text');n.textContent=text;return n;},querySelector:()=>telemetry,querySelectorAll:selector=>selector==='[data-tab]'?[...nodes.values()].filter(n=>n.dataset.tab):selector==='[data-filter]'?filters:[],addEventListener:(name,fn)=>docEvents.set(name,fn)};
   if (boot!==null) { const n=new Node('script');n.type='application/json';n.textContent=typeof boot==='string'?boot:JSON.stringify(boot);nodes.set('cm-boot-snapshot',n); }
   let constructedWithTask;
   class EventSource {
@@ -55,8 +56,9 @@ function harness({boot=fixture(),mobile=false,fetcher,clipboard,requestAnimation
   const context={document,EventSource,AbortSignal,navigator:{clipboard},window:{matchMedia:()=>media,addEventListener(){}},setInterval(fn){timers.push(fn);},fetch:async(path,options={})=>{calls.push({path,...options,body:options.body?JSON.parse(options.body):undefined});return fetcher?fetcher(path,options):{ok:true,text:async()=>JSON.stringify(path==='/api/action'?{status:'done',result:{inventory:[{item:'stone',count:12}]}}:{accepted:true})};}};
   context.Date=class extends Date { static now() { return now; } };
   if(requestAnimationFrame)context.requestAnimationFrame=requestAnimationFrame;
+  const script = page.match(/<script>([\s\S]*?)<\/script>/)[1];
   vm.runInNewContext(script,context,{timeout:1000});
-  return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>nodes.get(id),tick(ms){now+=ms;for(const fn of timers)fn();},event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id,time:new Date(now).toISOString()})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
+  return {nodes,calls,document,media,constructedWithTask,streamEvents,docEvents,$:id=>document.getElementById(id),tick(ms){now+=ms;for(const fn of timers)fn();},event(type,data,id){streamEvents.get(type)({data:JSON.stringify({type,data,id,time:new Date(now).toISOString()})});},key(event){let prevented=false;docEvents.get('keydown')({preventDefault(){prevented=true;},...event});return prevented;}};
 }
 const walk = node => [node,...node.children.flatMap(walk)];
 test('shown receipt renders a distinct label with actual moderated wording, not ordinary conversation',()=>{
@@ -805,7 +807,9 @@ test('focused UI modules are dependency-free strings embedded exactly once',asyn
   for(const name of modules) {
     const url=new URL(name,directory), source=readFileSync(url,'utf8');
     assert.doesNotMatch(source,/\bimport\b\s*(?:[({*'"\w]|\()/,name+' must have no runtime dependencies');
-    for(const [key,fragment] of Object.entries(await import(url.href))) {
+    for(const [key,exported] of Object.entries(await import(url.href))) {
+      const fragment = key==='settingsHTML' ? exported(false) : exported;
+      if (key==='settingsHTML') assert.equal(nativeSidecarHTML.split(exported(true)).length-1,1);
       assert.equal(typeof fragment,'string',name+':'+key);
       assert.ok(fragment.length>0,name+':'+key);
       assert.equal(html.split(fragment).length-1,1,name+':'+key+' must be composed exactly once');
@@ -942,4 +946,53 @@ test('Settings rejects blank models locally and retains edits on server refusal'
   h.$('speaker-model-custom').value='custom/model';h.$('factory-model-preset').value='factory/model';h.$('speaker-thinking').value='off';
   await h.$('model-settings').fire('submit');assert.match(h.$('settings-status').textContent,/Not applied: Wait/);
   assert.equal(h.$('speaker-model-custom').value,'custom/model');assert.equal(h.$('settings-apply').disabled,false);
+});
+
+for (const [type, ok] of [['state.update', true], ['snapshot', false]]) test('native model drafts survive '+type+' and save '+(ok ? 'success' : 'refusal'), async () => {
+  const config = model => ({choices:['one','two','three'],
+    selected:{fast:model,slow:model,face:model,factory:model}});
+  const boot=fixture(), frames=[];
+  boot.status.models=config('one');
+  let finish;
+  const h=harness({page:nativeSidecarHTML,boot,requestAnimationFrame(fn){return frames.push(fn);},
+    fetcher(path,options) {
+      if (options.method!=='POST') return {ok:true,text:async()=> '{}'};
+      assert.equal(path,'/api/models');
+      assert.equal(options.method,'POST');
+      return new Promise(resolve=>{finish=(value,ok=true)=>resolve({ok,text:async()=>JSON.stringify(value)});});
+    }});
+  assert.equal(h.$('tab-settings'),null);
+  assert.equal(h.$('model-settings'),null);
+  const form=h.$('native-model-settings');
+  const edit = async (role, value) => {
+    const select = h.$('model-'+role);
+    select.value = value;
+    await select.fire('change');
+  };
+  await edit('fast','two');
+  h.event(type,{status:{...boot.status,models:config('three')}},'before-save');
+  for (const render of frames.splice(0)) render();
+  assert.equal(h.$('model-fast').value,'two');
+  assert.equal(h.$('model-slow').value,'three');
+  const first=form.fire('submit');
+  await form.fire('submit'); // A pending save cannot send a second request.
+  await edit('slow','two');
+  h.event(type,{status:{...boot.status,models:config('one')}},'during-save');
+  finish(ok ? config('three') : {error:'Refused'},ok);
+  await first;
+  assert.equal(h.$('model-fast').value,ok ? 'one' : 'two');
+  assert.equal(h.$('model-slow').value,'two');
+  assert.equal(h.$('model-face').value,'one');
+  assert.match(h.$('model-notice').textContent,ok ? /Saved/ : /Refused/);
+  const second=form.fire('submit');
+  const saves=h.calls.filter(call=>call.method==='POST');
+  assert.deepEqual(saves.map(call=>call.body),[
+    {...config('three').selected,fast:'two'},
+    {...config('one').selected,fast:ok ? 'one' : 'two',slow:'two'},
+  ]);
+  finish({...config('one'),selected:saves[1].body});
+  await second;
+  h.event(type,{status:{...boot.status,models:config('three')}},'after-save');
+  for (const render of frames.splice(0)) render();
+  assert.equal(h.$('model-slow').value,'three');
 });

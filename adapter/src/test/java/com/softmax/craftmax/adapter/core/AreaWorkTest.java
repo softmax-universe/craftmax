@@ -147,7 +147,9 @@ class AreaWorkTest {
         w.submit(new Action("occluded-air","mc.clear_area","h_one",10,box(0,1,0,0,1,0)));
         w.tick(150);
         assertEquals("area_cleared",w.results.getFirst().code());assertEquals(0,w.count);
-        assertFalse(moves.isEmpty());assertEquals(new Vec3(-1.5,2.1,.5),moves.getLast());
+        assertFalse(moves.isEmpty());
+        assertTrue(moves.getLast().x()< -1,"stop as soon as the actual pose has LOS");
+        assertTrue(moves.getLast().x()> -1.5,"do not keep flying to the planning endpoint after acquiring LOS");
         assertEquals(List.of(Map.of("pos",Map.of("x",0,"y",1,"z",0),"code","already_air")),w.results.getFirst().evidence().get("skipped"));
     }
     @Test void inaccessibleObservationExhaustsBoundedPosesWithoutProgress(){

@@ -1681,39 +1681,104 @@ Kind: task. Done code: `ignited`. Source: `spec/v0.1/ops/mc.ignite.json`.
 
 ### mc.interact
 
-Optional stationary player interaction with an ordinary fence gate only. Empty hand, no navigation. Set open idempotently; changed is 0 for an already matching state, otherwise 1 after inbound native confirmation.
+Stationary block interaction, no navigation. Modern action is toggle (default), pulse, or ignite. Creative ignite is a safe observer pulse, never fire or TNT. Legacy open retains the optional player ordinary-fence-gate idempotent state-set contract; do not combine open and action. Only use an advertised capability.
 
 Kind: task. Done code: `interacted`. Source: `spec/v0.1/ops/mc.interact.json`.
 
 ```json
 {
   "$defs": {
+    "block_state": {
+      "additionalProperties": false,
+      "description": "Authoritative block state snapshot. state is BlockData.getAsString(), not a material name or synthesized boolean summary.",
+      "properties": {
+        "block": {
+          "$ref": "../defs.json#/$defs/resource_id"
+        },
+        "open": {
+          "type": "boolean"
+        },
+        "powered": {
+          "type": "boolean"
+        },
+        "state": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "block",
+        "state"
+      ],
+      "type": "object"
+    },
     "done": {
       "properties": {
         "code": {
           "const": "interacted"
         },
         "evidence": {
-          "additionalProperties": false,
-          "properties": {
-            "changed": {
-              "maximum": 1,
-              "minimum": 0,
-              "type": "integer"
+          "description": "Legacy player gate evidence remains accepted unchanged; modern interaction includes authoritative before/after snapshots.",
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "changed": {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "open": {
+                  "type": "boolean"
+                },
+                "pos": {
+                  "$ref": "../defs.json#/$defs/pos"
+                }
+              },
+              "required": [
+                "pos",
+                "open",
+                "changed"
+              ],
+              "type": "object"
             },
-            "open": {
-              "type": "boolean"
-            },
-            "pos": {
-              "$ref": "../defs.json#/$defs/pos"
+            {
+              "additionalProperties": false,
+              "properties": {
+                "action": {
+                  "description": "Actual requested or defaulted action, including ignite even when implemented as a safe observer pulse.",
+                  "enum": [
+                    "toggle",
+                    "pulse",
+                    "ignite"
+                  ],
+                  "type": "string"
+                },
+                "after": {
+                  "$ref": "#/$defs/block_state"
+                },
+                "before": {
+                  "$ref": "#/$defs/block_state"
+                },
+                "changed": {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "pos": {
+                  "$ref": "../defs.json#/$defs/pos"
+                }
+              },
+              "required": [
+                "pos",
+                "action",
+                "before",
+                "after",
+                "changed"
+              ],
+              "type": "object"
             }
-          },
-          "required": [
-            "pos",
-            "open",
-            "changed"
-          ],
-          "type": "object"
+          ]
         },
         "status": {
           "const": "done"
@@ -1730,12 +1795,52 @@ Kind: task. Done code: `interacted`. Source: `spec/v0.1/ops/mc.interact.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.interact.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional stationary player interaction with an ordinary fence gate only. Empty hand, no navigation. Set open idempotently; changed is 0 for an already matching state, otherwise 1 after inbound native confirmation.",
+  "description": "Stationary block interaction, no navigation. Modern action is toggle (default), pulse, or ignite. Creative ignite is a safe observer pulse, never fire or TNT. Legacy open retains the optional player ordinary-fence-gate idempotent state-set contract; do not combine open and action. Only use an advertised capability.",
   "properties": {
     "args": {
+      "$comment": "Single properties map supports flat tool catalogs. Disjoint branches preserve open/action exclusion in generated TypeScript.",
       "additionalProperties": false,
+      "oneOf": [
+        {
+          "not": {
+            "properties": {
+              "action": {}
+            },
+            "required": [
+              "action"
+            ]
+          },
+          "properties": {
+            "open": {}
+          },
+          "required": [
+            "open"
+          ]
+        },
+        {
+          "not": {
+            "properties": {
+              "open": {}
+            },
+            "required": [
+              "open"
+            ]
+          }
+        }
+      ],
       "properties": {
+        "action": {
+          "default": "toggle",
+          "description": "Modern action; omitted means toggle. Creative ignite safely pulses an observer; evidence.action remains ignite.",
+          "enum": [
+            "toggle",
+            "pulse",
+            "ignite"
+          ],
+          "type": "string"
+        },
         "open": {
+          "description": "Legacy optional player fence-gate state set; mutually exclusive with action.",
           "type": "boolean"
         },
         "x": {
@@ -1757,8 +1862,7 @@ Kind: task. Done code: `interacted`. Source: `spec/v0.1/ops/mc.interact.json`.
       "required": [
         "x",
         "y",
-        "z",
-        "open"
+        "z"
       ],
       "type": "object"
     },
@@ -5550,6 +5654,12 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
             "player": {
               "$ref": "../defs.json#/$defs/player_id"
             },
+            "presence_epoch": {
+              "description": "Opaque owner-presence custody epoch when supplied. Matches mc.state and changes on owner connection loss, independently of Stop.",
+              "maxLength": 36,
+              "minLength": 1,
+              "type": "string"
+            },
             "stop_epoch": {
               "description": "Opaque owner-menu Stop epoch. Stable per body incarnation until Stop, including while disconnected; reference adapter always emits it.",
               "maxLength": 36,
@@ -5774,6 +5884,12 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "additionalProperties": false,
       "description": "Any of the known evidence fields; on done the op's schema says which are required.",
       "properties": {
+        "action": {
+          "$ref": "ops/mc.interact.json#/$defs/done/properties/evidence/oneOf/1/properties/action"
+        },
+        "after": {
+          "$ref": "ops/mc.interact.json#/$defs/done/properties/evidence/oneOf/1/properties/after"
+        },
         "animal": {
           "enum": [
             "cow",
@@ -5784,12 +5900,20 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           ],
           "type": "string"
         },
+        "attempted": {
+          "const": 1,
+          "description": "A bounded interaction write was admitted; completion is not confirmed.",
+          "type": "integer"
+        },
         "axis": {
           "enum": [
             "x",
             "z"
           ],
           "type": "string"
+        },
+        "before": {
+          "$ref": "ops/mc.interact.json#/$defs/done/properties/evidence/oneOf/1/properties/before"
         },
         "block_count": {
           "$ref": "ops/mc.query.json#/$defs/done/properties/evidence/properties/block_count"
