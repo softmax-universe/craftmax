@@ -122,6 +122,13 @@ trusted live discovery (not display names or account UUIDs). SIGINT/SIGTERM clos
 the native companion, FSF bindings, HUD, Connector and SSE clients. Existing
 native state is reopened, never deleted/reset after an uncertain failure.
 
+If the companion reports that the retained product guest differs from the
+bundled revision, stop the helper in Minecraft and shut down Flightdeck.
+Keep the prior state directory. For an upgrade, start Flightdeck with
+`CRAFTMAX_STATE_ROOT` pointing to a new directory and `CRAFTMAX_INIT=1`,
+then omit `CRAFTMAX_INIT` on subsequent launches. The fresh deployment starts
+with its own history and does not resume work from the previous deployment.
+
 Settings → Models offers Fast/Slow/Face/Factory selections from the host catalog
 `CRAFTMAX_MODELS` (comma-separated). Defaults are `LLM_MODEL`, with optional
 `CRAFTMAX_{FAST,SLOW,FACE,FACTORY}_MODEL` overrides. Choices persist privately in
