@@ -45,7 +45,9 @@ export function progressEvidence(receipt, totals, jobKey='', op='') {
           if(Object.keys(counts).some(k=>counts[k]<(previous[k] ?? 0)))return 'unknown';
           if(Object.keys(counts).some(k=>counts[k]>(previous[k] ?? 0)))return 'progress';
           if(stallStatus(value.status))return statusPull(op)?'zero':'admission';
-          if(value.status==='done')return 'zero';
+          // Settled status pulls are observations of old work, not repeated acts.
+          // They must separate a stale window from any live successor job.
+          if(value.status==='done')return statusPull(op)?'unknown':'zero';
         } else if(Object.values(counts).some(n=>n>0))return 'progress';
         if(op==='mc.build_status' && value.status==='needs-help' && value.stop_unconfirmed===false && Object.hasOwn(counts,'placed'))return 'zero';
         return ['failed','rejected','stuck','cancelled','deadline','timeout'].includes(value.status)?'zero':'unknown';
@@ -56,7 +58,7 @@ export function progressEvidence(receipt, totals, jobKey='', op='') {
       if(typeof changed==='number' && Number.isFinite(changed) && changed>=0)return changed ? 'progress' : 'zero';
       // Paper reports goto arrival/timeout with the final position only. A repeat arrival at the
       // exact same position is a spin; the first sighting or a move is not a verdict.
-      if(op==='mc.goto' && totals && (r?.status==='done' && r.code==='arrived' || r?.status==='timed_out') && r.evidence?.pos && typeof r.evidence.pos==='object') {
+      if((op==='mc.goto' || op==='mc.follow' && r?.status==='timed_out') && totals && (r?.status==='done' && r.code==='arrived' || r?.status==='timed_out') && r.evidence?.pos && typeof r.evidence.pos==='object') {
         const key=`pos:${jobKey}`, now=JSON.stringify(r.evidence.pos), before=totals.get(key);
         totals.set(key,now);
         return before===undefined?'unknown':before===now?'zero':'progress';

@@ -96,7 +96,7 @@ test('regressed cumulative counters retain their high-water marks',()=>{
   const totals=new Map();
   const counts=[[5,2],[5,2],[3,1],[5,2],[6,2],[6,3]];
   const evidence=counts.map(([placed,removed])=>progressEvidence(
-    {source:'controller',job_id:'job',status:'done',placed,removed},totals,'task','mc.build_status'));
+    {source:'controller',job_id:'job',status:'running',placed,removed},totals,'task','mc.build_status'));
   assert.deepEqual(evidence,['progress','zero','unknown','zero','progress','progress']);
 });
 
