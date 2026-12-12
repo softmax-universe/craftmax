@@ -63,23 +63,30 @@ export function helperSpawn({ send, fleet, routeFor, isOnline, selection, select
       const route = routeFor(body);
       if (pending?.dispatched && !pending.before.has(body) && route)
         pending.observed.set(body, route);
+      pending?.watch?.();
       pending?.check?.();
     },
-    reconcile() { pending?.check?.(); },
+    reconcile() { pending?.watch?.(); pending?.check?.(); },
     async spawn(request) {
       const available = availability();
       if (!available || pending || !kinds.has(request.kind) || fleet().length >= available.max) return;
       const attempt = { before: new Set(fleet().map(body => body.body)), observed: new Map() };
       const selectedBefore = selection();
       pending = attempt;
-      const current = () => routeFor(available.anchor) === available.route && isOnline(available.anchor);
+      // Owner/route loss is latched: a later return of the same owner cannot revive this attempt.
+      const current = () => {
+        if (!attempt.lost && routeFor(available.anchor) === available.route && isOnline(available.anchor)) return true;
+        attempt.lost = true;
+        return false;
+      };
+      attempt.watch = current;
       const admit = () => {
         if (!current() || capacity() !== available.max || fleet().length >= available.max) return false;
         attempt.dispatched = true;
         return true;
       };
       try {
-        const target = await send(request, admit);
+        const target = await send(request, admit, available.anchor);
         if (!target || !attempt.dispatched || !current()) return;
         const confirmed = () => {
           const route = attempt.observed.get(target);

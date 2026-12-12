@@ -374,6 +374,7 @@ class HelperBodiesCommandTest extends HelperBodiesFixture {
     }
 
     @Test void staffSpawnResolvesOnlyPinnedOnlineOwnerAndUsesPersistentCapacity() throws Exception {
+        config.set("max-helpers-per-owner", 2);
         var helpers = new HelperBodies(plugin);
         var rcon = mock(RemoteConsoleCommandSender.class);
         when(rcon.hasPermission("craftmax.staff")).thenReturn(true);
@@ -383,34 +384,39 @@ class HelperBodiesCommandTest extends HelperBodiesFixture {
         var playerId = HelperBodies.class.getDeclaredMethod("playerId", UUID.class);
         playerId.setAccessible(true);
         String pinned = (String) playerId.invoke(helpers, owner.getUniqueId());
+        command(helpers, owner, "spawn", "Pip", "allay");
+        String anchor = persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        assertEquals(1, spawned.size());
 
-        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, "golem", "Dot"});
-        assertTrue(spawned.isEmpty());
+        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, anchor, "golem", "Dot"});
+        assertEquals(1, spawned.size());
         config.set("flightdeck-spawn", true);
-        helpers.onCommand(owner, null, "helper", new String[]{"spawn-for", pinned, "golem", "Dot"});
-        for (String[] args : List.of(new String[]{"spawn-for", "p_other", "golem", "Dot"},
-            new String[]{"spawn-for", pinned, "villager", "Dot"},
-            new String[]{"spawn-for", pinned, "golem", "Dot;stop"})) {
+        helpers.onCommand(owner, null, "helper", new String[]{"spawn-for", pinned, anchor, "golem", "Dot"});
+        for (String[] args : List.of(new String[]{"spawn-for", "p_other", anchor, "golem", "Dot"},
+            new String[]{"spawn-for", pinned, "h_foreign", "golem", "Dot"},
+            new String[]{"spawn-for", pinned, anchor, "villager", "Dot"},
+            new String[]{"spawn-for", pinned, anchor, "golem", "Dot;stop"})) {
             helpers.onCommand(rcon, null, "helper", args);
         }
-        assertTrue(spawned.isEmpty());
+        assertEquals(1, spawned.size());
 
         var endpoint = mock(Endpoint.class);
         field(helpers, "endpoint", endpoint);
         field(helpers, "connection", new Object());
-        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, "golem", "dot"});
-        assertInstanceOf(IronGolem.class, spawned.getFirst());
+        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, anchor, "golem", "dot"});
+        assertEquals(2, spawned.size());
+        assertInstanceOf(IronGolem.class, spawned.get(1));
         Set<String> ids = persisted().getConfigurationSection("helpers").getKeys(false);
-        assertEquals(1, ids.size());
-        String id = ids.iterator().next();
+        assertEquals(2, ids.size());
+        String id = ids.stream().filter(candidate -> !candidate.equals(anchor)).findFirst().orElseThrow();
         verify(rcon).sendMessage("helper: spawned " + id);
         verify(endpoint).event(eq("body.appeared"), eq(id), argThat(data ->
-            data.get("capabilities") instanceof java.util.Map<?, ?> caps && Integer.valueOf(1).equals(caps.get("max_helpers_per_owner"))));
-        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, "allay"});
-        verify(rcon).sendMessage("helper: already has a helper (limit 1)");
+            data.get("capabilities") instanceof java.util.Map<?, ?> caps && Integer.valueOf(2).equals(caps.get("max_helpers_per_owner"))));
+        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, anchor, "allay"});
+        verify(rcon).sendMessage("helper: already has a helper (limit 2)");
         when(owner.isOnline()).thenReturn(false);
-        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, "allay"});
-        assertEquals(1, spawned.size());
+        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, anchor, "allay"});
+        assertEquals(2, spawned.size());
     }
 
     @Test void defaultCapIsOneAndTeamAliasCannotBypassIt() throws Exception {

@@ -127,7 +127,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (!closed && route?.server === 'paper' && appearances.get(target)?.route === route && bodies.get(target)?.owner?.player === owner) return route;
   };
   const roster = () => [...bodies.values()].filter(b => ownedRoute(b.body));
-  const spawns = helperSpawn({ send: sendSpawn, fleet: roster, routeFor: ownedRoute,
+  // A fresh helper has no native state; production starts it only under the explicit bootstrap approval.
+  const spawnAuthorized = sendSpawn && (createHost || env.CRAFTMAX_INIT === '1');
+  const spawns = helperSpawn({ send: spawnAuthorized ? sendSpawn : undefined, fleet: roster, routeFor: ownedRoute,
     isOnline: target => isLive(target) && bodies.get(target)?.owner?.online === true,
     selection: () => selection, select: (target, admit) => controls.selectHelper(target, admit) });
   function hasLiveOwner(target) {
@@ -740,7 +742,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       };
     },
     history: async () => ({ thread: sidecar.thread, messages: sidecar.snapshot().chat, more: false }),
-    ...(sendSpawn ? { spawnHelper: spawns.spawn } : {}),
+    ...(spawnAuthorized ? { spawnHelper: spawns.spawn } : {}),
     selectHelper: async (target, admit = () => true) => {
       if (!admit() || !isLive(target)) throw Error('Helper/owner is not live');
       if (transitioning || occupied()) throw Error('Stop active work before switching helper');

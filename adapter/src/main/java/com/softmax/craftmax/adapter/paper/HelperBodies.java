@@ -550,7 +550,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length == 0) return false;
         if (args[0].equals("spawn-for"))
-            return HelperCommand.spawnFor(sender, args, flightdeckSpawn(), this::playerId, this::spawnHelper);
+            return HelperCommand.spawnFor(sender, args, flightdeckSpawn(), this::playerId,
+                (owner, anchor) -> owner.toString().equals(index.getString("helpers." + anchor + ".owner")), this::spawnHelper);
         if (args[0].equals("hud")) {
             return HelperHud.handleCommand(sender, args, (normalized, mood) -> {
                 Body target = bodies.get(args[1]);

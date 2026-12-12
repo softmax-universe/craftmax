@@ -94,15 +94,18 @@ final class FabricCommands {
                     case "spawn-for" -> {
                         if (!r.flightdeckSpawn || source.getEntity()!=null ||
                             !source.permissions().hasPermission(Permissions.COMMANDS_OWNER) ||
-                            a.length<2 || a.length>3 || !a[0].matches("p_[A-Za-z0-9_-]{1,70}") ||
-                            !Set.of("allay","golem").contains(a[1]) || a.length==3 && !a[2].matches("[A-Za-z0-9]{1,16}"))
+                            a.length<3 || a.length>4 || !a[0].matches("p_[A-Za-z0-9_-]{1,70}") ||
+                            !a[1].matches("h_[A-Za-z0-9_-]{1,70}") ||
+                            !Set.of("allay","golem").contains(a[2]) || a.length==4 && !a[3].matches("[A-Za-z0-9]{1,16}"))
                             throw new IllegalArgumentException("helper: spawn unavailable");
                         var owners=r.server.getPlayerList().getPlayers().stream()
                             .filter(player->a[0].equals(r.state.playerId(player.getUUID()))).limit(2).toList();
                         if (owners.size()!=1) throw new IllegalArgumentException("helper: spawn unavailable");
-                        String name=r.state.approvedName(a.length==3?a[2]:null);
+                        var anchor=r.state.helpers.get(a[1]);
+                        if (anchor==null || !anchor.owner().equals(owners.getFirst().getUUID())) throw new IllegalArgumentException("helper: spawn unavailable");
+                        String name=r.state.approvedName(a.length==4?a[3]:null);
                         if (name==null) throw new IllegalArgumentException("helper: spawn unavailable");
-                        message="helper: spawned "+r.spawn(owners.getFirst(),name,a[1]);
+                        message="helper: spawned "+r.spawn(owners.getFirst(),name,a[2]);
                     }
                     case "dismiss" -> {
                         if(p==null || a.length>1) throw new IllegalArgumentException("dismiss [name]");

@@ -129,6 +129,25 @@ test('reservation requires fresh owned appearance and fences route or manual sel
   assert.equal(await spawn.spawn(request), undefined, 'legacy capacity omission sends nothing');
 });
 
+test('owner loss during a pending spawn is latched and cannot be revived', async () => {
+  const routes = new Map([[pip, { generation: 1 }]]);
+  const anchor = { body: pip, capabilities: { max_helpers_per_owner: 2 } };
+  const bodies = [anchor];
+  let online = true, reply;
+  const spawn = helperSpawn({ fleet: () => bodies, routeFor: id => routes.get(id), isOnline: () => online,
+    selection: () => pip, select: async () => assert.fail('lost attempt must not lock'), timeoutMs: 50,
+    send: (_request, admit) => new Promise(resolve => { assert.equal(admit(), true); reply = resolve; }) });
+  const result = spawn.spawn({ kind: 'golem' });
+  online = false;
+  spawn.reconcile(); // The loss is observed while the RCON reply is still pending.
+  online = true;
+  routes.set(dot, { generation: 1 });
+  bodies.push({ body: dot, kind: 'golem', name: '[AI] Dot', capabilities: anchor.capabilities });
+  spawn.observe(dot);
+  reply(dot);
+  assert.equal(await result, undefined);
+});
+
 test('dispatch admission rechecks online owner, route and capacity after transport setup', async () => {
   const route = { generation: 1 };
   const anchor = { body: pip, capabilities: { max_helpers_per_owner: 2 } };
@@ -214,7 +233,7 @@ test('HTTP → pinned RCON → authenticated fleet stream → target lock', { ti
   assert.deepEqual(await send(runtime.origin, { value: { kind: 'villager' } }), [403, denied]);
   const pending = send(runtime.origin, { value: { kind: 'golem', name: 'Dot' } });
   await until(() => rconClosed === 1);
-  assert.deepEqual(commands, ['helper spawn-for ' + owner + ' golem Dot']);
+  assert.deepEqual(commands, ['helper spawn-for ' + owner + ' ' + pip + ' golem Dot']);
   assert.deepEqual(await send(runtime.origin), [403, denied]);
   assert.deepEqual((await overview()).bodies.map(b => b.body), [pip]);
   assert.equal((await overview()).status.body, pip);

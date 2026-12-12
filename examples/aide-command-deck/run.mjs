@@ -30,13 +30,13 @@ export function configuredSpawn(env, owner) {
     if (!adapter || !['ws:', 'wss:'].includes(adapter.protocol) ||
         !['127.0.0.1', '[::1]'].includes(adapter.hostname)) return;
   }
-  return async ({ kind, name }, admit) => {
-    if (!spawnKind(kind) || (name !== undefined && !validName(name, env))) return;
+  return async ({ kind, name }, admit, anchor) => {
+    if (!spawnKind(kind) || !bodyPattern.test('helper: spawned ' + anchor) || (name !== undefined && !validName(name, env))) return;
     // Allow time for native entity creation and persistence.
     const rcon = await Rcon.connect({ host, port, password, timeoutMs: 3000 });
     try {
       // The command resolves the exact wire owner against online players and repeats native capacity checks.
-      const args = ['helper', 'spawn-for', owner, kind];
+      const args = ['helper', 'spawn-for', owner, anchor, kind];
       if (name !== undefined) args.push(name);
       const reply = await rcon.run(args.join(' '), admit);
       return bodyPattern.exec(reply.trim())?.[1];

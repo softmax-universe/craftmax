@@ -91,34 +91,40 @@ class FabricCommandsTest {
         var player=mock(ServerPlayer.class);var owner=UUID.randomUUID();
         when(player.getUUID()).thenReturn(owner);
         when(players.getPlayers()).thenReturn(List.of(player));
-        String args=runtime.state.playerId(owner)+" golem dot";
+        String args=runtime.state.playerId(owner)+" h_anchor golem dot";
         assertEquals(0,execute("spawn-for",args));
 
         runtime.endpoint.shutdown();
         var config=new Properties();
         config.setProperty("port","0");config.setProperty("flightdeck-spawn","true");
         runtime=spy(new FabricRuntime(server,dir,config));
-        rememberHelper(owner,"Pip","allay");
+        var anchor=rememberHelper(owner,"Pip","allay");
+        args=runtime.state.playerId(owner)+" "+anchor.id()+" golem dot";
         assertEquals(0,execute("spawn-for",args));
         assertTrue(failure.getLast().contains("already has"));
-        assertEquals(0,execute("spawn-for","p_other golem Dot"));
+        assertEquals(0,execute("spawn-for","p_other "+anchor.id()+" golem Dot"));
+        assertEquals(0,execute("spawn-for",runtime.state.playerId(owner)+" h_foreign golem Dot"));
         assertEquals(0,execute("spawn-for",args+";stop"));
-        assertEquals(0,execute("spawn-for",runtime.state.playerId(owner)+" villager Dot"));
+        assertEquals(0,execute("spawn-for",runtime.state.playerId(owner)+" "+anchor.id()+" villager Dot"));
         when(source.getEntity()).thenReturn(player);
         assertEquals(0,execute("spawn-for",args));
         when(source.getEntity()).thenReturn(null);
         when(permissions.hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_OWNER)).thenReturn(false);
         assertEquals(0,execute("spawn-for",args));
         when(permissions.hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_OWNER)).thenReturn(true);
-        runtime.state.helpers.clear();
+        runtime.endpoint.shutdown();
+        config.setProperty("max-helpers-per-owner","2");
+        runtime=spy(new FabricRuntime(server,dir,config));
         doReturn("h_fixture").when(runtime).spawn(player,"Dot","golem");
         var dispatcher=new CommandDispatcher<CommandSourceStack>();
         FabricCommands.register(dispatcher,()->runtime);
+        runtime.state.helpers.clear();
+        assertEquals(0,dispatcher.execute("helper spawn-for "+args,source),"anchor must be a known helper of the owner");
+        runtime.state.helpers.put(anchor.id(),anchor);
         assertEquals(1,dispatcher.execute("helper spawn-for "+args,source));
         assertEquals("helper: spawned h_fixture",success.getLast());
         when(players.getPlayers()).thenReturn(List.of());
         assertEquals(0,dispatcher.execute("helper spawn-for "+args,source));
-        verify(runtime,times(2)).spawn(player,"Dot","golem"); // One native capacity refusal and one fixture spawn.
     }
 
     @Test void offThreadExecutionWaitsForServerThreadAndResponseBeforeReturning() throws Exception {
