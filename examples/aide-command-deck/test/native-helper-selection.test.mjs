@@ -12,7 +12,12 @@ for (const replace of [false, true]) test(`late helper selection seeds only its 
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const connector = new EventEmitter(), events = [], errors = [];
   connector.routes = new Map(['h_pip', 'h_dot'].map(body => [body, { server: 'paper', generation: 1 }]));
-  connector.act = async () => { throw Error('unexpected action'); };
+  connector.act = async (op, body, _args, options) => {
+    assert.equal(op, 'mc.stop');
+    assert.equal(body, 'h_dot');
+    assert.equal(options.admit()(), true);
+    return { source: 'adapter', result: { status: 'done', code: 'stopped' } };
+  };
   const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector,
     sidecar: { thread: 'selection', view: {}, emit() {}, projectPresence() {}, error(e) { errors.push(e); } },
     body: 'h_pip', owner: 'p_owner', modelPort: { dispatch: async () => { throw Error('unexpected inference'); } },
