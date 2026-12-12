@@ -2,7 +2,9 @@
 // Pure source fragments: ui.mjs composes scripts in one browser IIFE.
 // Browser names resolve in that shared scope, not in this server module.
 
-export const domScript = String.raw`  const expanded = new Map(); const list = value => Array.isArray(value) ? value : []; const object = value => value && typeof value === 'object' ? value : {};
+import {iconsScript} from './ui-icons.mjs';
+
+export const domScript = iconsScript + String.raw`  const expanded = new Map(); const list = value => Array.isArray(value) ? value : []; const object = value => value && typeof value === 'object' ? value : {};
   const json = value => JSON.stringify(value === undefined ? null : value, null, 2);
   const text = value => value === undefined || value === null || value === '' ? '—' : typeof value === 'boolean' ? (value ? 'yes' : 'no') :
     Array.isArray(value) ? value.length + (value.length === 1 ? ' item' : ' items') :
@@ -17,14 +19,9 @@ export const domScript = String.raw`  const expanded = new Map(); const list = v
   function feedMark(icon,label) { const node = make('span',icon,'feed-icon'); node.setAttribute('aria-label',label); return node; }
   const milliseconds = value => !Number.isFinite(value) ? '—' : value > 0 && value < 1 ? '<1ms' : Math.round(value) + 'ms';
   function copyJSON(value) {
-    const button = make('button','Copy JSON','copy-json'); button.type = 'button';
-    button.setAttribute('aria-label','Copy JSON'); button.setAttribute('aria-live','polite');
-    button.addEventListener('click',async () => {
-      try { await navigator.clipboard.writeText(json(value)); button.textContent = 'Copied'; }
-      catch (_) { button.textContent = 'Copy failed'; }
-      setTimeout(() => { button.textContent = 'Copy JSON'; },1500);
-    });
-    return button;
+    const button = make('button',undefined,'copy-json'); button.type = 'button';
+    setButtonIcon(button,'copy');
+    return bindCopyJSON(button,() => value);
   }
   function structured(value, key = '') {
     // Tool results may arrive as serialized objects; never display their JSON syntax.

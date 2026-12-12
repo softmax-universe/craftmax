@@ -188,7 +188,7 @@ test('Flightdeck Memory panel renders narrative rows with zero raw JSON and copi
     assert.equal(h.$('timeline-list').textContent.includes('"'), false);
     await h.$('timeline-copy').fire('click');
     assert.deepEqual(JSON.parse(h.copied[0]).entries.map(e => e.category), ['chat', 'action']);
-    assert.equal(h.$('timeline-status').textContent, 'Timeline JSON copied');
+    assert.equal(h.$('timeline-status').textContent, 'Copied');
   }
 });
 

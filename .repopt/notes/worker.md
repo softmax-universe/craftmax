@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Flightdeck search toolbar stays outside SSE-replaced tabs. Browser: `PLAYWRIGHT_USE_BUNDLED=1 node scripts/smoke-coglet/memory-ui.mjs`.
+
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
 - Mandatory active instructions: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md). Relocated verbatim; all remain in force.

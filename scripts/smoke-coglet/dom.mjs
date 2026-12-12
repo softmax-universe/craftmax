@@ -49,7 +49,7 @@ export async function uiHygiene(page, { expect = {} } = {}) {
   const dom = await page.evaluate(() => {
     const visible = n => { const r = n.getBoundingClientRect(); const s = getComputedStyle(n); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !n.closest('[hidden]'); };
     const pres = [...document.querySelectorAll('pre')].filter(visible).map(n => n.innerText.slice(0, 80));
-    return { pres, copyJson: [...document.querySelectorAll('button')].filter(b => /Copy JSON/.test(b.textContent)).length,
+    return { pres, copyJson: [...document.querySelectorAll('button')].filter(b => b.getAttribute('aria-label') === 'Copy JSON' && !b.textContent.trim() && b.querySelector('svg')).length,
       body: document.body.innerText,
       pills: ['filter-ops', 'filter-tools', 'filter-thought', 'filter-hud', 'filter-scope'].map(id => [id, !!document.getElementById(id), document.getElementById(id)?.textContent?.trim()]) };
   });

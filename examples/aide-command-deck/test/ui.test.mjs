@@ -53,9 +53,9 @@ test('expanded receipts use grids, grouped block evidence and lossless Copy JSON
   assert.equal(walk(chip).some(node => node.tagName === 'IMG'),false);
   assert.ok(walk(chip).some(node => node.tagName === 'DL'));
   const copy = copyPill(chip); await copy.fire('click');
-  assert.equal(copy.textContent,'Copied');
+  assert.equal(copy.dataset.copyState,'success'); assert.equal(copy.textContent,'');
   assert.deepEqual(JSON.parse(copied.at(-1)).receipt,receipt);
-  h.timeouts.at(-1)(); assert.equal(copy.textContent,'Copy JSON');
+  h.timeouts.at(-1)(); assert.equal(copy.textContent,''); assert.equal(copy.getAttribute('title'),'Copy JSON');
 });
 
 test('clipboard denial stays a compact retryable pill and never exposes a raw fallback',async () => {
@@ -63,8 +63,8 @@ test('clipboard denial stays a compact retryable pill and never exposes a raw fa
   h.event('action.result',{id:'a',body:'h_a',op:'mc.place',receipt:{status:'done'}});
   await h.$('filter-ops').fire('click');
   const root = h.$('chat-list'), copy = copyPill(root);
-  await copy.fire('click'); assert.equal(copy.textContent,'Copy failed'); noJSONDump(root);
-  h.timeouts.at(-1)(); assert.equal(copy.textContent,'Copy JSON');
+  await copy.fire('click'); assert.equal(copy.dataset.copyState,'error'); assert.equal(copy.getAttribute('title'),'Copy unavailable'); noJSONDump(root);
+  h.timeouts.at(-1)(); assert.equal(copy.textContent,''); assert.equal(copy.getAttribute('title'),'Copy JSON');
 });
 
 test('latencies round consistently in connection, op, bus summary and coglet inspector',async () => {

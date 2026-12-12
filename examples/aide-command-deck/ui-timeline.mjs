@@ -1,7 +1,8 @@
 // Flightdeck Memory panel: the Fast Loop's episodic `memory/timeline` as readable rows
 // (time, icon, narrative line). Raw JSON is reachable only through the Copy JSON pill.
-export const timelineHTML = `<div class="row"><button id="timeline-copy" type="button" class="pill">Copy JSON</button>
-    <span id="timeline-status" role="status"></span></div><ol id="timeline-list" class="timeline" aria-label="Recent timeline"></ol>`;
+import {copyButtonHTML} from './ui-icons.mjs';
+export const timelineHTML = `<div class="row">${copyButtonHTML('timeline-copy')}
+    <span id="timeline-status" class="sr-only" role="status"></span></div><ol id="timeline-list" class="timeline" aria-label="Recent timeline"></ol>`;
 
 export const timelineScript = String.raw`
   let timelinePaint;
@@ -27,12 +28,5 @@ export const timelineScript = String.raw`
     }));
     filterMemory();
   }
-  $('timeline-copy').addEventListener('click',async () => {
-    const snapshot = timelineOf(), button = $('timeline-copy');
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(snapshot,null,2));
-      $('timeline-status').textContent = 'Timeline JSON copied';
-    } catch (_) { $('timeline-status').textContent = 'Clipboard unavailable'; }
-    button.blur?.();
-  });
+  bindCopyJSON($('timeline-copy'),timelineOf,$('timeline-status'));
 `;

@@ -28,6 +28,18 @@ const deck = await openDeck(origin);
 try {
   const { page } = deck;
   await page.click('#memory-toggle'); await page.waitForSelector('#memory-tabs button');
+  assert.equal(await page.isVisible('#memory-search'),false);
+  assert.equal(await page.getAttribute('#memory-search-toggle','aria-expanded'),'false');
+  await page.getByRole('button',{name:'Toggle memory search',exact:true}).click();
+  assert.equal(await page.isVisible('#memory-search'),true);
+  sidecar.emit('memory.timeline',{body:'h_a',entries:[{id:'toggle-open',text:'Search stays open',count:1}]});
+  await page.waitForFunction(() => document.querySelector('#memory-timeline')?.textContent.includes('Search stays open'));
+  assert.equal(await page.getAttribute('#memory-search-toggle','aria-expanded'),'true');
+  await page.click('#memory-search-toggle');
+  sidecar.emit('memory.timeline',{body:'h_a',entries:[{id:'toggle-closed',text:'Search stays closed',count:1}]});
+  await page.waitForFunction(() => document.querySelector('#memory-timeline')?.textContent.includes('Search stays closed'));
+  assert.equal(await page.isVisible('#memory-search'),false);
+  assert.equal(await page.getAttribute('#memory-search-toggle','aria-expanded'),'false');
   const tabs = await page.$$eval('#memory-tabs button', b => b.map(n => ({ text: n.innerText.replace(/\s+/g, ' ').trim(), count: n.querySelector('.mem-count').innerText })));
   assert.deepEqual(tabs.map(t => t.text.replace(/\s*\d+$/, '').replace(/^\S+\s/, '')), ['Timeline', 'World & Builds', 'Skills', 'Profile', 'Minecraft KB', 'Updates']);
   assert.equal(tabs[2].count, String(catalog.length)); assert.ok(Number(tabs[5].count) >= 4);
@@ -79,7 +91,7 @@ try {
   await page.selectOption('#memory-search-scope','active');
   const body = await page.$eval('#memory-body', n => n.innerText);
   assert.doesNotMatch(body, /\{"|\[object Object\]/); assert.equal(await page.$$eval('#memory-body pre', n => n.length), 0);
-  assert.ok((await page.$$eval('#memory-body .badge', n => n.filter(b => b.innerText.includes('Copy JSON')).length)) >= 1);
+  assert.ok(await page.locator('#memory-body button[aria-label="Copy JSON"] svg').count());
   // Inserting a row before the focused skill must not redirect keyboard action.
   await page.click('#memory-tab-skills');
   await page.focus('[data-key="memskill:fill_area"] summary');
@@ -89,6 +101,33 @@ try {
   assert.equal(await page.evaluate(() => document.activeElement.closest('details')?.dataset.key),'memskill:fill_area');
   await page.keyboard.press('Enter');
   assert.equal(await page.locator('[data-key="memskill:fill_area"][open]').count(),1);
+  sidecar.emit('bus',{publisher:'adapter',correlation_id:'bus-polish',event:{type:'mc.failed',from:'planner',to:'adapter',summary:'Placement refused',params:{reason:'Outside claim',args:{x:1},receipt:{status:'refused'}}}});
+  await page.locator('#bus-waterfall > .bus-hop > button').first().click();
+  const eventView = page.locator('#bus-waterfall .bus-inspection');
+  assert.match(await eventView.innerText(),/Placement refused/);
+  assert.match(await eventView.innerText(),/Outside claim/);
+  assert.doesNotMatch(await eventView.innerText(),/bus-polish|correlation id|publisher/);
+  assert.equal(await eventView.locator(':scope > dl > dt').filter({hasText:/^(id|type|time|data|event|params)$/}).count(),0);
+  assert.equal(await eventView.locator('.bus-metadata').evaluate(n => n.open),false);
+  await eventView.getByText('Raw metadata',{exact:true}).click();
+  assert.match(await eventView.innerText(),/bus-polish/);
+  await eventView.getByText('Raw metadata',{exact:true}).click();
+  const copies = await page.$$eval('button[aria-label="Copy JSON"]', buttons => buttons.map(b => ({
+    text:b.textContent.trim(),title:b.title,svg:!!b.querySelector('svg[aria-hidden=true]'),
+    width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height,visible:!!b.getClientRects().length
+  })));
+  assert.ok(copies.length >= 6);
+  for (const b of copies) {
+    assert.equal(b.text,''); assert.equal(b.title,'Copy JSON'); assert.equal(b.svg,true);
+    if (b.visible) { assert.equal(b.width,22); assert.equal(b.height,22); }
+  }
+  assert.equal(await page.locator('button').filter({hasText:/^Copy JSON$/}).count(),0);
+  await page.evaluate(() => { window.copiedJSON = []; Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text => window.copiedJSON.push(JSON.parse(text))}}); });
+  await page.click('#memory-copy');
+  assert.equal(await page.getAttribute('#memory-copy','data-copy-state'),'success');
+  assert.equal(await page.$eval('#memory-copy svg path', n => n.getAttribute('d')),'m5 12 4 4L19 6');
+  assert.equal(await page.evaluate(() => window.copiedJSON.length),1);
+  await page.waitForFunction(() => document.querySelector('#memory-copy').title === 'Copy JSON');
   assert.deepEqual(deck.pageErrors, []);
   if (process.argv[2]) { await page.click('#memory-tab-skills'); await page.$eval('#memory-skills details.skill-row[data-op=query] summary', n => n.click()); await page.locator('#memory-body').screenshot({ path: process.argv[2] }); }
   console.log('memory-ui ok', JSON.stringify({ tabs, rows: rows.length, updates: log.length }));

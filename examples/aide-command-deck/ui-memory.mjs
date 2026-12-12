@@ -1,15 +1,18 @@
+import {copyButtonHTML,iconHTML} from './ui-icons.mjs';
 import {timelineHTML} from './ui-timeline.mjs';
 import {minecraftKbHTML} from './ui-minecraft-kb.mjs';
 
 // Tabs: Timeline · World & Builds · Skills · Profile · Updates. The Timeline pane is static
 // (ui-timeline.mjs paints it); the other panes are painted by renderMemory().
-export const memoryHTML = `<div class="row mem-head"><small>Read-only · remembered context is not world proof</small>
-  <button id="memory-copy" class="badge" type="button">Copy JSON</button><span id="memory-copy-status" role="status"></span></div>
-  <div class="row mem-search"><label for="memory-search">Memory Search</label>
+export const memoryHTML = `<div class="mem-toolbar">
+    <div id="memory-tabs" class="mem-tabs" role="tablist" aria-label="Memory sections"></div>
+    <button id="memory-search-toggle" class="icon-button" type="button" aria-label="Toggle memory search" title="Toggle memory search" aria-controls="memory-search-bar" aria-expanded="false">${iconHTML('search')}</button>
+    <span title="Read-only · remembered context is not world proof">${copyButtonHTML('memory-copy')}</span><span id="memory-copy-status" class="sr-only" role="status"></span>
+  </div>
+  <div id="memory-search-bar" class="row mem-search" hidden><label for="memory-search" class="sr-only">Memory Search</label>
     <input id="memory-search" type="search" placeholder="Search memory…" autocomplete="off">
     <select id="memory-search-scope" aria-label="Memory search scope"><option value="active">Active coglet</option><option value="all">All Memory</option></select>
     <button id="memory-search-clear" type="button">Clear</button><span id="memory-search-count" role="status" aria-live="polite"></span></div>
-  <div id="memory-tabs" class="mem-tabs" role="tablist" aria-label="Memory sections"></div>
   <section id="memory-timeline" class="mem-pane" data-mem="timeline" role="tabpanel" aria-label="Timeline"><small>memory/timeline · observed events</small>${timelineHTML}</section>
   <section id="memory-minecraft" class="mem-pane" data-mem="minecraft" role="tabpanel" aria-label="Minecraft KB">${minecraftKbHTML}<div id="memory-minecraft-entries"></div></section>
   <div id="memory-content"></div>`;
@@ -34,6 +37,13 @@ export const memoryScript = String.raw`
     memoryTab = id; savePref('memory-tab',id); applyMemoryTab(); filterMemory();
   }
   applyMemoryTab();
+  // This static toolbar is never replaced by SSE paints. Closing keeps the query.
+  function setMemorySearch(open) {
+    $('memory-search-bar').hidden = !open;
+    $('memory-search-toggle').setAttribute('aria-expanded',String(open));
+    if (open) $('memory-search').focus();
+  }
+  $('memory-search-toggle').addEventListener('click',() => setMemorySearch($('memory-search-bar').hidden));
   function openMemoryCoglet(name) {
     const id = name.split('/')[1];
     if (!MEMORY_TABS.some(tab => tab[0] === id)) return;
@@ -41,7 +51,7 @@ export const memoryScript = String.raw`
     $('memory-search').value = '';
     setDisclosure('memory',true); showMemoryTab(id); renderMemory(); renderTimeline();
     $('memory-' + id)?.scrollIntoView?.({block:'nearest'});
-    $('memory-search').focus();
+    setMemorySearch(true);
   }
   function filterMemory() {
     const query = $('memory-search').value.trim().toLocaleLowerCase();
@@ -72,13 +82,7 @@ export const memoryScript = String.raw`
   $('memory-search').addEventListener('input',filterMemory);
   $('memory-search-scope').addEventListener('change',filterMemory);
   $('memory-search-clear').addEventListener('click',() => { $('memory-search').value = ''; filterMemory(); $('memory-search').focus(); });
-  $('memory-copy').addEventListener('click',async () => {
-    try {
-      if (!navigator.clipboard?.writeText) throw Error('Clipboard unavailable');
-      await navigator.clipboard.writeText(JSON.stringify({...object(overview.memory),inbox:list(slowData?.layers).find(l => l.id === 'L5') ?? null},null,2));
-      $('memory-copy-status').textContent = 'Copied';
-    } catch (_) { $('memory-copy-status').textContent = 'Copy unavailable'; }
-  });
+  bindCopyJSON($('memory-copy'),() => ({...object(overview.memory),inbox:list(slowData?.layers).find(l => l.id === 'L5') ?? null}),$('memory-copy-status'));
   function argsSchema(description) {
     const text = typeof description === 'string' ? description : '';
     const match = /args_json(?::|\s+must be)\s*/.exec(text);
@@ -122,13 +126,7 @@ export const memoryScript = String.raw`
       const date = new Date(value);
       return value === undefined || value === null || Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString(undefined,{month:'short',day:'numeric'}) + ' ' + date.toLocaleTimeString();
     };
-    function copyPill(value) {
-      const button = make('button','Copy JSON','badge'); button.type = 'button';
-      button.addEventListener('click',async () => {
-        try { await navigator.clipboard.writeText(JSON.stringify(value,null,2)); button.textContent = 'Copied'; }
-        catch (_) { button.textContent = 'Copy unavailable'; }
-      }); return button;
-    }
+    const copyPill = copyJSON;
     const emptyState = (icon,message) => { const node = make('p',undefined,'mem-empty'); node.append(span(icon,'mem-empty-icon'),span(message)); return node; };
     function pane(id,title,subtitle,value) {
       const node = make('section',undefined,'mem-pane'); node.id = 'memory-' + id; node.dataset.mem = id;
