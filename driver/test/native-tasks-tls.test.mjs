@@ -41,6 +41,15 @@ test('TLS exact payload commits once; authenticated stuck is consumed and termin
  tasks.register(entry);socket.send(frame);await receive({id:'task',result:{status:'done'}});
  tasks.observe(await receive(stuck(2)),'c',socket);assert.equal(seen.length,1);
 });
+test('TLS destroyed write side cannot publish a local commitment before close event',async t=>{
+ const f=await fixture(t),tasks=new NativeTasks(),socket=tasks.tlsSocket(f.url,{ca:f.cert});
+ t.after(()=>{tasks.close();socket.terminate();});socket.on('error',()=>{});await once(socket,'open');
+ const commits=[];tasks.register({id:'task',body:'h_body',logical:'logical',custody:'c',current:()=>true,payload:{x:1},committed:()=>commits.push('sent')});
+ socket._socket.destroy();assert.equal(socket.readyState,1);
+ assert.throws(()=>socket.send(JSON.stringify({id:'task',method:'mc.goto',params:{body:'h_body',args:{x:1}}})),/TLS socket not open/);
+ assert.deepEqual(commits,[]);
+});
+
 test('AgentSession selects tracked TLS factory rather than bypassing it',async t=>{
  const f=await fixture(t);let constructions=0;
  const original=NativeTasks.prototype.tlsSocket;

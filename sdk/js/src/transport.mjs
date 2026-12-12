@@ -62,7 +62,8 @@ export class TlsSocket extends EventEmitter {
   }
   #fail(code) { this.code = code; this.readyState = 2; this.buffer = Buffer.alloc(0); this._socket.destroy(); }
   send(data) {
-    if (this.readyState !== 1) throw new Error('TLS socket not open');
+    if (this.readyState !== 1 || this._socket.destroyed || !this._socket.writable)
+      throw new Error('TLS socket not open');
     const bytes = Buffer.from(data);
     if (bytes.length + 1 + this._socket.writableLength > 1024 * 1024) {
       this.#fail(1013);
