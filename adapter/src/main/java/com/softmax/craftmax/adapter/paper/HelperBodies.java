@@ -870,7 +870,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             index.set(path + ".owner", owner.toString()); index.set(path + ".name", name); index.set(path + ".world", entity.getWorld().getUID().toString());
             index.set(path + ".cx", anchor.getBlockX() >> 4); index.set(path + ".cz", anchor.getBlockZ() >> 4); save(); PlayerClasses.recordAtCreation(plugin, classes, classesFile, owner);
             actor = Bukkit.getPlayer(owner);
-            away = new AwayWork("on".equals(index.getString("owners." + owner + ".away-work", "off")), actor != null,
+            away = new AwayWork("on".equals(index.getString("owners." + owner + ".away-work", plugin.getConfig().getString("away-work.default", "off"))), actor != null,
                 Math.max(1, (long)(plugin.getConfig().getDouble("away-work.minutes", 15) * 60000)),
                 Math.max(1, plugin.getConfig().getInt("away-work.actions", 100)), () -> System.nanoTime() / 1_000_000L);
             blockWorld = new BlockWorld(plugin, entity, inventory, this::protectionActor, this::claimed, HelperBodies.this::playerId, HelperBodies.this::dataClass,

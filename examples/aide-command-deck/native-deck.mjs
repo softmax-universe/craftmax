@@ -1,4 +1,5 @@
 // Command Deck's native product edge: observations, controls and Face projection.
+import { ownerCanWork } from './owner-work.mjs';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { EpisodicTimeline, TIMELINE_COGLET, TIMELINE_LIMIT } from './episodic-timeline.mjs';
 import { join } from 'node:path';
@@ -38,7 +39,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   telemetry.start();
   let hud = body ? hudFor(body) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
-  const retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
+  const queuedChat = new Map(), retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
   const pendingStartups = new Set(), startupTails = new Map(), automaticAttempts = new Map();
   function retire(target) {
     const product = products.get(target);
@@ -46,6 +47,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (superseded || product) recoveries.add(target);
     if (!product) return false;
     products.delete(target);
+    queuedChat.delete(target);
     ingresses.get(target)?.close(); ingresses.delete(target);
     const retirement = product.close();
     retiring.set(target, retirement);
@@ -106,7 +108,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const roster = () => [...bodies.values()].filter(b => ownedRoute(b.body));
   function hasLiveOwner(target) {
     return !!ownedRoute(target) &&
-      appearances.get(target)?.stoppedEpoch === undefined && bodies.get(target)?.owner?.online === true && states.get(target)?.data?.owner?.online !== false;
+      appearances.get(target)?.stoppedEpoch === undefined &&
+      ownerCanWork(bodies.get(target)?.owner);
   }
   const isLive = target => !closing && hasLiveOwner(target);
   function pinHelper(target, live = isLive, pinProduct = true) {
@@ -123,13 +126,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   }
   function hudFor(target) {
     // Clearing a selected body's HUD belongs to its Paper custody, even if startup removes its guest.
-    return createHud(target, (_body, { clear = false } = {}) => pinSelected(target, hasLiveOwner, !clear));
+    return createHud(target, (_body, { clear = false } = {}) => pinSelected(target,
+      target => hasLiveOwner(target) && bodies.get(target)?.owner?.online === true, !clear));
   }
   function textContext(target) {
     const metadata = bodies.get(target), route = connector.routes.get(target);
     return { owner, available: isLive(target), custody: `coglet:${sidecar.thread}:${target}:${route?.generation}`,
-      policy: { data_class: metadata?.owner?.data_class, owner_online: isLive(target),
-        reply_allowed: isLive(target), mode: replyModeForBody(metadata) } };
+      policy: { data_class: metadata?.owner?.data_class, owner_online: metadata?.owner?.online === true,
+        reply_allowed: metadata?.owner?.online === true && isLive(target), mode: replyModeForBody(metadata) } };
   }
   // Native has no AIDE hello or Speaker inbox: project what the host actually advertises/admits.
   function nativeSlowContext() {
@@ -182,7 +186,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const capped = limit !== undefined && text.length > limit;
       // The wire and text gate count UTF-16 units. Keep surrogate pairs intact.
       const paperText = capped ? text.slice(0, text.codePointAt(limit - 1) > 0xffff ? limit - 1 : limit) : text;
-      const receipt = await connector.act('mc.reply', target, { text: paperText }, { deadline_s: 10, waitForPacing: true,
+      const receipt = bodies.get(target)?.owner?.online !== true ? { error: { code: 'no_owner_online' } } : await connector.act('mc.reply', target, { text: paperText }, { deadline_s: 10, waitForPacing: true,
         dispatchSignal: product.dispatchAbort.signal, admit: () => live() ? live : false });
       if (!live()) return;
       const message = { id: value.action.id, thread: sidecar.thread, role: 'cogent', text,
@@ -338,6 +342,39 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       observe({ server: 'paper', message: { jsonrpc: '2.0', method: 'mc.state', params: state } });
     return product;
   }
+  // Drain one owner turn at a time, keeping its original command-time snapshot.
+  const MAX_QUEUED_CHAT = 4;
+  function queueWhileBusy(target, text, ownerSnapshotJson) {
+    const product = products.get(target);
+    const waiting = queuedChat.get(target);
+    const generation = custody.get(target);
+    const queued = waiting?.admission === chatAdmission && waiting.generation === generation;
+    if (!product || (!product.turnBusy && !queued) || product.pausing || product.closed || product.needsRecovery || transitioning ||
+      startups.has(target) || directWork.has(target) || !product.current(product.epoch) ||
+      [...products.values()].some(p => p !== product && isLive(p.body) && (p.turnBusy || p.pausing)) ||
+      [...directWork].some(([, work]) => work.live() && !work.stopping)) return undefined;
+    const entry = queued ? waiting : { messages: [], admission: chatAdmission, generation };
+    queuedChat.set(target, entry);
+    if (entry.messages.length >= MAX_QUEUED_CHAT) throw Error('Too many owner messages queued behind the active turn');
+    entry.messages.push({ text, ownerSnapshotJson });
+    return { accepted: true, queued: true, thread: sidecar.thread, position: entry.messages.length };
+  }
+  function drainQueuedChat(target, product) {
+    if (products.get(target) !== product) return;
+    const entry = queuedChat.get(target);
+    if (!entry) return;
+    if (closing || closed || product.closed || entry.admission !== chatAdmission ||
+      entry.generation !== custody.get(target) || !isLive(target)) {
+      queuedChat.delete(target);
+      return;
+    }
+    const { text, ownerSnapshotJson } = entry.messages.shift();
+    if (!entry.messages.length) queuedChat.delete(target);
+    chatTo(target, text, undefined, ownerSnapshotJson, { drain: true }).catch(error => {
+      if (queuedChat.get(target) === entry) queuedChat.delete(target);
+      fail(error);
+    });
+  }
   async function admit(target, text, turn, ownerSnapshotJson) {
     const product = products.get(target);
     const check = () => {
@@ -370,7 +407,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson });
     hud?.admitTurn(turn);
     refresh();
-    pending.catch(fail).finally(refresh);
+    pending.catch(fail).finally(() => { refresh(); drainQueuedChat(target, product); });
     return { accepted: true, id: correlation, thread: sidecar.thread };
   }
   const notification = ({ server, message }) => {
@@ -392,17 +429,22 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const previous = appearances.get(target);
       const route = connector.routes.get(target), product = products.get(target);
       const priorRoute = previous?.route ?? product?.route;
-      const metadataChanged = previous && JSON.stringify(previous.message.params.data) !== JSON.stringify(data);
+      const workMetadata = value => {
+        const copy = structuredClone(value);
+        if (copy?.owner) { delete copy.owner.online; delete copy.owner.away_work; }
+        return JSON.stringify(copy);
+      };
+      const metadataChanged = previous && workMetadata(previous.message.params.data) !== workMetadata(data);
       if (data?.owner?.player === owner && (
         (priorRoute && priorRoute !== route) ||
-        data.owner.online === false ||
-        (data.owner.online === true && (product?.closed || metadataChanged)))) {
+        !ownerCanWork(data.owner) ||
+        (ownerCanWork(data.owner) && (product?.closed || metadataChanged)))) {
         custody.set(target, {});
         states.delete(target); stateRoutes.delete(target);
         retire(target);
-        if (data.owner.online === false || metadataChanged) directWork.delete(target);
+        if (!ownerCanWork(data.owner) || metadataChanged) directWork.delete(target);
       }
-      if (!hasLiveOwner(target) || data?.owner?.online !== true || data.owner.player !== owner) custody.set(target, {});
+      if (!hasLiveOwner(target) || !ownerCanWork(data?.owner) || data.owner.player !== owner) custody.set(target, {});
       if (appearances.get(target)?.route !== connector.routes.get(target) || data?.owner?.player !== owner) {
         states.delete(target); stateRoutes.delete(target);
       }
@@ -411,7 +453,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     }
     const appearance = appearances.get(target), route = connector.routes.get(target);
     if (message.method === 'mc.state' && bodies.has(target)) {
-      if (data.owner && (data.owner.player !== owner || data.owner.online !== true)) {
+      if (data.owner && (data.owner.player !== owner || !ownerCanWork(data.owner))) {
         custody.set(target, {});
         directWork.delete(target);
         retire(target);
@@ -419,7 +461,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (appearance?.route === route && bodies.get(target)?.owner?.player === owner &&
         (!data.owner || data.owner.player === owner)) {
         if (appearance.stoppedEpoch !== undefined) {
-          if (appearance.stoppedEpoch === null || data.owner?.online !== true ||
+          if (appearance.stoppedEpoch === null || !ownerCanWork(data.owner) ||
             data.owner.stop_epoch !== appearance.stoppedEpoch) return;
           delete appearance.stoppedEpoch;
         }
@@ -504,9 +546,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       throw new StaleVoiceCapture('Addressed helper route changed or custody revoked; discarded transcript');
     return chatTo(target, text, turn);
   }
-  async function chatTo(target, text, turn, ownerSnapshotJson) {
+  async function chatTo(target, text, turn, ownerSnapshotJson, { drain = false } = {}) {
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
+    if (!drain) { const queued = queueWhileBusy(target, text, ownerSnapshotJson); if (queued) return queued; }
     // A failed pump is terminal for that host, not for the live helper.
     // Fresh chat may recover it, but never retries the failed turn.
     if (products.get(target)?.closed) retire(target);
@@ -596,6 +639,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (!isLive(target)) throw Error('Helper/owner is not live');
       if (!['mc.follow', 'mc.goto', 'mc.stop', 'mc.query'].includes(op)) throw Error('Unknown direct action');
       if (op !== 'mc.stop' && (startups.has(target) || transitioning || occupied() || directWork.has(target) || !product || product.closed || product.needsRecovery)) throw Error('Native product owns this body; Stop before replacing work');
+      if (['mc.follow', 'mc.goto'].includes(op) && bodies.get(target)?.owner?.online !== true)
+        throw Error('Owner-targeted movement requires an online owner');
       if (op === 'mc.follow' && args.player !== owner) throw Error('Follow is pinned to owner');
       if (op === 'mc.goto') {
         const pos = states.get(target)?.data?.owner?.pos;

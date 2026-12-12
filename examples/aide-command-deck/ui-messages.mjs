@@ -7,7 +7,14 @@ export const diagnosticsHTML = `<section id="diagnostics" class="popover" aria-l
 
 export const diagnosticsScript = String.raw`
   const readErrors = new Set();
-  let renderedErrors;
+  let renderedErrors, serverSession;
+  // A snapshot from a different server session means the sidecar restarted: errors and
+  // read-state belong to the dead session and must not keep the Errors badge red.
+  function adoptServerSession(id) {
+    if (typeof id !== 'string') return;
+    if (serverSession !== undefined && serverSession !== id) { errors = []; readErrors.clear(); renderedErrors = undefined; }
+    serverSession = id;
+  }
   const errorKey = entry => String(entry.id ?? (entry.time + '|' + json(entry.data ?? entry)));
   function mergeErrors(incoming) {
     const entries = new Map(errors.map(entry => [errorKey(entry),entry]));
