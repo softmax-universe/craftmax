@@ -348,11 +348,12 @@ export class Sidecar {
     }
     if (type === 'presence.update') v.presence = d;
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
+    if (type === 'native.context') v.native = d;
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
-    if (type !== 'state.update' && type !== 'task.update' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
+    if (type !== 'state.update' && type !== 'task.update' && type !== 'native.context' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
     // No subscriber needs a wire frame yet; the sanitized projection above is
     // still retained for reconnect snapshots.
     if (this.clients.size) {

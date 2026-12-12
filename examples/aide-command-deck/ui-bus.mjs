@@ -125,7 +125,27 @@ export const busScript = String.raw`
         ['/code',item.code_revision ?? item.tree_hash ?? item.TreeHash ?? item.sha ?? item.revision],
         ['/data',item.data_revision],['Grants',item.grants ?? item.capabilities],
         ['Calls',item.calls],['p95',item.p95_ms == null ? '—' : item.p95_ms + 'ms']],true);
-      inspector.replaceChildren(digest);
+      // Structured internals: scalar rows and message lists, never raw JSON.
+      const internal = object(item.internal), sections = [digest];
+      const plain = value => value === undefined || value === null ? '—' : typeof value === 'object' ? Object.entries(value)
+        .map(([key,inner]) => key + ' ' + (inner === null || typeof inner !== 'object' ? inner : '…')).join(' · ') : String(value);
+      const rows = (title,source) => {
+        const entries = Object.entries(object(source)).filter(([,value]) => value !== undefined && value !== null && value !== '');
+        if (!entries.length) return;
+        const block = make('dl'); fields(block,entries.map(([key,value]) => [key.replace(/_/g,' '),plain(value)]),true);
+        sections.push(make('h4',title),block);
+      };
+      const messages = (title,source,verb) => {
+        const entries = list(source);
+        if (!entries.length) return;
+        const block = make('ul',undefined,'coglet-messages');
+        for (const message of entries) block.append(make('li',[time(message.at),verb === 'from' ? message.from : message.to,message.kind,message.summary,
+          message.ms == null ? null : message.ms + 'ms'].filter(Boolean).join(' · ')));
+        sections.push(make('h4',title),block);
+      };
+      rows('State',internal.state); messages('Inbox',internal.inbox,'from');
+      messages('Outbox',internal.outbox,'to'); rows('Context',internal.context);
+      inspector.replaceChildren(...sections);
     }
   }
   const topologyButtons = new Map();
@@ -167,7 +187,8 @@ export const busScript = String.raw`
     const target = $('bus-waterfall');
     target.replaceChildren(...visible.map(hop => {
       const row = make('div',undefined,'bus-hop'), entry = hop.entry;
-      const button = make('button',[time(entry.time),hop.from,hop.op,hop.to].filter(Boolean).join(' · '));
+      const ms = object(object(entry.data).event).ms;
+      const button = make('button',[time(entry.time),hop.from,hop.op,hop.to,Number.isFinite(ms) ? ms + 'ms' : null].filter(Boolean).join(' · '));
       button.type = 'button';
       button.title = button.textContent;
       button.addEventListener('click',() => {

@@ -148,6 +148,7 @@ ${diagnosticsHTML}
         }
         case 'coglet.status':
           overview.coglets = [...list(overview.coglets).filter(item => item.name !== data.name),data]; break;
+        case 'native.context': overview.native = data; break;
         case 'task.update':
           for (const key of ['tasks','goals']) if (Object.hasOwn(data,key)) overview[key] = data[key];
           break;
@@ -178,7 +179,7 @@ ${diagnosticsHTML}
   const stream = new EventSource('/api/stream');
   stream.addEventListener('open', () => { transport = 'Stream open'; scheduleRender(); });
   stream.addEventListener('snapshot', snapshot);
-  for (const type of ['state.update','coglet.status','task.update','chat.message','action.start','action.result','hud.update','presence.update','bus','voxel.delta'])
+  for (const type of ['state.update','coglet.status','task.update','native.context','chat.message','action.start','action.result','hud.update','presence.update','bus','voxel.delta'])
     stream.addEventListener(type, event => receive(event, type));
   stream.addEventListener('error', event => {
     if (typeof event.data === 'string' && event.data.length) return receive(event,'error');

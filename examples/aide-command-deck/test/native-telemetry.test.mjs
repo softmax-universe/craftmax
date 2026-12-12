@@ -1,0 +1,177 @@
+// Live native Coglet telemetry: coglet list, bus hops, Fast/Slow context and Factory queue.
+// Pure Node: fake committed host and model, not Wasm/live-model/Paper proof.
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { test } from 'node:test';
+import { Sidecar } from '../sidecar.mjs';
+import { NativeProduct } from '../native-product.mjs';
+import { NativeTelemetry, NATIVE_COGLETS } from '../native-telemetry.mjs';
+
+const corr = '1'.repeat(32), requestId = '2'.repeat(32), actionId = '3'.repeat(32), ticket = 'a'.repeat(32);
+const stateWire = JSON.stringify({ method: 'mc.state', params: { body: 'h_pip', data: {
+  pos: { x: 1.26, y: 64, z: 3 }, hp: 18, owner: { player: 'p_owner', online: true, pos: { x: 4.26, y: 64, z: 7 } } } } });
+
+function fixture(clock = () => 1_800_000_000_000, extra = {}) {
+  const sidecar = new Sidecar();
+  const telemetry = new NativeTelemetry({ emit: (type, data) => sidecar.emit(type, data), body: () => 'h_pip', clock,
+    xray: () => ({ total: { estimate: { count: 900 } }, layers: [
+      { id: 'L1', title: 'Policy', size: { estimate: { count: 300 } } }, { id: 'L3', title: 'Command', available: false }] }), ...extra });
+  return { sidecar, telemetry };
+}
+const coglet = (sidecar, name) => sidecar.view.coglets.find(item => item.name === name);
+
+test('ready publishes every native coglet with health, status and structured internals', () => {
+  const { sidecar, telemetry } = fixture();
+  telemetry.start();
+  assert.equal(coglet(sidecar, 'deck').health, 'healthy');
+  assert.equal(coglet(sidecar, 'fast').health, 'starting');
+  telemetry.ready('rev1');
+  for (const { name } of NATIVE_COGLETS) assert.ok(coglet(sidecar, name), name);
+  for (const name of ['fast', 'slow', 'face', 'factory', 'product', 'memory'])
+    assert.deepEqual([coglet(sidecar, name).health, coglet(sidecar, name).status], ['healthy', 'ready']);
+  assert.equal(coglet(sidecar, 'fast').code_revision, 'rev1');
+  assert.equal(coglet(sidecar, 'factory').class, 'Factory');
+  assert.equal(coglet(sidecar, 'memory').class, 'Memory');
+  assert.equal(typeof coglet(sidecar, 'slow').internal.state.calls, 'number');
+  telemetry.closed();
+  assert.equal(coglet(sidecar, 'fast').health, 'stopped');
+});
+
+test('bus hops carry from/to/kind/summary/rounded ms and update call counts, p95 and inbox', () => {
+  const { sidecar, telemetry } = fixture();
+  telemetry.ready();
+  for (const ms of [1.4, 2.2, 3.9, 40.6]) telemetry.hop('deck', 'slow', 'user.request', 'build a house', { ms, correlation_id: 'c1' });
+  const hops = sidecar.view.recent_events.filter(event => event.type === 'bus' && event.data.event?.type === 'user.request');
+  assert.equal(hops.length, 4);
+  assert.deepEqual([hops[3].data.event.ms, hops[3].data.publisher, hops[3].data.event.to, hops[3].data.event.from],
+    [41, 'deck', 'slow', 'deck']);
+  assert.equal(hops[3].data.event.summary, 'build a house');
+  const slow = coglet(sidecar, 'slow');
+  assert.equal(slow.calls, 4);
+  assert.equal(slow.p95_ms, 41);
+  assert.equal(slow.internal.inbox[0].from, 'deck');
+  assert.equal(slow.internal.inbox[0].kind, 'user.request');
+  assert.equal(coglet(sidecar, 'deck').internal.outbox[0].to, 'slow');
+  // A failure degrades the callee and tags the hop as an error for the bus filter.
+  telemetry.hop('deck', 'slow', 'user.request', 'boom', { ms: 1, ok: false, error: 'refused' });
+  assert.equal(coglet(sidecar, 'slow').health, 'degraded');
+  assert.equal(coglet(sidecar, 'slow').errors, 1);
+});
+
+test('unchanged projections are not re-emitted', () => {
+  const { sidecar, telemetry } = fixture();
+  telemetry.ready();
+  const before = sidecar.sequence;
+  telemetry.publish(); telemetry.publish();
+  assert.equal(sidecar.sequence, before);
+});
+
+test('Fast and Slow loop context snapshots follow observation, plan, action and receipt', () => {
+  let now = 1_800_000_000_000;
+  const { sidecar, telemetry } = fixture(() => now);
+  telemetry.ready();
+  telemetry.observation('h_pip', stateWire);
+  telemetry.goal('h_pip', 'come here', corr);
+  telemetry.plannerRequest('h_pip', 'PROMPT');
+  telemetry.planned('h_pip', JSON.stringify({ reply: 'On my way', action: { skill: 'come', args_json: '{}' } }), 812.4);
+  telemetry.actionStart('h_pip', { id: actionId, op: 'mc.goto', args: { x: 1 } });
+  let { fast_loop: fast, slow_loop: slow } = sidecar.view.native;
+  assert.equal(fast.active_op.op, 'mc.goto');
+  assert.deepEqual(fast.motion.position, { x: 1.3, y: 64, z: 3 });
+  assert.equal(fast.motion.owner_distance, 5);
+  assert.equal(fast.tick_budget.state, 'running');
+  assert.equal(slow.active_goal.title, 'come here');
+  assert.equal(slow.plan.action.skill, 'come');
+  assert.equal(slow.plan.model_ms, 812);
+  assert.deepEqual(slow.prompt_xray.layers.map(layer => [layer.id, layer.available]), [['L1', true], ['L3', false]]);
+  assert.match(slow.observations[0].summary, /hp 18/);
+  assert.equal(coglet(sidecar, 'fast').internal.context.active_op, 'mc.goto');
+  now += 50;
+  telemetry.actionResult('h_pip', { id: actionId, op: 'mc.goto', ms: 1200.6,
+    receipt: { id: 'w', source: 'adapter', result: { status: 'done', code: 'arrived' } } });
+  telemetry.turnEnded('h_pip');
+  ({ fast_loop: fast, slow_loop: slow } = sidecar.view.native);
+  assert.equal(fast.active_op, null);
+  assert.deepEqual(fast.receipts.map(r => [r.op, r.status, r.ms]), [['mc.goto', 'done', 1201]]);
+  assert.deepEqual([fast.tick_budget.state, fast.tick_budget.used_ms, fast.tick_budget.pct], ['idle', 1201, 12]);
+  assert.equal(slow.active_goal.status, 'done');
+  const hops = sidecar.view.recent_events.filter(event => event.type === 'bus').map(event => event.data.event);
+  assert.ok(hops.some(h => h.from === 'product' && h.to === 'fast' && h.type === 'primitive.start'));
+  assert.ok(hops.some(h => h.from === 'fast' && h.to === 'paper' && h.type === 'mc.goto' && h.ms === 1201));
+});
+
+test('Factory records project a task list, progress, results queue and capability gap tickets', () => {
+  const gaps = [{ id: 'cap-' + 'b'.repeat(64), op: 'mc.sleep', body: 'h_pip', title: 'Add capability mc.sleep',
+    missing_primitive: { op: 'mc.sleep', code: 'not_advertised' } }];
+  const { sidecar, telemetry } = fixture(undefined, { factoryTickets: () => gaps });
+  telemetry.ready();
+  const request = { goal: 'Add mc.sleep', target: 'adapter' };
+  telemetry.factoryRecord(ticket, { state: 'queued', request, completion: null, failure: null }, 2.2);
+  let factory = sidecar.view.native.factory;
+  assert.deepEqual(factory.counts, { queued: 2, running: 0, done: 0, failed: 0 });
+  assert.deepEqual(factory.tasks.map(t => [t.title, t.status, t.progress.percent]), [['Add mc.sleep', 'queued', 0], ['Add capability mc.sleep', 'queued', 0]]);
+  telemetry.factoryRecord(ticket, { state: 'gate_running', request, completion: null, failure: null }, 3);
+  assert.equal(sidecar.view.native.factory.tasks[0].status, 'running');
+  assert.equal(sidecar.view.native.factory.tasks[0].phase, 'verify');
+  telemetry.factoryRecord(ticket, { state: 'done', request, completion: 'mc.sleep merged', failure: null }, 4);
+  factory = sidecar.view.native.factory;
+  assert.deepEqual(factory.counts, { queued: 1, running: 0, done: 1, failed: 0 });
+  assert.deepEqual(factory.results.map(r => [r.kind, r.outcome]), [['output', 'delivered'], ['verifier', 'passed'], ['verifier', 'running'],
+    ['capability_gap', 'requested']]);
+  assert.equal(factory.results.at(-1).code, 'not_advertised');
+  telemetry.factoryRecord('c'.repeat(32), { state: 'failed', request: { goal: 'Bad' }, completion: null, failure: 'gate rejected' }, 1);
+  assert.equal(sidecar.view.native.factory.counts.failed, 1);
+  assert.equal(sidecar.view.native.factory.results[0].summary, 'gate rejected');
+  // The existing task.update contract feeds Work & Factory.
+  assert.deepEqual(sidecar.view.tasks.map(t => [t.id, t.status, t.loop.phase]).slice(0, 2),
+    [[ticket, 'done', 'ended'], ['c'.repeat(32), 'failed', 'ended']]);
+  assert.equal(coglet(sidecar, 'factory').calls, 4);
+});
+
+test('NativeProduct drives live hops, loop context and a Factory command through the sidecar', async () => {
+  const connector = new EventEmitter();
+  connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
+  connector.act = async (op, body, args, options) => {
+    const final = options.admit(); assert.equal(final(), true);
+    return { id: 'w', source: 'adapter', result: { status: 'done', code: 'arrived' } };
+  };
+  let emit, turn = 0;
+  const host = { boot: async () => ({}), close() {}, trace: () => [],
+    command: async (id, command) => ({ owner: 'coglet:' + 'f'.repeat(64), state: 'building', request: command, completion: null, failure: null }),
+    event: async (guest, event) => {
+      if (event.kind === 'user.request') emit({ type: 'llm.complete', guest: 'product', record_hash: 'b'.repeat(64),
+        request: { id: requestId, model: 'minecraft-planner', correlation_id: corr, input: { prompt: 'PROMPT' } } });
+      if (event.kind === 'model.result') {
+        if (++turn === 1) emit({ type: 'minecraft.act', guest: 'product', record_hash: 'a'.repeat(64),
+          action: { id: actionId, correlation_id: corr, args: { op: 'mc.goto', args_json: '{"x":1}' } } });
+      }
+    } };
+  const { sidecar, telemetry } = fixture();
+  const product = new NativeProduct({ connector, server: 'paper', body: 'h_pip', owner: 'p_owner', telemetry,
+    modelPort: { dispatch: async message => ({ kind: 'llm.reply', correlation_id: message.correlation_id,
+      payload: { reply: { reply: 'ok', action: { skill: 'goto', args_json: '{"x":1}' } } } }) },
+    createHost: options => { emit = options.onOutput; return host; } });
+  connector.emit('notification', { server: 'paper', message: { method: 'body.appeared',
+    params: { body: 'h_pip', data: { owner: { player: 'p_owner', online: true } } } } });
+  await product.boot();
+  await product.chat('go there', { correlation_id: corr });
+  const hops = sidecar.view.recent_events.filter(event => event.type === 'bus').map(event => event.data.event);
+  assert.deepEqual(hops.map(h => `${h.from}>${h.to}:${h.type}`), [
+    'deck>product:user.request', 'product>slow:plan.request', 'slow>model-port:llm.complete', 'model-port>product:model.result',
+    'slow>product:plan.decision', 'product>fast:primitive.start', 'fast>paper:mc.goto', 'paper>product:body.receipt'].filter(Boolean));
+  assert.equal(sidecar.view.native.slow_loop.plan.action.skill, 'goto');
+  assert.equal(sidecar.view.native.fast_loop.receipts[0].status, 'done');
+  assert.equal(sidecar.view.native.slow_loop.active_goal.status, 'done');
+  await product.factory(ticket, { goal: 'Add mc.sleep' });
+  assert.equal(sidecar.view.native.factory.tasks[0].status, 'running');
+  assert.ok(sidecar.view.recent_events.some(event => event.data?.event?.type === 'factory.building'));
+  // A telemetry failure never changes product behaviour.
+  const broken = new NativeProduct({ connector, server: 'paper', body: 'h_pip', owner: 'p_owner',
+    telemetry: { guestEvent() { throw Error('observer bug'); }, goal() { throw Error('observer bug'); } },
+    modelPort: { dispatch: async message => ({ kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: { reply: 'x', action: null } } }) },
+    createHost: options => { emit = options.onOutput; return host; } });
+  connector.emit('notification', { server: 'paper', message: { method: 'body.appeared',
+    params: { body: 'h_pip', data: { owner: { player: 'p_owner', online: true } } } } });
+  await broken.boot();
+  await broken.chat('hello', { correlation_id: '4'.repeat(32) });
+});
