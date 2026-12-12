@@ -1,0 +1,7 @@
+# D1b requalification for Flightdeck #310 (Part of #310)
+
+Adapter sources changed (BuildPreview.cancelDraft, GhostPreviews preview metadata and exact draft cancel, Codec), so the canonical rows were re-captured rather than hash-refreshed.
+
+The previous canonical rows are retained byte-for-byte as `d1b-main-e92ecf2d-product-stories.jsonl`, validated against that Git object.
+
+Six fresh public CLI executions (US-OWN-05/07/20, minor and adult) ran serially via `d1b-pr263-capture.mjs` against an owned disposable Paper 26.4 (fill_area, clear_area and blueprint enabled, rebuilt jar). All exited 0 with empty stderr and passed `checkStoryExecution` with the unchanged 733-path manifest. Elapsed seconds: 165.125, 163.755, 12.292, 11.979, 1.924, 1.938. Those outputs replace the canonical rows.

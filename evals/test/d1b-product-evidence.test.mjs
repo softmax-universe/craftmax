@@ -55,6 +55,7 @@ test('D1b preserves pre-merchant executions at their original exact source ident
  }
 });
 const retainedSources=[
+ ['main-before-Flightdeck-310-integration','e92ecf2d','d1b-main-e92ecf2d-product-stories.jsonl'],
  ['PR370-before-area-snake-main-integration','bfbbf2e6d1eeb27ff5704f5274f4e08621415078','d1b-pr370-bfbbf2e6-product-stories.jsonl'],
  ['main-before-Paper-26.4-regression-repair-integration','124fcc99','d1b-main-124fcc99-product-stories.jsonl'],
  ['PR370-before-latest-main-integration','c506992794a2883d5e307d48c00192cbf4896451','d1b-pr370-c5069927-product-stories.jsonl'],
