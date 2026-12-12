@@ -4,7 +4,21 @@ Offline gate (no network, key or Paper; also in `npm --prefix evals test`):
 
     node --test evals/build-quality/test/nightly.test.mjs evals/build-quality/test/live-judge.test.mjs
 
-Live run (operator runner host; never GitHub CI):
+Live run (operator runner host; never GitHub CI), subscription-first:
+
+    export CRAFTMAX_BQ_HOST_MODULE="$PWD/evals/build-quality/pool-paper-host.mjs"
+    export CRAFTMAX_BQ_STATE=/abs/private/subscription-state
+    node evals/build-quality/nightly.mjs --cap-usd 15
+
+The pool host uses the runner's injected `POOL_LLM_API_KEY` with hermes-llm;
+never copy it to argv, files or CI. Its exact Sonnet/GPT panel and disjoint GPT
+helper IDs are recorded in the report. Subscription calls log usage with zero
+incremental USD and still share the spend ledger and per-call timeout. Successful
+model discovery alone is not inference proof; calibration must complete before
+candidate worlds. Do not switch to a zero-balance metered key when this route is
+healthy. Keep subscription state separate from broker/default cohorts.
+
+Explicitly operator-authorized metered alternative (not a subscription fallback):
 
     export CRAFTMAX_BQ_HOST_MODULE="$PWD/evals/build-quality/broker-paper-host.mjs"
     export CRAFTMAX_BQ_STATE=/abs/private/state
