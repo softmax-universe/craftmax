@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {registration} from '../aide2.mjs';
+import {registration} from '../capability-catalog.mjs';
 import {actionSchema} from '../../driver/src/schema.mjs';
 
 test('model Stop stays bare while trusted wire Stop supports restrictive custody', () => {

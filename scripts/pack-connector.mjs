@@ -50,7 +50,7 @@ try {
       '.': './connector/index.mjs',
       './gateway': './connector/gateway/gateway.mjs',
       './cogent': './connector/gateway/cogent.mjs',
-      './aide2': './connector/aide2.mjs',
+      './capability-catalog': './connector/capability-catalog.mjs',
       './traces-shipper': './connector/traces-shipper.mjs',
       './adapter-transport': './connector/adapter-transport.mjs',
     },

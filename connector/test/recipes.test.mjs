@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import minecraftData from 'minecraft-data';
 import snapshot from '../data/recipes-1.21.8.json' with { type: 'json' };
 import { queryRecipe, recipeArgs } from '../recipes.mjs';
-import { registration } from '../aide2.mjs';
+import { registration } from '../capability-catalog.mjs';
 import Ajv from '../../driver/node_modules/ajv/dist/2020.js';
 import { planCraftChain } from '../../minds/crafting/plan.js';
 

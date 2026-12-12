@@ -39,8 +39,8 @@ subsystems:
     paths: ["skills/", "driver/test-support/send-site-census/skills.json"]
     fast_check: "node --test skills/cogent/tests/*.test.mjs && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs"
   examples:
-    paths: ["examples/", ".github/workflows/cogent-e2e.yml", ".github/workflows/aide-fast-loop.yml", "driver/test-support/send-site-census/examples.json"]
-    fast_check: "node --test examples/cogent-e2e/demo.test.mjs examples/aide-fast-loop/*.test.mjs && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs"
+    paths: ["examples/", ".github/workflows/cogent-e2e.yml", "driver/test-support/send-site-census/examples.json"]
+    fast_check: "node --test examples/aide-command-deck/test/*.test.mjs && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs"
   connector:
     paths: ["connector/", "driver/test-support/send-site-census/connector.json"]
     fast_check: "npm --prefix connector test && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs"

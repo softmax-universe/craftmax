@@ -1,4 +1,4 @@
-import {companionReplyGuide} from '../aide2.mjs';
+import {companionReplyGuide} from '../capability-catalog.mjs';
 // CogentLink against stand-ins for the AIDE SDK's client, craftmax's
 // definitions and its Connector: what is registered, what an act and a
 // reading do, and which chat goes which way.
@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { test } from 'node:test'
 import { CogentLink } from './cogent.mjs'
-import { registration } from '../aide2.mjs'
+import { registration } from '../capability-catalog.mjs'
 import { queryRecipe } from '../recipes.mjs'
 
 class AideError extends Error {

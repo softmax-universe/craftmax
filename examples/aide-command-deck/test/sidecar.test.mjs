@@ -7,7 +7,6 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Sidecar,createSidecarHandler,sanitize,observeController} from '../sidecar.mjs';
 import {sidecarHTML} from '../ui.mjs';
-import {builderDetail,cachedBuilderDetail} from '../factory.mjs';
 import {deckControls} from '../controls.mjs';
 
 async function serve(t,store,controls={}) {
@@ -317,20 +316,6 @@ test('direct actions admit first, then expose adapter rejection, failure and stu
     assert.equal(action.status,status);assert.equal(action.code,'test_code');assert.equal(action.note,'test note');
   }
 });
-test('bounded builder transcript projection and terminal caching',t=>{
-  const root=mkdtempSync(join(tmpdir(),'sidecar-factory-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
-  const data=join(root,'data/factory/builder/task1');mkdirSync(join(data,'sessions/s1'),{recursive:true});
-  writeFileSync(join(data,'state.json'),JSON.stringify({loop:{phase:'ended'}}));
-  const path=join(data,'sessions/s1/turn.jsonl');
-  writeFileSync(path,JSON.stringify({message:{content:[{type:'text',text:'worker output'}]}})+'\n');
-  const task={id:'task1',status:'done'};
-  assert.deepEqual(builderDetail(root,task).log_tail,['worker output']);
-  const first=cachedBuilderDetail(root,task);rmSync(path);
-  assert.deepEqual(cachedBuilderDetail(root,task),first);
-  first.log_tail.push('mutation');assert.deepEqual(cachedBuilderDetail(root,task).log_tail,['worker output']);
-  assert.deepEqual(builderDetail(root,{id:'../escape'}),{id:'../escape'});
-});
-
 test('reconnect trims all histories by UTF-8 bytes without mutating retained state',()=>{
   for(const type of ['chat.message','error','bus']) {
     const store=new Sidecar();store.pinThread('one');

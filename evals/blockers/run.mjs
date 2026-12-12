@@ -1,5 +1,5 @@
 import {pathToFileURL} from 'node:url';
-import {registration} from '../../connector/aide2.mjs';
+import {registration} from '../../connector/capability-catalog.mjs';
 import {playProfileGuide} from '../../connector/play-profile.mjs';
 import {canonicalJSON,createModelPort,recordedBackend} from '../../minds/model-port/index.js';
 import {cases,expected} from './cases.mjs';
