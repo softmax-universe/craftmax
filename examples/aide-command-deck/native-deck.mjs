@@ -247,7 +247,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         // Speech precedes the terminal report: keep it so a finished mission shows the owner's exact reply.
         heldReply.set(target, { mission: value.action.correlation_id, text: shownText });
       }
-    } else if (value.type === 'product.thought') {
+    } else if (value.type === 'product.thought' && typeof value.action.args.text === 'string') {
       sidecar.emit('chat.thought', { id: value.action.id, thread: sidecar.thread, role: 'thought',
         text: value.action.args.text, body: target, at: Date.now(), message_id: value.action.correlation_id });
     } else if (value.type === 'product.report') {

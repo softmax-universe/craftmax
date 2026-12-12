@@ -216,9 +216,9 @@
   },
   "minds/core/build-shapes.js": {
     "classification": "pure-reducer",
-    "executableSignature": "60a054dd745de66afa6ff8468d4ad1c3159ea806621906fba820ea1a63e5f0c2",
-    "callsSignature": "d28e38bc705a48021d6db63f46b17f576b86b435ba2d6e23460112766274a8e6",
-    "callCount": 46,
+    "executableSignature": "0f6ba2b1355511a40e16b8731960e1c800128e592b4903d4a2075ab5fd08000b",
+    "callsSignature": "2a987db19accd1eb6e7dd35c6ae75f41495d415b8acce295e186e2bed29592d9",
+    "callCount": 70,
     "sendSites": [],
     "imports": [
       {

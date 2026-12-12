@@ -45,7 +45,8 @@ const STEP_SCHEMA = {
 export const NATIVE_DECISION_SCHEMA = Object.freeze({
   type: 'object', additionalProperties: false, required: ['action', 'disposition'],
   properties: {
-    thought: { description: 'Brief internal operational status, without detailed reasoning.', anyOf: [{ type: 'string', minLength: 1, maxLength: 160 }, { type: 'null' }] },
+    goal_title: { description: 'Clear synthesized goal retaining original quantities and grounded target details; never a raw confirmation.', anyOf: [{ type: 'string', minLength: 1, maxLength: 240 }, { type: 'null' }] },
+    thought: { description: 'Brief operational status including receipt-confirmed k/N progress for multi-part requests, without detailed reasoning.', anyOf: [{ type: 'string', minLength: 1, maxLength: 160 }, { type: 'null' }] },
     reply: { description: 'Explicit owner-facing speech, or null for silent steps.', anyOf: [{ type: 'string', maxLength: 1024 }, { type: 'null' }] },
     disposition: { type: 'string', enum: ['done', 'needs_help'] },
     action: { anyOf: [{ type: 'null' }, STEP_SCHEMA] },
@@ -383,6 +384,7 @@ export class NativeProduct {
   }
   async cancelGuest() {
     await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id());
+    this.tel('cancelGoal', this.body);
     this.committedObservation = undefined;
     this.pendingSurprises.length = 0;
   }
@@ -400,6 +402,7 @@ export class NativeProduct {
       this.check(epoch, stopFence);
       this.outputs.length = 0;
       this.pendingSurprises.length = 0;
+      this.tel('cancelGoal', this.body);
       this.committedObservation = undefined;
     }
     this.check(epoch, stopFence);
@@ -535,6 +538,7 @@ export class NativeProduct {
           try { this.timeline?.observeChat('self', output.action?.args?.text); } catch { /* memory is best effort */ }
           await this.onOutput(structuredClone(output));
         } else if (['product.report', 'product.thought'].includes(output.type) && output.guest === 'product') {
+          if (output.type === 'product.thought') this.tel('acceptedGoal', this.body, output.action?.args, output.action?.correlation_id);
           await this.onOutput(structuredClone(output));
         } else throw Error('unbound native product effect');
       }
