@@ -33,6 +33,21 @@ export function measureFrames(rows) {
   }
   return counts;
 }
+export function summarizeExecutions(executions,source) {
+  const complete=executions.length===70&&executions.every(e=>e.status==='passed'&&e.source===source);
+  const byClass=Object.fromEntries(['minor','adult'].map(cls=>{
+    const totals={executions:0,actions:0,fields:0,drops:0,rewrites:0,menus:0,menuFields:0};
+    for(const e of executions.filter(e=>e.dataClass===cls&&e.status==='passed'&&e.source===source)) {
+      totals.executions++;
+      for(const key of Object.keys(totals).filter(k=>k!=='executions'))totals[key]+=e.counts[key];
+    }
+    return [cls,{...totals,dropDenominator:totals.actions,rewriteDenominator:totals.actions-totals.menus,
+      dropRate:totals.actions?totals.drops/totals.actions:null,
+      rewriteRate:totals.actions-totals.menus?totals.rewrites/(totals.actions-totals.menus):null}];
+  }));
+  return {source,executions,complete,byClass,accepted:complete&&Object.values(byClass).every(c=>
+    c.actions>0&&c.rewriteDenominator>0&&c.dropRate<0.01&&c.rewriteRate<0.01)};
+}
 export function main() {
   const map=loadStoryMap();validateStoryMap(map);
   const selected=map.stories.filter(s=>s.classification==='measured-player-visible-text');
@@ -70,9 +85,9 @@ export function main() {
     const file=path.join(dir,`${id}-${dataClass}.json`);
     return fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):{id,dataClass,status:'not-run'};
   }));
-  const report={source:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim(),executions,
-    complete:executions.length===70&&executions.every(e=>e.status==='passed')};
+  const source=spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim();
+  const report=summarizeExecutions(executions,source);
   fs.writeFileSync(path.join(dir,'report.json'),JSON.stringify(report,null,2)+'\n',{mode:0o600});
-  console.log(JSON.stringify(report));return report.complete?0:1;
+  console.log(JSON.stringify(report));return report.accepted?0:1;
 }
 if(process.argv[1]===fileURLToPath(import.meta.url))process.exitCode=main();
