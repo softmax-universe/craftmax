@@ -11,11 +11,7 @@ export const vitalsHTML = `<div class="filter-strip">
 <p id="watchdog-status" role="status" hidden></p>
 <div id="vitals" hidden>
   <dl id="vital-fields"></dl>
-  <div class="row"><button id="action-follow" type="button">Follow</button>
-  <button id="action-goto" type="button">Come Here</button>
-  <button id="action-inventory" type="button">Sync Inv</button></div>
   <small id="inventory-status"></small><div id="inventory"></div>
-  <div id="action-notice" class="notice" role="status"></div>
 </div>`;
 
 export const vitalsScript = String.raw`
@@ -42,22 +38,6 @@ export const vitalsScript = String.raw`
     const pos = position(value);
     return pos ? [pos.x,pos.y,pos.z].map(n => Number(n.toFixed(1))).join(' / ') : '—';
   };
-  let inventoryEpoch = 0, inventoryReading = null;
-  const actionPending = new Set();
-  function invalidateInventory() { inventoryEpoch++; inventoryReading = null; }
-  function actionRequest(name) {
-    const owner = liveOwner();
-    if (name === 'follow') {
-      if (!owner.player || owner.online === false) throw Error('Owner must be known and online');
-      return {op:'mc.follow',args:{player:owner.player,dist:3,seconds:60}};
-    }
-    if (name === 'goto') {
-      const pos = position(owner.pos);
-      if (!pos || owner.online === false) throw Error('Owner must be online with a known position');
-      return {op:'mc.goto',args:pos};
-    }
-    return {op:'mc.query',args:{what:'inventory'}};
-  }
   function checkReceipt(result) {
     const outcome = actionOutcome(result);
     if (result.ok === false || failedStatus(outcome.status))
@@ -78,34 +58,8 @@ export const vitalsScript = String.raw`
     fields($('vital-fields'), [['Helper XYZ',xyz(state.pos)],['Owner XYZ',xyz(owner.pos)],
       ['Gaze',gaze ? (gaze.block ?? '') + ' ' + xyz(gaze) : '—'],['Mood',overview.presence?.mood],
       ['Play profile',selectedBody().play_profile ?? overview.status?.play_profile]], true);
-    const reading = inventoryReading?.body === selectedId() ? inventoryReading : null;
-    const inventory = reading?.value ?? state.inventory;
+    const inventory = state.inventory;
     $('inventory').replaceChildren(...(inventory === undefined ? [] : [inspection(inventory)]));
-    $('inventory-status').textContent = reading ? 'Inventory synced · ' + time(reading.at) :
-      inventory === undefined ? 'Inventory unavailable' : 'Inventory · live state';
-    for (const name of ['follow','goto','inventory']) {
-      let unavailable = selectedId() == null;
-      try { actionRequest(name); } catch (_) { unavailable = true; }
-      $('action-' + name).disabled = unavailable || actionPending.has(name);
-    }
+    $('inventory-status').textContent = inventory === undefined ? 'Inventory unavailable' : 'Inventory · live state';
   }
-  for (const name of ['follow','goto','inventory']) $('action-' + name).addEventListener('click',async () => {
-    const body = selectedId(), epoch = inventoryEpoch;
-    if (body == null || actionPending.has(name)) return;
-    actionPending.add(name); renderVitals();
-    try {
-      const result = await post('/api/action',actionRequest(name));
-      if (body !== selectedId()) return;
-      const outcome = checkReceipt(result);
-      if (name === 'inventory' && !result.accepted) {
-        if (epoch !== inventoryEpoch) { $('action-notice').textContent = 'Inventory query superseded by newer state'; return; }
-        const value = result.result ?? result.data ?? result.value ?? result;
-        inventoryReading = {body,at:Date.now(),value:value.inventory ?? value};
-      }
-      $('action-notice').textContent = result.accepted ? 'Action admitted' : 'Receipt · ' + text(outcome.status);
-    } catch(error) {
-      $('action-notice').textContent = error.message;
-      localError('Direct action failed',error.message);
-    } finally { actionPending.delete(name); renderVitals(); }
-  });
 `;

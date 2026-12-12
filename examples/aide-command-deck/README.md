@@ -40,6 +40,37 @@ Required instruction relocated verbatim from `.repopt/notes/worker.md` at b5f418
 
 - Deck models: reserve relay admissions until call.start; hold Speaker calls through reload/rollback readiness. Track all busy threads. Deck `test/{settings,relay}.test.mjs`.
 
+## Architectural planning skills
+
+The native `memory/skills` catalog exposes `expand_build_brief`,
+`compose_site_plan` and `refine_build_details`, with category/tags and input/output
+schemas in the Skills inspector. Factory source changes use the ordinary native
+product build/restart path; this projection does not grant an execution bypass.
+
+Required invariant: architectural briefs are advisory, never stock, claim,
+visibility or completion evidence. The Slow planner is instructed to select a
+brief/site skill on round one before placement, query unknown support silently,
+then select a finishing pass after shell receipts. Explicit owner requirements
+(including roofless builds) override aesthetic defaults. No keyword intent router
+or location/material questionnaire is added.
+
+Suggested mechanism: `expand_build_brief {}` creates a timber/stone default with
+six material roles, framed 1×2 entrance, articulated roof, windows, porch and
+furnishings. Optional style, palette, dimensions, facing, interior and roof refine
+it. The observed owner-scoped World/Profile projection is passed at turn admission;
+remembered materials/preferences remain advisory. `compose_site_plan` accepts
+`zone_names` (landmark followed by 3–6 secondary zones), emits disjoint footprints
+including overhangs, connecting paths, planting, lighting and work order. Without
+an observed `{x,floor_y,z}` anchor it emits relative offsets only. Native results
+persist across planner rounds and appear under Thought as a readable Build Plan;
+skill selection is visible in Active Recall. Finishing checklists never mark cells
+as placed; only normal adapter receipts can do that.
+
+Offline coverage: `cargo test --locked --manifest-path
+coglets/minecraft-product/Cargo.toml` and `node --test
+examples/aide-command-deck/test/*.test.mjs`. Authored decisions prove policy and
+projection, not live-model adherence or the appearance of a Paper build.
+
 ## Face presence
 
 [Face presence & narrator](face-presence.md) projects live phases and bounded
@@ -146,6 +177,28 @@ These offline proofs do not claim live inference, acoustic or rendered Paper pro
 ## Build consent, World-Memory and operator controls
 
 AIDE Harness V4 (`run-v4.mjs`, `relay.mjs`, `factory.mjs`) was removed; the Deck runs only on the native Coglet host (`run.mjs`). Launch it locally with `scripts/demo-coglet.sh`.
+
+### Factory patch API
+
+Send JSON to `POST /api/factory/patches` with the exact Deck Origin while the
+selected helper is live and idle. Supply a draft or request Factory-generated
+planner guidance from the configured Factory model.
+
+```json
+{"generate_skill":"goto"}
+```
+```json
+{"kind":"memory","target":"journal","op":"add","summary":"Record a local journal note","payload":{"text":"The east path ends at a spruce gate."}}
+```
+
+A skill `update` draft takes `payload.guidance` and applies advisory guidance
+to the next planner prompt for the selected product session. The installed skill,
+operation and argument contract remain fixed. A journal `add` commits the exact
+text to the selected helper's native Memory index. Code promotion and other
+unbound operations return rejected receipts. The Factory panel shows the
+process-local proposal audit and settlement. The journal is separate from the
+episodic timeline and prompt recall.
+
 
 For trusted local creative/Command Deck sessions only, explicitly set
 `CRAFTMAX_AUTO_APPROVE_BUILD=1` before launch to grant standing build consent
@@ -277,6 +330,15 @@ is session/task elapsed, not an inferred per-phase duration.
 See also [Connector](../../connector/README.md)
 for transport/owner-text custody. Do not attach two Connectors to one adapter:
 a second adapter connection replaces the first.
+
+## Memory navigation and search
+
+Click any `memory/*` graph node to open its compact view and focus Memory Search.
+The shared search bar filters collapsed entry text immediately; choose Active coglet
+or All Memory (Timeline, World & Builds, Skills, Profile, Minecraft KB, Updates).
+Counts show matching entries, not occurrences. Clear restores the current scope.
+Minecraft KB renders the bundled Java 26.4 entries from `minecraft-kb.mjs`;
+references and remembered context remain advisory, never action authority.
 
 ## Optional push-to-talk and spoken replies
 
@@ -445,3 +507,19 @@ happened recently?" is answered from observed facts only. It is advisory memory 
 
 Flightdeck: `/api/overview` carries `memory["memory/timeline"][body]`, SSE emits `memory.timeline`, and the Memory
 panel renders time/icon/narrative rows with a Copy JSON pill. The coglet also appears in Coglets & Bus as a Memory node.
+
+memory/world build registry (`build-registry.mjs`): completed `mc.fill_area`/`mc.place`/`mc.clear_area`/`mc.blueprint` adapter
+receipts are recorded by the host (not the model) per owner under `<state>/build-registry/`: name, inclusive bounds, center,
+floor_y, materials, doorway/notes, timestamp. Each change emits `memory.world` (`{timestamp, coglet:'memory/world', action,
+summary}`) which feeds the Memory panel's update log, and the planner prompt gains a `world_memory` field (Slow L4) so the
+helper knows its own structures without re-exploring. Bounds are advisory and never action authority.
+
+## Memory panel tabs and Update Log
+
+The Memory panel is organised in tabs, each with a color-coded count pill: Timeline, World & Builds, Skills, Profile
+and Updates (selection persists in localStorage; arrow keys move between tabs). Skills render as one auto-collapsed
+`<details>` row per skill (operation pill, name, installed/verified badge); expanding shows Version, Description,
+Args schema and Verification. `memory-updates.mjs` diffs consecutive read-only projections per body (timeline, world,
+skills, profile) into a bounded chronological log, exposed as `memory["memory/updates"]` and shown on the Updates tab
+(timestamp, target memory coglet pill, concise summary/diff). It records observed mutations only and grants no
+recall/write/action authority. DOM check: `node scripts/smoke-coglet/memory-ui.mjs [screenshot.png]`.

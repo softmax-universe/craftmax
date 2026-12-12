@@ -81,12 +81,18 @@ export const busScript = String.raw`
     if (/database|memory|blackboard/.test(kind)) return 'Memory';
     return 'Interface';
   }
-  function healthy(item) { return ['healthy','running','ready','ok','connected','active','projected'].includes(String(item.health ?? item.status).toLowerCase()); }
+  const cogletState = item => String(item.health ?? item.status ?? 'unknown').toLowerCase();
+  function healthy(item) { return ['healthy','running','ready','ok','connected','active','projected'].includes(cogletState(item)); }
+  const cogletTone = item => healthy(item) ? 'healthy' : ['degraded','warning','warn'].includes(cogletState(item)) ? 'warning' : 'error';
+  function cogletReason(item) {
+    const reason = item.reason ?? item.last_error ?? item.error ?? item.internal?.state?.last_error;
+    return typeof reason === 'object' && reason !== null ? String(reason.message ?? reason.code ?? 'Unknown error') : reason == null ? '' : String(reason);
+  }
   function renderTopology(coglets,hops,mode) {
     const names = new Set(coglets.map(item => item.name));
     const edges = [...new Map(hops.filter(hop => hop.from !== hop.to && names.has(hop.from) && names.has(hop.to))
       .map(hop => [JSON.stringify([hop.from,hop.to]),[hop.from,hop.to]])).values()];
-    const key = JSON.stringify([coglets.map(item => [item.name,cogletClass(item),healthy(item)]),edges,mode,pickedCoglet]);
+    const key = JSON.stringify([coglets.map(item => [item.name,cogletClass(item),cogletState(item)]),edges,mode,pickedCoglet]);
     if (key !== topologyPaint) {
       topologyPaint = key;
       const target = $('topology');
@@ -99,8 +105,8 @@ export const busScript = String.raw`
         if (!nodes.length) continue;
         const group = {kind,nodes,y};
         groups.push(group);
-        nodes.forEach((item,index) => coords.set(item.name,[80 + (index%2)*153,y + 18 + Math.floor(index/2)*25]));
-        y += 23 + Math.ceil(nodes.length/2)*25;
+        nodes.forEach((item,index) => coords.set(item.name,[80 + (index%2)*153,y + 18 + Math.floor(index/2)*40]));
+        y += 23 + Math.ceil(nodes.length/2)*40;
       }
       const chart = svg('svg',{viewBox:'0 0 320 ' + Math.max(55,y),role:'group','aria-label':mode + ' coglet topology'});
       const caption = svg('text',{x:10,y:19,class:'topology-caption'});
@@ -117,17 +123,25 @@ export const busScript = String.raw`
         for (const item of group.nodes) {
           const [x,nodeY] = coords.get(item.name);
           const node = svg('g',{role:'button',tabindex:0,'aria-label':displayName(item.name),
-            'aria-pressed':String(pickedCoglet === item.name),class:'topology-node'});
+            'aria-pressed':String(pickedCoglet === item.name),class:'topology-node','data-coglet-name':item.name,'data-health':cogletTone(item)});
           const title = svg('title'); title.textContent = displayName(item.name);
           const name = svg('text',{x:x-56,y:nodeY+4});
           const label = String(displayName(item.name));
           name.textContent = label.length > 20 ? label.slice(0,19) + '…' : label;
-          node.append(title,svg('rect',{x:x-70,y:nodeY-9,width:140,height:20,rx:4}),
-            svg('circle',{cx:x-63,cy:nodeY+1,r:3,class:healthy(item) ? 'online' : 'offline'}),name);
+          node.append(title,svg('rect',{x:x-70,y:nodeY-9,width:140,height:healthy(item) ? 20 : 35,rx:4,class:'node-card'}),
+            svg('circle',{cx:x-63,cy:nodeY+1,r:3,class:'status-dot'}),name);
+          if (!healthy(item)) {
+            const pill = svg('g',{class:'state-pill'});
+            const state = cogletState(item), text = svg('text',{x:x-54,y:nodeY+21});
+            text.textContent = state.length > 18 ? state.slice(0,17) + '…' : state;
+            pill.append(svg('rect',{x:x-58,y:nodeY+10,width:Math.min(112,state.length*6+10),height:13,rx:6}),text);
+            node.append(pill);
+          }
           const select = () => {
             pickedCoglet = pickedCoglet === item.name ? undefined : item.name;
             renderBus();
-            topologyButtons.get(item.name)?.focus?.();
+            if (item.name.startsWith('memory/')) openMemoryCoglet(item.name);
+            else topologyButtons.get(item.name)?.focus?.();
           };
           node.addEventListener('click',select);
           node.addEventListener('keydown',event => {
@@ -147,14 +161,40 @@ export const busScript = String.raw`
     if (item && inspection !== cogletPaint) {
       cogletPaint = inspection;
       const digest = make('dl');
+      rememberDetails(inspector);
+      const internal = object(item.internal), state = object(internal.state);
+      const summary = make('div',undefined,'coglet-summary');
+      const status = make('span',cogletState(item),'coglet-status'); status.dataset.health = cogletTone(item);
+      const errors = make('span',String(item.errors ?? state.errors ?? 0) + ' errors','coglet-errors');
+      errors.title = cogletReason(item) || 'No errors';
+      errors.dataset.health = Number(item.errors ?? state.errors ?? 0) > 0 ? 'error' : 'healthy';
+      summary.append(status,make('strong',displayName(item.name)),make('span',String(item.calls ?? state.calls ?? 0) + ' calls'),errors);
+      summary.append(make('span','p95 ' + (item.p95_ms == null ? '—' : milliseconds(item.p95_ms))));
+      summary.append(make('span','last ' + (item.last_ms == null && state.last_ms == null ? '—' : milliseconds(item.last_ms ?? state.last_ms))));
+      summary.append(copyJSON(item));
+      const spark = (label,series) => {
+        const chart = svg('svg',{viewBox:'0 0 160 24',width:160,height:24,role:'img','aria-label':label,class:'coglet-sparkline'});
+        const title = svg('title'); title.textContent = label; chart.append(title);
+        const peak = Math.max(1,...series.map(s => Number(s.ms) || 1));
+        series.slice(-32).forEach((s,i,all) => {
+          const x = 2 + i*154/Math.max(1,all.length-1), y = 22 - 20*(Number(s.ms) || 1)/peak;
+          chart.append(svg('line',{x1:x,y1:22,x2:x,y2:y,stroke:s.error || /error|failed/i.test(s.kind ?? '') ? '#ff6577' : s.ms > 100 ? '#ffc568' : s.direction === 'in' ? '#77c9ff' : '#6ee7b7'}));
+        });
+        return chart;
+      };
+      const inbox = list(internal.inbox), outbox = list(internal.outbox);
+      const activity = [...inbox.map(s => ({...s,direction:'in'})),...outbox.map(s => ({...s,direction:'out'}))].sort((a,b) => (a.at ?? 0)-(b.at ?? 0));
+      const charts = make('div',undefined,'coglet-charts');
+      charts.append(spark('Message latency',activity),spark('Inbox / Outbox activity',activity.map(s => ({...s,ms:1}))));
+      const recent = details('Recent messages',{},'coglet-recent:' + item.name);
+      recent.className = 'coglet-recent'; recent.replaceChildren(make('summary','Recent messages'));
       // Host/adapter nodes have no /code, /data or Grants: omit N/A rows rather than print 'unknown'.
       const present = value => value !== undefined && value !== null && value !== '' && !(Array.isArray(value) && !value.length);
-      fields(digest,[['Coglet',displayName(item.name)],['State',item.state ?? item.health ?? item.status],
+      fields(digest,[
         ['/code',item.code_revision ?? item.tree_hash ?? item.TreeHash ?? item.sha ?? item.revision],
-        ['/data',item.data_revision],['Grants',item.grants ?? item.capabilities],
-        ['Calls',item.calls],['p95',item.p95_ms == null ? null : milliseconds(item.p95_ms)]].filter(([,value]) => present(value)),true);
+        ['/data',item.data_revision],['Grants',item.grants ?? item.capabilities]].filter(([,value]) => present(value)),true);
       // Structured internals: scalar rows and message lists, never raw JSON.
-      const internal = object(item.internal), sections = [digest];
+      const sections = [summary,charts,digest,recent];
       const plain = value => value === undefined || value === null ? '—' : typeof value === 'object' ? Object.entries(value)
         .map(([key,inner]) => key + ' ' + (inner === null || typeof inner !== 'object' ? inner : '…')).join(' · ') : String(value);
       const rows = (title,source) => {
@@ -169,15 +209,15 @@ export const busScript = String.raw`
         const block = make('ul',undefined,'coglet-messages');
         for (const message of entries) block.append(make('li',[time(message.at),displayName(verb === 'from' ? message.from : message.to),message.kind,message.summary,
           message.ms == null ? null : milliseconds(message.ms)].filter(Boolean).join(' · ')));
-        sections.push(make('h4',title),block);
+        recent.append(make('h4',title),block);
       };
-      rows('State',internal.state); messages('Inbox',internal.inbox,'from');
+      messages('Inbox',internal.inbox,'from');
       messages('Outbox',internal.outbox,'to'); rows('Context',internal.context);
-      const all = make('details'); all.append(make('summary','All fields'),structured(item)); sections.push(all);
-      inspector.replaceChildren(copyJSON(item),...sections);
+      const all = details('All fields',item,'coglet-all:' + item.name); sections.push(all);
+      inspector.replaceChildren(...sections);
       if (item.name.startsWith('memory/')) {
         const open = make('button','Inspect ' + (item.title ?? item.name)); open.type = 'button';
-        open.addEventListener('click',() => { setDisclosure('memory',true); renderMemory(); $('memory-' + item.name.split('/')[1])?.scrollIntoView?.({block:'nearest'}); });
+        open.addEventListener('click',() => openMemoryCoglet(item.name));
         inspector.append(open);
       }
     }
@@ -195,7 +235,7 @@ export const busScript = String.raw`
   }
   function renderBus() {
     const status = object(overview.status), coglets = list(overview.coglets);
-    const mode = /native|fsf|coglet/i.test(status.mode) ? 'Native FSF' : 'Runtime unknown';
+    const mode = /native|fsf|coglet/i.test(status.mode) ? 'Native FSF' : 'Coglet runtime';
     const hops = busHops();
     const presenceHop = hops.findLast(hop => hop.tags.includes('presence') && hop.entry.type === 'bus');
     const presenceEvent = presenceHop?.entry.data.event;
@@ -206,7 +246,10 @@ export const busScript = String.raw`
     const latencies = coglets.map(item => item.p95_ms).filter(Number.isFinite);
     const p95 = status.bus_p95_ms ?? (latencies.length ? Math.max(...latencies) : null);
     const latest = hops.findLast(hop => hop.entry.type === 'bus');
-    rackSummary('bus',coglets.filter(healthy).length + '/' + coglets.length + ' healthy · Presence ' +
+    const unhealthy = coglets.filter(item => !healthy(item));
+    $('bus-toggle').dataset.health = unhealthy.length ? 'error' : 'healthy';
+    rackSummary('bus',(coglets.length-unhealthy.length) + '/' + coglets.length + ' healthy' +
+      (unhealthy.length ? ' · ' + unhealthy.length + ' unhealthy: ' + unhealthy.map(item => displayName(item.name)).join(', ') : '') + ' · Presence ' +
       (Array.isArray(present) ? present.length : present ?? '—') + '/' + (limit ?? '—') + ' · ' +
       (Array.isArray(held) ? held.length : held ?? '—') + ' held · ' +
       (p95 != null ? (status.bus_p95_ms != null ? 'p95 ' : 'max p95 ') + milliseconds(p95) : 'p95 —') +

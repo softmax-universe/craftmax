@@ -1,6 +1,7 @@
 // Headless Chromium checks of the real Flightdeck page (S8 UI hygiene gate).
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
+import { auditFlightdeck } from './audit.mjs';
 
 export async function openDeck(origin) {
   const { chromium } = await import('playwright-core');
@@ -15,7 +16,7 @@ export async function openDeck(origin) {
   return { browser, page, pageErrors, close: () => browser.close() };
 }
 
-const PANELS = [['memory', 'Memory'], ['build', 'Build Plan'], ['work', 'Work & Factory'], ['slow', 'Slow Prompt'], ['bus', 'Coglets & Bus']];
+const PANELS = [['memory', 'Memory'], ['build', 'Build Plan'], ['work', 'Work'], ['factory', 'Factory'], ['slow', 'Slow Prompt'], ['bus', 'Coglets & Bus']];
 
 async function expand(page, id) {
   const hidden = await page.$eval(`#${id}-body`, n => n.hidden);
@@ -32,6 +33,8 @@ export async function panelText(page, id) {
 // S8: every panel structured + non-empty, hygiene gates. `expect` lists panel-specific needles.
 export async function uiHygiene(page, { expect = {} } = {}) {
   const out = {};
+  const removed = await page.$$eval('#rack-expand,#rack-minimize,.rack-actions,#action-follow,#action-goto,#action-inventory,#action-notice', nodes => nodes.map(n => n.id || n.className));
+  assert.deepEqual(removed, [], 'bulk panel and direct helper action controls are removed');
   for (const [id, title] of PANELS) {
     const text = await panelText(page, id);
     out[id] = text;
@@ -52,7 +55,9 @@ export async function uiHygiene(page, { expect = {} } = {}) {
   assert.doesNotMatch(dom.body, /HUD · /, 'no literal "HUD · " prefix');
   assert.doesNotMatch(dom.body, /\b\d+\.\d+\s?ms\b/, 'latencies are rounded integers');
   for (const [id, present] of dom.pills) assert.ok(present, `${id} filter pill present`);
-  return { panels: out, dom };
+  // Field-by-field audit: expands every panel/tab/<details>/coglet/hop/task and rejects placeholder or legacy values.
+  const audit = await auditFlightdeck(page);
+  return { panels: out, dom, audit };
 }
 
 // Thought vs Reply filter pills. With thoughts in the feed, toggling the pill must change what is shown and

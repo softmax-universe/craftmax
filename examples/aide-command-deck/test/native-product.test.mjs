@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { until } from '../../../connector/test/endpoint.mjs';
-import { COGLET_REVISION } from '../coglet-host.mjs';
+import { COGLET_REVISION, fitsCogletRequest } from '../coglet-host.mjs';
 import { nativeDeck } from '../native-deck.mjs';
 import { NativeProduct, NATIVE_PRODUCT_SOURCES as sources } from '../native-product.mjs';
 
@@ -59,7 +59,28 @@ function fixture(t, { dispatch, act, handle, initiallyOnline = true } = {}) {
   return { product, connector, calls, events, outputs, modelCalls, actionResults, notify, isClosed: () => closed };
 }
 
-for (const mode of ['metadata', 'offline', 'route', 'closed', 'closed-chat']) test(`Deck reacquires custody for the next chat (${mode})`, async t => {
+test('escaped advisory memory is omitted when the complete chat event exceeds the host frame', async t => {
+  const f = fixture(t, { handle() {} });
+  const memoryContextJson = JSON.stringify({ world: { builds: [{ note: '"'.repeat(7400) }] } });
+  assert.ok(Buffer.byteLength(memoryContextJson) < 16384);
+  const text = 'x'.repeat(4096);
+  await f.product.chat(text, { correlation_id: corr, memoryContextJson });
+  const event = f.events.find(e => e.kind === 'user.request');
+  assert.equal(event.payload.intent, text);
+  assert.equal(event.payload.memory_context_json, undefined);
+  const { guest, ...wire } = event;
+  assert.ok(fitsCogletRequest({ op: 'event', guest, event: wire }));
+  assert.equal(f.isClosed(), false);
+});
+
+test('small advisory memory remains available to the native planner', async t => {
+  const f = fixture(t, { handle() {} });
+  const memoryContextJson = JSON.stringify({ world: { builds: [] } });
+  await f.product.chat('Build a house', { correlation_id: corr, memoryContextJson });
+  assert.equal(f.events.find(e => e.kind === 'user.request').payload.memory_context_json, memoryContextJson);
+});
+
+for (const mode of ['metadata' , 'offline', 'route', 'closed', 'closed-chat']) test(`Deck reacquires custody for the next chat (${mode})`, async t => {
   const directory = mkdtempSync(join(tmpdir(), 'native-reannounce-'));
   const connector = new EventEmitter(), errors = [], calls = [], hosts = [];
   connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
@@ -881,7 +902,9 @@ test('only the authenticated route supplies planner operations', async t => {
   const f = fixture(t, {
     dispatch(message) {
       const action = message.payload.schema.properties.action.anyOf[1];
-      assert.deepEqual(action.properties.skill.enum, ['query', 'place', 'blueprint']);
+      assert.deepEqual(action.properties.skill.enum, ['query', 'place', 'blueprint', 'expand_build_brief', 'compose_site_plan', 'refine_build_details', 'kb_search', 'kb_read']);
+      assert.deepEqual(message.payload.schema.properties.actions.anyOf[1].items.properties.skill.enum,
+        ['query', 'place', 'blueprint', 'kb_search', 'kb_read']);
       return { action: null };
     },
   });
@@ -908,4 +931,53 @@ test('malformed committed area payloads and explicit follow players never reach 
     await assert.rejects(f.product.chat('Run a skill', { correlation_id: corr }));
     assert.equal(f.calls.length, 0);
   }
+});
+
+test('native pump drains 64 full eight-step rounds with speech and terminal report', async t => {
+  let rounds = 0, actions = 0;
+  const step = { skill: 'come', args_json: '{}' };
+  const f = fixture(t, {
+    dispatch: () => ({ action: null, actions: Array(8).fill(step), reply: 'Working.', thought: 'Working' }),
+    handle({ event, guest, model, output }) {
+      const dispatchStep = () => {
+        output('minecraft.act', { op: 'mc.goto', args_json: '{}' });
+        output('product.report', { status: 'working' });
+      };
+      if (event.kind === 'user.request') { output('product.report', { status: 'planning' }); model(); }
+      if (event.kind === 'model.result') {
+        rounds++;
+        output('product.thought', { text: 'Working' });
+        output('face.say', { text: 'Working.' });
+        dispatchStep();
+      }
+      if (guest === 'face') output('speech.speak_chunk', event.payload, 'face');
+      if (event.kind === 'body.receipt') {
+        actions++;
+        if (actions === 64 * 8) {
+          output('face.say', { text: 'Reached the limit.' });
+          output('product.report', { status: 'bounded' });
+        } else if (actions % 8 === 0) model();
+        else dispatchStep();
+      }
+    },
+  });
+  await f.product.chat('Build', { correlation_id: corr });
+  assert.equal(rounds, 64);
+  assert.equal(f.calls.length, 512);
+  assert.equal(f.outputs.at(-1).action.args.status, 'bounded');
+  assert.equal(f.isClosed(), false);
+});
+
+test('oversized serialized model decisions become a guest failure without retiring the host', async t => {
+  const step = { skill: 'come', args_json: '{}'.padEnd(4096) };
+  const f = fixture(t, {
+    dispatch: (_message, _options, attempt) => ({ action: null, actions: Array(attempt === 1 ? 8 : 7).fill(step) }),
+    handle({ event, model }) { if (event.kind === 'user.request') model(); },
+  });
+  await f.product.chat('Oversized plan', { correlation_id: corr });
+  assert.deepEqual(f.events.at(-1).payload, { request_id: requestId, error: 'model_failure' });
+  assert.equal(f.isClosed(), false);
+  assert.equal(f.calls.length, 0);
+  await f.product.chat('Smaller plan', { correlation_id: corr });
+  assert.equal(JSON.parse(f.events.at(-1).payload.decision_json).actions.length, 7);
 });

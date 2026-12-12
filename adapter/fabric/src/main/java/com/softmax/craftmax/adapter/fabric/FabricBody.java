@@ -55,7 +55,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         cargo=new FabricCargo(entity,helper.kind().equals("golem"));
         navigation=new FabricGroundNavigation(entity,this::canRoam);
         protectionActor=owner();
-        away=new AwayWork(runtime.state.away.getOrDefault(helper.owner(),false),protectionActor!=null,
+        away=new AwayWork(runtime.state.away.getOrDefault(helper.owner(),runtime.awayWorkDefault),protectionActor!=null,
             runtime.awayMillis,runtime.awayActions,()->System.nanoTime()/1_000_000);
         runner = new TaskRunner(this, () -> System.nanoTime() / 1_000_000, (task, pos) -> runtime.emit("mc.stuck", this, Map.of("task", task, "pos", pos, "reason", "no_progress")));
         presence = new FabricPresence(this);
@@ -183,6 +183,14 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
             && level().hasChunkAt(pos) && level().getWorldBorder().isWithinBounds(pos);
     }
     @Override public boolean claimedBlock(AreaWork.Cell c) { return claimed(new BlockPos(c.x(), c.y(), c.z())); }
+    @Override public Vec3 targetPosition(String id) { return FabricMovementTargets.resolve(this, id); }
+    @Override public boolean fastTravel() { return runtime.creativeHelper && !runtime.enforceClaims; }
+    @Override public void prepareTravel(Vec3 target) {
+        if (fastTravel() && workRefusal() == null && runtime.claimed(helper.owner(), dimension(), target)) {
+            BlockPos p = BlockPos.containing(target.x(), target.y(), target.z());
+            if (level().isInWorldBounds(p) && level().getWorldBorder().isWithinBounds(p)) level().getChunkAt(p);
+        }
+    }
     @Override public boolean canRoam(Vec3 to) {
         if(to==null) return false;
         if(runtime.host.claims()!=runtime.defaultClaims || !runtime.enforceClaims) return claimed(BlockPos.containing(to.x(),to.y(),to.z()));
@@ -356,6 +364,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         return level().getEntities(entity, entity.getBoundingBox().inflate(16), e -> visible(e.getEyePosition(), null,16))
             .stream().sorted(Comparator.comparing(e -> e.getUUID().toString())).limit(128).map(e -> {
                 Map<String,Object> row = new LinkedHashMap<>(); row.put("kind",BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString()); row.put("pos",pos(e.blockPosition()));
+                if (!(e instanceof ServerPlayer)) row.put("entity", "e_" + e.getUUID());
+                if (!(e instanceof ServerPlayer) && e.getCustomName() != null) row.put("name", EntityNames.observed(e.getCustomName().getString()));
                 if (e instanceof ServerPlayer p) { row.put("player",runtime.state.playerId(p.getUUID())); row.put("data_class",runtime.dataClass(p.getUUID())); }
                 return row;
             }).toList();

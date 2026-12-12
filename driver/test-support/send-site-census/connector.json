@@ -146,7 +146,7 @@
   },
   "connector/capability-catalog.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "54a4789a104da186d1650c23d85cfb14fd749b9526a6041116a9e633dc3ef5d6",
+    "executableSignature": "bc98e1eb0dc0819b8566dfa836f7753eb8b075d9f050f94006be16e58a7f2242",
     "callsSignature": "9b59798e6d61d69e834530287b16313d15db34b7da04e16233a0140a1d717133",
     "callCount": 122,
     "sendSites": [],
@@ -1237,8 +1237,8 @@
   },
   "connector/paper/restart.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "c7bb7b127edd72d9f3cf32b34e2b856a837d742ec953793cae3fbe2ad746c4fd",
-    "callsSignature": "3ab35918f8ac652542d6edb863634e420b5efa302b44f55ee96b376d746c8cf3",
+    "executableSignature": "4690e48d92b6bedaa2d8c47c774fca88c943535b01c999d6b3ca5b92cdb20065",
+    "callsSignature": "ba0163f9c21ceab5011a9bc6a4d62f949934f45815dd89846a9f8621eea94990",
     "callCount": 228,
     "sendSites": [
       {
@@ -2374,9 +2374,9 @@
   },
   "connector/voice/tts.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "0ba8608958fd07bed471591ac351390e40d08d1f0ae1007de30fe4f25773d236",
-    "callsSignature": "0fd586b84e7c9189a22d35afcaa94a9502e4837271724cc299d3ac46cd6429a3",
-    "callCount": 30,
+    "executableSignature": "56f84c13a00030e5350bca1bb9e6eb1c4bb3fb626d30bc27186423b33df3d105",
+    "callsSignature": "e0d9eb638a1b7b79839d28dd1154e5b6cb565c00933226de67cd2656035417f8",
+    "callCount": 41,
     "sendSites": [],
     "imports": []
   },

@@ -58,7 +58,13 @@ jobs:
       - name: Install headless Chromium
         run: npx --prefix scripts/smoke-coglet playwright-core install --with-deps chromium
       - name: Smoke harness unit tests
+        env:
+          PLAYWRIGHT_USE_BUNDLED: '1'
         run: node --test scripts/smoke-coglet/*.test.mjs
+      - name: Memory panel DOM check (tabs, collapsed skill rows, update log)
+        env:
+          PLAYWRIGHT_USE_BUNDLED: '1'
+        run: node scripts/smoke-coglet/memory-ui.mjs
       - name: S0 S1 S2 S8 (fresh isolated stack per scenario)
         env:
           COGLET_BIN: ${{ github.workspace }}/examples/coglet-companion/target/release/craftmax-coglet-companion

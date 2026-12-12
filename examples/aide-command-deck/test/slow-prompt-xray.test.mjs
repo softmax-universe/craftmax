@@ -44,11 +44,6 @@ const project=opts=>projectSlowLoopXRay({sanitize,...opts});
 test('projects five observed layers, canonical registration, profiles, command-time gaze and shared metadata',t=>{
   const {root,write}=fixture(t);
   write('instances/speaker/workspace.ts','const provider = "DO-NOT-PROJECT";\nexport const prompt = `Standing policy: use receipts.`;');
-  const git=(...args)=>execFileSync('git',args,{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
-  git('init','--bare',join(root,'coglets.git'));
-  const tree=git('--git-dir='+join(root,'coglets.git'),'mktree');
-  const blob=git('-c','user.name=Test','-c','user.email=test@localhost','--git-dir='+join(root,'coglets.git'),'commit-tree',tree,'-m','Policy fixture');
-  git('--git-dir='+join(root,'coglets.git'),'update-ref','refs/heads/speaker',blob);
   const mount=`data/speaker/memory/${digest('thread-a')}/shared/general/apps/craftmax.md`;
   write(mount,'Guide metadata only.');
   write('shared/general/apps/ignore.txt','not markdown');
@@ -62,7 +57,7 @@ test('projects five observed layers, canonical registration, profiles, command-t
   assert.deepEqual(view.layers.map(l=>l.id),['L1','L2','L3','L4','L5']);
   assert.equal(view.read_only,true);
   assert.equal(layer(view,'L1').policy.text,'Standing policy: use receipts.');
-  assert.equal(layer(view,'L1').speaker_sha,blob);
+  assert.ok(!JSON.stringify(layer(view,'L1')).match(/speaker_sha|refs\/heads|non-v4/));
   assert.equal(layer(view,'L2').registrationDigest,registrationDigest(registration));
   assert.deepEqual(layer(view,'L2').bodies.map(b=>b.play_profile),['creative-sandbox','public-minor','survival']);
   assert.deepEqual(layer(view,'L2').bodies.map(b=>b.reply_mode),['blocklist-moderation','strict-allowlist','blocklist-moderation']);
@@ -84,6 +79,72 @@ test('projects five observed layers, canonical registration, profiles, command-t
   assert.ok(!JSON.stringify(view).includes('not projected'));
   for(const l of view.layers)assert.equal(l.size.estimate.count,Math.ceil(l.size.bytes/4));
   assert.equal(JSON.stringify({...inputs,states:[...states]}),before,'no input mutation');
+});
+
+const nativePrompt={instruction:'You control a Minecraft helper. Never invent coordinates.',
+  output:{thought:'Short status',reply:'Concise text or null',action:'skill or null'},finish:'Set action to null when satisfied.',
+  owner_request:'build a tower here',command_owner_snapshot:pose,play_profile:'creative-sandbox',
+  catalog:{skills:[{id:'come',version:1,op:'mc.goto',description:'Move to the owner.'},{id:'dig',version:1,op:'mc.dig',description:'Dig.'}]},
+  observation_wire_json:JSON.stringify({method:'mc.state',params:{data:{hp:18}}}),
+  adapter_receipts_json:[JSON.stringify({op:'mc.goto',source:'adapter',result:{status:'done',code:'arrived'}})]};
+
+test('native prompt_xray fills L1-L5 from the live planner input without AIDE v4 sources',t=>{
+  const {root,write}=fixture(t);
+  write('instances/speaker/workspace.ts','export const prompt = `LEGACY-SPEAKER-POLICY`;');
+  const board={world:'test',recentBuilds:[{id:'b1',name:'Tower',center:{x:1,y:64,z:1}}]};
+  const view=project({nativePrompt,workspaceDir:root,activeBody:'h_a',bodies,worldMemory:board,
+    lastCommand:{id:'m1',thread:'thread-a',context:{body:'h_a',command_id:'c1',at:5}}});
+  assert.deepEqual(view.layers.map(l=>l.id),['L1','L2','L3','L4','L5']);
+  const l1=layer(view,'L1');
+  assert.equal(l1.policy.available,true);assert.equal(l1.policy.source,'native.slow_loop.prompt_xray');
+  assert.match(l1.policy.text,/^You control a Minecraft helper\. Never invent coordinates\.\n\nOutput contract:\n- thought: Short status\n- reply: Concise text or null\n- action: skill or null\n\nFinish: Set action to null when satisfied\.$/);
+  assert.equal(layer(view,'L1').title,'Standing Policy & Output Contract');
+  assert.deepEqual(layer(view,'L2').skills.map(k=>k.id),['come','dig']);
+  assert.equal(layer(view,'L3').owner_request,'build a tower here');
+  assert.deepEqual(layer(view,'L3').owner_snapshot,pose);
+  assert.equal(layer(view,'L4').observation.params.data.hp,18);
+  assert.equal(layer(view,'L4').blackboard.recentBuilds[0].name,'Tower');
+  assert.deepEqual(layer(view,'L4').shared_files,[]);
+  assert.equal(layer(view,'L5').available,true);
+  assert.equal(layer(view,'L5').receipts[0].result.code,'arrived');
+  const text=JSON.stringify(view);
+  for(const dead of ['LEGACY-SPEAKER-POLICY','speaker_sha','refs/heads/speaker','non-v4','Speaker Inbox'])assert.ok(!text.includes(dead),dead);
+});
+
+test('native mode before the first planner request reports waiting, not legacy v4 prose',t=>{
+  const view=project({nativePrompt:null,activeBody:'h_a',bodies});
+  assert.equal(layer(view,'L1').policy.available,false);
+  assert.equal(layer(view,'L1').policy.reason,'Waiting for the first native planner request');
+  assert.equal(layer(view,'L5').available,false);
+  assert.ok(!JSON.stringify(view).match(/refs\/heads|non-v4|speaker_sha/));
+});
+
+test('native prompt text is sanitized before exposure',t=>{
+  const secret='native-test-secret-123456789',clean=v=>JSON.parse(JSON.stringify(v).replaceAll(secret,'[redacted]'));
+  const view=project({sanitize:clean,nativePrompt:{...nativePrompt,instruction:'Policy '+secret,owner_request:secret}});
+  assert.ok(!JSON.stringify(view).includes(secret));
+  assert.match(layer(view,'L1').policy.text,/Policy \[redacted\]/);
+});
+
+test('native L3 never borrows envelope or gaze from another admitted turn',()=>{
+  const view=project({activeBody:'h_b',bodies,lastCommand:admitted,
+    nativePrompt:{...nativePrompt,owner_request:'helper B request',command_owner_snapshot:null}});
+  const l3=layer(view,'L3');
+  assert.equal(l3.owner_request,'helper B request');
+  assert.equal(l3.owner_snapshot,null);
+  for(const field of ['body','command_id','message_id','owner','at'])assert.equal(l3[field],undefined);
+});
+
+test('native decoded observation and receipt keys are redacted with the production sanitizer',t=>{
+  const secret='native-key-secret-123456789',previous=process.env.FD4_TEST_SECRET;
+  process.env.FD4_TEST_SECRET=secret;
+  t.after(()=>{if(previous===undefined)delete process.env.FD4_TEST_SECRET;else process.env.FD4_TEST_SECRET=previous;});
+  const value=JSON.stringify({[secret]:secret,nested:{[secret]:'safe'},['api_key_'+secret]:'DO-NOT-EXPOSE'});
+  const view=project({nativePrompt:{...nativePrompt,observation_wire_json:value,adapter_receipts_json:[value]}});
+  assert.ok(!JSON.stringify(view).includes(secret));
+  assert.ok(!JSON.stringify(view).includes('DO-NOT-EXPOSE'));
+  assert.ok(JSON.stringify(layer(view,'L4')).includes('[redacted]'));
+  assert.ok(JSON.stringify(layer(view,'L5')).includes('[redacted]'));
 });
 
 test('shared inventory includes mounted markdown outside apps without reading private or foreign files',t=>{

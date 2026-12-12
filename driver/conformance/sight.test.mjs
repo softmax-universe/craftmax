@@ -54,8 +54,9 @@ function privateEntities(entities,f,stranger) {
   assert.match(other.player,/^p_[0-9A-Za-z_-]+$/);
   assert.ok(['minor','adult'].includes(other.data_class),'every visible player has a class');
   for(const entity of entities) {
-    assert.deepEqual(Object.keys(entity).sort(),(entity.kind==='minecraft:player'
-      ? ['kind','pos','player','data_class'] : ['kind','pos']).sort(),'entities expose no names, UUIDs, equipment or inventory');
+    const expected=entity.kind==='minecraft:player' ? ['kind','pos','player','data_class']
+      : ['kind','pos','entity',...('name' in entity ? ['name'] : [])];
+    assert.deepEqual(Object.keys(entity).sort(),expected.sort(),'player identity stays pseudonymous; mobs expose only target ID and optional custom name');
   }
   const serialized=JSON.stringify(entities);
   for(const secret of ['Owner','Stranger',f.o.bot.player.uuid,stranger.bot.player.uuid,'minecraft:diamond','minecraft:emerald','Inventory','inventory']) {

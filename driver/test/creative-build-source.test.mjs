@@ -23,6 +23,17 @@ test('creative source-less request completes with verified receipts and no chest
   assert.equal(out.cells[0].receipt.op,'mc.place');
   assert.ok(!calls.some(k=>['mc.view_container','mc.take','mc.store'].includes(k)));
 });
+test('source-less preview identity keeps native squared-nearest order, separate from snake travel',()=>{
+  const block='minecraft:stone',placements=[{x:0,y:1,z:0,block},{x:2,y:0,z:0,block},
+    {x:0,y:0,z:0,block},{x:0,y:0,z:1,block},{x:-1,y:0,z:0,block}];
+  const expected=['0,0,0','-1,0,0','0,0,1','2,0,0','0,1,0'];
+  const key=p=>`${p.x},${p.y},${p.z}`;
+  const a=buildRequest({placements,approval:'approved'},{creative:true});
+  const b=buildRequest({source:null,placements:[...placements].reverse(),approval:'approved'},{creative:true});
+  assert.deepEqual(a.placements.map(key),expected);
+  assert.deepEqual(b.placements.map(key),expected);
+  assert.equal(a.digest,b.digest);
+});
 test('survival missing source rejects; only strict true capability permits omission',()=>{
   for(const caps of [{},{creative:false},{creative:1},{creative:'true'}])assert.throws(()=>buildRequest(args,caps),/invalid/);
   assert.throws(()=>buildRequest({...args,creative:true},{creative:true}),/invalid/);

@@ -1,7 +1,9 @@
 // Read-only observation projection. This store never grants Minecraft authority.
 import { voiceRoutes } from './voice.mjs';
 import {projectMemory} from './memory-inspector.mjs';
+import {kbSearch,kbRead} from './minecraft-kb.mjs';
 import {memoryCogletStatuses} from './memory-coglets.mjs';
+import {MemoryUpdateLog} from './memory-updates.mjs';
 import {voiceHudLabel,voiceHudMirror,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
@@ -129,7 +131,7 @@ export class Sidecar {
   constructor(limit = 500, {now=()=>performance.now()}={}) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 2000) throw Error('Invalid buffer limit');
     this.thread = null; this.noticePairs = [];
-    this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
+    this.memoryUpdates = new MemoryUpdateLog(); this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
     this.progress = createProgressTracker(limit);
     this.buildPlan = createBuildPlanTracker();
     this.buildViews = new Map();
@@ -137,6 +139,7 @@ export class Sidecar {
     this.face = createFaceObserver({now});
     this.trace = createTrace({sanitize,limit});
     this.traceTasks = new Map(); this.traceChat = new Map(); this.traceSlow = null;
+    this.serverSession = crypto.randomUUID(); // lets browsers detect a restarted server and drop stale errors
     this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],memory:{},tasks:[],goals:[],chat:[],thoughts:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
   }
   pinThread(thread) {
@@ -276,19 +279,32 @@ export class Sidecar {
     const xray=projectSlowLoopXRay({activeBody:body,
       bodies:v.bodies,states:v.state?[v.state]:[],registration:this.registration,
       ...context,workspaceDir:this.thread ? context.workspaceDir : undefined,
-      lastCommand:admitted ?? (this.thread ? {thread:this.thread} : null),sanitize});
-    const {nativeInbox}=context;
-    if(nativeInbox && !xray.layers[4]?.available)xray.layers[4]={id:'L5',title:'Speaker Inbox & Direct Requests',available:true,scope:'native',
-      counts:{queued:0,sending:0,active:nativeInbox.active??0,done:0},recent:[],direct_requests:{available:false,recent:[]},
-      reason:'Native runtime has no Speaker inbox; active reflects the in-flight turn'};
-    if(!admitted)xray.layers[2]={id:'L3',title:'Command-Time Envelope & Gaze Grounding',available:false,owner_snapshot:null};
+      lastCommand:admitted ?? (this.thread && context.nativePrompt===undefined ? {thread:this.thread} : null),sanitize});
+    // Native layers come from the live native.slow_loop.prompt_xray; only AIDE v4 needs the admitted-command guard.
+    if(context.nativePrompt===undefined && !admitted)xray.layers[2]={id:'L3',title:'Command-Time Envelope & Gaze Grounding',available:false,owner_snapshot:null};
     return xray;
   }
-  memorySnapshot() { return {...sanitize(projectMemory({view:this.view,...this.memoryContext})),
-    'memory/timeline':this.view.memory?.['memory/timeline'] ?? {}}; }
+  observeMemory(body) {
+    const view = body ? {...this.view,status:{...this.view.status,body}} : this.view;
+    const projection = sanitize(projectMemory({view,...this.memoryContext}));
+    // An unrelated helper's state is unavailable, not an ownership revocation.
+    const owner = view.bodies.find(b=>b.body===projection.body)?.owner?.player;
+    this.memoryUpdates.bind(projection.body,owner);
+    if (projection.owner) {
+      this.memoryUpdates.observe(projection.body,sanitize(projectMemory({view,...this.memoryContext,forLog:true})));
+      const timeline = this.view.memory?.['memory/timeline']?.[projection.body];
+      if (timeline) this.memoryUpdates.observeTimeline(projection.body,timeline.entries);
+    }
+    return projection;
+  }
+  memorySnapshot() {
+    const projection = this.observeMemory();
+    return {...projection,'memory/timeline':this.view.memory?.['memory/timeline'] ?? {},
+      'memory/updates':sanitize(this.memoryUpdates.list(projection.body))};
+  }
   snapshot() {
     const memory=this.memorySnapshot();
-    return structuredClone({...this.view,memory,coglets:[...this.view.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(memory)],build_plan:this.buildSnapshot()});
+    return structuredClone({...this.view,server_session:this.serverSession,memory,coglets:[...this.view.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(memory)],build_plan:this.buildSnapshot()});
   }
   traceSnapshot() {
     const body=this.view.status.body;
@@ -332,6 +348,7 @@ export class Sidecar {
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
     if(type==='hud.update')data={...data,body:data.body ?? bodyId(this.view.status.body)};
     const v = this.view, d = sanitize(data);
+    let timelineMutated = false;
     if (chat) {
       const key = type === 'chat.thought' ? 'thoughts' : 'chat';
       const messages = [...v[key]];
@@ -355,7 +372,18 @@ export class Sidecar {
     if (type === 'state.update') {
       const status={...v.status,...d.status};
       if(bodyId(status.body)!==bodyId(v.status.body))Object.assign(status,{hud:'',hud_source:null,hud_mood:null});
+      if (d.bodies) {
+        const changed = new Set(v.bodies.filter(old => old.owner?.player && old.owner.player !== d.bodies.find(b=>b.body===old.body)?.owner?.player).map(b=>b.body));
+        if (changed.size) {
+          v.chat=v.chat.filter(m=>!changed.has(m.body));
+          v.recent_events=v.recent_events.filter(e=>!changed.has(e.data?.body));
+          for (const body of changed) {this.memoryUpdates.bind(body,null); delete v.memory?.['memory/timeline']?.[body];}
+        }
+      }
       Object.assign(v,d);v.status=status;
+      for (const state of (Array.isArray(d.state?.bodies) ? d.state.bodies : [d.state])) {
+        if (state?.body) this.observeMemory(state.body);
+      }
       d.memory = this.memorySnapshot(); v.memory = d.memory;
       d.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(d.memory)];
       v.coglets = d.coglets;
@@ -375,6 +403,9 @@ export class Sidecar {
       const timelines = {...v.memory?.['memory/timeline']}; delete timelines[body];
       timelines[body] = {...snapshot,entries:(snapshot.entries ?? []).slice(-100)};
       v.memory = {...v.memory,'memory/timeline':Object.fromEntries(Object.entries(timelines).slice(-8))};
+      const owner=v.bodies.find(b=>b.body===body)?.owner?.player;
+      this.memoryUpdates.bind(body,owner);
+      timelineMutated = owner && this.memoryUpdates.observeTimeline(body,snapshot.entries) > 0;
     }
     if (['state.update','watchdog.stall','watchdog.clear','action.start'].includes(type))projectWatchdog(v,type,d);
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
@@ -383,7 +414,7 @@ export class Sidecar {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
-    if (type !== 'memory.update' && type !== 'memory.timeline' && type !== 'state.update' && type !== 'task.update' && type !== 'native.context' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
+    if (type !== 'memory.update' && type !== 'memory.timeline' && type !== 'memory.world' && type !== 'state.update' && type !== 'task.update' && type !== 'native.context' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
     // No subscriber needs a wire frame yet; the sanitized projection above is
     // still retained for reconnect snapshots.
     if (this.clients.size) {
@@ -392,7 +423,10 @@ export class Sidecar {
     }
     this.projectPresence(type,d);
     this.projectBuild(type,d);
-    if (['chat.message','action.result','skill.recall'].includes(feedEvent.type)) this.emit('memory.update',this.memorySnapshot());
+    if (timelineMutated || ['chat.message','action.result','skill.recall','memory.world'].includes(feedEvent.type)) {
+      if (d.body) this.observeMemory(d.body);
+      this.emit('memory.update',this.memorySnapshot());
+    }
     return event;
   }
   projectPresence(type,data={}) {
@@ -448,7 +482,7 @@ export class Sidecar {
   }
   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
-export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat,prewarm,cancel,history,selectHelper,action,getState,getTasks,getModels,setModels,getSlowLoop,voiceHud=()=>{},voice={}}) {
+export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat,prewarm,cancel,history,selectHelper,action,getState,getTasks,getModels,setModels,getSlowLoop,proposeFactoryPatch,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,captureVoiceChat,...voice});
   const handleRealtime=realtimeRoutes({sidecar,chat,captureVoiceChat,...voice});
@@ -456,7 +490,9 @@ export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat
     const path = req.url;
     const traceRequest=path==='/api/trace' || path==='/api/trace?format=md';
     if (path === '/api/models' && !(req.method === 'GET' ? getModels : (setModels ?? getModels))) return false;
-    if (!traceRequest && path !== '/' && !['/api/build-plan','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    if (path === '/api/factory/patches' && !(req.method === 'POST' && proposeFactoryPatch)) return false;
+    const kbRequest=req.method==='GET' && /^\/api\/kb\/(search|read)(\?|$)/.test(path);
+    if (!traceRequest && !kbRequest && path !== '/' && !['/api/build-plan','/api/factory/patches','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
@@ -478,7 +514,13 @@ export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat
       if (path==='/api/voice/prewarm' && req.headers.origin!==origin)throw Error('Exact voice Origin required');
       if (path.startsWith('/api/voice/') && path!=='/api/voice/prewarm') {await handleVoice(req,res,json);return true;}
       if (req.method === 'GET') {
-        if(traceRequest) {
+        if(kbRequest) {
+          // Offline, read-only memory/minecraft lookup (bounded; never reaches the Minecraft server).
+          const url=new URL(path,origin),q=url.searchParams;
+          if(url.pathname==='/api/kb/search')json(200,kbSearch({q:q.get('q')??'',category:q.get('category')||undefined,k:q.has('k')?Number(q.get('k')):undefined}));
+          else json(200,kbRead(q.get('id')));
+        }
+        else if(traceRequest) {
           const trace=sidecar.traceSnapshot();
           if(path.endsWith('?format=md')) {res.writeHead(200,{'content-type':'text/markdown; charset=utf-8','cache-control':'no-store'});res.end(traceMarkdown(trace));}
           else json(200,trace);
@@ -501,6 +543,9 @@ export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat
         if (path === '/api/models' && setModels) {
           if (req.headers.origin !== origin) throw Error('Exact settings Origin required');
           json(200,await setModels(p));
+        } else if (path === '/api/factory/patches' && proposeFactoryPatch) {
+          if (req.headers.origin !== origin) throw Error('Exact Factory Origin required');
+          json(200,await proposeFactoryPatch(p));
         } else if (path === '/api/chat') {
           if(typeof p.text !== 'string' || !p.text.trim()) throw Error('Expected nonempty text');
           json(200,await chat(p.text,p.source==='voice'?{source:'voice'}:{},req.headers['x-craftmax-voice-turn']));
@@ -567,7 +612,7 @@ export function observeController(sidecar) {
     // Reject before projecting onto any retained or streamed surface, not only
     // the chat transcript. Diagnostics include thread identity, never its text.
     if(['chat.message','chat.thought','chat.state'].includes(event.type) && !sidecar.notice({method:event.type,params:p},'controller')) return;
-    sidecar.emit('bus',{publisher:name,event,direction:event.from?`${event.from} -> ${event.to ?? 'bus'}`:'<- Bus'});
+    sidecar.emit('bus',{publisher:name,event,direction:event.from?'-> Coglet':'<- Bus'});
     if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || ['mc_query','mc_clear_status','mc_build_status'].includes(p.sensor)))) {
       const id=p.request_id ?? event.id, op=p.op ?? (p.actuator ?? p.sensor).replace('_','.');
       const attribution=attributePublisher(name);

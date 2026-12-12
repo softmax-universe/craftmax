@@ -3,9 +3,16 @@ import { fileURLToPath } from 'node:url';
 
 export const COGLET_REVISION = 'ec14f14f32c92c58e2412e94c305baea4963e6d8';
 
+export const COGLET_REQUEST_BYTES = 32768;
+const requestLine = (command, id) => JSON.stringify({ ...command, id }) + '\n';
+
+// Reserve the widest safe request ID so the check does not depend on transport state.
+export const fitsCogletRequest = (command, maxBytes = COGLET_REQUEST_BYTES) =>
+  Buffer.byteLength(requestLine(command, Number.MAX_SAFE_INTEGER)) <= Math.min(maxBytes, COGLET_REQUEST_BYTES);
+
 // Trusted-local JSONL only. Never retry a command whose commit is uncertain.
 export class CogletProcess {
-  constructor({ bin, args = [], maxBytes = 32768, maxResponseBytes = maxBytes, timeoutMs = 5000, maxPending = 16 }) {
+  constructor({ bin, args = [], maxBytes = COGLET_REQUEST_BYTES, maxResponseBytes = maxBytes, timeoutMs = 5000, maxPending = 16 }) {
     this.maxBytes = maxBytes;
     this.maxResponseBytes = maxResponseBytes;
     this.timeoutMs = timeoutMs;
@@ -60,7 +67,7 @@ export class CogletProcess {
     if (this.closed) return Promise.reject(new Error('coglet process closed'));
     if (this.pending.size >= this.maxPending) return Promise.reject(new Error('coglet queue full'));
     const id = ++this.nextId;
-    const line = JSON.stringify({ ...command, id }) + '\n';
+    const line = requestLine(command, id);
     if (Buffer.byteLength(line) > this.maxBytes) return Promise.reject(new Error('oversized coglet request'));
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => this.fail(new Error('coglet deadline; effects uncertain')), this.timeoutMs);

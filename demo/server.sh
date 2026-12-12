@@ -170,9 +170,11 @@ tls:
   trust-store: $DIR/tls/trust.p12
   password-file: $DIR/tls/password
 away-work:
+  default: '${CRAFTMAX_AWAY_WORK:-off}'
   minutes: ${CRAFTMAX_AWAY_MINUTES:-15}
   actions: ${CRAFTMAX_AWAY_ACTIONS:-100}
 creative-helper: ${CRAFTMAX_CREATIVE_HELPER:-false}
+enforce-claims: ${CRAFTMAX_ENFORCE_CLAIMS:-true}
 optional-acts:
   interact: ${CRAFTMAX_INTERACT:-${CRAFTMAX_CREATIVE_HELPER:-false}}
   clear_area: ${CRAFTMAX_CLEAR_AREA:-false}

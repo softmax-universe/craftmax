@@ -14,10 +14,12 @@ import { chatHTML, markdownScript, chatScript } from './ui-chat.mjs';
 import { diagnosticsHTML, diagnosticsScript } from './ui-messages.mjs';
 import { domScript, detailsScript } from './ui-dom.mjs';
 import { rackHTML, rackScript } from './ui-running.mjs';
+import { factoryScript } from './ui-factory.mjs';
 import { buildScript } from './ui-build.mjs';
 import { busScript } from './ui-bus.mjs';
 import { memoryScript } from './ui-memory.mjs';
 import { timelineScript } from './ui-timeline.mjs';
+import { minecraftKbScript } from './ui-minecraft-kb.mjs';
 
 const deckHTML = () => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -68,7 +70,7 @@ ${diagnosticsHTML}
       onStop: () => { callbacks.onStop(); syncVoice(); }})
   });
   ${markdownScript}${nativeModelsScript}${diagnosticsScript}${vitalsScript}
-  ${shellScript}${chatScript}${rackScript}${buildScript}${busScript}${memoryScript}${timelineScript}
+  ${shellScript}${chatScript}${rackScript}${factoryScript}${buildScript}${busScript}${memoryScript}${timelineScript}${minecraftKbScript}
   async function post(path, body) {
     const signal = AbortSignal.timeout(65000);
     try {
@@ -112,7 +114,8 @@ ${diagnosticsHTML}
     try {
       const value = object(ingest(event, 'snapshot').data);
       observeNativeModels(value.status,true);
-      overview = value; projectWatchdog(overview); invalidateInventory();
+      adoptServerSession(value.server_session);
+      overview = value; projectWatchdog(overview);
       voice.seed(list(value.chat).filter(message => message.role !== 'thought' && message.type !== 'chat.thought'));
       messages = []; for (const entry of list(value.recent_events)) appendFeed(messages,entry);
       seen = new Set(messages.filter(item => item.id != null).map(item => String(item.id)));
@@ -145,9 +148,8 @@ ${diagnosticsHTML}
           if (before !== selectedId()) {
             overview.status = {...overview.status,hud:'',hud_source:null,hud_mood:null};
             overview.presence = null; slowData = null;
-            invalidateInventory(); refreshInstruments();
+            refreshInstruments();
           }
-          else if (data.state !== undefined && selectedState().inventory !== undefined) invalidateInventory();
           break;
         }
         case 'memory.update': overview.memory = {...data,'memory/timeline':object(overview.memory)['memory/timeline']}; break;
@@ -159,6 +161,7 @@ ${diagnosticsHTML}
             [timeline.coglet ?? 'memory/timeline']:{...object(object(overview.memory)[timeline.coglet ?? 'memory/timeline']),[body]:timeline}};
           break;
         }
+        case 'memory.world': break; // reflected by the following memory.update snapshot
         case 'native.context': overview.native = data; break;
         case 'task.update':
           for (const key of ['tasks','goals']) if (Object.hasOwn(data,key)) overview[key] = data[key];
@@ -200,7 +203,7 @@ ${diagnosticsHTML}
   const stream = new EventSource('/api/stream');
   stream.addEventListener('open', () => { transport = 'Stream open'; scheduleRender(); });
   stream.addEventListener('snapshot', snapshot);
-  for (const type of ['state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','watchdog.stall','watchdog.clear','bus','voxel.delta','memory.update','memory.timeline'])
+  for (const type of ['state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','watchdog.stall','watchdog.clear','bus','voxel.delta','memory.update','memory.timeline','memory.world'])
     stream.addEventListener(type, event => receive(event, type));
   stream.addEventListener('error', event => {
     if (typeof event.data === 'string' && event.data.length) return receive(event,'error');
