@@ -51,6 +51,9 @@ test('Paper modern interactions have native before/after and bounded releases', 
   await sleep(2000);
   assert.ok(await isBlock('oak_button[powered=true]'),'old release must preserve the identical RCON replacement');
   assert.equal(await ticketCount(),helperTickets);
+  // End the powered replacement scenario before observing a different circuit.
+  await set('air');await sleep(300);
+  await f.r.run('setblock 3 77 0 air');
   // An east-facing observer emits west through a solid block. Its output-side
   // neighbour notification must reach the dust beyond that block on both edges.
   await f.r.run('setblock 1 78 0 stone');
@@ -110,6 +113,26 @@ test('Paper modern interactions have native before/after and bounded releases', 
   await f.r.run('kill @e[type=minecraft:tnt]');
   await f.r.run('setblock 1 79 0 air');
   await f.r.run('fill -1 78 0 1 78 0 air');
+  // Any native state commit can notify a second observer through shape fan-out.
+  for(const material of ['copper_bulb','iron_trapdoor']) {
+    await set('observer[facing=east,powered=false]');
+    await f.r.run(`setblock 1 78 0 ${material}`);
+    await f.r.run('setblock 0 78 0 observer[facing=east,powered=false]');
+    await sleep(1500);await f.r.run('setblock -1 78 0 tnt');await sleep(500);
+    assert.ok(await isBlock('tnt',{x:-1,y:78,z:0}),`${material} quiet baseline`);
+    r=await act({action:'ignite'});assert.equal(r.status,'done',JSON.stringify(r));
+    await sleep(1500);
+    const safe=await isBlock('tnt',{x:-1,y:78,z:0});
+    const prime=await f.r.run('execute if entity @e[type=minecraft:tnt]');
+    await f.r.run('kill @e[type=minecraft:tnt]');
+    assert.ok(safe,`${material} observer chain must preserve TNT`);assert.match(prime,/Test failed/);
+    await set('redstone_block');
+    await until(async()=>!await isBlock('tnt',{x:-1,y:78,z:0}));
+    assert.match(await f.r.run('execute if entity @e[type=minecraft:tnt]'),/Test passed/);
+    await f.r.run('kill @e[type=minecraft:tnt]');
+    await f.r.run('fill -1 78 0 2 78 0 air');
+  }
+  await set('observer[facing=east,powered=false]');await sleep(1000);
   // Torch inversion also schedules a delayed edge through a supporting solid.
   await f.r.run('setblock 1 78 0 stone');
   await f.r.run('setblock 0 78 0 redstone_wall_torch[facing=west,lit=true]');

@@ -199,10 +199,13 @@ class InteractionPulsesTest {
         for(int batch=0;batch<5;batch++) for(int kind=0;kind<2;kind++)
             assertEquals((batch==1 || batch==3) && kind==1,events.get(batch*2+kind).isCancelled());
     }
-    @Test void observerLampCommitFiltersOnlyShapeFanoutOnBothEdges() {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(value=org.bukkit.Material.class,
+            names={"REDSTONE_LAMP","COPPER_BULB","IRON_TRAPDOOR","STONE"})
+    void observerStateCommitFiltersOnlyShapeFanoutOnBothEdges(org.bukkit.Material material) {
         Observer inactive=mock(Observer.class),powered=mock(Observer.class);
         when(inactive.clone()).thenReturn(inactive);when(powered.clone()).thenReturn(powered);
-        var lamp=mock(BlockData.class);when(lamp.getMaterial()).thenReturn(org.bukkit.Material.REDSTONE_LAMP);
+        var lamp=mock(BlockData.class);when(lamp.getMaterial()).thenReturn(material);
         Block target=mock(Block.class);when(target.getBlockData()).thenReturn(lamp);
         List<BlockPhysicsEvent> events=new ArrayList<>();
         Runnable notify=()->{
