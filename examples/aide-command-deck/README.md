@@ -476,3 +476,13 @@ happened recently?" is answered from observed facts only. It is advisory memory 
 
 Flightdeck: `/api/overview` carries `memory["memory/timeline"][body]`, SSE emits `memory.timeline`, and the Memory
 panel renders time/icon/narrative rows with a Copy JSON pill. The coglet also appears in Coglets & Bus as a Memory node.
+
+## Memory panel tabs and Update Log
+
+The Memory panel is organised in tabs, each with a color-coded count pill: Timeline, World & Builds, Skills, Profile
+and Updates (selection persists in localStorage; arrow keys move between tabs). Skills render as one auto-collapsed
+`<details>` row per skill (operation pill, name, installed/verified badge); expanding shows Version, Description,
+Args schema and Verification. `memory-updates.mjs` diffs consecutive read-only projections per body (timeline, world,
+skills, profile) into a bounded chronological log, exposed as `memory["memory/updates"]` and shown on the Updates tab
+(timestamp, target memory coglet pill, concise summary/diff). It records observed mutations only and grants no
+recall/write/action authority. DOM check: `node scripts/smoke-coglet/memory-ui.mjs [screenshot.png]`.

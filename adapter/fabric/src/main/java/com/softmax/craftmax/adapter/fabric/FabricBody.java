@@ -55,7 +55,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         cargo=new FabricCargo(entity,helper.kind().equals("golem"));
         navigation=new FabricGroundNavigation(entity,this::canRoam);
         protectionActor=owner();
-        away=new AwayWork(runtime.state.away.getOrDefault(helper.owner(),false),protectionActor!=null,
+        away=new AwayWork(runtime.state.away.getOrDefault(helper.owner(),runtime.awayWorkDefault),protectionActor!=null,
             runtime.awayMillis,runtime.awayActions,()->System.nanoTime()/1_000_000);
         runner = new TaskRunner(this, () -> System.nanoTime() / 1_000_000, (task, pos) -> runtime.emit("mc.stuck", this, Map.of("task", task, "pos", pos, "reason", "no_progress")));
         presence = new FabricPresence(this);
