@@ -115,3 +115,4 @@
 
 - Fabric epochs match Paper; snapshot fallback is observation-local; only owner Stop rotates stop_epoch.
 - Homestead: `skills/cogent/README.md`; pure Node tests are not Paper qualification.
+- CM-2: `examples/cogent-e2e/README.md`; explicit exclusive offline/disposable mode, repository-relative imports and create-only output. CI retains only offline report; `EVIDENCE.md` separates consolidated-pack Paper from historical sibling proof. Generic policy completion remains unverified without a host objective.
