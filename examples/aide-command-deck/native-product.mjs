@@ -113,7 +113,12 @@ export class NativeProduct {
     this.epoch = 0;
     this.dispatchAbort = new AbortController();
     this.closeAbort = new AbortController();
-    this.host = createHost({ maxResponseBytes: hostOptions.maxBytes ?? plannerResponseBytes, ...hostOptions, onFailure: () => { if (!this.closed) this.close(); }, onOutput: output => {
+    this.host = createHost({ maxResponseBytes: hostOptions.maxBytes ?? plannerResponseBytes, ...hostOptions, onFailure: () => {
+      if (this.closed) return;
+      // An owner Stop in flight keeps its custody until Paper's receipt settles; teardown follows it.
+      if (this.pausing) this.pausing.catch(() => {}).finally(() => { if (!this.closed) this.close(); });
+      else this.close();
+    }, onOutput: output => {
       if (this.closed || !this.busy || this.outputs.length >= 128) throw Error('native output outside bounded product pump');
       this.outputs.push(structuredClone(output));
     } });
