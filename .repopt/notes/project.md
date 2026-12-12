@@ -1,6 +1,8 @@
 # CraftMax project notes
 - Deck restart: preserve Controller custody, rotate credentials and reject ambiguous state. Native bounded chat scopes to owner, configured helper/discovery mode and adapter. Retained helpers require confirmed Paper Stop and committed guest cancellation before chat. HUD/STT/Duplex pin selection and route. In-game Stop retires same-route work/leases; resume only after authenticated owner state matches the Stop epoch.
 - Fabric 26.4: API 0.169.3+26.4, ViaProxy 3.5.0, Loader 0.20.1. Label historical FB3 evidence 26.3.
+- CB-7 fixed recorded cow/castle/tree acceptance: `evals/creative-build/README.md`; authored image-bound judgments are not live-model recognition or launch proof.
+- Fabric target: 26.4, API 0.169.3+26.4, published ViaProxy 3.5.0; Loader 0.20.1 remains current stable. Historical FB3 evidence remains labelled 26.3.
 - Preflight: `minds/core/build.README.md` (pins, draft fallback, no authority).
 - Structure extent: shared `core/StructureQuery`, args-aware `BlockWork.Port.query`; TaskRunner resolves fresh owner pointing only without delegation. Require loaded+claimed before reads, fixed floor exclusion, six-face summary (64 offset/8192 candidates), no mutations or authority grant. Use gaze seed + confirmed floor; omitted floor is heuristic, `roof_y` max solid Y.
 - Face presence: `examples/aide-command-deck/face-presence.md`; pure observation reducer, authenticated FSF projection + Loop/Connector edge, bounded phase milestones. HUD moods require explicit supported-adapter opt-in; plain text remains compatible.

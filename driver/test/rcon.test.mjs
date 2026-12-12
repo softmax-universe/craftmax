@@ -43,20 +43,28 @@ function fakeServer(password, {rejectPipelining = false} = {}) {
 test('fixture closes acquired RCON when owner join fails (process exits without watchdog)',{timeout:10000},async t=>{
   const server=await fakeServer('fixture-test');
   t.after(()=>server.close());
-  const unused=net.createServer();
-  await new Promise(resolve=>unused.listen(0,'127.0.0.1',resolve));
-  const port=unused.address().port;
-  await new Promise(resolve=>unused.close(resolve));
+  // Keep the failure endpoint owned: a released "unused" port can be claimed
+  // by another parallel test before the child connects.
+  const unavailable=net.createServer(socket=>{
+    socket.on('error',()=>{});
+    socket.on('data',()=>socket.destroy());
+  });
+  await new Promise(resolve=>unavailable.listen(0,'127.0.0.1',resolve));
+  t.after(()=>unavailable.close());
+  const port=unavailable.address().port;
+  // This is an independent test process, not a child of Node's binary reporter.
+  const env={...process.env,MC_HOST:'127.0.0.1',MC_PORT:String(port),RCON_PORT:String(server.address().port),RCON_PASSWORD:'fixture-test'};
+  delete env.NODE_TEST_CONTEXT;
   const fixtureURL=new URL('../conformance/fixture.mjs',import.meta.url).href;
   const child=spawn(process.execPath,['--input-type=module','-e',
     `import {test} from 'node:test'; import {fixture} from ${JSON.stringify(fixtureURL)}; test('expected owner failure',fixture);`],
-    {env:{...process.env,MC_HOST:'127.0.0.1',MC_PORT:String(port),RCON_PORT:String(server.address().port),RCON_PASSWORD:'fixture-test'},stdio:['ignore','pipe','pipe']});
+    {env,stdio:['ignore','pipe','pipe']});
   let output='';child.stdout.on('data',b=>output+=b);child.stderr.on('data',b=>output+=b);
   const timer=setTimeout(()=>child.kill('SIGKILL'),5000);t.after(()=>{clearTimeout(timer);child.kill('SIGKILL');});
   const [code,signal]=await once(child,'exit');
   assert.equal(signal,null,output);
   assert.equal(code,1,output);
-  assert.match(output,/ECONNREFUSED/);
+  assert.match(output,/Owner disconnected before spawn/);
 });
 
 test('runs commands in order and joins split responses', async () => {
