@@ -22,7 +22,9 @@ Suggested verification: recorded-port fault tests exercise mixed graded/ungraded
 - `repopt doctor . --run-probes --quiz`: 161 checks passed.
 - Villager tests: 11/11; villager run: 166/166.
 - Ops: 42 passed / 4 skipped / 0 failed after `npm --prefix driver ci`. Initial ops invocation failed because the fresh clone lacked driver dependencies; this was an installation issue, not a source change.
-- Full eval suite result pending at this file's initial write; it will be recorded before settlement.
+- Run41 full eval suite on authorized code head `92cc4f001469684030c2b30cc5e2cf0db0bcae5a`: 1021 tests, 1019 passed, 2 skipped, 0 failed (421348 ms). Fresh clone dependencies were installed for evals, minds, driver and connector before acceptance.
+- Run41 independently repeated diagnostics 13/13, doctor 161 checks, villager tests 11/11, villager run 166/166, and ops 42 passed / 4 skipped / 0 failed. Frozen-file diff below remains empty.
+- A local-only main integration probe was discarded, not pushed: it introduced a D1b exact-source evidence mismatch at `evals/test/d1b-product-evidence.test.mjs:147` for `adapter/.../paper/HelperBodies.java`. No evidence hashes were refreshed. Main integration is not part of the authorized diagnostics deliverable; PR #335 remains draft and conflicting. Do not treat the authorized-head passing tests as main-integrated or live acceptance.
 - `git diff --exit-code f3e53984 -- evals/build-quality/prompts.json evals/build-quality/scoring-policy.json evals/build-quality/rubric.json evals/build-quality/calibration/ docs/evidence/aide-scale/bq4-live-20261212/run37/`: no changes.
 
 ## Remaining boundary
