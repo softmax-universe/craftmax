@@ -7,7 +7,7 @@ import { freshOwnerCommand } from '../../connector/owner-grounding.mjs';
 export function deckControls({sidecar,relay,connector,bridge,body:initialBody,owner,settings,getBody=()=>initialBody}) {
   const inventories=new Map(), warming=new Set();
   const inventoryQueries=new Map();
-  let submissionGeneration=0, turnBody;
+  let submissionGeneration=0;
   const bodyGenerations=new Map();
   const roster=()=>[...bridge.bodies.values()].filter(b=>connector.routes.has(b.body) && b.owner?.player===owner);
   const addressedBody=text=>{
@@ -62,25 +62,22 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
       const target=bridge.commandTarget?.(body) ?? bridge;
       const command=await freshOwnerCommand({connector,bridge:target,relay,body,owner,valid:()=>generation===submissionGeneration && bodyGenerations.get(body)===bodyGeneration});
       if(!command.current())throw Error('Owner context changed during command; not delivered');
-      return command.send(context=>{
-        const receipt=admit('chat.send',{text,context:{...context,reply_guidance:bridge.replyGuidance?.() ?? companionReplyGuide,...(source==='voice'?{source:'voice'}:{})}},body);
-        turnBody=body;return receipt;
-      });
+      return command.send(context=>admit('chat.send',{text,context:{...context,
+        reply_guidance:bridge.replyGuidance?.() ?? companionReplyGuide,...(source==='voice'?{source:'voice'}:{})}},body));
     },
     cancel:({body,fleet=false}={})=>{
       if(body!==undefined)live(body);
-      const target=body ?? getBody();
-      // The bridge commits both Minecraft and Deck admissions synchronously.
-      // Controller observations can still describe a previous turn.
-      const custody=bridge.replyCustody;
-      const active=(custody?.thread===relay.thread ? custody?.body : undefined)
-        ?? turnBody ?? sidecar.lastCommand?.context?.body;
-      // The shared Speaker turn can only be cancelled for its admitted body.
+      const helpers=roster();
+      const selected=getBody();
+      const target=body ?? (fleet && !helpers.some(b=>b.body===selected) ? helpers[0]?.body : selected);
+      // Grounding commits at send time. Only Speaker admission owns the shared turn.
+      const command=sidecar.lastCommand;
+      const active=command?.thread===relay.thread ? command?.context?.body : undefined;
       const admission=fleet || body===undefined || active===target
         ? admit('chat.cancel',{},target) : {accepted:true,skipped:true};
       if(fleet || body===undefined)submissionGeneration++;
       else bodyGenerations.set(target,(bodyGenerations.get(target) ?? 0)+1);
-      for(const b of fleet || body===undefined ? roster() : [{body:target}])bridge.cancelGrounding?.(b.body);
+      for(const b of fleet || body===undefined ? helpers : [{body:target}])bridge.cancelGrounding?.(b.body);
       return admission;
     },
     prewarm() {

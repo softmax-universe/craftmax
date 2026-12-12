@@ -182,26 +182,53 @@ test('local chat refusal reaches HTTP without claiming admission; noninventory q
   controls.action('mc.query',{what:'nearby'});finish({source:'adapter',result:{status:'done',evidence:{nearby:['stone']}}});
   await new Promise(r=>setImmediate(r));assert.deepEqual(controls.projectState().data.inventory,['dirt']);
 });
-test('FD-5 scoped Stop cancels only its admitted helper and fleet Stop clears all',async()=>{
+test('FD-5 scoped Stop follows accepted Speaker ownership through pending and rejected chat',async()=>{
   const store=new Sidecar();store.pinThread('thread');
-  const chat=[],cancelled=[];
-  const bridge={ready:true,bodies:new Map(['a','b'].map(body=>[body,{body,name:body,owner:{player:'p'}}])),states:new Map(),cancelGrounding:body=>cancelled.push(body)};
+  const observe=observeController(store), chat=[],cancelled=[],settle=[];
+  const bridge={
+    ready:true,bodies:new Map(['a','b'].map(body=>[body,{body,name:body,owner:{player:'p'}}])),
+    states:new Map(),cancelGrounding:body=>cancelled.push(body),
+    commandTarget:body=>({...bridge,prepareCommand:()=>({commit:()=>{
+      bridge.replyCustody={thread:'thread',body};return true;
+    }})}),
+  };
   const connector={routes:new Map(['a','b'].map(body=>[body,{}])),act:()=>Promise.resolve({source:'adapter',result:{status:'done',code:'queried',note:'',evidence:{what:'owner',owner_snapshot:null}}})};
-  const relay={ready:true,thread:'thread',request:(...args)=>{chat.push(args);return new Promise(()=>{});}};
+  const relay={ready:true,thread:'thread',request:(method,params)=>{
+    chat.push(method);
+    if(method==='chat.cancel')return Promise.resolve({accepted:true});
+    return new Promise((resolve,reject)=>settle.push(reply=>{
+      observe({kind:'call.result',name:'speaker',latency_ms:1,event:{type:method,params},reply});
+      if(reply.error)reject(Error(reply.error.message));else resolve(reply.result);
+    }));
+  }};
   const controls=deckControls({sidecar:store,relay,connector,bridge,body:'a',owner:'p'});
-  await controls.chat('a, first');
-  observeController(store)({kind:'call.result',name:'speaker',latency_ms:1,
-    event:{type:'chat.send',params:chat[0][1]},reply:{result:{accepted:true}}});
-  assert.equal(store.lastCommand.context.body,'a');
-  await controls.chat('b, hello');
-  assert.equal(controls.cancel({body:'a'}).skipped,true);
-  assert.deepEqual(chat.map(c=>c[0]),['chat.send','chat.send']);assert.deepEqual(cancelled,['a']);
-  controls.cancel({body:'b'});assert.equal(chat.at(-1)[0],'chat.cancel');
-  assert.deepEqual(cancelled,['a','b']);
-  bridge.replyCustody={thread:'thread',body:'a'};
+  assert.equal((await controls.chat('a, first')).accepted,true);
+  settle[0]({result:{accepted:true}});
+  assert.equal((await controls.chat('b, hello')).accepted,true);
+  assert.equal(bridge.replyCustody.body,'b');
+  assert.equal(controls.cancel({body:'b'}).skipped,true);
+  settle[1]({error:{message:'Speaker refused'}});
+  await new Promise(resolve=>setImmediate(resolve));
   assert.equal(controls.cancel({body:'b'}).skipped,true);
   assert.equal(controls.cancel({body:'a'}).skipped,undefined);
-  controls.cancel({fleet:true});assert.deepEqual(cancelled.slice(-2),['a','b']);
+  assert.deepEqual(chat,['chat.send','chat.send','chat.cancel']);
+  assert.deepEqual(cancelled,['b','b','a']);
+});
+test('FD-5 fleet Stop uses a live owner helper when the selected route disappears',async t=>{
+  const store=new Sidecar(), cancelled=[],requests=[];
+  const bodies=new Map([['a','p'],['foreign','q'],['b','p']].map(([body,player])=>[body,{body,owner:{player}}]));
+  const bridge={ready:true,bodies,cancelGrounding:body=>cancelled.push(body)};
+  const connector={routes:new Map([['foreign',{}],['b',{}]])};
+  const relay={ready:true,thread:'thread',request:async method=>{requests.push(method);}};
+  const controls=deckControls({sidecar:store,relay,connector,bridge,body:'a',owner:'p'});
+  const origin=await serve(t,store,controls);
+  const stop=()=>fetch(origin+'/api/cancel',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({fleet:true})});
+  assert.equal((await stop()).status,200);
+  assert.deepEqual(requests,['chat.cancel']);
+  assert.deepEqual(cancelled,['b']);
+  connector.routes.delete('b');
+  assert.equal((await stop()).status,400);
+  assert.deepEqual(requests,['chat.cancel']);
 });
 test('FD-5 observed threadless admission pins gaze, rejection does not overwrite it',()=>{
   const store=new Sidecar();store.pinThread('thread');const observe=observeController(store);
@@ -478,37 +505,41 @@ test('FD-5 admitted design cells and bodyless bridge termination share a receipt
   store.emit('action.result',{...direct,receipt:{error:{code:'busy'}}});
   assert.equal(store.buildSnapshot('h_c').job_status,'cancelled');
 });
-test('FD-5 retired build admission replay preserves the current design and pending placement',()=>{
-  const store=new Sidecar(),body='h_a';
-  const build=(job,x)=>{
-    const cell={x:0,y:0,z:0,block:'minecraft:stone',part:job};
-    const origin={x,y:64,z:0};
-    const action={id:job,body,op:'mc.build',args:{design:{origin,cells:[cell]}}};
-    store.emit('action.start',action);
-    const result={...action,receipt:{source:'controller',job_id:job,status:'running',total:1,
-      cells:[{...origin,block:cell.block}]}};
-    store.emit('action.result',result);
-    return result;
-  };
-  const old=build('old',1);
-  build('new',2);
-  const place={id:'pending',op:'mc.place',body,args:{x:2,y:64,z:0,block:'minecraft:stone'}};
-  store.emit('action.start',place);
-  const before=store.buildSnapshot(body);
-  const deltaCount=()=>store.snapshot().recent_events.filter(e=>e.type==='voxel.delta').length;
-  const count=deltaCount();
-  assert.equal(before.job_id,'new');
-  assert.equal(before.voxels[0].state,'inflight');
-  store.emit('action.result',old);
-  assert.deepEqual(store.buildSnapshot(body),before);
-  assert.equal(deltaCount(),count);
-  store.emit('controller.job.ended',{kind:'build',job_id:'new',status:'cancelled'});
-  assert.equal(store.buildSnapshot(body).job_status,'running');
-  store.emit('action.result',{...place,receipt:{source:'adapter',id:'wire-place',result:{status:'done',code:'placed',note:'',
-    evidence:{held:null,changed:[{pos:{x:2,y:64,z:0},from:'minecraft:air',to:'minecraft:stone'}]}}}});
-  assert.equal(store.buildSnapshot(body).job_status,'cancelled');
-  assert.equal(store.buildSnapshot(body).voxels[0].state,'confirmed');
-});
+for(const stale of ['seen','terminal before admission','unknown request']) {
+  test(`FD-5 ${stale} build admission preserves the current design and pending placement`,()=>{
+    const store=new Sidecar(),body='h_a';
+    const build=(job,x)=>{
+      const cell={x:0,y:0,z:0,block:'minecraft:stone',part:job};
+      const origin={x,y:64,z:0};
+      const action={id:job,body,op:'mc.build',args:{design:{origin,cells:[cell]}}};
+      store.emit('action.start',action);
+      const result={...action,receipt:{source:'controller',job_id:job,status:'running',total:1,
+        cells:[{...origin,block:cell.block}]}};
+      if(job==='new' || stale==='seen')store.emit('action.result',result);
+      return result;
+    };
+    const old=build('old',1);
+    if(stale==='terminal before admission')
+      store.emit('controller.job.ended',{kind:'build',job_id:'old',status:'cancelled'});
+    build('new',2);
+    const place={id:'pending',op:'mc.place',body,args:{x:2,y:64,z:0,block:'minecraft:stone'}};
+    store.emit('action.start',place);
+    const before=store.buildSnapshot(body);
+    const deltaCount=()=>store.snapshot().recent_events.filter(e=>e.type==='voxel.delta').length;
+    const count=deltaCount();
+    assert.equal(before.job_id,'new');
+    assert.equal(before.voxels[0].state,'inflight');
+    store.emit('action.result',stale==='unknown request' ? {...old,id:'uncorrelated'} : old);
+    assert.deepEqual(store.buildSnapshot(body),before);
+    assert.equal(deltaCount(),count);
+    store.emit('controller.job.ended',{kind:'build',job_id:'new',status:'cancelled'});
+    assert.equal(store.buildSnapshot(body).job_status,'running');
+    store.emit('action.result',{...place,receipt:{source:'adapter',id:'wire-place',result:{status:'done',code:'placed',note:'',
+      evidence:{held:null,changed:[{pos:{x:2,y:64,z:0},from:'minecraft:air',to:'minecraft:stone'}]}}}});
+    assert.equal(store.buildSnapshot(body).job_status,'cancelled');
+    assert.equal(store.buildSnapshot(body).voxels[0].state,'confirmed');
+  });
+}
 test('FD-5 prompt route is guarded, no-store and sanitized on the final boundary',async t=>{
   const store=new Sidecar(),origin=await serve(t,store,{getSlowLoop:()=>({layers:[{id:'L1',text:'Bearer opaque-test-value'}]})});
   for(const path of ['/api/build-plan','/api/introspect/slow-loop']) {

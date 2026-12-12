@@ -454,6 +454,38 @@ test('FD-5 Ops shows sanitized adapter-only receipts at boot and live, coalescin
   assert.equal(reconnected.$('chat-list').children.filter(node => node.className === 'receipt').length,3);
 });
 
+test('FD-5 Ops renders the wire fill timeout as a failure at boot, live and after its mirror',async()=>{
+  const {op,message}=JSON.parse(readFileSync(new URL('../../../spec/v0.1/examples/valid/result.mc.fill_area.timed_out.json',import.meta.url)));
+  const sidecar=new Sidecar(),body='h_a',trace=observeTraceConnector(sidecar,body);
+  sidecar.emit('state.update',{status:{body}});
+  const wire={id:message.id,body,op,source:'adapter',result:message.result};
+  trace.outcome(wire);
+  const check=(h,count)=>{
+    const chips=h.$('chat-list').children.filter(node=>node.className.split(' ').includes('receipt'));
+    assert.equal(chips.length,count);
+    for(const chip of chips) {
+      assert.match(chip.textContent,/mc.fill_area · timed_out · deadline/);
+      assert.equal(chip.className,'receipt bad');
+    }
+  };
+  const h=harness({boot:sidecar.snapshot()});
+  await h.$('filter-ops').fire('click');
+  check(h,1);
+  sidecar.clients.add({writableLength:0,write(frame) {
+    const event=JSON.parse(frame.split('data: ')[1]);
+    if(event.type==='action.result')h.event(event.type,event.data,event.id);
+    return true;
+  }});
+  const live={...wire,id:'live-timeout'};
+  trace.outcome(live);
+  check(h,2);
+  sidecar.emit('action.result',{id:'logical-timeout',op,body,receipt:{request_id:'logical-timeout',value:live}});
+  check(h,2);
+  const reconnected=harness({boot:sidecar.snapshot()});
+  await reconnected.$('filter-ops').fire('click');
+  check(reconnected,2);
+});
+
 test('runtime topology has one SVG and the waterfall highlights indirect correlated hops across filters',async () => {
   const boot = fixture();
   boot.status = {...boot.status,mode:'native-fsf',presence:{present:1,limit:2,held:1}};

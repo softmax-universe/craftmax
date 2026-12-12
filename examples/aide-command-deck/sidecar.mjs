@@ -1,5 +1,4 @@
 // Read-only observation projection. This store never grants Minecraft authority.
-import { randomUUID } from 'node:crypto';
 import { voiceRoutes } from './voice.mjs';
 import {voiceHudLabel,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
@@ -15,15 +14,22 @@ const shownAuthority=Symbol('host shown receipt');
 const bodyId=value=>value?.body ?? value;
 const buildTerminals=new Set(['done','failed','cancelled','stopped']);
 const axes=['x','y','z'];
+const cellKey=cell=>axes.map(axis=>cell[axis]).join(',');
 function designParts(design) {
   if(!design?.origin || !Array.isArray(design.cells) || design.cells.length>4096 ||
     !design.cells.some(cell=>cell?.part))return null;
-  // The tracker accepts solid, single-material boxes. A one-cell box preserves
-  // holes and mixed materials; the panel groups these boxes by semantic name.
-  return design.cells.map((cell,index)=>{
+  // One-cell parts preserve holes and mixed materials.
+  const parts=new Map();
+  for(const [index,cell] of design.cells.entries()) {
+    if(!cell || !axes.every(axis=>Number.isSafeInteger(design.origin[axis]) && Number.isSafeInteger(cell[axis])))return null;
     const point=Object.fromEntries(axes.map(axis=>[axis,design.origin[axis]+cell[axis]]));
-    return {id:String(index),name:cell.part ?? 'Unlabelled cells',block:cell.block,min:point,max:point};
-  });
+    const name=cell.part ?? 'Unlabelled cells', key=cellKey(point);
+    if(typeof name!=='string' || !name.length || name.length>256 ||
+        typeof cell.block!=='string' || cell.block.length>128 || !/^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(cell.block) ||
+        Math.abs(point.x)>30000000 || Math.abs(point.z)>30000000 || point.y < -2048 || point.y > 2047 || parts.has(key))return null;
+    parts.set(key,{id:String(index),name,block:cell.block,min:point,max:point});
+  }
+  return parts;
 }
 // Read-only progress: planned blocks versus receipt-confirmed mutations.
 import {planOptional,validateCompositeReceipt} from '../../driver/src/optional-acts.mjs';
@@ -31,11 +37,11 @@ import {validateParams,validateResult} from '../../driver/src/schema.mjs';
 const composites = new Set(['mc.clear_area','mc.fill_area','mc.blueprint']);
 const supported = new Set([...composites,'mc.place','mc.dig','mc.collect']);
 const air = value => ['minecraft:air','minecraft:cave_air','minecraft:void_air'].includes(value);
-function adapterResult(receipt) {
+function sourcedReceipt(receipt) {
   let value = receipt;
   for (let depth=0; depth<8 && value && typeof value==='object'; depth++) {
     if (value.error) return null;
-    if (value.source) return value.source==='adapter' ? value.result : null;
+    if (value.source) return value;
     value = value.result ?? value.value;
   }
   return null;
@@ -92,7 +98,8 @@ export function createProgressTracker(limit=500) {
       while(actions.size>limit) {const oldest=[...actions].find(([,v])=>!v.active)?.[0] ?? actions.keys().next().value;actions.delete(oldest);}
     }
     if (type==='action.result' && a.active) {
-      const r=adapterResult(data.receipt), outcome=actionOutcome(data.receipt);
+      const receipt=sourcedReceipt(data.receipt), r=receipt?.source==='adapter' ? receipt.result : null;
+      const outcome=actionOutcome(data.receipt);
       if (r && ['done','failed','rejected','stuck','cancelled','timed_out'].includes(r.status)) {
         if(a.total!==null)try {a.done=confirmed(a,r);} catch {a.done=0;}
         a.active=false;
@@ -168,6 +175,15 @@ export class Sidecar {
   decorateBuild(plan) {
     const view=this.buildViews.get(plan.body);
     if(!view)return plan;
+    if(view.parts && plan.job_id===view.job?.id) {
+      const label=cell=>{
+        const part=view.parts.get(cellKey(cell));
+        return part ? {...cell,part:part.id} : cell;
+      };
+      plan={...plan,parts:[...view.parts.values()],
+        ...(plan.voxels && {voxels:plan.voxels.map(label)}),
+        ...(plan.upserts && {upserts:plan.upserts.map(label)})};
+    }
     const life=view.job && (!plan.job_id || plan.job_id===view.job.id) ? view.job : null;
     const directActive=view.pending?.size>0 && life?.status!=='running';
     return {...plan,revision:view.revision,...(directActive?{job_id:null,job_status:'running'}:life?{job_id:life.id,job_status:life.status}:view.pending?{job_status:view.pending.size?'running':'done'}:{})};
@@ -198,27 +214,28 @@ export class Sidecar {
     const outcome=type==='action.result' && ['mc.build','mc.build_status'].includes(op) ? actionOutcome(d.receipt) : null;
     const id=typeof outcome?.job_id==='string' && outcome.job_id.length<=256 ? outcome.job_id : null;
     const existing=this.buildViews.get(d.body);
-    // A design reset mutates the tracker before its receipt guards run.
-    if(id && (existing?.retired?.has(id) ||
-      (op==='mc.build_status' && existing?.job && existing.job.id!==id)))return;
-    let partsDelta;
+    if(id && op==='mc.build_status' && existing?.job && existing.job.id!==id)return;
+    // Include planned cells in the same page as the admission. The tracker
+    // checks request identity and epoch before replacing the current structure.
+    let parts;
+    let tracked=d;
     if(id && op==='mc.build' && id!==existing?.job?.id) {
-      try {
-        const parts=designParts(d.args?.design);
-        if(parts)partsDelta=this.buildPlan.setParts(d,parts);
-      } catch { /* Unprojectable design metadata must not suppress receipts. */ }
-      if(partsDelta) {
-        // setParts advances the tracker epoch. Correlate the accepted page in
-        // that epoch with a fresh projection-only request ID.
-        d={...d,id:randomUUID()};
-        this.buildPlan.consume('action.start',d);
+      const page=sourcedReceipt(d.receipt);
+      if(Array.isArray(page?.cells) && page.cells.length<=4096) {
+        parts=designParts(d.args?.design);
+        if(parts) {
+          const cells=new Map([...parts].map(([key,part])=>[key,{...part.min,block:part.block}]));
+          for(const cell of page.cells)if(cell)cells.set(cellKey(cell),cell);
+          if(cells.size<=4096)tracked={...d,receipt:{...page,cells:[...cells.values()]}};
+          else parts=null;
+        }
       }
     }
-    const delta=this.buildPlan.consume(type,d);
+    const delta=this.buildPlan.consume(type,tracked);
     const direct=/^mc\.(place|dig|fill_area|clear_area|blueprint)$/.test(op);
     if(!delta && !id && !(direct && existing))return;
     const plan=delta ?? this.buildPlan.snapshot(d.body);
-    if(!plan || (!existing && !delta && !partsDelta))return;
+    if(!plan || (!existing && !delta))return;
     const view=existing ?? {revision:0};
     this.buildViews.set(plan.body,view);
     if(direct) {
@@ -236,17 +253,9 @@ export class Sidecar {
         this.buildEndings.delete(id);
         view.job={id,status:ending.status,ended:true};
       } else if(previous?.id!==id || previous.status==='running' || status!=='running')view.job={id,status};
-      if(previous && previous.id!==id) {
-        view.retired ??= new Set();
-        view.retired.add(previous.id);
-        if(view.retired.size>512)view.retired.delete(view.retired.values().next().value);
-      }
+      if(previous?.id!==id)view.parts=parts;
     }
-    if(partsDelta && delta) {
-      const key=cell=>axes.map(axis=>cell[axis]).join(',');
-      const cells=new Map([...partsDelta.upserts,...delta.upserts].map(cell=>[key(cell),cell]));
-      this.publishBuild({...delta,reset:true,upserts:[...cells.values()]},view);
-    } else if(partsDelta || delta)this.publishBuild(partsDelta ?? delta,view);
+    if(delta)this.publishBuild(delta,view);
     else if(direct || view.job?.status!==previous?.status) {
       const {voxels,...summary}=plan;
       this.publishBuild({...summary,reset:false,upserts:[]},view);

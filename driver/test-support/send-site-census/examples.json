@@ -126,9 +126,9 @@
   },
   "examples/aide-command-deck/controls.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "29c934279fb5013b44aa10da674df1fa9ea4eb44d7cfbb9c64f0504eba4e5d4d",
-    "callsSignature": "29f41f317b46ec897f3a0706097dc496058b9a7ca67acaae12589cd233041159",
-    "callCount": 137,
+    "executableSignature": "ca609a37366d544679d15235370440a1bbec372806d809df1fb50e0592a5437a",
+    "callsSignature": "377302315aff66ae89dd68092867141a5f5373dcb9c6b63c28bc9f812d18610d",
+    "callCount": 138,
     "sendSites": [
       {
         "context": "<module>/deckControls/admit",
@@ -140,7 +140,7 @@
         "context": "<module>/deckControls",
         "callee": "command.send",
         "type": "CallExpression",
-        "signature": "92d0b9c6fbff785a91d0a584f4144c475882318e9ff1fb8a1dc325d24068e5c1"
+        "signature": "3881cc2a02a8a3191b0c447fed58acf09886ea6b94b8caad3328ddbd99496492"
       },
       {
         "context": "<module>/deckControls",
@@ -525,8 +525,8 @@
   },
   "examples/aide-command-deck/outcome.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "a21123e3a19fec39fb6befeb6587af237ef82cb9016972f4072858036d54beda",
-    "callsSignature": "90a64fae97fc17769f4abde3d35cf4a4f0b7eca91e0e2d675c9e90b4656c823d",
+    "executableSignature": "c3bbaeaeee3b4300de750095b3ac9104b4ce9805f828ffcedc178c3eed975d46",
+    "callsSignature": "5a56978a4036a1ef344db26e34ff0b52f368fab5f63c6173a7f9b883903a7b89",
     "callCount": 6,
     "sendSites": [],
     "imports": []
@@ -732,9 +732,9 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "4ed55955a36d04e4b3f23ec5a980801c7373f9a14bc16d5a13745aec49bb59e6",
-    "callsSignature": "b444a5be63f5e5a2deea0c3e71199d0cf11f8ff2032e6af2bc0c5e4d8779cb3f",
-    "callCount": 418,
+    "executableSignature": "abb38886f5073d6b202214048d3f9fea569da5f79698f911e8b9307d4747ccac",
+    "callsSignature": "6f4b5c14c82d5f2bb39e25f2d13d4a377af771036f511bf7df6691da3a8a012c",
+    "callCount": 426,
     "sendSites": [
       {
         "context": "<module>/Sidecar/emit",
@@ -762,12 +762,6 @@
       }
     ],
     "imports": [
-      {
-        "kind": "ImportDeclaration",
-        "specifier": "node:crypto",
-        "target": null,
-        "signature": "c0d265cb9baccd02f675ebb02bed303f2fd038fd8db5f6867846a39f24a96bd8"
-      },
       {
         "kind": "ImportDeclaration",
         "specifier": "./voice.mjs",
