@@ -528,23 +528,41 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   // Look-and-Talk: the key-down owner query's `entity` names a body only if it is one of this owner's live helpers.
   // Precedence: spoken name prefix > gaze > selected helper. Foreign, non-helper or stale gaze is ignored.
   let gaze = null;
+  let prewarmPending = null;
   const GAZE_FRESH_MS = 30_000, GAZE_PRESS_SKEW_MS = 2_000;
   function recordGaze(receipt, route) {
     const result = receipt?.result, snapshot = result?.evidence?.owner_snapshot;
     if (receipt?.source !== 'adapter' || result?.status !== 'done' || result.evidence?.what !== 'owner') return;
     const id = snapshot?.entity?.id;
-    gaze = { id: typeof id === 'string' && id ? id : null, at: Date.now(), route };
+    gaze = {
+      id: typeof id === 'string' && id ? id : null,
+      snapshot: snapshot && typeof snapshot === 'object' ? snapshot : null,
+      at: Date.now(),
+      route,
+    };
   }
   function gazeTarget(helpers, since) {
     if (!gaze?.id || gaze.at < since - GAZE_PRESS_SKEW_MS || Date.now() - gaze.at > GAZE_FRESH_MS) return undefined;
     return helpers.some(b => b.body === gaze.id) && ownedRoute(gaze.id) ? gaze.id : undefined;
   }
-  async function chat(text, turn, voiceRoster, voiceCustody, gazed) {
+  function gazeSnapshot(target, since) {
+    if (!gaze?.snapshot || gaze.at < since - GAZE_PRESS_SKEW_MS || Date.now() - gaze.at > GAZE_FRESH_MS) return undefined;
+    const route = ownedRoute(target);
+    if (!route || (gaze.route !== route && gaze.route?.server !== route.server)) return undefined;
+    return JSON.stringify(gaze.snapshot);
+  }
+  function freshStateSnapshot(target, now = Date.now()) {
+    const snap = states.get(target)?.data?.owner?.snapshot;
+    if (!snap || typeof snap !== 'object') return undefined;
+    if (!Number.isFinite(snap.captured_at) || Math.abs(now - snap.captured_at) > 5_000) return undefined;
+    return JSON.stringify(snap);
+  }
+  async function chat(text, turn, voiceRoster, voiceCustody, gazed, ownerSnapshotJson) {
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
     const target = addressedHelper(text, voiceRoster ?? roster()) ?? gazed ?? activeBody;
     if (voiceCustody && !voiceCustody.get(target)?.())
       throw new StaleVoiceCapture('Addressed helper route changed or custody revoked; discarded transcript');
-    return chatTo(target, text, turn);
+    return chatTo(target, text, turn, ownerSnapshotJson);
   }
   async function chatTo(target, text, turn, ownerSnapshotJson, { drain = false } = {}) {
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
@@ -575,7 +593,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       try { return await port.update(value); }
       finally { transitioning = false; refresh(); }
     },
-    chat: (text, _options, turn) => chat(text, turn),
+    chat: async (text, _options, turn) => {
+      if (!validNativeChat(text)) throw Error('Invalid native owner chat');
+      const target = addressedHelper(text, roster()) ?? activeBody;
+      const now = Date.now();
+      const snapshotJson = gazeSnapshot(target, now) ?? freshStateSnapshot(target, now);
+      return chat(text, turn, undefined, undefined, undefined, snapshotJson);
+    },
     captureVoiceChat: () => {
       const target = activeBody, live = pinSelected(target);
       if (!live() || transitioning) throw Error('Selected helper unavailable');
@@ -583,7 +607,15 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const pins = new Map(helpers.map(b => [b.body, pinHelper(b.body)])), pressedAt = Date.now();
       return (text, _options, turn) => {
         if (!live()) throw new StaleVoiceCapture('Helper selection or route changed; discarded transcript');
-        return chat(text, turn, helpers, pins, gazeTarget(helpers, pressedAt));
+        const send = () => {
+          if (!live()) throw new StaleVoiceCapture('Helper selection or route changed; discarded transcript');
+          const gazed = gazeTarget(helpers, pressedAt);
+          const resolved = addressedHelper(text, helpers) ?? gazed ?? activeBody;
+          const snapshotJson = gazeSnapshot(resolved, pressedAt);
+          return chat(text, turn, helpers, pins, gazed, snapshotJson);
+        };
+        if (prewarmPending) return Promise.race([prewarmPending, new Promise(r => setTimeout(r, 500))]).then(send);
+        return send();
       };
     },
     history: async () => ({ thread: sidecar.thread, messages: sidecar.snapshot().chat, more: false }),
@@ -629,8 +661,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const permitted = () => live() && !startups.has(target) && product && !product.closed && !product.needsRecovery && !product.pausing && !directWork.has(target);
       if (!permitted()) throw Error('Stop the helper to reconcile outstanding work');
       const route = connector.routes.get(target);
-      connector.act('mc.query', target, { what: 'owner' }, { deadline_s: 2, admit: () => permitted() ? permitted : false })
-        .then(receipt => { if (connector.routes.get(target) === route) recordGaze(receipt, route); }, error => { gaze = null; fail(error); });
+      const pending = connector.act('mc.query', target, { what: 'owner' }, { deadline_s: 2, admit: () => permitted() ? permitted : false })
+        .then(receipt => { if (connector.routes.get(target) === route) recordGaze(receipt, route); }, error => { gaze = null; fail(error); })
+        .finally(() => { if (prewarmPending === pending) prewarmPending = null; });
+      prewarmPending = pending;
       return { accepted: true };
     },
     action: (op, args = {}, explicitBody) => {

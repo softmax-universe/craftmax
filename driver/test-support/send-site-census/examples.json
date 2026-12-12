@@ -541,9 +541,9 @@
   },
   "examples/aide-command-deck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "79d1ef64e0e812d73a465e6d5a497e1cc3b6c1dd7a12c612f278268543090ed4",
-    "callsSignature": "88999c6c7f0a46eb537d047afdfe99926845e09939268cfdc51de631fc75a548",
-    "callCount": 619,
+    "executableSignature": "e1383289d6b4dd3e97b016aae0190a5d06657afdd42c0c3cb078c59c07d969b1",
+    "callsSignature": "487843e0317bab3bc6ea4b732b15485e4d003ca4940e6e468eea29ce0b8cf927",
+    "callCount": 644,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
@@ -571,6 +571,12 @@
       },
       {
         "context": "<module>/nativeDeck/controls",
+        "callee": "send",
+        "type": "CallExpression",
+        "signature": "35787f1c380f77508ce654856b5d9aa5ca2b0cbec1a1ddd87a3ba1788dd9a281"
+      },
+      {
+        "context": "<module>/nativeDeck/controls/pending",
         "callee": "connector.act",
         "type": "CallExpression",
         "signature": "c3c1603ed804d76ba962fbf3e86fff43ca16cfc0b3eb9b228a1eca7dbe1001e6"
