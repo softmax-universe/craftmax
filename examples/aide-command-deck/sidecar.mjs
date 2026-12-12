@@ -2,6 +2,7 @@
 import { voiceRoutes } from './voice.mjs';
 import {projectMemory} from './memory-inspector.mjs';
 import {memoryCogletStatuses} from './memory-coglets.mjs';
+import {MemoryUpdateLog} from './memory-updates.mjs';
 import {voiceHudLabel,voiceHudMirror,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
@@ -129,7 +130,7 @@ export class Sidecar {
   constructor(limit = 500, {now=()=>performance.now()}={}) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 2000) throw Error('Invalid buffer limit');
     this.thread = null; this.noticePairs = [];
-    this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
+    this.memoryUpdates = new MemoryUpdateLog(); this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
     this.progress = createProgressTracker(limit);
     this.buildPlan = createBuildPlanTracker();
     this.buildViews = new Map();
@@ -284,8 +285,13 @@ export class Sidecar {
     if(!admitted)xray.layers[2]={id:'L3',title:'Command-Time Envelope & Gaze Grounding',available:false,owner_snapshot:null};
     return xray;
   }
-  memorySnapshot() { return {...sanitize(projectMemory({view:this.view,...this.memoryContext})),
-    'memory/timeline':this.view.memory?.['memory/timeline'] ?? {}}; }
+  memorySnapshot() {
+    const projection = sanitize(projectMemory({view:this.view,...this.memoryContext}));
+    // Every observed mutation of the projections is logged once, per body, newest last.
+    this.memoryUpdates.observe(projection.body,projection);
+    return {...projection,'memory/timeline':this.view.memory?.['memory/timeline'] ?? {},
+      'memory/updates':sanitize(this.memoryUpdates.list(projection.body))};
+  }
   snapshot() {
     const memory=this.memorySnapshot();
     return structuredClone({...this.view,memory,coglets:[...this.view.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(memory)],build_plan:this.buildSnapshot()});
@@ -332,6 +338,7 @@ export class Sidecar {
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
     if(type==='hud.update')data={...data,body:data.body ?? bodyId(this.view.status.body)};
     const v = this.view, d = sanitize(data);
+    let timelineMutated = false;
     if (chat) {
       const key = type === 'chat.thought' ? 'thoughts' : 'chat';
       const messages = [...v[key]];
@@ -375,6 +382,7 @@ export class Sidecar {
       const timelines = {...v.memory?.['memory/timeline']}; delete timelines[body];
       timelines[body] = {...snapshot,entries:(snapshot.entries ?? []).slice(-100)};
       v.memory = {...v.memory,'memory/timeline':Object.fromEntries(Object.entries(timelines).slice(-8))};
+      timelineMutated = this.memoryUpdates.observeTimeline(body,snapshot.entries) > 0;
     }
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'native.context') v.native = d;
@@ -391,7 +399,7 @@ export class Sidecar {
     }
     this.projectPresence(type,d);
     this.projectBuild(type,d);
-    if (['chat.message','action.result','skill.recall'].includes(feedEvent.type)) this.emit('memory.update',this.memorySnapshot());
+    if (timelineMutated || ['chat.message','action.result','skill.recall'].includes(feedEvent.type)) this.emit('memory.update',this.memorySnapshot());
     return event;
   }
   projectPresence(type,data={}) {

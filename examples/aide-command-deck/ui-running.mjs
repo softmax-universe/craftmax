@@ -1,7 +1,6 @@
 import {memoryHTML} from './ui-memory.mjs';
-import { timelineHTML } from './ui-timeline.mjs';
 const panels = [
-  ['memory','Memory',memoryHTML + '<section id="memory-timeline"><h2>Recent Timeline</h2><small>memory/timeline · observed events</small>' + timelineHTML + '</section>'],
+  ['memory','Memory',memoryHTML],
   ['build','Build Plan',`<div class="row build-tools"><button id="orbit" type="button">Orbit · 0°</button>
     <label>Y <input id="build-y" type="range" step="1" aria-label="Build elevation"></label><output id="build-elevation"></output></div>
     <div id="build-parts" class="part-list" aria-label="Isolate part"></div>
