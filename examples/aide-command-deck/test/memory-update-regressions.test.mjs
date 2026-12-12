@@ -55,6 +55,21 @@ test('inactive helper mutations are logged before selection, not just their fina
   assert(s.snapshot().memory['memory/updates'].some(e=>e.diff?.includes('oak → stone')));
   s.close?.();
 });
+test('display truncation never claims a source skill was removed',() => {
+  const s=new Sidecar();
+  const learned=Array.from({length:32},(_,i)=>({id:'skill_'+i,status:'verified'}));
+  const emit=()=>s.emit('state.update',{status:{body:'h_a'},bodies:[{body:'h_a',owner:{player:'p_a'}}],state:{body:'h_a',data:{owner:{player:'p_a'},memory:{skills:{learned}}}}});
+  emit(); learned.push({id:'skill_32',status:'verified'}); emit();
+  assert(!s.snapshot().memory['memory/updates'].some(e=>e.summary==='Learned skill removed: skill_0'));
+  s.close?.();
+});
+test('timeline arriving before roster is logged on owner binding',() => {
+  const s=new Sidecar();
+  s.emit('memory.timeline',{body:'h_a',entries:[{id:'early',text:'early observation'}]});
+  s.emit('state.update',{status:{body:'h_a'},bodies:[{body:'h_a',owner:{player:'p_a'}}]});
+  assert(s.snapshot().memory['memory/updates'].some(e=>e.coglet==='memory/timeline' && e.diff?.includes('early observation')));
+  s.close?.();
+});
 test('invalid verification dates do not abort state projection or logging',() => {
   const {s,emit,log} = setup(); assert.doesNotThrow(()=>emit('new','bad')); assert(log().length); s.close?.();
 });

@@ -438,16 +438,16 @@
   },
   "examples/aide-command-deck/memory-inspector.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "22f8d6f6e10adb39fbe8313bfdff1a1ce5e6e99b691a0e08b633ecdbd00adedd",
-    "callsSignature": "63a8020da7510573135195e376f405faa9b23d189db6b67ca593333d129aca0f",
-    "callCount": 58,
+    "executableSignature": "a19211a4623bb710a0377bb5fd8256c42f0caa8c833207676e55a1d8e380ae56",
+    "callsSignature": "706614bcded7470bce38572138698aec3b09860c62ab8b7a71ba7d62d01e83e8",
+    "callCount": 64,
     "sendSites": [],
     "imports": []
   },
   "examples/aide-command-deck/memory-updates.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "26fd5f234bdcbf50fbd809780cc4b89a4bfa472ec0bec93d49420e60fbd48c20",
-    "callsSignature": "571c93ff5392a219d125846689d722ef06e06f55eb74ffb929582558a888cbb4",
+    "executableSignature": "8c16e1684017058d01239edfb93813e9281dc1d9a09797ea794c3f6b56915e40",
+    "callsSignature": "419e6bcc7bc03cc2f1c7a34fbe2abec9a15cbdc29ba473379958ff4fa2fd5d1c",
     "callCount": 135,
     "sendSites": [],
     "imports": []
@@ -948,9 +948,9 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "61fd38c18cf8cce2673218e7b4f6051dbe2d0713e30aa02167cbeea794ed3011",
-    "callsSignature": "9e42b9d0f2414e5cbebb806ee5df2137dbfde35f9cd4615b28012c38a26248b0",
-    "callCount": 470,
+    "executableSignature": "86d5c1000a9a3e19b7031aa2a66fe01b0df0bffd91e71f969bff9793406e1059",
+    "callsSignature": "c8fa39bd049bd041cd885385a69c5743033c3cdd6821702af85b54a7cddfdf36",
+    "callCount": 476,
     "sendSites": [
       {
         "context": "<module>/Sidecar/emit",
@@ -1169,8 +1169,8 @@
   },
   "examples/aide-command-deck/ui-memory.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "a3553aa3e5444ee086e32b0a76dfbc4fb8218884632bd20ebd502a9633ef6f13",
-    "callsSignature": "2709cd52ba7aa24b86443a3bdc73d62a3b995e858eee4c4f07abf8007746a9c4",
+    "executableSignature": "b431f45d5dbc16194dbba4374585553d0c1fc789e372d69e2252ede5cd508af9",
+    "callsSignature": "7f51f605ea8d74127eef84d2b898bdfbad3674468e90cff7e55ea1cb7b528d52",
     "callCount": 1,
     "sendSites": [],
     "imports": [
