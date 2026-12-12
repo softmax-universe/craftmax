@@ -483,7 +483,7 @@ fn silent_query_and_build_continue_within_the_turn_then_speak_explicitly() {
     let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
     assert_eq!(prompt["play_profile"], "creative-sandbox");
     let skills = prompt["catalog"]["skills"].as_array().unwrap();
-    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["query", "fill_area", "kb_search", "kb_read"]);
+    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["query", "fill_area", "expand_build_brief", "compose_site_plan", "refine_build_details", "kb_search", "kb_read"]);
     for (name, args, thought, code, evidence) in [
         ("query", json!({"what":"ground"}), "Checking ground", "queried", json!({"ground":{"pos":{"x":0,"y":69,"z":0},"block":"minecraft:stone"}})),
         ("fill_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"block":"minecraft:stone"}), "Placing the platform", "area_filled",
@@ -566,7 +566,7 @@ fn absent_composites_stay_unavailable_after_a_query() {
     let follow_up = &h.models[1];
     let prompt: Value = serde_json::from_str(follow_up.input["prompt"].as_text().unwrap()).unwrap();
     let skills = prompt["catalog"]["skills"].as_array().unwrap();
-    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["query", "place", "kb_search", "kb_read"]);
+    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["query", "place", "expand_build_brief", "compose_site_plan", "refine_build_details", "kb_search", "kb_read"]);
     let req = follow_up.id.clone();
     let args = json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"block":"minecraft:stone"});
     h.plan(&req, json!({"skill":"fill_area","args_json":args.to_string()}));
@@ -655,6 +655,35 @@ fn a_composite_receipt_with_skipped_cells_never_completes_the_mission() {
         h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &"1".repeat(32)).unwrap();
         let last = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
         assert_eq!(last.args["intent_status"].as_text(), Some(expected), "{evidence}");
+    }
+}
+
+#[test]
+fn architecture_plans_run_locally_survive_rounds_and_never_emit_block_actions() {
+    for (intent, name, kind) in [("build me a house", "expand_build_brief", "build_brief"), ("make a park", "compose_site_plan", "site_plan"), ("town square", "compose_site_plan", "site_plan"), ("mountain retreat center", "compose_site_plan", "site_plan")] {
+        let mut h = MemoryHost::default(); let corr = "1".repeat(32);
+        h.event(USER, "user.request", json!({"intent":intent,"advertised_ops":[],"memory_context_json":json!({"world":{"builds":[{"materials":["minecraft:deepslate_bricks"]}]},"profile":{"preferences":["alpine"]}}).to_string()}), &corr).unwrap();
+        let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+        assert_eq!(prompt["round"], 1);
+        assert!(prompt["architecture_guidance"].as_str().unwrap().contains("round 1 must select"));
+        assert!(prompt["catalog"]["skills"].as_array().unwrap().iter().any(|s| s["id"] == name));
+        let req = h.models.last().unwrap().id.clone();
+        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"action":{"skill":name,"args_json":"{}"}}).to_string()}), &corr).unwrap();
+        assert_eq!(h.models.len(), 2);
+        let next: Value = serde_json::from_str(h.models[1].input["prompt"].as_text().unwrap()).unwrap();
+        assert_eq!(next["build_plan"]["kind"], kind);
+        assert_eq!(next["build_plan"]["style"], "alpine");
+        assert_eq!(next["build_plan"]["palette"][0], "minecraft:deepslate_bricks");
+        assert!(next["adapter_receipts_json"].as_array().unwrap().is_empty());
+        assert!(!h.actions.iter().any(|a| a.capability == "minecraft.act" || a.capability == "face.say"));
+        assert!(h.actions.iter().any(|a| a.capability == "product.thought" && a.args.contains_key("build_plan")));
+        let req = h.models.last().unwrap().id.clone();
+        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"action":{"skill":"refine_build_details","args_json":"{}"}}).to_string()}), &corr).unwrap();
+        let next: Value = serde_json::from_str(h.models[2].input["prompt"].as_text().unwrap()).unwrap();
+        assert_eq!(next["finishing_plan"]["kind"], "finishing_pass");
+        assert_eq!(next["build_plan"]["kind"], kind);
+        assert_eq!(next["build_plan"]["style"], "alpine");
+        assert_eq!(next["build_plan"]["palette"][0], "minecraft:deepslate_bricks");
     }
 }
 

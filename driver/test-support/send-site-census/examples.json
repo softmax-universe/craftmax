@@ -14,6 +14,14 @@
       }
     ]
   },
+  "examples/aide-command-deck/architectural-summary.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "2e2d1b9516fa364da32b9e0ddc2e137910e8da6f7caceb1fb457bcd20e9227bf",
+    "callsSignature": "08d42e761ca04288c5b9a1c8e0c370b0360ab0e9c59fce87af7b07d487f30e88",
+    "callCount": 16,
+    "sendSites": [],
+    "imports": []
+  },
   "examples/aide-command-deck/build-approval.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "cba0e334d9c9454d84f91f4364eabf097a2e6b6344baa6a9505a69598042bf23",
@@ -480,8 +488,8 @@
   },
   "examples/aide-command-deck/memory-inspector.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "c72df848755f8118607cc7c11afca285933987467d188ced62f8f16aefeacac8",
-    "callsSignature": "9c48713d55aaf8864244eb3f7a1bc87da7704a5b47959a1839b4dd39e52ed61a",
+    "executableSignature": "5fdd3bc1c2469a699b9392ea5007fda4c079ba6a26e4975d63b8be4003dcad4c",
+    "callsSignature": "9f82430778ab10a2444e20d8aef8be04010d2cdfa265fe59e3f62d3f40ffbaae",
     "callCount": 66,
     "sendSites": [],
     "imports": [
@@ -576,9 +584,9 @@
   },
   "examples/aide-command-deck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "d3653dda816e0c2b19bbb211ec924d721385671c0239d24d5b6ee211310ae7ee",
-    "callsSignature": "16bb72c9f038ccfe5bbfb45405f049294ca7f388b5ca7df16f005525976f9981",
-    "callCount": 695,
+    "executableSignature": "1cc6844fa2da38e19bf659f434d81033937b4a85f74addb95f396f8270bdd2b4",
+    "callsSignature": "cb1018545de38b91274c3b882710200e86108278bb5538030ce02ad6681318ed",
+    "callCount": 699,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
@@ -602,7 +610,7 @@
         "context": "<module>/nativeDeck/admit/pending",
         "callee": "product.chat",
         "type": "CallExpression",
-        "signature": "e15976b7cd39546096fb1b9597b6de76afd32c19d3876b1c2e3c6f399b6d93ba"
+        "signature": "3a1c799f945849f58bdc54beb8f0527eee94ab75dde5ef7b558332f90ee72fab"
       },
       {
         "context": "<module>/nativeDeck/controls",
@@ -725,6 +733,18 @@
         "specifier": "../../coglets/minecraft-product/catalog.json",
         "target": null,
         "signature": "8f6cd92ff2187122ed48589c6f18ec8ed79faabab85472944138fc9065e46338"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./architectural-summary.mjs",
+        "target": "examples/aide-command-deck/architectural-summary.mjs",
+        "signature": "6ff4dfbfbde30c1e3448c6fc02a82bf620762fe86d4d585941696b6d6a466c21"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./memory-inspector.mjs",
+        "target": "examples/aide-command-deck/memory-inspector.mjs",
+        "signature": "19d964f2faf49606038cea432dfbfa9de6e49e01b359c5aac9f515603f453fe6"
       },
       {
         "kind": "ImportDeclaration",
@@ -873,9 +893,9 @@
   },
   "examples/aide-command-deck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e2cdea398ac85ad0152c389739ded900ab9831d94df8ce7007532a609df902d1",
-    "callsSignature": "fdef2b51eb65ba787e8f7a84c0f5fc2f050a8e7cf6428b5ac6df8e503cde46db",
-    "callCount": 414,
+    "executableSignature": "eeddb12a30750baf30540980d19b9ee7af5dd5392cc286a34916af7d79e36aef",
+    "callsSignature": "28b28ff5729e79a59edd32b5d24d693b1dfd25950e84af8cd1c7f139fcb06b38",
+    "callCount": 420,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/constructor",
@@ -1408,8 +1428,8 @@
   },
   "examples/aide-command-deck/ui-memory.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e7e4a25461192024da715e52dc0756bcccd003a2c7b6b977a4877d7ab96c8088",
-    "callsSignature": "bdd7e3ee7b735639cf576b1111f87f803dee7eae64367d069cfe7d4273f54fb2",
+    "executableSignature": "8c9fc9cab3a2ffa3603249c2dda715cf6253d39117d4894d86f5a7a876803c47",
+    "callsSignature": "58928f3ff36e072af2fe7b6e5350baebd6fff4dd44b9480ab7a0cacc42777416",
     "callCount": 1,
     "sendSites": [],
     "imports": [

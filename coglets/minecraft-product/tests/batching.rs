@@ -19,6 +19,22 @@ fn build_job() -> (MemoryHost, String) {
 }
 
 #[test]
+fn local_planning_cannot_be_batched_with_physical_actions() {
+    for name in ["expand_build_brief", "compose_site_plan", "refine_build_details"] {
+        for steps in [vec![json!({"skill":name,"args_json":"{}"})],
+            vec![place(0), json!({"skill":name,"args_json":"{}"})]] {
+            let (mut h, corr) = build_job();
+            let req = h.models[0].id.clone();
+            let decision = json!({"action":null,"actions":steps});
+            h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
+            assert_eq!(acts(&h), 0);
+            assert_eq!(h.models.len(), 1);
+            assert!(h.actions.iter().any(|a| a.capability == "product.report" && a.args["status"].as_text() == Some("refused")));
+        }
+    }
+}
+
+#[test]
 fn multi_op_batch_runs_sequentially_without_a_model_round_trip() {
     let (mut h, corr) = build_job();
     let req = h.models[0].id.clone();
