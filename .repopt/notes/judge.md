@@ -58,7 +58,7 @@
 
 
 - Owner preemption: authored plans≠live accuracy; require retired publication rejection and actual Paper views. Shared-thread confirmation≠moderated Minecraft text or Deck button qualification.
-- Command Deck: test real bridge shared frontend for deck/mc.heard, >64KiB internal-history interception, foreign-thread busy/message rejection and escaped boot JSON. Local admission timing is not model/Paper latency. Voice: mock transports, release-before-permission/late-STT/late-TTS, mute/history dedupe and real HTTP bounds; no live recognition/acoustic claim.
+- Deck: test shared deck/mc.heard frontend, >64KiB history, foreign-thread rejection, escaped boot JSON. Admission≠model/Paper latency. Voice mocks: release-before-permission, late STT/TTS, mute/dedupe, HTTP bounds; no acoustic claim.
 
 ## Contract and partner boundaries
 

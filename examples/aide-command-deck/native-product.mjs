@@ -231,7 +231,11 @@ export class NativeProduct {
   // Read-only telemetry never changes custody, ordering or errors.
   tel(method, ...args) { try { this.telemetry?.[method]?.(...args); } catch { /* observability only */ } }
   native(...args) {
-    const pending = (this.nativeTail ?? Promise.resolve()).then(() => this.nativeEvent(...args));
+    const epoch = this.epoch;
+    const pending = (this.nativeTail ?? Promise.resolve()).then(() => {
+      this.check(epoch, args[2] === 'host.cancel' ? this.stopFence : undefined);
+      return this.nativeEvent(...args);
+    });
     this.nativeTail = pending.catch(() => {});
     return pending;
   }

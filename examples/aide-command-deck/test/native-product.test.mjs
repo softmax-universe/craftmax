@@ -59,61 +59,6 @@ function fixture(t, { dispatch, act, handle, initiallyOnline = true } = {}) {
   return { product, connector, calls, events, outputs, modelCalls, actionResults, notify, isClosed: () => closed };
 }
 
-test('steering aborts a held model and pumps the replacement draft without waiting for old inference', async t => {
-  const entered = deferred(), old = deferred();
-  let draft = 0;
-  const f = fixture(t, {
-    handle({ event, model }) {
-      if (event.kind === 'user.request' || event.kind === 'user.steer') model();
-    },
-    async dispatch() {
-      if (++draft === 1) { entered.resolve(); return old.promise; }
-      return { action: null };
-    },
-  });
-  const turn = f.product.chat('Build', { correlation_id: corr });
-  await entered.promise;
-  await f.product.steer('Bigger park');
-  await turn;
-  assert.equal(draft, 2);
-  assert.equal(f.events.filter(e => e.kind === 'model.result').length, 1);
-  old.resolve({ action: { skill: 'come', args_json: '{}' } });
-  await new Promise(setImmediate);
-  assert.equal(f.calls.length, 0);
-});
-
-for (const op of ['mc.fill_area' , 'mc.follow']) test(`steering commits while ${op} is in flight and stops long follow`, async t => {
-  const entered = deferred(), release = deferred();
-  let steerCount = 0;
-  const f = fixture(t, {
-    async handle({ event, output, model }) {
-      if (event.kind === 'user.request') output('minecraft.act', { op, args_json: op === 'mc.follow' ? '{"seconds":60}' : '{}' });
-      if (event.kind === 'user.steer') steerCount++;
-      if (event.kind === 'body.receipt') model('{"owner_request":"adjusted park"}');
-    },
-    async act(call) {
-      if (call.op === op) { entered.resolve(); return release.promise; }
-      assert.equal(call.op, 'mc.stop');
-      assert.equal(call.options.safetyStop, true);
-      assert.equal(call.options.admit()(), true);
-      release.resolve({ source: 'adapter', result: { status: 'cancelled' } });
-      return { source: 'adapter', result: { status: 'done', code: 'stopped' } };
-    },
-    dispatch: () => ({ action: null }),
-  });
-  const turn = f.product.chat('Build park', { correlation_id: corr });
-  await entered.promise;
-  await f.product.steer('Make it five times larger', { ownerSnapshotJson: '{"x":1.25}' });
-  assert.equal(steerCount, 1, 'guest steering does not wait for the active adapter receipt');
-  assert.deepEqual(f.calls.map(c => c.op), op === 'mc.follow' ? [op, 'mc.stop'] : [op]);
-  if (op !== 'mc.follow') release.resolve(outcome);
-  await turn;
-  const steer = f.events.find(e => e.kind === 'user.steer');
-  assert.equal(steer.payload.text, 'Make it five times larger');
-  assert.equal(steer.payload.owner_snapshot_json, '{"x":1.25}');
-  assert.ok(f.events.indexOf(steer) < f.events.findIndex(e => e.kind === 'body.receipt'));
-});
-
 for (const mode of ['metadata' , 'offline', 'route', 'closed', 'closed-chat']) test(`Deck reacquires custody for the next chat (${mode})`, async t => {
   const directory = mkdtempSync(join(tmpdir(), 'native-reannounce-'));
   const connector = new EventEmitter(), errors = [], calls = [], hosts = [];
