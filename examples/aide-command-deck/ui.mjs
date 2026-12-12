@@ -136,7 +136,7 @@ ${diagnosticsHTML}
             ${native ? 'observeNativeModels(data.status);' : 'observeModels(data.status); modelState++;'}
             overview.status = {...object(overview.status), ...object(data.status)};
           }
-          for (const key of ['bodies','state']) if (Object.hasOwn(data,key)) overview[key] = data[key];
+          for (const key of ['bodies','state','intent']) if (Object.hasOwn(data,key)) overview[key] = data[key];
           if (before !== selectedId()) {
             overview.status = {...overview.status,hud:'',hud_source:null,hud_mood:null};
             overview.presence = null;
