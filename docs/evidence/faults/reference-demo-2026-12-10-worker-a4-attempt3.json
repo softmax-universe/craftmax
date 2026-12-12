@@ -1,0 +1,43 @@
+{
+  "capturedAt": "2026-12-10T12:56:11.986071+00:00",
+  "worker": "worker-a4",
+  "testedCommit": "57f9582032b59560f090253d842148cbf5844164",
+  "baseCommit": "5d2fb3c6",
+  "command": "demo/run.sh --hold",
+  "binding": "host tailnet IPv4 (not published)",
+  "operatorFixture": "DemoViewer",
+  "ports": {
+    "minecraft": 28665,
+    "rcon": 28675,
+    "adapter": 28680
+  },
+  "wrapperExit": 143,
+  "tailnetProbeExit": null,
+  "teardownExit": 0,
+  "portsClosed": true,
+  "tapSummaries": [
+    "# tests 1897",
+    "# pass 1896",
+    "# fail 0",
+    "# cancelled 0",
+    "# skipped 1"
+  ],
+  "failedTests": [
+    "not ok 29 - CB-5 Paper: owner-only ghost, exact approval/edit fences, confirmed survival build and cleanup"
+  ],
+  "wrapperHeld": false,
+  "tailnetProbePassed": false,
+  "deniedNonWhitelistedLogin": false,
+  "scope": "FAILED full-wrapper attempt, interrupted after observed fixture transport rejection; not acceptance. Disposable Paper only; no live model calls.",
+  "failure": "creative-preview.test.mjs production Connector rejected tailnet ws at connector/index.mjs:64; production WSS guard is correct.",
+  "targetedFixCommit": "a8d826fda9db1c8b503229334f3eae676e59ba79",
+  "targetedAfterFix": {
+    "unitTests": {"passed": 23, "failed": 0},
+    "realTailnetTests": ["CB-5 owner-only ghost/build", "T-LOG-schema / T-LOG-complete", "CB-3 24-cell multiblock", "T-DEMO-tailnet"],
+    "passed": 4,
+    "failed": 0,
+    "nonWhitelistedLoginRefused": true,
+    "vanillaHumanAcceptance": "Separate supplied 2026-12-09 report; not this bot probe.",
+    "teardownPortsClosed": true
+  }
+}

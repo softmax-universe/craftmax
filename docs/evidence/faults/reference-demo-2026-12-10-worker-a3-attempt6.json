@@ -1,0 +1,40 @@
+{
+  "testedCommit": "2638f56f18f151afde6d4bf565f6217f31bc8d4c",
+  "baseCommit": "07758255c894034cd870a066941c94d4a648ecf3",
+  "worker": "worker-a3",
+  "completedAt": "2026-12-10T19:18:04.826688+00:00",
+  "command": "demo/run.sh --hold",
+  "binding": "worker tailnet IPv4",
+  "exits": {
+    "demo": 1,
+    "tailnet": null,
+    "down": 0,
+    "status": 0
+  },
+  "portsOpenAfterCleanup": {
+    "28665": false,
+    "28675": false,
+    "28680": false
+  },
+  "accepted": false,
+  "tapTotals": [
+    "# tests 1898",
+    "# pass 1896",
+    "# fail 1",
+    "# cancelled 0",
+    "# skipped 1",
+    "# duration_ms 554049.023191"
+  ],
+  "failedTests": [
+    "not ok 1696 - AST census admits only exact reviewed module, invocation and import identities"
+  ],
+  "junit": [],
+  "logSha256": {
+    "demo.log": "b57300513ac4e824858337f072c74e67393fd90d9e70f98363e7449987b8fa9b",
+    "down.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "status.log": "2c575addeb0ca68f671f82e264bba92dfc760a0da1a14d7498cae196611e7631"
+  },
+  "humanAcceptance": "Supplied operator report: vanilla Java 1.21.8 on MBP, own [AI] Pip driven on 2026-12-09; not repeated by automation.",
+  "failureCause": "Inherited current-main BQ-1 census drift: minds/design/render.js and six evals/build-quality modules are not inventoried. Same failure verified in main CI job149392221936; no production or census policy bypass.",
+  "mainFailureJob": "https://github.com/softmax-universe/craftmax/actions/runs/48611545956/job/149392221936"
+}

@@ -1,0 +1,32 @@
+{
+  "testedCommit": "c31308fb079b8cad471a4caea49c5243b730c524",
+  "baseCommit": "9466eef8cfa7cb5ed8a2f2b5050546ed5880c93e",
+  "worker": "worker-a3",
+  "command": "demo/run.sh --hold",
+  "wrapperExit": 143,
+  "accepted": false,
+  "termination": "Operator SIGTERM before card lease deadline; complete Paper catalog would exceed remaining lease. Not a test pass or assertion failure. Replacement native systemd run has independent durable custody.",
+  "driver": {
+    "tests": 1908,
+    "pass": 1907,
+    "fail": 0,
+    "skipped": 1,
+    "duration_ms": 760245.635009
+  },
+  "censusPreflight": {
+    "tests": 48,
+    "pass": 48,
+    "fail": 0,
+    "duration_ms": 607069.78423
+  },
+  "adapter": "BUILD SUCCESSFUL in 2m43s",
+  "conformanceFailedTests": [],
+  "conformanceComplete": false,
+  "tailnetProbe": "not run",
+  "teardown": "paper stopped; status reports all three ports closed",
+  "replacement": {
+    "unit": "craftmax-slice6-run7.service",
+    "sourceCommit": "c31308fb079b8cad471a4caea49c5243b730c524",
+    "evidenceRef": "refs/heads/evidence/slice6-worker-a3-run7"
+  }
+}
