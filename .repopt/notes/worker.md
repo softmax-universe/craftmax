@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Product: 2 local plan retries; advisory-only normalization.
+- Product: 2 plan retries.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
