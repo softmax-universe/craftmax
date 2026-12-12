@@ -17,6 +17,7 @@ export async function* pcmChunks(body,signal) {
   } finally {await body.cancel().catch(()=>{});}
 }
 
+import {MAX_STT_BYTES,STT_DEADLINE_MS} from './limits.mjs';
 export function deckOrigin(value='http://127.0.0.1:25800') {
   const u=new URL(value);
   if(u.protocol!=='http:' || !['127.0.0.1','localhost','[::1]'].includes(u.hostname) ||
@@ -32,9 +33,9 @@ export async function bounded(response,limit) {
 }
 export class DeckClient {
   constructor({origin,transport=fetch}={}){this.origin=deckOrigin(origin);this.transport=transport;}
-  request(path,{signal,...options}={}) {
+  request(path,{signal,timeoutMs=20000,...options}={}) {
     return this.transport(this.origin+path,{...options,headers:{Origin:this.origin,...options.headers},
-      redirect:'error',signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(20000)])});
+      redirect:'error',signal:AbortSignal.any([...(signal?[signal]:[]),AbortSignal.timeout(timeoutMs)])});
   }
   async prewarm(signal) {
     const r=await this.request('/api/voice/prewarm',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal});
@@ -49,9 +50,9 @@ export class DeckClient {
     } catch {} // Older decks and unavailable optional HUDs are harmless.
   }
   async transcribe(audio,signal,turn) {
-    if(!Buffer.isBuffer(audio) || audio.length<=44 || audio.length>1_000_000 ||
+    if(!Buffer.isBuffer(audio) || audio.length<=44 || audio.length>MAX_STT_BYTES ||
        audio.toString('ascii',0,4)!=='RIFF' || audio.toString('ascii',8,12)!=='WAVE')throw Error('Invalid/oversized WAV');
-    const r=await this.request('/api/voice/stt',{method:'POST',headers:{'Content-Type':'audio/wav',...(turn?{'X-Craftmax-Voice-Turn':turn}:{})},body:audio,signal});
+    const r=await this.request('/api/voice/stt',{method:'POST',headers:{'Content-Type':'audio/wav',...(turn?{'X-Craftmax-Voice-Turn':turn}:{})},body:audio,signal,timeoutMs:STT_DEADLINE_MS});
     const value=JSON.parse((await bounded(r,16384)).toString());
     if(value.error || value.accepted!==true || typeof value.text!=='string')throw Error('Deck did not confirm chat admission; do not replay');
     return value;
