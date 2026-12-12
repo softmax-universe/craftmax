@@ -562,13 +562,17 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (!live() || transitioning) throw Error('Selected helper unavailable');
       const helpers = roster();
       const pins = new Map(helpers.map(b => [b.body, pinHelper(b.body)])), pressedAt = Date.now();
-      return async (text, _options, turn) => {
-        if (prewarmPending) await Promise.race([prewarmPending, new Promise(r => setTimeout(r, 500))]);
+      return (text, _options, turn) => {
         if (!live()) throw new StaleVoiceCapture('Helper selection or route changed; discarded transcript');
-        const gazed = gazeTarget(helpers, pressedAt);
-        const resolved = addressedHelper(text, helpers) ?? gazed ?? activeBody;
-        const snapshotJson = gazeSnapshot(resolved, pressedAt);
-        return chat(text, turn, helpers, pins, gazed, snapshotJson);
+        const send = () => {
+          if (!live()) throw new StaleVoiceCapture('Helper selection or route changed; discarded transcript');
+          const gazed = gazeTarget(helpers, pressedAt);
+          const resolved = addressedHelper(text, helpers) ?? gazed ?? activeBody;
+          const snapshotJson = gazeSnapshot(resolved, pressedAt);
+          return chat(text, turn, helpers, pins, gazed, snapshotJson);
+        };
+        if (prewarmPending) return Promise.race([prewarmPending, new Promise(r => setTimeout(r, 500))]).then(send);
+        return send();
       };
     },
     history: async () => ({ thread: sidecar.thread, messages: sidecar.snapshot().chat, more: false }),
