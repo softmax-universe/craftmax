@@ -173,6 +173,10 @@ fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<
     )?;
     Ok(())
 }
+fn is_world_state(wire: &str) -> bool {
+    serde_json::from_str::<Value>(wire).is_ok_and(|value| value["method"] == "mc.state")
+}
+
 fn request<H: Host>(
     ctx: &mut Context<'_, H>,
     job: &mut Job,
@@ -221,9 +225,12 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             if wire.len() > 16384 {
                 return Err(HostError::ResourceExhausted);
             }
-            s.observation = Some(wire.into());
+            if is_world_state(wire) {
+                s.observation = Some(wire.into());
+            }
         }
         "host.cancel" => {
+            s.observation = None;
             if let Some(job) = s.active.take() {
                 report(ctx, &job, "cancelled")?;
             }
@@ -239,8 +246,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             if s.active.is_some() {
                 return Err(HostError::Conflict);
             }
+            // Rolling recent-correlation dedupe; source sequence fencing above
+            // still rejects replayed events after their correlation ages out.
             if s.requests.len() >= 128 {
-                return Err(HostError::ResourceExhausted);
+                s.requests.remove(0);
             }
             s.requests.push(e.correlation_id.clone());
             let mut job = Job {
@@ -274,15 +283,24 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
                 return report(ctx, &job, "failed");
             }
-            let decision: Decision =
-                serde_json::from_str(text(e, "decision_json")?).map_err(|_| bad())?;
-            if decision.reply.len() > 1024
-                || decision.reply.chars().any(|c| c.is_control() && c != '\n')
-            {
-                return Err(bad());
-            }
-            // Validate the complete installed call before emitting even its status.
-            let call = decision.action.as_ref().map(skill).transpose()?;
+            let decision = serde_json::from_str::<Decision>(text(e, "decision_json")?);
+            let validated = decision.map_err(|_| bad()).and_then(|decision| {
+                if decision.reply.len() > 1024
+                    || decision.reply.chars().any(|c| c.is_control() && c != '\n')
+                {
+                    return Err(bad());
+                }
+                let call = decision.action.as_ref().map(skill).transpose()?;
+                Ok((decision, call))
+            });
+            let Ok((decision, call)) = validated else {
+                say(
+                    ctx,
+                    "I couldn't use that plan. No further actions were sent.",
+                    &job.correlation,
+                )?;
+                return report(ctx, &job, "refused");
+            };
             say(ctx, &decision.reply, &job.correlation)?;
             if let Some((op, args)) = call {
                 let args_json = args.to_string();
@@ -326,7 +344,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 || !receipt["result"].is_object()
                 || !matches!(
                     receipt["result"]["status"].as_str(),
-                    Some("done" | "rejected" | "cancelled" | "error" | "timeout")
+                    Some("done" | "rejected" | "cancelled" | "failed" | "stuck" | "timed_out" | "error" | "timeout")
                 )
             {
                 say(

@@ -36,25 +36,43 @@ export function traceMarkdown({thread,body,entries}) {
 // only action-outcome's source=adapter is an authoritative receipt.
 export function observeTraceConnector(sidecar,body,ownedRoute) {
   const pending=new Map();
+  const selected = () => typeof body === 'function' ? body() : body;
   sidecar.transportTrace=true;
   return {
     log({direction,message}) {
-      if(direction!=='to_adapter' || message.method==='hello' || message.params?.body!==body)return;
-      const data={id:message.id,op:message.method,args:message.params.args,body,phase:'dispatch-attempt',source:'connector',status:'unconfirmed'};
-      pending.set(message.id,{...data,started:performance.now(),route:ownedRoute?.(body)});
+      const target=message.params?.body;
+      if(direction!=='to_adapter' || message.method==='hello' || !target || body!==undefined && target!==selected())return;
+      const route=ownedRoute?.(target);
+      if(ownedRoute && !route)return;
+      const data={id:message.id,op:message.method,args:message.params.args,body:message.params.body,phase:'dispatch-attempt',source:'connector',status:'unconfirmed'};
+      pending.set(message.id,{...data,started:performance.now(),route});
       while(pending.size>sidecar.limit)pending.delete(pending.keys().next().value);
       sidecar.emit('trace.action',data);
     },
     outcome(value) {
-      if(value.body!==body)return;
-      const start=pending.get(value.id);pending.delete(value.id);
-      if(value.op==='mc.query' && ownedRoute && (!start?.route || start.route!==ownedRoute(body)))return;
+      const start=pending.get(value.id);
+      if (!value.body) return;
+      if (start) {
+        if (start.body !== value.body) return;
+      } else if (ownedRoute) {
+        const route = ownedRoute(value.body);
+        // Without a dispatch observation, require the Connector's origin scope.
+        if (value.source !== 'local' || !route || value.server === undefined ||
+            value.generation === undefined || value.server !== route.server ||
+            value.generation !== route.generation) return;
+      } else if (value.body !== selected()) return;
+      pending.delete(value.id);
+      if(value.op==='mc.query' && ownedRoute && start && start.route!==ownedRoute(value.body))return;
       const r=value.result ?? value.error ?? {};
-      sidecar.emit('trace.action',{id:value.id,body,op:value.op,args:start?.args,phase:'result',source:value.source,
+      sidecar.emit('trace.action',{id:value.id,body:value.body,op:value.op,args:start?.args,phase:'result',source:value.source,
         status:r.status ?? (value.error?'error':'unknown'),code:r.code,note:r.note ?? r.message,
         changed:value.source==='adapter' && Array.isArray(r.evidence?.changed)?r.evidence.changed.length:undefined,
         skipped:value.source==='adapter' && Array.isArray(r.evidence?.skipped)?r.evidence.skipped.length:undefined,
         duration_ms:start?Math.max(0,performance.now()-start.started):undefined,receipt:value});
     },
   };
+}
+
+export function ownerTraceConnector(sidecar, ownedRoute) {
+  return observeTraceConnector(sidecar, undefined, ownedRoute);
 }

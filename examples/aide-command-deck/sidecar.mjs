@@ -181,9 +181,17 @@ export class Sidecar {
       data={...ordinary,...(String(ordinary.id).startsWith('shown:')?{id:`conversation:${ordinary.id}`}:{})};
     }
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
-    const event = {id:++this.sequence,type,time:new Date().toISOString(),data:sanitize(data)};
-    this.recordTrace(type,event.data,event.time);
-    const v = this.view, d = event.data;
+    const v = this.view, d = sanitize(data);
+    if (type === 'chat.message') {
+      const messages = [...v.chat];
+      const at = messages.findIndex(m => m.id === d.id);
+      if (at < 0) messages.push(d); else messages[at] = d;
+      const next = messages.slice(-this.limit);
+      this.persistChat?.(next);
+      v.chat = next;
+    }
+    const event = {id:++this.sequence,type,time:new Date().toISOString(),data:d};
+    this.recordTrace(type,d,event.time);
     if (type === 'action.start' || type === 'action.result') {
       v.progress = this.progress.update(type,d); d.progress ??= v.progress;
     }
@@ -193,11 +201,6 @@ export class Sidecar {
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
-    }
-    if (type === 'chat.message') {
-      const at = v.chat.findIndex(m => m.id === d.id);
-      if (at < 0) v.chat.push(d); else v.chat[at] = d;
-      v.chat = v.chat.slice(-this.limit);
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
     if (type !== 'state.update' && type !== 'task.update' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,event].slice(-this.limit);
@@ -255,14 +258,16 @@ export class Sidecar {
   }
   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
-export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,history,selectHelper,action,getState,getTasks,getSettings,applySettings,voiceHud=()=>{},voice={}}) {
+export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat,prewarm,cancel,history,selectHelper,action,getState,getTasks,getSettings,applySettings,getModels,setModels,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
-  const handleVoice=voiceRoutes({sidecar,chat,...voice});
-  const handleRealtime=realtimeRoutes({sidecar,chat,...voice});
+  const handleVoice=voiceRoutes({sidecar,chat,captureVoiceChat,...voice});
+  const handleRealtime=realtimeRoutes({sidecar,chat,captureVoiceChat,...voice});
   return async (req,res) => {
     const path = req.url;
     const traceRequest=path==='/api/trace' || path==='/api/trace?format=md';
-    if (!traceRequest && path !== '/' && !['/api/settings','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    if (path === '/api/settings' && !(req.method === 'GET' ? getSettings : applySettings)) return false;
+    if (path === '/api/models' && !(req.method === 'GET' ? getModels : (setModels ?? getModels))) return false;
+    if (!traceRequest && path !== '/' && !['/api/models','/api/settings','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
@@ -296,6 +301,7 @@ export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,h
         else if (path === '/api/stream') sidecar.stream(req,res);
         else if (path === '/api/state') json(200,await getState());
         else if (path === '/api/tasks') json(200,await getTasks());
+        else if (path === '/api/models' && getModels) json(200,await getModels());
         else if (path === '/api/settings') json(200,await getSettings());
         else throw Error('Method not allowed');
       } else if (req.method === 'POST') {
@@ -303,7 +309,10 @@ export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,h
         const chunks=[];let bytes=0;
         for await(const chunk of req) {const buffer=Buffer.isBuffer(chunk)?chunk:Buffer.from(chunk);bytes+=buffer.length;if(bytes>16384)throw Error('Request too large');chunks.push(buffer);}
         const p = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));
-        if (path === '/api/chat') {
+        if (path === '/api/models' && setModels) {
+          if (req.headers.origin !== origin) throw Error('Exact settings Origin required');
+          json(200,await setModels(p));
+        } else if (path === '/api/chat') {
           if(typeof p.text !== 'string' || !p.text.trim()) throw Error('Expected nonempty text');
           json(200,await chat(p.text,p.source==='voice'?{source:'voice'}:{},req.headers['x-craftmax-voice-turn']));
         } else if (path === '/api/voice/prewarm') {
@@ -313,6 +322,7 @@ export function createSidecarHandler(sidecar, {html,origin,chat,prewarm,cancel,h
         } else if (path === '/api/cancel') json(200,await cancel());
         else if (path === '/api/helper') {if(typeof p.body !== 'string') throw Error('Expected body');json(200,await selectHelper(p.body));}
         else if (path === '/api/action') json(200,await action(p.op,p.args ?? {}));
+        else if (path === '/api/models' && getModels) json(200,await getModels());
         else if (path === '/api/settings') json(200,await applySettings(validateSettings(p)));
         else throw Error('Method not allowed');
       } else throw Error('Method not allowed');

@@ -1,9 +1,9 @@
 // Do not expose provider keys or bootstrap credentials through diagnostics.
-export function sanitize(value) {
+export function sanitize(value, env = process.env) {
   // Read only credential values; materializing every environment value on each
   // refresh is expensive. Re-scan keys each call so rotations are not cached.
-  const secrets=Object.keys(process.env).filter(key=>/KEY|TOKEN|PASSWORD|CREDENTIAL|SECRET/.test(key))
-    .map(key=>process.env[key]).filter(val=>val?.length>=8);
+  const secrets=Object.keys(env).filter(key=>/KEY|TOKEN|PASSWORD|CREDENTIAL|SECRET/.test(key))
+    .map(key=>env[key]).filter(val=>val?.length>=8);
   const redact=text=>{
     for(const secret of secrets)if(text.includes(secret))text=text.split(secret).join('[redacted]');
     // Most observation strings contain no credential marker. This deliberately

@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { endpoint, bodyId, until } from '../../../connector/test/endpoint.mjs';
-import { launch } from '../run.mjs';
+import { launch } from '../run-v4.mjs';
 import { workspaceIdentity } from '../workspace.mjs';
 
 const harness = process.env.AIDE2_HARNESS_V4;
