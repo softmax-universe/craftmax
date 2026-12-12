@@ -181,8 +181,8 @@ server moderates every line, and may change it. Its answer says what was shown
 ## Where each part is defined
 
 - [Interface](interface.md) and [schemas](../spec/v0.1/) define actions, results and codes.
-- [Registration and operational guides](../connector/aide2.mjs) define the app.
-- [Gateway](../connector/gateway/README.md) defines linking and host configuration.
+- [Registration and operational guides](../connector/capability-catalog.mjs) define the app.
+- [Native Command Deck](../examples/aide-command-deck/README.md) defines host configuration.
 
 CraftMax owns this hello guide and schemas; no app-specific standing instructions are required. Names replace wire dots with underscores (mc_goto = mc.goto).
 

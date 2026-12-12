@@ -61,7 +61,7 @@ subsystems:
     fast_check: "node evals/stories/run.mjs --check-coverage && node --test evals/test/stories.test.mjs evals/test/story-status.test.mjs"
   ops:
     paths: ["ops/", "docs/evidence/aide-scale/", "driver/test-support/send-site-census/ops.json"]
-    fast_check: "node --test ops/aide-scale/*.test.mjs && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs"
+    fast_check: "npm --prefix ops test && node --test --test-name-pattern='^AST census admits only exact reviewed' driver/test/send-site-census.test.mjs"
 
 verification:
   blind_first: true

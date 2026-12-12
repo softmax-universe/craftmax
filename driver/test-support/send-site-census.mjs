@@ -87,7 +87,7 @@ function entry(file) {
   return classification(file) !== 'fixture-only' && (
     /^driver\/(?:src|bin|examples)\//.test(file) || /^examples\//.test(file)
     || /^connector\/[^/]+\.[cm]?js$/.test(file)
-    || /^connector\/(?:runtime|voice|gateway)\//.test(file)
+    || /^connector\/(?:runtime|voice)\//.test(file)
     || file === 'skills/cogent/policy.mjs');
 }
 // Check ancestors too: a tracked directory replaced by a symlink must not turn
@@ -197,7 +197,7 @@ export function buildCensus(root, suppliedSources = collectSources(root)) {
     }
     if (!specifier.startsWith('.') && !specifier.startsWith('/')) return null; // package/builtin boundary
     // record-aide copies this fixture beside a published core/ directory.
-    const file = ['minds/wasm/aide-policy.mjs','ops/aide-scale/policy.mjs'].includes(from) && specifier === './core/index.js'
+    const file = from === 'minds/wasm/aide-policy.mjs' && specifier === './core/index.js'
       ? 'minds/core/index.js'
       : path.posix.normalize(path.posix.join(path.posix.dirname(from), specifier.split(/[?#]/)[0]));
     if (specifier.startsWith('/') || file.startsWith('../')) { errors.push(`${from}: import escapes repository: ${specifier}`); return null; }

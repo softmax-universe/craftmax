@@ -1,5 +1,11 @@
 # AIDE backend scale — recorded-adapter evidence (Part of #43)
 
+Historical archive: CraftMax now uses the native Coglet runtime exclusively.
+The legacy `ops/aide-scale/` harness and relay gateway have been removed.
+Commands and source links below describe the original captures, not runnable
+current-source checks or native runtime launch gates. Retained because design,
+launch and idea records cite these measurements.
+
 2026-12-04 · Backend-only result: PASS against the proposed STAND-IN workload;
 full AIDE scale/launch gate: NOT YET VALIDATED. The 100/300 real-reference-adapter
 confirmation remains. A [two-helper real AIDE + Paper bridge smoke](reference-smoke.md) now proves the benchmark plumbing only. No provider/model was selected or called.
