@@ -125,56 +125,11 @@ const RECENT_REQUEST_CHARS: usize = 1024;
 /// be confirmation filler, so "yes, build a castle" stays a new request.
 pub fn is_confirmation(intent: &str) -> bool {
     const FILLER: [&str; 50] = [
-        "yes",
-        "yeah",
-        "yep",
-        "yup",
-        "ya",
-        "ok",
-        "okay",
-        "sure",
-        "correct",
-        "right",
-        "exactly",
-        "absolutely",
-        "definitely",
-        "affirmative",
-        "indeed",
-        "please",
-        "do",
-        "it",
-        "go",
-        "ahead",
-        "that",
-        "that's",
-        "thats",
-        "this",
-        "is",
-        "was",
-        "what",
-        "i",
-        "meant",
-        "mean",
-        "want",
-        "wanted",
-        "thanks",
-        "thank",
-        "you",
-        "so",
-        "just",
-        "the",
-        "one",
-        "sir",
-        "thing",
-        "proceed",
-        "continue",
-        "of",
-        "sounds",
-        "good",
-        "great",
-        "fine",
-        "perfect",
-        "alright",
+        "yes", "yeah", "yep", "yup", "ya", "ok", "okay", "sure", "correct", "right", "exactly",
+        "absolutely", "definitely", "affirmative", "indeed", "please", "do", "it", "go", "ahead",
+        "that", "that's", "thats", "this", "is", "was", "what", "i", "meant", "mean", "want",
+        "wanted", "thanks", "thank", "you", "so", "just", "the", "one", "sir", "thing", "proceed", "continue", "of",
+        "sounds", "good", "great", "fine", "perfect", "alright",
     ];
     let norm = intent.to_lowercase().replace('\u{2019}', "'");
     let words: Vec<&str> = norm
@@ -184,39 +139,10 @@ pub fn is_confirmation(intent: &str) -> bool {
     !words.is_empty()
         && words.len() <= 12
         && words.iter().all(|w| FILLER.contains(w))
-        && words.iter().any(|w| {
-            matches!(
-                *w,
-                "yes"
-                    | "yeah"
-                    | "yep"
-                    | "yup"
-                    | "ya"
-                    | "ok"
-                    | "okay"
-                    | "sure"
-                    | "correct"
-                    | "right"
-                    | "exactly"
-                    | "absolutely"
-                    | "definitely"
-                    | "affirmative"
-                    | "indeed"
-                    | "meant"
-                    | "mean"
-                    | "want"
-                    | "wanted"
-                    | "go"
-                    | "do"
-                    | "proceed"
-                    | "continue"
-                    | "good"
-                    | "great"
-                    | "fine"
-                    | "perfect"
-                    | "alright"
-            )
-        })
+        && words.iter().any(|w| matches!(*w, "yes" | "yeah" | "yep" | "yup" | "ya" | "ok" | "okay" | "sure"
+            | "correct" | "right" | "exactly" | "absolutely" | "definitely" | "affirmative" | "indeed"
+            | "meant" | "mean" | "want" | "wanted" | "go" | "do" | "proceed" | "continue"
+            | "good" | "great" | "fine" | "perfect" | "alright"))
 }
 fn clip_chars(s: &str, cap: usize) -> String {
     s.chars().take(cap).collect()
@@ -478,9 +404,7 @@ fn summarize_args(raw: &str) -> String {
     };
     let mut fields = Vec::new();
     for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size"] {
-        if let Some(value) = map.remove(key) {
-            fields.push(format!("{key}={value}"));
-        }
+        if let Some(value) = map.remove(key) { fields.push(format!("{key}={value}")); }
     }
     for (key, value) in map {
         match value {
@@ -515,9 +439,7 @@ fn summarize_receipt(raw: &str) -> String {
     }
     for key in ["changed", "skipped", "placed", "cleared"] {
         if let Some(n) = evidence.get(key) {
-            let n = n
-                .as_array()
-                .map_or_else(|| n.to_string(), |a| a.len().to_string());
+            let n = n.as_array().map_or_else(|| n.to_string(), |a| a.len().to_string());
             let label = if truncated && evidence[key].is_array() {
                 format!("{key}_samples")
             } else {
@@ -589,11 +511,7 @@ fn dispatch<H: Host>(
         json!({"op":op,"args_json":args_json}),
         &job.correlation,
     )?;
-    job.flight = Some(Flight {
-        id,
-        op: op.into(),
-        args_json,
-    });
+    job.flight = Some(Flight { id, op: op.into(), args_json });
     report(ctx, job, "working")
 }
 
@@ -602,10 +520,7 @@ fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) -> Result<boo
     while !job.queue.is_empty() {
         let next = job.queue.remove(0);
         if matches!(next.op.as_str(), "mc.goto" | "mc.stop" | "mc.follow")
-            && job
-                .last_done
-                .as_ref()
-                .is_some_and(|(op, args)| op == &next.op && args == &next.args_json)
+            && job.last_done.as_ref().is_some_and(|(op, args)| op == &next.op && args == &next.args_json)
         {
             continue;
         }
@@ -893,12 +808,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     job.last_reply = Some(reply);
                 }
             }
-            job.queue = call
-                .into_iter()
-                .map(|(op, args)| Queued {
-                    op: op.into(),
-                    args_json: args.to_string(),
-                })
+            job.queue = call.into_iter()
+                .map(|(op, args)| Queued { op: op.into(), args_json: args.to_string() })
                 .collect();
             if dispatch_next(ctx, &mut job)? {
                 s.active = Some(job);
@@ -1013,9 +924,7 @@ pub fn wake<H: Host>(ctx: &mut Context<'_, H>, events: &[Event]) -> Result<(), H
     // Old checkpoints predate the pinned goal fields. Repair from the active
     // job before processing a receipt or model continuation.
     if let Some(job) = &mut s.active {
-        if job.active_request.is_empty() {
-            job.active_request = job.intent.clone();
-        }
+        if job.active_request.is_empty() { job.active_request = job.intent.clone(); }
         if s.goal.is_none() {
             s.goal = Some(job.active_request.clone());
             s.goal_snapshot = job.command_owner_snapshot.clone();
