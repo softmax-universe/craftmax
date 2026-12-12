@@ -4,4 +4,6 @@ Required invariant: canonical D1b rows qualify the actual current product source
 
 The repair changes adapter sources (HelperBodies/StartupHold startup chunk custody, ContainerWorld live-tile comparison, InteractionAuthority/InteractionPhysics level handle). The previous canonical rows are retained byte-for-byte as `d1b-main-8ea30e6a-product-stories.jsonl` and validated against that Git object.
 
-Six fresh public CLI executions (US-OWN-05/07/20, minor and adult) ran serially against an owned disposable Paper 26.4 fixture (fill_area enabled, claim radius 8) via `d1b-pr263-capture.mjs`. All exited 0 with empty stderr, passed `checkStoryExecution`, and the 732-path source manifest was verified unchanged before and after each child. Elapsed seconds: 166.9, 163.0, 12.7, 12.5, 2.2, 2.1. The server was stopped afterwards.
+The initial six public CLI executions at `5d5b7928` are retained byte-for-byte as `d1b-pr370-5d5b7928-product-stories.jsonl`, validated against that Git object.
+
+After the delayed entity-adoption repair, six fresh public CLI executions (US-OWN-05/07/20, minor and adult) ran serially against an owned disposable Paper 26.4 fixture (fill_area enabled, claim radius 8) via `d1b-pr263-capture.mjs`. All exited 0 with empty stderr, passed `checkStoryExecution`, and the 733-path source manifest was verified unchanged before and after each child. Elapsed seconds: 183.659, 160.058, 13.003, 13.351, 2.780, 3.311. These actual outputs replace the canonical rows; no hash-only refresh was used.
