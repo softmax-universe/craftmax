@@ -2,6 +2,7 @@
 - Deck Factory proof: native Memory WAL commit and next planner prompt with patched guidance. Unsupported promotion rejects.
 - Boot Stop: dispatch pre-boot, dedupe, reject stale route, cancel guest before work. Factory CI: release restart on loopback, physical Deck on owned Paper.
 - Deck: match scope/thread/history, read-only WAL reuse; reject absent/ambiguous scope. Projection restore≠effects. `test/native-launch.test.mjs`: restart/removal/Duplex.
+- Steering: policy tests fence batches/drafts; Node tests fence ingress/Stop; `s9-steering` checks held-op DOM chat→next prompt/timeline. Mock≠Fabric.
 - CB-7: require four exact PNG/request/rubric bindings, independent full-plot server/client equality, chest+hand+drop conservation and consumed-approval rejection. Authored judgments are fixed-case regression only.
 - Fabric upgrades: verify published proxy digest and explicit 26.4 (778), not auto-detect fallback; native full-suite proof remains required.
 - Fabric live-loop: `demo/fabric-server.md#one-command-creative-deck-loop`; require native gaze/HUD, distant chat admission, fill receipt+client blocks and reconnect. Status fixture≠LLM grounding.
@@ -55,7 +56,7 @@
 
 
 - Owner preemption: authored plans≠live accuracy; require retired publication rejection and actual Paper views. Shared-thread confirmation≠moderated Minecraft text or Deck button qualification.
-- Command Deck: test real bridge shared frontend for deck/mc.heard, >64KiB internal-history interception, foreign-thread busy/message rejection and escaped boot JSON. Local admission timing is not model/Paper latency. Voice: mock transports, release-before-permission/late-STT/late-TTS, mute/history dedupe and real HTTP bounds; no live recognition/acoustic claim.
+- Deck: test shared deck/mc.heard frontend, >64KiB history, foreign-thread rejection, escaped boot JSON. Admission≠model/Paper latency. Voice mocks: release-before-permission, late STT/TTS, mute/dedupe, HTTP bounds; no acoustic claim.
 
 ## Contract and partner boundaries
 
