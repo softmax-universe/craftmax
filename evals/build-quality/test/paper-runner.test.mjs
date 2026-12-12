@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runPaperRun} from '../paper-runner.mjs';
+import {getEntry,referenceCapture,selectEntries,caseSpec as catalogCaseSpec} from '../catalog/index.mjs';
 import {promptSet} from '../prompts.mjs';
 import {scanToGrid,digest} from '../scan.mjs';
 import {recordedJudgePort} from '../judge.mjs';
@@ -39,7 +40,7 @@ function physicalDouble(scenarios,log=[]) {
     },
     async sendOwnerChat({fixture,text,signal}) {
       const s=lookup(fixture);log.push([s.id,'chat',text]);signals.push(signal);
-      assert.equal(text,caseSpec.request,'exact owner request, no fixture/design hints');
+      assert.equal(text,s.scenario.request??caseSpec.request,'exact owner request, no fixture/design hints');
       if(s.scenario.chatError)throw Error('owner/adapter disconnected');
     },
     async nextEvent({fixture,signal}) {
@@ -278,4 +279,46 @@ test('invalid/duplicate inventory, missing physical boundary and bad timeouts fa
     {physicalPort:{...physical,quiesce:undefined}}
   ])await assert.rejects(runPaperRun({...base,...patch}),TypeError);
   assert.equal(calls,0);assert.deepEqual(physical.log,[]);
+});
+
+
+test('all six composition requests reach owner chat intact within the Paper limit',async()=>{
+  const entries=selectEntries({tier:5});
+  const scenarios=Object.fromEntries(entries.map(e=>[e.id,{capture:referenceCapture(e),
+    request:catalogCaseSpec(e).request+' Origin x,y,z=(0,1,0).',events:[{type:'refused'}]}]));
+  const physical=physicalDouble(scenarios),send=physical.sendOwnerChat;
+  physical.sendOwnerChat=async args=>{
+    assert.ok(args.text.length<=256);
+    assert.equal(args.text.slice(0,256),args.text,'mc.heard truncation loses nothing');
+    await send(args);
+  };
+  const result=await runPaperRun({...config,catalog:{tier:5},scheduled:entries.map(e=>({id:e.id,caseId:e.id})),
+    physicalPort:physical,port:recordedJudgePort(records)});
+  assert.equal(result.results.length,6);
+  assert.equal(physical.log.filter(l=>l[1]==='chat').length,6);
+  assert.ok(result.results.every(r=>r.completion==='refused'));
+});
+
+test('catalog selection scores the actual Paper capture against catalog requirements',async()=>{
+  const entry=getEntry('well');
+  const capture=referenceCapture({...entry,build:()=>entry.build().map(c=>({...c,block:'minecraft:stone'}))});
+  const physical=physicalDouble({well:{capture,request:entry.prompt+' Origin x,y,z=(0,1,0).'}});
+  const port=recordedJudgePort(records),complete=port.complete;
+  let catalogJudgeCalls=0;
+  port.complete=request=>{
+    if(physical.log.at(-1)?.[1]==='cleanup')catalogJudgeCalls++;
+    return complete(request);
+  };
+  const result=await runPaperRun({...config,catalog:{tier:1},scheduled:[{id:'well',caseId:'well'}],
+    physicalPort:physical,port});
+  assert.equal(catalogJudgeCalls,2,'catalog case should reach both judges after capture');
+  assert.equal(result.calibration.valid,true);
+  const [sample]=result.results;
+  assert.equal(sample.hard.checks.completion,true);
+  assert.equal(sample.hard.checks.minMaterials,false);
+  assert.equal(sample.passed,false);
+  assert.equal(sample.reason,'hard-checks-failed');
+  assert.equal(sample.visualStatus,'ungraded');
+  assert.equal(result.report.diagnostic,true);
+  assert.equal(result.report.baselineEligible,false);
 });

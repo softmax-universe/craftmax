@@ -25,7 +25,7 @@ export const NATIVE_COGLETS = Object.freeze([
   ['factory', 'Factory', 'Factory: capability tickets, builds and verifier gates'],
   ['memory', 'Memory', 'Native memory and journal guest'],
   ['model-port', 'Router', 'Host model port (streaming provider)'],
-  ['paper', 'Adapter', 'Paper adapter route (Connector)'],
+  ['paper', 'Adapter', 'Minecraft adapter route (Connector)'],
 ].map(([name, kind, role]) => Object.freeze({ name, class: kind, role })));
 
 const FACTORY_PROGRESS = { queued: 0, building: 33, gate_running: 66, done: 100, failed: 100 };
@@ -77,7 +77,7 @@ export class NativeTelemetry {
       target.calls++;
       if (latency !== null) { push(target.samples, latency, 200); target.last_ms = latency; }
       if (!ok) { target.errors++; target.last_error = clip(error ?? kind, 120); target.health = 'degraded'; }
-      else if (target.health === 'degraded' || target.health === 'starting') { target.health = 'healthy'; target.status = 'ready'; }
+      else if (['degraded', 'starting', 'failed'].includes(target.health)) { target.health = 'healthy'; target.status = 'ready'; }
       push(target.inbox, { at, from, kind, summary: clip(summary, 120), ms: latency }, this.limit);
     }
     if (source) push(source.recent, { at, to, kind, summary: clip(summary, 120), ms: latency, ok }, this.limit);
@@ -92,7 +92,7 @@ export class NativeTelemetry {
     const tags = /^(user\.request|model\.result|host\.cancel)$/.test(kind) ? ['intent']
       : /^(body\.receipt|world\.observation)$/.test(kind) ? ['adapter'] : [];
     this.hop(from, guest, kind, summary ?? kind, { ms, ok, error, correlation_id, tags: ok ? tags : [...tags, 'errors'] });
-    if (!ok) this.set(guest, { health: 'failed', status: 'failed' });
+    if (!ok) { this.set(guest, { health: 'failed', status: 'failed' }); this.publish(); }
   }
   observation(body, wire) {
     const ctx = this.ctx(body);

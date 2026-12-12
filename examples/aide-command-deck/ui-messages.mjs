@@ -7,7 +7,14 @@ export const diagnosticsHTML = `<section id="diagnostics" class="popover" aria-l
 
 export const diagnosticsScript = String.raw`
   const readErrors = new Set();
-  let renderedErrors;
+  let renderedErrors, serverSession;
+  // A snapshot from a different server session means the sidecar restarted: errors and
+  // read-state belong to the dead session and must not keep the Errors badge red.
+  function adoptServerSession(id) {
+    if (typeof id !== 'string') return;
+    if (serverSession !== undefined && serverSession !== id) { errors = []; readErrors.clear(); renderedErrors = undefined; }
+    serverSession = id;
+  }
   const errorKey = entry => String(entry.id ?? (entry.time + '|' + json(entry.data ?? entry)));
   function mergeErrors(incoming) {
     const entries = new Map(errors.map(entry => [errorKey(entry),entry]));
@@ -75,7 +82,7 @@ export const diagnosticsScript = String.raw`
     const status = object(overview.status);
     const latest = [...actions.values()].findLast(action => Number.isFinite(action.latency_ms));
     const adapterKind = [status.adapter_kind,status.adapter,status.server_name,status.paper,status.paper_version].join(' ');
-    const adapter = /fabric/i.test(adapterKind) ? 'Fabric' : /paper/i.test(adapterKind) ? 'Paper' : 'Adapter';
+    const adapter = /fabric|paper/i.test(adapterKind) ? 'Fabric' : 'Adapter';
     const latency = status.latency_ms ?? latest?.latency_ms;
     const connected = !streamStale && status.connected === true;
     $('connection').textContent = (connected ? '● ' : '○ ') + adapter + (latency != null ? ' · ' + milliseconds(latency) : '');

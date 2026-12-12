@@ -82,7 +82,6 @@ Suggested mechanism: edit the focused zero-dependency source-fragment module:
 - `ui-chat.mjs`: chat/composer markup, safe Markdown, action chips and chat events.
 - `ui-telemetry.mjs`: header/loops/mission, selected-helper state, vitals and actions.
 - `ui-settings.mjs`: helper controls, identity, selection and mobile drawer.
-- `ui-models.mjs`: Speaker/Factory model settings form and same-origin transport.
 - `ui-running.mjs`: coglets, policies, goals and tasks.
 - `ui-messages.mjs`: messages, filters, errors and unread badges.
 - `ui-dom.mjs`: shared text-only DOM helpers and retained details state.
@@ -205,21 +204,10 @@ and projects public shared-thread history; it never sends history to the bridge.
 Factory observation is read-only and optional when its SQLite store is absent.
 Terminal transcript projections are cached; active transcripts remain live.
 
-The Settings tab shows Speaker and Factory / Builder models, with four presets
-and custom provider/model names, plus Speaker thinking (off, low, medium).
-Apply uses loopback-fenced GET/POST `/api/settings`. It updates the Controller's
-child environment and persists selections in `registry.json`; Paper stays up.
-Existing observed Speaker/Builder work must finish first; refusal preserves edits.
-The idle Speaker process is replaced to discard its cached model, while Factory
-orchestrator and memory config stay intact. Subsequent builders inherit the new
-model. Model names are not credentials: configure provider access separately.
-Telemetry is published only after Controller accepts the new registration and
-qualifies the replacement Speaker as started (bounded eight-second wait). A spawn
-attempt alone cannot publish success. Settings survive Deck relaunch and take priority
-over model environment defaults. A second Controller must not own this workspace.
+Model selection lives in the native model panel (`native-models.mjs`, `POST /api/models`).
 
-Fast settings/API/UI regression (no Paper or inference):
-`node --test examples/aide-command-deck/test/settings.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
+Fast model/UI regression (no Paper or inference):
+`node --test examples/aide-command-deck/test/native-launch.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
 
 Optional Paper ActionBar intent: configure both `RCON_PORT` and `RCON_PASSWORD`
 in the launcher's environment (`MC_HOST` defaults to `127.0.0.1`). Without both,
@@ -457,3 +445,13 @@ happened recently?" is answered from observed facts only. It is advisory memory 
 
 Flightdeck: `/api/overview` carries `memory["memory/timeline"][body]`, SSE emits `memory.timeline`, and the Memory
 panel renders time/icon/narrative rows with a Copy JSON pill. The coglet also appears in Coglets & Bus as a Memory node.
+
+## Memory panel tabs and Update Log
+
+The Memory panel is organised in tabs, each with a color-coded count pill: Timeline, World & Builds, Skills, Profile
+and Updates (selection persists in localStorage; arrow keys move between tabs). Skills render as one auto-collapsed
+`<details>` row per skill (operation pill, name, installed/verified badge); expanding shows Version, Description,
+Args schema and Verification. `memory-updates.mjs` diffs consecutive read-only projections per body (timeline, world,
+skills, profile) into a bounded chronological log, exposed as `memory["memory/updates"]` and shown on the Updates tab
+(timestamp, target memory coglet pill, concise summary/diff). It records observed mutations only and grants no
+recall/write/action authority. DOM check: `node scripts/smoke-coglet/memory-ui.mjs [screenshot.png]`.

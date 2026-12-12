@@ -9,8 +9,8 @@ export const bootInvariants = o => {
   assert.equal(o.errors.length, 0, 'errors: ' + JSON.stringify(o.errors).slice(0, 400));
   const bad = o.coglets.filter(c => !['healthy', 'running', 'ready', 'ok', 'connected', 'active', 'projected'].includes(String(c.health).toLowerCase()));
   assert.deepEqual(bad.map(c => [c.name, c.health]), [], 'all coglets healthy');
-  assert.equal(o.coglets.length, 13, '13 coglets (9 runtime + 4 read-only memory projections)');
-  for (const name of ['memory/world', 'memory/skills', 'memory/profile', 'memory/timeline'])
+  assert.equal(o.coglets.length, 14, '14 coglets (9 runtime + 5 read-only memory projections)');
+  for (const name of ['memory/world', 'memory/skills', 'memory/profile', 'memory/timeline', 'memory/minecraft'])
     assert.ok(o.coglets.some(c => c.name === name), `${name} projection listed`);
 };
 
