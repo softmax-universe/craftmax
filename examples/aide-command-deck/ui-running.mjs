@@ -2,12 +2,18 @@ import {memoryHTML} from './ui-memory.mjs';
 import { factoryHTML } from './ui-factory.mjs';
 const panels = [
   ['memory','Memory',memoryHTML],
-  ['build','Build Plan',`<div class="row build-tools"><span class="viewport-hint">Drag to rotate · scroll or pinch to zoom</span>
-    <button id="view-reset" type="button" title="Reset rotation and zoom">Reset</button></div>
+  ['build','Build Plan',`<div id="preview-bar" class="preview-bar" role="group" aria-label="Ghost preview approval" hidden>
+      <span id="preview-text"></span>
+      <button id="preview-clear" type="button">✕ Clear Ghost</button>
+    </div>
+<div class="row build-tools"><span class="viewport-hint">Drag to rotate · scroll or pinch to zoom</span><button id="view-reset" type="button" title="Reset rotation and zoom">Reset</button><output id="build-elevation"></output></div>
     <div id="build-parts" class="part-list" aria-label="Isolate part"></div>
-    <figure><figcaption>Isometric · full build</figcaption><canvas id="build-iso" width="640" height="300" aria-label="Isometric build projection"></canvas></figure>
+    <div id="part-actions" class="row" hidden><span id="part-target"></span>
+      <button id="steer-part" type="button">Steer Part…</button>
+      <button id="retry-stance" type="button" hidden>Retry from Stance</button></div>
+    <figure><figcaption>Isometric · full build · drag to rotate, scroll or pinch to zoom</figcaption><canvas id="build-iso" width="640" height="300" aria-label="Isometric build projection"></canvas></figure>
     <figure><figcaption>Floorplan · Y layer</figcaption><canvas id="build-floor" width="640" height="300" aria-label="Build layer with helper reach and owner gaze"></canvas></figure>
-    <small id="build-legend">Confirmed · dashed planned · amber in flight · pink refused · cyan helper reach · white gaze</small>
+    <small id="build-legend">Confirmed · dashed planned · amber in flight · pink refused · cyan helper reach (all helpers, 4.0 m) · amber dashed claim · violet floor_y · white gaze</small>
     <p id="voxel-hover" role="status"></p><div id="voxel-inspection" hidden></div>
     <details id="materials"><summary>Materials</summary><ul id="material-list"></ul></details>`],
   ['work','Work',`<h2 id="work-goal"></h2>
@@ -105,7 +111,8 @@ export const rackScript = String.raw`
     const layer = id => layers.find(item => item.id === id) ?? {};
     const registration = layer('L2'), command = layer('L3'), inbox = layer('L5');
     const gaze = command.owner_snapshot?.looking_at;
-    const gazeLabel = gaze ? [gaze.block,xyz(gaze)].filter(Boolean).join(' · ') : 'No gaze target';
+    const outOfClaim = gazeOutsideClaim(gaze);
+    const gazeLabel = (gaze ? [gaze.block,xyz(gaze)].filter(Boolean).join(' · ') : 'No gaze target') + (outOfClaim ? ' · ⚠ outside claim' : '');
     const body = list(registration.bodies).find(item => item.body === selectedId());
     const pending = Number(inbox.counts?.queued ?? 0) + Number(inbox.counts?.sending ?? 0);
     const steer = list(inbox.recent).filter(item => (item.type === 'steer' || item.metadata?.source === 'steer') &&
@@ -126,12 +133,16 @@ export const rackScript = String.raw`
       ['Inbox · ' + (inbox.counts ? pending + ' queued · ' + (inbox.counts.active ?? 0) + ' active · ' + steer.length + ' steer' : 'Unavailable'),
         {counts:inbox.counts,steer,direct_requests:inbox.direct_requests}]
     ];
-    const key = JSON.stringify([strips,layers,[...changedLayers]]);
+    const key = JSON.stringify([strips,layers,[...changedLayers],outOfClaim]);
     if (key === slowPaint) return;
     slowPaint = key;
     const grounding = $('grounding'), target = $('slow-layers');
     rememberDetails(grounding); rememberDetails(target);
-    grounding.replaceChildren(...strips.map(([title,value],index) => details(title,value,'grounding:' + index)));
+    grounding.replaceChildren(...strips.map(([title,value],index) => {
+      const node = details(title,value,'grounding:' + index);
+      if (index === 0 && outOfClaim) { const badge = make('span','OUTSIDE CLAIM','badge warn'); badge.dataset.badge = 'gaze-claim'; node.firstChild.append(badge); }
+      return node;
+    }));
     target.replaceChildren(...layers.map(item => {
       const node = item.id === 'L1' && typeof item.policy?.text === 'string' && item.policy.available !== false ? policyDetails(item) :
         details(item.id + ' · ' + item.title,item,'xray:' + item.id);

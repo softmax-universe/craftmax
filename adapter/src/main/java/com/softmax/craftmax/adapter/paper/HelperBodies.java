@@ -171,9 +171,8 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         this.endpoint = endpoint;
         previews = new GhostPreviews(plugin, id -> {
             Body b=bodies.get(id); if(b==null||!b.entity.isValid()||b.player()==null||connection==null||!endpoint.connected(connection)||kills.killed(id)||!opening.allows(b.owner)||!auditHealthy()||b.claimBox()==null||!b.player().getWorld().equals(b.entity.getWorld()))return null;
-            var box=b.claimBox();var binding=new BuildPreview.Binding(id,b.owner.toString(),sessionId,box.toString()+b.entity.getUniqueId());
-            var at=b.entity.getLocation();Map<String,Object> context=new LinkedHashMap<>();context.put("moves",b.walker()?"walk":"fly");context.put("inventory_stacks",b.inventory.size());context.put("reach",4);context.put("claim",Map.of("min",box.min().wire(),"max",box.max().wire()));context.put("pos",point(at).wire());context.put("creative",plugin.getConfig().getBoolean("creative-helper",false));
-            return new GhostPreviews.Host(binding,b.player(),b.entity.getWorld(),context,p -> b.claimedBlock(new AreaWork.Cell(p.x(),p.y(),p.z())));
+            var box=b.claimBox();var binding=new BuildPreview.Binding(id,b.owner.toString(),sessionId,box.toString()+b.entity.getUniqueId()+":"+b.stopEpoch); var at=b.entity.getLocation();Map<String,Object> context=new LinkedHashMap<>();context.put("moves",b.walker()?"walk":"fly");context.put("inventory_stacks",b.inventory.size());context.put("reach",4);context.put("claim",Map.of("min",box.min().wire(),"max",box.max().wire()));context.put("pos",point(at).wire());context.put("creative",plugin.getConfig().getBoolean("creative-helper",false));
+            return new GhostPreviews.Host(binding,b.player(),b.entity.getWorld(),b.stopEpoch,context,p -> b.claimedBlock(new AreaWork.Cell(p.x(),p.y(),p.z())));
         });
         villagers.start(endpoint);
         if (plugin.getConfig().getBoolean("voice.enabled", false)) {
@@ -970,6 +969,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (observe && op != null && blockWorld.visible(player())) ownerState.put("pos", TaskRunner.pos(op));
             if (observe && op != null) { var snapshot = ownerSnapshot(); if (snapshot != null) ownerState.put("snapshot",snapshot); }
             state.put("owner", ownerState);
+            var claim = plugin.getConfig().getBoolean("enforce-claims", true) ? claimBox() : null; state.put("claim", claim == null ? null : claim.wire());
             // Read-only block scans can acquire temporary Paper chunk tickets.
             // Once work is disallowed, even observations must stop refreshing chunks.
             state.put("near", observe ? blockWorld.near() : List.of());
