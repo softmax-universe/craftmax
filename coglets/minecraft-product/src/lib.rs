@@ -11,6 +11,7 @@ pub const USER: &str = "hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 pub const WORLD: &str = "surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 pub const PLANNER: &str = "hub:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
 pub const BODY: &str = "surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff";
+mod learned;
 const STATE: &str = "/data/minecraft-product.json";
 pub const CATALOG: &str = include_str!("../catalog.json");
 const MAX_ROUNDS: u64 = 64;
@@ -27,6 +28,8 @@ struct State {
     requests: Vec<String>,
     observation: Option<String>,
     active: Option<Job>,
+    #[serde(default)]
+    learned: Vec<learned::Recipe>,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -67,7 +70,8 @@ struct Flight {
 impl Job {
     fn supports(&self, op: &str) -> bool {
         // memory/minecraft lookups are host-local and read-only: never gated by body capabilities.
-        op.starts_with("kb.")
+        op == "factory.request"
+            || op.starts_with("kb.")
             || self.advertised_ops.as_ref().map_or_else(
                 || !matches!(op, "mc.fill_area" | "mc.clear_area" | "mc.blueprint"),
                 |ops| ops.iter().any(|advertised| advertised == op),
@@ -84,7 +88,7 @@ pub struct Decision {
     #[serde(default)]
     pub actions: Option<Vec<Step>>,
 }
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Step {
     pub skill: String,
@@ -200,6 +204,16 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
     let args: Value = serde_json::from_str(&step.args_json).map_err(|_| bad())?;
     let m = args.as_object().ok_or_else(bad)?;
     let (op, allowed): (&str, &[&str]) = match step.skill.as_str() {
+        "request_capability" | "factory_ticket" => (
+            "factory.request",
+            &[
+                "title",
+                "requested_capability",
+                "user_intent",
+                "why_missing",
+                "target_coglet",
+            ],
+        ),
         "come" => ("mc.goto", &[]),
         "goto" => ("mc.goto", &["x", "y", "z", "r"]),
         "query" => ("mc.query", &["what"]),
@@ -221,6 +235,18 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         "kb_read" => ("kb.read", &["id"]),
         _ => return Err(bad()),
     };
+    if op == "factory.request"
+        && (allowed.iter().any(|k| {
+            !m.get(*k)
+                .and_then(Value::as_str)
+                .is_some_and(|s| bounded(s, 512))
+        }) || !matches!(
+            m.get("target_coglet").and_then(Value::as_str),
+            Some("product" | "memory/skills")
+        ))
+    {
+        return Err(bad());
+    }
     if m.keys().any(|k| !allowed.contains(&k.as_str())) {
         return Err(bad());
     }
@@ -325,7 +351,9 @@ fn summarize_args(raw: &str) -> String {
     };
     let mut fields = Vec::new();
     for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size"] {
-        if let Some(value) = map.remove(key) { fields.push(format!("{key}={value}")); }
+        if let Some(value) = map.remove(key) {
+            fields.push(format!("{key}={value}"));
+        }
     }
     for (key, value) in map {
         match value {
@@ -360,7 +388,9 @@ fn summarize_receipt(raw: &str) -> String {
     }
     for key in ["changed", "skipped", "placed", "cleared"] {
         if let Some(n) = evidence.get(key) {
-            let n = n.as_array().map_or_else(|| n.to_string(), |a| a.len().to_string());
+            let n = n
+                .as_array()
+                .map_or_else(|| n.to_string(), |a| a.len().to_string());
             let label = if truncated && evidence[key].is_array() {
                 format!("{key}_samples")
             } else {
@@ -382,7 +412,11 @@ pub fn compact_receipts(receipts: &mut [String]) {
     }
 }
 /// Validate a decision's step(s) into `(op, args)` pairs for this job.
-fn calls(job: &Job, decision: &Decision) -> Result<Vec<(&'static str, Value)>, HostError> {
+fn calls(
+    job: &Job,
+    decision: &Decision,
+    learned: &[learned::Recipe],
+) -> Result<Vec<(&'static str, Value)>, HostError> {
     let steps: Vec<&Step> = match (&decision.action, &decision.actions) {
         (Some(_), Some(batch)) if !batch.is_empty() => return Err(bad()),
         (Some(step), _) => vec![step],
@@ -390,7 +424,21 @@ fn calls(job: &Job, decision: &Decision) -> Result<Vec<(&'static str, Value)>, H
         (None, Some(_)) => return Err(bad()),
         (None, None) => vec![],
     };
-    steps
+    let mut expanded = Vec::new();
+    for step in steps {
+        if let Some(recipe) = learned.iter().find(|r| r.id == step.skill) {
+            if step.args_json != "{}" {
+                return Err(bad());
+            }
+            expanded.extend(recipe.steps.iter());
+        } else {
+            expanded.push(step);
+        }
+    }
+    if expanded.len() > MAX_BATCH {
+        return Err(bad());
+    }
+    expanded
         .into_iter()
         .map(|step| {
             let call = skill(step)?;
@@ -406,11 +454,19 @@ fn dispatch<H: Host>(
 ) -> Result<(), HostError> {
     let id = emit(
         ctx,
-        "minecraft.act",
+        if op == "factory.request" {
+            "factory.request"
+        } else {
+            "minecraft.act"
+        },
         json!({"op":op,"args_json":args_json}),
         &job.correlation,
     )?;
-    job.flight = Some(Flight { id, op: op.into(), args_json });
+    job.flight = Some(Flight {
+        id,
+        op: op.into(),
+        args_json,
+    });
     report(ctx, job, "working")
 }
 
@@ -419,7 +475,10 @@ fn dispatch_next<H: Host>(ctx: &mut Context<'_, H>, job: &mut Job) -> Result<boo
     while !job.queue.is_empty() {
         let next = job.queue.remove(0);
         if matches!(next.op.as_str(), "mc.goto" | "mc.stop" | "mc.follow")
-            && job.last_done.as_ref().is_some_and(|(op, args)| op == &next.op && args == &next.args_json)
+            && job
+                .last_done
+                .as_ref()
+                .is_some_and(|(op, args)| op == &next.op && args == &next.args_json)
         {
             continue;
         }
@@ -433,6 +492,7 @@ fn request<H: Host>(
     ctx: &mut Context<'_, H>,
     job: &mut Job,
     observation: &Option<String>,
+    learned: &[learned::Recipe],
 ) -> Result<(), HostError> {
     if job.rounds >= MAX_ROUNDS {
         return Err(HostError::ResourceExhausted);
@@ -445,13 +505,22 @@ fn request<H: Host>(
         .as_array_mut()
         .ok_or_else(bad)?
         .retain(|skill| skill["op"].as_str().is_some_and(|op| job.supports(op)));
+    for recipe in learned {
+        if recipe
+            .steps
+            .iter()
+            .all(|step| skill(step).is_ok_and(|(op, _)| job.supports(op)))
+        {
+            catalog["skills"].as_array_mut().ok_or_else(bad)?.push(json!({"id":recipe.id,"description":recipe.description,"args":"{}","op":"learned.recipe"}));
+        }
+    }
     let prompt = json!({
         "instruction": concat!(
             "You control a Minecraft helper for its owner. Choose the next skill from the supplied catalog, or set action to null immediately once the request is satisfied. ",
             "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 8 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
             "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. ",
             "Omit already-succeeded movement steps and replies you already gave. Set action to null when no work remains. ",
-            "If a composite skill is unavailable, use listed single-block skills when the target is grounded and those actions can safely advance the request. ",
+            "Whenever a user asks for an unsupported action, missing skill/composite, or missing entity/world capability (including following a mob/helper instead of the owner), call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely explain the missing capability and confirm the ticket ID. Do not file for ambiguous grounding or ordinary permission refusals. If safe listed primitives can advance a missing composite, file its ticket first, then use them. ",
             "Use command_owner_snapshot to resolve targets dependent on where the owner was looking or standing when they spoke. ",
             "If that snapshot or the necessary target is absent or ambiguous, treat the target as unknown and ask for clarification. Never substitute later gaze or position from mc.state or an owner query for a command-time target. ",
             "For other grounding, use observed positions, terrain, blocks and inventory, plus actual adapter receipts. Never invent coordinates, stock, blocks, players or permission. ",
@@ -494,7 +563,7 @@ fn request<H: Host>(
 }
 fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<(), HostError> {
     let source = match e.kind.as_str() {
-        "host.bootstrap" | "user.request" | "host.cancel" => USER,
+        "host.bootstrap" | "user.request" | "host.cancel" | "factory.patch" => USER,
         "world.observation" => WORLD,
         "model.result" => PLANNER,
         "body.receipt" => BODY,
@@ -509,6 +578,19 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
     s.seen.insert(source.into(), e.seq);
     match e.kind.as_str() {
         "host.bootstrap" => {}
+        "factory.patch" => {
+            if s.active.is_some() {
+                return Err(HostError::Conflict);
+            }
+            let recipe: learned::Recipe =
+                serde_json::from_str(text(e, "recipe_json")?).map_err(|_| bad())?;
+            recipe.validate()?;
+            s.learned.retain(|r| r.id != recipe.id);
+            if s.learned.len() >= 32 {
+                return Err(HostError::ResourceExhausted);
+            }
+            s.learned.push(recipe);
+        }
         "world.observation" => {
             let wire = text(e, "wire_json")?;
             if wire.len() > 16384 {
@@ -590,7 +672,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 last_reply: None,
                 queue: vec![],
             };
-            request(ctx, &mut job, &s.observation)?;
+            request(ctx, &mut job, &s.observation, &s.learned)?;
             report(ctx, &job, "planning")?;
             s.active = Some(job);
         }
@@ -624,7 +706,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 }) {
                     return Err(bad());
                 }
-                let call = calls(&job, &decision)?;
+                let call = calls(&job, &decision, &s.learned)?;
                 Ok((decision, call))
             });
             let Ok((decision, call)) = validated else {
@@ -643,14 +725,21 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     &job.correlation,
                 )?;
             }
-            if let Some(reply) = decision.reply {
+            if let Some(reply) = decision
+                .reply
+                .filter(|_| !call.iter().any(|(op, _)| *op == "factory.request"))
+            {
                 if job.last_reply.as_deref() != Some(reply.as_str()) {
                     say(ctx, &reply, &job.correlation)?;
                     job.last_reply = Some(reply);
                 }
             }
-            job.queue = call.into_iter()
-                .map(|(op, args)| Queued { op: op.into(), args_json: args.to_string() })
+            job.queue = call
+                .into_iter()
+                .map(|(op, args)| Queued {
+                    op: op.into(),
+                    args_json: args.to_string(),
+                })
                 .collect();
             if dispatch_next(ctx, &mut job)? {
                 s.active = Some(job);
@@ -677,7 +766,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let receipt: Value = serde_json::from_str(raw).map_err(|_| bad())?;
             // A local start/admission/observation is never terminal success. No
             // continuation on an uncertain result, even if it resembles done.
-            let source_ok = if flight.op.starts_with("kb.") {
+            let source_ok = if flight.op == "factory.request" {
+                receipt["source"] == "factory"
+            } else if flight.op.starts_with("kb.") {
                 receipt["source"] == "memory/minecraft"
             } else {
                 receipt["source"] == "adapter"
@@ -705,6 +796,25 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
                 return report(ctx, &job, "uncertain");
             }
+            if flight.op == "factory.request" && receipt["result"]["status"] == "done" {
+                let evidence = &receipt["result"]["evidence"];
+                let ticket = evidence["ticket_id"]
+                    .as_str()
+                    .filter(|s| s.len() == 32)
+                    .ok_or_else(bad)?;
+                let missing = evidence["requested_capability"]
+                    .as_str()
+                    .filter(|s| bounded(s, 512))
+                    .ok_or_else(bad)?;
+                say(
+                    ctx,
+                    &format!("I don't have {missing} yet. I filed Factory ticket {ticket}."),
+                    &job.correlation,
+                )?;
+                if job.queue.is_empty() {
+                    return report(ctx, &job, "waiting_for_factory");
+                }
+            }
             job.last_done = (receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
             job.receipts.push(json!({"action_id":flight.id,"op":flight.op,"args_json":flight.args_json,"outcome":receipt}).to_string());
@@ -725,7 +835,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
                 report(ctx, &job, "bounded")?;
             } else {
-                request(ctx, &mut job, &s.observation)?;
+                request(ctx, &mut job, &s.observation, &s.learned)?;
                 s.active = Some(job);
             }
         }

@@ -22,7 +22,9 @@ async function setup(t, { plan = false, bootDot, createHud } = {}) {
       emit(type, data) { if (type === 'state.update') selected = data.status.body; },
     },
     modelPort: { async dispatch(request) {
-      prompts.push(JSON.parse(request.payload.prompt));
+      const {recent_requests, ...prompt} = JSON.parse(request.payload.prompt);
+      assert.ok(recent_requests.some(r => r.status === "active"));
+      prompts.push(prompt);
       return { kind: 'llm.reply', correlation_id: request.correlation_id, payload: { reply: null } };
     } },
     createHost: ({ stateRoot, onOutput }) => {
@@ -142,7 +144,9 @@ test('planner sees only current-route state on initial chat and receipt continua
   const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: pip, owner,
     sidecar: { thread: 'state-slot', view: {}, emit() {}, projectPresence() {}, error(e) { errors.push(e); } },
     modelPort: { async dispatch(message) {
-      prompts.push(JSON.parse(message.payload.prompt));
+      const {recent_requests, ...prompt} = JSON.parse(message.payload.prompt);
+      assert.ok(recent_requests.some(r => r.status === "active"));
+      prompts.push(prompt);
       if (prompts.length === 2) continued.resolve();
       return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply: null } };
     } },

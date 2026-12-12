@@ -191,7 +191,7 @@ fn silent_query_and_build_continue_within_the_turn_then_speak_explicitly() {
     let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
     assert_eq!(prompt["play_profile"], "creative-sandbox");
     let skills = prompt["catalog"]["skills"].as_array().unwrap();
-    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["query", "fill_area", "kb_search", "kb_read"]);
+    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["request_capability", "query", "fill_area", "kb_search", "kb_read"]);
     for (name, args, thought, code, evidence) in [
         ("query", json!({"what":"ground"}), "Checking ground", "queried", json!({"ground":{"pos":{"x":0,"y":69,"z":0},"block":"minecraft:stone"}})),
         ("fill_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"block":"minecraft:stone"}), "Placing the platform", "area_filled",
@@ -274,7 +274,7 @@ fn absent_composites_stay_unavailable_after_a_query() {
     let follow_up = &h.models[1];
     let prompt: Value = serde_json::from_str(follow_up.input["prompt"].as_text().unwrap()).unwrap();
     let skills = prompt["catalog"]["skills"].as_array().unwrap();
-    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["query", "place", "kb_search", "kb_read"]);
+    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["request_capability", "query", "place", "kb_search", "kb_read"]);
     let req = follow_up.id.clone();
     let args = json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"block":"minecraft:stone"});
     h.plan(&req, json!({"skill":"fill_area","args_json":args.to_string()}));
@@ -586,4 +586,31 @@ fn compact_receipts_keep_blueprint_geometry_before_long_block_id() {
     for want in ["x=29999990","y=2000","z=-29999990", "size={\"x\":4,\"y\":3,\"z\":8}"] {
         assert!(receipts[0].contains(want), "{want} missing from {}", receipts[0]);
     }
+}
+
+#[test]
+fn request_capability_emits_structured_factory_ticket() {
+    let mut h = MemoryHost::default();
+    let req = h.request();
+    let ticket = json!({"title":"Follow mobs", "requested_capability":"follow a mob",
+        "user_intent":"follow that cow", "why_missing":"follow supports only the owner", "target_coglet":"product"});
+    h.plan(
+        &req,
+        json!({"skill":"request_capability","args_json":ticket.to_string()}),
+    );
+    let action = h
+        .actions
+        .iter()
+        .find(|a| a.capability == "factory.request")
+        .unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(action.args["args_json"].as_text().unwrap()).unwrap(),
+        ticket
+    );
+    assert!(
+        !h.actions
+            .iter()
+            .any(|a| a.capability == "minecraft.act" || a.capability == "face.say")
+    );
+    assert!(skill(&step("request_capability", json!({"title":"incomplete"}))).is_err());
 }

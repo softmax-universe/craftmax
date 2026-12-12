@@ -1,6 +1,7 @@
 {
   "version": 1,
   "skills": [
+    {"id":"request_capability","version":1,"op":"factory.request","description":"File a Factory ticket when an action, entity/world capability or composite skill is unsupported. args_json: {title,requested_capability,user_intent,why_missing,target_coglet}; all nonempty strings; target_coglet product or memory/skills. Never use an apology alone. Filing is not implementation."},
     {"id":"come","version":1,"op":"mc.goto","description":"Move to the visible body owner. args_json must be {}."},
     {"id":"goto","version":1,"op":"mc.goto","description":"Move to known integer block coordinates. args_json: {x,y,z,r?}; r 1..8."},
     {"id":"query","version":1,"op":"mc.query","description":"Read current visible information, not mutation authority. args_json: {what}; what is inventory, nearest_blocks, entities, clear_path, ground, or owner."},
