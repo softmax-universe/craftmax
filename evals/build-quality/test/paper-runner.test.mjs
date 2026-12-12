@@ -285,7 +285,7 @@ test('invalid/duplicate inventory, missing physical boundary and bad timeouts fa
 test('catalog selection scores the actual Paper capture against catalog requirements',async()=>{
   const entry=getEntry('well');
   const capture=referenceCapture({...entry,build:()=>entry.build().map(c=>({...c,block:'minecraft:stone'}))});
-  const physical=physicalDouble({well:{capture,request:entry.prompt}});
+  const physical=physicalDouble({well:{capture,request:entry.prompt+' Plot origin (x,y,z) is (0,1,0); groundY=0.'}});
   const port=recordedJudgePort(records),complete=port.complete;
   let catalogJudgeCalls=0;
   port.complete=request=>{

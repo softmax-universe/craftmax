@@ -198,6 +198,17 @@ test('farmstead accepts an alternate palette and route, and rejects a missing pa
   assert.equal(checkCatalogCapture(isolatedCapture,entry).checks.connectedRoute,false);
 });
 
+test('composition instructions disclose all graded lot offsets and route materials',()=>{
+  for(const e of CATALOG.filter(e=>e.tier===5)){
+    const request=caseSpec(e).request;
+    for(const p of e.components.filter(p=>!p.scenery)){
+      const f=p.footprint;
+      assert.ok(request.includes(`${p.name}=(${f.x},${f.z},${f.w},${f.d})`));
+    }
+    for(const material of ['gray_carpet','light_gray_carpet','dirt_path'])assert.ok(request.includes(material));
+  }
+});
+
 test('composition route must reach lots by faces, not diagonal corners',()=>{
   const entry=getEntry('connected-twin-houses');
   const cells=entry.build().filter(c=>!['minecraft:gray_carpet','minecraft:light_gray_carpet'].includes(c.block));

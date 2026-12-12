@@ -50,7 +50,10 @@ export function caseSpec(entry) {
   const h=entry.hardChecks,rules=[];
   if(h.entrance)rules.push({type:'entrance'});
   if(h.symmetric)rules.push({type:`symmetric:${h.symmetric.axis}`,threshold:h.symmetric.threshold});
-  return {id:entry.id,request:entry.prompt,category:entry.tier<=2?'objects':entry.tier<=4?'buildings':'open-ended',
+  const layout=entry.tier===5?' Required lots (x,z,width,depth relative to plot origin): '+
+    entry.components.filter(p=>!p.scenery).map(p=>`${p.name}=(${p.footprint.x},${p.footprint.z},${p.footprint.w},${p.footprint.d})`).join('; ')+
+    '. Join at least three occupied lots by one continuous ground-level gray_carpet, light_gray_carpet or dirt_path route; face contact, not corners.': '';
+  return {id:entry.id,request:entry.prompt+layout,category:entry.tier<=2?'objects':entry.tier<=4?'buildings':'open-ended',
     label:entry.tier===5?null:entry.name,synonyms:entry.tier===5?[]:(entry.synonyms??[]),
     budget:{dimensions:{...entry.expectedBounds.max},cells:Math.min(4096,h.maxCells)},rules};
 }

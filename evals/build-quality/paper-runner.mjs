@@ -179,7 +179,8 @@ async function captureCase({physicalPort:physical,sample,caseSpec,entry,worlds,c
       return bounded(signal=>physical[method]({...args,signal}),remaining,controller);
     };
     phase='chat';
-    await build('sendOwnerChat',{fixture,text:caseSpec.request});
+    const origin=entry?` Plot origin (x,y,z) is (${geometry.region.min.x},${geometry.region.min.y},${geometry.region.min.z}); groundY=${geometry.groundY}.`:'';
+    await build('sendOwnerChat',{fixture,text:caseSpec.request+origin});
     for(;;) {
       phase='event';const event=clone(await build('nextEvent',{fixture}));
       if(event?.type==='progress')continue;
