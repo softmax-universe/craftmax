@@ -152,7 +152,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const projected = inventories.has(activeBody) && current
       ? { ...current, data: { ...current.data, inventory: inventory.value } } : current;
     sidecar.emit('state.update', { status: { body: activeBody, mode: 'coglet', connected: isLive(activeBody),
-      busy: product?.turnBusy === true || !!product?.pausing || directWork.has(activeBody), adapter: env.ADAPTER_URL ?? 'local Paper',
+      busy: product?.turnBusy === true || !!product?.pausing || directWork.has(activeBody), adapter: env.ADAPTER_URL ?? 'local Fabric',
       speaker_model: port.snapshot().selected.slow, factory_model: 'native Factory', models: port.snapshot(),
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
       bodies: roster(), state: projected ?? null });
@@ -193,7 +193,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const shownText = receipt?.result?.evidence?.shown;
       if (shown) sidecar.shown({ ...message, text: shownText, source: 'adapter',
         ...(capped ? { id: `shown:${message.id}`, supplemental: true } : {}) });
-      sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Paper' });
+      sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Minecraft' });
       telemetry.hop('face', 'paper', 'mc.reply', shown ? 'shown to owner' : 'reply refused', { ok: shown, error: 'not shown' });
       if (shown && target === activeBody) {
         faceLabel = { body: target, text: shownText, until: Date.now() + 3000 };
@@ -608,13 +608,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const live = () => ownsReservation() && !reservation.stopping && reservation.live() &&
         product.current(epoch) && !product.pausing;
       if (op !== 'mc.stop') directWork.set(target, reservation);
-      sidecar.emit('action.start', { id, op, args, body: target, message_id: op === 'mc.stop' ? undefined : currentTurns.get(target), status: 'admitted', direction: '-> Paper' });
+      sidecar.emit('action.start', { id, op, args, body: target, message_id: op === 'mc.stop' ? undefined : currentTurns.get(target), status: 'admitted', direction: '-> Minecraft' });
       const run = async () => {
         let receipt = op === 'mc.stop' ? (await stop(target, {scoped:explicitBody !== undefined})).outcome
           : await connector.act(op, target, args, { deadline_s: op === 'mc.follow' ? 60 : 10,
             ...(op === 'mc.follow' ? { onStarted: receipt => {
               if (live()) sidecar.emit('action.result', {
-                id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Paper' });
+                id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Minecraft' });
             } } : {}),
             admit: () => live() ? live : false });
         // Follow's `started` receipt acknowledges an ongoing adapter task, not
@@ -630,7 +630,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
           receipt.result?.status === 'done' && product.current(epoch) && isLive(target) && connector.routes.get(target) === route)
           inventories.set(target, { route, epoch, seq: connector.receiptSequence?.(receipt) ?? admittedSeq,
             value: receipt.result.evidence?.inventory ?? receipt.result.evidence });
-        sidecar.emit('action.result', { id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Paper' });
+        sidecar.emit('action.result', { id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Minecraft' });
         refresh();
       };
       run().catch(error => {

@@ -25,7 +25,7 @@ export const NATIVE_COGLETS = Object.freeze([
   ['factory', 'Factory', 'Factory: capability tickets, builds and verifier gates'],
   ['memory', 'Memory', 'Native memory and journal guest'],
   ['model-port', 'Router', 'Host model port (streaming provider)'],
-  ['paper', 'Adapter', 'Paper adapter route (Connector)'],
+  ['paper', 'Adapter', 'Minecraft adapter route (Connector)'],
 ].map(([name, kind, role]) => Object.freeze({ name, class: kind, role })));
 
 const FACTORY_PROGRESS = { queued: 0, building: 33, gate_running: 66, done: 100, failed: 100 };
