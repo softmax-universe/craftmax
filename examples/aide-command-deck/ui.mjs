@@ -42,6 +42,7 @@ ${diagnosticsHTML}
   let overview = {}, messages = [], errors = [], seen = new Set();
   let streamStale = false, transport = 'Connecting', lastEventAt = null, snapshots = 0;
   let actions = new Map();
+  let mirrorAt = 0, mirrorTurn;
   const actionOutcome = ${actionOutcome.toString()};
   const orderWork = ${orderWork.toString()}, projectWork = ${projectWork.toString()};
   ${domScript}${detailsScript}
@@ -114,7 +115,7 @@ ${diagnosticsHTML}
       mergeErrors(list(value.errors));
       actions = new Map();
       for (const entry of messages) if (entry.type === 'action.start' || entry.type === 'action.result') recordAction(entry);
-      snapshots++; lastEventAt = Date.now(); streamStale = false;
+      snapshots++; lastEventAt = Date.now(); streamStale = false; clearMirror();
       seedPlans(value.build_plan);
       render();
       refreshInstruments();
@@ -154,7 +155,7 @@ ${diagnosticsHTML}
           const chat = [...list(overview.chat)];
           const index = chat.findIndex(item => data.id != null && item.id === data.id);
           if (index < 0) chat.push(data); else chat[index] = data;
-          overview.chat = chat.slice(-LIMIT); voice.reply(data); refreshSlow(); break;
+          overview.chat = chat.slice(-LIMIT); if (data.role === 'user') clearMirror(); voice.reply(data); refreshSlow(); break;
         }
         case 'action.start': case 'action.result': recordAction(entry); break;
         case 'voxel.delta': applyVoxelDelta(data); break;
@@ -185,9 +186,22 @@ ${diagnosticsHTML}
     transport = stream.readyState === EventSource.CLOSED ? 'Stream closed' : 'Reconnecting';
     scheduleRender();
   });
+  // macos-ptt partials: display-only composer preview. Never enters messages/chat; cleared on clear, admission, TTL or reconnect.
+  function clearMirror() { mirrorAt = 0; mirrorTurn = undefined; $('voice-mirror').hidden = true; $('voice-mirror-text').textContent = ''; }
+  stream.addEventListener('voice.hud', event => {
+    try {
+      const value = JSON.parse(event.data);
+      if (value.state === 'clear') { if (!value.turn || value.turn === mirrorTurn || mirrorTurn === undefined) clearMirror(); return; }
+      if (!['listening','partial','sending'].includes(value.state)) return;
+      mirrorAt = Date.now(); mirrorTurn = value.turn;
+      $('voice-mirror-badge').textContent = (value.source === 'macos-ptt' ? 'macos-ptt' : 'voice') + ' · ' + (typeof value.key === 'string' ? value.key.slice(0,8) : '');
+      $('voice-mirror-text').textContent = value.state === 'sending' ? 'Sending: ' + (value.text ?? '') : value.state === 'listening' && !value.text ? 'Listening…' : '“' + (value.text ?? '') + '”';
+      $('voice-mirror').hidden = false;
+    } catch { clearMirror(); }
+  });
   window.addEventListener('pagehide', () => stream.close());
   render();
-  setInterval(() => { renderDiagnostics(); syncVoice(); refreshSlow(); }, 4000);
+  setInterval(() => { if (mirrorAt && Date.now() - mirrorAt > 3500) clearMirror(); renderDiagnostics(); syncVoice(); refreshSlow(); }, 4000);
 })();
 </script></body></html>`;
 
