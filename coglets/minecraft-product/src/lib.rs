@@ -296,6 +296,24 @@ fn is_world_state(wire: &str) -> bool {
     serde_json::from_str::<Value>(wire).is_ok_and(|value| value["method"] == "mc.state")
 }
 
+/// Target-preserving args projection: scalar fields (coordinates, block, floor)
+/// come first; list/object fields (filters) are reduced to item counts so they
+/// can never crowd the target out of the 96-character budget.
+fn summarize_args(raw: &str) -> String {
+    let Ok(Value::Object(map)) = serde_json::from_str::<Value>(raw) else {
+        return raw.chars().take(96).collect();
+    };
+    let (mut scalars, mut nested) = (Vec::new(), Vec::new());
+    for (key, value) in &map {
+        match value {
+            Value::Array(items) => nested.push(format!("{key}=[{}]", items.len())),
+            Value::Object(items) => nested.push(format!("{key}={{{}}}", items.len())),
+            other => scalars.push(format!("{key}={other}")),
+        }
+    }
+    scalars.extend(nested);
+    scalars.join(",").chars().take(96).collect()
+}
 /// One-line projection of an adapter receipt for older prompt entries.
 fn summarize_receipt(raw: &str) -> String {
     let Ok(v) = serde_json::from_str::<Value>(raw) else {
@@ -305,7 +323,7 @@ fn summarize_receipt(raw: &str) -> String {
     let mut line = format!(
         "[summary] {} {} -> {}",
         v["op"].as_str().unwrap_or("?"),
-        v["args_json"].as_str().unwrap_or("{}").chars().take(96).collect::<String>(),
+        summarize_args(v["args_json"].as_str().unwrap_or("{}")),
         result["status"].as_str().unwrap_or("?")
     );
     if let Some(code) = result["code"].as_str() {

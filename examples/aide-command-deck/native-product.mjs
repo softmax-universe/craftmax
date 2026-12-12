@@ -30,8 +30,9 @@ const plannerResponseBytes = 1024 * 1024;
 const MAX_BATCH = 8;
 const MAX_ROUNDS = 64; // Matches the product guest.
 // Each round can emit a planner request, thought, Face request and speech,
-// plus an action and a working report per step. Reserve terminal Face/speech/report.
-const MAX_TURN_OUTPUTS = MAX_ROUNDS * (2 * MAX_BATCH + 4) + 3;
+// plus an action and a working report per step. Reserve the initial planning
+// report and the terminal Face/speech/report.
+const MAX_TURN_OUTPUTS = MAX_ROUNDS * (2 * MAX_BATCH + 4) + 4;
 const STEP_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['skill', 'args_json'],
   properties: { skill: { type: 'string', enum: skills }, args_json: { type: 'string', maxLength: maxArgsBytes } },

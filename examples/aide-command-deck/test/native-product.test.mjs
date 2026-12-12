@@ -920,7 +920,7 @@ test('native pump drains 64 full eight-step rounds with speech and terminal repo
         output('minecraft.act', { op: 'mc.goto', args_json: '{}' });
         output('product.report', { status: 'working' });
       };
-      if (event.kind === 'user.request') model();
+      if (event.kind === 'user.request') { output('product.report', { status: 'planning' }); model(); }
       if (event.kind === 'model.result') {
         rounds++;
         output('product.thought', { text: 'Working' });

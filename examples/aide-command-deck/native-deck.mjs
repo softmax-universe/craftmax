@@ -38,7 +38,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   telemetry.start();
   let hud = body ? hudFor(body) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
-  const retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
+  const queuedChat = new Map(), retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
   const pendingStartups = new Set(), startupTails = new Map(), automaticAttempts = new Map();
   function retire(target) {
     const product = products.get(target);
@@ -46,6 +46,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (superseded || product) recoveries.add(target);
     if (!product) return false;
     products.delete(target);
+    queuedChat.delete(target);
     ingresses.get(target)?.close(); ingresses.delete(target);
     const retirement = product.close();
     retiring.set(target, retirement);
@@ -339,7 +340,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return product;
   }
   // Drain one owner turn at a time, keeping its original command-time snapshot.
-  const queuedChat = new Map(), MAX_QUEUED_CHAT = 4;
+  const MAX_QUEUED_CHAT = 4;
   function queueWhileBusy(target, text, ownerSnapshotJson) {
     const product = products.get(target);
     const waiting = queuedChat.get(target);

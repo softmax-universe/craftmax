@@ -490,3 +490,17 @@ fn compact_receipts_preserve_completed_and_mark_retained_samples() {
     compact_receipts(&mut receipts);
     assert!(receipts[0].contains("completed=96 truncated=true changed_samples=83"), "{}", receipts[0]);
 }
+
+#[test]
+fn compact_receipts_keep_target_when_block_filters_are_long() {
+    let args = json!({"filters":["minecraft:stone_bricks","minecraft:deepslate_tiles","minecraft:polished_andesite","minecraft:oak_planks","minecraft:smooth_quartz"],
+        "x1":10,"y1":64,"z1":-20,"x2":18,"y2":70,"z2":-12,"floor_y":63}).to_string();
+    let full = json!({"op":"mc.clear_area","args_json":args,"outcome":{"source":"adapter",
+        "result":{"status":"done","evidence":{"completed":40}}}}).to_string();
+    let mut receipts = vec![full; 4];
+    compact_receipts(&mut receipts);
+    let line = &receipts[0];
+    for want in ["x1=10", "z2=-12", "floor_y=63", "filters=[5]", "completed=40"] {
+        assert!(line.contains(want), "{want} missing from {line}");
+    }
+}
