@@ -171,7 +171,7 @@ fn reports_carry_one_reconciled_mission_progress_per_request() {
     )
     .unwrap();
     let second = h.models.last().unwrap().id.clone();
-    h.plan(&second, json!({"skill":"come","args_json":"{}"}));
+    h.plan(&second, json!({"skill":"goto","args_json":"{\"x\":1,\"y\":70,\"z\":1}"}));
     let second_action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
     let rejected = json!({"source":"adapter","result":{"status":"rejected","code":"not_in_claim"}});
     h.event(BODY, "body.receipt", json!({"action_id":second_action,"outcome_json":rejected.to_string()}), &"1".repeat(32)).unwrap();
@@ -474,7 +474,7 @@ fn repeated_come_after_arrival_and_same_reply_finish_cleanly_without_spam() {
     let decide = |h: &mut MemoryHost, reply: &str, action: &Value| {
         let req = h.models.last().unwrap().id.clone();
         h.event(PLANNER, "model.result", json!({"request_id":req,
-            "decision_json":json!({"reply":reply,"action":action}).to_string()}), &"1".repeat(32)).unwrap();
+            "decision_json":json!({"reply":reply,"action":action,"disposition":"done"}).to_string()}), &"1".repeat(32)).unwrap();
     };
     decide(&mut h, "Coming to you now.", &come);
     let action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();

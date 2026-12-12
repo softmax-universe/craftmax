@@ -417,7 +417,7 @@ fn request<H: Host>(
         "output": {
             "thought": "Short internal operational status (at most 160 characters), such as Checking ground. No detailed reasoning. Use null if unnecessary.",
             "reply": "Concise first-person text only when explicitly speaking to the owner. Use null for intermediate steps.",
-            "action": {"skill":"installed id","args_json":"JSON object"},
+            "action": "{\"skill\":\"installed id\",\"args_json\":\"JSON object\"} or null when the request is satisfied",
             "disposition": "done or needs_help"
         },
         "finish": "With an action, use needs_help while work is pending. With action null, use done only when the owner request is fully answered or all requested work is confirmed complete by receipts. Use needs_help for clarification, refusals, uncertainty or unfinished work. Be truthful about refusals or uncertainty."
