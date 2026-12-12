@@ -1,0 +1,93 @@
+{
+  "scope": "Independent scoped subscription-routed Codex vet, NOT final full-PR/story approval",
+  "reviews": [
+    {
+      "sourceHead": "1362c118cb8e1ded3dd73db7b8bfe29b90ad87e9",
+      "exitCode": 10,
+      "disposition": "request_changes",
+      "rawResult": {
+        "issues": [
+          {
+            "issue_code": "async_correctness",
+            "confidence": 1.0,
+            "file_path": null,
+            "line_number": null,
+            "description": "NativeTasks publishes commitment as soon as WebSocket.send returns while the socket still reports OPEN. An in-memory probe using the real ws sender fired the observer with zero underlying writes, then received ERR_STREAM_DESTROYED from the send callback. Compression can also defer the write past the observer. Publish commitment only once the exact frame reaches the local socket acceptance boundary.",
+            "severity": 4.0
+          },
+          {
+            "issue_code": "logic_error",
+            "confidence": 1.0,
+            "file_path": null,
+            "line_number": null,
+            "description": "A binding with a commitment callback can omit payload and skip argument matching. A frame with the registered ID, method, and body can then consume the one-use observer regardless of its arguments. Require a detached expected payload for callback-bearing bindings and check it against the frame.",
+            "severity": 3.0
+          },
+          {
+            "issue_code": "abstraction_violation",
+            "confidence": 1.0,
+            "file_path": null,
+            "line_number": null,
+            "description": "Calling the commitment observer as a method exposes the mutable private registry entry as its receiver. A probe cleared this.socket and made a second identical send invoke the same observer again. The receiver also exposes the custody and stuck handler fields. Invoke the observer without passing the registry entry as its receiver.",
+            "severity": 3.0
+          },
+          {
+            "issue_code": "logic_error",
+            "confidence": 1.0,
+            "file_path": null,
+            "line_number": null,
+            "description": "Payload cloning can synchronously invoke a getter after register checks closure, capacity, and ID uniqueness. A probe used a getter to close the registry during cloning. Register then inserted the entry and a later send fired its observer. Clone the payload before checking the registry immediately prior to insertion.",
+            "severity": 3.0
+          },
+          {
+            "issue_code": "type_safety_violation",
+            "confidence": 1.0,
+            "file_path": null,
+            "line_number": null,
+            "description": "The reply.unsent branch indexes the plain-object ledger before checking that the correlation ID is a string and names an own entry. A single-element array containing the outer ID was coerced to the retained key and retired both ledgers. The inherited key __proto__ threw when the branch read p.effect.server. Validate the string ID and own entry before translating to the inner ID.",
+            "severity": 3.0
+          },
+          {
+            "issue_code": "test_coverage",
+            "confidence": 1.0,
+            "file_path": null,
+            "line_number": null,
+            "description": "The explicit-endpoint tests only send mc.reply, which the SDK paces even with pace disabled. They would still pass if the constructor stopped enabling pacing for ordinary actions. Verify the negotiated send gap between two queued non-text actions on the explicit endpoint.",
+            "severity": 2.0
+          }
+        ]
+      }
+    },
+    {
+      "sourceHead": "4603354c9cba38b9a1a0d38165871a86e1f542ec",
+      "exitCode": 10,
+      "disposition": "only concern was untracked bytecode, verified absent from both exact head tree and commit diff; no final approval claimed",
+      "rawResult": {
+        "issues": [
+          {
+            "issue_code": "commit_message_mismatch",
+            "confidence": 0.8,
+            "file_path": null,
+            "line_number": null,
+            "description": "The diff adds compiled Python bytecode files (`scripts/__pycache__/*.cpython-314.pyc`). These are build artifacts that should not be in version control, and they are unrelated to the scoped foundation correction review that was requested.",
+            "severity": 2.0
+          }
+        ]
+      }
+    }
+  ],
+  "cacheReadback": {
+    "gitLsFilesScriptsPycache": "",
+    "gitLsTreeExactCorrectedHeadScriptsPycache": "",
+    "trackedCorrectionPaths": [
+      ".repopt/notes/worker.md",
+      "driver/src/native-tasks.mjs",
+      "driver/test-support/send-site-census.snapshot.json",
+      "driver/test/native-tasks.test.mjs",
+      "driver/test/product-hosts.test.mjs",
+      "minds/basement-mesh/index.js",
+      "minds/test/basement-mesh.test.js"
+    ]
+  },
+  "repoptReviewBundleInvoked": false
+}

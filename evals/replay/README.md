@@ -1,11 +1,21 @@
 # Private session replay — #153 (historical #74)
 
-[Current source-bound rollup](../../docs/evidence/replay-rollup-2026-12-09.md):
+Historical aggregate qualification: [all 27 then-executable IDs / both classes, 54 real
+successful captures and guarded replays](../../docs/evidence/replay-aggregate-b6.md).
+Current census: 35 executable = 25 mind + five script + five unsupported
+(US-MIN-01/02/04/05, US-GOL-02); 40 manual deferrals remain non-execution.
+US-OWN-07/20 retain their supported product transfer bindings.
+T-REPLAY-offline / US-OPS-04's every-current-story acceptance
+remains open for the expanded set. Historical qualifications below keep their
+original scope; aggregate QA makes no world-replay claim.
+
+[Historical source-bound rollup](../../docs/evidence/replay-rollup-2026-12-09.md):
 30 executable IDs at `73433c2` = 25 mind + five script, zero unsupported;
 both classes passed all 60 real captures and exact guarded offline replays
 after owned Paper shutdown/independently closed ports. The 45 manual deferrals
 remain non-execution. Bounded reference-world proof is separate from mind/script
-parity; all original replay acceptance boxes are complete. Public PR74 is unrelated after
+parity; its original replay acceptance boxes were complete at that source, not for
+the expanded D2 product-host set. Public PR74 is unrelated after
 migration and must not be auto-closed. The prior [27-ID aggregate](../../docs/evidence/replay-aggregate-b6.md)
 and per-host qualifications below retain their historical sources/counts;
 their older remaining-host statements are not the current census.
@@ -211,20 +221,21 @@ owned by the separate aggregate qualification.
 ## Executable story census and script-only diagnostics
 
 `node evals/stories/run.mjs --replay-census` is offline and names all 75 catalog
-entries: 30 executable (all have supported bindings) and
-45 `mode: manual` deferrals. The supported set has twenty-five `mode: mind` hosts and
+entries: 35 executable (30 have supported bindings) and
+40 `mode: manual` deferrals. The supported set has twenty-five `mode: mind` hosts and
 five `mode: script` probes with `mind: null`. Unsupported hosts are NOT no-mind
 probes: their reducers lack lossless normalized pre-effect capture bindings.
 Ordinary story execution is unchanged; selecting one with `--replay-tape` fails
 before connecting, naming the ID and missing binding. A new executable ID or
 changed fixture without an explicit census entry fails closed in census/capture;
-membership is not execution. The linked historical aggregate supplies actual both-class
-execution and offline parity only for its original set. Counts reflect the current catalog,
+membership is not execution. The linked aggregate supplies historical both-class
+execution and offline parity for its original set, not all current hosts. Counts reflect the current catalog,
 including US-VIL-05, US-OWN-13, US-OWN-23 and US-GOL-03 added after the original 17-host census.
 
-Census membership alone is not execution evidence; the historical aggregate
-predates the additional product hosts. The current rollup above supplies genuine
-execution for every current executable ID under both classes.
+US-MIN-01/02/04/05 and US-GOL-02 remain explicitly unsupported current executable
+hosts. US-OWN-07/20 are supported through `small-jobs-product`. Census membership
+alone is not execution evidence; neither historical aggregate qualifies the
+expanded D2 product-host set.
 
 US-SRV-07 (`paper-connection`) and US-NBR-01 (`paper-claims`) have NO reducer or
 model inputs. Do not fabricate empty reducer steps for them. The same opt-in flag

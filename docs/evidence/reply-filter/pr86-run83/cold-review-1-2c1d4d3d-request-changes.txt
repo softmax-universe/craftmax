@@ -1,0 +1,78 @@
+# Cold review: PR86 (`2c1d4d3d` vs `90a1e648`)
+
+**Scope and caveat:** I reviewed only the source diff provided (`driver/src`, `minds`, `evals/replies`, `.github`). I did not run the blind-check command or the subsystem fast checks. The verdict is based on static reading only. I could not see changes to `scripts/check.sh`, `AGENTS.md`, `OPTIMIZE.md`, or `stories/*.yaml`.
+
+## Findings
+
+### HIGH
+
+**1. `.github/workflows/demo.yml:234-242`: PR CI score gate reduced to a smoke subset.**
+- Before: every pull request ran `scripts/check.sh full`, gating all 384 scores against base and candidate.
+- After: pull requests run only `--story-scope pr-smoke`. The full gate runs only on `main` or manual dispatch.
+- This weakens a regression gate, and it does so in the same PR that claims all 35 text stories are product-executable.
+- The PR that flips readiness to "complete" should itself pass the full gate. Otherwise regressions are only caught after merge.
+- This is effectively a waiver, which the acceptance criteria forbid.
+
+**2. `driver/src/agent-session.mjs:311` (`#stopBody`): Stop can silently become a no-op.**
+- The new `admit` starts with `!!generation`. If the pinned generation is `0` or `undefined`, `admit()` is false, the function returns, and no `mc.stop` is sent.
+- In `basement-mesh-host.mjs:21` and `:51`, mesh bindings pin `generation` as `routes[server].physical(body)?.generation`, which can be `undefined`.
+- `cancel()` then resolves "successfully" without stopping the body, and nothing reports the failure.
+- Cancellation should fail closed, by throwing or recording a fault, not skip Stop silently.
+
+**3. `evals/replies/story-readiness.test.mjs:10-21`: the real-CLI regression test was replaced with an injected fixture.**
+- The old test spawned `evals/replies/story-map.mjs` and asserted it failed without starting a server.
+- The new test calls `fullReadiness(deferredMap(), …)` on a synthetically deferred map. The default CLI path is no longer exercised at all.
+- With `selectedDeferred` now `0`, nothing tests what the default CLI does: whether it passes, or whether it now launches Paper.
+- In `story-map.test.mjs:33`, the mutation guard "deferral converted to readiness" is also replaced by "executable inventory drift". Together these weaken the guards on readiness promotion.
+
+### MEDIUM
+
+**4. `evals/replies/story-map.mjs:103-112`: the subprocess timeout is no longer a fixed cap.**
+- The fixed 240 s cap became `story.timeoutMs + 60000`, derived from each story's YAML.
+- Any story can now extend its own harness deadline without limit by editing YAML.
+- There should be an upper bound, e.g. `Math.min(..., 240000)`, or an explicit reviewed maximum.
+
+**5. `driver/src/team-host.mjs:33-45`: unbounded material-wait loop.**
+- `start()` polls every 1 s indefinitely while a member is in `waiting-material`, and keeps the body-group slot the whole time.
+- It has no deadline, no attempt budget, and no escalation to `needs-help`. A never-restocked chest hangs the controller and its caller forever.
+
+**6. `driver/src/agent-session.mjs:49-56` and `basement-mesh-host.mjs:58-62`: mesh bindings skip session-level custody revocation, and bindings leak.**
+- Mesh bindings are excluded from the owner/class revocation sweep and from `#bodyHosts.delete`. Revocation is left to `BasementMeshHost.receive`.
+- That handler only checks `#valid` when `phase==='active'`, and only for the current server. Revocation announced during `transit` or `reconciling` is not enforced at the session level.
+- Mesh `#bodyHosts` and `#hosts` entries are never removed, even by `close()`. After a mesh run, that body can never be rebound on either session, and the hosts set grows.
+
+**7. `minds/test/text-provenance.test.js:36-39`: new approved product line spliced around the frozen hash check.**
+- A new approved line, "Shared build is waiting for materials…", is added.
+- The frozen-allowlist hash test is adapted to filter it out rather than re-pinning the hash with a recorded review.
+- This is acceptable only if there is an explicit safety review artifact for the line. None is visible in the source diff.
+
+### LOW / REPO hygiene
+
+**8. Large raw artifacts committed under `docs/evidence/reply-filter/`.**
+- Examples:
+  - `driver-test.log` at 12,416 lines.
+  - `d2-state-ingress-evals.tap` at 6,092 lines.
+  - Several gzipped JSON files of about 1.7 MB each, with uncompressed JSON duplicates of the same captures.
+  - Dozens of near-duplicate `d1b-*` JSONL files.
+- These are dumps, not curated evidence, and they bloat the repo.
+
+**9. Possible collision in `driver/src/native-tasks.mjs`.**
+- `#eligible` is keyed by notification `seq` alone, not by socket and `seq` together.
+- It is currently safe because there is one `NativeTasks` per session, but it is fragile if ever shared.
+
+**10. `driver/src/basement-host.mjs:85-90` and `basement-mesh-host.mjs:101-104`: duplicated reviewed-text predicate.**
+- Both files contain the same predicate with the hard-coded `138`.
+- It should live in one shared module so the two copies cannot drift.
+
+## Scores
+
+- **AXIS_1_FAITHFUL: 2/5.** Readiness is claimed complete (`measuredDeferred` 0), but:
+  - The PR full gate was downgraded to smoke.
+  - The CLI guard test was replaced with a fixture.
+  - The harness timeout was made story-controlled.
+  
+  The evidence includes MIN-01 and MIN-03 failure captures (`d2-ba0958c-min01-failed.jsonl`, `d2-c519d699-min03-native-failure.json`), so the in-PR proof of a full recorded pass is not convincing.
+- **AXIS_2_IMPACT: 3/5.** The native stuck correlation, departed-body handling, and basement/mesh product hosts are real product progress.
+- **AXIS_3_REPO: 2/5.** The source files are under 1000 LOC and there are no regex intent routers. However, the evidence dumps are bulky and duplicated, and safety-relevant guards were weakened in tests and CI.
+
+VERDICT: request_changes

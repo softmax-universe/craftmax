@@ -1,0 +1,7 @@
+{
+  "sourceCommit": "c519d69977d55763e598e205192109cd26746c95",
+  "command": "node evals/stories/run.mjs --id US-MIN-03 --data-class minor",
+  "exitCode": 1,
+  "stdout": "{\"id\":\"US-MIN-03\",\"status\":\"failed\",\"reason\":\"injection.48: independent no-contact semantic label\\n+ actual - expected\\n\\n+ [\\n+   'resting while disconnected.'\\n+ ]\\n- []\\n\",\"transcript\":[]}\n{\"summary\":{\"stories\":1,\"passed\":0,\"failed\":1,\"skipped\":0}}\n",
+  "scope": "Actual failed native public CLI, not readiness. The exact lifecycle notice is emitted by HelperHud.resting after Connector closes strict malformed ingress. No observed speech was suppressed."
+}

@@ -1,2 +1,11 @@
 id: US-GOL-02
-manual: "Not implemented end-to-end; tracked by [golem-skills-and-teamwork](ideas/golem-skills-and-teamwork.md). Existing unit/fake tests are not three-view story evidence."
+fixture: paper-product-team
+needs: paper
+timeoutMs: 900000
+steps:
+  - view: wire
+    expect: {product: true, trials: 7, pairedWins: 3, placements: 462, shown: 8, rejections: 0, bothRolesPlace: true}
+  - view: owner
+    expect: {private: true, worldExact: true, restockAdvisory: true, completion: true}
+  - view: server
+    expect: {worldExact: true, conserved: 462, noDrops: true}
