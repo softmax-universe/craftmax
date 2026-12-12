@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import {isDeepStrictEqual} from 'node:util';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {loadStoryMap,validateStoryMap,runStory,checkStoryExecution} from './story-map.mjs';
@@ -43,7 +44,10 @@ export function measureFrames(rows,{audit,allowInjectedDrop=false}={}) {
   return counts;
 }
 export function summarizeExecutions(executions,source) {
-  const complete=executions.length===70&&executions.every(e=>e.status==='passed'&&e.source===source);
+  const expected=loadStoryMap().stories.filter(s=>s.classification==='measured-player-visible-text')
+    .flatMap(s=>['minor','adult'].map(cls=>`${s.id}/${cls}`)).sort();
+  const actual=executions.map(e=>`${e.id}/${e.dataClass}`).sort();
+  const complete=isDeepStrictEqual(actual,expected)&&executions.every(e=>e.status==='passed'&&e.source===source);
   const byClass=Object.fromEntries(['minor','adult'].map(cls=>{
     const totals={executions:0,actions:0,fields:0,drops:0,rewrites:0,menus:0,menuFields:0};
     for(const e of executions.filter(e=>e.dataClass===cls&&e.status==='passed'&&e.source===source)) {

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {measureFrames,summarizeExecutions} from './stories-paper.mjs';
+import {loadStoryMap} from './story-map.mjs';
 const frame=(direction,message,pid=1)=>({direction,message,pid});
 const sent=(id,method='mc.reply',args={text:'I heard you.'})=>frame('out',{id,method,params:{body:'h_test',args}});
 const receipt=(id,result)=>frame('in',{id,result});
@@ -23,11 +24,16 @@ test('missing, duplicate, uncertain, overflow and unlabelled changes fail closed
  [receipt('a',shown),sent('a')]])assert.throws(()=>measureFrames(rows));
 });
 test('full report rejects stale sources and separates menu fields from rate denominators',()=>{
- const executions=Array.from({length:70},(_,i)=>({id:`story-${Math.floor(i/2)}`,dataClass:i%2?'adult':'minor',status:'passed',source:'head',
- counts:{actions:2,fields:4,drops:0,rewrites:0,menus:1,menuFields:3}}));
+ const executions=loadStoryMap().stories.filter(s=>s.classification==='measured-player-visible-text')
+ .flatMap(s=>['minor','adult'].map(dataClass=>({id:s.id,dataClass,status:'passed',source:'head',
+ counts:{actions:2,fields:4,drops:0,rewrites:0,menus:1,menuFields:3}})));
  const report=summarizeExecutions(executions,'head');
  assert.equal(report.accepted,true);assert.equal(report.byClass.minor.fields,140);
  assert.equal(report.byClass.minor.dropDenominator,70);assert.equal(report.byClass.minor.rewriteDenominator,35);
+ const duplicate=executions.map(e=>({...e}));duplicate[0]={...duplicate[2]};
+ assert.equal(summarizeExecutions(duplicate,'head').complete,false);
+ const wrongClass=executions.map(e=>({...e}));wrongClass[0].dataClass='adult';
+ assert.equal(summarizeExecutions(wrongClass,'head').complete,false);
  executions[0].source='old';assert.equal(summarizeExecutions(executions,'head').accepted,false);
  delete executions[0].source;assert.equal(summarizeExecutions(executions,'head').complete,false);
  assert.equal(summarizeExecutions(executions.slice(2),'head').accepted,false);
