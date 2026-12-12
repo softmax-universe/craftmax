@@ -42,7 +42,9 @@ test('unknown request -> committed Factory queue + waiting memory -> Factory pat
         return {kind:'llm.reply',correlation_id:message.correlation_id,payload:{reply:{skill:recipe}}};
       }
       const prompt = JSON.parse(message.payload.prompt); prompts.push(prompt);
-      assert.ok(prompt.recent_requests.some(r => r.id === message.correlation_id && r.status === 'active'));
+      // Model completion IDs identify inference calls, not the owner request.
+      const ownerRequest = prompts.length === 1 ? corr : '8'.repeat(32);
+      assert.ok(prompt.recent_requests.some(r => r.id === ownerRequest && r.status === 'active'));
       const reply = prompts.length === 1 ? {reply:'Premature ticket claim must be suppressed',action:{skill:'request_capability',args_json:JSON.stringify(details)}}
         : prompts.length === 2 ? {reply:null,action:{skill:recipe.id,args_json:'{}'}} : {reply:'Done.',action:null};
       return {kind:'llm.reply',correlation_id:message.correlation_id,payload:{reply}};
