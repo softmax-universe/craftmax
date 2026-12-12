@@ -221,6 +221,14 @@ figcaption {font-size:.85rem;color:var(--muted)}
 .update-kind {color:var(--mem);font-weight:700}
 .update-summary {flex:1;min-width:0}
 .update-diff {color:var(--muted);font-family:ui-monospace,monospace;font-size:.78rem}
+.coglet-summary {display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:4px 0;font-variant-numeric:tabular-nums}
+.coglet-summary .copy-json {margin:0 0 0 auto;white-space:nowrap}
+.coglet-summary strong {color:var(--text)}
+.coglet-last-error {font-size:.8rem;color:var(--danger);overflow-wrap:anywhere}
+.coglet-sparks {display:grid;grid-template-columns:auto minmax(60px,1fr) auto minmax(60px,1fr);align-items:center;gap:8px;font-size:.75rem;color:var(--muted);margin:12px 0}
+.coglet-spark {display:block;width:100%;height:28px}
+.spark-baseline {stroke:var(--line);fill:none}.spark-line {stroke:#7dd3fc;fill:none;stroke-width:1.5}
+.spark-point {fill:var(--tone,#85dfb0)}
 /* Shared instrument surfaces, aligned data, and semantic status chips. */
 .instrument-body h3 {font-size:.88rem;letter-spacing:.04em;color:#bae6fd;margin:4px 0}
 .instrument-body dl {display:grid;grid-template-columns:minmax(88px,28%) minmax(0,1fr);gap:8px 12px;align-items:start}

@@ -687,7 +687,7 @@ test('coglet inspector omits N/A /code, /data and Grants rows instead of printin
   const open = async name => walk(h.$('topology')).find(node => node.getAttribute('aria-label') === name).fire('click');
   await open('minecraft');
   const adapter = h.$('coglet-inspector').textContent;
-  assert.match(adapter,/Coglet.*minecraft/s);assert.match(adapter,/Calls/);
+  assert.match(adapter,/minecraft.*3 calls/s);
   assert.doesNotMatch(adapter,/\/code|\/data|Grants/);
   assert.doesNotMatch(h.$('coglet-inspector').firstChild.nextSibling?.textContent ?? '',/unknown/);
   await open('minecraft');await open('fast');

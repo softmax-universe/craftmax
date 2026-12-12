@@ -83,6 +83,28 @@ test('Build voxel inspector and Materials remain expanded on voxel deltas',async
   assert.equal(h.$('materials').open,true);
 });
 
+test('Coglet inspector has one compact summary, real SVG histories and collapsed message drilldown',async () => {
+  const boot = fixture();
+  boot.coglets = [{name:'speaker',health:'healthy',calls:7,errors:1,p95_ms:620,
+    internal:{state:{health:'healthy',status:'ready',calls:7,errors:1,last_ms:12,last_error:'previous <failure>'},
+      inbox:[{at:'2026-12-12T00:00:00Z',ms:12,kind:'intent'},{at:'2026-12-12T00:00:01Z',ms:620,kind:'intent'}],
+      outbox:[{at:'2026-12-12T00:00:02Z',ms:20,status:'failed',kind:'receipt'}]}}];
+  const h = harness({boot}); await h.$('bus-toggle').fire('click');
+  await walk(h.$('topology')).find(n => n.getAttribute('aria-label') === 'speaker').fire('click');
+  const inspector = h.$('coglet-inspector'), nodes = walk(inspector);
+  const summary = nodes.filter(n => n.className === 'coglet-summary');
+  assert.equal(summary.length,1); assert.match(summary[0].textContent,/speaker.*7 calls.*1 errors.*p95 620ms.*last 12ms.*Copy JSON/);
+  assert.equal(inspector.children.filter(n => n.tagName === 'DL').flatMap(walk).filter(n => n.tagName === 'DT' && /^(Calls|State|p95|health|errors|last ms)$/.test(n.textContent)).length,0);
+  const charts = nodes.filter(n => n.tagName === 'SVG'); assert.equal(charts.length,2);
+  assert.deepEqual(charts.map(n => n.getAttribute('aria-label')),['Latency','In / out activity']);
+  assert.ok(nodes.some(n => n.tagName === 'POLYLINE'));
+  for (const tone of ['success','working','error']) assert.ok(nodes.some(n => n.tagName === 'CIRCLE' && n.getAttribute('data-tone') === tone));
+  const recent = disclosure(inspector,'messages:speaker'); assert.equal(recent.open,false);
+  assert.match(recent.textContent,/Inbox.*Outbox/s); await open(recent);
+  h.event('coglet.status',{...boot.coglets[0],calls:8});
+  assert.equal(disclosure(inspector,'messages:speaker').open,true,'operator drilldown survives updates');
+});
+
 test('Bus inspector stays open across changed coglet state and does not bleed to another coglet',async () => {
   const boot = fixture();
   boot.coglets = [{name:'speaker',health:'healthy',internal:{state:{nested:{count:1}}}},{name:'other',health:'healthy'}];

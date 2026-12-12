@@ -47,7 +47,7 @@ test('inspector leads with a clean reason and retains historical errors after re
   await h.$('bus-toggle').fire('click');
   await nodeFor(h,'product').fire('click');
   const inspector = h.$('coglet-inspector');
-  assert.equal(inspector.firstChild.className,'coglet-health');
+  assert.equal(inspector.firstChild.className,'coglet-summary');
   assert.equal(inspector.firstChild.dataset.health,'error');
   assert.match(inspector.firstChild.textContent,/failed.*host.cancel deadline <test>/s);
   assert.equal(walk(inspector.firstChild).some(n => n.tagName === 'TEST'),false);
