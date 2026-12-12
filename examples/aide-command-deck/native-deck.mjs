@@ -43,7 +43,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   telemetry.start();
   let hud = body ? hudFor(body) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
-  const retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
+  const queuedChat = new Map(), retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
   const pendingStartups = new Set(), startupTails = new Map(), automaticAttempts = new Map();
   function retire(target) {
     const product = products.get(target);
@@ -51,6 +51,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (superseded || product) recoveries.add(target);
     if (!product) return false;
     products.delete(target);
+    queuedChat.delete(target);
     ingresses.get(target)?.close(); ingresses.delete(target);
     const retirement = product.close();
     retiring.set(target, retirement);
@@ -157,7 +158,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const projected = inventories.has(activeBody) && current
       ? { ...current, data: { ...current.data, inventory: inventory.value } } : current;
     sidecar.emit('state.update', { status: { body: activeBody, mode: 'coglet', connected: isLive(activeBody),
-      busy: product?.turnBusy === true || !!product?.pausing || directWork.has(activeBody), adapter: env.ADAPTER_URL ?? 'local Paper',
+      busy: product?.turnBusy === true || !!product?.pausing || directWork.has(activeBody), adapter: env.ADAPTER_URL ?? 'local Fabric',
       speaker_model: port.snapshot().selected.slow, factory_model: 'native Factory', models: port.snapshot(),
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
       bodies: roster(), state: projected ?? null });
@@ -198,7 +199,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const shownText = receipt?.result?.evidence?.shown;
       if (shown) sidecar.shown({ ...message, text: shownText, source: 'adapter',
         ...(capped ? { id: `shown:${message.id}`, supplemental: true } : {}) });
-      sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Paper' });
+      sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Minecraft' });
       telemetry.hop('face', 'paper', 'mc.reply', shown ? 'shown to owner' : 'reply refused', { ok: shown, error: 'not shown' });
       if (shown && target === activeBody) {
         faceLabel = { body: target, text: shownText, until: Date.now() + 3000 };
@@ -343,6 +344,39 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       observe({ server: 'paper', message: { jsonrpc: '2.0', method: 'mc.state', params: state } });
     return product;
   }
+  // Drain one owner turn at a time, keeping its original command-time snapshot.
+  const MAX_QUEUED_CHAT = 4;
+  function queueWhileBusy(target, text, ownerSnapshotJson) {
+    const product = products.get(target);
+    const waiting = queuedChat.get(target);
+    const generation = custody.get(target);
+    const queued = waiting?.admission === chatAdmission && waiting.generation === generation;
+    if (!product || (!product.turnBusy && !queued) || product.pausing || product.closed || product.needsRecovery || transitioning ||
+      startups.has(target) || directWork.has(target) || !product.current(product.epoch) ||
+      [...products.values()].some(p => p !== product && isLive(p.body) && (p.turnBusy || p.pausing)) ||
+      [...directWork].some(([, work]) => work.live() && !work.stopping)) return undefined;
+    const entry = queued ? waiting : { messages: [], admission: chatAdmission, generation };
+    queuedChat.set(target, entry);
+    if (entry.messages.length >= MAX_QUEUED_CHAT) throw Error('Too many owner messages queued behind the active turn');
+    entry.messages.push({ text, ownerSnapshotJson });
+    return { accepted: true, queued: true, thread: sidecar.thread, position: entry.messages.length };
+  }
+  function drainQueuedChat(target, product) {
+    if (products.get(target) !== product) return;
+    const entry = queuedChat.get(target);
+    if (!entry) return;
+    if (closing || closed || product.closed || entry.admission !== chatAdmission ||
+      entry.generation !== custody.get(target) || !isLive(target)) {
+      queuedChat.delete(target);
+      return;
+    }
+    const { text, ownerSnapshotJson } = entry.messages.shift();
+    if (!entry.messages.length) queuedChat.delete(target);
+    chatTo(target, text, undefined, ownerSnapshotJson, { drain: true }).catch(error => {
+      if (queuedChat.get(target) === entry) queuedChat.delete(target);
+      fail(error);
+    });
+  }
   async function admit(target, text, turn, ownerSnapshotJson) {
     const product = products.get(target);
     const check = () => {
@@ -375,7 +409,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson });
     hud?.admitTurn(turn);
     refresh();
-    pending.catch(fail).finally(refresh);
+    pending.catch(fail).finally(() => { refresh(); drainQueuedChat(target, product); });
     return { accepted: true, id: correlation, thread: sidecar.thread };
   }
   const notification = ({ server, message }) => {
@@ -509,9 +543,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       throw new StaleVoiceCapture('Addressed helper route changed or custody revoked; discarded transcript');
     return chatTo(target, text, turn);
   }
-  async function chatTo(target, text, turn, ownerSnapshotJson) {
+  async function chatTo(target, text, turn, ownerSnapshotJson, { drain = false } = {}) {
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
+    if (!drain) { const queued = queueWhileBusy(target, text, ownerSnapshotJson); if (queued) return queued; }
     // A failed pump is terminal for that host, not for the live helper.
     // Fresh chat may recover it, but never retries the failed turn.
     if (products.get(target)?.closed) retire(target);
@@ -613,13 +648,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const live = () => ownsReservation() && !reservation.stopping && reservation.live() &&
         product.current(epoch) && !product.pausing;
       if (op !== 'mc.stop') directWork.set(target, reservation);
-      sidecar.emit('action.start', { id, op, args, body: target, message_id: op === 'mc.stop' ? undefined : currentTurns.get(target), status: 'admitted', direction: '-> Paper' });
+      sidecar.emit('action.start', { id, op, args, body: target, message_id: op === 'mc.stop' ? undefined : currentTurns.get(target), status: 'admitted', direction: '-> Minecraft' });
       const run = async () => {
         let receipt = op === 'mc.stop' ? (await stop(target, {scoped:explicitBody !== undefined})).outcome
           : await connector.act(op, target, args, { deadline_s: op === 'mc.follow' ? 60 : 10,
             ...(op === 'mc.follow' ? { onStarted: receipt => {
               if (live()) sidecar.emit('action.result', {
-                id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Paper' });
+                id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Minecraft' });
             } } : {}),
             admit: () => live() ? live : false });
         // Follow's `started` receipt acknowledges an ongoing adapter task, not
@@ -635,7 +670,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
           receipt.result?.status === 'done' && product.current(epoch) && isLive(target) && connector.routes.get(target) === route)
           inventories.set(target, { route, epoch, seq: connector.receiptSequence?.(receipt) ?? admittedSeq,
             value: receipt.result.evidence?.inventory ?? receipt.result.evidence });
-        sidecar.emit('action.result', { id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Paper' });
+        sidecar.emit('action.result', { id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Minecraft' });
         refresh();
       };
       run().catch(error => {

@@ -1,11 +1,13 @@
 import {memoryHTML} from './ui-memory.mjs';
 import { timelineHTML } from './ui-timeline.mjs';
+import { minecraftKbHTML } from './ui-minecraft-kb.mjs';
 const panels = [
-  ['memory','Memory',memoryHTML + '<section id="memory-timeline"><h2>Recent Timeline</h2><small>memory/timeline · observed events</small>' + timelineHTML + '</section>'],
+  ['memory','Memory',memoryHTML + '<section id="memory-timeline"><h2>Recent Timeline</h2><small>memory/timeline · observed events</small>' + timelineHTML + '</section>' + minecraftKbHTML],
   ['build','Build Plan',`<div class="row build-tools"><button id="orbit" type="button">Orbit · 0°</button>
+    <span class="view-zoom" role="group" aria-label="Zoom 3D view"><button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">-</button><output id="view-zoom" aria-live="off">100%</output><button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button><button id="view-reset" type="button" title="Reset rotation and zoom">Reset</button></span>
     <label>Y <input id="build-y" type="range" step="1" aria-label="Build elevation"></label><output id="build-elevation"></output></div>
     <div id="build-parts" class="part-list" aria-label="Isolate part"></div>
-    <figure><figcaption>Isometric · Y cutaway</figcaption><canvas id="build-iso" width="640" height="300" aria-label="Isometric build projection"></canvas></figure>
+    <figure><figcaption>Isometric · Y cutaway · drag to rotate, scroll or pinch to zoom</figcaption><canvas id="build-iso" width="640" height="300" aria-label="Isometric build projection"></canvas></figure>
     <figure><figcaption>Floorplan · Y layer</figcaption><canvas id="build-floor" width="640" height="300" aria-label="Build layer with helper reach and owner gaze"></canvas></figure>
     <small id="build-legend">Confirmed · dashed planned · amber in flight · pink refused · cyan helper reach · white gaze</small>
     <p id="voxel-hover" role="status"></p><div id="voxel-inspection" hidden></div>
@@ -23,11 +25,8 @@ const panels = [
     </div><div id="bus-waterfall"></div>`],
 ];
 export const rackHTML = `<aside id="instrument-rack" aria-label="Instrument rack">
-  <nav class="rack-actions" aria-label="Panel actions"><button id="rack-expand" type="button">Expand All</button>
-    <button id="rack-minimize" type="button">Minimize All</button></nav>
   ${panels.map(([id,name,body]) => `<section class="instrument">
-    <header><button id="${id}-toggle" class="disclosure" type="button" aria-controls="${id}-body" aria-expanded="false">${name}</button>
-    <button id="${id}-solo" type="button" aria-label="Solo ${name}">Solo</button></header>
+    <header><button id="${id}-toggle" class="disclosure" type="button" aria-controls="${id}-body" aria-expanded="false">${name}</button></header>
     <div id="${id}-body" class="instrument-body" hidden>${body}</div></section>`).join('')}
 </aside>`;
 
@@ -49,15 +48,7 @@ export const rackScript = String.raw`
   for (const id of panelIds) {
     setDisclosure(id,panelOpen[id],false);
     $(id + '-toggle').addEventListener('click',() => { setDisclosure(id,!panelOpen[id]); renderRack(); });
-    $(id + '-solo').addEventListener('click',() => {
-      for (const other of panelIds) setDisclosure(other,other === id);
-      renderRack();
-    });
   }
-  for (const [button,open] of [['rack-expand',true],['rack-minimize',false]]) $(button).addEventListener('click',() => {
-    for (const id of panelIds) setDisclosure(id,open);
-    renderRack();
-  });
   function rackSummary(id,summary) {
     const button = $(id + '-toggle');
     const label = panelNames[panelIds.indexOf(id)] + ' · ' + summary;
@@ -65,7 +56,7 @@ export const rackScript = String.raw`
     button.title = label;
   }
   function renderRack() {
-    renderBuild(); renderWork(); renderSlow(); renderBus(); renderMemory(); renderTimeline();
+    renderBuild(); renderWork(); renderSlow(); renderBus(); renderMemory(); renderTimeline(); renderKb();
   }
   let slowData = null, slowUnavailable = false, slowBusy = false, slowAgain = false;
   let slowTurn, slowBaseline = new Map(), slowCurrent = new Map(), changedLayers = new Set(), slowPaint;

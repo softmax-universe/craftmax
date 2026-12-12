@@ -1,5 +1,5 @@
 //! Offline policy tests. Authored completions are not live-model evidence.
-use craftmax_minecraft_product::{BODY, PLANNER, USER, Step, skill, wake};
+use craftmax_minecraft_product::{BODY, MAX_BATCH, PLANNER, USER, Step, compact_receipts, skill, wake};
 use coglet_guest_rust::{Action, Context, Event, Host, HostError, LlmRequest, Operation};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -191,7 +191,7 @@ fn silent_query_and_build_continue_within_the_turn_then_speak_explicitly() {
     let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
     assert_eq!(prompt["play_profile"], "creative-sandbox");
     let skills = prompt["catalog"]["skills"].as_array().unwrap();
-    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["query", "fill_area"]);
+    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["query", "fill_area", "kb_search", "kb_read"]);
     for (name, args, thought, code, evidence) in [
         ("query", json!({"what":"ground"}), "Checking ground", "queried", json!({"ground":{"pos":{"x":0,"y":69,"z":0},"block":"minecraft:stone"}})),
         ("fill_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"block":"minecraft:stone"}), "Placing the platform", "area_filled",
@@ -274,7 +274,7 @@ fn absent_composites_stay_unavailable_after_a_query() {
     let follow_up = &h.models[1];
     let prompt: Value = serde_json::from_str(follow_up.input["prompt"].as_text().unwrap()).unwrap();
     let skills = prompt["catalog"]["skills"].as_array().unwrap();
-    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["query", "place"]);
+    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["query", "place", "kb_search", "kb_read"]);
     let req = follow_up.id.clone();
     let args = json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"block":"minecraft:stone"});
     h.plan(&req, json!({"skill":"fill_area","args_json":args.to_string()}));
@@ -343,4 +343,247 @@ fn manifest_wall_budget_tolerates_desktop_load() {
     // 50ms wedged the helper on a loaded desktop (53.7ms observation step); match minecraft-helper's 1000ms.
     let manifest: Value = serde_json::from_str(include_str!("../manifest.json")).unwrap();
     assert_eq!(manifest["budgets"]["wall_time_us"], 1_000_000);
+}
+
+#[test]
+fn kb_skills_are_host_local_validated_and_never_need_body_capabilities() {
+    assert_eq!(
+        skill(&step(
+            "kb_search",
+            json!({"q":"oak stairs","category":"block","k":3})
+        ))
+        .unwrap()
+        .0,
+        "kb.search"
+    );
+    assert_eq!(
+        skill(&step("kb_read", json!({"id":"block:oak_stairs"})))
+            .unwrap()
+            .0,
+        "kb.read"
+    );
+    for s in [
+        step("kb_search", json!({})),
+        step("kb_search", json!({"q":"x","k":11})),
+        step("kb_search", json!({"q":1})),
+        step("kb_search", json!({"q":"x","extra":1})),
+        step("kb_read", json!({})),
+        step("kb_read", json!({"id":"a\nb"})),
+        step("kb_read", json!({"id":"x".repeat(121)})),
+    ] {
+        assert!(skill(&s).is_err(), "{s:?}");
+    }
+}
+#[test]
+fn kb_receipt_from_memory_minecraft_continues_but_other_sources_do_not() {
+    for (source, continues) in [("memory/minecraft", true), ("paper", false), ("adapter", false)] {
+        let mut h = MemoryHost::default();
+        let corr = "1".repeat(32);
+        h.event(
+            USER,
+            "user.request",
+            json!({"intent":"what light does a lantern give","advertised_ops":["mc.query"]}),
+            &corr,
+        )
+        .unwrap();
+        let req = h.models[0].id.clone();
+        let decision =
+            json!({"reply":null,"action":{"skill":"kb_search","args_json":r#"{"q":"lantern"}"#}});
+        h.event(
+            PLANNER,
+            "model.result",
+            json!({"request_id":req,"decision_json":decision.to_string()}),
+            &corr,
+        )
+        .unwrap();
+        let action = h
+            .actions
+            .iter()
+            .find(|a| a.capability == "minecraft.act")
+            .unwrap()
+            .id
+            .clone();
+        assert_eq!(h.models.len(), 1);
+        let receipt = json!({"source":source,"result":{"status":"done","code":"kb_searched"}});
+        h.event(
+            BODY,
+            "body.receipt",
+            json!({"action_id":action,"outcome_json":receipt.to_string()}),
+            &corr,
+        )
+        .unwrap();
+        assert_eq!(h.models.len(), if continues { 2 } else { 1 });
+    }
+}
+
+fn place(x: i64) -> Value { json!({"skill":"place","args_json":json!({"x":x,"y":70,"z":0,"block":"minecraft:stone"}).to_string()}) }
+fn done(h: &mut MemoryHost, corr: &str, status: &str) {
+    let action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    let receipt = json!({"source":"adapter","result":{"status":status,"code":"x","evidence":{}}});
+    h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":receipt.to_string()}), corr).unwrap();
+}
+fn acts(h: &MemoryHost) -> usize { h.actions.iter().filter(|a| a.capability == "minecraft.act").count() }
+fn build_job() -> (MemoryHost, String) {
+    let mut h = MemoryHost::default();
+    let corr = "2".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"Build a wall","play_profile":"creative-sandbox"}), &corr).unwrap();
+    (h, corr)
+}
+
+#[test]
+fn multi_op_batch_runs_sequentially_without_a_model_round_trip() {
+    let (mut h, corr) = build_job();
+    let req = h.models[0].id.clone();
+    let decision = json!({"reply":null,"action":null,"actions":[place(0), place(1), place(2)]});
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
+    assert_eq!(acts(&h), 1);
+    done(&mut h, &corr, "done");
+    done(&mut h, &corr, "done");
+    assert_eq!(acts(&h), 3);
+    assert_eq!(h.models.len(), 1, "no planner call between batched steps");
+    done(&mut h, &corr, "done");
+    assert_eq!(h.models.len(), 2, "planner resumes once the batch drains");
+    let ops: Vec<_> = h.actions.iter().filter(|a| a.capability == "minecraft.act")
+        .map(|a| a.args["args_json"].as_text().unwrap().to_string()).collect();
+    assert!(ops[0].contains("\"x\":0") && ops[1].contains("\"x\":1") && ops[2].contains("\"x\":2"));
+}
+
+#[test]
+fn batch_stops_at_first_non_done_receipt_and_returns_to_the_planner() {
+    let (mut h, corr) = build_job();
+    let req = h.models[0].id.clone();
+    let decision = json!({"action":null,"actions":[place(0), place(1), place(2)]});
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
+    done(&mut h, &corr, "rejected");
+    assert_eq!(acts(&h), 1);
+    assert_eq!(h.models.len(), 2);
+}
+
+#[test]
+fn batch_is_bounded_validated_and_exclusive_with_single_action() {
+    for decision in [
+        json!({"action":null,"actions":(0..=MAX_BATCH as i64).map(place).collect::<Vec<_>>()}),
+        json!({"action":place(0),"actions":[place(1)]}),
+        json!({"action":null,"actions":[place(0), {"skill":"mc.place","args_json":"{}"}]}),
+    ] {
+        let (mut h, corr) = build_job();
+        let req = h.models[0].id.clone();
+        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
+        assert_eq!(acts(&h), 0, "{decision}");
+    }
+    let (mut h, corr) = build_job();
+    let req = h.models[0].id.clone();
+    let max = json!({"action":null,"actions":(0..MAX_BATCH as i64).map(place).collect::<Vec<_>>()});
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":max.to_string()}), &corr).unwrap();
+    assert_eq!(acts(&h), 1);
+}
+
+#[test]
+fn old_adapter_receipts_compact_to_one_line_keeping_the_last_three_full() {
+    let (mut h, corr) = build_job();
+    let req = h.models[0].id.clone();
+    let big = "z".repeat(600);
+    let decision = json!({"action":null,"actions":(0..6).map(place).collect::<Vec<_>>()});
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
+    for _ in 0..6 {
+        let action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        let receipt = json!({"source":"adapter","result":{"status":"done","code":"placed","evidence":{"blob":big}}});
+        h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":receipt.to_string()}), &corr).unwrap();
+    }
+    let prompt: Value = serde_json::from_str(h.models.last().unwrap().input["prompt"].as_text().unwrap()).unwrap();
+    let receipts = prompt["adapter_receipts_json"].as_array().unwrap();
+    assert_eq!(receipts.len(), 6);
+    for (i, r) in receipts.iter().enumerate() {
+        let r = r.as_str().unwrap();
+        if i < 3 { assert!(r.starts_with("[summary]") && r.len() < 240 && !r.contains(&big), "{r}"); }
+        else { assert!(r.contains(&big), "recent receipt keeps full detail"); }
+    }
+}
+
+#[test]
+fn compact_receipts_is_idempotent_and_bounds_prompt_size() {
+    let full = |i: i64| json!({"action_id":i.to_string(),"op":"mc.place","args_json":"{}",
+        "outcome":{"source":"adapter","result":{"status":"done","code":"placed","evidence":{"changed":vec![0; 200]}}}}).to_string();
+    let mut r: Vec<String> = (0..20).map(full).collect();
+    let before: usize = r.iter().map(String::len).sum();
+    compact_receipts(&mut r);
+    let once = r.clone();
+    compact_receipts(&mut r);
+    assert_eq!(once, r);
+    assert!(r[..17].iter().all(|x| x.starts_with("[summary]") && x.contains("changed=200")));
+    assert!(r[17..].iter().all(|x| x.starts_with('{')));
+    assert!(r.iter().map(String::len).sum::<usize>() < before / 3);
+}
+
+#[test]
+fn large_builds_are_not_cut_off_at_sixteen_rounds() {
+    let (mut h, corr) = build_job();
+    for _ in 0..40 {
+        let req = h.models.last().unwrap().id.clone();
+        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":json!({"action":place(0)}).to_string()}), &corr).unwrap();
+        done(&mut h, &corr, "done");
+        // distinct coordinates avoid the repeated-satisfied-action guard
+    }
+    assert!(h.models.len() > 17);
+    assert!(!h.actions.iter().any(|a| a.capability == "face.say"));
+}
+
+#[test]
+fn repeated_movement_is_skipped_at_the_head_and_within_a_batch() {
+    let come = json!({"skill":"come","args_json":"{}"});
+    for already_arrived in [true, false] {
+        let (mut h, corr) = build_job();
+        if already_arrived {
+            let req = h.models.last().unwrap().id.clone();
+            let decision = json!({"action":come});
+            h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
+            done(&mut h, &corr, "done");
+        }
+        let req = h.models.last().unwrap().id.clone();
+        let decision = json!({"action":null,"actions":[come, come, place(0)]});
+        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
+        if !already_arrived {
+            assert_eq!(acts(&h), 1);
+            done(&mut h, &corr, "done");
+        }
+        assert_eq!(acts(&h), 2);
+        let action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap();
+        assert_eq!(action.args["op"].as_text(), Some("mc.place"));
+    }
+}
+
+#[test]
+fn compact_receipts_preserve_completed_and_mark_retained_samples() {
+    let full = json!({"op":"mc.clear_area","args_json":"{}","outcome":{
+        "source":"adapter","truncated":true,"result":{"status":"failed","code":"interrupted",
+        "evidence":{"completed":96,"changed":vec![0; 83]}}}}).to_string();
+    let mut receipts = vec![full; 4];
+    compact_receipts(&mut receipts);
+    assert!(receipts[0].contains("completed=96 truncated=true changed_samples=83"), "{}", receipts[0]);
+}
+
+#[test]
+fn compact_receipts_keep_target_when_block_filters_are_long() {
+    let args = json!({"blocks":["minecraft:stone_bricks","minecraft:deepslate_tiles","minecraft:polished_andesite","minecraft:oak_planks","minecraft:smooth_quartz"],
+        "x":10,"y":64,"z":-20,"x2":18,"y2":70,"z2":-12,"floor_y":63}).to_string();
+    let full = json!({"op":"mc.clear_area","args_json":args,"outcome":{"source":"adapter",
+        "result":{"status":"done","evidence":{"completed":40}}}}).to_string();
+    let mut receipts = vec![full; 4];
+    compact_receipts(&mut receipts);
+    let line = &receipts[0];
+    for want in ["x=10", "z2=-12", "floor_y=63", "blocks=[5]", "completed=40"] {
+        assert!(line.contains(want), "{want} missing from {line}");
+    }
+}
+
+#[test]
+fn compact_receipts_keep_blueprint_geometry_before_long_block_id() {
+    let args = json!({"x":29999990,"y":2000,"z":-29999990,"size":{"x":4,"y":3,"z":8},
+        "block":"minecraft:polished_blackstone_brick_stairs"}).to_string();
+    let full = json!({"op":"mc.blueprint","args_json":args,"outcome":{"result":{"status":"done"}}}).to_string();
+    let mut receipts = vec![full;4];
+    compact_receipts(&mut receipts);
+    for want in ["x=29999990","y=2000","z=-29999990", "size={\"x\":4,\"y\":3,\"z\":8}"] {
+        assert!(receipts[0].contains(want), "{want} missing from {}", receipts[0]);
+    }
 }
