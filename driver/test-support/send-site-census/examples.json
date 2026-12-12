@@ -1776,9 +1776,9 @@
   },
   "examples/coglet-companion/factory_smoke.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "416675f483b31a63f595a16068f75f880a8af7c227c53e1d87236fa86959dc0e",
-    "callsSignature": "7952dcc1752e52b7490e525ce47cd4a142322acacc9be78140ca2684123e425b",
-    "callCount": 72,
+    "executableSignature": "dabc9a8e00f386b6c93a5986b5f39b937290839e4f1ab304b94e274bc4ba1cba",
+    "callsSignature": "a5166880077090c4365490bd6ec4a1b42cf4a6fe4dbef30eaa06ac0d4f15d55c",
+    "callCount": 74,
     "sendSites": [
       {
         "context": "<module>",
@@ -1882,7 +1882,7 @@
         "kind": "ImportDeclaration",
         "specifier": "../aide-command-deck/test/ui-harness.mjs",
         "target": "examples/aide-command-deck/test/ui-harness.mjs",
-        "signature": "b185376215b0100744fe62544949f7fb1eb0260e74a6a1832006da35416ee398"
+        "signature": "636c7ea8f27469eec76b780e34301be8ffd8f4baef7407ed42a28351823eca9b"
       }
     ]
   },
