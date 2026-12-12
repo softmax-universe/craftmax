@@ -1,5 +1,5 @@
 # Worker notes
-- BQ-4: `evals/build-quality/NIGHTLY.md`.
+- BQ-4 run37: `evals/build-quality/NIGHTLY.md`.
 - BQ-3: `evals/build-quality/PAPER.md`; Deck restart: named WAL/no custody reset; pending≠terminal. Owner: ending ended protocol leaks timer; RCON test owns port/isolates reporter.
 - Terminal wake (Node24): `AIDE2_HARNESS_V4=../aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs`.
 - Routes: `connector/skill-controller.README.md`; Node≠Paper. Deck trace: `test/trace.test.mjs`; local≠adapter.

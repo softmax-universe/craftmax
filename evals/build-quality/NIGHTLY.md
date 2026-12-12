@@ -10,6 +10,10 @@ Live run (operator runner host; never GitHub CI), subscription-first:
     export CRAFTMAX_BQ_STATE=/abs/private/subscription-state
     node evals/build-quality/nightly.mjs --cap-usd 15
 
+Current prospective replacement panel: Sonnet5 / GPT6-astra, disjoint helper GPT6-luna;
+see `docs/evidence/aide-scale/bq4-live-20261212/panel-r37.md`. Historical run34/run36
+retain their prior panel and cohort. Calibration/control expectations are unchanged.
+
 The pool host uses the runner's injected `POOL_LLM_API_KEY` with hermes-llm;
 never copy it to argv, files or CI. Its exact Sonnet/GPT panel and disjoint GPT
 helper IDs are recorded in the report. Subscription calls log usage with zero
