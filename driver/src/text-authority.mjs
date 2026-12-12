@@ -46,7 +46,7 @@ export class TextAuthority {
       this.#ownerObservation(p.data.owner.player,p.data.owner.online,p.data.owner.data_class);
       this.#bodies.set(p.body,structuredClone(p.data));
       this.#clicks.delete(p.body);this.#bump(p.body);
-    } else if(method==='body.gone') {
+    } else if(method==='body.gone' || method==='body.departed') {
       this.#bodies.delete(p.body);this.#clicks.delete(p.body);this.#bump(p.body);
     } else if(method==='mc.state') {
       const b=this.#bodies.get(p.body);

@@ -1,14 +1,314 @@
 {
   "run": {
-    "conclusion": "success",
-    "databaseId": 47339432873,
+    "conclusion": "failure",
+    "databaseId": 48174043118,
     "event": "push",
     "headBranch": "main",
-    "headSha": "a9a1f31bda61bcf9602aeae132365c38727b76b2",
+    "headSha": "97c8a3c80c31146236b3df97f128800be843e867",
     "status": "completed",
-    "url": "https://github.com/softmax-universe/craftmax/actions/runs/47339432873",
+    "url": "https://github.com/softmax-universe/craftmax/actions/runs/48174043118",
     "workflowName": "demo"
   },
-  "results": [],
-  "note": "The historical main run predates the server-story rename. Its old story IDs are not relabelled as new execution evidence; refresh after a main run with the current catalog."
+  "results": [
+    {
+      "id": "US-DEV-01",
+      "status": "skipped"
+    },
+    {
+      "id": "US-DEV-02",
+      "status": "skipped"
+    },
+    {
+      "id": "US-DEV-03",
+      "status": "skipped"
+    },
+    {
+      "id": "US-DEV-04",
+      "status": "skipped"
+    },
+    {
+      "id": "US-DEV-05",
+      "status": "skipped"
+    },
+    {
+      "id": "US-DEV-06",
+      "status": "skipped"
+    },
+    {
+      "id": "US-DEV-07",
+      "status": "skipped"
+    },
+    {
+      "id": "US-DEV-08",
+      "status": "skipped"
+    },
+    {
+      "id": "US-GOL-01",
+      "status": "skipped"
+    },
+    {
+      "id": "US-GOL-02",
+      "status": "skipped"
+    },
+    {
+      "id": "US-GOL-03",
+      "status": "passed"
+    },
+    {
+      "id": "US-MIN-01",
+      "status": "skipped"
+    },
+    {
+      "id": "US-MIN-02",
+      "status": "skipped"
+    },
+    {
+      "id": "US-MIN-03",
+      "status": "skipped"
+    },
+    {
+      "id": "US-MIN-04",
+      "status": "skipped"
+    },
+    {
+      "id": "US-MIN-05",
+      "status": "skipped"
+    },
+    {
+      "id": "US-MOD-01",
+      "status": "skipped"
+    },
+    {
+      "id": "US-MOD-02",
+      "status": "skipped"
+    },
+    {
+      "id": "US-MOD-03",
+      "status": "skipped"
+    },
+    {
+      "id": "US-MOD-04",
+      "status": "skipped"
+    },
+    {
+      "id": "US-MOD-05",
+      "status": "skipped"
+    },
+    {
+      "id": "US-MOD-06",
+      "status": "skipped"
+    },
+    {
+      "id": "US-NBR-01",
+      "status": "passed"
+    },
+    {
+      "id": "US-NBR-02",
+      "status": "passed"
+    },
+    {
+      "id": "US-NBR-03",
+      "status": "passed"
+    },
+    {
+      "id": "US-NBR-04",
+      "status": "passed"
+    },
+    {
+      "id": "US-NBR-05",
+      "status": "skipped"
+    },
+    {
+      "id": "US-OPS-01",
+      "status": "skipped"
+    },
+    {
+      "id": "US-OPS-02",
+      "status": "skipped"
+    },
+    {
+      "id": "US-OPS-03",
+      "status": "skipped"
+    },
+    {
+      "id": "US-OPS-04",
+      "status": "skipped"
+    },
+    {
+      "id": "US-OPS-05",
+      "status": "skipped"
+    },
+    {
+      "id": "US-OPS-06",
+      "status": "skipped"
+    },
+    {
+      "id": "US-OPS-07",
+      "status": "skipped"
+    },
+    {
+      "id": "US-OPS-08",
+      "status": "skipped"
+    },
+    {
+      "id": "US-OPS-09",
+      "status": "skipped"
+    },
+    {
+      "id": "US-OPS-10",
+      "status": "skipped"
+    },
+    {
+      "id": "US-OWN-01",
+      "status": "skipped"
+    },
+    {
+      "id": "US-OWN-02",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-03",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-04",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-05",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-06",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-07",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-08",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-09",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-10",
+      "status": "skipped"
+    },
+    {
+      "id": "US-OWN-11",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-12",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-13",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-14",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-15",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-16",
+      "status": "skipped"
+    },
+    {
+      "id": "US-OWN-17",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-18",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-19",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-20",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-21",
+      "status": "skipped"
+    },
+    {
+      "id": "US-OWN-22",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-23",
+      "status": "passed"
+    },
+    {
+      "id": "US-OWN-24",
+      "status": "skipped"
+    },
+    {
+      "id": "US-OWN-25",
+      "status": "skipped"
+    },
+    {
+      "id": "US-SRV-01",
+      "status": "skipped"
+    },
+    {
+      "id": "US-SRV-02",
+      "status": "skipped"
+    },
+    {
+      "id": "US-SRV-03",
+      "status": "skipped"
+    },
+    {
+      "id": "US-SRV-04",
+      "status": "skipped"
+    },
+    {
+      "id": "US-SRV-05",
+      "status": "skipped"
+    },
+    {
+      "id": "US-SRV-06",
+      "status": "skipped"
+    },
+    {
+      "id": "US-SRV-07",
+      "status": "passed"
+    },
+    {
+      "id": "US-SRV-08",
+      "status": "skipped"
+    },
+    {
+      "id": "US-VIL-01",
+      "status": "passed"
+    },
+    {
+      "id": "US-VIL-02",
+      "status": "passed"
+    },
+    {
+      "id": "US-VIL-03",
+      "status": "passed"
+    },
+    {
+      "id": "US-VIL-04",
+      "status": "passed"
+    },
+    {
+      "id": "US-VIL-05",
+      "status": "passed"
+    }
+  ]
 }
