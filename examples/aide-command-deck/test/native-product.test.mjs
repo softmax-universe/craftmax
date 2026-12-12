@@ -2,6 +2,10 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { nativeDeck } from '../native-deck.mjs';
 import { NativeProduct, NATIVE_PRODUCT_SOURCES as sources } from '../native-product.mjs';
 
 const corr = '1'.repeat(32), requestId = '2'.repeat(32), actionId = '3'.repeat(32);
@@ -52,6 +56,51 @@ function fixture(t, { dispatch, act, handle, initiallyOnline = true } = {}) {
   t.after(() => product.close());
   return { product, connector, calls, events, outputs, modelCalls, actionResults, notify, isClosed: () => closed };
 }
+
+for (const mode of ['metadata', 'route', 'closed', 'closed-chat']) test(`Deck reacquires custody for the next chat (${mode})`, async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'native-reannounce-'));
+  const connector = new EventEmitter(), errors = [], calls = [], hosts = [];
+  connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
+  connector.act = async (op, body, args, options) => {
+    assert.equal(options.admit()(), true);
+    calls.push(op);
+    return op === 'mc.stop' ? { source: 'adapter', result: { status: 'done', code: 'stopped' } } : outcome;
+  };
+  const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: 'h_pip', owner: 'p_owner',
+    sidecar: { thread: 'reannounce', view: {}, emit() {}, projectPresence() {}, error(e) { errors.push(e.message); } },
+    modelPort: { dispatch() { assert.fail('unexpected model'); } },
+    createHost({ onOutput }) {
+      const host = { closed: false, boot: async () => {}, close() { this.closed = true; }, trace: () => [],
+        async event(guest, event) {
+          if (event.kind === 'user.request') onOutput({ guest, type: 'minecraft.act',
+            action: { id: actionId, correlation_id: event.correlation_id, args: { op: 'mc.goto', args_json: '{}' } } });
+        } };
+      hosts.push(host); return host;
+    },
+  });
+  t.after(async () => { await deck.close(); rmSync(directory, { recursive: true, force: true }); });
+  let seq = 0;
+  const notify = (method, data) => connector.emit('notification', { server: 'paper',
+    message: { method, params: { body: 'h_pip', seq: ++seq, data } } });
+  const owner = { player: 'p_owner', online: true, data_class: 'public-minor' };
+  notify('body.appeared', { owner });
+  await deck.controls.chat('Come here.');
+  await new Promise(setImmediate);
+  const old = deck.products.get('h_pip'), fence = old.fencedConnector;
+  if (mode === 'route') connector.routes.set('h_pip', { server: 'paper', generation: 2 });
+  if (mode.startsWith('closed')) await old.close();
+  else notify('body.appeared', { owner: { ...owner, data_class: 'adult' }, play_profile: 'creative-sandbox' });
+  if (mode !== 'closed-chat') notify('mc.state', { owner: { ...owner, data_class: 'adult' } });
+  assert.equal((await deck.controls.chat('Come here.')).accepted, true);
+  await new Promise(setImmediate);
+  assert.notEqual(deck.products.get('h_pip'), old);
+  assert.equal(old.closed, true);
+  assert.equal(hosts[0].closed, true);
+  assert.equal(old.current(old.epoch), false);
+  assert.notEqual(deck.products.get('h_pip').fencedConnector, fence);
+  assert.deepEqual(calls, ['mc.goto', 'mc.stop', 'mc.goto']);
+  assert.deepEqual(errors, []);
+});
 
 test('reconnect retires held inference and commits cancellation before a fresh turn without replay', async t => {
   const waiting = deferred(), entered = deferred();

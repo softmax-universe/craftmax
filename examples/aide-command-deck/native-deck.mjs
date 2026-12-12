@@ -26,7 +26,19 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const voiceTurns = new Map(), custody = new Map();
   let hud = body ? createHud(body, () => pinSelected(body)) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
-  const retiring = new Map(), startups = new Map(), bootStops = new Map();
+  const retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
+  function retire(target) {
+    const product = products.get(target);
+    startups.delete(target); // A superseded startup must not absorb the new epoch.
+    if (!product) return false;
+    products.delete(target);
+    ingresses.get(target)?.close(); ingresses.delete(target);
+    recoveries.add(target);
+    const retirement = product.close();
+    retiring.set(target, retirement);
+    retirement.then(() => { if (retiring.get(target) === retirement) retiring.delete(target); }, fail);
+    return true;
+  }
   const occupied = () => [...directWork].some(([target, work]) => work.live() && !work.stopping) ||
     [...products.values()].some(p => isLive(p.body) && (p.turnBusy || p.pausing));
   const stop = async (target, { recovery = false, scoped = false } = {}) => {
@@ -165,7 +177,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (startups.has(target)) return startups.get(target);
     const startup = startProduct(target);
     startups.set(target, startup);
-    const settled = () => startups.delete(target);
+    const settled = () => { if (startups.get(target) === startup) startups.delete(target); };
     startup.then(settled, settled);
     return startup;
   }
@@ -194,13 +206,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     }
     checkStartup();
     const product = new NativeProduct({ connector, server: 'paper', body: target, owner, modelPort: port,
-      stateRoot, bin, needsRecovery: retained, ...(createHost ? { createHost } : {}), onOutput: output(target),
+      stateRoot, bin, needsRecovery: retained || recoveries.has(target), ...(createHost ? { createHost } : {}), onOutput: output(target),
       onAction: (type, value) => { sidecar.emit(type, { ...value,
         ...(value.receipt ? actionOutcome(value.receipt) : {}) }); refresh(); } });
     products.set(target, product);
     let appearance;
     try {
       await product.boot();
+      checkStartup();
       if (closed || products.get(target) !== product) throw Error('Helper custody changed during startup');
       // A helper selected after startup inherits only its retained authenticated
       // announcement, never another helper's lease, pending request or journal.
@@ -271,6 +284,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         throw Error('Native recovery chat cancelled by Stop');
       if (!paused || selection !== selected || connector.routes.get(target) !== route) throw Error('Native recovery Stop unconfirmed or helper changed');
       check();
+      recoveries.delete(target);
     }
     const correlation = randomBytes(16).toString('hex');
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now() });
@@ -293,6 +307,17 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       return;
     }
     if (message.method === 'body.appeared') {
+      // Changed authenticated metadata is a new body epoch, even when the
+      // transport object survived a class/profile change. Retire the journal
+      // owner before booting its successor; never revive old queued effects.
+      const previous = appearances.get(target);
+      if (data?.owner?.player === owner && data.owner.online === true &&
+        ((previous && (previous.route !== connector.routes.get(target) ||
+          JSON.stringify(previous.message.params.data) !== JSON.stringify(data))) || products.get(target)?.closed)) {
+        custody.set(target, {});
+        states.delete(target); stateRoutes.delete(target);
+        retire(target);
+      }
       if (!isLive(target) || data?.owner?.online !== true || data.owner.player !== owner) custody.set(target, {});
       if (appearances.get(target)?.route !== connector.routes.get(target) || data?.owner?.player !== owner) {
         states.delete(target); stateRoutes.delete(target);
@@ -328,14 +353,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       bootStops.delete(target); custody.delete(target); bodies.delete(target); states.delete(target); stateRoutes.delete(target);
       appearances.delete(target); inventories.delete(target); currentTurns.delete(target);
       ingresses.get(target)?.close(); ingresses.delete(target);
-      const product = products.get(target);
-      if (product) {
-        products.delete(target);
-        const retirement = product.close();
-        retiring.set(target, retirement);
-        retirement.then(() => retiring.delete(target), fail);
-      }
+      retire(target);
     }
+    if (message.method === 'mc.state' && isLive(target) && products.get(target)?.closed) retire(target);
+    if (['body.appeared', 'mc.state'].includes(message.method) && isLive(target) && recoveries.has(target) &&
+      !products.has(target)) productFor(target).catch(fail);
     refresh();
     if (autoSelect && isLive(target)) {
       autoSelect = false;
@@ -378,7 +400,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   async function chatTo(target, text, turn) {
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
-    if (!products.has(target)) {
+    // A failed pump is terminal for that host, not for the live helper.
+    // Fresh chat may recover it, but never retries the failed turn.
+    if (products.get(target)?.closed) retire(target);
+    if (!products.has(target) || startups.has(target)) {
       if (transitioning || occupied()) throw Error('Native product unavailable or busy');
       const live = pinHelper(target), admission = chatAdmission;
       transitioning = true;

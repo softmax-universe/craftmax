@@ -309,9 +309,16 @@ test('real Connector releases bad_args before reconnect but retains an uncertain
   await until(() => result('bad_args'));
   assert.equal(adapter.applications.length, 0);
   await reconnect();
+  // Reannouncement boots a fresh journal owner. Confirm its recovery Stop
+  // before admitting chat; the previous Follow was definitively not sent.
+  adapter.hold = false;
   assert.equal((await runtime.post('/api/chat', { text: 'Fresh turn' })).status, 200);
+  adapter.hold = true;
+  assert.deepEqual(adapter.applications.map(frame => frame.method), ['mc.stop']);
+  adapter.applications.length = 0;
   await until(() => !runtime.sidecar.view.status.busy);
 
+  await new Promise(resolve => setTimeout(resolve, 1100)); // Recovery Stop uses the adapter action pacing window.
   assert.equal((await follow({})).status, 200);
   await until(() => adapter.applications.length === 1);
   await reconnect();

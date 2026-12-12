@@ -1,4 +1,5 @@
 # Worker notes
+- Native reannouncement: retire changed metadata/route or closed hosts, await journal close, then boot current appearance. Fresh chat requires confirmed Paper Stop + guest cancellation; never replay old turns. Guard: `node --test examples/aide-command-deck/test/native-product.test.mjs`.
 - Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
 - Native Deck: optional body, owned routes/prefixes, fenced voice/HUD; Deck `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
