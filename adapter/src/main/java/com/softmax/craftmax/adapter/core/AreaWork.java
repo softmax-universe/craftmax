@@ -43,9 +43,23 @@ public final class AreaWork {
         for(long cy=minY;cy<=maxY;cy++) for(long cx=minX;cx<=maxX;cx++) for(long cz=minZ;cz<=maxZ;cz++)
             if(!hollow || cx==minX || cx==maxX || cy==minY || cy==maxY || cz==minZ || cz==maxZ)
                 cells.add(new Cell((int)cx,(int)cy,(int)cz));
-        cells.sort(Comparator.<Cell>comparingInt(c->action.op().equals("mc.clear_area")?-c.y():c.y())
-            .thenComparingInt(Cell::x).thenComparingInt(Cell::z));
-        return List.copyOf(cells);
+        return snake(cells, action.op().equals("mc.clear_area"), new Vec3(x,y,z));
+    }
+    /** Each layer starts at its nearest corner; the next layer retraces the snake. */
+    public static List<Cell> snake(List<Cell> cells, boolean clear, Vec3 start) {
+        Map<Integer,List<Cell>> layers=new TreeMap<Integer,List<Cell>>(clear?Comparator.reverseOrder():Comparator.naturalOrder());
+        for(Cell c:cells) layers.computeIfAbsent(c.y(),k->new ArrayList<>()).add(c);
+        List<Cell> ordered=new ArrayList<>(); Vec3 at=start;
+        for(List<Cell> layer:layers.values()) {
+            int minX=layer.stream().mapToInt(Cell::x).min().orElseThrow(), maxX=layer.stream().mapToInt(Cell::x).max().orElseThrow();
+            int minZ=layer.stream().mapToInt(Cell::z).min().orElseThrow(), maxZ=layer.stream().mapToInt(Cell::z).max().orElseThrow();
+            int sx=Math.abs(at.x()-(minX+.5))<=Math.abs(at.x()-(maxX+.5))?1:-1;
+            int sz=Math.abs(at.z()-(minZ+.5))<=Math.abs(at.z()-(maxZ+.5))?1:-1;
+            layer.sort(Comparator.<Cell>comparingInt(c->sx*c.x()).thenComparingInt(c->
+                (((sx==1?c.x()-minX:maxX-c.x())&1)==0?sz:-sz)*c.z()));
+            ordered.addAll(layer); Cell last=layer.getLast(); at=new Vec3(last.x()+.5,last.y()+.5,last.z()+.5);
+        }
+        return List.copyOf(ordered);
     }
     private final BodyPort body;
     private final Action action;
@@ -60,18 +74,13 @@ public final class AreaWork {
     private boolean hasHeld;
     public AreaWork(BodyPort body,Action action) {
         this.body=body;this.action=action;
-        cells=action.op().equals("mc.collect")?null:plan(action, body.maxAreaCells());
-        // Clear begins at the explicitly supplied first corner of each bounded
-        // strip. This also lets the host reverse alternate layers without a
-        // return flight; other composites retain their existing order.
-        if (action.op().equals("mc.clear_area")) {
-            int x=n(action.args(),"x"),z=n(action.args(),"z");
-            int xx=n(action.args(),"x2"),zz=n(action.args(),"z2");
-            cells=cells.stream().sorted(Comparator.<Cell>comparingInt(c->-c.y())
-                .thenComparingInt(c->Math.min(Math.min(c.x()-Math.min(x,xx),Math.max(x,xx)-c.x()),
-                    Math.min(c.z()-Math.min(z,zz),Math.max(z,zz)-c.z())))
-                .thenComparingDouble(c->Math.pow(c.x()-x,2)+Math.pow(c.z()-z,2))
-                .thenComparingInt(Cell::x).thenComparingInt(Cell::z)).toList();
+        cells=action.op().equals("mc.collect")?null:new ArrayList<>(snake(
+            plan(action, body.maxAreaCells()), action.op().equals("mc.clear_area"), body.position()));
+        if(action.op().equals("mc.clear_area")) {
+            int x=n(action.args(),"x"),xx=n(action.args(),"x2"),z=n(action.args(),"z"),zz=n(action.args(),"z2");
+            cells.sort(Comparator.<Cell>comparingInt(c->-c.y()).thenComparingInt(c->
+                Math.min(Math.min(c.x()-Math.min(x,xx),Math.max(x,xx)-c.x()),
+                    Math.min(c.z()-Math.min(z,zz),Math.max(z,zz)-c.z()))));
         }
     }
     /** Same visible, bounded snapshot as required mc.query; no hidden search/navigation. */
@@ -102,6 +111,44 @@ public final class AreaWork {
         if(!active.getAsBoolean()) return new Result("failed","interrupted","task inactive",evidence());
         skipped.add(Map.of("pos",c.wire(),"code",code));cursor++;
         return completion();
+    }
+    private int selectedCursor = -1, frontierCursor = -1;
+    private final Set<Cell> unsupported = new HashSet<>();
+    /** Drain observable cells at the current hover before paying for another hop.
+     * Never inspect foreign blocks, cross a layer, or retarget an in-flight dig. */
+    private void selectCell() {
+        if(action.op().equals("mc.collect") || selectedCursor==cursor) return;
+        selectedCursor=cursor;
+        if(frontierCursor!=cursor) {unsupported.clear();frontierCursor=cursor;}
+        int best=-1, unresolved=-1;
+        int y=cells.get(cursor).y();
+        boolean dig=action.op().equals("mc.clear_area");
+        for(int i=cursor;i<cells.size() && cells.get(i).y()==y;i++) {
+            Cell c=cells.get(i);
+            if(!body.claimedBlock(c)) continue;
+            Map<String,Object> args=new LinkedHashMap<>(c.wire());
+            if(!dig) args.put("block",action.args().get("block"));
+            Action probe=new Action(action.id(),dig?"mc.dig":"mc.place",action.body(),action.deadlineS(),args);
+            if(dig && body.blocks().clearAir(probe)) {best=i;break;}
+            String observation=body.blocks().observeCheck(probe);
+            if(observation!=null) {
+                if("out_of_reach".equals(observation) && unresolved<0 && !unsupported.contains(c)) unresolved=i;
+                continue;
+            }
+            // Observation alone cannot authorize a placement frontier. Defer
+            // visible unsupported air to a supported neighbor in this layer;
+            // never hide other refusals or bypass the commit-time recheck.
+            if(!dig && "no_support".equals(body.blocks().check(probe,null))) {unsupported.add(c);continue;}
+            best=i;break;
+        }
+        // Unknown support is not permission to read or place: approach through
+        // the ordinary bounded observation path. Do not bounce between already
+        // observed unsupported cells until a commit/skip advances the frontier.
+        if(best<0) best=unresolved<0?cursor:unresolved;
+        if(best!=cursor) {
+            cells.add(cursor,cells.remove(best));
+            approachedCursor=-1; // Approach offsets belong to the selected cell.
+        }
     }
     private static boolean overlapsCell(Vec3 p, Cell cell) {
         return p.x() >= cell.x() - 0.5 && p.x() <= cell.x() + 1.5
@@ -171,6 +218,7 @@ public final class AreaWork {
         // Skip up to 64 already_air / occupied / not_in_claim cells per tick so empty space costs zero ticks.
         while (block == null && fastSkips < 64) {
             if (completion() != null) return completion();
+            if(approach==null) selectCell();
             Cell cell = cells.get(cursor);
             // Recheck authorization on every tick, before any block read (including skip decisions).
             if(!body.claimedBlock(cell)) {
@@ -194,7 +242,9 @@ public final class AreaWork {
             // The endpoint is only a planning hint. Stop flying as soon as the
             // actual pose passes reach/LOS (and placement won't overlap us).
             if (approach != null && body.blocks().observeCheck(primitive)==null
-                && (dig || !selfOverlaps(cell))) approach=null;
+                && (dig || !selfOverlaps(cell))) {
+                approach=null;selectedCursor=-1;continue;
+            }
             if (approach != null) {
                 Vec3 at = body.position();
                 Vec3 next = approach.step(at, p -> !body.canRoam(p) || body.blocked(p));
@@ -204,8 +254,9 @@ public final class AreaWork {
                 if (!next.equals(at)) body.move(next);
                 if (approach.phase() == FlightStepper.Phase.MOVING) return null;
                 approach = null;
-                // NO_PATH is local to that endpoint, not proof the cell is
-                // unreachable. Recheck actual reach and use the next candidate.
+                // Reselect only after arrival: drain newly observable cells.
+                selectedCursor=-1;
+                continue;
             }
             String observationGate=body.blocks().observeCheck(primitive);
             // Preflight hypothetical LOS, then recheck the actual arrival pose.
