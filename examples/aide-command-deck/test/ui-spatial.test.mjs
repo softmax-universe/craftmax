@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {harness,fixture,response,wait,walk,now,setNow} from './ui-harness.mjs';
+import {harness as baseHarness,fixture,response,wait,walk,now,setNow} from './ui-harness.mjs';
+const harness = options => baseHarness({storage:new Map([['flightdeck.build','true']]),...options});
 
 const spatialFixture = () => {
   const boot = fixture();
@@ -101,6 +102,7 @@ test('floorplan draws every roster helper reach circle plus claim and floor_y, a
   const feed = {total:{estimate:{count:1}},layers:[{id:'L3',title:'Gaze',command_id:'c',owner_snapshot:{looking_at:{x:40,y:64,z:1,block:'minecraft:stone'}}}]};
   const h = harness({boot:spatialFixture(),fetcher:request => request.path.includes('slow-loop') ? response(feed) : undefined});
   await wait();
+  h.$('build-floor').canvasCalls.length = 0;
   h.event('voxel.delta',roofDelta);
   const labels = () => h.$('build-floor').canvasCalls.filter(call => call[0] === 'fillText').map(call => call[1]);
   const circles = () => h.$('build-floor').canvasCalls.filter(call => call[0] === 'arc' && call[3] > 4);

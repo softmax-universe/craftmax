@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Flightdeck rack disclosure is a user layout preference (`flightdeck.<panel>` localStorage), never build/job lifecycle state. Keep per-job resets limited to build inspection state; `node --test examples/aide-command-deck/test/ui-panels.test.mjs` guards both page variants across SSE and fresh DOM reloads.
+
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
 - Mandatory active instructions: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md). Relocated verbatim; all remain in force.
