@@ -12,7 +12,13 @@ if (process.env.CRAFTMAX_REPLY_CAPTURE) {
       try { row = JSON.parse(data); } catch { return result; }
       if (row && Number.isInteger(row.pid) && typeof row.time === 'string' &&
           ['in', 'out', 'trace'].includes(row.direction) && Object.hasOwn(row, 'message')) {
-        append(destination, JSON.stringify(row) + '\n', {mode: 0o600});
+        // State/world snapshots stay in each physical collector's own trace.
+        // Retain text sends, all receipts, and incomplete-capture markers here;
+        // large mc.state streams otherwise make a full70 report unbounded.
+        const relevant = row.direction === 'trace' ||
+          (row.direction === 'out' && ['mc.reply','villager.say','menu.open'].includes(row.message?.method)) ||
+          (row.direction === 'in' && row.message && Object.hasOwn(row.message, 'id'));
+        if (relevant) append(destination, JSON.stringify(row) + '\n', {mode: 0o600});
       }
     }
     return result;

@@ -6,7 +6,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {loadStoryMap,validateStoryMap,runStory,checkStoryExecution} from './story-map.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url));
-export function measureFrames(rows) {
+export function measureFrames(rows,{audit,allowInjectedDrop=false}={}) {
   assert.ok(!rows.some(r=>r.direction==='trace'),'incomplete wire capture');
   const sends=rows.filter(r=>r.direction==='out'&&['mc.reply','villager.say','menu.open'].includes(r.message?.method));
   const counts={actions:sends.length,fields:0,drops:0,rewrites:0,menus:0,menuFields:0};
@@ -18,6 +18,15 @@ export function measureFrames(rows) {
     const matches=rows.slice(start+1).filter(r=>r.pid===row.pid&&r.direction==='in'&&r.message?.id===m.id&&r.message.result);
     assert.equal(matches.length,1,`unmatched or duplicate receipt: ${m.id}`);
     const result=matches[0].message.result;
+    if(audit) {
+      const records=audit.filter(r=>r.id===m.id);
+      if(records.length===0&&allowInjectedDrop&&result.code==='moderation_dropped') {
+        counts.actions--; // Explicit MOD04 transport control, never a Paper rate.
+        continue;
+      }
+      assert.equal(records.length,1,`missing/duplicate Paper audit: ${m.id}`);
+      assert.deepEqual(records[0].result,result,`Paper audit mismatch: ${m.id}`);
+    }
     const menu=m.method==='menu.open';
     const fields=menu?1+m.params.args.items.length:1;
     counts.fields+=fields;
@@ -76,7 +85,9 @@ export function main() {
     try {
       checkStoryExecution(id,dataClass,result);
       const frames=fs.readFileSync(capture,'utf8').split('\n').filter(Boolean).map(JSON.parse);
-      record={id,dataClass,status:'passed',counts:measureFrames(frames)};
+      const auditPath=process.env.CRAFTMAX_ACTION_LOG??path.join(process.env.CRAFTMAX_STATE,'paper/plugins/CraftmaxAdapter/actions.jsonl');
+      const audit=fs.readFileSync(auditPath,'utf8').split('\n').filter(Boolean).map(JSON.parse);
+      record={id,dataClass,status:'passed',counts:measureFrames(frames,{audit,allowInjectedDrop:id==='US-MOD-04'})};
     }catch(e){record={id,dataClass,status:'failed',reason:e.message,exitCode:result.exitCode,error:result.error};}
     record.source=source;
     fs.writeFileSync(output,JSON.stringify(record)+'\n',{mode:0o600});console.error(JSON.stringify(record));

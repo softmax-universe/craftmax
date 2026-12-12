@@ -32,14 +32,21 @@ test('full report rejects stale sources and separates menu fields from rate deno
  delete executions[0].source;assert.equal(summarizeExecutions(executions,'head').complete,false);
  assert.equal(summarizeExecutions(executions.slice(2),'head').accepted,false);
 });
+test('Paper audit is required; labelled MOD04 injected drop is outside both denominators',()=>{
+ const rows=[sent('a'),receipt('a',shown),sent('b'),receipt('b',{status:'rejected',code:'moderation_dropped'})];
+ const audit=[{id:'a',result:shown}];
+ assert.throws(()=>measureFrames(rows,{audit}));
+ assert.deepEqual(measureFrames(rows,{audit,allowInjectedDrop:true}),{actions:1,fields:1,drops:0,rewrites:0,menus:0,menuFields:0});
+ assert.throws(()=>measureFrames(rows,{audit:[{id:'a',result:{...shown,code:'changed'}}],allowInjectedDrop:true}));
+});
 test('receipt PID prevents a child socket from settling another process',()=>{
  assert.throws(()=>measureFrames([sent('a'),{...receipt('a',shown),pid:2}]));
 });
-test('capture copies actual redacted SDK records without altering the source',()=>{
+test('capture copies relevant actual redacted SDK records without altering the source',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'reply-capture-test-'));
  try {
  const input=path.join(dir,'source'),output=path.join(dir,'copy');
- const row={pid:1,time:'now',direction:'out',message:{method:'hello',token:'[REDACTED]'}};
+ const row={pid:1,time:'now',direction:'out',message:{method:'mc.reply',params:{args:{text:'I heard you.'}}}};
  const result=spawnSync(process.execPath,['--require',new URL('./capture.cjs',import.meta.url).pathname,'--input-type=module','-e',
  `import {appendFileSync} from 'node:fs';appendFileSync(${JSON.stringify(input)},${JSON.stringify(JSON.stringify(row)+'\n')});appendFileSync(${JSON.stringify(input)},${JSON.stringify('not json\n')});`],
  {encoding:'utf8',env:{...process.env,CRAFTMAX_REPLY_CAPTURE:output}});
