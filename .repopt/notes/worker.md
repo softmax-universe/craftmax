@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Flightdeck rack disclosure is a user layout preference (`flightdeck.<panel>` localStorage), never build/job lifecycle state. Keep per-job resets limited to build inspection state; `node --test examples/aide-command-deck/test/ui-panels.test.mjs` guards both page variants across SSE and fresh DOM reloads.
+- Rack disclosure is user-owned localStorage state, never job state; guard: `ui-panels.test.mjs`.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
