@@ -16,7 +16,7 @@ mod guests;
 mod inbox;
 mod normalize;
 mod provision;
-const REVISION: &str = "ec14f14f32c92c58e2412e94c305baea4963e6d8";
+const REVISION: &str = "8a92adc514f135e0b30c9f396c7b01043074292f";
 type Result<T> = std::result::Result<T, String>;
 
 #[derive(serde::Serialize, Deserialize)]

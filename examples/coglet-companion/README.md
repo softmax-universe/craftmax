@@ -3,7 +3,7 @@
 This executable embeds Coglet's public Rust libraries and runs the **actual
 Factory Wasm** through WAMR and `RuntimeService::run_next_database` /
 `LocalFactoryGuest::command`. Source is pinned to
-`ec14f14f32c92c58e2412e94c305baea4963e6d8`. It does not launch `cogletd`, widen its
+`8a92adc514f135e0b30c9f396c7b01043074292f`. It does not launch `cogletd`, widen its
 JSON protocol, import upstream test support, use fixture features, or select AIDE.
 
 ## Build and package

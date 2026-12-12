@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Coworld Memory pins include `build.sh`, native `REVISION`, host `COGLET_REVISION`, `upstream.revision` and profiling/docs. The guest consumes immutable inboxes via a durable byte cursor; never raise inbox caps or rewrite retained rows. Qualify with `coworld-native.test.mjs` (real Wasm/reopen); the 16 offline coworld/Stop tests are separate (<2s).
+
 - Mandatory active instructions: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md). Relocated verbatim; all remain in force.
 # Worker notes
 - Paper26.4: getLevel, random_tick_speed; compare live inventories. Restart ports 2 apart. StartupHoldTest fences adoption+attach/400 ticks; body tickets ref-counted.
