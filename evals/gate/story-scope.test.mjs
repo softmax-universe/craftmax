@@ -50,7 +50,7 @@ test('PR default full is refused before any Paper acquisition; stale scorecards 
 });
 test('workflow explicitly selects PR smoke, retaining default full for other events',()=>{
  const yaml=readFileSync(new URL('../../.github/workflows/demo.yml',import.meta.url),'utf8');
- assert.match(yaml,/if \[ "\$\{\{ github.event_name \}\}" = "pull_request" \]; then\s+CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts\/check.sh full --story-scope pr-smoke\s+else\s+CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts\/check.sh full\s+fi/);
+ assert.match(yaml,/if \[ "\$\{\{ github.event_name \}\}" = "pull_request" \]; then\s+CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts\/check.sh full --story-scope pr-smoke\s+else\s+CRAFTMAX_STORY_RESULTS=evals\/out\/sharded\/baseline.json CRAFTMAX_JOBS_DISPOSABLE=yes bash scripts\/check.sh full\s+fi/);
  const run=readFileSync(new URL('./run.mjs',import.meta.url),'utf8');
  assert.match(run,/card\.fullReadiness=false/);assert.match(run,/card\.unmeasuredStoryIds=scope\.omitted/);
  assert.ok(run.indexOf('const integrity=compare')<run.indexOf('scopedBaseline(baseline,scope)'));
