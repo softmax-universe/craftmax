@@ -19,9 +19,12 @@ Local proofs at 2c1d4d3d: `driver npm test` 2056/0, `evals` test, adapter
 `scripts/check.sh fast` PASS, D1b evidence test 80/0.
 
 Cold review 1 (pool-llm class:deep, `cold-review-1-*.txt`): request_changes. Triage:
-- #1 PR smoke gate: pre-existing documented design (`evals/gate/run.mjs:22`,
-  `evals/gate/README.md`); PR runs must use explicit pr-smoke, full35 acceptance is
-  the local serial capture above. Unchanged by this merge.
+- #1 PR smoke gate: this is PR86's own reviewed design since 4c0b74d2, documented in
+  `evals/gate/README.md`, OPTIMIZE.md and `evals/gate/run.mjs:22`: PR CI runs explicit
+  pr-smoke (marked incomplete, `fullReadiness=false`, never readiness) inside the
+  15-minute physical job, while full35/both-class acceptance is the serial local
+  capture above plus the full gate on main/dispatch. Not a waiver and not changed by
+  this merge; flagged here for the landing reviewer to confirm.
 - #2 `#stopBody` undefined generation: unauthenticated generation cannot Stop an
   unproven body; session `request('mc.stop')` rejects (`agent-session.mjs:79`,
   tested by `product-mesh-cancellation.test.mjs` "ABA replacement generation").
