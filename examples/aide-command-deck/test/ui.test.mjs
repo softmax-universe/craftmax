@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import { readFileSync, readdirSync } from 'node:fs';
 import { sidecarHTML as html } from '../ui.mjs';
 import { Sidecar, observeController } from '../sidecar.mjs';
+import { observeTraceConnector } from '../trace.mjs';
 
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const now = 1797000000000;
@@ -413,6 +414,44 @@ test('slow X-ray renders sanitized layers closed by default and badges changed l
   assert.deepEqual(h.$('slow-layers').children.filter(node => node.firstChild.textContent.includes('CHANGED'))
     .map(node => node.firstChild.textContent),['L3 · GazeCHANGED']);
   assert.match(h.$('slow-layers').textContent,/<b>literal<\/b>/);
+});
+
+test('FD-5 Ops shows sanitized adapter-only receipts at boot and live, coalescing mirrored actions',async () => {
+  const sidecar = new Sidecar(), body = 'h_a', trace = observeTraceConnector(sidecar,body);
+  sidecar.emit('state.update',{status:{body}});
+  const receipt = (id,op,code) => ({
+    id,body,op,source:'adapter',result:{status:'done',code,note:'sk-fixturePrivate'}
+  });
+  trace.outcome(receipt('boot-wire','mc.place','placed'));
+  const h = harness({boot:sidecar.snapshot()});
+  await h.$('filter-ops').fire('click');
+  const chips = () => h.$('chat-list').children.filter(node => node.className === 'receipt');
+  assert.equal(chips().length,1);
+  assert.match(chips()[0].textContent,/mc.place · done · placed/);
+  assert.match(chips()[0].textContent,/"publisher": "adapter"/);
+  assert.doesNotMatch(chips()[0].textContent,/sk-fixturePrivate/);
+
+  sidecar.clients.add({writableLength:0,write(frame) {
+    const event = JSON.parse(frame.split('data: ')[1]);
+    if (['presence.update','action.start','action.result','trace.action'].includes(event.type))
+      h.event(event.type,event.data,event.id,Date.parse(event.time)-now);
+    return true;
+  }});
+  const wire = receipt('live-wire','mc.goto','arrived');
+  trace.outcome(wire);
+  assert.equal(chips().length,2);
+  const action = {id:'logical',op:wire.op,body,publisher:'speaker'};
+  sidecar.emit('action.start',action);
+  sidecar.emit('action.result',{...action,receipt:{request_id:action.id,value:wire}});
+  assert.equal(chips().length,2);
+  assert.match(chips().find(chip => chip.textContent.startsWith('mc.goto')).textContent,/"publisher": "speaker"/);
+  trace.outcome(wire);
+  assert.equal(chips().length,2);
+  trace.outcome(receipt('other-wire','mc.goto','arrived'));
+  assert.equal(chips().length,3);
+  const reconnected = harness({boot:sidecar.snapshot()});
+  await reconnected.$('filter-ops').fire('click');
+  assert.equal(reconnected.$('chat-list').children.filter(node => node.className === 'receipt').length,3);
 });
 
 test('runtime topology has one SVG and the waterfall highlights indirect correlated hops across filters',async () => {

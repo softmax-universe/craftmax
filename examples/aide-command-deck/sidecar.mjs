@@ -198,7 +198,9 @@ export class Sidecar {
     const outcome=type==='action.result' && ['mc.build','mc.build_status'].includes(op) ? actionOutcome(d.receipt) : null;
     const id=typeof outcome?.job_id==='string' && outcome.job_id.length<=256 ? outcome.job_id : null;
     const existing=this.buildViews.get(d.body);
-    if(id && op==='mc.build_status' && existing?.job && existing.job.id!==id)return;
+    // A design reset mutates the tracker before its receipt guards run.
+    if(id && (existing?.retired?.has(id) ||
+      (op==='mc.build_status' && existing?.job && existing.job.id!==id)))return;
     let partsDelta;
     if(id && op==='mc.build' && id!==existing?.job?.id) {
       try {
@@ -234,6 +236,11 @@ export class Sidecar {
         this.buildEndings.delete(id);
         view.job={id,status:ending.status,ended:true};
       } else if(previous?.id!==id || previous.status==='running' || status!=='running')view.job={id,status};
+      if(previous && previous.id!==id) {
+        view.retired ??= new Set();
+        view.retired.add(previous.id);
+        if(view.retired.size>512)view.retired.delete(view.retired.values().next().value);
+      }
     }
     if(partsDelta && delta) {
       const key=cell=>axes.map(axis=>cell[axis]).join(',');
@@ -305,6 +312,12 @@ export class Sidecar {
     const event = {id:++this.sequence,type,time:new Date().toISOString(),data:sanitize(data)};
     this.recordTrace(type,event.data,event.time);
     const v = this.view, d = event.data;
+    // Share the action feed envelope with the browser while keeping transport
+    // observations on their existing trace, presence and build projection paths.
+    const feedEvent = type==='trace.action' && d.phase==='result' && d.source==='adapter' && d.id!=null
+      ? {...event,type:'action.result',data:{...d,id:`adapter:${d.id}`,wire_id:d.id,
+        ...attributePublisher('adapter'),latency_ms:d.duration_ms}}
+      : event;
     if (type === 'action.start' || type === 'action.result') {
       v.progress = this.progress.update(type,d); d.progress ??= v.progress;
     }
@@ -327,11 +340,11 @@ export class Sidecar {
       v.chat = v.chat.slice(-this.limit);
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
-    if (type !== 'state.update' && type !== 'task.update' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,event].slice(-this.limit);
+    if (type !== 'state.update' && type !== 'task.update' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
     // No subscriber needs a wire frame yet; the sanitized projection above is
     // still retained for reconnect snapshots.
     if (this.clients.size) {
-      const frame = `id: ${event.id}\nevent: ${type}\ndata: ${JSON.stringify(event)}\n\n`;
+      const frame = `id: ${feedEvent.id}\nevent: ${feedEvent.type}\ndata: ${JSON.stringify(feedEvent)}\n\n`;
       for (const res of this.clients) this.write(res,frame);
     }
     this.projectPresence(type,d);

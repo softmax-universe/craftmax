@@ -47,6 +47,14 @@ export const chatScript = String.raw`
     return typeof value === 'number' ? value : Date.parse(value) || 0;
   };
   const actionLayer = action => /^mc[._]/.test(action.op ?? '') && !sensorOps.has(action.op.slice(3)) ? 'ops' : 'tools';
+  function adapterReceiptId(value) {
+    for (let depth = 0; depth < 8 && value && typeof value === 'object'; depth++) {
+      if (value.error) return;
+      if (value.source) return value.source === 'adapter' ? value.id : undefined;
+      value = value.result ?? value.value;
+    }
+  }
+  const wireKey = (action,id) => JSON.stringify([action.body,String(action.op).replace(/^mc_/,'mc.'),String(id)]);
   function timelineActions() {
     const combined = new Map(actions);
     for (const entry of messages) {
@@ -69,7 +77,17 @@ export const chatScript = String.raw`
       if (!combined.has(tool.id) && !combined.has(tool.correlation_id))
         combined.set(tool.id,{...tool,op:tool.op ?? tool.tool});
     }
-    return combined.values();
+    // Logical actions retain the observed caller's publisher. Compare exact
+    // receipt IDs so independent calls with identical arguments remain visible.
+    const mirrored = new Set();
+    for (const action of combined.values()) {
+      if (action.wire_id != null) continue;
+      mirrored.add(wireKey(action,action.id));
+      const receiptId = adapterReceiptId(action.receipt);
+      if (receiptId != null) mirrored.add(wireKey(action,receiptId));
+    }
+    return [...combined.values()].filter(action => action.wire_id == null ||
+      !mirrored.has(wireKey(action,action.wire_id)));
   }
   function actionTitle(action) {
     return [action.op, action.status ?? 'pending', action.code,

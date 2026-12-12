@@ -70,7 +70,11 @@ export function deckControls({sidecar,relay,connector,bridge,body:initialBody,ow
     cancel:({body,fleet=false}={})=>{
       if(body!==undefined)live(body);
       const target=body ?? getBody();
-      const active=sidecar.lastCommand?.context?.body ?? turnBody;
+      // The bridge commits both Minecraft and Deck admissions synchronously.
+      // Controller observations can still describe a previous turn.
+      const custody=bridge.replyCustody;
+      const active=(custody?.thread===relay.thread ? custody?.body : undefined)
+        ?? turnBody ?? sidecar.lastCommand?.context?.body;
       // The shared Speaker turn can only be cancelled for its admitted body.
       const admission=fleet || body===undefined || active===target
         ? admit('chat.cancel',{},target) : {accepted:true,skipped:true};
