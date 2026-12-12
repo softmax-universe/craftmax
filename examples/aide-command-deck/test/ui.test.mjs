@@ -605,6 +605,21 @@ test('slow X-ray renders sanitized layers closed by default and badges changed l
   assert.match(h.$('slow-layers').textContent,/<b>literal<\/b>/);
 });
 
+test('slow X-ray renders native L1 standing policy as readable text, not a metadata table',async () => {
+  const text = 'You control a helper.\n\nOutput contract:\n- reply: text <b>x</b>';
+  const feed = {total:{estimate:{count:90}},layers:[
+    {id:'L1',title:'Standing Policy & Output Contract',policy:{available:true,source:'native.slow_loop.prompt_xray',text,bytes:60,estimate:{count:15}}},
+    {id:'L2',title:'Installed Skill Catalog',skills:[{id:'come'}]},{id:'L3',title:'Owner Request',owner_request:'come'},
+    {id:'L4',title:'World Observation',observation:{}},{id:'L5',title:'Adapter Receipts',receipts:[]}]};
+  const h = harness({fetcher:request => request.path.includes('slow-loop') ? response(feed) : undefined});
+  await wait();
+  await h.$('slow-toggle').fire('click');
+  const first = h.$('slow-layers').children[0];
+  assert.equal(walk(first).some(node => node.className === 'policy-text' && node.textContent === text),true);
+  assert.doesNotMatch(first.textContent,/available|unknown|reason/);
+  assert.equal(walk(first).some(node => node.tagName === 'B'),false);
+});
+
 test('FD-5 Ops shows sanitized adapter-only receipts at boot and live, coalescing mirrored actions',async () => {
   const sidecar = new Sidecar(), body = 'h_a', trace = observeTraceConnector(sidecar,body);
   sidecar.emit('state.update',{status:{body}});

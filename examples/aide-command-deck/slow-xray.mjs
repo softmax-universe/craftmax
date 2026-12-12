@@ -1,10 +1,10 @@
 // Read-only observation, never command admission or Minecraft authority.
 import {createHash} from 'node:crypto';
-import {execFileSync} from 'node:child_process';
 import {constants,openSync,closeSync,fstatSync,readSync,realpathSync,opendirSync,statSync} from 'node:fs';
 import {join,relative,isAbsolute,sep} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {playProfile,replyModeForBody} from '../../connector/play-profile.mjs';
+import {policyText} from './prompt-text.mjs';
 
 const FILE_BYTES=262144, TEXT_BYTES=32768, ROWS=32, FILES=64;
 const hash=text=>createHash('sha256').update(text).digest('hex');
@@ -39,7 +39,13 @@ function entries(root,path) {
     for(let i=0;i<256;i++){const e=dir.readSync();if(!e)break;out.push(e);}return out;
   }catch{return [];}finally{dir?.closeSync();}
 }
-function standing(root,clean) {
+function standing(root,clean,native) {
+  if(native!==undefined) {
+    // Live native planner input: the standing policy the product sends in its llm.complete prompt.
+    const text=native?policyText(pick(native,['instruction','output','finish'])):'';
+    return {policy:text?{available:true,source:'native.slow_loop.prompt_xray',...cleanText(text,clean)}
+      :{available:false,source:'native.slow_loop.prompt_xray',reason:'Waiting for the first native planner request'}};
+  }
   let policy=null;
   if(root)try {
     const file=read(root,join(root,'instances/speaker/workspace.ts'));
@@ -47,16 +53,32 @@ function standing(root,clean) {
     const match=file?.text.match(/export\s+const\s+prompt\s*=\s*`((?:\\.|[^`])*)`/);
     if(match)policy={available:true,source:'instances/speaker/workspace.ts',...cleanText(match[1],clean),
       literal_only:true};
-  }catch{ /* Native/non-v4 or missing prompt. */ }
-  let speaker_sha=null;
-  if(root)try {
-    const store=contained(root,join(root,'coglets.git'));
-    const sha=execFileSync('git',['--git-dir='+store,'rev-parse','--verify','refs/heads/speaker'],
-      {encoding:'utf8',timeout:500,maxBuffer:256,stdio:['ignore','pipe','ignore'],env:{PATH:process.env.PATH,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null'}}).trim();
-    if(/^[a-f0-9]{40,64}$/.test(sha))speaker_sha=sha;
-  }catch{ /* No shared Git branch; never initialize or fetch. */ }
-  return {policy:policy??{available:false,source:null,reason:'No standing policy file; the native Speaker prompt is built in code'},
-    ...(speaker_sha?{speaker_sha,revision_scope:'Speaker branch of the shared coglets store; not proof of running code'}:{})};
+  }catch{ /* Missing or unreadable prompt. */ }
+  return {policy:policy??{available:false,source:null,reason:'No standing policy file; the native Speaker prompt is built in code'}};
+}
+// Native planner prompt fields arrive as JSON strings or values; unparseable text stays text.
+const decoded=v=>{if(typeof v!=='string')return v;try{return JSON.parse(v);}catch{return v;}};
+function nativeLayers(prompt,clean,{hello,selected,bodyRows,names,guides,board,thread,root,lastCommand}) {
+  const waiting={available:false,reason:'Waiting for the first native planner request'};
+  const catalog=Array.isArray(prompt?.catalog?.skills)?prompt.catalog.skills:Array.isArray(prompt?.catalog)?prompt.catalog:null;
+  return [
+    {id:'L1',title:'Standing Policy & Output Contract',...standing(root,clean,prompt??null)},
+    {id:'L2',title:'Installed Skill Catalog',available:!!catalog||!!hello,
+      skills:(catalog??[]).slice(0,128).map(k=>pick(k,['id','version','op','description'])),
+      play_profile:prompt?.play_profile??null,activeBody:selected??null,
+      bodies:bodyRows.map(b=>({body:b.body,play_profile:playProfile(b),reply_mode:replyModeForBody(b)})),
+      actuators:names(hello?.actuators),sensors:names(hello?.sensors),guides},
+    // Do not mix the latest host command with an older/per-helper planner request.
+    {id:'L3',title:'Owner Request & Command Owner Snapshot',available:!!prompt,
+      owner_request:prompt?.owner_request??null,
+      owner_snapshot:snapshot(prompt?.command_owner_snapshot)},
+    {id:'L4',title:'World Observation & Remembered Builds',...(prompt?{available:true,
+      observation:decoded(prompt.observation_wire_json)??null}:waiting),
+      blackboard:blackboard(board),shared_files:sharedFiles(root,thread,clean)},
+    {id:'L5',title:'Adapter Receipts',...(prompt?{available:true,
+      receipts:(Array.isArray(prompt.adapter_receipts_json)?prompt.adapter_receipts_json:[]).slice(-16).map(decoded)}
+      :waiting)},
+  ];
 }
 function cleanText(text,clean) {
   const safe=String(clean(String(text))), measured=size(safe), buffer=Buffer.from(safe);
@@ -161,10 +183,10 @@ function inbox(root,thread,clean) {
  * raw inbox messages, provider options, env, SQL errors or absolute paths leave.
  * Sizes/digests describe sanitized content; estimated_tokens is bytes / 4.
  */
-export function projectSlowLoopXRay({workspaceDir,registration,activeBody,bodies,states,lastCommand,worldMemory,sanitize}={}) {
+export function projectSlowLoopXRay({workspaceDir,registration,activeBody,bodies,states,lastCommand,worldMemory,sanitize,nativePrompt}={}) {
   if(typeof sanitize!=='function')throw new TypeError('A secret-redacting sanitize function is required');
   const clean=v=>sanitize(v);
-  let root=null;try{if(workspaceDir)root=realpathSync(workspaceDir);}catch{ /* Optional native workspace. */ }
+  let root=null;try{if(workspaceDir && nativePrompt===undefined)root=realpathSync(workspaceDir);}catch{ /* Optional native workspace. */ }
   const thread=lastCommand?.thread??lastCommand?.context?.thread;
   const selected=typeof activeBody==='string'?activeBody:activeBody?.body;
   const state=get(states,selected), bodyRows=values(bodies).slice(0,256);
@@ -179,7 +201,8 @@ export function projectSlowLoopXRay({workspaceDir,registration,activeBody,bodies
   const board=state?.data?.blackboard??(typeof worldMemory?.blackboard==='function'
     ?(memoryMatches?worldMemory.blackboard(state?.data?.owner?.snapshot):null)
     :worldMemory?.blackboard??worldMemory);
-  const layers=[
+  const layers=nativePrompt!==undefined?nativeLayers(object(nativePrompt)?nativePrompt:null,clean,
+    {hello,selected,bodyRows,names,guides,board,thread,root,lastCommand}):[
     {id:'L1',title:'Standing Policy',...standing(root,clean)},
     {id:'L2',title:'App Hello Registration & Guides',available:!!hello,
       registrationDigest:hello?hash(JSON.stringify(canonical(hello))):null,
