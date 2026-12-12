@@ -6,8 +6,8 @@
 - Area: `docs/evidence/area-snake/qualification.md`
 - Demo away on, `CRAFTMAX_AWAY_WORK=off` opts out. Normal servers off. Offline work ≠ text/HUD/pose (`test/away-work.test.mjs`).
 - Episodic: `test/{episodic-timeline,native-timeline}.test.mjs`; advisory `memory/timeline` survives projections/SSE. Absence/proximity≠air/authorship; require same-cell changes.
-- Stale WAL: deploy fresh. Boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
-- Deck `test/native-factory-patches.test.mjs`; release proves Memory commit; audit omits payload.
+- Stale WAL: deploy fresh. Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
+- Deck `test/native-factory-patches.test.mjs`; release proves Memory commit. Audit omits payload. `test/ui-retained-state.test.mjs`.
 - Deck: optional body, owned routes/prefixes, fenced voice/HUD; `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
 - FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind pre-start, preserve floats/epochs, no replay. Mutations reserve until terminal/Stop/body.gone; Follow60s. Transport loss retains uncertainty; reads release. Inventory pins route/epoch/seq, traces owned routes. Paper HUD needs exact shown; validate IDs early.

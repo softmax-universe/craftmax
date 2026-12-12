@@ -208,7 +208,8 @@ export const buildScript = String.raw`
   },{passive:false});
   $('view-reset').addEventListener('click',() => setView(VIEW.yaw,VIEW.pitch,VIEW.zoom));
   let partPaint, materialsPaint;
-  function renderBuild() {
+  function renderBuild() { return retainUI($('build-body'),paintBuild); }
+  function paintBuild() {
     const plan = plans.get(selectedId());
     const cells = list(plan?.voxels), parts = list(plan?.parts);
     const active = plan?.job_status === undefined
@@ -237,10 +238,9 @@ export const buildScript = String.raw`
       working && ('Y ' + working.y),part && part !== name && part,(plan.counts?.refused ?? 0) + ' refused',
       plan.truncated && 'projection limited'].filter(Boolean).join(' · ') : planUnavailable ? 'Unavailable' : 'Idle');
     if (!panelOpen.build) return;
-    buildY = byPart.length ? Math.max(...byPart.map(cell => cell.y)) : 0;
-    $('build-elevation').textContent = byPart.length ? String(buildY) : '—';
+    // The 3D view always shows the whole structure; the floor follows active work.
+    buildY = working?.y ?? 0;
     $('view-reset').disabled = !cells.length;
-    $('view-zoom').textContent = Math.round(viewZoom*100) + '%';
     const labels = [...new Set(partNames.values())];
     const partKey = JSON.stringify([buildPart,labels]);
     if (partKey !== partPaint) {
@@ -272,7 +272,7 @@ export const buildScript = String.raw`
     if (key === buildPaint) return;
     buildPaint = key;
     const colors = new Map(materials.map(item => [item.block,item.rgb]));
-    canvasProjection($('build-iso'),byPart.filter(cell => cell.y <= buildY),colors,true,undefined,undefined,byPart);
+    canvasProjection($('build-iso'),byPart,colors,true,undefined,undefined,byPart);
     canvasProjection($('build-floor'),byPart.filter(cell => cell.y === buildY),colors,false,helper,gaze);
   }
 `;
