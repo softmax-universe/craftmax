@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Factory composites use grounded advertised primitives; `factory_smoke.mjs` covers authored dance ticket → patch → same-turn waypoint execution on real Wasm (not live inference/Paper). `tests/flight.rs` guards L1 3D allay guidance and 20 bounce pairs across batches. A committed failed verifier verdict is not coglet failure.
+- Factory: `factory_smoke.mjs` proves authored dance→patch→same-turn flight on Wasm, not live/Paper. `tests/flight.rs`:20 bounce pairs across batches. Semantic rejection≠coglet failure.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
