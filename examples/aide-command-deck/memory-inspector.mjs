@@ -2,6 +2,7 @@
 const rows = value => Array.isArray(value) ? value : [];
 const pick = (value, keys) => Object.fromEntries(keys.filter(k => value?.[k] !== undefined).map(k => [k,value[k]]));
 const compact = value => pick(value,['id','name','kind','fact','bbox','center','materials','built_at','taught_at','complete','distance','gaze']);
+import {kbProjection} from './minecraft-kb.mjs';
 export function projectMemory({view, worldMemory, skills = [], owner:boundOwner, forLog = false} = {}) {
   const body = typeof view?.status?.body === 'string' ? view.status.body : view?.status?.body?.body;
   const metadata = rows(view?.bodies).find(b => b.body === body);
@@ -36,5 +37,6 @@ export function projectMemory({view, worldMemory, skills = [], owner:boundOwner,
       preferences:windowed(exposed?.profile?.preferences,-32).filter(v => typeof v === 'string' || v && typeof v === 'object').map(v => typeof v === 'string' ? v : pick(v,['name','value','text'])),
       rules:windowed(exposed?.profile?.rules,-32).filter(v => typeof v === 'string' || v && typeof v === 'object').map(v => typeof v === 'string' ? v : pick(v,['name','value','text'])),requests},
     episodes,
+    minecraft:kbProjection(),
     note:'Advisory observations only. Installed skills are not verified skills; selections are not successful executions. No retrieval history or inbox database is inferred.'};
 }
