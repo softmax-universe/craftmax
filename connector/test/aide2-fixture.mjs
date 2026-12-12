@@ -10,7 +10,7 @@ import { endpoint, until, bodyId } from './endpoint.mjs';
 
 // Loopback AIDE 2 relay/backend peer. Every frame traverses real WebSockets;
 // Adapter endpoint below validates requests and emits spec-conforming receipts.
-async function relay(t, { holdHello = false } = {}) {
+export async function relay(t, { holdHello = false } = {}) {
   const wss = new WebSocketServer({ host: '127.0.0.1', port: 0, handleProtocols: p => p.has('aide.2') ? 'aide.2' : false });
   await once(wss, 'listening');
   const r = { wss, messages: [], connections: 0, holdHello,
