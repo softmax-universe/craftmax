@@ -57,6 +57,7 @@ test('D1b preserves pre-merchant executions at their original exact source ident
 const retainedSources=[
  ['PR86-before-021916c7','954bcd370e6c48f04403b526169515e2daa5f866','d1b-main-954bcd37-product-stories.jsonl'],
  ['PR86-before-e29dd38','f3091b3e6a2abb478b7684def64a823e889756b1','d1b-e29dd38-pre-requalification-product-stories.jsonl'],
+ ['PR86-before-Paper-26.4-merge','249c4811','d1b-pr86-249c4811-product-stories.jsonl'],
  ['main-before-Paper-26.4-upgrade','77167dbf','d1b-main-77167dbf-product-stories.jsonl'],
  ['main-before-RCON-dispatch-custody','2464a1e3','d1b-main-2464a1e3-product-stories.jsonl'],
  ['main-before-final-PR263-shape-fanout-integration','434db478','d1b-main-434db478-product-stories.jsonl'],
