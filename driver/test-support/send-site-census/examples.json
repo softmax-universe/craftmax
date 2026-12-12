@@ -282,9 +282,9 @@
   },
   "examples/aide-command-deck/face-presence.mjs": {
     "classification": "pure-reducer",
-    "executableSignature": "c61bfa0712de1d4796a949d37c39b2f9e77990f2c01fac781356bc4da758d629",
-    "callsSignature": "ddb0fec412a2300a5555751a690ff5a49d24ac16f7a60dc507113300a6a91394",
-    "callCount": 212,
+    "executableSignature": "f65e2eafb2cc433a2d288583b6293f5d43afb99f3c2f103c20429f147b7b6c5f",
+    "callsSignature": "07e9dc6891af9784a4c7756cb93d969d63a55e8bde4b0890ab728a7c1d071bae",
+    "callCount": 213,
     "sendSites": [],
     "imports": []
   },

@@ -700,7 +700,14 @@ test('Deck Stop fences dispatch immediately and preserves work until Paper confi
     assert.deepEqual(f.sidecar.view.presence, presence);
     assert.equal(f.events.some(e => e.kind === 'host.cancel' || e.kind === 'body.receipt'), false);
 
+    f.connector.routes.set('h_dot', { server: 'paper', generation: 1 });
+    f.notify('body.appeared', { name: 'Dot', owner: { player: 'p_owner', online: true } }, 'h_dot');
+    await f.deck.controls.selectHelper('h_dot');
+    await f.deck.controls.selectHelper('h_pip');
+    assert.equal(f.sidecar.view.presence.mood, 'working');
     const retry = f.deck.controls.cancel();
+    f.deck.refresh();
+    assert.equal(f.sidecar.view.presence.mood, 'working');
     await retryEntered.promise;
     confirmed.resolve(stopped);
     assert.equal((await retry).paused, true);

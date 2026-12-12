@@ -159,7 +159,7 @@ export function createFaceObserver({now=()=>0}={}) {
       const started=d.status.busy && !slowBusy, ended=!d.status.busy && slowBusy;slowBusy=d.status.busy;
       // Speaker may think again within an already-busy turn after a refusal.
       if(d.status.busy && face.snapshot().mood==='snag')return face.consume('loop.activity',{phase:'thinking'});
-      if(started && !activeTask && !activeJob && !pending.size)return face.consume('loop.activity',{phase:'thinking'});
+      if(started && !activeTask && !activeJob && !pending.size && !workingMission(view))return face.consume('loop.activity',{phase:'thinking'});
       if(ended && !workingMission(view))return reconcileIdle(face.snapshot());
     }
     if(type==='task.update') {
