@@ -206,14 +206,7 @@ export const buildScript = String.raw`
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 100 : 1;
     setView(viewYaw,viewPitch,viewZoom*Math.exp(-event.deltaY*unit*(event.ctrlKey ? 0.01 : 0.0015)));
   },{passive:false});
-  $('orbit').addEventListener('click',() => setView(viewYaw+90,viewPitch,viewZoom));
-  $('zoom-in').addEventListener('click',() => setView(viewYaw,viewPitch,viewZoom*VIEW.step));
-  $('zoom-out').addEventListener('click',() => setView(viewYaw,viewPitch,viewZoom/VIEW.step));
   $('view-reset').addEventListener('click',() => setView(VIEW.yaw,VIEW.pitch,VIEW.zoom));
-  $('build-y').addEventListener('input',() => {
-    buildY = Number($('build-y').value);
-    renderBuild();
-  });
   let partPaint, materialsPaint;
   function renderBuild() {
     const plan = plans.get(selectedId());
@@ -244,16 +237,8 @@ export const buildScript = String.raw`
       working && ('Y ' + working.y),part && part !== name && part,(plan.counts?.refused ?? 0) + ' refused',
       plan.truncated && 'projection limited'].filter(Boolean).join(' · ') : planUnavailable ? 'Unavailable' : 'Idle');
     if (!panelOpen.build) return;
-    const y = $('build-y');
-    const min = byPart.length ? Math.min(...byPart.map(cell => cell.y)) : 0;
-    const max = byPart.length ? Math.max(...byPart.map(cell => cell.y)) : 0;
-    buildY = Math.max(min,Math.min(max,buildY ?? max));
-    y.min = String(min); y.max = String(max); y.value = String(buildY); y.disabled = min === max;
+    buildY = byPart.length ? Math.max(...byPart.map(cell => cell.y)) : 0;
     $('build-elevation').textContent = byPart.length ? String(buildY) : '—';
-    $('orbit').textContent = 'Orbit · ' + Math.round(wrapYaw(viewYaw-VIEW.yaw)) + '°';
-    $('orbit').disabled = !cells.length;
-    $('zoom-in').disabled = !cells.length || viewZoom >= VIEW.maxZoom - 1e-9;
-    $('zoom-out').disabled = !cells.length || viewZoom <= VIEW.minZoom + 1e-9;
     $('view-reset').disabled = !cells.length;
     $('view-zoom').textContent = Math.round(viewZoom*100) + '%';
     const labels = [...new Set(partNames.values())];

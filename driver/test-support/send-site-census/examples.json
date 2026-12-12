@@ -1619,16 +1619,16 @@
   },
   "examples/flightdeck/ui-build.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "a6a05e815c288a1213c18bcd49a14180ff18c293ab68e91ff59343642311686a",
-    "callsSignature": "0a5bebf3105619d49f5d066f25fc484e84bddd3bc32572c149b91efeb97219a1",
+    "executableSignature": "c4412469ae754c4aede6f1a2885692f2892a4439af283158d62d21c1086a33f4",
+    "callsSignature": "c593be5c0d9f7a8a14283395717bb7bd0911c1fab715eb777672ab8a57932b4a",
     "callCount": 1,
     "sendSites": [],
     "imports": []
   },
   "examples/flightdeck/ui-bus.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "7375942d17c3c7a4ba378a9ed0848b1045c18df988de76e93b040fb11e8a95fc",
-    "callsSignature": "c572811109c69f4f3135cd90404ac5830d3ea99c65fe959bf887db548e33f74b",
+    "executableSignature": "6a9551dfa5c199d397f1b9c5057f48bb0c2afb1bcf1fd030fb493ecb45eca758",
+    "callsSignature": "482921b6b88522a6c799eda9ca4e8939d5f1fc6049adc531b8c01e555948600c",
     "callCount": 1,
     "sendSites": [],
     "imports": []
@@ -1704,7 +1704,7 @@
   },
   "examples/flightdeck/ui-running.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "6bef50cd36065815d6701256935432cfcc29d06755a6ccd9822b57bb124d4a30",
+    "executableSignature": "376f795b232ea23c83549b999ca9f7f6b753fbf1497003976ec1eb5194a3cf62",
     "callsSignature": "0f5aefb62e49295b0885b8235b1eff182bd9548d73bfb2eeb8274788865453f2",
     "callCount": 7,
     "sendSites": [],
@@ -1733,7 +1733,7 @@
   },
   "examples/flightdeck/ui-styles.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "4938b003c68a492b359749266db9a7218f8ec94c16768a2d7175db5308a3086f",
+    "executableSignature": "5d01b23b75e49b7cd49e59c6775297b90dc76d5d0fd6b52a0911ac1aba32860e",
     "callsSignature": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "callCount": 0,
     "sendSites": [],
