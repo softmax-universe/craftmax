@@ -48,7 +48,7 @@
 
 ## Runtime, recovery and product contracts
 
-- Native planning pins play profile/advertised ops; 4 KiB args fit the clear allowlist. Follow targets the owner. Query/area continuation requires matched adapter receipts. Clear requires floor_y; deictic targets use command-time snapshots. Flightdeck-only status has separate transient retention, never speech.
+- Native planning pins profile/ops, 4KiB args, command-time targets and floor_y. Batches <=8, matched done only, cap64 rounds. Last3 receipts full; older summaries. Creative reach recovery retries once through leased body. Flightdeck status never speech.
 
 - Connector: `connector/README.md` (#41): multi-server WS, jitter reconnect/no uncertain replay/generation-fenced routes; `npm --prefix connector test`. Tickets/CM-1 sinks/digest same README. `connector/runtime/README.md` #41-A: pinned coglet surface-0.1 SDK/authenticated UID+PID Unix CBOR/durable receipts+grant epochs/local kill; this local reference binding does not change partner placement.
 - Programs #88: opt-in `minds/programs/owner.js` reuses #54, trusted context `acts`; recorded owner move-block/come, come waits for real place receipt; exact Stop bypasses model/gate, only fresh world closes goals (`minds/programs/README.md`). Paper holds receipt delivery, not mutation; production/golem/#139 measurements separate. Learning reference: `minds/programs/LEARNING.md`; forestry `minds/core/forestry.README.md`.

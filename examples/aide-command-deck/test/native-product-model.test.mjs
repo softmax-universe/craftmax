@@ -28,7 +28,7 @@ for (const role of ['Fast', 'Slow', 'Face', 'Factory']) {
     assert.equal(body.model, model);
     assert.equal(body.stream, true);
     assert.deepEqual(body.response_format.json_schema.schema, {
-      ...NATIVE_DECISION_SCHEMA, required: ['action', 'disposition', 'reply', 'thought'],
+      ...NATIVE_DECISION_SCHEMA, required: ['action', 'actions', 'disposition', 'reply', 'thought'],
     });
     assert.equal(calls[0].options.body.includes(key), false);
     assert.equal(JSON.stringify(reply).includes(key), false);
