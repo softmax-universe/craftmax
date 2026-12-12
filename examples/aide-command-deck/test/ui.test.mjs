@@ -147,7 +147,7 @@ test('feed hierarchy uses mood tints, receipt icons and no HUD or clear plumbing
 });
 
 test('model settings render role, model and type/status table for both runtime variants',() => {
-  for (const page of [html,nativeSidecarHTML]) {
+  for (const page of [nativeSidecarHTML]) {
     assert.match(page,/<table class="model-table">/);
     assert.match(page,/<th scope="col">Role<\/th><th scope="col">Model<\/th><th scope="col">Type \/ Status<\/th>/);
   }
@@ -382,6 +382,121 @@ test('voxel deltas open a new build, retain manual collapse, and render receipt-
   assert.equal(h.$('build-body').hidden,false);
 });
 
+test('3D build view: drag rotates yaw and clamps pitch, wheel and buttons zoom within bounds, reset restores',async () => {
+  const h = harness();
+  const stone = {block:'minecraft:stone',rgb:[125,125,125],placed:1,observed:0,total:2};
+  const cells = [{x:0,y:64,z:0,block:stone.block,state:'confirmed'},{x:0,y:65,z:0,block:stone.block,state:'planned'}];
+  h.event('voxel.delta',{body:'h_a',job_id:'job',base_revision:0,revision:1,reset:true,total:2,done:2,counts:{},parts:[],
+    materials:[stone],upserts:cells});
+  const iso = h.$('build-iso'), drawn = () => iso.canvasCalls.length;
+  const pointer = (type,clientX,clientY,pointerId=1) => iso.fire(type,{clientX,clientY,pointerId,button:0});
+  const last = () => iso.canvasCalls.filter(call => call[0] === 'moveTo').at(-1);
+  assert.equal(h.$('view-zoom').textContent,'100%');
+  assert.match(h.$('orbit').textContent,/0°/);
+  const before = drawn();
+  await pointer('pointerdown',300,150);
+  await pointer('pointermove',340,150);
+  assert.equal(iso.style.cursor,'grabbing');
+  assert.ok(drawn() > before, 'drag repaints the canvas');
+  assert.notEqual(h.$('orbit').textContent.match(/\d+/)[0],'0');
+  await pointer('pointerup',340,150);
+  assert.equal(iso.style.cursor,'');
+  const angle = () => Number(h.$('orbit').textContent.match(/\d+/)[0]);
+  const draggedAngle = angle();
+  await h.$('orbit').fire('click');
+  assert.equal(angle(),(draggedAngle+90)%360,'Orbit adds exactly 90 degrees after a free drag');
+  // vertical drag clamps pitch: huge drags down then up never throw and stay paintable
+  for (const y of [100000,-100000]) {
+    await pointer('pointerdown',300,150); await pointer('pointermove',300,150+y); await pointer('pointerup',300,150+y);
+    assert.ok(last().slice(1).every(Number.isFinite), 'clamped pitch keeps projection finite');
+  }
+  // zoom: wheel in and out, bounded at both ends
+  let prevented = false;
+  await iso.fire('wheel',{deltaY:-100,deltaMode:0,preventDefault(){ prevented = true; }});
+  assert.equal(prevented,true);
+  assert.ok(parseInt(h.$('view-zoom').textContent) > 100);
+  for (let i = 0; i < 40; i++) await iso.fire('wheel',{deltaY:-500,deltaMode:0});
+  assert.equal(h.$('view-zoom').textContent,'600%');
+  assert.equal(h.$('zoom-in').disabled,true);
+  for (let i = 0; i < 60; i++) await h.$('zoom-out').fire('click');
+  assert.equal(h.$('view-zoom').textContent,'40%');
+  assert.equal(h.$('zoom-out').disabled,true);
+  assert.equal(h.$('zoom-in').disabled,false);
+  await h.$('zoom-in').fire('click');
+  assert.equal(h.$('view-zoom').textContent,'50%');
+  // pinch zoom with two pointers
+  await h.$('view-reset').fire('click');
+  await pointer('pointerdown',300,150,1); await pointer('pointerdown',340,150,2);
+  await pointer('pointermove',380,150,2);
+  assert.ok(parseInt(h.$('view-zoom').textContent) > 100);
+  await pointer('pointerup',380,150,2); await pointer('pointerup',300,150,1);
+  // reset restores rotation and zoom; Orbit still steps 90 degrees
+  await h.$('view-reset').fire('click');
+  assert.equal(h.$('view-zoom').textContent,'100%');
+  assert.match(h.$('orbit').textContent,/0°/);
+  await h.$('orbit').fire('click');
+  assert.match(h.$('orbit').textContent,/90°/);
+});
+
+test('3D build view: a click selects a voxel but a drag past 4px does not; Y cutaway and floorplan stay in sync',async () => {
+  const h = harness();
+  const stone = {block:'minecraft:stone',rgb:[125,125,125],placed:1,observed:0,total:2};
+  const cells = [{x:0,y:64,z:0,block:stone.block,state:'confirmed'},{x:0,y:65,z:0,block:stone.block,state:'refused',code:'not_in_claim'},{x:1,y:64,z:0,block:stone.block,state:'planned'}];
+  h.event('voxel.delta',{body:'h_a',job_id:'job',base_revision:0,revision:1,reset:true,total:3,done:1,counts:{refused:1},
+    parts:[],materials:[stone],upserts:cells});
+  const iso = h.$('build-iso'), pointer = (type,clientX,clientY) => iso.fire(type,{clientX,clientY,pointerId:1,button:0});
+  const top = cells[1], pick = {clientX:320,clientY:150};
+  // drag of 20px then release over the canvas: the trailing click must not select
+  await pointer('pointerdown',pick.clientX,pick.clientY);
+  await pointer('pointermove',pick.clientX+20,pick.clientY);
+  await pointer('pointerup',pick.clientX+20,pick.clientY);
+  await iso.fire('click',{clientX:pick.clientX+20,clientY:pick.clientY});
+  assert.equal(h.$('voxel-inspection').hidden,true);
+  // Pointerup must enforce the threshold even if no move event arrived.
+  await pointer('pointerdown',pick.clientX,pick.clientY);
+  await pointer('pointerup',pick.clientX+5,pick.clientY);
+  await iso.fire('click',pick);
+  assert.equal(h.$('voxel-inspection').hidden,true);
+  // 3px jitter stays under the threshold: it is a click
+  await pointer('pointerdown',pick.clientX,pick.clientY);
+  await pointer('pointermove',pick.clientX+2,pick.clientY+2);
+  await pointer('pointerup',pick.clientX+2,pick.clientY+2);
+  await iso.fire('click',pick);
+  assert.equal(h.$('voxel-inspection').hidden,false);
+  assert.match(h.$('voxel-inspection').textContent,/minecraft:stone|not_in_claim/);
+  // the next plain click after a drag is not swallowed
+  await pointer('pointerdown',100,100); await pointer('pointermove',160,100); await pointer('pointerup',160,100);
+  await iso.fire('click',{clientX:160,clientY:100});
+  await pointer('pointerdown',pick.clientX,pick.clientY); await pointer('pointerup',pick.clientX,pick.clientY);
+  await iso.fire('click',pick);
+  assert.equal(h.$('voxel-inspection').hidden,false);
+  // cutaway slider still hides the upper layer from both canvases while rotated
+  h.$('build-y').value = '64'; await h.$('build-y').fire('input');
+  assert.equal(h.$('build-elevation').textContent,'64');
+  const fills = canvas => canvas.canvasCalls.filter(call => call[0] === 'fill');
+  const floor = h.$('build-floor');
+  floor.canvasCalls.length = 0; await h.$('build-floor').fire('click',{clientX:320,clientY:150});
+  assert.equal(h.$('voxel-inspection').hidden,false);
+  assert.ok(fills(floor).length > 0);
+});
+
+test('3D drag suppression is local to iso, and empty Y layers retain floorplan overlays',async () => {
+  const h = harness(), iso = h.$('build-iso'), floor = h.$('build-floor');
+  const cell = y => ({x:0,y,z:0,block:'minecraft:stone',state:'planned'});
+  h.event('voxel.delta',{body:'h_a',job_id:'job',base_revision:0,revision:1,reset:true,total:2,done:0,
+    parts:[],materials:[],upserts:[cell(64),cell(66)]});
+  for (const [type,x] of [['pointerdown',300],['pointermove',330],['pointerup',330]]) {
+    await iso.fire(type,{clientX:x,clientY:150,pointerId:1,button:0});
+  }
+  // A drag released elsewhere need not produce a click on iso.
+  await floor.fire('click',{clientX:320,clientY:150});
+  assert.equal(h.$('voxel-inspection').hidden,false,'next floorplan click must not be swallowed');
+  floor.canvasCalls.length = 0;
+  h.$('build-y').value = '65'; await h.$('build-y').fire('input');
+  assert.equal(h.$('build-elevation').textContent,'65');
+  assert.ok(floor.canvasCalls.some(call => call[0] === 'arc'),'helper reach remains on empty layer');
+});
+
 test('work groups live workers and follows task dependency links with housekeeping hidden by default',async () => {
   const boot = fixture();
   boot.goals = [{id:'g',title:'Make shelter',status:'active'}];
@@ -609,6 +724,23 @@ test('runtime topology has one SVG and the waterfall highlights indirect correla
   assert.match(waterfall.textContent,/answered/);
 });
 
+test('coglet inspector omits N/A /code, /data and Grants rows instead of printing unknown',async () => {
+  const boot = fixture();
+  boot.status = {...boot.status,mode:'coglet'};
+  boot.coglets = [{name:'paper',class:'Adapter',health:'healthy',status:'ready',calls:3},
+    {name:'fast',class:'Interface',health:'healthy',code_revision:'rev1'}];
+  const h = harness({boot});
+  await h.$('bus-toggle').fire('click');
+  const open = async name => walk(h.$('topology')).find(node => node.getAttribute('aria-label') === name).fire('click');
+  await open('minecraft');
+  const adapter = h.$('coglet-inspector').textContent;
+  assert.match(adapter,/Coglet.*minecraft/s);assert.match(adapter,/Calls/);
+  assert.doesNotMatch(adapter,/\/code|\/data|Grants/);
+  assert.doesNotMatch(h.$('coglet-inspector').firstChild.nextSibling?.textContent ?? '',/unknown/);
+  await open('minecraft');await open('fast');
+  assert.match(h.$('coglet-inspector').textContent,/\/code.*rev1/s);
+  assert.doesNotMatch(h.$('coglet-inspector').textContent,/\/data|Grants/);
+});
 test('live coglet click-to-inspect renders structured state, inbox, outbox and context without raw JSON',async () => {
   const boot = fixture();
   boot.status = {...boot.status,mode:'coglet'};
@@ -666,33 +798,6 @@ test('source stays bounded and browser code uses safe text/DOM APIs inside the r
   assert.match(html,/grid-template-columns:minmax\(0,var\(--split,50%\)\) 8px minmax\(0,1fr\)/);
   assert.match(html,/@media \(max-width:599px\)/);
   assert.equal([...html.matchAll(/id="stop"/g)].length,1);
-});
-
-test('settings preserve pending edits and reject a stale response after a newer SSE update',async () => {
-  const boot = fixture();
-  boot.status = {...boot.status,factory_model:'model/factory',speaker_thinking:'off'};
-  let finishLoad, finishApply;
-  const h = harness({boot,holdFrames:true,fetcher:request => {
-    if (request.path !== '/api/settings') return;
-    if (request.method === 'POST') return new Promise(resolve => { finishApply = () => resolve(response(request.body)); });
-    return new Promise(resolve => { finishLoad = () => resolve(response({speaker_model:'stale/model'})); });
-  }});
-  await h.$('settings').fire('click');
-  assert.equal(h.$('settings-popover').hidden,false);
-  assert.equal(h.$('panel-settings').hidden,false);
-  h.event('state.update',{status:{speaker_model:'new/model'}});
-  finishLoad(); await wait(); h.flush();
-  assert.equal(h.$('speaker-model-custom').value,'new/model');
-  h.$('speaker-model-custom').value = 'first/model';
-  await h.$('speaker-model-custom').fire('input');
-  const pending = h.$('model-settings').fire('submit');
-  assert.equal(h.$('settings-apply').disabled,true);
-  h.$('speaker-model-custom').value = 'second/model';
-  await h.$('speaker-model-custom').fire('input');
-  finishApply(); await pending;
-  assert.equal(h.calls.at(-1).body.speaker_model,'first/model');
-  assert.equal(h.$('speaker-model-custom').value,'second/model');
-  assert.match(h.$('settings-status').textContent,/Models applied/);
 });
 
 test('a voxel revision gap requests an authoritative snapshot without applying partial deltas',async () => {

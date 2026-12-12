@@ -110,6 +110,10 @@ dt {color:var(--muted)} dd {margin:0}
 .part-list button {white-space:nowrap}
 .build-tools input {max-width:110px;vertical-align:middle}
 canvas {display:block;width:100%;height:auto;background:#0e1822;border-radius:4px}
+#build-iso {cursor:grab;touch-action:none;user-select:none}
+#build-iso:active {cursor:grabbing}
+.view-zoom {display:inline-flex;gap:3px;align-items:center}
+.view-zoom output {min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums}
 figcaption {font-size:.85rem;color:var(--muted)}
 #materials ul {margin:4px 0;padding-inline-start:19px}
 .worker,#task-inspector:not(:empty),#coglet-inspector {padding:6px;background:var(--base);border-radius:5px}
