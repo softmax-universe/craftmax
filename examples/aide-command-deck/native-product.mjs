@@ -519,8 +519,10 @@ export class NativeProduct {
           await this.flushMemory();
           const recall = this.hasCoworldMemory ? await this.coworldMemory.lookupSkills(this.activeGoal.slice(0, 1024), this.advertisedOps ?? baselineOps) : { skills: [] };
           let prompt = this.recallPrompt(guided);
-          try { prompt = JSON.stringify({ ...JSON.parse(prompt), skill_memory: recall.skills.map(s =>
-            ({ id: s.id, description: s.description, requires: s.requires, data: s.data })) }); } catch { /* custom non-JSON guest */ }
+          if (this.hasCoworldMemory) {
+            try { prompt = JSON.stringify({ ...JSON.parse(prompt), skill_memory: recall.skills.map(s =>
+              ({ id: s.id, description: s.description, requires: s.requires, data: s.data })) }); } catch { /* custom non-JSON guest */ }
+          }
           const abort = this.abort = new AbortController();
           const modelGoal = this.activeGoal;
           const modelStarted = performance.now();
