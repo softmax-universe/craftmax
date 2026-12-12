@@ -303,6 +303,7 @@ Optional server-only settings:
 | --- | --- |
 | `VOICE_STT_ENDPOINT` | `https://api.openai.com/v1/audio/transcriptions` |
 | `VOICE_STT_MODEL` | `gpt-4o-mini-transcribe` |
+| `VOICE_STT_LANGUAGE` | `en` (ISO-639-1 hint sent to STT; empty disables). Near-silent WAV captures (RMS < 0.003) return an empty transcript without calling the provider. |
 | `VOICE_TTS_ENDPOINT` | `https://api.openai.com/v1/audio/speech` |
 | `VOICE_TTS_MODEL` | `gpt-4o-mini-tts` |
 | `VOICE_TTS_VOICE` | `alloy` |
