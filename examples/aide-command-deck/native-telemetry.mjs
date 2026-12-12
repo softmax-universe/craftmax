@@ -2,7 +2,6 @@
 // sidecar. Read-only: it observes committed host events and never grants or
 // retries any effect. Field names avoid token/secret/key words because the
 // sidecar sanitizer redacts such keys.
-import { PatchLedger, normalizePatch } from './factory-patches.mjs';
 
 const clip = (value, limit = 160) => {
   const text = typeof value === 'string' ? value : JSON.stringify(value) ?? '';
@@ -26,7 +25,7 @@ export const NATIVE_COGLETS = Object.freeze([
   ['factory', 'Factory', 'Factory: capability tickets, builds and verifier gates'],
   ['memory', 'Memory', 'Native memory and journal guest'],
   ['model-port', 'Router', 'Host model port (streaming provider)'],
-  ['paper', 'Adapter', 'Paper adapter route (Connector)'],
+  ['paper', 'Adapter', 'Minecraft adapter route (Connector)'],
 ].map(([name, kind, role]) => Object.freeze({ name, class: kind, role })));
 
 const FACTORY_PROGRESS = { queued: 0, building: 33, gate_running: 66, done: 100, failed: 100 };
@@ -36,14 +35,13 @@ const CONSENT = 10_000; // Matches the native action deadline_s (10).
 
 export class NativeTelemetry {
   constructor({ emit, outcome = () => ({ status: 'unknown' }), body = () => undefined, xray = () => null, factoryTickets = () => [],
-    skills = [], patchApplier, clock = Date.now, limit = 8 } = {}) {
+    skills = [], patchSnapshot = () => undefined, clock = Date.now, limit = 8 } = {}) {
     if (typeof emit !== 'function') throw new TypeError('NativeTelemetry requires emit');
-    Object.assign(this, { emit, outcome, body, xray, factoryTickets, patchApplier, clock, limit });
+    Object.assign(this, { emit, outcome, body, xray, factoryTickets, patchSnapshot, clock, limit });
     // Installed skill catalog the Factory observes: [{ id, op }]. Usage/failures accumulate per skill/op.
     this.skillCatalog = skills.filter(skill => typeof skill?.id === 'string').map(skill => ({ id: skill.id, op: skill.op }));
     this.skillUse = new Map();
     this.opFailures = new Map();
-    this.patches = new PatchLedger({ clock, coglets: NATIVE_COGLETS.map(def => def.name), skills: this.skillCatalog.map(skill => skill.id) });
     this.seq = 0;
     this.epoch = clock().toString(36);
     this.coglets = new Map(NATIVE_COGLETS.map(def => [def.name, { ...def, health: 'starting', status: 'starting',
@@ -157,12 +155,13 @@ export class NativeTelemetry {
     ctx.plan = { reply: clip(decision?.reply ?? '', 160), action: decision?.action
       ? { skill: decision.action.skill, args: clip(decision.action.args_json ?? '', 120) } : null,
     model_ms: round(ms), at: this.clock(), step: (ctx.plan?.step ?? 0) + 1 };
-    if (ctx.plan.action) this.skillUsed(ctx.plan.action.skill);
     this.setContext('slow', { plan: ctx.plan.action ? `${ctx.plan.action.skill} ${ctx.plan.action.args}` : 'reply only' });
     this.hop('slow', 'product', 'plan.decision', ctx.plan.action ? `${ctx.plan.action.skill} ${ctx.plan.action.args}` : clip(ctx.plan.reply, 80), { ms });
   }
   actionStart(body, { id, op, args }) {
     const ctx = this.ctx(body);
+    const skill = this.skillCatalog.find(item => item.id === ctx.plan?.action?.skill && item.op === op);
+    if (skill) this.skillUsed(skill.id);
     ctx.active_op = { id, op, args: clip(args ?? {}, 120), started_at: this.clock(), deadline_ms: CONSENT };
     this.setContext('fast', { active_op: op });
     this.hop('product', 'fast', 'primitive.start', `${op} ${clip(args ?? {}, 80)}`, { correlation_id: String(id) });
@@ -200,11 +199,8 @@ export class NativeTelemetry {
     const task = { id: ticket, title: clip(request.goal ?? `Factory ticket ${ticket.slice(0, 8)}`, 100), state,
       status: FACTORY_STATUS[state] ?? 'queued', phase: FACTORY_PHASE[state] ?? 'cond',
       progress: { percent: FACTORY_PROGRESS[state] ?? 0 }, target: clip(request.target ?? '', 24), updated_at: this.clock() };
-    let patch; try { if (request.patch) patch = normalizePatch(request.patch, this.patches); } catch { patch = undefined; }
-    if (patch) task.patch = { kind: patch.kind, target: patch.target, summary: patch.summary };
     const previous = this.factory.get(ticket);
     this.factory.set(ticket, task);
-    if (patch) this.trackPatch(ticket, patch, state, record);
     if (this.factory.size > 64) this.factory.delete(this.factory.keys().next().value);
     if (previous?.state !== state) {
       if (state === 'gate_running') this.result({ kind: 'verifier', ticket, outcome: 'running', summary: task.title });
@@ -215,57 +211,24 @@ export class NativeTelemetry {
     }
     this.hop('product', 'factory', 'factory.' + state, task.title, { ms, ok: state !== 'failed', correlation_id: ticket });
   }
-  // Factory observes which installed skills the planner actually uses.
+  // Count installed skills that reached committed primitive dispatch.
   skillUsed(skill) {
-    if (typeof skill !== 'string') return;
     const previous = this.skillUse.get(skill) ?? { count: 0 };
     this.skillUse.set(skill, { count: previous.count + 1, last_at: this.clock() });
     this.factoryChanged();
   }
   factoryChanged() { this.publish(); }
-  // A Factory ticket carrying a structured patch moves through the ledger with its record state.
-  trackPatch(id, patch, state, record) {
-    const ledger = this.patches;
-    if (!ledger.patches.has(id)) ledger.propose(id, patch, { generated: false, source: 'ticket' });
-    if (state === 'done') {
-      ledger.generated(id);
+  patchEvent(type, patch, receipt) {
+    if (!['proposed', 'settled'].includes(type)) { this.publish(); return; }
+    const id = patch.id;
+    if (type === 'proposed') {
       this.hop('factory', 'fast', 'patch.proposal', `${patch.kind}:${patch.target} ${patch.summary}`, { correlation_id: id });
-      void this.routePatch(id);
-    } else if (state === 'failed') ledger.failed(id, record?.failure ?? 'factory failed');
-  }
-  /**
-   * Factory emits a structured patch proposal. It is routed to the Fast Loop
-   * (bus hop factory -> fast), which is the only component that applies it.
-   * Without a patchApplier the patch stays `awaiting_fast`; it is never marked applied.
-   */
-  proposePatch(id, input) {
-    const patch = this.patches.propose(id, input);
-    this.hop('factory', 'fast', 'patch.proposal', `${patch.kind}:${patch.target} ${patch.summary}`, { correlation_id: id });
-    void this.routePatch(id);
-    return patch;
-  }
-  async routePatch(id) {
-    const patch = this.patches.patches.get(id);
-    if (!patch || patch.stage !== 'awaiting_fast' || typeof this.patchApplier !== 'function') return;
-    this.patches.applying(id);
-    this.publish();
-    const started = performance.now();
-    let result;
-    try { result = await this.patchApplier({ id, kind: patch.kind, target: patch.target, op: patch.op, summary: patch.summary }); }
-    catch (error) { result = { status: 'failed', code: clip(error?.message ?? 'apply_failed', 40) }; }
-    this.patchReceipt(id, { ...(result && typeof result === 'object' ? result : {}), ms: performance.now() - started });
-  }
-  // Fast Loop patch-application receipt: the only way a patch becomes applied/rejected.
-  patchReceipt(id, receipt) {
-    const done = this.patches.receipt(id, receipt);
-    if (!done) return undefined;
-    const { patch, receipt: entry } = done;
-    const ok = entry.status === 'applied';
-    this.result({ kind: 'patch', ticket: id, outcome: entry.status, summary: patch.summary, op: patch.target, code: entry.code });
-    this.hop('fast', patch.kind === 'coglet' && this.coglets.has(patch.target) ? patch.target : 'factory', 'patch.receipt',
-      `${patch.kind}:${patch.target} -> ${entry.status}${entry.code ? ' (' + entry.code + ')' : ''}`,
-      { ms: entry.ms, ok, error: entry.code ?? entry.status, correlation_id: id });
-    return entry;
+      return;
+    }
+    const ok = receipt.status === 'applied';
+    this.result({ kind: 'patch', ticket: id, outcome: receipt.status, summary: patch.summary, op: patch.target, code: receipt.code });
+    this.hop('fast', 'factory', 'patch.receipt', `${patch.kind}:${patch.target} -> ${receipt.status}`,
+      { ms: receipt.ms, correlation_id: id, ok, error: receipt.code });
   }
   // Observed skill library: installed, used, failing, plus gaps/candidates the Factory could patch.
   skillsSnapshot(gaps) {
@@ -300,7 +263,7 @@ export class NativeTelemetry {
     const results = [...this.results].reverse().slice(0, 16);
     for (const gap of requested) results.push({ kind: 'capability_gap', ticket: gap.id, outcome: 'requested',
       summary: gap.title, op: gap.capability_gap.op, code: gap.capability_gap.code });
-    return { counts, tasks: all.slice(0, 48), results, skills: this.skillsSnapshot(requested), patches: this.patches.snapshot() };
+    return { counts, tasks: all.slice(0, 48), results, skills: this.skillsSnapshot(requested), patches: this.patchSnapshot() };
   }
   snapshot() {
     const ctx = this.ctx();

@@ -148,6 +148,28 @@ These offline proofs do not claim live inference, acoustic or rendered Paper pro
 
 AIDE Harness V4 (`run-v4.mjs`, `relay.mjs`, `factory.mjs`) was removed; the Deck runs only on the native Coglet host (`run.mjs`). Launch it locally with `scripts/demo-coglet.sh`.
 
+### Factory patch API
+
+Send JSON to `POST /api/factory/patches` with the exact Deck Origin while the
+selected helper is live and idle. Supply a draft or request Factory-generated
+planner guidance from the configured Factory model.
+
+```json
+{"generate_skill":"goto"}
+```
+```json
+{"kind":"memory","target":"journal","op":"add","summary":"Record a local journal note","payload":{"text":"The east path ends at a spruce gate."}}
+```
+
+A skill `update` draft takes `payload.guidance` and applies advisory guidance
+to the next planner prompt for the selected product session. The installed skill,
+operation and argument contract remain fixed. A journal `add` commits the exact
+text to the selected helper's native Memory index. Code promotion and other
+unbound operations return rejected receipts. The Factory panel shows the
+process-local proposal audit and settlement. The journal is separate from the
+episodic timeline and prompt recall.
+
+
 For trusted local creative/Command Deck sessions only, explicitly set
 `CRAFTMAX_AUTO_APPROVE_BUILD=1` before launch to grant standing build consent
 for the pinned owner. Off by default: other launchers and the normal connector

@@ -27,8 +27,7 @@ export const rackHTML = `<aside id="instrument-rack" aria-label="Instrument rack
   <nav class="rack-actions" aria-label="Panel actions"><button id="rack-expand" type="button">Expand All</button>
     <button id="rack-minimize" type="button">Minimize All</button></nav>
   ${panels.map(([id,name,body]) => `<section class="instrument">
-    <header><button id="${id}-toggle" class="disclosure" type="button" aria-controls="${id}-body" aria-expanded="false">${name}</button>
-    <button id="${id}-solo" type="button" aria-label="Solo ${name}">Solo</button></header>
+    <header><button id="${id}-toggle" class="disclosure" type="button" aria-controls="${id}-body" aria-expanded="false">${name}</button></header>
     <div id="${id}-body" class="instrument-body" hidden>${body}</div></section>`).join('')}
 </aside>`;
 
@@ -50,10 +49,6 @@ export const rackScript = String.raw`
   for (const id of panelIds) {
     setDisclosure(id,panelOpen[id],false);
     $(id + '-toggle').addEventListener('click',() => { setDisclosure(id,!panelOpen[id]); renderRack(); });
-    $(id + '-solo').addEventListener('click',() => {
-      for (const other of panelIds) setDisclosure(other,other === id);
-      renderRack();
-    });
   }
   for (const [button,open] of [['rack-expand',true],['rack-minimize',false]]) $(button).addEventListener('click',() => {
     for (const id of panelIds) setDisclosure(id,open);

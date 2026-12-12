@@ -207,7 +207,8 @@ test('keyboard and pointer splitter updates persist, and rack actions retain ind
   assert.equal(h.$('splitter').getAttribute('aria-valuenow'),'60');
   await h.$('rack-expand').fire('click');
   for (const id of ['build','work','factory','slow','bus']) assert.equal(h.$(id+'-body').hidden,false);
-  await h.$('slow-solo').fire('click');
+  for (const id of ['memory','build','work','factory','slow','bus']) assert.equal(h.$(id+'-solo'),undefined);
+  for (const id of ['build','work','factory','bus']) await h.$(id+'-toggle').fire('click');
   await h.$('vitals-toggle').fire('click');
   const reloaded = harness({storage:h.storage});
   assert.equal(reloaded.$('splitter').getAttribute('aria-valuenow'),'60');
@@ -606,7 +607,7 @@ test('live coglet click-to-inspect renders structured state, inbox, outbox and c
   await walk(h.$('topology')).find(node => node.getAttribute('aria-label') === 'fast').fire('click');
   const text = h.$('coglet-inspector').textContent;
   assert.match(text,/Inbox/);assert.match(text,/product · primitive\.start · mc\.goto/);
-  assert.match(text,/Outbox.*paper · mc\.goto · mc\.goto -> done · 41ms/s);
+  assert.match(text,/Outbox.*minecraft · mc\.goto · mc\.goto -> done · 41ms/s);
   assert.match(text,/active op.*mc\.goto/s);
   assert.doesNotMatch(text,/"health"|"calls"|\{"health/);
   await h.$('bus-all').fire('click');
@@ -748,13 +749,16 @@ test('completed voxel history is idle and a subsequent anonymous build opens afr
   assert.equal(h.$('build-body').hidden,false);
 });
 
-test('launcher-shaped adapter URL never invents Paper or Fabric identity', () => {
+test('launcher-shaped adapter URL never invents Fabric identity', () => {
   const boot = fixture(); boot.status.adapter = 'ws://127.0.0.1:25680';
   const h = harness({boot});
   assert.match(h.$('connection').textContent,/Adapter/);
   assert.doesNotMatch(h.$('connection').textContent,/Paper|Fabric/);
   h.event('state.update',{status:{adapter_kind:'Fabric'}});
   assert.match(h.$('connection').textContent,/Fabric/);
+  h.event('state.update',{status:{adapter_kind:'Paper',latency_ms:8}});
+  assert.match(h.$('connection').textContent,/Fabric · 8ms/);
+  assert.doesNotMatch(h.$('connection').textContent,/Paper/);
 });
 
 for (const [type, ok] of [['state.update', true], ['snapshot', false]]) test('native model drafts survive '+type+' and save '+(ok ? 'success' : 'refusal'), async () => {

@@ -1,5 +1,5 @@
 // Factory patch lifecycle: Factory proposes, Fast Loop applies, audit trail records both.
-// Pure Node: fake clock and fake Fast Loop applier; no Wasm, Paper or network.
+// Pure Node ledger and projection tests.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PatchLedger, normalizePatch } from '../factory-patches.mjs';
@@ -25,7 +25,7 @@ test('normalizePatch allowlists kind, target and op and bounds text', () => {
   assert.equal(normalizePatch({ kind: 'memory', target: 'world', summary: 'x' }).kind, 'memory');
   assert.equal(normalizePatch({ kind: 'coglet', target: 'fast', summary: 'y'.repeat(500) }).summary.length, 160);
   for (const bad of [null, [], { kind: 'shell', target: 'a', summary: 'x' }, { kind: 'coglet', target: '../x', summary: 'x' },
-    { kind: 'coglet', target: 'nope', summary: 'x' }, { kind: 'memory', target: 'etc', summary: 'x' },
+    { kind: 'coglet', target: 'nope', summary: 'x' }, { kind: 'memory', target: '/etc', summary: 'x' },
     { kind: 'skill', target: 'missing', summary: 'x' }, { kind: 'coglet', target: 'fast', summary: '  ' },
     { kind: 'coglet', target: 'fast', op: 'exec', summary: 'x' }])
     assert.throws(() => normalizePatch(bad, { coglets: ['fast'], skills: ['goto'] }), TypeError);
@@ -66,8 +66,12 @@ test('Factory coglet observes installed and used skills and failing ops become c
   const { telemetry, factory } = fixture();
   assert.deepEqual(factory().skills.installed.map(s => [s.id, s.uses]), skills.map(s => [s.id, 0]));
   const plan = skill => telemetry.planned('h_pip', JSON.stringify({ reply: 'ok', action: { skill, args_json: '{}' } }), 5);
-  plan('goto'); plan('goto');
-  for (const id of ['a', 'b']) telemetry.actionResult('h_pip', { id, op: 'mc.goto', receipt: { status: 'failed', code: 'blocked' }, ms: 4 });
+  plan('goto');
+  assert.equal(factory().skills.used, 0);
+  for (const id of ['a', 'b']) {
+    telemetry.actionStart('h_pip', { id, op: 'mc.goto', args: {} });
+    telemetry.actionResult('h_pip', { id, op: 'mc.goto', receipt: { status: 'failed', code: 'blocked' }, ms: 4 });
+  }
   const view = factory();
   assert.equal(view.skills.used, 1);
   assert.deepEqual(view.skills.installed.find(s => s.id === 'goto'), { id: 'goto', op: 'mc.goto', uses: 2, failures: 2 });
@@ -81,51 +85,13 @@ test('capability gaps surface as skill add candidates', () => {
     reason: 'missing primitive mc.dance', code: 'not_advertised' });
 });
 
-test('proposed patch is routed to Fast Loop, applied via receipt, and visible end to end', async () => {
-  const applied = [];
-  const { sidecar, telemetry, factory } = fixture({ patchApplier: async patch => { applied.push(patch); return { status: 'applied' }; } });
-  telemetry.proposePatch('p1', proposal());
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(applied.length, 1);
-  assert.deepEqual([applied[0].kind, applied[0].target, applied[0].op], ['coglet', 'fast', 'update']);
-  const patches = factory().patches;
-  assert.deepEqual([patches.patches[0].stage, patches.counts.done], ['applied', 1]);
-  assert.deepEqual([patches.receipts[0].status, patches.receipts[0].target], ['applied', 'fast']);
-  assert.deepEqual(patches.audit.map(a => a.event).reverse(), ['proposed', 'routed', 'applying', 'applied']);
-  assert.deepEqual(factory().results[0], { kind: 'patch', ticket: 'p1', outcome: 'applied', summary: 'Raise goto retry budget', op: 'fast', at: factory().results[0].at });
-  const bus = sidecar.view.recent_events.filter(e => e.type === 'bus').map(e => e.data.event.type);
-  assert.ok(bus.indexOf('patch.proposal') >= 0 && bus.indexOf('patch.receipt') > bus.indexOf('patch.proposal'));
-});
-
-test('without a Fast Loop applier the patch stays awaiting_fast, and applier failure is a rejected receipt', async () => {
-  const idle = fixture();
-  idle.telemetry.proposePatch('p1', proposal({ kind: 'memory', target: 'world' }));
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual([idle.factory().patches.patches[0].stage, idle.factory().patches.receipts.length], ['awaiting_fast', 0]);
-  const broken = fixture({ patchApplier: async () => { throw new Error('target unavailable'); } });
-  broken.telemetry.proposePatch('p2', proposal({ kind: 'skill', target: 'goto' }));
-  await new Promise(resolve => setImmediate(resolve));
-  const patches = broken.factory().patches;
-  assert.deepEqual([patches.patches[0].stage, patches.receipts[0].code, patches.counts.failed], ['rejected', 'target unavailable', 1]);
-  assert.throws(() => idle.telemetry.proposePatch('p3', { kind: 'coglet', target: 'ghost', summary: 'x' }), /Unknown target coglet/);
-});
-
-test('a Factory ticket carrying a patch becomes a patch task and moves with the ticket record', async () => {
-  const applied = [];
-  const { telemetry, factory } = fixture({ patchApplier: async patch => { applied.push(patch.id); return { status: 'applied' }; } });
-  const ticket = 'a'.repeat(32), request = { goal: 'Patch fast', patch: proposal() };
-  telemetry.factoryRecord(ticket, { state: 'building', request, completion: null, failure: null }, 2);
-  assert.equal(factory().patches.patches[0].stage, 'generating');
-  assert.deepEqual(factory().tasks[0].patch, { kind: 'coglet', target: 'fast', summary: 'Raise goto retry budget' });
-  telemetry.factoryRecord(ticket, { state: 'done', request, completion: 'patch ready', failure: null }, 3);
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(applied, [ticket]);
-  assert.equal(factory().patches.patches[0].status, 'done');
-  const bad = 'b'.repeat(32);
-  telemetry.factoryRecord(bad, { state: 'building', request: { goal: 'x', patch: proposal({ target: 'ghost' }) }, completion: null, failure: null }, 1);
-  assert.equal(factory().patches.patches.length, 1, 'invalid ticket patch is ignored, not tracked');
-  const failed = 'c'.repeat(32);
-  telemetry.factoryRecord(failed, { state: 'building', request: { goal: 'x', patch: proposal() }, completion: null, failure: null }, 1);
-  telemetry.factoryRecord(failed, { state: 'failed', request: { goal: 'x', patch: proposal() }, completion: null, failure: 'gate rejected' }, 1);
-  assert.equal(factory().patches.patches[0].status, 'failed');
+test('payload bytes are retained for Fast Loop and omitted from the diagnostic snapshot', () => {
+  const ledger = new PatchLedger();
+  const input = proposal({ payload: { artifact: { sha256: 'a'.repeat(64) } } });
+  ledger.propose('p1', input);
+  input.payload.artifact.sha256 = 'replacement';
+  assert.deepEqual(ledger.applying('p1').payload, { artifact: { sha256: 'a'.repeat(64) } });
+  assert.equal(ledger.snapshot().patches[0].payload, undefined);
+  assert.throws(() => normalizePatch(proposal({ payload: [] })), /must be an object/);
+  assert.throws(() => normalizePatch(proposal({ payload: { text: 'x'.repeat(8192) } })), /too large/);
 });

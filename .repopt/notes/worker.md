@@ -1,10 +1,11 @@
 # Worker notes
-- Episodic Deck memory: `test/{episodic-timeline,native-timeline}.test.mjs`; `memory/timeline` is host advisory recall. Preserve it across memory/state projections and subscribe its SSE event. Block absence/nearby owner never proves air/authorship; need explicit same-cell changes.
-- Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
+- Deck `test/native-factory-patches.test.mjs`; release proves Memory commit. Audit omits payload.
+- Deck `test/{episodic-timeline,native-timeline}.test.mjs`; preserve advisory `memory/timeline` across memory/state and SSE. Same-cell evidence required; absence/proximity prove neither air nor authorship.
+- Boot Stop: Deck `test/native-stop-races.test.mjs`; `factory-companion.yml` verifies restart+Paper.
 - Stale product WAL: fresh deployment; keep old state.
 - Native Deck: optional body, owned routes/prefixes, fenced voice/HUD; Deck `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
-- FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind pre-start, preserve floats/epochs, no replay. Mutations reserve until terminal/Stop/body.gone; Follow60s. Transport loss retains uncertainty; reads release. Inventory pins route/epoch/seq, traces owned routes. Paper HUD needs exact shown; validate IDs early.
+- FSF: `fsf-body.md`, `test/fsf-*.test.mjs`. Pre-start binding, floats/epochs, no replay. Mutations reserve through terminal/Stop/body.gone; Follow60s. Loss retains uncertainty; reads release. Inventory pins route/epoch/seq. Trace owned routes. Paper HUD exact shown; early ID checks.
 - BQ-3: `evals/build-quality/PAPER.md`; restart preserves named WAL/custody; pending≠terminal. Owner uses ended protocol; RCON test owns port/reporter.
 - Fabric claims OFF; fixtures: `enforce-claims=true`. Creative retains protection. Bubbles: owner-only/pre-spawn/nonpersistent; mocks≠visual proof. HUD: ActionBar, not system-chat overlay.
 - FD-1: multi-helper mc_reply; prose stays in Deck. Pinned hello uses owned routes; mc_heard uses owner speaker.

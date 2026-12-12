@@ -49,7 +49,7 @@ export async function nativeModels({ env, directory, modelPort, createPort = nat
   }
   await port(selected.slow); // Fail launch on missing live credentials, never canned fallback.
   const snapshot = () => ({ choices: [...choices], selected: { ...selected },
-    active: ['slow'], note: 'Slow plans Minecraft actions. Fast, Face and Factory are native deterministic guests; their model choices are retained for model-capable calls.' });
+    active: ['slow', 'factory'], note: 'Slow plans Minecraft actions. Factory drafts skill guidance on request. Fast and Face use deterministic guests.' });
   return {
     snapshot,
     async update(value) {
@@ -60,6 +60,7 @@ export async function nativeModels({ env, directory, modelPort, createPort = nat
       renameSync(temporary, file); selected = next;
       return snapshot();
     },
+    dispatchFactory: async (message, options) => (await port(selected.factory)).dispatch(message, options),
     dispatch: async (message, options) => {
       // Pin the selected model at dispatch; settings never re-route an in-flight reply.
       const target = await port(selected.slow);

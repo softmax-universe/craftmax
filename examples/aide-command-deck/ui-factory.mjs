@@ -20,11 +20,14 @@ export const factoryScript = String.raw`
     if (!items.length) target.append(make('p',label,'empty'));
   }
   function renderFactory() {
-    const factory = object(object(overview.native).factory), counts = object(factory.counts);
+    const factory = object(object(overview.native).factory), ticketCounts = object(factory.counts);
     const skills = object(factory.skills), patches = object(factory.patches), pcounts = object(patches.counts);
     const patchList = list(patches.patches), installed = list(skills.installed), candidates = list(skills.candidates);
     const pending = patchList.filter(patch => patch.status === 'queued' || patch.status === 'running').length;
-    const tasks = list(factory.tasks);
+    const tasks = [...patchList.map(patch => ({ title: patch.summary, status: patch.status, phase: patch.stage,
+      patch })), ...list(factory.tasks)];
+    const counts = Object.fromEntries(['queued','running','done','failed'].map(status =>
+      [status,(ticketCounts[status] ?? 0) + (pcounts[status] ?? 0)]));
     rackSummary('factory',[installed.length + ' skills observed',candidates.length + ' gaps',
       patchList.length + ' patches · ' + pending + ' pending',(pcounts.failed ?? 0) + ' rejected'].join(' · '));
     if (!panelOpen.factory) return;

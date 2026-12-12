@@ -18,6 +18,7 @@ import catalog from '../../coglets/minecraft-product/catalog.json' with {type:'j
 import {configuredWorldMemory} from './world-memory.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
 import { NativeTelemetry } from './native-telemetry.mjs';
+import { NativeFactoryPatches } from './native-factory-patches.mjs';
 import { capabilityTickets } from './factory-tickets.mjs';
 import { COGLET_REVISION } from './coglet-host.mjs';
 import { sanitize } from './diagnostic-sanitize.mjs';
@@ -32,10 +33,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
   const voiceTurns = new Map(), custody = new Map();
+  const factoryPatches = new NativeFactoryPatches();
   const telemetry = new NativeTelemetry({ body: () => activeBody, outcome: actionOutcome,
     emit: (type, data) => sidecar.emit(type, data),
     xray: () => sidecar.slowSnapshot(nativeSlowContext()), factoryTickets: () => capabilityTickets(directory, { limit: 16 }),
-    skills: catalog.skills });
+    skills: catalog.skills, patchSnapshot: () => factoryPatches.snapshot() });
   telemetry.start();
   let hud = body ? hudFor(body) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
@@ -152,9 +154,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       inventories.delete(activeBody);
     const projected = inventories.has(activeBody) && current
       ? { ...current, data: { ...current.data, inventory: inventory.value } } : current;
+    const models = port.snapshot();
     sidecar.emit('state.update', { status: { body: activeBody, mode: 'coglet', connected: isLive(activeBody),
-      busy: product?.turnBusy === true || !!product?.pausing || directWork.has(activeBody), adapter: env.ADAPTER_URL ?? 'local Paper',
-      speaker_model: port.snapshot().selected.slow, factory_model: 'native Factory', models: port.snapshot(),
+      busy: product?.turnBusy === true || !!product?.pausing || directWork.has(activeBody), adapter: env.ADAPTER_URL ?? 'local Fabric',
+      speaker_model: models.selected.slow, factory_model: models.selected.factory, models,
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
       bodies: roster(), state: projected ?? null });
     sidecar.projectPresence('tick');
@@ -194,7 +197,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const shownText = receipt?.result?.evidence?.shown;
       if (shown) sidecar.shown({ ...message, text: shownText, source: 'adapter',
         ...(capped ? { id: `shown:${message.id}`, supplemental: true } : {}) });
-      sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Paper' });
+      sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Minecraft' });
       telemetry.hop('face', 'paper', 'mc.reply', shown ? 'shown to owner' : 'reply refused', { ok: shown, error: 'not shown' });
       if (shown && target === activeBody) {
         faceLabel = { body: target, text: shownText, until: Date.now() + 3000 };
@@ -525,6 +528,22 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return admit(target, text, turn, ownerSnapshotJson);
   }
   const controls = {
+    proposeFactoryPatch: async draft => {
+      const target = activeBody, pin = pinSelected(target), product = products.get(target);
+      if (!pin() || transitioning || occupied() || startups.has(target) || !product ||
+          product.busy || product.needsRecovery || product.needsCancel || product.guestFailed ||
+          !product.current(product.epoch)) throw Error('Native product unavailable for Factory patch');
+      const epoch = product.epoch;
+      const live = () => pin() && product.current(epoch);
+      transitioning = true;
+      try {
+        const observedSkills = telemetry.skillsSnapshot([]).installed.map(skill => ({
+          ...catalog.skills.find(installed => installed.id === skill.id), ...skill,
+        }));
+        return await factoryPatches.propose(draft, { product, live, observedSkills,
+          dispatch: port.dispatchFactory, notify: telemetry.patchEvent.bind(telemetry) });
+      } finally { transitioning = false; refresh(); }
+    },
     getSlowLoop: () => sidecar.slowSnapshot(nativeSlowContext()),
     getModels: () => port.snapshot(),
     setModels: async value => {
@@ -609,13 +628,13 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const live = () => ownsReservation() && !reservation.stopping && reservation.live() &&
         product.current(epoch) && !product.pausing;
       if (op !== 'mc.stop') directWork.set(target, reservation);
-      sidecar.emit('action.start', { id, op, args, body: target, message_id: op === 'mc.stop' ? undefined : currentTurns.get(target), status: 'admitted', direction: '-> Paper' });
+      sidecar.emit('action.start', { id, op, args, body: target, message_id: op === 'mc.stop' ? undefined : currentTurns.get(target), status: 'admitted', direction: '-> Minecraft' });
       const run = async () => {
         let receipt = op === 'mc.stop' ? (await stop(target, {scoped:explicitBody !== undefined})).outcome
           : await connector.act(op, target, args, { deadline_s: op === 'mc.follow' ? 60 : 10,
             ...(op === 'mc.follow' ? { onStarted: receipt => {
               if (live()) sidecar.emit('action.result', {
-                id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Paper' });
+                id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Minecraft' });
             } } : {}),
             admit: () => live() ? live : false });
         // Follow's `started` receipt acknowledges an ongoing adapter task, not
@@ -631,7 +650,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
           receipt.result?.status === 'done' && product.current(epoch) && isLive(target) && connector.routes.get(target) === route)
           inventories.set(target, { route, epoch, seq: connector.receiptSequence?.(receipt) ?? admittedSeq,
             value: receipt.result.evidence?.inventory ?? receipt.result.evidence });
-        sidecar.emit('action.result', { id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Paper' });
+        sidecar.emit('action.result', { id, op, body: target, receipt, ...actionOutcome(receipt), direction: '<- Minecraft' });
         refresh();
       };
       run().catch(error => {
