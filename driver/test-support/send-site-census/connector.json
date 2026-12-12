@@ -2360,9 +2360,9 @@
   },
   "connector/voice/tts.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "0ba8608958fd07bed471591ac351390e40d08d1f0ae1007de30fe4f25773d236",
-    "callsSignature": "0fd586b84e7c9189a22d35afcaa94a9502e4837271724cc299d3ac46cd6429a3",
-    "callCount": 30,
+    "executableSignature": "19f752273b3e040b53c2ee71c0f3cc65bdb5d79ec68d2dcd4f015318011301a2",
+    "callsSignature": "27d1e109ec78be28bd8b872da16710bdaa6f588d9b2c5ad68ab5420447f95982",
+    "callCount": 37,
     "sendSites": [],
     "imports": []
   },
