@@ -11,6 +11,7 @@ pub const USER: &str = "hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
 pub const WORLD: &str = "surface:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 pub const PLANNER: &str = "hub:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
 pub const BODY: &str = "surface:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff";
+mod factory;
 mod learned;
 const STATE: &str = "/data/minecraft-product.json";
 pub const CATALOG: &str = include_str!("../catalog.json");
@@ -258,16 +259,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
     let args: Value = serde_json::from_str(&step.args_json).map_err(|_| bad())?;
     let m = args.as_object().ok_or_else(bad)?;
     let (op, allowed): (&str, &[&str]) = match step.skill.as_str() {
-        "request_capability" | "factory_ticket" => (
-            "factory.request",
-            &[
-                "title",
-                "requested_capability",
-                "user_intent",
-                "why_missing",
-                "target_coglet",
-            ],
-        ),
+        "request_capability" | "factory_ticket" => ("factory.request", factory::FIELDS),
         "come" => ("mc.goto", &[]),
         "goto" => ("mc.goto", &["x", "y", "z", "r", "entity", "player"]),
         "query" => ("mc.query", &["what"]),
@@ -289,17 +281,8 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
         "kb_read" => ("kb.read", &["id"]),
         _ => return Err(bad()),
     };
-    if op == "factory.request"
-        && (allowed.iter().any(|k| {
-            !m.get(*k)
-                .and_then(Value::as_str)
-                .is_some_and(|s| bounded(s, 512))
-        }) || !matches!(
-            m.get("target_coglet").and_then(Value::as_str),
-            Some("product" | "memory/skills")
-        ))
-    {
-        return Err(bad());
+    if op == "factory.request" {
+        factory::validate(m)?;
     }
     if m.keys().any(|k| !allowed.contains(&k.as_str())) {
         return Err(bad());
