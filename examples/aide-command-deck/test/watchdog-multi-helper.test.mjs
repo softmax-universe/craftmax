@@ -5,7 +5,7 @@ import {readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {endpoint,bodyId,until} from '../../../connector/test/endpoint.mjs';
-import {launch,selectOwnerHelper} from '../run.mjs';
+import {launch,selectOwnerHelper} from '../run-v4.mjs';
 import {ownerWatchdogs,watchdogPause} from '../watchdog-control.mjs';
 import {startWatchdog} from '../watchdog.mjs';
 import {hudLabel} from '../hud.mjs';
