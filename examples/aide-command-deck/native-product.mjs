@@ -10,9 +10,10 @@ export const NATIVE_PRODUCT_SOURCES = Object.freeze({
   user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
   planner: 'hub:' + 'd'.repeat(64), body: 'surface:' + 'f'.repeat(64),
 });
-const skills = ['come', 'goto', 'query', 'dig', 'place', 'give', 'stop', 'fill_area', 'clear_area', 'blueprint', 'follow'];
-const ops = new Set(['mc.goto', 'mc.query', 'mc.dig', 'mc.place', 'mc.give', 'mc.stop',
-  'mc.fill_area', 'mc.clear_area', 'mc.blueprint', 'mc.follow']);
+const baselineOps = ['mc.goto', 'mc.query', 'mc.dig', 'mc.place', 'mc.give', 'mc.stop', 'mc.follow'];
+const ops = new Set([...baselineOps, 'mc.fill_area', 'mc.clear_area', 'mc.blueprint']);
+const skills = ['come', ...Array.from(ops, op => op.slice(3))];
+const maxArgsBytes = 4096;
 const id = () => randomBytes(16).toString('hex');
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 const observationBytes = 16384; // Matches the Minecraft product guest's wire_json limit.
@@ -26,10 +27,20 @@ export const NATIVE_DECISION_SCHEMA = Object.freeze({
     reply: { description: 'Explicit owner-facing speech, or null for silent steps.', anyOf: [{ type: 'string', maxLength: 1024 }, { type: 'null' }] },
     action: { anyOf: [{ type: 'null' }, {
       type: 'object', additionalProperties: false, required: ['skill', 'args_json'],
-      properties: { skill: { type: 'string', enum: skills }, args_json: { type: 'string', maxLength: 2048 } },
+      properties: { skill: { type: 'string', enum: skills }, args_json: { type: 'string', maxLength: maxArgsBytes } },
     }] },
   },
 });
+
+function decisionSchema(advertisedOps) {
+  const allowed = advertisedOps ?? baselineOps;
+  const available = skills.filter(skill => allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
+  const schema = structuredClone(NATIVE_DECISION_SCHEMA);
+  const [noAction, action] = schema.properties.action.anyOf;
+  if (available.length) action.properties.skill.enum = available;
+  else schema.properties.action = noAction;
+  return schema;
+}
 
 /** Explicit host-side live provider composition. No fake/recorded fallback and
  * no credentials in native prompts, argv or guest state. Custom hosts may supply
@@ -110,6 +121,7 @@ export class NativeProduct {
           this.lease = undefined; // A retired-route lease cannot authorize replacement-route Stop.
         }
         this.route = route?.server === server && data?.owner?.player === owner ? route : undefined;
+        this.advertisedOps = this.route?.capabilities?.ops?.filter(op => ops.has(op));
         this.playProfile = this.route ? playProfile(data) : undefined;
         this.live = !!this.route && data.owner.online === true;
         if (!this.live) {
@@ -256,7 +268,8 @@ export class NativeProduct {
           const cancelled = new Promise((_, reject) => abort.signal.addEventListener('abort',
             () => reject(Error('native product custody revoked')), { once: true }));
           const reply = await Promise.race([cancelled, this.modelPort.dispatch({ kind: 'llm.complete', correlation_id: request.id,
-            payload: { purpose: 'native-minecraft-plan', prompt: request.input.prompt, schema: structuredClone(NATIVE_DECISION_SCHEMA) } }, { signal: abort.signal })]);
+            payload: { purpose: 'native-minecraft-plan', prompt: request.input.prompt,
+              schema: decisionSchema(this.advertisedOps) } }, { signal: abort.signal })]);
           this.check(epoch);
           if (this.abort === abort) this.abort = undefined;
           if (reply?.kind !== 'llm.reply' || reply.correlation_id !== request.id) throw Error('unmatched native model completion');
@@ -270,7 +283,8 @@ export class NativeProduct {
           await this.native('product', NATIVE_PRODUCT_SOURCES.planner, 'model.result', payload, request.correlation_id);
         } else if (output.type === 'minecraft.act') {
           if (output.guest !== 'product' || !ops.has(output.action.args?.op) ||
-            typeof output.action.args.args_json !== 'string') throw Error('unbound native Minecraft action');
+            typeof output.action.args.args_json !== 'string' ||
+            Buffer.byteLength(output.action.args.args_json) > maxArgsBytes) throw Error('unbound native Minecraft action');
           this.check(epoch);
           const { op, args_json } = output.action.args;
           const args = JSON.parse(args_json);
@@ -359,7 +373,9 @@ export class NativeProduct {
         }
         await this.flushObservation(correlation_id);
         this.check(epoch);
-        await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request', { intent: text, play_profile: this.playProfile }, correlation_id);
+        const advertised_ops = this.advertisedOps;
+        await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request',
+          { intent: text, play_profile: this.playProfile, ...(advertised_ops && { advertised_ops }) }, correlation_id);
       }, epoch);
     } finally { this.turnBusy = false; }
   }

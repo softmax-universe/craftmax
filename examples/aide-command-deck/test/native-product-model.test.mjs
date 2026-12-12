@@ -2,6 +2,7 @@
 // Uses the production SSE/schema port with injected fetch, never a live model.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { validateMessage } from '../../../driver/src/schema.mjs';
 import { NATIVE_DECISION_SCHEMA, nativeModelPortFromConfig } from '../native-product.mjs';
 
 for (const role of ['Fast', 'Slow', 'Face', 'Factory']) {
@@ -65,4 +66,13 @@ test('decision validation accepts silent status and rejects non-text speech or d
   for (decision of [{ reply: false, action: null }, { thought: 'a'.repeat(161), action: null }]) {
     assert.equal((await dispatch()).payload.error.code, 'SCHEMA_VIOLATION');
   }
+  const args = { x: -30000000, y: 2047, z: 30000000, x2: -30000000, y2: 2047, z2: 30000000, floor_y: 2046,
+    blocks: Array.from({ length: 16 }, (_, i) => 'test:' + String(i).padStart(2, '0') + 'a'.repeat(121)) };
+  assert.equal(validateMessage('to_adapter', { jsonrpc: '2.0', id: 'clear', method: 'mc.clear_area',
+    params: { body: 'h_pip', deadline_s: 10, args } }).ok, true);
+  decision = { action: { skill: 'clear_area', args_json: JSON.stringify(args) } };
+  assert.ok(decision.action.args_json.length > 2048);
+  assert.deepEqual((await dispatch()).payload, { reply: decision });
+  decision.action.args_json = decision.action.args_json.padEnd(4097);
+  assert.equal((await dispatch()).payload.error.code, 'SCHEMA_VIOLATION');
 });

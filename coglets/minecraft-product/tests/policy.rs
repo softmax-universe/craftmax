@@ -149,7 +149,8 @@ fn native_composites_and_owner_follow_match_the_wire_arguments() {
     ];
     for (name, op, args) in cases {
         let mut h = MemoryHost::default();
-        let req = h.request();
+        h.event(USER, "user.request", json!({"intent":"Help me","advertised_ops":[op]}), &"1".repeat(32)).unwrap();
+        let req = h.models[0].id.clone();
         h.plan(&req, json!({"skill": name, "args_json": args.to_string()}));
         let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap();
         assert_eq!(action.args["op"].as_text(), Some(op));
@@ -185,9 +186,12 @@ fn native_composites_reject_invalid_arguments_and_geometry() {
 fn silent_query_and_build_continue_within_the_turn_then_speak_explicitly() {
     let mut h = MemoryHost::default();
     let corr = "1".repeat(32);
-    h.event(USER, "user.request", json!({"intent":"Build a small platform","play_profile":"creative-sandbox"}), &corr).unwrap();
+    h.event(USER, "user.request", json!({"intent":"Build a small platform","play_profile":"creative-sandbox",
+        "advertised_ops":["mc.query","mc.fill_area"]}), &corr).unwrap();
     let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
     assert_eq!(prompt["play_profile"], "creative-sandbox");
+    let skills = prompt["catalog"]["skills"].as_array().unwrap();
+    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["query", "fill_area"]);
     for (name, args, thought, code, evidence) in [
         ("query", json!({"what":"ground"}), "Checking ground", "queried", json!({"ground":{"pos":{"x":0,"y":69,"z":0},"block":"minecraft:stone"}})),
         ("fill_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"block":"minecraft:stone"}), "Placing the platform", "area_filled",
@@ -223,4 +227,39 @@ fn thought_with_omitted_reply_never_speaks() {
     h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &"1".repeat(32)).unwrap();
     assert!(h.actions.iter().any(|a| a.capability == "product.thought"));
     assert!(!h.actions.iter().any(|a| a.capability == "face.say"));
+}
+
+#[test]
+fn absent_composites_stay_unavailable_after_a_query() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"Build a platform","advertised_ops":["mc.query","mc.place"]}), &corr).unwrap();
+    let req = h.models[0].id.clone();
+    h.plan(&req, json!({"skill":"query","args_json":"{\"what\":\"ground\"}"}));
+    let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    let result = json!({"source":"adapter","result":{"status":"done","code":"queried"}});
+    h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":result.to_string()}), &corr).unwrap();
+    let follow_up = &h.models[1];
+    let prompt: Value = serde_json::from_str(follow_up.input["prompt"].as_text().unwrap()).unwrap();
+    let skills = prompt["catalog"]["skills"].as_array().unwrap();
+    assert_eq!(skills.iter().map(|skill| skill["id"].as_str().unwrap()).collect::<Vec<_>>(), ["query", "place"]);
+    let req = follow_up.id.clone();
+    let args = json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"block":"minecraft:stone"});
+    h.plan(&req, json!({"skill":"fill_area","args_json":args.to_string()}));
+    assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 1);
+    assert_eq!(h.models.len(), 2);
+}
+
+#[test]
+fn clear_accepts_sixteen_max_length_ids_with_a_bounded_argument_payload() {
+    let blocks: Vec<_> = (0..16).map(|i| format!("test:{i:02}{}", "a".repeat(121))).collect();
+    let args = json!({"x":-30000000,"y":2047,"z":30000000,"x2":-30000000,"y2":2047,"z2":30000000,
+        "floor_y":2046,"blocks":blocks});
+    let mut action = step("clear_area", args.clone());
+    assert!(action.args_json.len() > 2048);
+    assert_eq!(skill(&action).unwrap(), ("mc.clear_area", args));
+    action.args_json.push_str(&" ".repeat(4096 - action.args_json.len()));
+    assert!(skill(&action).is_ok());
+    action.args_json.push(' ');
+    assert!(skill(&action).is_err());
 }

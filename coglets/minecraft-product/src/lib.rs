@@ -14,6 +14,7 @@ pub const BODY: &str = "surface:ffffffffffffffffffffffffffffffffffffffffffffffff
 const STATE: &str = "/data/minecraft-product.json";
 pub const CATALOG: &str = include_str!("../catalog.json");
 const MAX_ROUNDS: u64 = 16;
+const MAX_ARGS_BYTES: usize = 4096;
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -29,6 +30,7 @@ struct Job {
     correlation: String,
     intent: String,
     play_profile: Option<String>,
+    advertised_ops: Option<Vec<String>>,
     rounds: u64,
     model: Option<String>,
     flight: Option<Flight>,
@@ -40,6 +42,14 @@ struct Flight {
     id: String,
     op: String,
     args_json: String,
+}
+impl Job {
+    fn supports(&self, op: &str) -> bool {
+        self.advertised_ops.as_ref().map_or_else(
+            || !matches!(op, "mc.fill_area" | "mc.clear_area" | "mc.blueprint"),
+            |ops| ops.iter().any(|advertised| advertised == op),
+        )
+    }
 }
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -160,7 +170,7 @@ fn area(skill: &str, args: &Map<String, Value>) -> Result<(), HostError> {
 /// Finite installed code, not arbitrary model-selected capability names. The
 /// Connector and Paper still enforce capability, owner, claim, stock and reach.
 pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
-    if step.args_json.len() > 2048 {
+    if step.args_json.len() > MAX_ARGS_BYTES {
         return Err(bad());
     }
     let args: Value = serde_json::from_str(&step.args_json).map_err(|_| bad())?;
@@ -274,9 +284,13 @@ fn request<H: Host>(
     }
     job.rounds += 1;
     let id = ctx.next_id()?;
+    let mut catalog: Value = serde_json::from_str(CATALOG).map_err(|_| bad())?;
+    catalog["skills"].as_array_mut().ok_or_else(bad)?
+        .retain(|skill| skill["op"].as_str().is_some_and(|op| job.supports(op)));
     let prompt = json!({
         "instruction": concat!(
-            "You control a Minecraft helper for its owner. Choose one installed skill per round. ",
+            "You control a Minecraft helper for its owner. Choose one skill from the supplied catalog per round. ",
+            "If a composite skill is unavailable, use listed single-block skills when the target is grounded and those actions can safely advance the request. ",
             "Use observed owner position and gaze (mc.state owner.snapshot.looking_at or the owner query), terrain, blocks and inventory, plus actual adapter receipts. Never invent coordinates, stock, blocks, players or permission. ",
             "For creative-sandbox build or clear requests, choose sensible materials when unspecified and use an observed suitable spot near the owner or the observed gaze target. ",
             "With the creative-sandbox profile, use ordinary placeable blocks from the adapter creative palette directly. For other profiles, confirm available stock before placing. ",
@@ -290,7 +304,7 @@ fn request<H: Host>(
         ),
         "owner_request": job.intent,
         "play_profile": job.play_profile,
-        "catalog": serde_json::from_str::<Value>(CATALOG).map_err(|_| bad())?,
+        "catalog": catalog,
         "observation_wire_json": observation,
         "adapter_receipts_json": job.receipts,
         "output": {
@@ -368,11 +382,21 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             } else {
                 None
             };
+            let advertised_ops = match e.payload.get("advertised_ops") {
+                None => None,
+                Some(Cbor::Array(ops)) if ops.len() <= 64 => Some(
+                    ops.iter()
+                        .map(|op| op.as_text().filter(|name| bounded(name, 64)).map(str::to_owned).ok_or_else(bad))
+                        .collect::<Result<Vec<_>, _>>()?,
+                ),
+                Some(_) => return Err(bad()),
+            };
             s.requests.push(e.correlation_id.clone());
             let mut job = Job {
                 correlation: e.correlation_id.clone(),
                 intent: intent.into(),
                 play_profile,
+                advertised_ops,
                 rounds: 0,
                 model: None,
                 flight: None,
@@ -413,6 +437,9 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     return Err(bad());
                 }
                 let call = decision.action.as_ref().map(skill).transpose()?;
+                if call.as_ref().is_some_and(|(op, _)| !job.supports(op)) {
+                    return Err(bad());
+                }
                 Ok((decision, call))
             });
             let Ok((decision, call)) = validated else {

@@ -583,6 +583,7 @@ test('installed area and implicit-owner follow skills dispatch through FSF after
       if (guest === 'face') output('speech.speak_chunk', event.payload, 'face');
       else if (event.kind === 'user.request') {
         assert.equal(event.payload.play_profile, 'creative-sandbox');
+        assert.deepEqual(event.payload.advertised_ops, steps.map(([skill]) => 'mc.' + skill));
         model();
       } else if (event.kind === 'body.receipt') {
         const { action_id, outcome_json } = event.payload;
@@ -597,6 +598,7 @@ test('installed area and implicit-owner follow skills dispatch through FSF after
       }
     },
   });
+  f.connector.routes.get('h_pip').capabilities = { ops: steps.map(([skill]) => 'mc.' + skill) };
   f.notify('body.appeared', { owner: { player: 'p_owner', online: true, data_class: 'adult' },
     capabilities: { creative: true } });
   await f.product.chat('Clear and build a platform with a wall, then follow me.', { correlation_id: corr });
@@ -605,6 +607,24 @@ test('installed area and implicit-owner follow skills dispatch through FSF after
   assert.deepEqual(f.events.filter(e => e.guest === 'face').map(e => e.payload.text), [spoken]);
   assert.deepEqual(f.outputs.map(o => o.type), [...steps.map(() => 'product.thought'), 'speech.speak_chunk']);
   assert.ok(f.events.every(e => e.correlation_id === corr));
+});
+
+test('only the authenticated route supplies planner operations', async t => {
+  const f = fixture(t, {
+    dispatch(message) {
+      const action = message.payload.schema.properties.action.anyOf[1];
+      assert.deepEqual(action.properties.skill.enum, ['query', 'place', 'blueprint']);
+      return { action: null };
+    },
+  });
+  f.connector.routes.get('h_pip').capabilities = { ops: ['mc.place', 'mc.query', 'mc.blueprint', 'mc.reply'] };
+  f.notify('body.appeared', { owner: { player: 'p_owner', online: true },
+    capabilities: { ops: ['mc.fill_area', 'mc.clear_area'] } });
+  await f.product.deliver({ source: sources.user, kind: 'user.request', seq: 1, correlation_id: corr,
+    payload: { intent: 'Build a platform', advertised_ops: ['mc.fill_area'] } });
+  const request = f.events.find(event => event.kind === 'user.request');
+  assert.deepEqual(request.payload.advertised_ops, ['mc.place', 'mc.query', 'mc.blueprint']);
+  assert.equal(f.calls.length, 0);
 });
 
 test('malformed committed area payloads and explicit follow players never reach the connector', async t => {
