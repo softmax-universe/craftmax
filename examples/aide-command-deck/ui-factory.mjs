@@ -53,7 +53,7 @@ export const factoryScript = String.raw`
     $('factory-patches').replaceChildren(...cards);
     if (!cards.length) $('factory-patches').append(make('p','No patches generated','empty'));
     listOf($('factory-receipts'),list(patches.receipts).map(item => ['Fast Loop',item.status,item.kind + ' ' + item.target,item.code,
-      item.ms == null ? null : item.ms + 'ms'].filter(Boolean).join(' · ')),'No patch receipts yet');
+      item.ms == null ? null : Math.round(item.ms) + 'ms'].filter(Boolean).join(' · ')),'No patch receipts yet');
     const results = list(factory.results).map(result => [String(result.kind).replace('_',' '),result.outcome,result.summary,result.op,result.code].filter(Boolean).join(' · '));
     listOf($('factory-results'),results,'No results yet');
     listOf($('factory-audit'),list(patches.audit).map(item => [item.actor,item.event,item.patch.slice(0,12),item.detail].filter(Boolean).join(' · ')),'No audit entries');
