@@ -3,6 +3,7 @@
 // retries any effect. Field names avoid token/secret/key words because the
 // sidecar sanitizer redacts such keys.
 
+import { policyText } from './prompt-text.mjs';
 const clip = (value, limit = 160) => {
   const text = typeof value === 'string' ? value : JSON.stringify(value) ?? '';
   return text.length > limit ? text.slice(0, limit - 1) + '…' : text;
@@ -35,9 +36,14 @@ const CONSENT = 10_000; // Matches the native action deadline_s (10).
 
 export class NativeTelemetry {
   constructor({ emit, outcome = () => ({ status: 'unknown' }), body = () => undefined, xray = () => null, factoryTickets = () => [],
-    clock = Date.now, limit = 8 } = {}) {
+    skills = [], patchSnapshot = () => undefined, clock = Date.now, limit = 8 } = {}) {
     if (typeof emit !== 'function') throw new TypeError('NativeTelemetry requires emit');
-    Object.assign(this, { emit, outcome, body, xray, factoryTickets, clock, limit });
+    Object.assign(this, { emit, outcome, body, xray, factoryTickets, patchSnapshot, clock, limit });
+    // Installed skill catalog the Factory observes: [{ id, op }]. Usage/failures accumulate per skill/op.
+    this.skillCatalog = skills.filter(skill => typeof skill?.id === 'string').map(skill => ({ id: skill.id, op: skill.op }));
+    this.skillUse = new Map();
+    this.skillFailures = new Map();
+    this.attributed = new Map();
     this.seq = 0;
     this.epoch = clock().toString(36);
     this.coglets = new Map(NATIVE_COGLETS.map(def => [def.name, { ...def, health: 'starting', status: 'starting',
@@ -126,8 +132,10 @@ export class NativeTelemetry {
     // Inspect the actual native planner input, not the optional legacy Speaker workspace.
     // Native product policy serializes these five sections in its llm.complete prompt.
     let input; try { input = JSON.parse(String(prompt)); } catch { /* Non-JSON/custom model input. */ }
+    // Raw planner input feeds the Slow Prompt panel (sanitized there); it is never part of snapshot().
+    ctx.input = input && typeof input === 'object' ? input : null;
     const sections = [
-      ['L1', 'Standing policy & output contract', input ? { instruction: input.instruction, output: input.output, finish: input.finish } : undefined],
+      ['L1', 'Standing policy & output contract', input ? policyText({ instruction: input.instruction, output: input.output, finish: input.finish }) : undefined],
       ['L2', 'Installed skill catalog', input?.catalog],
       ['L3', 'Owner request', input?.owner_request],
       ['L4', 'World observation', input?.observation_wire_json],
@@ -139,6 +147,9 @@ export class NativeTelemetry {
     })) };
     this.hop('product', 'slow', 'plan.request', `planner prompt ${bytes} bytes`, { correlation_id: undefined });
   }
+  // Latest live planner input for a body, or null before its first planner request.
+  plannerInput(body = this.body()) { return this.bodies.get(body ?? '_')?.input ?? null; }
+  clearPlannerInput(body) { const ctx = this.bodies.get(body ?? '_'); if (ctx) ctx.input = null; }
   xrayLayers() {
     const view = this.xray();
     if (!Array.isArray(view?.layers)) return null;
@@ -156,15 +167,26 @@ export class NativeTelemetry {
   }
   actionStart(body, { id, op, args }) {
     const ctx = this.ctx(body);
+    const skill = this.skillCatalog.find(item => item.id === ctx.plan?.action?.skill && item.op === op);
+    if (skill) this.skillUsed(skill.id);
     ctx.active_op = { id, op, args: clip(args ?? {}, 120), started_at: this.clock(), deadline_ms: CONSENT };
+    // Attribute the eventual receipt to the same planned skill that was counted as used,
+    // not to every installed skill sharing the primitive op.
+    if (skill) this.attributed.set(String(id), skill.id);
     this.setContext('fast', { active_op: op });
     this.hop('product', 'fast', 'primitive.start', `${op} ${clip(args ?? {}, 80)}`, { correlation_id: String(id) });
   }
   actionResult(body, { id, op, receipt, ms }) {
     const ctx = this.ctx(body), outcome = this.outcome(receipt);
+    const skillId = this.attributed.get(String(id));
+    this.attributed.delete(String(id));
     push(ctx.receipts, { id: String(id).slice(0, 12), op, status: outcome.status, code: outcome.code, ms: round(ms),
       at: this.clock() }, this.limit);
     ctx.active_op = null;
+    if (['failed', 'timed_out', 'refused'].includes(outcome.status)) {
+      if (skillId) this.skillFailures.set(skillId, (this.skillFailures.get(skillId) ?? 0) + 1);
+      this.factoryChanged();
+    }
     ctx.last_budget = { deadline_ms: CONSENT, used_ms: round(ms), pct: Number.isFinite(ms) ? Math.min(100, Math.round(ms / CONSENT * 100)) : null };
     this.setContext('fast', { active_op: null, last_status: outcome.status });
     this.hop('fast', 'paper', op, `${op} -> ${outcome.status}${outcome.code ? ' (' + outcome.code + ')' : ''}`,
@@ -201,6 +223,38 @@ export class NativeTelemetry {
     }
     this.hop('product', 'factory', 'factory.' + state, task.title, { ms, ok: state !== 'failed', correlation_id: ticket });
   }
+  // Count installed skills that reached committed primitive dispatch.
+  skillUsed(skill) {
+    const previous = this.skillUse.get(skill) ?? { count: 0 };
+    this.skillUse.set(skill, { count: previous.count + 1, last_at: this.clock() });
+    this.factoryChanged();
+  }
+  factoryChanged() { this.publish(); }
+  patchEvent(type, patch, receipt) {
+    if (!['proposed', 'settled'].includes(type)) { this.publish(); return; }
+    const id = patch.id;
+    if (type === 'proposed') {
+      this.hop('factory', 'fast', 'patch.proposal', `${patch.kind}:${patch.target} ${patch.summary}`, { correlation_id: id });
+      return;
+    }
+    const ok = receipt.status === 'applied';
+    this.result({ kind: 'patch', ticket: id, outcome: receipt.status, summary: patch.summary, op: patch.target, code: receipt.code });
+    this.hop('fast', 'factory', 'patch.receipt', `${patch.kind}:${patch.target} -> ${receipt.status}`,
+      { ms: receipt.ms, correlation_id: id, ok, error: receipt.code });
+  }
+  // Observed skill library: installed, used, failing, plus gaps/candidates the Factory could patch.
+  skillsSnapshot(gaps) {
+    const installed = this.skillCatalog.map(skill => ({ id: skill.id, op: skill.op, uses: this.skillUse.get(skill.id)?.count ?? 0,
+      failures: this.skillFailures.get(skill.id) ?? 0 }));
+    const candidates = [];
+    for (const gap of gaps) candidates.push({ id: gap.id, kind: 'skill', op: 'add', target: gap.capability_gap.op,
+      reason: `missing primitive ${gap.capability_gap.op}`, code: gap.capability_gap.code });
+    for (const skill of installed) if (skill.failures >= 2) candidates.push({ id: 'fix-' + skill.id, kind: 'skill', op: 'update',
+      target: skill.id, reason: `${skill.failures} failed ${skill.op} receipts` });
+    for (const skill of installed) if (installed.length > 3 && skill.uses === 0 && this.skillUse.size >= 3) candidates.push({ id: 'unused-' + skill.id,
+      kind: 'skill', op: 'update', target: skill.id, reason: 'installed but never planned' });
+    return { installed, used: installed.filter(skill => skill.uses).length, candidates: candidates.slice(0, 16) };
+  }
   result(...entries) {
     for (const entry of entries) push(this.results, { ...entry, at: this.clock() }, 32);
   }
@@ -221,7 +275,7 @@ export class NativeTelemetry {
     const results = [...this.results].reverse().slice(0, 16);
     for (const gap of requested) results.push({ kind: 'capability_gap', ticket: gap.id, outcome: 'requested',
       summary: gap.title, op: gap.capability_gap.op, code: gap.capability_gap.code });
-    return { counts, tasks: all.slice(0, 48), results };
+    return { counts, tasks: all.slice(0, 48), results, skills: this.skillsSnapshot(requested), patches: this.patchSnapshot() };
   }
   snapshot() {
     const ctx = this.ctx();

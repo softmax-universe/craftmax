@@ -105,6 +105,13 @@ test('Fast and Slow loop context snapshots follow observation, plan, action and 
     [['L1', true], ['L2', true], ['L3', true], ['L4', true], ['L5', true]]);
   assert.equal(slow.prompt_xray.source, 'native planner input');
   assert.match(slow.prompt_xray.layers[0].content, /Use receipts/);
+  assert.equal(telemetry.plannerInput('h_pip').owner_request, 'come here');
+  assert.equal(telemetry.plannerInput('h_other'), null);
+  telemetry.clearPlannerInput('h_pip');
+  assert.equal(telemetry.plannerInput('h_pip'), null);
+  telemetry.plannerRequest('h_pip', JSON.stringify({owner_request:'fresh request'}));
+  assert.equal(telemetry.plannerInput('h_pip').owner_request,'fresh request');
+  assert.equal(Object.hasOwn(sidecar.view.native.slow_loop, 'input'), false, 'raw planner input is not broadcast');
   assert.equal(slow.prompt_xray.layers[2].content, 'come here');
   assert.ok(slow.prompt_xray.layers.every(layer => layer.size_est > 0));
   assert.match(slow.observations[0].summary, /hp 18/);
@@ -145,7 +152,7 @@ test('Factory records project a task list, progress, results queue and capabilit
   telemetry.factoryRecord('c'.repeat(32), { state: 'failed', request: { goal: 'Bad' }, completion: null, failure: 'gate rejected' }, 1);
   assert.equal(sidecar.view.native.factory.counts.failed, 1);
   assert.equal(sidecar.view.native.factory.results[0].summary, 'gate rejected');
-  // The existing task.update contract feeds Work & Factory.
+  // The existing task.update contract feeds the Factory panel.
   assert.deepEqual(sidecar.view.tasks.map(t => [t.id, t.status, t.loop.phase]).slice(0, 2),
     [[ticket, 'done', 'ended'], ['c'.repeat(32), 'failed', 'ended']]);
   assert.equal(coglet(sidecar, 'factory').calls, 4);

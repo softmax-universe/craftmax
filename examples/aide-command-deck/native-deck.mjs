@@ -19,6 +19,7 @@ import catalog from '../../coglets/minecraft-product/catalog.json' with {type:'j
 import {configuredWorldMemory} from './world-memory.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
 import { NativeTelemetry } from './native-telemetry.mjs';
+import { NativeFactoryPatches } from './native-factory-patches.mjs';
 import { capabilityTickets } from './factory-tickets.mjs';
 import { COGLET_REVISION } from './coglet-host.mjs';
 import { sanitize } from './diagnostic-sanitize.mjs';
@@ -33,15 +34,18 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
   const voiceTurns = new Map(), custody = new Map();
+  const factoryPatches = new NativeFactoryPatches();
   const telemetry = new NativeTelemetry({ body: () => activeBody, outcome: actionOutcome,
     emit: (type, data) => sidecar.emit(type, data),
-    xray: () => sidecar.slowSnapshot(nativeSlowContext()), factoryTickets: () => capabilityTickets(directory, { limit: 16 }) });
+    xray: () => sidecar.slowSnapshot(nativeSlowContext()), factoryTickets: () => capabilityTickets(directory, { limit: 16 }),
+    skills: catalog.skills, patchSnapshot: () => factoryPatches.snapshot() });
   telemetry.start();
   let hud = body ? hudFor(body) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
   const queuedChat = new Map(), retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
   const pendingStartups = new Set(), startupTails = new Map(), automaticAttempts = new Map();
   function retire(target) {
+    telemetry.clearPlannerInput(target);
     const product = products.get(target);
     const superseded = startups.delete(target);
     if (superseded || product) recoveries.add(target);
@@ -142,7 +146,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return {
       ...(route && { registration: { app: { id: 'craftmax', name: 'CraftMax native', kind: 'native' },
         actuators: ops.map(name => ({ name })), sensors: [] } }),
-      nativeInbox: { active: product?.turnBusy === true || directWork.has(activeBody) ? 1 : 0 },
+      nativePrompt: isLive(activeBody) && product && !product.closed ? telemetry.plannerInput(activeBody) : null,
+      worldMemory: sidecar.memoryContext.worldMemory,
     };
   }
   function refresh() {
@@ -155,9 +160,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       inventories.delete(activeBody);
     const projected = inventories.has(activeBody) && current
       ? { ...current, data: { ...current.data, inventory: inventory.value } } : current;
+    const models = port.snapshot();
     sidecar.emit('state.update', { status: { body: activeBody, mode: 'coglet', connected: isLive(activeBody),
       busy: product?.turnBusy === true || !!product?.pausing || directWork.has(activeBody), adapter: env.ADAPTER_URL ?? 'local Fabric',
-      speaker_model: port.snapshot().selected.slow, factory_model: 'native Factory', models: port.snapshot(),
+      speaker_model: models.selected.slow, factory_model: models.selected.factory, models,
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
       bodies: roster(), state: projected ?? null });
     sidecar.projectPresence('tick');
@@ -470,6 +476,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       } else { states.delete(target); stateRoutes.delete(target); bodies.delete(target); appearances.delete(target); }
     }
     if (message.method === 'body.stopped' && appearance?.route === route && route?.server === server) {
+      telemetry.clearPlannerInput(target);
       custody.set(target, {});
       appearance.stoppedEpoch = data?.reason === 'owner_stop' && typeof data.stop_epoch === 'string' && data.stop_epoch
         ? data.stop_epoch : null;
@@ -567,6 +574,22 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return admit(target, text, turn, ownerSnapshotJson);
   }
   const controls = {
+    proposeFactoryPatch: async draft => {
+      const target = activeBody, pin = pinSelected(target), product = products.get(target);
+      if (!pin() || transitioning || occupied() || startups.has(target) || !product ||
+          product.busy || product.needsRecovery || product.needsCancel || product.guestFailed ||
+          !product.current(product.epoch)) throw Error('Native product unavailable for Factory patch');
+      const epoch = product.epoch;
+      const live = () => pin() && product.current(epoch);
+      transitioning = true;
+      try {
+        const observedSkills = telemetry.skillsSnapshot([]).installed.map(skill => ({
+          ...catalog.skills.find(installed => installed.id === skill.id), ...skill,
+        }));
+        return await factoryPatches.propose(draft, { product, live, observedSkills,
+          dispatch: port.dispatchFactory, notify: telemetry.patchEvent.bind(telemetry) });
+      } finally { transitioning = false; refresh(); }
+    },
     getSlowLoop: () => sidecar.slowSnapshot(nativeSlowContext()),
     getModels: () => port.snapshot(),
     setModels: async value => {

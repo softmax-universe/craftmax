@@ -205,10 +205,10 @@ test('keyboard and pointer splitter updates persist, and panel disclosures remai
   await h.$('splitter').fire('pointermove',{pointerId:1,clientX:384});
   await h.$('splitter').fire('pointerup');
   assert.equal(h.$('splitter').getAttribute('aria-valuenow'),'60');
-  for (const id of ['memory','build','slow','bus']) await h.$(id+'-toggle').fire('click');
-  for (const id of ['memory','build','work','slow','bus']) assert.equal(h.$(id+'-body').hidden,false);
-  for (const id of ['memory','build','work','slow','bus']) assert.equal(h.$(id+'-solo'),undefined);
-  for (const id of ['build','work','bus']) await h.$(id+'-toggle').fire('click');
+  for (const id of ['memory','build','factory','slow','bus']) await h.$(id+'-toggle').fire('click');
+  for (const id of ['memory','build','work','factory','slow','bus']) assert.equal(h.$(id+'-body').hidden,false);
+  for (const id of ['memory','build','work','factory','slow','bus']) assert.equal(h.$(id+'-solo'),undefined);
+  for (const id of ['build','work','factory','bus']) await h.$(id+'-toggle').fire('click');
   await h.$('vitals-toggle').fire('click');
   const reloaded = harness({storage:h.storage});
   assert.equal(reloaded.$('splitter').getAttribute('aria-valuenow'),'60');
@@ -605,6 +605,21 @@ test('slow X-ray renders sanitized layers closed by default and badges changed l
   assert.match(h.$('slow-layers').textContent,/<b>literal<\/b>/);
 });
 
+test('slow X-ray renders native L1 standing policy as readable text, not a metadata table',async () => {
+  const text = 'You control a helper.\n\nOutput contract:\n- reply: text <b>x</b>';
+  const feed = {total:{estimate:{count:90}},layers:[
+    {id:'L1',title:'Standing Policy & Output Contract',policy:{available:true,source:'native.slow_loop.prompt_xray',text,bytes:60,estimate:{count:15}}},
+    {id:'L2',title:'Installed Skill Catalog',skills:[{id:'come'}]},{id:'L3',title:'Owner Request',owner_request:'come'},
+    {id:'L4',title:'World Observation',observation:{}},{id:'L5',title:'Adapter Receipts',receipts:[]}]};
+  const h = harness({fetcher:request => request.path.includes('slow-loop') ? response(feed) : undefined});
+  await wait();
+  await h.$('slow-toggle').fire('click');
+  const first = h.$('slow-layers').children[0];
+  assert.equal(walk(first).some(node => node.className === 'policy-text' && node.textContent === text),true);
+  assert.doesNotMatch(first.textContent,/available|unknown|reason/);
+  assert.equal(walk(first).some(node => node.tagName === 'B'),false);
+});
+
 test('FD-5 Ops shows sanitized adapter-only receipts at boot and live, coalescing mirrored actions',async () => {
   const sidecar = new Sidecar(), body = 'h_a', trace = observeTraceConnector(sidecar,body);
   sidecar.emit('state.update',{status:{body}});
@@ -747,10 +762,13 @@ test('live coglet click-to-inspect renders structured state, inbox, outbox and c
   assert.match(h.$('bus-waterfall').textContent,/product · primitive\.start · fast · 2ms/);
 });
 
-test('Work & Factory renders live Fast/Slow loop context, Factory task list and results queue',async () => {
+test('Work renders live Fast/Slow loop context and Factory is a separate panel',async () => {
   const h = harness();
   assert.equal(h.$('work-body').hidden,false);
-  assert.match(h.$('factory-tasks').textContent,/No Factory tasks/);
+  assert.equal(h.$('factory-body').hidden,true);
+  assert.match(h.$('work-toggle').textContent,/^Work · /);
+  assert.match(h.$('factory-toggle').textContent,/^Factory · /);
+  assert.doesNotMatch(h.$('work-toggle').textContent,/Factory/);
   h.event('native.context',{
     fast_loop:{active_op:{op:'mc.goto',args:'{"x":1}'},motion:{position:{x:1,y:64,z:3},owner_distance:5,activity:'walking'},
       tick_budget:{deadline_ms:10000,state:'running'},receipts:[{op:'mc.goto',status:'done',ms:812}]},
@@ -767,11 +785,46 @@ test('Work & Factory renders live Fast/Slow loop context, Factory task list and 
   assert.match(fast,/L1 · Standing policy.*Use exact receipt evidence <b>safely<\/b>/s);
   assert.match(fast,/L3 · Owner request.*Not observed in native planner input/s);
   assert.equal(walk(h.$('loop-context')).some(node => node.tagName === 'B'),false);
+  // Work carries no Factory content; Factory content only lives in the Factory panel.
+  assert.doesNotMatch(fast,/Add mc\.sleep|Results queue|Factory tasks/);
+  assert.equal(h.$('factory-tasks').textContent.length > 0 && h.$('loop-context').textContent.includes('Factory'),false);
+  await h.$('factory-toggle').fire('click');
+  assert.equal(h.$('factory-body').hidden,false);
   assert.match(h.$('factory-tasks').textContent,/1 queued · 1 running · 1 done · 0 failed/);
   assert.match(h.$('factory-tasks').textContent,/running · Add mc\.sleep · 66%/);
   assert.match(h.$('factory-tasks').textContent,/queued · Add capability mc\.dance · 0% · gap mc\.dance/);
   assert.match(h.$('factory-results').textContent,/verifier · passed · Add mc\.sleep/);
   assert.match(h.$('factory-results').textContent,/capability gap · requested · Add capability mc\.dance · mc\.dance · not_advertised/);
+  for (const id of ['factory-skills','factory-candidates','factory-tasks','factory-patches','factory-receipts','factory-results'])
+    assert.doesNotMatch(h.$(id).textContent,/Active op|Prompt X-ray/);
+});
+
+test('Factory panel shows observed skills, gaps, patches with target badge, Fast Loop receipts and audit',async () => {
+  const h = harness();
+  await h.$('factory-toggle').fire('click');
+  assert.match(h.$('factory-skills').textContent,/No skills observed/);
+  assert.match(h.$('factory-patches').textContent,/No patches generated/);
+  h.event('native.context',{factory:{counts:{queued:1,running:0,done:0,failed:0},tasks:[],results:[],
+    skills:{installed:[{id:'goto',op:'mc.goto',uses:3,failures:2},{id:'dig',op:'mc.dig',uses:0,failures:0}],used:1,
+      candidates:[{id:'c1',kind:'skill',op:'add',target:'mc.dance',reason:'missing primitive mc.dance',code:'not_advertised'}]},
+    patches:{counts:{queued:0,running:0,done:1,failed:1},
+      patches:[{id:'p1',kind:'coglet',op:'update',target:'fast',summary:'Raise goto retry budget',status:'done',stage:'applied'},
+        {id:'p2',kind:'skill',op:'update',target:'goto',summary:'Fix goto args <b>x</b>',status:'failed',stage:'rejected'}],
+      receipts:[{patch:'p1',kind:'coglet',target:'fast',status:'applied',ms:12},{patch:'p2',kind:'skill',target:'goto',status:'rejected',code:'bad_args',ms:3}],
+      audit:[{at:1,patch:'p1',event:'applied',actor:'fast'},{at:0,patch:'p1',event:'proposed',actor:'factory',detail:'coglet:fast Raise goto retry budget'}]}}});
+  h.flush();
+  assert.match(h.$('factory-toggle').textContent,/Factory · 2 skills observed · 1 gaps · 2 patches · 0 pending · 1 rejected/);
+  assert.match(h.$('factory-skills').textContent,/goto · mc\.goto · 3 used · 2 failed/);
+  assert.match(h.$('factory-skills').textContent,/dig · mc\.dig · 0 used/);
+  assert.match(h.$('factory-candidates').textContent,/skill add · mc\.dance · missing primitive mc\.dance · not_advertised/);
+  const patches = h.$('factory-patches');
+  assert.match(patches.textContent,/fast.*coglet update · done \(applied\).*Raise goto retry budget/s);
+  assert.equal(walk(patches).some(node => node.className === 'badge target-coglet' && node.textContent === 'fast'),true);
+  assert.match(patches.textContent,/goto.*skill update · failed \(rejected\)/s);
+  assert.equal(walk(patches).some(node => node.tagName === 'B'),false);
+  assert.match(h.$('factory-receipts').textContent,/Fast Loop · applied · coglet fast · 12ms/);
+  assert.match(h.$('factory-receipts').textContent,/Fast Loop · rejected · skill goto · bad_args · 3ms/);
+  assert.match(h.$('factory-audit').textContent,/factory · proposed · p1 · coglet:fast Raise goto retry budget/);
 });
 
 test('source stays bounded and browser code uses safe text/DOM APIs inside the responsive shell',() => {
