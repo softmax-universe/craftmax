@@ -76,7 +76,7 @@ try {
   if(signalled)throw Error('demo startup interrupted');
   // Spawn only after the ONE shared village/action connection is installed.
   if(!voice)await command('/helper spawn Pip','spawned');
-  else console.log('Join 127.0.0.1:'+process.env.MC_PORT+', /helper claim, /helper spawn Pip'+(adapter==='paper'?', then /helper spawn Dot golem. Both are enrolled for this run.':'. Pip is enrolled for this Fabric run.')+' Staff must classify this player adult before browser consent.');
+  else console.log('Join 127.0.0.1:'+(adapter==='paper'?process.env.PAPER_MC_PORT:process.env.MC_PORT)+', /helper claim, /helper spawn Pip'+(adapter==='paper'?', then /helper spawn Dot golem. Both are enrolled for this run.':'. Pip is enrolled for this Fabric run.')+' Staff must classify this player adult before browser consent.');
   let appeared;
   for(let i=0;i<(voice?12000:100);i++) {
     appeared=source.helperByName('[AI] Pip');
@@ -132,7 +132,7 @@ try {
   }
   const result={ready:true,guests:6,villagers:supervisor.identities,owner_helper:{physical_actuation:true,
     supported_commands:['menu','follow','stop','status','come here'],menu_report:menu.report.status,status_report:status.report.status,smoke_stop_report:smokeStop},
-    model:recorded?'recorded-fixture':'installed-module',adapter,minecraft:adapter==='fabric'?'26.3':'1.21.8',max_helpers_per_owner:adapter==='fabric'?1:3};
+    model:recorded?'recorded-fixture':'installed-module',adapter,minecraft:'26.4',max_helpers_per_owner:adapter==='fabric'?1:3};
   await writeFile(join(state,'ready.json'),JSON.stringify(result),{mode:0o600});
   console.log('Six real WASM guests ready. Pip: follow, stop, status, come here, menu (addressed owner chat or whisper). Model: '+result.model);
   const check=setInterval(()=>{if(!supervisor.active){failure??=supervisor.fault??Error('village stopped');stop();}},100);

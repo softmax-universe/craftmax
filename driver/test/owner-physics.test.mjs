@@ -44,7 +44,7 @@ test('translated owner opts into tick-end framing without disabling physics or c
     return bot;
   };
   try {
-    const normal = await joinOwner({port:25665});
+    const normal = await joinOwner({port:25665, endClientTicks:false});
     normal.bot._client.write('position', {x:1,y:78,z:2});
     assert.deepEqual(calls.splice(0), [['position', {x:1,y:78,z:2}]]);
     const translated = await joinOwner({port:25865, endClientTicks:true});

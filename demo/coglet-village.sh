@@ -6,7 +6,7 @@ cd "$ROOT"
 export CRAFTMAX_SERVER_ADAPTER="${CRAFTMAX_SERVER_ADAPTER:-fabric}"
 case "$CRAFTMAX_SERVER_ADAPTER" in
   fabric) SERVER_SCRIPT=demo/fabric-server.sh; JAVA_MAJOR=25; ADAPTER_DIR=adapter/fabric ;;
-  paper) SERVER_SCRIPT=demo/server.sh; JAVA_MAJOR=21; ADAPTER_DIR=adapter ;;
+  paper) SERVER_SCRIPT=demo/server.sh; JAVA_MAJOR=25; ADAPTER_DIR=adapter ;;
   *) printf '%s\n' 'CRAFTMAX_SERVER_ADAPTER must be fabric or paper' >&2; exit 2 ;;
 esac
 case "${1:-}" in

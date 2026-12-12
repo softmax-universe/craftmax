@@ -36,42 +36,16 @@ previous fully qualified fixture; their migration remains pending.
 - `repopt doctor . --run-probes --quiz`: 125 checks pass; two existing project-note
   section-size warnings remain. This is not a zero-warning qualification.
 
-## Unmet upstream prerequisite
+## Owner bridge (resolved)
 
-`driver/src/owner.mjs:6` deliberately retains Mineflayer's supported `1.21.8`
-protocol. A real join against the owned 26.4 server fails with:
-
-    This server is version 26.4, you are using version 1.21.8,
-    please specify the correct version in the options.
-
-The latest published Mineflayer is 4.39.0. The latest minecraft-data release
-3.119.0 includes 26.3 and early 26.4 snapshots, not final protocol 778.
-
-The checksum-verified ViaProxy 3.4.14 release reports:
-
-    Highest supported version by the proxy: 26.3 (777)
-
-ViaProxy SHA256:
-`2894bbfb2f4342f8fde887af6c689313efd5b0e46a8006775eea0e21e2948ab5`.
-This is the same version used by the existing Fabric 26.3 fixture; it must not
-be presented as a working 26.4 bridge.
-
-ViaVersion's upstream tracking issue is still open and says the 26.4 work is in
-an invite-only repository, with final tests remaining:
-https://github.com/ViaVersion/ViaVersion/issues/5066
-The latest public 5.12.4 snapshot sources
-`5.12.4-20261207.092411-11` contain `v26_2to26_3` but no 26.4 translator.
-
-## Suggested mechanism after publication
-
-Recheck ViaProxy/ViaVersion/ViaBackwards and native Mineflayer support. Pin an
-actually published compatible artifact and checksum. Prefer the existing
-separate-process Fabric fixture bridge pattern with loopback-only owner access,
-compression disabled and real tick-end framing. Native vanilla players must
-still have a documented 26.4 endpoint. Preserve restart, readiness and teardown
-custody; test primary and secondary owners, menus and actual block observations.
-
-Finish source/runtime CI baseline alignment (including release workflow), demo
-and village launchers, user-facing docs and any executable version assertions.
-Do not relabel historical 1.21.8 evidence as 26.4. Run all four acceptance checks
-in hosted CI and retain their exact-head handles before review/merge.
+ViaVersion 26.4 (protocol 778) and ViaProxy v3.5.0 are now published. Mineflayer
+4.39.0 still speaks 1.21.8, so `demo/server.sh` pins ViaProxy 3.5.0 (SHA256
+`41ca52f09358684ba4d32d91cf8e18ff336e0888085f3aac22f453eb17c27ce3`, verified on
+download and on every launch) as a loopback owner bridge at `MC_PORT`; Paper 26.4
+listens natively on `MC_PORT+1` for vanilla 26.4 players. Owners send tick_end
+(`endClientTicks` now defaults true) because 26.x servers reject clients that
+omit it. Local live run against paper-26.4-53: real owner join and hold, then
+connection/bodies/kill/menu/villager conformance. The only 26.4 behavior change
+found: `data get ... Offers` on an offer-less villager returns an empty compound
+`{}` instead of "Found no elements"; both assertions now accept that exact text.
+Hosted-CI results are recorded on the PR.
