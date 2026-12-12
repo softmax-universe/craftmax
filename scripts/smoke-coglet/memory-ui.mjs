@@ -34,7 +34,12 @@ try {
   const colors = await page.$$eval('#memory-tabs .mem-count', n => n.map(x => getComputedStyle(x).color));
   assert.equal(new Set(colors).size, 5, 'each tab count pill has a distinct color: ' + colors);
   assert.ok(await page.isVisible('#memory-timeline')); assert.ok(!(await page.isVisible('#memory-skills')));
-  await page.click('#memory-tab-skills');
+  await page.focus('#memory-tab-timeline'); await page.keyboard.press('ArrowRight');
+  sidecar.emit('memory.timeline',{body:'h_a',entries:[{id:'t1',at:Date.now(),text:'Updated observation',count:2}]});
+  await page.waitForFunction(() => document.querySelector('#memory-timeline')?.textContent.includes('Updated observation'));
+  assert.equal(await page.evaluate(() => document.activeElement.id),'memory-tab-world');
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.getAttribute('#memory-tab-skills','aria-selected'),'true');
   const rows = await page.$$eval('#memory-skills details.skill-row', d => d.map(n => ({ open: n.open, h: n.getBoundingClientRect().height, op: n.querySelector('.op-pill').innerText, name: n.querySelector('b').innerText, badge: n.querySelector('.verify-badge').innerText })));
   assert.equal(rows.length, catalog.length); assert.ok(rows.every(r => !r.open && r.h < 40), 'collapsed one-line rows: ' + JSON.stringify(rows.map(r => r.h)));
   assert.ok(rows.some(r => r.op === 'mc.fill_area' && /verified/.test(r.badge)) && rows.some(r => r.op === 'mc.goto' && /installed/.test(r.badge)) && rows.some(r => r.op === 'mc.query'));

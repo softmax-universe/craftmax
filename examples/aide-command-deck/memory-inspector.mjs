@@ -25,7 +25,7 @@ export function projectMemory({view, worldMemory, skills = [], owner:boundOwner}
     outcomes:executions.filter(e => e.message_id === m.id).map(e => ({op:e.op,status:e.status,at:e.at})),
     replies:episodes.filter(e => e.message_id === m.id && ['assistant','cogent'].includes(e.role)).map(e => e.text)}));
   const exposed = matches ? state?.data?.memory : null;
-  return {version:1,read_only:true,body:body ?? null,
+  return {version:1,read_only:true,body:body ?? null,owner:matches ? owner : null,
     world:{available:!!board,source:state?.data?.blackboard ? 'Native blackboard' : 'Historical configured store · not maintained by native runtime',world:board?.world ?? null,
       landmarks:rows(board?.pinned).slice(-32).map(compact),builds:rows(board?.recentBuilds).slice(-10).map(compact),
       gaze:{selected:board?.landmarks?.selected ?? null,question:board?.landmarks?.question ?? null,

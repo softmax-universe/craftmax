@@ -123,7 +123,7 @@ export const memoryScript = String.raw`
     const inboxRows = inbox?.available ? list(inbox.recent) : [];
     const counts = {timeline:timelineCount,world:landmarks.length + builds.length,skills:skillRows.length,
       profile:prefs.length + rules.length + requests.length + episodes.length + inboxRows.length,updates:updates.length};
-    const tabs = $('memory-tabs'); tabs.replaceChildren();
+    const tabs = $('memory-tabs'), focusedTab = Array.from(tabs.children).includes(document.activeElement) ? document.activeElement.id : null; tabs.replaceChildren();
     MEMORY_TABS.forEach(([id,label,icon],index) => {
       const tab = make('button',undefined,'mem-tab'); tab.type = 'button'; tab.id = 'memory-tab-' + id; tab.dataset.mem = id;
       tab.setAttribute('role','tab'); tab.setAttribute('aria-controls','memory-' + id);
@@ -137,6 +137,7 @@ export const memoryScript = String.raw`
       });
       tabs.append(tab);
     });
+    if (focusedTab) $(focusedTab)?.focus();
     if (streamStale) target.append(make('p','Stream stale · showing last observed memory','mem-status'));
 
     // World & Builds

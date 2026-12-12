@@ -288,7 +288,8 @@ export class Sidecar {
   memorySnapshot() {
     const projection = sanitize(projectMemory({view:this.view,...this.memoryContext}));
     // Every observed mutation of the projections is logged once, per body, newest last.
-    this.memoryUpdates.observe(projection.body,projection);
+    this.memoryUpdates.bind(projection.body,projection.owner);
+    if (projection.owner) this.memoryUpdates.observe(projection.body,projection);
     return {...projection,'memory/timeline':this.view.memory?.['memory/timeline'] ?? {},
       'memory/updates':sanitize(this.memoryUpdates.list(projection.body))};
   }

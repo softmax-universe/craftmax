@@ -19,6 +19,8 @@ function place(kind, item) {
   const label = item.name ?? item.id ?? 'unnamed';
   const bounds = item.bbox ? `${point(item.bbox.min) ?? '—'} → ${point(item.bbox.max) ?? '—'}` : null;
   const fields = {
+    kind: item.kind ?? null, center: item.center ?? null, built_at: item.built_at ?? null, taught_at: item.taught_at ?? null,
+    distance: item.distance ?? null, gaze: item.gaze ?? null,
     state: typeof item.complete === 'boolean' ? (item.complete ? 'Complete' : 'Partial') : null,
     bounds, materials: rows(item.materials).join(', ') || null, fact: item.fact ?? null,
   };
@@ -30,13 +32,18 @@ function extract(projection) {
   const out = {world: new Map(), skills: new Map(), profile: new Map()};
   const put = (group, kind, entry) => out[group].set(kind + ':' + entry.key, entry);
   if (projection.world?.available) {
+    if (projection.world.world || projection.world.gaze) put('world','context',{key:'context',label:'World context',kind:'context',fields:{world:projection.world.world ?? null,gaze:projection.world.gaze ?? null}});
     for (const item of rows(projection.world.landmarks)) put('world', 'landmark', place('landmark', item));
     for (const item of rows(projection.world.builds)) put('world', 'build', place('build', item));
   }
   for (const s of rows(projection.skills?.known)) put('skills', 'installed', {key: String(s.id), label: clip(s.id, 60), kind: 'installed',
-    fields: {version: s.version ?? null, op: s.op ?? null, description: s.description ? clip(s.description, 80) : null}});
+    fields: {version: s.version ?? null, op: s.op ?? null, description: s.description ?? null}});
   for (const s of rows(projection.skills?.learned)) put('skills', 'learned', {key: String(s.id), label: clip(s.id, 60), kind: 'learned',
-    fields: {status: s.status ?? null, verified_at: s.verified_at ?? null}});
+    fields: {description:s.description ?? null,status: s.status ?? null, verified_at: s.verified_at ?? null}});
+  for (const [kind, items] of [['recall',projection.skills?.recalls],['execution',projection.skills?.executions]]) {
+    for (const s of rows(items)) put('skills',kind,{key:JSON.stringify([s.at,s.message_id,s.skill,s.op]),label:clip(s.skill ?? s.op,60),kind,fields:{...s},additionsOnly:true});
+  }
+  for (const e of rows(projection.episodes)) put('profile','episode',{key:String(e.id),label:clip(e.role + ': ' + e.text,80),kind:'episode',fields:{...e},additionsOnly:true});
   const profile = projection.profile;
   if (profile?.available) {
     for (const [kind, items] of [['preference', profile.preferences], ['rule', profile.rules]]) {
@@ -48,22 +55,24 @@ function extract(projection) {
     }
   }
   // Requests are derived from a sliding chat window: only additions are mutations.
-  for (const r of rows(profile?.requests)) put('profile', 'request', {key: String(r.id ?? r.text), label: clip(r.text, 80), kind: 'request', fields: {}, additionsOnly: true});
+  for (const r of rows(profile?.requests)) put('profile', 'request', {key: String(r.id ?? r.text), label: clip(r.text, 80), kind: 'request', fields: {replies:r.replies ?? [],outcomes:r.outcomes ?? []}, additionsOnly: true});
   return out;
 }
 
 const VERBS = {
-  world: {landmark: ['Landmark remembered', 'Landmark updated', 'Landmark forgotten'], build: ['Build recorded', 'Build updated', 'Build forgotten']},
-  skills: {installed: ['Skill installed', 'Skill updated', 'Skill removed'], learned: ['Skill learned', 'Skill verification changed', 'Learned skill removed']},
+  world: {context:['World observed','World context updated','World unavailable'],landmark: ['Landmark remembered', 'Landmark updated', 'Landmark forgotten'], build: ['Build recorded', 'Build updated', 'Build forgotten']},
+  skills: {installed: ['Skill installed', 'Skill updated', 'Skill removed'], learned: ['Skill learned', 'Skill verification changed', 'Learned skill removed'], recall:['Skill selected','Skill selection updated','Skill selection expired'], execution:['Receipt observed','Receipt updated','Receipt expired']},
   profile: {preference: ['Preference added', 'Preference changed', 'Preference removed'], rule: ['Rule added', 'Rule changed', 'Rule removed'],
-    request: ['Request noted', 'Request noted', 'Request noted']},
+    episode:['Message remembered','Message updated','Message expired'], request: ['Request noted', 'Request updated', 'Request expired']},
 };
-const NOUNS = {landmark: 'landmark', build: 'build', installed: 'skill', learned: 'learned skill', preference: 'preference', rule: 'rule', request: 'request'};
+const NOUNS = {context:'world context',landmark: 'landmark', build: 'build', installed: 'skill', learned: 'learned skill', preference: 'preference', rule: 'rule', request: 'request',episode:'message',recall:'selection',execution:'receipt'};
 const VERB_PAST = {added: 'added', changed: 'updated', removed: 'removed'};
+const readable = value => Array.isArray(value) ? value.map(readable).join('; ') : value && typeof value === 'object' ? Object.entries(value).map(([k,v]) => k + ': ' + readable(v)).join(', ') : String(value ?? '—');
+const verifiedTime = value => Number.isFinite(new Date(value).getTime()) ? new Date(value).toISOString() : 'not recorded';
 const describe = fields => Object.entries(fields).filter(([, v]) => v !== null && v !== undefined && v !== '')
-  .map(([k, v]) => k === 'verified_at' ? `verified ${new Date(v).toISOString()}` : k === 'version' ? `v${v}` : k === 'description' || k === 'op' || k === 'value' || k === 'fact' || k === 'state' ? String(v) : `${k} ${v}`).join(' · ');
-const changes = (before, after) => Object.keys({...before, ...after}).filter(k => String(before[k] ?? '') !== String(after[k] ?? ''))
-  .map(k => `${k === 'verified_at' ? 'verified' : k}: ${before[k] ?? '—'} → ${after[k] ?? '—'}`).join(' · ');
+  .map(([k, v]) => k === 'verified_at' ? `verified ${verifiedTime(v)}` : k === 'version' ? `v${v}` : k === 'description' || k === 'op' || k === 'value' || k === 'fact' || k === 'state' ? readable(v) : `${k} ${readable(v)}`).join(' · ');
+const changes = (before, after) => Object.keys({...before, ...after}).filter(k => JSON.stringify(before[k] ?? null) !== JSON.stringify(after[k] ?? null))
+  .map(k => `${k === 'verified_at' ? 'verified' : k}: ${readable(before[k])} → ${readable(after[k])}`).join(' · ');
 
 function diffGroup(group, before, after) {
   const buckets = {added: [], changed: [], removed: []};
@@ -94,6 +103,11 @@ function diffGroup(group, before, after) {
 export class MemoryUpdateLog {
   constructor({limit = MEMORY_UPDATE_LIMIT, now = () => Date.now()} = {}) {
     this.limit = limit; this.now = now; this.sequence = 0; this.bodies = new Map();
+  }
+  bind(body, owner) {
+    const state = this.bodies.get(body);
+    if (!owner || state?.owner !== owner) this.bodies.delete(body);
+    if (owner) this.state(body).owner = owner;
   }
   state(body) {
     let state = this.bodies.get(body);
