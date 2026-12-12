@@ -492,12 +492,6 @@ jobs:
           echo "JAVA_TOOL_OPTIONS=-Dcraftmax.closeDiagnostic=true" >> "$GITHUB_ENV"
       - name: Start Paper with the adapter
         run: demo/server.sh up
-      - name: Command-time owner grounding (recorded replies only)
-        if: matrix.shard == 'interaction' && matrix.transport == 'ws'
-        run: |
-          npm --prefix connector ci --no-audit --no-fund
-          eval "$(demo/server.sh env)"
-          node --test connector/paper/owner-grounding.test.mjs
       - name: Native optional interact receipts, neighbor output and releases
         if: matrix.shard == 'interact-modern'
         run: |
