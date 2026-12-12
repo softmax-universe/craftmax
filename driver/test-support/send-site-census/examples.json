@@ -1627,8 +1627,8 @@
   },
   "examples/aide-command-deck/ui-bus.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "bc783eddd829640f6eb9c394903cfca04dca0ff29ef8c41a65cb62c4f1ca285f",
-    "callsSignature": "9d44e0a57cf1ed8297fdb8cbd5d66b6b15eb7aa17186955caf55f5c5ba495125",
+    "executableSignature": "5a84048de3466122301d37b2685b255e14c678473f1b83f885587de866ea434d",
+    "callsSignature": "4368c226807f4fb49efb40aefab3eeb3b89a526070627fdd5dc021e69ddba0dc",
     "callCount": 1,
     "sendSites": [],
     "imports": []
