@@ -1,5 +1,7 @@
 // Read-only observation projection. This store never grants Minecraft authority.
 import { voiceRoutes } from './voice.mjs';
+import {projectMemory} from './memory-inspector.mjs';
+import {memoryCogletStatuses} from './memory-coglets.mjs';
 import {voiceHudLabel,voiceHudMirror,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
@@ -278,7 +280,11 @@ export class Sidecar {
     if(!admitted)xray.layers[2]={id:'L3',title:'Command-Time Envelope & Gaze Grounding',available:false,owner_snapshot:null};
     return xray;
   }
-  snapshot() { return structuredClone({...this.view,build_plan:this.buildSnapshot()}); }
+  memorySnapshot() { return sanitize(projectMemory({view:this.view,...this.memoryContext})); }
+  snapshot() {
+    const memory=this.memorySnapshot();
+    return structuredClone({...this.view,memory,coglets:[...this.view.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(memory)],build_plan:this.buildSnapshot()});
+  }
   traceSnapshot() {
     const body=this.view.status.body;
     return sanitize({thread:this.thread,body:body?.body ?? body ?? null,entries:this.trace.entries()});
@@ -342,17 +348,24 @@ export class Sidecar {
       const status={...v.status,...d.status};
       if(bodyId(status.body)!==bodyId(v.status.body))Object.assign(status,{hud:'',hud_source:null,hud_mood:null});
       Object.assign(v,d);v.status=status;
+      d.memory = this.memorySnapshot(); v.memory = d.memory;
+      d.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(d.memory)];
+      v.coglets = d.coglets;
     }
     if (type === 'hud.update' && (d.body==null || d.body===bodyId(v.status.body))) {
       v.status.hud=d.text;v.status.hud_source=d.source;v.status.hud_mood=d.mood;
     }
     if (type === 'presence.update') v.presence = d;
+    if (type === 'memory.update') {
+      v.memory = d;
+      v.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(d)];
+    }
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
-    if (type !== 'state.update' && type !== 'task.update' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
+    if (type !== 'memory.update' && type !== 'state.update' && type !== 'task.update' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
     // No subscriber needs a wire frame yet; the sanitized projection above is
     // still retained for reconnect snapshots.
     if (this.clients.size) {
@@ -361,6 +374,7 @@ export class Sidecar {
     }
     this.projectPresence(type,d);
     this.projectBuild(type,d);
+    if (['chat.message','action.result','skill.recall'].includes(feedEvent.type)) this.emit('memory.update',this.memorySnapshot());
     return event;
   }
   projectPresence(type,data={}) {

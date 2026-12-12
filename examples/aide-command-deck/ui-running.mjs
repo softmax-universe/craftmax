@@ -1,4 +1,6 @@
+import {memoryHTML} from './ui-memory.mjs';
 const panels = [
+  ['memory','Memory',memoryHTML],
   ['build','Build Plan',`<div class="row build-tools"><button id="orbit" type="button">Orbit · 0°</button>
     <label>Y <input id="build-y" type="range" step="1" aria-label="Build elevation"></label><output id="build-elevation"></output></div>
     <div id="build-parts" class="part-list" aria-label="Isolate part"></div>
@@ -27,8 +29,8 @@ export const rackHTML = `<aside id="instrument-rack" aria-label="Instrument rack
 </aside>`;
 
 export const rackScript = String.raw`
-  const panelIds = ['build','work','slow','bus'];
-  const panelNames = ['Build Plan','Work & Factory','Slow Prompt','Coglets & Bus'];
+  const panelIds = ['memory','build','work','slow','bus'];
+  const panelNames = ['Memory','Build Plan','Work & Factory','Slow Prompt','Coglets & Bus'];
   const panelOpen = Object.fromEntries(panelIds.map(id => [id,loadPref(id,id === 'work') === true]));
   function setDisclosure(id,open,persist = true) {
     $(id === 'vitals' ? id : id + '-body').hidden = !open;
@@ -60,7 +62,7 @@ export const rackScript = String.raw`
     button.title = label;
   }
   function renderRack() {
-    renderBuild(); renderWork(); renderSlow(); renderBus();
+    renderBuild(); renderWork(); renderSlow(); renderBus(); renderMemory();
   }
   let slowData = null, slowUnavailable = false, slowBusy = false, slowAgain = false;
   let slowTurn, slowBaseline = new Map(), slowCurrent = new Map(), changedLayers = new Set(), slowPaint;
