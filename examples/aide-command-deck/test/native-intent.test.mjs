@@ -220,3 +220,35 @@ test('direct surprise ingress rejects foreign sources and malformed or oversized
   assert.equal(product.closed, false);
   assert.equal(f.events.filter(e => e.kind === 'world.surprise').length, 2);
 });
+
+test('a rejected report cannot retire the focused mission, and raw owner words stay out of Bus history', async t => {
+  const f = await setup(t);
+  await f.say(emit => emit(report('working', 'working', 1)));
+  const other = '8'.repeat(32), bad = report('working', 'working', 1);
+  bad.action.correlation_id = other; bad.action.args.mission = other;
+  bad.action.args.progress = { done: 9, total: 3, unit: 'steps', phase: 'acting' };
+  const before = f.sidecar.view.intent;
+  await f.say(emit => emit(bad), 'again');
+  assert.deepEqual(f.sidecar.view.intent, before);
+  await f.say(emit => emit(report('working', 'working', 2)), 'continue');
+  assert.equal(slow(f.sidecar.view).progress.done, 2);
+  const secret = report('working', 'working', 1);
+  secret.action.args.intent = '/etc/passwd build';
+  await f.say(emit => emit(secret), 'path');
+  assert.equal(JSON.stringify(f.sidecar.view.recent_events).includes('/etc/passwd'), false);
+});
+
+test('a needs_help report is not painted over by a shown Face reply as done', async t => {
+  const f = await setup(t);
+  f.connector.act = async (op, _b, args) => ({ source: 'adapter', result: op === 'mc.reply'
+    ? { status: 'done', code: 'shown', evidence: { shown: args.text } } : { status: 'done', code: 'stopped' } });
+  await f.say(emit => {
+    emit({ type: 'speech.speak_chunk', guest: 'face', action: { id: 'b'.repeat(32), correlation_id: mission,
+      args: { text: 'Where should I build?' } } });
+    emit(report('needs_help', 'needs_help', 0, 1, 'needs help'));
+  });
+  await new Promise(r => setTimeout(r, 20));
+  f.deck.refresh();
+  assert.equal(slow(f.sidecar.view).status, 'needs_help');
+  assert.notEqual(f.sidecar.view.presence.mood, 'done');
+});

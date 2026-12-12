@@ -5,6 +5,13 @@ import { createFsfIntentProjection } from './fsf-intent.mjs';
 
 const routerSource = `surface:${'1'.repeat(64)}`, missionSource = `coglet:${'2'.repeat(64)}`;
 const hex32 = /^[0-9a-f]{32}$/;
+// Reject before any focus change: a malformed report must never retire a valid mission.
+const statuses = new Set(['working', 'needs_help', 'done', 'failed']);
+const uint = v => Number.isSafeInteger(v) && v >= 0;
+const small = v => typeof v === 'string' && Buffer.byteLength(v, 'utf8') <= 128;
+const validProgress = a => statuses.has(a.intent_status) && a.progress !== null && typeof a.progress === 'object' &&
+  uint(a.progress.done) && uint(a.progress.total) && a.progress.done <= a.progress.total &&
+  small(a.progress.unit) && small(a.progress.phase) && (a.intent == null || typeof a.intent === 'string');
 
 /** `sidecar` supplies emit(type, data). One feed serves many helpers, one
  * projection per body, so a helper's mission never displays for another. */
@@ -24,7 +31,7 @@ export function createNativeIntentFeed(sidecar, { selected, pinCustody }) {
     report(target, action) {
       const a = action?.args, correlation = action?.correlation_id;
       if (!a || typeof a.mission !== 'string' || !hex32.test(a.mission) || a.mission !== correlation ||
-        typeof a.intent_status !== 'string' || !a.progress) return false;
+        !validProgress(a)) return false;
       this.reconcile();
       let state = bodies.get(target);
       if (!state) {

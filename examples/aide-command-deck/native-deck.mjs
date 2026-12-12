@@ -134,7 +134,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       faceLabel = undefined;
       hudCustody = undefined;
     }
-    if (faceLabel && faceLabel.body === activeBody && faceLabel.until > Date.now() && isLive(activeBody))
+    // A shown reply is not mission completion: never paint `done` over a mission that needs help or failed.
+    const missionStatus = intents.snapshot(activeBody)?.inspectors.find(i => i.id === 'slow')?.status;
+    if (faceLabel && faceLabel.body === activeBody && faceLabel.until > Date.now() && isLive(activeBody) &&
+      missionStatus !== 'needs_help' && missionStatus !== 'failed')
       sidecar.emit('presence.update', { mood: 'done', label: faceLabel.text, detail: '', milestoneText: null });
     if (isLive(activeBody)) {
       hudCustody ??= pinSelected(activeBody);
@@ -172,9 +175,16 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         hud?.syncHud(sidecar.view);
       }
     } else if (value.type === 'product.report') {
-      sidecar.emit('bus', { publisher: 'native/product', event: value.action, direction: '<- Coglet' });
+      // Owner words (`intent`) are display-fenced by the projection; the Bus history never carries them raw.
+      const { intent: _owner, ...busArgs } = value.action.args ?? {};
+      sidecar.emit('bus', { publisher: 'native/product', event: { ...value.action, args: busArgs }, direction: '<- Coglet' });
       // Cancellation reconciles a retired guest job. Its trace remains visible.
-      if (isLive(target) && value.action.args?.status !== 'cancelled') intents.report(target, value.action);
+      if (isLive(target) && value.action.args?.status !== 'cancelled') {
+        intents.report(target, value.action);
+        if (['needs_help', 'failed'].includes(value.action.args?.intent_status) && faceLabel?.body === target) {
+          faceLabel = undefined; sidecar.projectPresence('tick');
+        }
+      }
     }
   };
   function productFor(target) {

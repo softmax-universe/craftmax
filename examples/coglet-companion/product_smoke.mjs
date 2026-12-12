@@ -47,7 +47,7 @@ async function trial(t, { uncertain = false, invalidSkill = false, dense = false
       assert.equal(prompt.catalog.skills[0].id, 'come');
       const reply = prompts.length === 1
         ? { reply: '', action: firstAction }
-        : { reply: invalidSkill ? 'Yes, I can answer.' : completionText, action: null };
+        : { reply: invalidSkill ? 'Yes, I can answer.' : completionText, action: null, disposition: 'done' };
       if (!invalidSkill && !dense && prompts.length === 2) {
         const receipt = JSON.parse(prompt.adapter_receipts_json[0]);
         assert.equal(receipt.outcome.source, 'adapter');
