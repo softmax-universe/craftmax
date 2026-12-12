@@ -3,7 +3,8 @@ import {plannedPaperPort} from './planned-paper-port.mjs';
 import {liveHelper,STOCK} from './live-helper.mjs';
 import {bindJudgeReply} from './judge-reply.mjs';
 import {accountCall,createUsageLogger} from '../../minds/model-port/usage.js';
-export const panel=[{provider:'anthropic',modelId:'claude-sonnet-5-5',role:'primary'},{provider:'openai',modelId:'gpt-6.1-sol',role:'second'}];
+// Prospective owner-authorized replacement panel; run34/run36 remain immutable.
+export const panel=[{provider:'anthropic',modelId:'claude-sonnet-5',role:'primary'},{provider:'openai',modelId:'gpt-6-astra',role:'second'}];
 export async function provision({signal,ledger}){
  signal.throwIfAborted();
  const endpoint='http://100.104.201.88:8765/v1/chat/completions',key=process.env.POOL_LLM_API_KEY;
