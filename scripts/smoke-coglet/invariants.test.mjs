@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bootInvariants, noErrorSignals, naturalReplies, questionnaire } from './invariants.mjs';
 
-const names = ['deck', 'product', 'fast', 'slow', 'face', 'factory', 'memory', 'model-port', 'paper', 'memory/world', 'memory/skills', 'memory/profile', 'memory/timeline'];
+const names = ['deck', 'product', 'fast', 'slow', 'face', 'factory', 'memory', 'model-port', 'paper', 'memory/world', 'memory/skills', 'memory/profile', 'memory/timeline', 'memory/minecraft'];
 const good = () => ({ status: { play_profile: 'creative-sandbox', reply_mode: 'blocklist-moderation', connected: true, hud: '' },
   bodies: [{ name: '[AI] Pip' }], errors: [], coglets: names.map(name => ({ name, health: name.startsWith('memory/') ? 'projected' : 'healthy' })) });
 
