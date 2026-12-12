@@ -8,7 +8,7 @@ const panels = [
     <figure><figcaption>Isometric · Y cutaway</figcaption><canvas id="build-iso" width="640" height="300" aria-label="Isometric build projection"></canvas></figure>
     <figure><figcaption>Floorplan · Y layer</figcaption><canvas id="build-floor" width="640" height="300" aria-label="Build layer with helper reach and owner gaze"></canvas></figure>
     <small id="build-legend">Confirmed · dashed planned · amber in flight · pink refused · cyan helper reach · white gaze</small>
-    <p id="voxel-hover" role="status"></p><pre id="voxel-inspection" hidden></pre>
+    <p id="voxel-hover" role="status"></p><div id="voxel-inspection" hidden></div>
     <details id="materials"><summary>Materials</summary><ul id="material-list"></ul></details>`],
   ['work','Work & Factory',`<h2 id="work-goal"></h2>
     <label><input id="hide-housekeeping" type="checkbox" checked> Hide craftmax.md syncs</label>
@@ -19,7 +19,7 @@ const panels = [
   ['bus','Coglets & Bus',`<div id="topology"></div><div id="coglet-inspector" hidden></div>
     <div class="row bus-filters" role="group" aria-label="Bus filters">
     ${['All','Intent','Adapter','Presence','Errors'].map(name =>
-      `<button id="bus-${name.toLowerCase()}" type="button" aria-pressed="${name === 'All'}">${name}</button>`).join('')}
+      `<button id="bus-${name.toLowerCase()}" type="button" aria-pressed="${['Intent','Adapter','Errors'].includes(name)}">${name}</button>`).join('')}
     </div><div id="bus-waterfall"></div>`],
 ];
 export const rackHTML = `<aside id="instrument-rack" aria-label="Instrument rack">
@@ -273,6 +273,7 @@ export const rackScript = String.raw`
     fields(readout,[['Task',taskName(selected)],['Done condition',selected.doneCondition ?? selected.done_condition],
       ['Handoff',selected.handoff ?? selected.loop?.handoff],['Claim',selected.claim ?? selected.loop?.claim],
       ['Verdict',selected.verdict ?? selected.verification?.args ?? selected.verification]],true);
-    inspector.append(readout);
+    const all = make('details'); all.append(make('summary','All fields'),structured(selected));
+    inspector.append(copyJSON(selected),readout,all);
   }
 `;
