@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,7 +19,10 @@ const deferred = () => {
 async function setup(t, { retained = false, discovery = false, delayDispatch = false,
   stopAtAppearance = false, holdHud = false, failFirstCancel = false, holdGoto = false, retryStop = false } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'native-stop-races-'));
-  if (retained) mkdirSync(join(directory, body));
+  if (retained) {
+    const scope = createHash('sha256').update(JSON.stringify({ world: 'default-local', owner: owner.player })).digest('hex');
+    mkdirSync(join(directory, 'coworld', scope, body), { recursive: true });
+  }
   const connector = new EventEmitter();
   const calls = [], guestEvents = [], errors = [], chats = [], statuses = [];
   const entered = deferred(), receipt = deferred(), boot = deferred(), bootEntered = deferred();
