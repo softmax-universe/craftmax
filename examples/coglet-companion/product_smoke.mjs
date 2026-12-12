@@ -66,7 +66,10 @@ test('real product Wasm commits model request, installed action, exact FSF recei
   const { product, calls, outputs, prompts } = await trial(t);
   assert.deepEqual(calls, [{ op: 'mc.goto', body: 'h_pip', args: {} }]);
   assert.equal(prompts.length, 2);
-  assert.equal(JSON.parse(prompts[0].observation_wire_json).pos.x, 1.25);
+  const observation = JSON.parse(prompts[0].observation_wire_json);
+  assert.equal(observation.method, 'mc.state');
+  assert.equal(observation.params.body, 'h_pip');
+  assert.equal(observation.params.data.pos.x, 1.25);
   const trace = product.trace();
   assert.deepEqual(trace.map(e => `${e.guest}:${e.kind}`), ['product:world.observation', 'product:user.request',
     'product:model.result', 'product:body.receipt', 'product:model.result', 'face:face.say']);
