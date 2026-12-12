@@ -89,7 +89,7 @@
   },
   "examples/coglet-companion/product_smoke.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "e2db5f93faabae2ffe59394d2beb2420ded6bb9e64f31acb2c727b604d08ac5e",
+    "executableSignature": "ed1ac5f409d0d94d29d9fb691a221b1909266e86f8981424dc7c3e4bd80532ef",
     "callsSignature": "8ad8482ccd4c21716a828805ff95cbcc5535f6524fdbccbe5c3976a2e2935f82",
     "callCount": 129,
     "sendSites": [
@@ -271,6 +271,14 @@
         "signature": "f941b7b4f5846f1e37e3f7188207820d652673b52eaac7715e3703d407b42764"
       }
     ]
+  },
+  "examples/flightdeck/architectural-summary.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "2e2d1b9516fa364da32b9e0ddc2e137910e8da6f7caceb1fb457bcd20e9227bf",
+    "callsSignature": "08d42e761ca04288c5b9a1c8e0c370b0360ab0e9c59fce87af7b07d487f30e88",
+    "callCount": 16,
+    "sendSites": [],
+    "imports": []
   },
   "examples/flightdeck/build-approval.mjs": {
     "classification": "reviewed-runtime",
@@ -738,8 +746,8 @@
   },
   "examples/flightdeck/memory-inspector.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "c72df848755f8118607cc7c11afca285933987467d188ced62f8f16aefeacac8",
-    "callsSignature": "9c48713d55aaf8864244eb3f7a1bc87da7704a5b47959a1839b4dd39e52ed61a",
+    "executableSignature": "5fdd3bc1c2469a699b9392ea5007fda4c079ba6a26e4975d63b8be4003dcad4c",
+    "callsSignature": "9f82430778ab10a2444e20d8aef8be04010d2cdfa265fe59e3f62d3f40ffbaae",
     "callCount": 66,
     "sendSites": [],
     "imports": [
@@ -834,9 +842,9 @@
   },
   "examples/flightdeck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "de0444e985be7ed81d52bb2ce71ac312afea95f0b160650e72f226120d659050",
-    "callsSignature": "1b2ca54187288fcce4c36e8225415307fce60a3db564ce6bbb42660c3e18ba4c",
-    "callCount": 631,
+    "executableSignature": "273c09023e85d46466292719e003a1246179fb5d8b7ff9efe072e52c1954cdc2",
+    "callsSignature": "5e9b75355569fa92a897bab5a016fd390d5cbd0e872c612315ccdbf0b485c844",
+    "callCount": 635,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
@@ -860,7 +868,7 @@
         "context": "<module>/nativeDeck/admit/pending",
         "callee": "product.chat",
         "type": "CallExpression",
-        "signature": "e15976b7cd39546096fb1b9597b6de76afd32c19d3876b1c2e3c6f399b6d93ba"
+        "signature": "3a1c799f945849f58bdc54beb8f0527eee94ab75dde5ef7b558332f90ee72fab"
       },
       {
         "context": "<module>/nativeDeck/controls",
@@ -977,6 +985,18 @@
         "specifier": "../../coglets/minecraft-product/catalog.json",
         "target": null,
         "signature": "8f6cd92ff2187122ed48589c6f18ec8ed79faabab85472944138fc9065e46338"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./architectural-summary.mjs",
+        "target": "examples/flightdeck/architectural-summary.mjs",
+        "signature": "6ff4dfbfbde30c1e3448c6fc02a82bf620762fe86d4d585941696b6d6a466c21"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./memory-inspector.mjs",
+        "target": "examples/flightdeck/memory-inspector.mjs",
+        "signature": "19d964f2faf49606038cea432dfbfa9de6e49e01b359c5aac9f515603f453fe6"
       },
       {
         "kind": "ImportDeclaration",
@@ -1110,9 +1130,9 @@
   },
   "examples/flightdeck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "47c8f9ac2cd4b7ce882594b3679f41f7b14d85159fce8163c15e53b251e8091b",
-    "callsSignature": "11a4808f4566d13f094b694eb6708ea7ffb970488d84d24484bd6b9acf3b5f3e",
-    "callCount": 381,
+    "executableSignature": "fb26d1281c4a9273fc31c1789815ab80017775a59d23764fdd912654d7bf799d",
+    "callsSignature": "978a3a4c3e997d1401aeb60072f296c73c79cc2c64c4fe76d9d2f6bf6266ba0c",
+    "callCount": 387,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/constructor",
@@ -1639,8 +1659,8 @@
   },
   "examples/flightdeck/ui-memory.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e7e4a25461192024da715e52dc0756bcccd003a2c7b6b977a4877d7ab96c8088",
-    "callsSignature": "bdd7e3ee7b735639cf576b1111f87f803dee7eae64367d069cfe7d4273f54fb2",
+    "executableSignature": "8c9fc9cab3a2ffa3603249c2dda715cf6253d39117d4894d86f5a7a876803c47",
+    "callsSignature": "58928f3ff36e072af2fe7b6e5350baebd6fff4dd44b9480ab7a0cacc42777416",
     "callCount": 1,
     "sendSites": [],
     "imports": [

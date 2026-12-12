@@ -225,8 +225,11 @@ export const memoryScript = String.raw`
         const body = make('dl',undefined,'skill-detail'), schema = argsSchema(skill.description);
         for (const [label,value] of [['Version',skill.version === undefined ? 'Not recorded' : 'v' + scalar(skill.version)],
           ['Description',skill.description ? scalar(skill.description) : 'Not recorded'],['Args schema',schema ?? 'Not declared'],
+          ['Category',skill.category ? scalar(skill.category) : undefined],['Tags',list(skill.tags).map(scalar).join(', ') || undefined],
+          ['Input schema',skill.input_schema ? JSON.stringify(skill.input_schema) : undefined],['Output schema',skill.output_schema ? JSON.stringify(skill.output_schema) : undefined],
           ['Verification',verified ? 'Verified' + (skill.record?.verified_at ? ' · ' + time(skill.record.verified_at) : '') :
             skill.learnedOnly ? scalar(status ?? 'learned') + ' · not execution-verified' : 'Installed, not execution-verified']]) {
+          if (value === undefined) continue;
           const cell = make('dd',value); if (label === 'Args schema' && schema) cell.className = 'mono';
           body.append(make('dt',label),cell);
         }

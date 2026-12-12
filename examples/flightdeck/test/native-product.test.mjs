@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { until } from '../../../connector/test/endpoint.mjs';
-import { COGLET_REVISION } from '../coglet-host.mjs';
+import { COGLET_REVISION, fitsCogletRequest } from '../coglet-host.mjs';
 import { nativeDeck } from '../native-deck.mjs';
 import { NativeProduct, NATIVE_PRODUCT_SOURCES as sources } from '../native-product.mjs';
 
@@ -58,6 +58,27 @@ function fixture(t, { dispatch, act, handle, initiallyOnline = true } = {}) {
   t.after(() => product.close());
   return { product, connector, calls, events, outputs, modelCalls, actionResults, notify, isClosed: () => closed };
 }
+
+test('escaped advisory memory is omitted when the complete chat event exceeds the host frame', async t => {
+  const f = fixture(t, { handle() {} });
+  const memoryContextJson = JSON.stringify({ world: { builds: [{ note: '"'.repeat(7400) }] } });
+  assert.ok(Buffer.byteLength(memoryContextJson) < 16384);
+  const text = 'x'.repeat(4096);
+  await f.product.chat(text, { correlation_id: corr, memoryContextJson });
+  const event = f.events.find(e => e.kind === 'user.request');
+  assert.equal(event.payload.intent, text);
+  assert.equal(event.payload.memory_context_json, undefined);
+  const { guest, ...wire } = event;
+  assert.ok(fitsCogletRequest({ op: 'event', guest, event: wire }));
+  assert.equal(f.isClosed(), false);
+});
+
+test('small advisory memory remains available to the native planner', async t => {
+  const f = fixture(t, { handle() {} });
+  const memoryContextJson = JSON.stringify({ world: { builds: [] } });
+  await f.product.chat('Build a house', { correlation_id: corr, memoryContextJson });
+  assert.equal(f.events.find(e => e.kind === 'user.request').payload.memory_context_json, memoryContextJson);
+});
 
 for (const mode of ['metadata' , 'offline', 'route', 'closed', 'closed-chat']) test(`Deck reacquires custody for the next chat (${mode})`, async t => {
   const directory = mkdtempSync(join(tmpdir(), 'native-reannounce-'));
@@ -881,7 +902,9 @@ test('only the authenticated route supplies planner operations', async t => {
   const f = fixture(t, {
     dispatch(message) {
       const action = message.payload.schema.properties.action.anyOf[1];
-      assert.deepEqual(action.properties.skill.enum, ['query', 'place', 'blueprint', 'kb_search', 'kb_read']);
+      assert.deepEqual(action.properties.skill.enum, ['query', 'place', 'blueprint', 'expand_build_brief', 'compose_site_plan', 'refine_build_details', 'kb_search', 'kb_read']);
+      assert.deepEqual(message.payload.schema.properties.actions.anyOf[1].items.properties.skill.enum,
+        ['query', 'place', 'blueprint', 'kb_search', 'kb_read']);
       return { action: null };
     },
   });

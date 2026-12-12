@@ -553,6 +553,12 @@
           "maximum": 30000000
         }
       }
+    },
+    "entity_id": {
+      "type": "string",
+      "pattern": "^(e_|h_)[0-9A-Za-z_-]+$",
+      "maxLength": 72,
+      "description": "Observed entity UUID (e_) or helper ID (h_); never a display name."
     }
   }
 }
