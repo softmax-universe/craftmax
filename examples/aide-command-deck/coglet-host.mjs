@@ -206,6 +206,7 @@ export class CogletHost {
     await this.close();
     check();
     this.process = new CogletProcess(this.processOptions);
+    this.coworldWarm = false; // Module/replay cache belongs to the replaced process.
     try {
       await this.boot();
       check();

@@ -61,7 +61,8 @@ for (const interrupt of ['model', 'action']) test('real Wasm restarts with a ret
   assert.deepEqual(runtime.sidecar.view.chat.map(message => message.text), ['Interrupted turn']);
   assert.equal((await send('Competing turn')).status, 400);
   adapter.respond(adapter.latest, adapter.applications.at(-1));
-  assert.equal((await pending).status, 200);
+  const response = await pending;
+  assert.equal(response.status, 200, await response.clone().text() + JSON.stringify(runtime.sidecar.view.errors));
   await until(() => modelCalls.length === 2);
   await current.idle;
   assert.deepEqual(modelCalls, ['Interrupted turn', 'Fresh turn']);
