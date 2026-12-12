@@ -1,6 +1,4 @@
 # Worker notes
-- Deck Memory: shared view/search; counts include gaze/receipts. KB=`minecraft-kb.mjs` (26.4). Test: `test/ui-memory-search.test.mjs`; DOM: `scripts/smoke-coglet/memory-ui.mjs`.
-- Timeline: `test/{episodic-timeline,native-timeline}.test.mjs`; preserve recall/SSE. Absence≠air/authorship; require same-cell changes.
 - Demo away on; `CRAFTMAX_AWAY_WORK=off` opts out. Normal servers off. Offline work ≠ text/HUD/pose (`test/away-work.test.mjs`).
 - Episodic: `test/{episodic-timeline,native-timeline}.test.mjs`; advisory `memory/timeline` survives projections/SSE. Absence/proximity≠air/authorship; require same-cell changes.
 - Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
