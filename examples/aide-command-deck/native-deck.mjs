@@ -131,6 +131,16 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const spawnAuthorized = sendSpawn && (createHost || env.CRAFTMAX_INIT === '1');
   const spawns = helperSpawn({ send: spawnAuthorized ? sendSpawn : undefined, fleet: roster, routeFor: ownedRoute,
     isOnline: target => isLive(target) && bodies.get(target)?.owner?.online === true,
+    selectedBody: () => activeBody,
+    sessionFor: route => {
+      const transport = connector.servers?.get(route?.server);
+      if (transport?.ready && !transport.draining && transport.generation === route.generation)
+        return transport.hello?.session;
+    },
+    presenceFor: target => {
+      const observed = liveState(target)?.data?.owner;
+      if (observed?.player === owner && observed.online === true) return observed.presence_epoch;
+    },
     selection: () => selection, select: (target, admit) => controls.selectHelper(target, admit) });
   function hasLiveOwner(target) {
     return !!ownedRoute(target) &&

@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import org.bukkit.Bukkit;
@@ -134,26 +135,34 @@ final class HelperCommand implements CommandExecutor, TabCompleter {
 
     @FunctionalInterface
     interface OwnerSpawn {
-        void spawn(Player player, String kind, String name, CommandSender reply);
+        void spawn(Player player, String kind, String name, CommandSender reply, BooleanSupplier admit);
+    }
+
+    @FunctionalInterface
+    interface SpawnCustody {
+        boolean current(Player owner, String anchor, String session, String presence);
     }
 
     static boolean spawnFor(CommandSender sender, String[] args, boolean enabled,
-                            Function<UUID, String> playerId, java.util.function.BiPredicate<UUID, String> anchored,
+                            Function<UUID, String> playerId, SpawnCustody custody,
                             OwnerSpawn spawn) {
-        // args: spawn-for <owner> <anchor helper> <kind> [name]. The anchor binds this console to the adapter world.
+        // spawn-for <owner> <anchor helper> <hello nonce> <presence epoch> <kind> [name]
         if (!enabled || !(sender instanceof ConsoleCommandSender || sender instanceof RemoteConsoleCommandSender)
-                || !sender.hasPermission("craftmax.staff") || args.length < 4 || args.length > 5
+                || !sender.hasPermission("craftmax.staff") || args.length < 6 || args.length > 7
                 || !args[1].matches("p_[A-Za-z0-9_-]{1,70}") || !args[2].matches("h_[A-Za-z0-9_-]{1,70}")
-                || !Set.of("allay", "golem").contains(args[3])
-                || args.length == 5 && !args[4].matches("[A-Za-z0-9]{1,16}")) {
+                || !Set.of("allay", "golem").contains(args[5])
+                || args.length == 7 && !args[6].matches("[A-Za-z0-9]{1,16}")) {
             sender.sendMessage("helper: spawn unavailable"); return true;
         }
         var owners = Bukkit.getOnlinePlayers().stream()
             .filter(p -> p.isOnline() && args[1].equals(playerId.apply(p.getUniqueId()))).limit(2).toList();
-        if (owners.size() != 1 || !anchored.test(owners.getFirst().getUniqueId(), args[2])) {
+        if (owners.size() != 1) {
             sender.sendMessage("helper: spawn unavailable"); return true;
         }
-        spawn.spawn(owners.getFirst(), args[3], args.length == 5 ? args[4] : null, sender);
+        Player owner = owners.getFirst();
+        BooleanSupplier admit = () -> custody.current(owner, args[2], args[3], args[4]);
+        if (!admit.getAsBoolean()) { sender.sendMessage("helper: spawn unavailable"); return true; }
+        spawn.spawn(owner, args[5], args.length == 7 ? args[6] : null, sender, admit);
         return true;
     }
 

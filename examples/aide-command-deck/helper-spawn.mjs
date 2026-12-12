@@ -4,6 +4,7 @@ const unavailable = { error: 'spawn_unavailable' };
 const kinds = new Set(['allay', 'golem']);
 const requestedKinds = new Set([...kinds, 'villager']);
 const namePattern = /^[A-Za-z0-9]{1,16}$(?![\s\S])/;
+export const spawnToken = value => typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$(?![\s\S])/.test(value);
 export const spawnKind = kind => kinds.has(kind);
 export function validName(name, env) {
   return typeof name === 'string' && namePattern.test(name) && sanitize(name, env) === name;
@@ -41,7 +42,7 @@ export async function helperSpawnRequest(req, json, origin, spawn) {
   }
 }
 
-export function helperSpawn({ send, fleet, routeFor, isOnline, selection, select, timeoutMs = 8000 }) {
+export function helperSpawn({ send, fleet, routeFor, isOnline, selectedBody, sessionFor, presenceFor, selection, select, timeoutMs = 8000 }) {
   let pending;
   function capacity() {
     const bodies = fleet();
@@ -51,8 +52,10 @@ export function helperSpawn({ send, fleet, routeFor, isOnline, selection, select
   }
   function availability() {
     const max = capacity();
-    const anchor = fleet().find(body => isOnline(body.body));
-    return send && max && anchor ? { max, anchor: anchor.body, route: routeFor(anchor.body) } : null;
+    const anchor = selectedBody(), route = routeFor(anchor);
+    const session = sessionFor(route), presence = presenceFor(anchor);
+    return send && max && route && isOnline(anchor) && spawnToken(session) && spawnToken(presence)
+      ? { max, anchor, route, session, presence } : null;
   }
   return {
     status() {
@@ -75,18 +78,19 @@ export function helperSpawn({ send, fleet, routeFor, isOnline, selection, select
       pending = attempt;
       // Owner/route loss is latched: a later return of the same owner cannot revive this attempt.
       const current = () => {
-        if (!attempt.lost && routeFor(available.anchor) === available.route && isOnline(available.anchor)) return true;
+        if (!attempt.lost && routeFor(available.anchor) === available.route && isOnline(available.anchor) &&
+            sessionFor(available.route) === available.session && presenceFor(available.anchor) === available.presence) return true;
         attempt.lost = true;
         return false;
       };
       attempt.watch = current;
       const admit = () => {
-        if (!current() || capacity() !== available.max || fleet().length >= available.max) return false;
+        if (!current() || selection() !== selectedBefore || capacity() !== available.max || fleet().length >= available.max) return false;
         attempt.dispatched = true;
         return true;
       };
       try {
-        const target = await send(request, admit, available.anchor);
+        const target = await send(request, admit, available);
         if (!target || !attempt.dispatched || !current()) return;
         const confirmed = () => {
           const route = attempt.observed.get(target);

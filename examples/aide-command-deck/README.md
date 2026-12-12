@@ -338,8 +338,8 @@ host. Set `flightdeck-spawn: true` in Paper's adapter config or
 server and Deck. The Paper and Fabric demo launchers write the server opt-in
 when started with `CRAFTMAX_DECK_SPAWN=1`. Set `max-helpers-per-owner` above the
 current fleet size (`CRAFTMAX_MAX_HELPERS_PER_OWNER` with the demo launchers).
-The owner pinned by `CRAFTMAX_OWNER` must be online with an existing live helper
-so the Deck can read the authenticated capacity advertisement. Set
+The owner pinned by `CRAFTMAX_OWNER` must be online with a selected live helper
+so the Deck can read its authenticated owner state and capacity advertisement. Set
 `CRAFTMAX_INIT=1` when the native Deck should initialize state for newly
 spawned helpers and automatically switch to them.
 
@@ -347,14 +347,16 @@ spawned helpers and automatically switch to them.
 letters or digits and must be on the server's approved list. Leaving it blank
 uses the first approved name. The Villager card is disabled because the
 reference villager commands create unowned fixtures. The console hook resolves
-the exact pinned wire owner and applies native spawn policy, including capacity
+the exact pinned wire owner, matches the adapter hello nonce and selected
+helper's presence epoch, and applies native spawn policy, including capacity
 consumed by unloaded helpers. The browser sends an exact-Origin JSON POST with
 `kind` and optional `name`. Disabled or refused requests return
 `403 spawn_unavailable`.
 
 The Deck waits for a matching owned `body.appeared` from the authenticated
-adapter before confirming the request. The normal fleet stream supplies the new
-pill and the target lock follows when the existing selection guards permit.
+adapter before confirming the request. An owner presence change revokes a
+pending spawn confirmation or target lock, including a quick logout and rejoin
+that still appears online. The normal fleet stream supplies the new pill.
 If confirmation expires, the Deck reports an unconfirmed request. Check the
 live roster or server before requesting another spawn.
 

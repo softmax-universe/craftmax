@@ -368,11 +368,9 @@ class HelperBodiesCommandTest extends HelperBodiesFixture {
             doNothing().when(owner).closeInventory();menus.close(owner.getUniqueId());assertTrue(views.isEmpty());
         }
     }
-
     private YamlConfiguration persisted() {
         return YamlConfiguration.loadConfiguration(directory.resolve("bodies.yml").toFile());
     }
-
     @Test void staffSpawnResolvesOnlyPinnedOnlineOwnerAndUsesPersistentCapacity() throws Exception {
         config.set("max-helpers-per-owner", 2);
         var helpers = new HelperBodies(plugin);
@@ -383,27 +381,49 @@ class HelperBodiesCommandTest extends HelperBodiesFixture {
         bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(owner));
         var playerId = HelperBodies.class.getDeclaredMethod("playerId", UUID.class);
         playerId.setAccessible(true);
-        String pinned = (String) playerId.invoke(helpers, owner.getUniqueId());
+        UUID ownerId = owner.getUniqueId();
+        String pinned = (String) playerId.invoke(helpers, ownerId);
+        bukkit.when(() -> Bukkit.getPlayer(ownerId)).thenReturn(owner);
+        var chunk = loadedChunk(); when(world.getChunkAt(any(Location.class))).thenReturn(chunk);
         command(helpers, owner, "spawn", "Pip", "allay");
         String anchor = persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
         assertEquals(1, spawned.size());
-
-        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, anchor, "golem", "Dot"});
+        var endpoint = mock(Endpoint.class);
+        var session = new com.softmax.craftmax.adapter.core.Session(helpers);
+        field(helpers, "endpoint", endpoint);
+        field(helpers, "connection", session);
+        doCallRealMethod().when(endpoint).connected(any(), anyString());
+        when(endpoint.connected(session)).thenReturn(true);
+        Object body = ((Map<?, ?>) field(helpers, "bodies")).get(anchor);
+        String epoch = (String) field(body, "presenceEpoch");
+        String nonce = session.nonce();
+        String[] valid = {"spawn-for", pinned, anchor, nonce, epoch, "golem", "dot"};
+        helpers.onCommand(rcon, null, "helper", valid);
         assertEquals(1, spawned.size());
         config.set("flightdeck-spawn", true);
-        helpers.onCommand(owner, null, "helper", new String[]{"spawn-for", pinned, anchor, "golem", "Dot"});
-        for (String[] args : List.of(new String[]{"spawn-for", "p_other", anchor, "golem", "Dot"},
-            new String[]{"spawn-for", pinned, "h_foreign", "golem", "Dot"},
-            new String[]{"spawn-for", pinned, anchor, "villager", "Dot"},
-            new String[]{"spawn-for", pinned, anchor, "golem", "Dot;stop"})) {
+        helpers.onCommand(owner, null, "helper", valid);
+        for (String[] args : List.of(new String[]{"spawn-for", "p_other", anchor, nonce, epoch, "golem", "Dot"},
+            new String[]{"spawn-for", pinned, "h_foreign", nonce, epoch, "golem", "Dot"},
+            new String[]{"spawn-for", pinned, anchor, nonce, epoch, "villager", "Dot"},
+            new String[]{"spawn-for", pinned, anchor, nonce, epoch, "golem", "Dot;stop"},
+            new String[]{"spawn-for", pinned, anchor, UUID.randomUUID().toString(), epoch, "golem", "Dot"})) {
             helpers.onCommand(rcon, null, "helper", args);
         }
+        when(endpoint.connected(session)).thenReturn(false);
+        helpers.onCommand(rcon, null, "helper", valid);
+        when(endpoint.connected(session)).thenReturn(true);
+        // Rotate after native admission, while the owner still appears online.
+        String rejoined = UUID.randomUUID().toString();
+        when(owner.getLocation()).thenAnswer(call -> {
+            field(body, "presenceEpoch", rejoined);
+            return new Location(world, 0, 77, 0);
+        });
+        helpers.onCommand(rcon, null, "helper", valid);
+        helpers.onCommand(rcon, null, "helper", valid);
         assertEquals(1, spawned.size());
-
-        var endpoint = mock(Endpoint.class);
-        field(helpers, "endpoint", endpoint);
-        field(helpers, "connection", new Object());
-        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, anchor, "golem", "dot"});
+        assertEquals(Set.of(anchor), persisted().getConfigurationSection("helpers").getKeys(false));
+        valid[4] = rejoined;
+        helpers.onCommand(rcon, null, "helper", valid);
         assertEquals(2, spawned.size());
         assertInstanceOf(IronGolem.class, spawned.get(1));
         Set<String> ids = persisted().getConfigurationSection("helpers").getKeys(false);
@@ -412,13 +432,12 @@ class HelperBodiesCommandTest extends HelperBodiesFixture {
         verify(rcon).sendMessage("helper: spawned " + id);
         verify(endpoint).event(eq("body.appeared"), eq(id), argThat(data ->
             data.get("capabilities") instanceof java.util.Map<?, ?> caps && Integer.valueOf(2).equals(caps.get("max_helpers_per_owner"))));
-        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, anchor, "allay"});
+        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, anchor, nonce, rejoined, "allay"});
         verify(rcon).sendMessage("helper: already has a helper (limit 2)");
         when(owner.isOnline()).thenReturn(false);
-        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, anchor, "allay"});
+        helpers.onCommand(rcon, null, "helper", new String[]{"spawn-for", pinned, anchor, nonce, rejoined, "allay"});
         assertEquals(2, spawned.size());
     }
-
     @Test void defaultCapIsOneAndTeamAliasCannotBypassIt() throws Exception {
         HelperBodies helpers = new HelperBodies(plugin);
         command(helpers, owner, "spawn", "Pip", "allay");

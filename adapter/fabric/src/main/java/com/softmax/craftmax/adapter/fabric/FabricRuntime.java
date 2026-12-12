@@ -152,6 +152,9 @@ final class FabricRuntime implements ActionHandler {
         spawn(owner,name,"allay");
     }
     String spawn(ServerPlayer owner,String name,String kind) throws IOException {
+        return spawn(owner,name,kind,()->true);
+    }
+    String spawn(ServerPlayer owner,String name,String kind,java.util.function.BooleanSupplier admit) throws IOException {
         assertThread();
         if(!Set.of("allay","golem").contains(kind))throw new IllegalArgumentException("spawn <name> [allay|golem]");
         if(!FabricState.validName(name)) throw new IllegalArgumentException("name must be 1..24 ASCII letters/digits (start with a letter)");
@@ -159,6 +162,7 @@ final class FabricRuntime implements ActionHandler {
         checkHelperCapacity(owner.getUUID());
         ServerLevel level=(ServerLevel)owner.level();
         if(!claimed(owner.getUUID(),level.dimension().identifier().toString(),new Vec3(owner.getX(),owner.getY(),owner.getZ()))) throw new IllegalArgumentException("claim here first");
+        if(!admit.getAsBoolean()) throw new IllegalArgumentException("helper: spawn unavailable");
         net.minecraft.world.entity.Mob allay=kind.equals("golem")?EntityTypes.IRON_GOLEM.create(level,EntitySpawnReason.COMMAND):EntityTypes.ALLAY.create(level,EntitySpawnReason.COMMAND);
         if(allay==null) throw new IllegalStateException("cannot create helper");
         allay.snapTo(owner.getX()+1,owner.getY()+(kind.equals("allay")?1:0),owner.getZ());
@@ -166,6 +170,7 @@ final class FabricRuntime implements ActionHandler {
         var h=new FabricState.Helper(id,owner.getUUID(),name,allay.getUUID(),level.dimension().identifier().toString(),kind,allay.chunkPosition().x(),allay.chunkPosition().z());
         FabricBody body=new FabricBody(this,h,allay);
         if(!body.canRoam(body.position()) || body.blocked(body.position())) throw new IllegalArgumentException("spawn obstructed or outside claim");
+        if(!admit.getAsBoolean()) throw new IllegalArgumentException("helper: spawn unavailable");
         state.helpers.put(id,h);
         try { state.save(); } catch(IOException e) { state.helpers.remove(id); throw e; }
         // ENTITY_LOAD may run inline during addFreshEntity. Publish one body/runner

@@ -549,9 +549,11 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     }
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length == 0) return false;
-        if (args[0].equals("spawn-for"))
-            return HelperCommand.spawnFor(sender, args, flightdeckSpawn(), this::playerId,
-                (owner, anchor) -> owner.toString().equals(index.getString("helpers." + anchor + ".owner")), this::spawnHelper);
+        if (args[0].equals("spawn-for")) return HelperCommand.spawnFor(sender, args, flightdeckSpawn(), this::playerId,
+                (owner, anchor, nonce, epoch) -> {
+                    Body b = bodies.get(anchor);
+                    return b != null && b.player() == owner && owner.isOnline() && b.presenceEpoch.equals(epoch) && endpoint != null && endpoint.connected(connection, nonce);
+                }, this::spawnHelper);
         if (args[0].equals("hud")) {
             return HelperHud.handleCommand(sender, args, (normalized, mood) -> {
                 Body target = bodies.get(args[1]);
@@ -601,7 +603,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 player.sendMessage(claimRadius() >= WORLD_RADIUS ? "helper: claimed this world" : "helper: claimed " + width + " x " + width + " plot");
             }
             case "spawn", "spawn-team" -> spawnHelper(player, args.length > 3 ? "" : args.length > 2 ? args[2] : "allay",
-                args.length > 1 ? args[1] : null, player);
+                args.length > 1 ? args[1] : null, player, () -> true);
             case "dismiss" -> {
                 if (existing == null) break;
                 menus.closeBody(existing.id); existing.runner.cancel("body_gone"); emit("body.gone", existing, Map.of("reason", "removed"));
@@ -612,18 +614,18 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         }
         return true;
     }
-    private void spawnHelper(Player player, String kind, String requested, CommandSender reply) {
+    private void spawnHelper(Player player, String kind, String requested, CommandSender reply, java.util.function.BooleanSupplier admit) {
         if (!opening.allows(player.getUniqueId()) || reply != player && (!terrainReady() || kills.global() || !audit.healthy())) { reply.sendMessage("helper: switched_off"); return; }
         UUID owner = player.getUniqueId();
         var live = bodies.values().stream().filter(b -> b.owner.equals(owner)).map(b -> b.id).toList();
-        if (HelperCommand.ownedCount(index.getConfigurationSection("helpers"), owner, live) >= maxHelpersPerOwner) {
-            reply.sendMessage("helper: already has a helper (limit " + maxHelpersPerOwner + ")"); return;
-        }
+        if (HelperCommand.ownedCount(index.getConfigurationSection("helpers"), owner, live) >= maxHelpersPerOwner)
+            { reply.sendMessage("helper: already has a helper (limit " + maxHelpersPerOwner + ")"); return; }
         String name = HelperCommand.approvedName(plugin.getConfig().getStringList("names"), requested);
         if (name == null) { reply.sendMessage("helper: name not approved"); return; }
         if (!Set.of("allay", "golem").contains(kind)) { reply.sendMessage("helper: spawn <name> [allay|golem]"); return; }
         Location at = player.getLocation().add(2, kind.equals("golem")?0:1, 0);
         String id = "h_" + UUID.randomUUID();
+        if (!admit.getAsBoolean()) { reply.sendMessage("helper: spawn unavailable"); return; }
         Mob al = HelperCommand.spawnMob(at, kind, e -> {
             configure(e, name);
             var data = e.getPersistentDataContainer();

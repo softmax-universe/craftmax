@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { bodyId, endpoint, until } from '../../../connector/test/endpoint.mjs';
+import stateEvent from '../../../spec/v0.1/examples/valid/event.mc.state.json' with { type: 'json' };
 import appearance from '../../../spec/v0.1/examples/valid/event.body.appeared.json' with { type: 'json' };
 import { helperSpawn } from '../helper-spawn.mjs';
 import { configuredSpawn, launch } from '../run.mjs';
@@ -14,6 +15,10 @@ import { createSidecarHandler, Sidecar } from '../sidecar.mjs';
 import { fixture, harness, response, wait } from './ui-harness.mjs';
 
 const owner = 'p_19c2b04d', pip = bodyId(1), dot = bodyId(2);
+const session = '0bee5e00-b400-4262-9ec9-c286f20659e0';
+const presence = 'a1ba70a9-8db5-424f-8fbb-19ccc7b13b02';
+const nextPresence = 'ac7e107f-89de-460a-aa48-40b8987de896';
+const custody = { selectedBody: () => pip, sessionFor: () => session, presenceFor: () => presence };
 const password = 'fixture-operator-password';
 const denied = { error: 'spawn_unavailable' };
 const listen = async server => {
@@ -91,7 +96,7 @@ test('reservation requires fresh owned appearance and fences route or manual sel
   const anchor = { body: pip, capabilities: { max_helpers_per_owner: 2 } };
   const bodies = [anchor], locks = [];
   let selected = pip, reply, online = true;
-  const spawn = helperSpawn({ fleet: () => bodies, routeFor: id => routes.get(id),
+  const spawn = helperSpawn({ ...custody, fleet: () => bodies, routeFor: id => routes.get(id),
     isOnline: () => online, selection: () => selected, select: async id => locks.push(id),
     timeoutMs: 20, send: (_request, admit) => new Promise(resolve => {
       assert.equal(admit(), true);
@@ -134,7 +139,7 @@ test('owner loss during a pending spawn is latched and cannot be revived', async
   const anchor = { body: pip, capabilities: { max_helpers_per_owner: 2 } };
   const bodies = [anchor];
   let online = true, reply;
-  const spawn = helperSpawn({ fleet: () => bodies, routeFor: id => routes.get(id), isOnline: () => online,
+  const spawn = helperSpawn({ ...custody, fleet: () => bodies, routeFor: id => routes.get(id), isOnline: () => online,
     selection: () => pip, select: async () => assert.fail('lost attempt must not lock'), timeoutMs: 50,
     send: (_request, admit) => new Promise(resolve => { assert.equal(admit(), true); reply = resolve; }) });
   const result = spawn.spawn({ kind: 'golem' });
@@ -153,13 +158,15 @@ test('dispatch admission rechecks online owner, route and capacity after transpo
   const anchor = { body: pip, capabilities: { max_helpers_per_owner: 2 } };
   for (const revoke of [
     state => { state.online = false; },
+    state => { state.presence = nextPresence; },
+    state => { state.session = nextPresence; },
     state => { state.route = { generation: 2 }; },
     state => { state.fleet.push({ body: dot, capabilities: anchor.capabilities }); },
   ]) {
-    const state = { online: true, route, fleet: [anchor] };
+    const state = { online: true, route, presence, session, fleet: [anchor] };
     let dispatch;
-    const spawn = helperSpawn({ fleet: () => state.fleet, routeFor: () => state.route,
-      isOnline: () => state.online, selection: () => pip, send: (_request, admit) => new Promise(resolve => {
+    const spawn = helperSpawn({ ...custody, fleet: () => state.fleet, routeFor: () => state.route,
+      isOnline: () => state.online, presenceFor: () => state.presence, sessionFor: () => state.session, selection: () => pip, send: (_request, admit) => new Promise(resolve => {
         dispatch = () => { assert.equal(admit(), false); resolve(); };
       }),
     });
@@ -167,6 +174,46 @@ test('dispatch admission rechecks online owner, route and capacity after transpo
     revoke(state);
     dispatch();
     assert.equal(await result, undefined);
+  }
+});
+
+test('online epoch change denies enrollment and selection', async () => {
+  const route = { generation: 1 };
+  const anchor = { body: pip, capabilities: { max_helpers_per_owner: 2 } };
+  const candidate = { ...anchor, body: dot, kind: 'golem' };
+  for (const changeDuringSelection of [false, true]) {
+    let epoch = presence, reply, finishSelection, selected = false;
+    const bodies = [anchor];
+    const spawn = helperSpawn({ ...custody, fleet: () => bodies, routeFor: () => route,
+      isOnline: () => true, presenceFor: () => epoch, selection: () => pip, timeoutMs: 50,
+      send: (_request, admit, pin) => new Promise(resolve => {
+        assert.equal(pin.presence, presence);
+        assert.equal(admit(), true);
+        reply = resolve;
+      }),
+      select: async (_target, admit) => {
+        assert.equal(changeDuringSelection, true, 'revoked appearance must never reach selection');
+        await new Promise(resolve => { finishSelection = resolve; });
+        if (!admit()) throw Error('selection custody changed');
+        selected = true;
+      },
+    });
+    const pending = spawn.spawn({ kind: 'golem' });
+    if (!changeDuringSelection) {
+      epoch = nextPresence;
+      spawn.reconcile();
+    }
+    bodies.push(candidate);
+    spawn.observe(dot);
+    reply(dot);
+    if (changeDuringSelection) {
+      await until(() => finishSelection);
+      epoch = nextPresence;
+      spawn.reconcile();
+      finishSelection();
+    }
+    assert.deepEqual(await pending, changeDuringSelection ? { confirmed: true, selected: false } : undefined);
+    assert.equal(selected, false);
   }
 });
 
@@ -198,7 +245,7 @@ async function rconFixture(t, respond, closed) {
 }
 
 test('HTTP → pinned RCON → authenticated fleet stream → target lock', { timeout: 5000 }, async t => {
-  const adapter = await endpoint(t, { bodies: [pip] });
+  const adapter = await endpoint(t, { bodies: [pip], session });
   const home = mkdtempSync(join(tmpdir(), 'deck-spawn-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const token = join(home, 'token'), commands = [], booted = [];
@@ -211,7 +258,16 @@ test('HTTP → pinned RCON → authenticated fleet stream → target lock', { ti
     event.params.data.capabilities.max_helpers_per_owner = cap;
     ws.send(JSON.stringify(event));
   }
-  adapter.announce = announce;
+  function observeOwner(ws, epoch) {
+    const event = structuredClone(stateEvent.message);
+    Object.assign(event.params, { body: pip, seq: ++ws.seq, at: Date.now() });
+    Object.assign(event.params.data.owner, { player: owner, presence_epoch: epoch });
+    ws.send(JSON.stringify(event));
+  }
+  adapter.announce = (ws, id) => {
+    announce(ws, id);
+    observeOwner(ws, presence);
+  };
   let rconClosed = 0;
   const rconPort = await rconFixture(t, command => {
     commands.push(command);
@@ -231,9 +287,15 @@ test('HTTP → pinned RCON → authenticated fleet stream → target lock', { ti
   assert.equal(initial.status.max_helpers_per_owner, 2);
   assert.deepEqual(initial.bodies.map(b => b.body), [pip]);
   assert.deepEqual(await send(runtime.origin, { value: { kind: 'villager' } }), [403, denied]);
+  const revoked = send(runtime.origin, { value: { kind: 'golem', name: 'Dot' } });
+  await until(() => commands.length === 1);
+  observeOwner(adapter.latest, nextPresence);
+  assert.deepEqual(await revoked, [403, denied]);
+  assert.equal((await overview()).status.body, pip);
   const pending = send(runtime.origin, { value: { kind: 'golem', name: 'Dot' } });
-  await until(() => rconClosed === 1);
-  assert.deepEqual(commands, ['helper spawn-for ' + owner + ' ' + pip + ' golem Dot']);
+  await until(() => rconClosed === 2);
+  assert.deepEqual(commands, [presence, nextPresence].map(epoch =>
+    ['helper', 'spawn-for', owner, pip, session, epoch, 'golem', 'Dot'].join(' ')));
   assert.deepEqual(await send(runtime.origin), [403, denied]);
   assert.deepEqual((await overview()).bodies.map(b => b.body), [pip]);
   assert.equal((await overview()).status.body, pip);
@@ -247,7 +309,7 @@ test('HTTP → pinned RCON → authenticated fleet stream → target lock', { ti
   assert.deepEqual(confirmed.bodies.map(b => b.body), [pip, dot]);
   assert.equal(confirmed.status.body, dot);
   assert.deepEqual(await send(runtime.origin), [403, denied]);
-  assert.equal(commands.length, 1);
+  assert.equal(commands.length, 2);
   for (const path of ['/api/overview', '/api/trace'])
     assert.doesNotMatch(await (await fetch(runtime.origin + path, { signal: t.signal })).text(),
       /fixture-operator-password|helper spawn-for/);

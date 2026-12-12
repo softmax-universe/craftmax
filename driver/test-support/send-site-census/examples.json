@@ -448,15 +448,15 @@
   },
   "examples/aide-command-deck/helper-spawn.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "5f73a9ceb3b4aade05f1f8cb6f83c9467c25eca465ea6af19a9d01acd5288335",
-    "callsSignature": "dc9410161dfb9068334cf2dd951df74b8973a25b154d7ad77ed81445d59e7b9c",
-    "callCount": 83,
+    "executableSignature": "a567281893a34846234dfb4ae868171bb352ce2feb983c7e6aa03fbb4237a027",
+    "callsSignature": "1ea2ecc152c0fb2bf0a3d06087288869cfdb04a3d59aa26d271088d8bb61aa66",
+    "callCount": 90,
     "sendSites": [
       {
         "context": "<module>/helperSpawn/target",
         "callee": "send",
         "type": "CallExpression",
-        "signature": "0d9d1725d65cf9e0ce4e483e66242d2c0b45465001a24ba541b8bad72f44e72c"
+        "signature": "ab634cd694ebe49a6361c528a570a961f8474af66631f7ee82e2f461466b63e3"
       }
     ],
     "imports": [
@@ -628,9 +628,9 @@
   },
   "examples/aide-command-deck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "e20bd86e2b0f353d73e4071fb84da010e1b4162b7dc08b050de6bfa942b043d6",
-    "callsSignature": "2c92115026b6a1903bc303ceaefd86df0955ee9e7d5dc38869b5c98ac5f8a8ba",
-    "callCount": 771,
+    "executableSignature": "0a2d7343664c1c6d4a86900e0ffbb2d6d44803f3e5bd0d2edbb72749d888a61e",
+    "callsSignature": "e535d7c146283e0b46666c8c6627798aaa670517605c9c8e0a2227a931af1076",
+    "callCount": 773,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
@@ -1195,9 +1195,9 @@
   },
   "examples/aide-command-deck/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "5b907ccaa96e576d26ac0eaf3d9ab85fc6e071c25c72d30814131143269c3fbe",
-    "callsSignature": "98e3c468184d880ba29ae48fd08031f6d5114d3908b4a7042847dea007fbec6e",
-    "callCount": 91,
+    "executableSignature": "34e8a278035e8f704fa8d1023ce87035e6ec7fcc05a912f3e58fdb54360433e8",
+    "callsSignature": "02fa3b4db264ecc12df63874a32b2c9b5f5dbd93ef03d4de2daa3033eb266bdf",
+    "callCount": 93,
     "sendSites": [],
     "imports": [
       {
@@ -1288,7 +1288,7 @@
         "kind": "ImportDeclaration",
         "specifier": "./helper-spawn.mjs",
         "target": "examples/aide-command-deck/helper-spawn.mjs",
-        "signature": "8a8a84a3445c6b2bb4279736d2c8b0a1ec130abcfe757f99caebe64130a95ae6"
+        "signature": "5b8be6b0236279d39ed5d6849274869cf5cb11b1131df4ee26b6a403d07d12eb"
       },
       {
         "kind": "ImportDeclaration",

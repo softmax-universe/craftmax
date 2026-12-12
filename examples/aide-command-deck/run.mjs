@@ -14,7 +14,7 @@ import { createHudSync } from './hud.mjs';
 import { Rcon } from '../../driver/src/rcon.mjs';
 import { ownerTraceConnector } from './trace.mjs';
 import { redactor } from '../../connector/security.mjs';
-import { spawnKind, validName } from './helper-spawn.mjs';
+import { spawnKind, spawnToken, validName } from './helper-spawn.mjs';
 import { nativeDeck } from './native-deck.mjs';
 import { restoreNativeConversation } from './native-conversation.mjs';
 
@@ -30,13 +30,14 @@ export function configuredSpawn(env, owner) {
     if (!adapter || !['ws:', 'wss:'].includes(adapter.protocol) ||
         !['127.0.0.1', '[::1]'].includes(adapter.hostname)) return;
   }
-  return async ({ kind, name }, admit, anchor) => {
-    if (!spawnKind(kind) || !bodyPattern.test('helper: spawned ' + anchor) || (name !== undefined && !validName(name, env))) return;
+  return async ({ kind, name }, admit, { anchor, session, presence } = {}) => {
+    if (!spawnKind(kind) || !bodyPattern.test('helper: spawned ' + anchor) ||
+        !spawnToken(session) || !spawnToken(presence) || (name !== undefined && !validName(name, env))) return;
     // Allow time for native entity creation and persistence.
     const rcon = await Rcon.connect({ host, port, password, timeoutMs: 3000 });
     try {
       // The command resolves the exact wire owner against online players and repeats native capacity checks.
-      const args = ['helper', 'spawn-for', owner, anchor, kind];
+      const args = ['helper', 'spawn-for', owner, anchor, session, presence, kind];
       if (name !== undefined) args.push(name);
       const reply = await rcon.run(args.join(' '), admit);
       return bodyPattern.exec(reply.trim())?.[1];

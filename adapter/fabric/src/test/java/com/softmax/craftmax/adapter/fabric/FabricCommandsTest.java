@@ -85,7 +85,7 @@ class FabricCommandsTest {
         assertEquals(1,execute("spawn","pIP allay"));verify(runtime).spawn(player,"Pip");
         assertEquals(0,execute("spawn","NotApproved"));assertTrue(failure.getLast().contains("not approved"));verify(runtime,never()).spawn(player,"NotApproved");
         runtime.state.helpers.put("h_own",new FabricState.Helper("h_own",owner,"Pip",UUID.randomUUID(),"minecraft:overworld"));
-        assertEquals(0,execute("spawn","Dot"));assertTrue(failure.getLast().contains("already has"));verify(runtime,never()).spawn(player,"Dot");
+        assertEquals(0,execute("spawn","Dot"));assertTrue(failure.getLast().contains("already has"),failure.getLast());verify(runtime,never()).spawn(player,"Dot");
     }
     @Test void flightdeckSpawnUsesPinnedOnlineOwnerAndNativeCapacity() throws Exception {
         var player=mock(ServerPlayer.class);var owner=UUID.randomUUID();
@@ -99,32 +99,79 @@ class FabricCommandsTest {
         config.setProperty("port","0");config.setProperty("flightdeck-spawn","true");
         runtime=spy(new FabricRuntime(server,dir,config));
         var anchor=rememberHelper(owner,"Pip","allay");
-        args=runtime.state.playerId(owner)+" "+anchor.id()+" golem dot";
+        var session=new com.softmax.craftmax.adapter.core.Session(runtime);
+        var level=mock(net.minecraft.server.level.ServerLevel.class);
+        when(player.level()).thenReturn(level);
+        when(level.dimension()).thenReturn(net.minecraft.world.level.Level.OVERWORLD);
+        when(players.getPlayer(owner)).thenReturn(player);
+        var entity=mock(net.minecraft.world.entity.Mob.class);
+        when(entity.level()).thenReturn(level);
+        when(entity.getNavigation()).thenReturn(mock(net.minecraft.world.entity.ai.navigation.PathNavigation.class));
+        var firstBody=new FabricBody(runtime,anchor,entity);
+        String epoch=firstBody.presenceEpoch;
+        attachSession(session);
+        runtime.bodies.put(anchor.id(),firstBody);
+        String prefix=runtime.state.playerId(owner)+" "+anchor.id()+" "+session.nonce()+" ";
+        args=prefix+epoch+" golem dot";
         assertEquals(0,execute("spawn-for",args));
-        assertTrue(failure.getLast().contains("already has"));
-        assertEquals(0,execute("spawn-for","p_other "+anchor.id()+" golem Dot"));
-        assertEquals(0,execute("spawn-for",runtime.state.playerId(owner)+" h_foreign golem Dot"));
+        assertTrue(failure.getLast().contains("already has"),failure.getLast());
+        assertEquals(0,execute("spawn-for","p_other "+anchor.id()+" "+session.nonce()+" "+epoch+" golem Dot"));
+        assertEquals(0,execute("spawn-for",runtime.state.playerId(owner)+" h_foreign "+session.nonce()+" "+epoch+" golem Dot"));
         assertEquals(0,execute("spawn-for",args+";stop"));
-        assertEquals(0,execute("spawn-for",runtime.state.playerId(owner)+" "+anchor.id()+" villager Dot"));
+        assertEquals(0,execute("spawn-for",prefix+epoch+" villager Dot"));
         when(source.getEntity()).thenReturn(player);
         assertEquals(0,execute("spawn-for",args));
         when(source.getEntity()).thenReturn(null);
         when(permissions.hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_OWNER)).thenReturn(false);
         assertEquals(0,execute("spawn-for",args));
         when(permissions.hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_OWNER)).thenReturn(true);
-        runtime.endpoint.shutdown();
+
         config.setProperty("max-helpers-per-owner","2");
         runtime=spy(new FabricRuntime(server,dir,config));
-        doReturn("h_fixture").when(runtime).spawn(player,"Dot","golem");
+        session=new com.softmax.craftmax.adapter.core.Session(runtime);
+        var endpoint=attachSession(session);
+        prefix=runtime.state.playerId(owner)+" "+anchor.id()+" "+session.nonce()+" ";
+        args=prefix+epoch+" golem dot";
         var dispatcher=new CommandDispatcher<CommandSourceStack>();
         FabricCommands.register(dispatcher,()->runtime);
-        runtime.state.helpers.clear();
-        assertEquals(0,dispatcher.execute("helper spawn-for "+args,source),"anchor must be a known helper of the owner");
-        runtime.state.helpers.put(anchor.id(),anchor);
+        assertEquals(0,dispatcher.execute("helper spawn-for "+args,source),"persisted anchor without live presence must fail");
+        var live=new FabricBody(runtime,anchor,entity);
+        live.presenceEpoch=epoch;
+        runtime.bodies.put(anchor.id(),live);
+        assertEquals(0,execute("spawn-for",runtime.state.playerId(owner)+" "+anchor.id()+" "+UUID.randomUUID()+" "+epoch+" golem Dot"));
+        when(endpoint.connected(session)).thenReturn(false);
+        assertEquals(0,execute("spawn-for",args));
+        when(endpoint.connected(session)).thenReturn(true);
+        String rejoined=UUID.randomUUID().toString();
+        live.presenceEpoch=rejoined;
+        assertEquals(0,execute("spawn-for",args));
+        verify(runtime,never()).spawn(any(),anyString(),anyString(),any());
+        assertEquals(Set.of(anchor.id()),new FabricState(dir).helpers.keySet());
+
+        // A host claim callback can revoke the anchor after command admission.
+        doAnswer(call->{live.presenceEpoch=epoch;return true;}).when(runtime).claimed(eq(owner),anyString(),any());
+        assertEquals(0,execute("spawn-for",prefix+rejoined+" golem Dot"));
+        assertEquals("helper: spawn unavailable",failure.getLast());
+        verify(level,never()).addFreshEntity(any());
+        assertEquals(Set.of(anchor.id()),new FabricState(dir).helpers.keySet());
+
+        doReturn("h_fixture").when(runtime).spawn(eq(player),eq("Dot"),eq("golem"),any());
         assertEquals(1,dispatcher.execute("helper spawn-for "+args,source));
         assertEquals("helper: spawned h_fixture",success.getLast());
         when(players.getPlayers()).thenReturn(List.of());
         assertEquals(0,dispatcher.execute("helper spawn-for "+args,source));
+    }
+
+    private com.softmax.craftmax.adapter.wire.Endpoint attachSession(com.softmax.craftmax.adapter.core.Session session) throws Exception {
+        runtime.endpoint.shutdown();
+        var endpoint=mock(com.softmax.craftmax.adapter.wire.Endpoint.class);
+        doCallRealMethod().when(endpoint).connected(any(),anyString());
+        when(endpoint.connected(session)).thenReturn(true);
+        var field=FabricRuntime.class.getDeclaredField("endpoint");
+        field.setAccessible(true);
+        field.set(runtime,endpoint);
+        runtime.connection=session;
+        return endpoint;
     }
 
     @Test void offThreadExecutionWaitsForServerThreadAndResponseBeforeReturning() throws Exception {
