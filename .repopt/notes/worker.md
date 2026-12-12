@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Factory: `factory_smoke.mjs`: authored dance→patch→flight on Wasm, not live/Paper. `tests/flight.rs`:20 bounces. Rejection≠coglet failure.
+- Factory: authored `factory_smoke.mjs` dance→patch→flight on Wasm ≠ live/Paper. Rejection≠coglet failure. Keep verifier facts separate from prompt summaries (`receipt_completion.rs`); FSF observation ingress supplies grounding.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 

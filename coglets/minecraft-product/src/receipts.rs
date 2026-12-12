@@ -25,6 +25,7 @@ fn summarize_receipt(raw: &str) -> String {
     let Ok(v) = serde_json::from_str::<Value>(raw) else {
         return raw.chars().take(240).collect();
     };
+    if let Some(summary) = v["prompt_summary"].as_str() { return summary.into(); }
     let result = &v["outcome"]["result"];
     let mut line = format!(
         "[summary] {} {} -> {}",
@@ -56,6 +57,24 @@ fn summarize_receipt(raw: &str) -> String {
     }
     line.chars().take(320).collect()
 }
+/// Keep verifier facts separate from the lossy prose sent to the planner.
+/// Exact op/args retain retry identity; source/status/skips retain completion truth.
+pub(crate) fn compact_evidence(receipts: &mut [String]) {
+    let older = receipts.len().saturating_sub(FULL_RECEIPTS);
+    for raw in &mut receipts[..older] {
+        let Ok(v) = serde_json::from_str::<Value>(raw) else { continue; };
+        let summary = summarize_receipt(raw);
+        let outcome = &v["outcome"];
+        let mut result = serde_json::json!({"status":outcome["result"]["status"]});
+        if let Some(skipped) = outcome["result"]["evidence"]["skipped"].as_array() {
+            result["evidence"] = serde_json::json!({"skipped":skipped.iter()
+                .map(|cell| serde_json::json!({"code":cell["code"]})).collect::<Vec<_>>()});
+        }
+        *raw = serde_json::json!({"op":v["op"],"args_json":v["args_json"],"prompt_summary":summary,
+            "outcome":{"source":outcome["source"],"truncated":outcome["truncated"],"result":result}}).to_string();
+    }
+}
+
 /// Keep full detail only for the newest `FULL_RECEIPTS`; older ones collapse to
 /// one line. Idempotent: summaries are not JSON objects and stay unchanged.
 pub fn compact_receipts(receipts: &mut [String]) {

@@ -9,7 +9,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NativeProduct } from '../aide-command-deck/native-product.mjs';
+import { NativeProduct, NATIVE_PRODUCT_SOURCES } from '../aide-command-deck/native-product.mjs';
 import { RequestMemory } from '../aide-command-deck/request-memory.mjs';
 import { NativeTelemetry } from '../aide-command-deck/native-telemetry.mjs';
 import { Sidecar } from '../aide-command-deck/sidecar.mjs';
@@ -55,17 +55,21 @@ test('unknown request -> committed Factory queue + waiting memory -> Factory pat
       const ownerRequest = corr;
       assert.ok(prompt.recent_requests.some(r => r.id === ownerRequest && r.status === 'active'));
       const reply = prompts.length === 1 ? {reply:'Premature ticket claim must be suppressed',action:{skill:'request_capability',args_json:JSON.stringify(details)}}
-        : prompts.length === 2 ? {reply:null,action:{skill:recipe.id,args_json:'{}'}} : {reply:'Done.',action:null};
+        : prompts.length === 2 ? {reply:null,action:{skill:recipe.id,args_json:'{}'}} : {reply:'Done.',action:null,disposition:'done'};
       return {kind:'llm.reply',correlation_id:message.correlation_id,payload:{reply}};
     }},onOutput:o=>outputs.push(o)});
   await product.boot();
   connector.emit('notification',{server:'paper',message:{method:'body.appeared',params:{body:'h_pip',data:{owner:{player:'p_owner',online:true}}}}});
-  connector.emit('notification',{server:'paper',message:{method:'mc.state',params:{body:'h_pip',data:{pos:{x:10,y:70,z:10},owner:{player:'p_owner',online:true}}}}});
+  const state = {method:'mc.state',params:{body:'h_pip',data:{pos:{x:10,y:70,z:10},owner:{player:'p_owner',online:true}}}};
+  connector.emit('notification',{server:'paper',message:state});
+  // State notifications update presence; grounded observations use FSF ingress.
+  await product.deliver({source:NATIVE_PRODUCT_SOURCES.world,kind:'world.observation',seq:1,correlation_id:corr,
+    payload:{state:{wire_json:JSON.stringify(state)}}});
   await product.chat('Do a little dance.',{correlation_id:corr});
   if (generationError) throw generationError;
   assert.equal(generated,true); assert.equal(attempts,2);
   assert.deepEqual(calls,waypoints.map(args=>({op:'mc.goto',args})));
-  assert.equal(memory.snapshot().requests[0].status,'completed');
+  assert.equal(memory.snapshot().requests[0].status,'completed',JSON.stringify({reports:outputs.filter(o=>o.type==='product.report'),prompts:prompts.length,requests:memory.snapshot().requests}));
   assert.equal(memory.snapshot().requests[0].resolution,'skill_ready');
   assert.equal(new RequestMemory(join(root,'requests.json')).snapshot().skills[0].id,recipe.id);
   assert.equal(sidecar.view.native.factory.tasks[0].state,'done');

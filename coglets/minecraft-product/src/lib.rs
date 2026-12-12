@@ -493,7 +493,8 @@ fn request<H: Host>(
         return Err(HostError::ResourceExhausted);
     }
     job.rounds += 1;
-    compact_receipts(&mut job.receipts);
+    let mut prompt_receipts = job.receipts.clone();
+    compact_receipts(&mut prompt_receipts);
     let id = ctx.next_id()?;
     let mut catalog: Value = serde_json::from_str(CATALOG).map_err(|_| bad())?;
     catalog["skills"]
@@ -547,7 +548,7 @@ fn request<H: Host>(
         "catalog": catalog,
         "observation_wire_json": observation,
         "recent_world_surprises": surprises,
-        "adapter_receipts_json": job.receipts,
+        "adapter_receipts_json": prompt_receipts,
         "output": {
             "goal_title": "Synthesize a clear human-readable goal from active_request, recent_user_requests and this turn: retain original quantities and grounded target details, e.g. Add 5 stories with windows and doors to the 5x5 stone-brick house. Never use a raw confirmation as the goal. Do not invent target details. Use null only if no goal is known.",
             "thought": "Short internal operational status (at most 160 characters). For quantified or multi-part requests include receipt-confirmed progress, e.g. 2/5 stories complete, starting story 3/5. No detailed reasoning. Use null only if unnecessary.",
@@ -927,7 +928,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.last_done = (receipt["result"]["status"] == "done")
                 .then(|| (flight.op.clone(), flight.args_json.clone()));
             job.receipts.push(json!({"action_id":flight.id,"op":flight.op,"args_json":flight.args_json,"outcome":receipt}).to_string());
-            compact_receipts(&mut job.receipts);
+            receipts::compact_evidence(&mut job.receipts);
             s.goal_receipts = job.receipts.clone();
             job.flight = None;
             // A bounded batch continues in the Fast Loop only after a confirmed
