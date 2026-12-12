@@ -93,9 +93,9 @@
   },
   "examples/aide-command-deck/coglet-host.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1dac4064a90f6c591950e923be0dc2ba011420164f5365c1bbc4aea9789ed38c",
-    "callsSignature": "532af3f5f71d760b23f65c46c7cc5c8a1c207a59d1037a8911e98853f1e36909",
-    "callCount": 136,
+    "executableSignature": "48df3e75cc6f79c5a56a3e235dbbd1586cf9f57494d4a9ba9d0bb021ce62538c",
+    "callsSignature": "9bca08a916a2eb4e1f8b799096b842a1bd25abe1655f41922c5a48c589151978",
+    "callCount": 137,
     "sendSites": [
       {
         "context": "<module>/CogletProcess/request",
@@ -113,7 +113,7 @@
         "context": "<module>/CogletHost/event",
         "callee": "this.process.request",
         "type": "CallExpression",
-        "signature": "a68ca84843edccdbcf7b813674ed31bebe3c92d3ffe9d0f524b9644b0c32123c"
+        "signature": "4bb2b7adc2ae901f1a86a6798633ecadb30bb9b81c3b93ede1611c18e6ab1b64"
       },
       {
         "context": "<module>/CogletHost/command/record",
