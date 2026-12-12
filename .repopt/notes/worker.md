@@ -1,11 +1,10 @@
 # Worker notes
-- Episodic Deck memory: `test/{episodic-timeline,native-timeline}.test.mjs`; `memory/timeline` is host advisory recall. Preserve it across memory/state projections and subscribe its SSE event. Block absence/nearby owner never proves air/authorship; need explicit same-cell changes.
-- Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
-- Deck watchdog: `examples/aide-command-deck/WORKER.md`; 20s/15 confirmed-zero window, unknown/lost receipts separate streaks; scoped retirement ACK precedes paused:true. A pending epoch-scoped watchdog Stop must not consume an explicit bare owner Stop. Guards: `test/watchdog-{owner-stop,settled-polls}.test.mjs`; refresh AST census after executable changes.
-- Stale product WAL: fresh deployment; keep old state.
+- Episodic Deck memory: `test/{episodic-timeline,native-timeline}.test.mjs`; `memory/timeline` is host advisory recall. Preserve across projections; subscribe SSE. Absence/nearby owner never proves air/authorship.
+- Deck watchdog: `examples/aide-command-deck/WORKER.md`; 20s/15 confirmed-zero; lost receipts unknown; ACK precedes paused:true; watchdog Stop≠owner Stop. Tests `test/watchdog-*`.
 - Native Deck: optional body, owned routes/prefixes, fenced voice/HUD; Deck `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
+- Stale product WAL: fresh deployment; keep old state.
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
-- FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind pre-start, preserve floats/epochs, no replay. Mutations reserve until terminal/Stop/body.gone; Follow60s. Transport loss retains uncertainty; reads release. Inventory pins route/epoch/seq, traces owned routes. Paper HUD needs exact shown; validate IDs early.
+- FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind pre-start, preserve floats/epochs, no replay. Mutations reserve until terminal/Stop/body.gone; Follow60s. Transport loss retains uncertainty; reads release. Inventory pins route/epoch/seq, traces owned routes. Paper HUD needs exact shown.
 - BQ-3: `evals/build-quality/PAPER.md`; restart preserves named WAL/custody; pending≠terminal. Owner uses ended protocol; RCON test owns port/reporter.
 - Fabric claims OFF; fixtures: `enforce-claims=true`. Creative retains protection. Bubbles: owner-only/pre-spawn/nonpersistent; mocks≠visual proof. HUD: ActionBar, not system-chat overlay.
 - FD-1: multi-helper mc_reply; prose stays in Deck. Pinned hello uses owned routes; mc_heard uses owner speaker.
