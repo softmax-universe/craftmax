@@ -1,5 +1,6 @@
 // Command Deck's native product edge: observations, controls and Face projection.
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { EpisodicTimeline, TIMELINE_COGLET, TIMELINE_LIMIT } from './episodic-timeline.mjs';
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
@@ -168,10 +169,28 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         sidecar.emit('presence.update', { mood: 'done', label: shownText, detail: '', milestoneText: null });
         hud?.syncHud(sidecar.view);
       }
+    } else if (value.type === 'product.thought') {
+      sidecar.emit('chat.thought', { id: value.action.id, thread: sidecar.thread, role: 'thought',
+        text: value.action.args.text, body: target, at: Date.now(), message_id: value.action.correlation_id });
     } else if (value.type === 'product.report') {
       sidecar.emit('bus', { publisher: 'native/product', event: value.action, direction: '<- Coglet' });
     }
   };
+  // Fast Loop episodic memory lives beside World-Memory under the state root, one bounded file per
+  // owner/body. It is advisory recall for the Slow Loop and Flightdeck, never an authority input.
+  function episodicTimeline(target) {
+    const key = createHash('sha256').update(JSON.stringify({ owner, body: target })).digest('hex');
+    const publish = snapshot => {
+      if (closed) return;
+      sidecar.emit('memory.timeline', { body: target, ...snapshot });
+      sidecar.emit('coglet.status', { name: TIMELINE_COGLET, health: 'running', class: 'memory',
+        calls: snapshot.entries.length, data_revision: snapshot.revision });
+    };
+    const timeline = new EpisodicTimeline({ file: join(directory, 'episodic-timeline', `${key}.json`), onChange: publish,
+      limit: Number(env.CRAFTMAX_TIMELINE_LIMIT ?? TIMELINE_LIMIT) });
+    publish(timeline.snapshot());
+    return timeline;
+  }
   function productFor(target) {
     if (startups.has(target)) return startups.get(target);
     const startup = startProduct(target);
@@ -195,6 +214,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     checkStartup();
     if (products.has(target)) return products.get(target);
     const stateRoot = join(directory, target);
+    const timeline = episodicTimeline(target);
     const bin = env.COGLET_BIN ?? fileURLToPath(new URL('../coglet-companion/target/release/craftmax-coglet-companion', import.meta.url));
     const retained = existsSync(stateRoot);
     if (!createHost && !retained) {
@@ -205,7 +225,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     }
     checkStartup();
     const product = new NativeProduct({ connector, server: 'paper', body: target, owner, modelPort: port,
-      stateRoot, bin, needsRecovery: retained, telemetry, ...(createHost ? { createHost } : {}), onOutput: output(target),
+      stateRoot, bin, needsRecovery: retained, timeline, telemetry, ...(createHost ? { createHost } : {}), onOutput: output(target),
       onAction: (type, value) => { sidecar.emit(type, { ...value,
         ...(value.receipt ? actionOutcome(value.receipt) : {}) }); refresh(); } });
     products.set(target, product);
@@ -264,7 +284,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       observe({ server: 'paper', message: { jsonrpc: '2.0', method: 'mc.state', params: state } });
     return product;
   }
-  async function admit(target, text, turn) {
+  async function admit(target, text, turn, ownerSnapshotJson) {
     const product = products.get(target);
     const check = () => {
       if (!isLive(target)) throw Error('Pinned helper/owner is not live');
@@ -288,7 +308,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now() });
     currentTurns.set(target, correlation);
     faceLabel = undefined;
-    const pending = product.chat(text, { correlation_id: correlation });
+    const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson });
     hud?.admitTurn(turn);
     refresh();
     pending.catch(fail).finally(refresh);
@@ -300,8 +320,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (message.method === 'mc.heard') {
       // Connector has authenticated and sequenced this event. The adapter
       // resolves the addressed body, including whispers with no name in text.
-      if (isLive(target) && data?.player === owner && Number.isSafeInteger(message.params.seq))
-        chatTo(target, data.text).catch(fail);
+      if (isLive(target) && data?.player === owner && Number.isSafeInteger(message.params.seq)) {
+        // Keep fractional positions intact across the native event boundary.
+        const ownerSnapshotJson = data.owner_snapshot == null ? undefined : JSON.stringify(data.owner_snapshot);
+        chatTo(target, data.text, undefined, ownerSnapshotJson).catch(fail);
+      }
       return;
     }
     if (message.method === 'body.appeared') {
@@ -387,7 +410,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       throw new StaleVoiceCapture('Addressed helper route changed or custody revoked; discarded transcript');
     return chatTo(target, text, turn);
   }
-  async function chatTo(target, text, turn) {
+  async function chatTo(target, text, turn, ownerSnapshotJson) {
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
     if (!products.has(target)) {
@@ -401,7 +424,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
           throw Error('Helper custody changed during startup');
       } finally { transitioning = false; refresh(); }
     }
-    return admit(target, text, turn);
+    return admit(target, text, turn, ownerSnapshotJson);
   }
   const controls = {
     getModels: () => port.snapshot(),

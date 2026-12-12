@@ -1,0 +1,203 @@
+// Fast Loop episodic narrative memory: tick diffing, coalescing, retention, persistence.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { EpisodicTimeline, TIMELINE_LIMIT, narrate } from '../episodic-timeline.mjs';
+
+const clock = () => { const c = { t: 1_800_000_000_000, now: () => c.t, tick(ms) { c.t += ms; } }; return c; };
+const state = ({ owner = { x: 0, y: 64, z: 0 }, near = [], gaze, online = true, helper = { x: 10, y: 64, z: 10 } } = {}) => ({
+  pos: helper, owner: { player: 'p_owner', online, pos: owner, ...(gaze ? { snapshot: { looking_at: gaze } } : {}) },
+  near: near.map(([x, y, z, block]) => ({ pos: { x, y, z }, block })),
+});
+const make = (options = {}) => { const c = clock(); return { c, tl: new EpisodicTimeline({ now: c.now, ...options }) }; };
+const texts = tl => tl.entries.map(e => e.text);
+
+test('walking ticks coalesce into one bounded summary instead of one entry per second', () => {
+  const { c, tl } = make();
+  for (let x = 0; x <= 40; x += 4) { tl.observeState('h_a', state({ owner: { x, y: 64, z: 0 } })); c.tick(1000); }
+  const moves = tl.entries.filter(e => e.category === 'move');
+  assert.equal(moves.length, 1);
+  assert.equal(moves[0].count, 10);
+  assert.match(moves[0].text, /walked about 40 blocks east, from \(0, 64, 0\) to \(40, 64, 0\)/);
+});
+
+test('sub-threshold jitter is noise and a long pause starts a new walk entry', () => {
+  const { c, tl } = make();
+  tl.observeState('h_a', state());
+  tl.observeState('h_a', state({ owner: { x: 1, y: 64, z: 0 } }));
+  assert.equal(tl.entries.length, 0);
+  tl.observeState('h_a', state({ owner: { x: 10, y: 64, z: 0 } })); c.tick(60_000);
+  tl.observeState('h_a', state({ owner: { x: 10, y: 64, z: -20 } }));
+  assert.deepEqual(tl.entries.map(e => e.category), ['move', 'move']);
+  assert.match(tl.entries[1].text, /north/);
+});
+
+test('digging and placing blocks are summarised from near-frame diffs with counts and location', () => {
+  const { c, tl } = make();
+  const stone = [[1, 64, 1, 'minecraft:stone'], [1, 65, 1, 'minecraft:stone'], [2, 64, 1, 'minecraft:stone'], [3, 64, 1, 'minecraft:dirt']];
+  tl.observeState('h_a', state({ owner: { x: 2, y: 64, z: 2 }, near: stone }));
+  c.tick(1000);
+  tl.observeState('h_a', state({ owner: { x: 2, y: 64, z: 2 }, near: [[1, 64, 1, 'minecraft:air'], ...stone.slice(1)] }));
+  c.tick(1000);
+  tl.observeState('h_a', state({ owner: { x: 2, y: 64, z: 2 }, near: [[1, 64, 1, 'minecraft:air'], [1, 65, 1, 'minecraft:air'], [4, 64, 4, 'minecraft:air'], ...stone.slice(2)] }));
+  const dug = tl.entries.filter(e => e.category === 'dig');
+  assert.equal(dug.length, 1);
+  assert.equal(dug[0].count, 2);
+  assert.match(dug[0].text, /2 stone removed near \(1, 65, 1\)/);
+  c.tick(1000);
+  tl.observeState('h_a', state({ owner: { x: 2, y: 64, z: 2 }, near: [...stone.slice(2), [4, 64, 4, 'minecraft:oak_planks']] }));
+  assert.match(texts(tl).at(-1), /1 oak planks added near \(4, 64, 4\)/);
+});
+
+test('truncated or helper-relative frames never produce phantom dig entries', () => {
+  const { tl } = make();
+  const near = [[1, 64, 1, 'minecraft:stone']];
+  tl.observeState('h_a', state({ near }));
+  tl.observeState('h_a', { ...state({ near: [] }), truncated: true });
+  tl.observeState('h_a', state({ near, helper: { x: 99, y: 64, z: 99 } }));
+  tl.observeState('h_a', state({ near: [], helper: { x: 50, y: 64, z: 50 } }));
+  assert.equal(tl.entries.length, 0);
+});
+
+test('slow walking accumulates past the noise threshold', () => {
+  const {tl} = make();
+  for (let x = 0; x <= 10; x++) tl.observeState('h_a', state({owner:{x,y:64,z:0}}));
+  assert.match(texts(tl)[0], /walked about 10 blocks east/);
+});
+
+test('visibility changes never become invented edits or owner authorship', () => {
+  const {tl} = make();
+  const stone = [1,64,1,'minecraft:stone'];
+  tl.observeState('h_a', state({near:[stone]}));
+  tl.observeState('h_a', state({near:[]}));
+  tl.observeState('h_a', state({near:[stone]}));
+  assert.equal(tl.entries.length,0);
+  tl.observeState('h_a', state({near:[[1,64,1,'minecraft:air']]}));
+  assert.match(texts(tl)[0], /stone removed/);
+  assert.doesNotMatch(texts(tl)[0], /You dug/);
+});
+
+test('gaze must dwell, then shifts coalesce into one bounded line', () => {
+  const { c, tl } = make();
+  const look = (block, x) => state({ gaze: { x, y: 64, z: 0, block } });
+  tl.observeState('h_a', look('minecraft:stone', 1)); c.tick(500);
+  tl.observeState('h_a', look('minecraft:dirt', 2)); c.tick(500);
+  tl.observeState('h_a', look('minecraft:oak_log', 3));
+  assert.equal(tl.entries.length, 0, 'flicking across blocks is not a fixation');
+  for (const [block, x] of [['minecraft:oak_log', 3], ['minecraft:chest', 4], ['minecraft:chest', 4]]) {
+    c.tick(2500); tl.observeState('h_a', look(block, x));
+    c.tick(500); tl.observeState('h_a', look(block, x));
+    c.tick(2000); tl.observeState('h_a', look(block, x));
+  }
+  const gazes = tl.entries.filter(e => e.category === 'gaze');
+  assert.equal(gazes.length, 1);
+  assert.deepEqual(gazes[0].data.targets, ['oak log', 'chest']);
+  assert.match(gazes[0].text, /You looked at oak log and chest around \(4, 64, 0\)/);
+});
+
+test('helper actions are narrated from receipts, coalesce per op, and mask their own block changes', () => {
+  const { c, tl } = make();
+  const near = [[1, 64, 1, 'minecraft:stone'], [2, 64, 1, 'minecraft:stone']];
+  tl.observeState('h_a', state({ near }));
+  tl.observeAction('action.start', { id: 'a1', op: 'mc.dig', args: { expectedBlock: 'minecraft:stone' } });
+  tl.observeState('h_a', state({ near: near.slice(1) }));
+  tl.observeAction('action.result', { id: 'a1', op: 'mc.dig', args: { expectedBlock: 'minecraft:stone' }, receipt: { source: 'adapter', result: { status: 'done' } } });
+  c.tick(500);
+  tl.observeState('h_a', state({ near: [] }));
+  assert.deepEqual(tl.entries.map(e => e.category), ['action']);
+  assert.equal(texts(tl)[0], 'I dug 1 block of stone.');
+  c.tick(1000);
+  tl.observeAction('action.start', { id: 'a2', op: 'mc.goto', args: { x: 5, y: 64, z: 5 } });
+  tl.observeAction('action.result', { id: 'a2', op: 'mc.goto', args: { x: 5, y: 64, z: 5 }, receipt: { source: 'adapter', result: { status: 'rejected', code: 'no_path' } } });
+  tl.observeAction('action.result', { id: 'q', op: 'mc.query', args: {}, receipt: { source: 'adapter', result: { status: 'done' } } });
+  assert.deepEqual(tl.entries.map(e => e.category), ['action', 'action'], 'read-only queries are not narrated');
+  assert.match(texts(tl)[1], /I tried to walk but it ended rejected/);
+});
+
+test('owner chat and presence are never coalesced; control characters and long text are bounded', () => {
+  const { tl } = make();
+  tl.observeState('h_a', state());
+  tl.observeChat('owner', 'come over\nhere');
+  tl.observeChat('owner', 'please ' + 'x'.repeat(500));
+  tl.observeChat('self', 'On my way.');
+  tl.observeState('h_a', state({ online: false }));
+  assert.deepEqual(tl.entries.map(e => e.category), ['chat', 'chat', 'chat', 'presence']);
+  assert.equal(tl.entries[0].text, 'You told me: “come over here”');
+  assert.ok(tl.entries[1].text.length < 200);
+  assert.equal(tl.entries[3].text, 'You went offline.');
+});
+
+test('retention keeps only the newest limit entries and recall is oldest-first with ages', () => {
+  const { c, tl } = make({ limit: 5 });
+  for (let i = 0; i < 12; i++) { tl.observeChat('owner', 'msg ' + i); c.tick(1000); }
+  assert.equal(tl.entries.length, 5);
+  assert.deepEqual(tl.entries.map(e => e.data.text), ['msg 7', 'msg 8', 'msg 9', 'msg 10', 'msg 11']);
+  const recall = tl.recall(3);
+  assert.deepEqual(recall.map(r => r.text), ['You told me: “msg 9”', 'You told me: “msg 10”', 'You told me: “msg 11”']);
+  assert.equal(recall.at(-1).ago_s, 1);
+  assert.equal(TIMELINE_LIMIT, 100);
+  assert.throws(() => new EpisodicTimeline({ limit: 0 }), /Invalid timeline limit/);
+});
+
+test('timeline persists atomically under the state root, reloads bounded, and ignores corrupt files', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'timeline-'));
+  try {
+    const file = join(dir, 'nested', 'timeline.json'), c = clock();
+    const first = new EpisodicTimeline({ file, now: c.now, limit: 3 });
+    for (let i = 0; i < 5; i++) { first.observeChat('owner', 'hello ' + i); c.tick(10); }
+    first.close();
+    const reloaded = new EpisodicTimeline({ file, now: c.now, limit: 3 });
+    assert.deepEqual(reloaded.entries.map(e => e.text), first.entries.map(e => e.text));
+    reloaded.observeChat('owner', 'after restart');
+    assert.equal(reloaded.entries.at(-1).id, 6, 'ids continue after restart');
+    assert.equal(JSON.parse(readFileSync(file, 'utf8')).entries.length, 3);
+    writeFileSync(file, '{not json');
+    assert.equal(new EpisodicTimeline({ file, now: c.now }).entries.length, 0);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('failed destinations never replace successful receipts', () => {
+  const {tl} = make();
+  for (const [x,status] of [[12,'done'],[99,'rejected']]) tl.observeAction('action.result',{
+    id:String(x),op:'mc.goto',args:{x,y:70,z:0},receipt:{source:'adapter',result:{status}}});
+  assert.equal(tl.entries.length,2);
+  assert.match(texts(tl)[0], /walked to \(12, 70, 0\)/);
+  assert.match(texts(tl)[1], /tried to walk/);
+});
+
+test('out-and-back walking is around, not a compass direction', () => {
+  const {tl} = make();
+  for (const x of [0,4,0]) tl.observeState('h_a',state({owner:{x,y:64,z:0}}));
+  assert.match(texts(tl)[0], /8 blocks around/);
+});
+
+test('a gaze dwell is recorded on departure when unchanged ticks are suppressed', () => {
+  const {tl,c} = make();
+  tl.observeState('h_a',state({gaze:{x:1,y:64,z:0,block:'minecraft:stone'}}));
+  c.tick(3000); tl.observeState('h_a',state());
+  assert.match(texts(tl)[0], /looked at stone/);
+});
+
+test('malformed persisted rows cannot disable valid recall', () => {
+  const dir=mkdtempSync(join(tmpdir(),'timeline-'));
+  try {
+    const file=join(dir,'timeline.json');
+    writeFileSync(file,JSON.stringify({version:1,entries:[{id:1,at:1e20,until:1e20,category:'chat',text:'bad',data:{}}]}));
+    const tl=new EpisodicTimeline({file}); tl.observeChat('owner','valid');
+    assert.equal(tl.recall().length,1); tl.close();
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test('change notifications are debounced and snapshots expose structured rows, not raw tick data', async () => {
+  const seen = [], { tl } = make({ notifyDelayMs: 5, onChange: snapshot => seen.push(snapshot) });
+  tl.observeChat('owner', 'one'); tl.observeChat('owner', 'two');
+  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(seen.length, 1);
+  const [row] = seen[0].entries;
+  assert.deepEqual(Object.keys(row).sort(), ['at', 'category', 'count', 'icon', 'id', 'text', 'until']);
+  assert.equal(seen[0].coglet, 'memory/timeline');
+  assert.equal(seen[0].capacity, 100);
+  assert.equal(narrate({ category: 'unknown' }), '');
+});

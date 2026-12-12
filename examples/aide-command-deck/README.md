@@ -122,6 +122,13 @@ trusted live discovery (not display names or account UUIDs). SIGINT/SIGTERM clos
 the native companion, FSF bindings, HUD, Connector and SSE clients. Existing
 native state is reopened, never deleted/reset after an uncertain failure.
 
+If the companion reports that the retained product guest differs from the
+bundled revision, stop the helper in Minecraft and shut down Flightdeck.
+Keep the prior state directory. For an upgrade, start Flightdeck with
+`CRAFTMAX_STATE_ROOT` pointing to a new directory and `CRAFTMAX_INIT=1`,
+then omit `CRAFTMAX_INIT` on subsequent launches. The fresh deployment starts
+with its own history and does not resume work from the previous deployment.
+
 Settings → Models offers Fast/Slow/Face/Factory selections from the host catalog
 `CRAFTMAX_MODELS` (comma-separated). Defaults are `LLM_MODEL`, with optional
 `CRAFTMAX_{FAST,SLOW,FACE,FACTORY}_MODEL` overrides. Choices persist privately in
@@ -437,3 +444,16 @@ speaker acoustics, and require no inference credentials or network provider.
 Timing assertions measure local chat admission (<15ms) and warmed loopback direct
 admission (<50ms), not Speaker inference or Paper completion; host load affects
 latency. CI runs the default suite in `driver-unit`.
+## Episodic Narrative Memory (`memory/timeline`)
+
+The Fast Loop observer (`episodic-timeline.mjs`) diffs consecutive `mc.state` ticks and helper action receipts into a
+bounded rolling timeline (default 100 entries, `CRAFTMAX_TIMELINE_LIMIT`): owner walking, explicit observed block changes,
+gaze fixations (>= 2 s), helper actions, owner/Pip chat and presence. Rapid repeats coalesce into one summary entry
+(walk 20 s, dig/place 15 s, gaze/action 30 s windows) so there is no 1 Hz spam. State persists under
+`CRAFTMAX_STATE_ROOT/episodic-timeline/<sha256(owner,body)>.json` (atomic, 0600). `outcome.mjs` is fixture-only, so receipts are read locally.
+
+Slow Loop recall: the native planner prompt gains a `recent_timeline` field (oldest first, with `ago_s`) so "what
+happened recently?" is answered from observed facts only. It is advisory memory and never grants Minecraft authority.
+
+Flightdeck: `/api/overview` carries `memory["memory/timeline"][body]`, SSE emits `memory.timeline`, and the Memory
+panel renders time/icon/narrative rows with a Copy JSON pill. The coglet also appears in Coglets & Bus as a Memory node.
