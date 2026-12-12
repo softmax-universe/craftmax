@@ -14,7 +14,7 @@ import org.joml.Quaternionf;
 
 /** Optional reference ghost UI. All entry points run on Paper's server thread. */
 final class GhostPreviews {
-    record Host(Binding binding, Player owner, World world, Map<String,Object> context,
+    record Host(Binding binding, Player owner, World world, String stopEpoch, Map<String,Object> context,
                 java.util.function.Predicate<Pos> claimed) {
         boolean creative() { return Boolean.TRUE.equals(context.get("creative")); }
     }
@@ -32,7 +32,7 @@ final class GhostPreviews {
         this.hosts=body->{
             Host h=hosts.apply(body);if(h==null)return null;Binding b=h.binding();
             Binding bound=new Binding(b.body(),b.owner(),b.session(),b.claimRevision()+":"+h.world().getUID());
-            return new Host(bound,h.owner(),h.world(),h.context(),h.claimed());
+            return new Host(bound,h.owner(),h.world(),h.stopEpoch(),h.context(),h.claimed());
         };
         maxCells=Math.max(1,Math.min(4096,plugin.getConfig().getInt("preview.max-cells",4096)));
         lifetime=Math.max(1,Math.min(120000,plugin.getConfig().getLong("preview.lifetime-ms",120000)));
@@ -121,6 +121,13 @@ final class GhostPreviews {
             if((op.equals("show")||op.equals("begin"))&&(approvals.containsKey(a.body())||leases.containsKey(a.body())))
                 return Result.rejected("authority_revoked","owner must cancel the confirmed preview before replacement");
             if(op.equals("cancel")){
+                if(a.args().containsKey("preview_id")) {
+                    if(!h.stopEpoch().equals(a.args().get("owner_stop_epoch"))
+                            || !core.cancelDraft(h.binding(), (String)a.args().get("preview_id"), (String)a.args().get("digest")))
+                        return Result.rejected("authority_revoked","exact draft no longer current");
+                    bodies.remove(a.body());
+                    return result(Map.of("state","cancelled"));
+                }
                 if(!a.args().containsKey("upload")&&!a.args().containsKey("approval")&&!a.args().containsKey("lease")
                         &&(approvals.containsKey(a.body())||leases.containsKey(a.body())))
                     return Result.rejected("authority_revoked","confirmed preview requires scoped cleanup or owner cancel");
@@ -181,6 +188,9 @@ final class GhostPreviews {
             }
             var e=new LinkedHashMap<String,Object>();e.put("state",leases.containsKey(a.body())?"leased":approvals.containsKey(a.body())?"confirmed":"draft");
             e.put("id",p.id());e.put("digest",p.digest());e.put("revision",p.revision());e.put("source",point(p.source()));e.put("count",p.cells().size());
+            Lease lease=leases.get(a.body());
+            e.put("expires_at",lease==null?p.expiresAt():lease.expiresAt());
+            e.put("owner_stop_epoch",h.stopEpoch());e.put("bbox",bounds(p.cells()));
             // Status cells are paged to bound the wire result.
             int cursor=((Number)a.args().getOrDefault("cursor",0)).intValue();if(cursor>p.cells().size())throw new IllegalArgumentException();
             e.put("cells",p.cells().subList(cursor,Math.min(cursor+64,p.cells().size())).stream().map(GhostPreviews::cell).toList());e.put("cursor",cursor);e.put("next_cursor",cursor+64<p.cells().size()?cursor+64:null);
@@ -188,6 +198,15 @@ final class GhostPreviews {
             if(leases.containsKey(a.body())){e.put("lease",leases.get(a.body()).id());e.put("context",h.context());}
             return result(e);
         }catch(IllegalArgumentException|IllegalStateException e){return Result.rejected("invalid_region","invalid or over-cap preview");}
+    }
+    private static Map<String,Object> bounds(List<Cell> cells) {
+        Pos first=cells.getFirst().pos();
+        int x=first.x(),y=first.y(),z=first.z(),maxX=x,maxY=y,maxZ=z;
+        for(Cell c:cells) {
+            x=Math.min(x,c.x());y=Math.min(y,c.y());z=Math.min(z,c.z());
+            maxX=Math.max(maxX,c.x());maxY=Math.max(maxY,c.y());maxZ=Math.max(maxZ,c.z());
+        }
+        return Map.of("min",point(new Pos(x,y,z)),"max",point(new Pos(maxX,maxY,maxZ)));
     }
     private static Result result(Map<String,Object> e){return new Result("done","previewed","",Map.of("preview",e));}
     boolean command(Player player,String[] args) {

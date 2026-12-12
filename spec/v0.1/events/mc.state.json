@@ -28,6 +28,13 @@
         "pos": {
           "$ref": "../defs.json#/$defs/pos"
         },
+        "claim": {
+          "description": "Current enforced claim in the helper's world. Null means no enforced claim bounds. Omitted by legacy adapters.",
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "../defs.json#/$defs/block_box" }
+          ]
+        },
         "hp": {
           "type": "number",
           "minimum": 0

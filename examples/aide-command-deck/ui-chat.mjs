@@ -243,20 +243,23 @@ export const chatScript = String.raw`
   function setSteerTarget(target) {
     steerTarget = target ?? null;
     $('steer-context').hidden = !steerTarget;
-    $('steer-pill').textContent = steerTarget ? 'Steer · ' + steerTarget.name + ' (' + steerTarget.part_id + ') · ' + bboxText(steerTarget.bbox) : '';
+    $('steer-pill').textContent = steerTarget ? 'Steer · ' + steerTarget.name + ' · ' + bboxText(steerTarget.bbox) : '';
     if (steerTarget) { input.focus(); }
   }
   $('steer-clear').addEventListener('click',() => setSteerTarget(null));
   $('chat-form').addEventListener('submit',async event => {
     event.preventDefault();
     const typed = input.value.trim(), target = steerTarget;
-    const message = typed && target ? '[steer part_id=' + target.part_id + ' part="' + target.name + '" bbox=' + bboxText(target.bbox) + '] ' + typed : typed;
-    if (!message || sending) return;
+    if (!typed || sending) return;
+    if (target && !currentSteer(target.request)) {
+      $('chat-notice').textContent = 'Steering target changed. Select it again or clear it.';
+      return;
+    }
     sending = true; $('send').disabled = true;
     $('chat-notice').textContent = 'Sending…';
     voice.interrupt();
     try {
-      await post('/api/chat',{text:message});
+      await post('/api/chat',{text:typed,...(target ? {steer:{...target.request,mode:'steer'}} : {})});
       if (input.value.trim() === typed) { input.value = ''; resizeInput(); if (steerTarget === target) setSteerTarget(null); }
       $('chat-notice').textContent = '';
     } catch(error) {

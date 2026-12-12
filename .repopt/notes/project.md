@@ -1,4 +1,5 @@
 # CraftMax project notes
+- Flightdeck ghost approval requires authenticated in-game confirmation. Exact draft Clear binds ID, digest and Stop epoch at final Connector admission and atomic Paper cancellation. Missing Paper expiry or custody disables Clear.
 - Boot Stop pins the live route; guest work waits for Paper Stop+guest cancellation.
 - Deck restart preserves custody, rotates credentials and rejects ambiguity. Native chat pins owner/helper/adapter. Retained helpers need Paper Stop+guest cancellation before chat. HUD/STT/Duplex pin selection/route; in-game Stop retires work/leases. Resume requires authenticated owner state matching Stop epoch.
 - Fabric 26.4: API 0.169.3+26.4, ViaProxy 3.5.0, Loader 0.20.1. Label historical FB3 evidence 26.3.

@@ -19,19 +19,11 @@ const axes=['x','y','z'];
 const cellKey=cell=>axes.map(axis=>cell[axis]).join(',');
 // Observed spatial constraints for Flightdeck display only. Never grants authority:
 // the adapter still enforces claim, reach, stock and exact preview consent.
-const PREVIEW_MS=120000, SPATIAL_BODIES=32;
+const SPATIAL_BODIES=32;
 const int=v=>Number.isSafeInteger(v);
 const point3=p=>p && typeof p==='object' && axes.every(k=>int(p[k]));
 export const validClaim=c=>c && point3(c.min) && point3(c.max) && axes.every(k=>c.min[k]<=c.max[k])
   ? {min:Object.fromEntries(axes.map(k=>[k,c.min[k]])),max:Object.fromEntries(axes.map(k=>[k,c.max[k]]))} : null;
-function widen(box,cells) {
-  for(const c of Array.isArray(cells)?cells.slice(0,256):[]) {
-    if(!point3(c))continue;
-    box??={min:{x:c.x,y:c.y,z:c.z},max:{x:c.x,y:c.y,z:c.z}};
-    for(const k of axes){box.min[k]=Math.min(box.min[k],c[k]);box.max[k]=Math.max(box.max[k],c[k]);}
-  }
-  return box;
-}
 function designParts(design) {
   if(!design?.origin || !Array.isArray(design.cells) || design.cells.length>4096 ||
     !design.cells.some(cell=>cell?.part))return null;
@@ -148,7 +140,7 @@ export class Sidecar {
     this.progress = createProgressTracker(limit);
     this.buildPlan = createBuildPlanTracker();
     this.buildViews = new Map();
-    this.spatial = new Map(); this.previewBoxes = new Map();
+    this.spatial = new Map();
     this.buildEndings = new Map();
     this.face = createFaceObserver({now});
     this.trace = createTrace({sanitize,limit});
@@ -189,11 +181,12 @@ export class Sidecar {
     const id=typeof body==='string'?body:body?.body;
     const plan=this.buildPlan.snapshot(id);
     const spatial=this.spatialFor(id);
-    return plan ? {...this.decorateBuild(plan),spatial} : {body:id??null,total:0,done:0,counts:{planned:0,inflight:0,confirmed:0,refused:0},parts:[],materials:[],voxels:[],revision:0,spatial};
+    const steering_scope = id===bodyId(this.view.status.body) ? this.view.status.steering_scope ?? null : null;
+    return plan ? {...this.decorateBuild(plan),spatial,steering_scope} : {body:id??null,total:0,done:0,counts:{planned:0,inflight:0,confirmed:0,refused:0},parts:[],materials:[],voxels:[],revision:0,spatial,steering_scope};
   }
   spatialFor(body) {
     const s=this.spatial.get(body);
-    return structuredClone({preview:s?.preview ?? null,claim:s?.claim ?? null,floor_y:s?.floor_y ?? null});
+    return structuredClone({preview:s?.preview ?? null,claim:s?.claim ?? null,floor_y:s?.floor?.y ?? null,floor_bounds:s?.floor?.bounds ?? null});
   }
   setSpatial(body,patch) {
     if(typeof body!=='string')return;
@@ -202,65 +195,85 @@ export class Sidecar {
     while(this.spatial.size>SPATIAL_BODIES)this.spatial.delete(this.spatial.keys().next().value);
     this.emit('spatial.update',{body,...this.spatialFor(body)});
   }
+  retireSpatial(body) {
+    if(!this.spatial.delete(body))return;
+    this.emit('spatial.update',{body,...this.spatialFor(body)});
+  }
   ownerEpoch(body) {
-    const state=this.view.state, list=[state,...(Array.isArray(state?.bodies)?state.bodies:[])];
-    for(const item of list) {
-      if(!item || (item.body!==undefined && item.body!==body))continue;
-      const epoch=(item.data ?? item)?.owner?.stop_epoch;
-      if(typeof epoch==='string' && epoch)return epoch;
-    }
-    return null;
+    const state=this.view.state;
+    const item=state?.body===body ? state.data?.owner : this.view.bodies.find(item=>item.body===body)?.owner;
+    return typeof item?.stop_epoch==='string' && item.stop_epoch ? item.stop_epoch : null;
   }
   projectSpatial(type,d) {
     if(type==='state.update') {
-      for(const [body,s] of this.spatial) {
-        const epoch=this.ownerEpoch(body), p=s.preview;
-        if(!p || epoch===null)continue;
-        if(p.owner_stop_epoch===null)this.setSpatial(body,{preview:{...p,owner_stop_epoch:epoch}});
-        else if(p.owner_stop_epoch!==epoch)this.setSpatial(body,{preview:null});
+      const readings=new Map();
+      if(typeof d.state?.body==='string')readings.set(d.state.body,d.state.data?.claim);
+      for(const item of d.bodies ?? [])if(Object.hasOwn(item,'claim'))readings.set(item.body,item.claim);
+      for(const [body,value] of readings) {
+        const claim=validClaim(value), current=this.spatial.get(body);
+        const epoch=this.ownerEpoch(body), preview=current?.preview;
+        const patch={};
+        if(JSON.stringify(claim)!==JSON.stringify(current?.claim ?? null))patch.claim=claim;
+        if(preview?.owner_stop_epoch && epoch && preview.owner_stop_epoch!==epoch)patch.preview=null;
+        const floor=current?.floor;
+        if(floor && floor.epoch!==epoch)patch.floor=null;
+        if(Object.keys(patch).length)this.setSpatial(body,patch);
       }
-      const data=d.state?.data, body=typeof d.state?.body==='string'?d.state.body:bodyId(d.status?.body);
-      const claim=validClaim(data?.claim);
-      if(claim && typeof body==='string' && JSON.stringify(this.spatial.get(body)?.claim)!==JSON.stringify(claim))this.setSpatial(body,{claim});
       return;
     }
     if(!['action.start','action.result','trace.action'].includes(type) || typeof d.body!=='string')return;
     const op=String(d.op ?? '').replace(/^mc_/,'mc.'), body=d.body;
+    if(this.transportTrace && type!=='trace.action')return;
     const phase=type==='trace.action' ? (d.phase==='result'?'action.result':'action.start') : type;
-    if(op==='mc.clear_area' && int(d.args?.floor_y) && this.spatial.get(body)?.floor_y!==d.args.floor_y)this.setSpatial(body,{floor_y:d.args.floor_y});
+    const args=d.args ?? {}, current=this.spatial.get(body);
+    if(op==='mc.clear_area' && d.id!=null) {
+      if(phase==='action.result' && current?.floor?.id===d.id)this.setSpatial(body,{floor:null});
+      if(phase==='action.start' && int(args.floor_y) && axes.every(k=>int(args[k])&&int(args[k+'2']))) {
+        const min=Object.fromEntries(axes.map(k=>[k,Math.min(args[k],args[k+'2'])]));
+        const max=Object.fromEntries(axes.map(k=>[k,Math.max(args[k],args[k+'2'])]));
+        this.setSpatial(body,{floor:{id:d.id,y:args.floor_y,bounds:{min,max},epoch:this.ownerEpoch(body)}});
+      }
+    }
     if(phase!=='action.result')return;
-    if(op==='mc.stop' && this.spatial.get(body)?.preview){this.setSpatial(body,{preview:null});return;}
-    if(op!=='mc.preview')return;
-    const receipt=sourcedReceipt(d.receipt), r=receipt?.source==='adapter'?receipt.result:null, p=r?.evidence?.preview, args=d.args ?? {};
-    if(r?.status!=='done' || !p || typeof p!=='object')return;
-    if(p.state==='cancelled'){this.previewBoxes.delete(body);if(this.spatial.get(body)?.preview)this.setSpatial(body,{preview:null});return;}
-    if(args.op==='begin' || args.op==='show')this.previewBoxes.set(body,widen(null,args.placements));
-    else if(args.op==='append')this.previewBoxes.set(body,widen(this.previewBoxes.get(body),args.placements));
-    while(this.previewBoxes.size>SPATIAL_BODIES)this.previewBoxes.delete(this.previewBoxes.keys().next().value);
+    const receipt=sourcedReceipt(d.receipt), r=receipt?.source==='adapter'?receipt.result:null, p=r?.evidence?.preview;
+    if(op==='mc.stop' && r?.status==='done' && !d.keepsPreview) {
+      if(current?.preview || current?.floor)this.setSpatial(body,{preview:null,floor:null});
+      return;
+    }
+    if(op!=='mc.preview' || r?.status!=='done' || !p || typeof p!=='object')return;
+    if(p.state==='cancelled') {
+      if(current?.preview && !args.approval && !args.lease && !args.upload &&
+        (!args.preview_id || this.sameDraft({...args,body})))this.setSpatial(body,{preview:null});
+      return;
+    }
+    if(p.state==='uploading') {
+      if(current?.preview)this.setSpatial(body,{preview:null});
+      return;
+    }
     if(typeof p.id!=='string' || typeof p.digest!=='string' || !['draft','confirmed','leased'].includes(p.state))return;
-    const previous=this.spatial.get(body)?.preview, same=previous?.preview_id===p.id, now=Date.now();
-    const bbox=this.previewBoxes.get(body) ?? (same?previous.bbox:null) ?? widen(null,p.cells);
-    const claim=validClaim(p.context?.claim);
-    this.setSpatial(body,{...(claim?{claim}:{}),preview:{body,preview_id:p.id,digest:p.digest,state:p.state,revision:int(p.revision)?p.revision:null,
-      count:int(p.count)?p.count:null,bbox,owner_stop_epoch:this.ownerEpoch(body),observed_at:same?previous.observed_at:now,
-      expires_at:same?previous.expires_at:now+PREVIEW_MS}});
+    this.setSpatial(body,{preview:{body,preview_id:p.id,digest:p.digest,state:p.state,revision:typeof p.revision==='string'?p.revision:null,
+      count:int(p.count)?p.count:null,bbox:validClaim(p.bbox),owner_stop_epoch:typeof p.owner_stop_epoch==='string'?p.owner_stop_epoch:null,
+      expires_at:int(p.expires_at)?p.expires_at:null}});
   }
-  // Fail closed unless the displayed (body,preview_id,digest,owner_stop_epoch) tuple is still current.
+  sameDraft({body,preview_id,digest,owner_stop_epoch}) {
+    const current=this.spatial.get(body)?.preview;
+    return !!current && current.state==='draft' && current.preview_id===preview_id && current.digest===digest &&
+      typeof owner_stop_epoch==='string' && !!owner_stop_epoch && current.owner_stop_epoch===owner_stop_epoch;
+  }
+  previewMatches(tuple) {
+    return this.sameDraft(tuple) && this.ownerEpoch(tuple.body)===tuple.owner_stop_epoch &&
+      this.spatial.get(tuple.body).preview.expires_at>Date.now();
+  }
   async decidePreview(request,execute) {
     if(!request || typeof request!=='object' || Array.isArray(request))throw Error('Expected preview decision');
     const {decision,body,preview_id,digest,owner_stop_epoch}=request;
-    if(!['approve','clear'].includes(decision) || typeof body!=='string')throw Error('Invalid preview decision');
-    const current=this.spatial.get(body)?.preview, epoch=this.ownerEpoch(body);
-    if(!current || current.body!==body || current.preview_id!==preview_id || current.digest!==digest ||
-       typeof owner_stop_epoch!=='string' || !owner_stop_epoch || current.owner_stop_epoch!==owner_stop_epoch || epoch!==owner_stop_epoch ||
-       current.expires_at<=Date.now()) {
-      if(current && (current.expires_at<=Date.now() || (epoch!==null && current.owner_stop_epoch!==epoch)))this.setSpatial(body,{preview:null});
-      throw Error('Stale preview; refresh before deciding');
-    }
-    if(decision==='approve' && current.state!=='draft')throw Error('Only a draft preview can be approved');
-    const result=await execute({decision,body,preview_id,digest,owner_stop_epoch});
-    if(decision==='clear' && this.spatial.get(body)?.preview?.preview_id===preview_id)this.setSpatial(body,{preview:null});
-    return {accepted:true,decision,...(result && typeof result==='object'?result:{})};
+    if(decision==='approve')throw Error('Approval unavailable in Flightdeck. Confirm as the owner in Minecraft.');
+    if(decision!=='clear' || typeof body!=='string')throw Error('Invalid preview decision');
+    const tuple={body,preview_id,digest,owner_stop_epoch};
+    if(!this.previewMatches(tuple))throw Error('Stale preview or unavailable draft; refresh before clearing');
+    await execute({decision,...tuple});
+    if(this.sameDraft(tuple))this.setSpatial(body,{preview:null});
+    return {accepted:true,decision};
   }
   decorateBuild(plan) {
     const view=this.buildViews.get(plan.body);
@@ -519,7 +532,7 @@ export class Sidecar {
   }
   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
-export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat,prewarm,cancel,history,selectHelper,action,previewDecision,getState,getTasks,getSettings,applySettings,getModels,setModels,getSlowLoop,voiceHud=()=>{},voice={}}) {
+export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoiceChat,prewarm,cancel,history,selectHelper,action,previewDecision,getState,getTasks,getSettings,applySettings,getModels,setModels,getSlowLoop,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,captureVoiceChat,...voice});
   const handleRealtime=realtimeRoutes({sidecar,chat,captureVoiceChat,...voice});
@@ -577,7 +590,10 @@ export function createSidecarHandler(sidecar, {html,origin,chat,captureVoiceChat
           json(200,await setModels(p));
         } else if (path === '/api/chat') {
           if(typeof p.text !== 'string' || !p.text.trim()) throw Error('Expected nonempty text');
-          json(200,await chat(p.text,p.source==='voice'?{source:'voice'}:{},req.headers['x-craftmax-voice-turn']));
+          if(Object.hasOwn(p,'steer')) {
+            if(!steer || req.headers.origin!==origin)throw Error('Steering requires the Flightdeck Origin');
+            json(200,await steer(p.text,p.steer));
+          } else json(200,await chat(p.text,p.source==='voice'?{source:'voice'}:{},req.headers['x-craftmax-voice-turn']));
         } else if (path === '/api/voice/prewarm') {
           if(!p || typeof p!=='object' || Array.isArray(p) || Object.keys(p).length)throw Error('Expected empty object');
           if(!prewarm)json(503,{error:'Prewarm not configured'});

@@ -3,7 +3,7 @@ const panels = [
   ['memory','Memory',memoryHTML],
   ['build','Build Plan',`<div id="preview-bar" class="preview-bar" role="group" aria-label="Ghost preview approval" hidden>
       <span id="preview-text"></span>
-      <button id="preview-approve" type="button" class="primary">✓ Approve Preview</button>
+      <button id="preview-approve" type="button" disabled title="Confirm as the authenticated owner in Minecraft">Approval unavailable</button>
       <button id="preview-clear" type="button">✕ Clear Ghost</button>
     </div>
     <div class="row build-tools"><button id="orbit" type="button">Orbit · 0°</button>

@@ -1,88 +1,91 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Sidecar} from '../sidecar.mjs';
+import {spatialTarget} from '../spatial-target.mjs';
 
 const body='h_a', epoch='stop-1';
-const preview=(state='draft',extra={})=>({id:'pv1',digest:'d'.repeat(64),revision:1,state,count:2,...extra});
-const result=(p)=>({result:{id:'w',source:'adapter',result:{status:'done',code:'previewed',note:'',evidence:{preview:p}}}});
-function deck({stop=epoch}={}) {
+const bbox={min:{x:1,y:64,z:2},max:{x:3,y:65,z:2}};
+const draft=(extra={})=>({id:'pv1',digest:'d'.repeat(64),revision:'r1',state:'draft',count:2,
+  bbox,owner_stop_epoch:epoch,expires_at:Date.now()+3_000,...extra});
+const tuple={decision:'clear',body,preview_id:'pv1',digest:'d'.repeat(64),owner_stop_epoch:epoch};
+const receipt=(evidence={})=>({id:'w',source:'adapter',result:{status:'done',code:'previewed',note:'',evidence}});
+function state(s, stop=epoch, claim) {
+  s.emit('state.update',{status:{body},state:{body,data:{claim,owner:{player:'p_o',online:true,stop_epoch:stop}}}});
+}
+function show(s,p=draft()) {
+  s.emit('trace.action',{phase:'result',id:'w',body,op:'mc.preview',args:{op:'status'},receipt:receipt({preview:p})});
+}
+
+test('preview uses Paper expiry and full bounds rather than the current page or observation time',()=>{
+  const s=new Sidecar(), frames=[];
+  s.clients.add({writableLength:0,write:frame=>{frames.push(frame);return true;},once(){},end(){}});
+  state(s);
+  const p=draft({cells:[{x:1,y:64,z:2,block:'minecraft:stone'}]});
+  show(s,p);
+  assert.deepEqual(s.snapshot().build_plan.spatial.preview,{body,preview_id:p.id,digest:p.digest,
+    state:p.state,revision:p.revision,expires_at:p.expires_at,bbox,owner_stop_epoch:epoch,count:2});
+  assert.ok(frames.some(frame=>frame.includes('event: spatial.update') && frame.includes('pv1')));
+});
+
+test('approval is unavailable and only the exact live draft dispatches Clear',async()=>{
+  const s=new Sidecar(), sent=[];
+  const run=async r=>{sent.push(r);};
+  state(s);
+  show(s);
+  for(const patch of [{digest:'0'.repeat(64)},{preview_id:'pv0'},{owner_stop_epoch:'stop-0'},
+    {owner_stop_epoch:undefined},{body:'h_b'},{decision:'nope'}])
+    await assert.rejects(s.decidePreview({...tuple,...patch},run));
+  await assert.rejects(s.decidePreview({...tuple,decision:'approve'},run),/Approval unavailable/);
+  for(const patch of [{state:'confirmed'},{state:'leased'},{expires_at:Date.now()-1},
+    {owner_stop_epoch:undefined,expires_at:undefined}]) {
+    show(s,draft(patch));
+    await assert.rejects(s.decidePreview(tuple,run),/Stale/);
+  }
+  state(s,'stop-2');
+  assert.equal(s.spatialFor(body).preview.owner_stop_epoch,null,'legacy custody stays unknown');
+  show(s);
+  await assert.rejects(s.decidePreview(tuple,run),/Stale/);
+  state(s);
+  show(s);
+  assert.equal((await s.decidePreview(tuple,run)).accepted,true);
+  assert.deepEqual(sent,[tuple]);
+  assert.equal(s.spatialFor(body).preview,null);
+});
+
+test('late Clear receipt preserves a successor and a Stop epoch change retires the ghost',async()=>{
   const s=new Sidecar();
-  s.emit('state.update',{status:{body},state:{body,data:{owner:{player:'p_o',online:true,stop_epoch:stop}}}});
-  return s;
-}
-function show(s,p=preview(),args={op:'show',placements:[{x:1,y:64,z:2,block:'minecraft:stone'},{x:3,y:65,z:2,block:'minecraft:stone'}]}) {
-  s.emit('action.start',{id:'a1',body,op:'mc.preview',args});
-  s.emit('action.result',{id:'a1',body,op:'mc.preview',args,receipt:result(p)});
-}
-
-test('active mc.preview lease projects (body,preview_id,digest,bbox,expires_at,stop_epoch) to /api/build-plan and SSE',()=>{
-  const s=deck();const seen=[];
-  s.clients.add({writableLength:0,write:frame=>{seen.push(frame);return true;},once(){},end(){}});
+  state(s);
   show(s);
-  const p=s.buildSnapshot(body).spatial.preview;
-  assert.equal(p.body,body);assert.equal(p.preview_id,'pv1');assert.equal(p.digest,'d'.repeat(64));
-  assert.equal(p.owner_stop_epoch,epoch);assert.equal(p.state,'draft');
-  assert.deepEqual(p.bbox,{min:{x:1,y:64,z:2},max:{x:3,y:65,z:2}});
-  assert.ok(p.expires_at>Date.now());
-  assert.ok(seen.some(f=>f.includes('event: spatial.update') && f.includes('pv1')));
-  assert.equal(s.snapshot().build_plan.spatial.preview.preview_id,'pv1');
+  const dispatch=Promise.withResolvers();
+  const clear=s.decidePreview(tuple,()=>dispatch.promise);
+  show(s,draft({id:'pv2'}));
+  s.emit('trace.action',{phase:'result',id:'c',body,op:'mc.preview',args:{op:'cancel',...tuple},receipt:receipt({preview:{state:'cancelled'}})});
+  dispatch.resolve();
+  await clear;
+  assert.equal(s.spatialFor(body).preview.preview_id,'pv2');
+  state(s,'stop-2');
+  assert.equal(s.spatialFor(body).preview,null);
 });
 
-test('approve/clear bind to the exact tuple and reject stale digest, revised preview and rotated stop_epoch before dispatch',async()=>{
-  const s=deck(), sent=[];const run=async r=>{sent.push(r);return {};};
-  show(s);const cur=s.buildSnapshot(body).spatial.preview;
-  const ok={decision:'approve',body,preview_id:'pv1',digest:cur.digest,owner_stop_epoch:epoch};
-  for(const bad of [{digest:'0'.repeat(64)},{preview_id:'pv0'},{owner_stop_epoch:'stop-0'},{owner_stop_epoch:undefined},{body:'h_b'},{decision:'nope'}])
-    await assert.rejects(s.decidePreview({...ok,...bad},run));
-  assert.equal(sent.length,0);
-  assert.equal((await s.decidePreview(ok,run)).accepted,true);
-  assert.equal(sent.length,1);
-  // A revised preview (new id + digest) revokes the earlier displayed tuple.
-  show(s,preview('draft',{id:'pv2',digest:'e'.repeat(64)}));
-  await assert.rejects(s.decidePreview(ok,run),/Stale/);
-  assert.equal(sent.length,1);
+test('floor datum uses the active clear box and retires only on its matching settlement',()=>{
+  const s=new Sidecar();
+  state(s,epoch,bbox);
+  const args={x:3,y:65,z:2,x2:1,y2:64,z2:2,floor_y:63};
+  const action={id:'clear',body,op:'mc.clear_area',args};
+  s.emit('trace.action',{phase:'dispatch-attempt',...action});
+  assert.deepEqual(s.spatialFor(body),{preview:null,claim:bbox,floor_y:63,floor_bounds:bbox});
+  state(s,epoch,null);
+  assert.equal(s.spatialFor(body).claim,null);
+  s.emit('trace.action',{phase:'result',...action,id:'previous',source:'local'});
+  assert.equal(s.spatialFor(body).floor_y,63);
+  s.emit('trace.action',{phase:'result',...action,source:'local',status:'rejected'});
+  assert.deepEqual(s.spatialFor(body),{preview:null,claim:null,floor_y:null,floor_bounds:null});
 });
 
-test('stop_epoch rotation and mc.stop drop the ghost and fail stale clicks closed',async()=>{
-  const s=deck();show(s);
-  const tuple={decision:'clear',body,preview_id:'pv1',digest:'d'.repeat(64),owner_stop_epoch:epoch};
-  s.emit('state.update',{state:{body,data:{owner:{player:'p_o',online:true,stop_epoch:'stop-2'}}}});
-  assert.equal(s.buildSnapshot(body).spatial.preview,null);
-  await assert.rejects(s.decidePreview(tuple,async()=>({})),/Stale/);
-  show(s,preview('draft'));
-  s.emit('action.result',{id:'s',body,op:'mc.stop',args:{},receipt:{result:{source:'adapter',result:{status:'done',code:'stopped',evidence:{}}}}});
-  assert.equal(s.buildSnapshot(body).spatial.preview,null);
-});
-
-test('expired previews cannot be approved, and clear drops the projection once dispatched',async()=>{
-  const s=deck();show(s);
-  const t={decision:'clear',body,preview_id:'pv1',digest:'d'.repeat(64),owner_stop_epoch:epoch};
-  const realNow=Date.now;
-  try {
-    Date.now=()=>realNow()+130_000;
-    await assert.rejects(s.decidePreview(t,async()=>({})),/Stale/);
-  } finally {Date.now=realNow;}
-  assert.equal(s.buildSnapshot(body).spatial.preview,null);
-  show(s);
-  await s.decidePreview(t,async()=>({}));
-  assert.equal(s.buildSnapshot(body).spatial.preview,null);
-});
-
-test('only a draft can be approved; confirmed/leased ghosts can still be cleared',async()=>{
-  const s=deck();show(s,preview('confirmed'));
-  const t={body,preview_id:'pv1',digest:'d'.repeat(64),owner_stop_epoch:epoch};
-  await assert.rejects(s.decidePreview({...t,decision:'approve'},async()=>({})),/draft/);
-  assert.equal((await s.decidePreview({...t,decision:'clear'},async()=>({}))).accepted,true);
-});
-
-test('claim and floor_y project from observed claim telemetry and mc.clear_area, and stay null when absent',()=>{
-  const s=deck();
-  assert.deepEqual(s.buildSnapshot(body).spatial,{preview:null,claim:null,floor_y:null});
-  s.emit('state.update',{state:{body,data:{claim:{min:{x:0,y:60,z:0},max:{x:9,y:90,z:9}},owner:{online:true,stop_epoch:epoch}}}});
-  s.emit('action.start',{id:'c',body,op:'mc.clear_area',args:{min:{x:0,y:60,z:0},max:{x:2,y:64,z:2},floor_y:60}});
-  const sp=s.buildSnapshot(body).spatial;
-  assert.deepEqual(sp.claim,{min:{x:0,y:60,z:0},max:{x:9,y:90,z:9}});
-  assert.equal(sp.floor_y,60);
-  s.emit('state.update',{state:{body,data:{claim:{min:{x:5,y:0,z:0},max:{x:1,y:0,z:0}},owner:{online:true,stop_epoch:epoch}}}});
-  assert.deepEqual(s.buildSnapshot(body).spatial.claim,sp.claim,'inverted claim is ignored');
+test('refusal targeting keeps exact connected cells, including unlabelled refusals',()=>{
+  const refused=(x,z,part)=>({x,y:64,z,part,state:'refused',code:'out_of_reach'});
+  const plan={parts:[{id:'a',name:'Roof'},{id:'b',name:'Roof'}],
+    voxels:[refused(0,0,'a'),refused(1,0,'b'),refused(1,1,'a'),refused(4,0,'a'),refused(0,1)]};
+  assert.deepEqual(spatialTarget(plan,{seed:'0,64,0'}).cells,['0,64,0','1,64,0','1,64,1']);
+  assert.deepEqual(spatialTarget(plan,{seed:'0,64,1'}).cells,['0,64,1']);
 });

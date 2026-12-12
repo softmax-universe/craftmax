@@ -1,4 +1,7 @@
+import {spatialTarget} from './spatial-target.mjs';
+
 export const buildScript = String.raw`
+  const spatialTarget = ${spatialTarget.toString()};
   const plans = new Map();
   const voxelKey = cell => [cell.x,cell.y,cell.z].join(',');
   function rememberBuildDisclosure(open) {
@@ -10,7 +13,7 @@ export const buildScript = String.raw`
   const spatialFor = body => object(spatials.get(body));
   function applySpatial(data) {
     if (typeof data?.body !== 'string') return;
-    spatials.set(data.body,{preview:data.preview ?? null,claim:data.claim ?? null,floor_y:data.floor_y ?? null});
+    spatials.set(data.body,{preview:data.preview ?? null,claim:data.claim ?? null,floor_y:data.floor_y ?? null,floor_bounds:data.floor_bounds ?? null});
   }
   function seedPlans(plan) {
     plans.clear(); spatials.clear();
@@ -29,54 +32,47 @@ export const buildScript = String.raw`
     const epoch = liveOwner().stop_epoch;
     return typeof epoch === 'string' && epoch && epoch === preview.owner_stop_epoch ? preview : null;
   }
-  async function decidePreview(decision) {
+  async function clearPreview() {
     const shown = previewShown;
-    if (!shown) return;
-    $('preview-approve').disabled = $('preview-clear').disabled = true;
+    if (!shown || shown.state !== 'draft' || livePreview() !== shown) return;
+    $('preview-clear').disabled = true;
     try {
-      await post('/api/preview',{decision,body:shown.body,preview_id:shown.preview_id,digest:shown.digest,owner_stop_epoch:shown.owner_stop_epoch});
-      $('chat-notice').textContent = decision === 'approve' ? 'Preview approved' : 'Ghost cleared';
+      await post('/api/preview',{decision:'clear',body:shown.body,preview_id:shown.preview_id,digest:shown.digest,owner_stop_epoch:shown.owner_stop_epoch});
+      $('chat-notice').textContent = 'Ghost cleared';
     } catch (error) {
       $('chat-notice').textContent = error.message;
-      localError('Preview ' + decision + ' failed',error.message);
+      localError('Ghost clear failed',error.message);
     } finally { scheduleRender(); }
   }
-  $('preview-approve').addEventListener('click',() => decidePreview('approve'));
-  $('preview-clear').addEventListener('click',() => decidePreview('clear'));
-  function cellsBox(cells) {
-    if (!cells.length) return null;
-    const box = {min:{},max:{}};
-    for (const k of ['x','y','z']) { box.min[k] = Math.min(...cells.map(c => c[k])); box.max[k] = Math.max(...cells.map(c => c[k])); }
-    return box;
-  }
-  function partBox(plan,part) {
-    const cells = list(plan?.voxels).filter(cell => cell.part === part.id);
-    const mine = list(plan?.parts).find(item => item.id === part.id);
-    return cellsBox(cells) ?? (mine?.min && mine?.max ? {min:mine.min,max:mine.max} : null);
-  }
-  // Selecting a part chip or a refused voxel pre-binds structured {part_id,bbox} steer context.
+  $('preview-approve').disabled = true;
+  $('preview-clear').addEventListener('click',clearPreview);
   function currentPartTarget(plan) {
-    const parts = list(plan?.parts), cell = list(plan?.voxels).find(item => voxelKey(item) === selectedVoxel);
-    const part = cell?.state === 'refused' && cell.part != null ? parts.find(item => item.id === cell.part)
-      : buildPart != null ? parts.find(item => item.name === buildPart) : null;
-    if (!part) return null;
-    const refused = cell?.state === 'refused'
-      ? list(plan.voxels).filter(item => item.part === part.id && item.state === 'refused') : [];
-    const bbox = refused.length ? cellsBox(refused) : partBox(plan,part);
-    if (!bbox) return null;
-    const reach = refused.length > 0 && refused.every(item => item.code === 'out_of_reach');
-    return {part_id:part.id,name:part.name,bbox,reach,cells:refused.length};
+    const scope = overview.status?.steering_scope;
+    if (!plan || !scope) return null;
+    const selected = list(plan.voxels).find(cell => voxelKey(cell) === selectedVoxel);
+    const part = list(plan.parts).find(item => item.name === buildPart);
+    const pick = selected?.state === 'refused' ? {seed:selectedVoxel} : {part_id:part?.id};
+    const actual = spatialTarget(plan,pick);
+    if (!actual) return null;
+    const {cells,part_id,name,bbox,reach} = actual;
+    return {name,bbox,reach,request:{body:plan.body,scope,revision:plan.revision,job_id:plan.job_id ?? null,
+      ...pick,part_id,cells}};
   }
-  $('steer-part').addEventListener('click',() => { if (partTarget) setSteerTarget({part_id:partTarget.part_id,name:partTarget.name,bbox:partTarget.bbox}); });
+  function currentSteer(request) {
+    const plan = plans.get(selectedId());
+    return request.body === selectedId() && request.scope === overview.status?.steering_scope &&
+      request.revision === plan?.revision && request.job_id === (plan?.job_id ?? null);
+  }
+  $('steer-part').addEventListener('click',() => { if (partTarget) setSteerTarget(partTarget); });
+  let retryPending = false;
   $('retry-stance').addEventListener('click',async () => {
     const target = partTarget;
-    if (!target?.reach) return;
-    $('retry-stance').disabled = true;
+    if (!target?.reach || retryPending || !currentSteer(target.request)) return;
+    retryPending = $('retry-stance').disabled = true;
     try {
-      await post('/api/chat',{text:'[retry part_id=' + target.part_id + ' part="' + target.name + '" bbox=' + bboxText(target.bbox) +
-        '] Retry the ' + target.cells + ' out_of_reach cell(s) once from a closer stance within 4.0 m reach; do not change the design.'});
+      await post('/api/chat',{text:'Retry from stance',steer:{...target.request,mode:'retry'}});
     } catch (error) { $('chat-notice').textContent = error.message; localError('Retry from stance failed',error.message); }
-    finally { $('retry-stance').disabled = false; }
+    finally { retryPending = $('retry-stance').disabled = false; }
   });
   async function refreshBuild() {
     const request = ++planRequest, body = selectedId();
@@ -149,7 +145,10 @@ export const buildScript = String.raw`
     const points = faces.flatMap(face => face.polygons.flat().map(point => project(...point)));
     for (const helper of iso ? [] : fleet) points.push([helper.x - 4,helper.z - 4],[helper.x + 4,helper.z + 4]);
     const claim = !iso && constraints?.claim, floorY = !iso && constraints?.floor_y;
-    if (claim) points.push([claim.min.x,claim.min.z],[claim.max.x + 1,claim.max.z + 1]);
+    const floorBounds = !iso && constraints?.floor_bounds;
+    if (floorBounds) points.push([floorBounds.min.x,floorBounds.min.z],[floorBounds.max.x + 1,floorBounds.max.z + 1]);
+    if (claim && !points.length && claim.max.x-claim.min.x<=128 && claim.max.z-claim.min.z<=128)
+      points.push([claim.min.x,claim.min.z],[claim.max.x + 1,claim.max.z + 1]);
     if (!iso && gaze) points.push([gaze.x + 0.5,gaze.z + 0.5]);
     context.clearRect(0,0,width,height);
     drawing.set(canvas,[]);
@@ -180,12 +179,13 @@ export const buildScript = String.raw`
     if (claim) {
       const [x0,y0] = screen([claim.min.x,claim.min.z]), [x1,y1] = screen([claim.max.x + 1,claim.max.z + 1]);
       context.setLineDash([6,3]); context.strokeStyle = '#ffd178'; context.strokeRect(x0,y0,x1-x0,y1-y0); context.setLineDash([]);
-      context.fillStyle = '#ffd178'; context.fillText('claim ' + [claim.min.x,claim.min.z].join(',') + '..' + [claim.max.x,claim.max.z].join(','),x0 + 3,y0 + 11);
+      context.fillStyle = '#ffd178'; context.fillText('claim ' + [claim.min.x,claim.min.z].join(',') + '..' + [claim.max.x,claim.max.z].join(','),Math.max(3,x0 + 3),Math.max(11,y0 + 11));
     }
-    if (Number.isInteger(floorY)) {
+    if (Number.isInteger(floorY) && floorBounds) {
+      const [x0,y0] = screen([floorBounds.min.x,floorBounds.min.z]), [x1,y1] = screen([floorBounds.max.x + 1,floorBounds.max.z + 1]);
       context.strokeStyle = '#b48cff'; context.setLineDash([2,2]);
-      context.strokeRect(2,2,width - 4,height - 4); context.setLineDash([]);
-      context.fillStyle = '#b48cff'; context.fillText('floor_y ' + floorY + (buildY === floorY ? ' · datum layer' : ' · viewing Y ' + buildY),6,height - 8);
+      context.strokeRect(x0,y0,x1-x0,y1-y0); context.setLineDash([]);
+      context.fillStyle = '#b48cff'; context.fillText('floor_y ' + floorY + (buildY === floorY ? ' · datum layer' : ' · viewing Y ' + buildY),x0 + 3,y1 - 4);
     }
     if (!iso) for (const helper of fleet) {
       const [x,y] = screen([helper.x,helper.z]), color = helper.selected ? '#56d8ea' : '#7fa3ad';
@@ -271,8 +271,7 @@ export const buildScript = String.raw`
       $('preview-text').textContent = 'Ghost ' + (shownPreview.state ?? 'draft') + ' · ' + shownPreview.preview_id + ' · ' + String(shownPreview.digest).slice(0,12) +
         (shownPreview.count != null ? ' · ' + shownPreview.count + ' cells' : '') + (shownPreview.bbox ? ' · ' + bboxText(shownPreview.bbox) : '') +
         (sameBar ? '' : ' · stale — waiting for fresh preview');
-      $('preview-approve').disabled = !sameBar || shownPreview.state !== 'draft';
-      $('preview-clear').disabled = !sameBar;
+      $('preview-clear').disabled = !sameBar || shownPreview.state !== 'draft';
     }
     const y = $('build-y');
     const min = byPart.length ? Math.min(...byPart.map(cell => cell.y)) : 0;
@@ -310,14 +309,14 @@ export const buildScript = String.raw`
     partTarget = currentPartTarget(plan);
     $('part-actions').hidden = !partTarget;
     if (partTarget) {
-      $('part-target').textContent = partTarget.name + ' · ' + bboxText(partTarget.bbox) + (partTarget.cells ? ' · ' + partTarget.cells + ' refused' : '');
+      $('part-target').textContent = partTarget.name + ' · ' + bboxText(partTarget.bbox) + (partTarget.request.cells.length ? ' · ' + partTarget.request.cells.length + ' refused' : '');
       $('retry-stance').hidden = !partTarget.reach;
     }
     const owner = liveOwner(), selected = selectedId();
-    const fleet = list(overview.bodies).map(body => ({...position(stateFor(body.body).pos),body:body.body,name:body.name,selected:body.body === selected}))
+    const fleet = list(overview.bodies).map(body => ({...position(body.pos ?? stateFor(body.body).pos),body:body.body,name:body.name,selected:body.body === selected}))
       .filter(item => Number.isFinite(item.x));
     const gaze = position(owner.snapshot?.looking_at ?? owner.looking_at);
-    const spatial = spatialFor(selected), constraints = {claim:spatial.claim,floor_y:spatial.floor_y};
+    const spatial = spatialFor(selected), constraints = {claim:spatial.claim,floor_y:spatial.floor_y,floor_bounds:spatial.floor_bounds};
     const key = JSON.stringify([plan?.body,plan?.revision,buildPart,buildY,orbit,selectedVoxel,fleet,gaze,constraints]);
     if (key === buildPaint) return;
     buildPaint = key;

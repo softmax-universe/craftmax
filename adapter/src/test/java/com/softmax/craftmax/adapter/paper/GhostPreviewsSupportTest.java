@@ -38,7 +38,9 @@ class GhostPreviewsSupportTest {
             when(Registry.BLOCK.get(material.getKey())).thenReturn(type);
         }
         AdapterPlugin plugin = mock(AdapterPlugin.class);
-        when(plugin.getConfig()).thenReturn(new YamlConfiguration());
+        var config = new YamlConfiguration();
+        config.set("preview.lifetime-ms", 10_000);
+        when(plugin.getConfig()).thenReturn(config);
         world = mock(World.class);
         when(world.getUID()).thenReturn(UUID.randomUUID());
         when(world.getMinHeight()).thenReturn(-64);
@@ -59,7 +61,7 @@ class GhostPreviewsSupportTest {
         when(owner.getEyeLocation()).thenReturn(new Location(world,0,80,-4));
         when(owner.getUniqueId()).thenReturn(UUID.randomUUID());
         var binding = new Binding("body",owner.getUniqueId().toString(),"session","claim");
-        var host = new GhostPreviews.Host(binding,owner,world,context,p -> !unclaimed.contains(Objects.requireNonNull(p)));
+        var host = new GhostPreviews.Host(binding,owner,world,"stop",context,p -> !unclaimed.contains(Objects.requireNonNull(p)));
         previews = new GhostPreviews(plugin,body -> host);
         terrain.put(new Pos(0,77,0),Material.STONE);
         terrain.put(source,Material.CHEST);
@@ -192,6 +194,35 @@ class GhostPreviewsSupportTest {
         previews.stopDraft("body");show();var before = status();
         assertEquals("cancelled",preview(Map.of("op","cancel","upload",upload.get("upload"))).get("state"));
         assertEquals(before,status());
+    }
+
+    @Test void exactDraftCancellationUsesNativeIdentityAndMetadata() {
+        long before = System.currentTimeMillis();
+        var first = show();
+        long expires = ((Number)first.get("expires_at")).longValue();
+        assertTrue(expires >= before + 10_000 && expires <= System.currentTimeMillis() + 10_000);
+        assertEquals("stop",first.get("owner_stop_epoch"));
+        assertEquals(Map.of("min",Map.of("x",0,"y",78,"z",0),"max",Map.of("x",1,"y",78,"z",0)), first.get("bbox"));
+        var exact = new HashMap<String,Object>(Map.of("op","cancel","preview_id",first.get("id"),
+                "digest",first.get("digest"),"owner_stop_epoch","stop"));
+        var successor = show();
+        assertEquals("authority_revoked",act(exact).code(),"same digest is insufficient");
+        exact.put("preview_id",successor.get("id"));
+        exact.put("digest","0".repeat(64));
+        assertEquals("authority_revoked",act(exact).code());
+        exact.put("digest",successor.get("digest"));
+        exact.put("owner_stop_epoch","old-stop");
+        assertEquals("authority_revoked",act(exact).code());
+        assertEquals(successor,status());
+        exact.put("owner_stop_epoch","stop");
+        assertEquals("cancelled",preview(exact).get("state"));
+        assertEquals("authority_revoked",act(Map.of("op","status")).code());
+
+        var later = show();
+        exact.put("preview_id",later.get("id"));
+        var lease = consume(later);
+        assertEquals("authority_revoked",act(exact).code());
+        assertEquals(lease,status());
     }
 
     @Test void confirmedDraftRejectsUnscopedCancelAndReplacementButKeepsOwnerControl() {

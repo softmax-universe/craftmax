@@ -1,4 +1,5 @@
 # Worker notes
+- Flightdeck spatial projection reads claim from Paper state and retires floor at the matching clear settlement. Steering pins selection and build revision, using six-face refusal cells and one admitted retry request per target.
 - Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
 - Native Deck: optional body, owned routes/prefixes, fenced voice/HUD; Deck `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
