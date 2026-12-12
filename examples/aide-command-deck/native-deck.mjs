@@ -28,7 +28,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     throw Error('Invalid native body/owner identity');
   const port = await nativeModels({ env, directory, modelPort });
   sidecar.memoryContext = {owner,skills:catalog.skills,worldMemory:configuredWorldMemory(env,directory,owner)};
-  const lastDisposition = new Map(), heldReply = new Map(), lastMission = new Map(), unshown = new Map();
+  const lastDisposition = new Map(), heldReply = new Map(), lastMission = new Map(), unshown = new Map(); // unshown: target -> Set of missions whose latest reply the owner never saw
   const intents = createNativeIntentFeed(sidecar, { selected: () => activeBody, pinCustody: pinIntent });
   const closeIntent = intents.close; // Custody loss also forgets the last guest disposition.
   intents.close = target => { lastDisposition.delete(target); lastMission.delete(target); heldReply.delete(target); unshown.delete(target); closeIntent.call(intents, target); };
@@ -179,7 +179,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const shown = receipt?.source === 'adapter' && receipt.result?.status === 'done' && receipt.result.code === 'shown' &&
         typeof receipt.result.evidence?.shown === 'string';
       // The latest reply of a mission decides whether its owner ever saw an answer.
-      if (live()) { if (shown && !capped) { if (unshown.get(target) === value.action.correlation_id) unshown.delete(target); } else unshown.set(target, value.action.correlation_id); }
+      if (live()) {
+        const set = unshown.get(target) ?? new Set(), id = value.action.correlation_id;
+        if (shown && !capped) set.delete(id); else { set.delete(id); set.add(id); if (set.size > 32) set.delete(set.values().next().value); }
+        set.size ? unshown.set(target, set) : unshown.delete(target);
+      }
       if (!shown || capped) sidecar.emit('chat.message', message);
       const shownText = receipt?.result?.evidence?.shown;
       if (shown) sidecar.shown({ ...message, text: shownText, source: 'adapter',
@@ -207,7 +211,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     } else if (value.type === 'product.report') {
       // Owner words (`intent`) are display-fenced by the projection; the Bus history never carries them raw.
       // An answer the owner never saw (refused reply) is not a completion: surface it as needs_help.
-      if (value.action.args?.intent_status === 'done' && unshown.get(target) === value.action.args?.mission) {
+      if (value.action.args?.intent_status === 'done' && unshown.get(target)?.has(value.action.args?.mission)) {
         // The undelivered answer is not progress: reconcile counts and phase with the downgraded status.
         const p = value.action.args.progress;
         const progress = p && typeof p === 'object' ? { ...p, done: Math.max(0, Math.min(p.done, p.total - 1)), phase: 'needs help' } : p;
@@ -216,12 +220,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const { intent: _owner, ...busArgs } = value.action.args ?? {};
       sidecar.emit('bus', { publisher: 'native/product', event: { ...value.action, args: busArgs }, direction: '<- Coglet' });
       // Cancellation reconciles a retired guest job. Its trace remains visible.
-      if (isLive(target)) {
+      // A report for a mission no owner request admitted is never displayed or tracked.
+      const admitted = products.get(target)?.admitted?.has(value.action.args?.mission);
+      if (isLive(target) && admitted) {
         const cancelled = value.action.args?.status === 'cancelled';
         lastDisposition.set(target, cancelled ? undefined : value.action.args?.intent_status);
         if (cancelled) lastMission.delete(target); else lastMission.set(target, value.action.args?.mission);
       }
-      if (isLive(target) && value.action.args?.status !== 'cancelled') {
+      if (isLive(target) && admitted && value.action.args?.status !== 'cancelled') {
         const args = value.action.args, mission = args?.mission;
         intents.report(target, value.action);
         if (['needs_help', 'failed'].includes(args?.intent_status)) heldReply.delete(target);

@@ -27,11 +27,14 @@ async function setup(t) {
   const deck = await nativeDeck({ env: { LLM_MODEL: 'one' }, directory, connector, sidecar, body: 'h_pip', owner: 'p_owner',
     modelPort: { dispatch() { throw Error('unexpected inference'); } },
     createHud: () => ({ syncHud() {}, admitTurn() {}, invalidate() {}, close() {} }),
-    createHost: ({ onOutput, onFailure }) => { loseRuntime ??= onFailure; return { boot: async () => {}, close() {}, trace: () => events,
+    createHost: ({ onOutput, onFailure }) => { loseRuntime ??= onFailure; let admitted; return { boot: async () => {}, close() {}, trace: () => events,
       async event(guest, event) {
         events.push({ guest, ...event });
-        if (guest === 'product' && event.kind === 'user.request') script.run(onOutput);
-        if (guest === 'product' && event.kind === 'host.cancel') script.cancel(onOutput);
+        // The owner's request id is the mission. Scripts name the fixture `mission`; map it to the admitted one.
+        if (guest === 'product' && event.kind === 'user.request') admitted ??= event.correlation_id;
+        const out = o => onOutput(JSON.parse(JSON.stringify(o).replaceAll(mission, admitted ?? mission)));
+        if (guest === 'product' && event.kind === 'user.request') script.run(out);
+        if (guest === 'product' && event.kind === 'host.cancel') script.cancel(out);
       } }; } });
   t.after(async () => { await deck.close(); sidecar.close(); });
   let seq = 0;
@@ -349,6 +352,7 @@ test('runtime loss clears presence even when the display ledger was already full
   const id = n => n.toString(16).padStart(32, '0');
   for (let n = 1; n <= 129; n++) {
     const r = report('working', 'working', 1); r.action.correlation_id = id(n); r.action.args.mission = id(n);
+    f.deck.products.get('h_pip')?.admitted.add(id(n)); // an owner request admitted this mission
     await f.say(emit => emit(r), `mission ${n}`);
   }
   assert.equal(f.sidecar.view.intent, null);
@@ -469,4 +473,29 @@ test('a refused final reply reconciles progress, and a truncated final reply nev
   assert.equal(s.status, 'needs_help');
   assert.deepEqual(s.progress, { done: 0, total: 1, unit: 'steps', phase: 'needs help' });
   assert.notEqual(f.sidecar.view.presence.mood, 'done');
+});
+
+test('a report for a mission no owner request admitted never hijacks the focused mission', async t => {
+  const f = await setup(t);
+  const stray = report('answered', 'done', 1, 1, 'answered');
+  stray.action.correlation_id = '8'.repeat(32); stray.action.args.mission = '8'.repeat(32);
+  await f.say(emit => { emit(report('planning', 'working', 0, 3, 'planning')); emit(stray); });
+  assert.equal(slow(f.sidecar.view).status, 'working');
+  assert.equal(f.sidecar.view.presence.label === 'Done!', false);
+});
+
+test('a refusal from another mission does not erase the current mission refusal marker', async t => {
+  const f = await setup(t);
+  const other = '8'.repeat(32);
+  f.connector.act = async (op, _b, args) => ({ source: 'adapter', result: op !== 'mc.reply' ? { status: 'done', code: 'stopped' }
+    : { status: 'rejected', code: 'moderation_dropped' } });
+  const say = (text, id, corr = mission) => ({ type: 'speech.speak_chunk', guest: 'face', action: { id: id.repeat(32), correlation_id: corr, args: { text } } });
+  await f.say(emit => { emit(report('planning', 'working', 0, 1, 'planning')); emit(say('A final', 'b')); });
+  await new Promise(r => setTimeout(r, 20));
+  await f.deck.products.get('h_pip').admitted.add(other);
+  await f.say(emit => emit(say('B refused', 'c', other)), 'again');
+  await new Promise(r => setTimeout(r, 20));
+  await f.say(emit => emit(report('answered', 'done', 1, 1, 'answered')), 'again');
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(slow(f.sidecar.view).status, 'needs_help');
 });

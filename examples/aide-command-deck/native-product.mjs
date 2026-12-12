@@ -108,6 +108,7 @@ export class NativeProduct {
     this.closed = false;
     this.busy = false;
     this.turnBusy = false;
+    this.admitted = new Set(); // missions (owner request correlation ids) this product has admitted
     this.live = false;
     this.epoch = 0;
     this.dispatchAbort = new AbortController();
@@ -451,6 +452,9 @@ export class NativeProduct {
     // Reserve the turn before waiting for an observation commit. Stop still
     // waits only for the current guest pump and can fence this queued turn.
     this.turnBusy = true;
+    // Only a mission the owner's request admitted may ever be displayed (bounded; oldest forgotten).
+    this.admitted.add(correlation_id);
+    if (this.admitted.size > 32) this.admitted.delete(this.admitted.values().next().value);
     try {
       // Recorded now so a later turn remembers it; this turn's own prompt omits it (see recallPrompt).
       this.currentChat = this.recordChat(text);
