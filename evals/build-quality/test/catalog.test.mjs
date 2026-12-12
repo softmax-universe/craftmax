@@ -1,0 +1,165 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {CATALOG,TIERS,getEntry,selectEntries,caseSpec,referenceCapture} from '../catalog/index.mjs';
+import {main as runMain,evaluate} from '../catalog/run.mjs';
+import {checkCapture} from '../checks.mjs';
+import {validateCase} from '../prompts.mjs';
+import {formMetrics,entrance,symmetry} from '../rules.mjs';
+import {key,components,axes} from '../scan.mjs';
+
+const REQUIRED={
+  1:['park-bench','street-lamp','well','campfire-seating','gazebo-mini','oak-tree-custom'],
+  2:['stone-fountain','christmas-tree','stone-archway','windmill-tower','clock-tower','pixel-statue-creeper'],
+  3:['starter-cottage','furnished-cabin','blacksmith-forge','greenhouse','boathouse-dock','watchtower'],
+  4:['barn-and-silo','library-hall','two-story-villa','suspension-bridge','amphitheater','lighthouse'],
+  5:['town-square','large-park','mountain-retreat-center','homestead-farmstead','harbor-market','connected-twin-houses']};
+const dims=cells=>Object.fromEntries(axes.map(a=>[a,Math.max(...cells.map(c=>c[a]))-Math.min(...cells.map(c=>c[a]))+1]));
+
+test('exactly 30 unique entries spanning all 5 tiers and the four size classes',()=>{
+  assert.equal(CATALOG.length,30);
+  assert.equal(new Set(CATALOG.map(e=>e.id)).size,30);
+  assert.equal(new Set(CATALOG.map(e=>e.name)).size,30);
+  assert.equal(new Set(CATALOG.map(e=>e.prompt)).size,30);
+  for(const [tier,ids] of Object.entries(REQUIRED)){
+    assert.deepEqual(CATALOG.filter(e=>e.tier===Number(tier)).map(e=>e.id),ids,`tier ${tier}`);
+    assert.ok(TIERS[tier]);
+  }
+  assert.deepEqual([...new Set(CATALOG.map(e=>e.sizeClass))].sort(),['composition','large','medium','small']);
+  for(const id of ['town-square','large-park','mountain-retreat-center'])assert.equal(getEntry(id).sizeClass,'composition');
+  assert.ok(Object.isFrozen(CATALOG));
+});
+
+test('every entry has valid metadata: prompt, bounds, materials and hard checks',()=>{
+  for(const e of CATALOG){
+    assert.match(e.id,/^[a-z0-9]+(-[a-z0-9]+)*$/);
+    assert.ok(e.name.trim());
+    assert.ok(Number.isInteger(e.tier)&&e.tier>=1&&e.tier<=5);
+    assert.ok(['small','medium','large','composition'].includes(e.sizeClass));
+    assert.ok(e.prompt.length>=40&&e.prompt.length<=1024,`${e.id} prompt length`);
+    assert.match(e.prompt,/^Build /);
+    for(const a of axes){
+      const lo=e.expectedBounds.min[a],hi=e.expectedBounds.max[a];
+      assert.ok(Number.isInteger(lo)&&Number.isInteger(hi)&&lo>=1&&lo<=hi&&hi<=64,`${e.id} bounds ${a}`);
+    }
+    assert.ok(e.materials.length>=2&&e.materials.every(m=>/^minecraft:[a-z0-9_]+$/.test(m)),`${e.id} materials`);
+    const h=e.hardChecks;
+    assert.ok(h.minCells>=8&&h.minCells<h.maxCells&&h.maxCells<=4096);
+    assert.ok(h.maxFill>0&&h.maxFill<=0.95&&h.minSilhouette>=0.02&&h.groundContact===true);
+    assert.equal(typeof h.entrance,'boolean');
+    assert.ok(h.symmetric===null||(['x','z'].includes(h.symmetric.axis)&&h.symmetric.threshold>0.5&&h.symmetric.threshold<=1));
+    assert.ok(h.minMaterials>=2&&h.minMaterials<=e.materials.length);
+    assert.doesNotThrow(()=>validateCase(caseSpec(e)),e.id);
+  }
+});
+
+test('size classes grow monotonically with tier (small < medium < large < composition footprint)',()=>{
+  const volume=e=>Object.values(e.expectedBounds.max).reduce((a,b)=>a*b,1);
+  const avg=t=>CATALOG.filter(e=>e.tier===t).reduce((s,e)=>s+e.hardChecks.minCells,0)/6;
+  assert.ok(avg(1)<avg(2)&&avg(2)<avg(3)&&avg(3)<avg(4)&&avg(4)<avg(5));
+  for(const e of CATALOG.filter(e=>e.tier===5))assert.ok(e.expectedBounds.max.x>=20&&e.expectedBounds.max.z>=8&&volume(e)>1500);
+});
+
+for(const entry of CATALOG)test(`reference blueprint passes deterministic checks: ${entry.id}`,()=>{
+  const cells=entry.build(),h=entry.hardChecks,input=referenceCapture(entry),r=checkCapture(input,caseSpec(entry));
+  assert.equal(r.pass,true,`${entry.id} ${JSON.stringify(r.checks)}`);
+  assert.deepEqual(Object.values(r.checks).every(Boolean),true);
+  assert.equal(new Set(cells.map(key)).size,cells.length,'no duplicate cells');
+  assert.ok(cells.every(c=>Number.isInteger(c.x)&&Number.isInteger(c.y)&&Number.isInteger(c.z)&&c.y>=1&&c.x>=0&&c.z>=0));
+  assert.deepEqual(entry.build(),cells,'deterministic');
+  // bounds
+  const d=dims(cells);
+  for(const a of axes)assert.ok(d[a]>=entry.expectedBounds.min[a]&&d[a]<=entry.expectedBounds.max[a],`${entry.id} ${a}=${d[a]}`);
+  // geometry: size, fill, silhouette deficit
+  const m=formMetrics(cells);
+  assert.ok(cells.length>=h.minCells&&cells.length<=h.maxCells,`${entry.id} cells=${cells.length}`);
+  assert.ok(m.fillRatio<=h.maxFill,`${entry.id} fill=${m.fillRatio}`);
+  assert.ok(m.silhouetteComplexity>=h.minSilhouette,`${entry.id} silhouette=${m.silhouetteComplexity}`);
+  // grounding: every 6-connected part touches the support plane
+  for(const part of components(cells))assert.ok(part.some(c=>c.y===1),`${entry.id} floating part`);
+  assert.equal(r.checks.grounded,true);
+  // entrance and symmetry follow the declared hard checks
+  if(h.entrance)assert.equal(entrance(cells,0),true,`${entry.id} entrance`);
+  if(h.symmetric)assert.ok(symmetry(cells,h.symmetric.axis)>=h.symmetric.threshold,`${entry.id} symmetry`);
+  // material diversity: declared materials are exactly those used, and enough distinct ones
+  const used=[...new Set(cells.map(c=>c.block))].sort();
+  assert.deepEqual(used,[...entry.materials].sort());
+  assert.ok(used.length>=h.minMaterials);
+  assert.ok(used.every(b=>b!=='minecraft:air'));
+});
+
+test('hard checks have teeth: floating, hollowed, sealed and oversized variants are rejected',()=>{
+  const entry=getEntry('starter-cottage'),c=caseSpec(entry),base=referenceCapture(entry);
+  const mutate=fn=>{const e={...entry,build:()=>fn(entry.build())};return checkCapture(referenceCapture(e),c);};
+  assert.equal(checkCapture(base,c).pass,true);
+  assert.equal(mutate(cells=>cells.map(x=>({...x,y:x.y+1}))).checks.grounded,false);
+  assert.equal(mutate(cells=>[...cells,{x:3,y:1,z:5,block:'minecraft:oak_planks'},{x:3,y:2,z:5,block:'minecraft:oak_planks'}]).checks.structural,false);
+  const sym=getEntry('stone-archway');
+  assert.equal(checkCapture(referenceCapture({...sym,build:()=>sym.build().filter(x=>x.x!==8)}),caseSpec(sym)).checks.structural,false);
+  const tiny={...getEntry('well'),build:()=>getEntry('well').build().slice(0,5)};
+  assert.equal(checkCapture(referenceCapture(tiny),caseSpec(getEntry('well'))).checks.nontrivial,false);
+});
+
+// ---- compositions
+const rectsTouch=(a,b)=>{
+  const dx=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),dz=Math.min(a.z+a.d,b.z+b.d)-Math.max(a.z,b.z);
+  return (dx>0&&dz>=0)||(dz>0&&dx>=0);
+};
+const rectsOverlap=(a,b)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>0&&Math.min(a.z+a.d,b.z+b.d)-Math.max(a.z,b.z)>0;
+
+for(const entry of CATALOG.filter(e=>e.tier===5))test(`composition is >=3 distinct named parts on disjoint footprints joined by paths/plaza: ${entry.id}`,()=>{
+  const parts=entry.components,names=parts.map(p=>p.name);
+  assert.ok(parts.length>=3);
+  assert.equal(new Set(names).size,names.length,'distinct names');
+  assert.ok(names.every(n=>/^[a-z0-9]+(-[a-z0-9]+)*$/.test(n)));
+  assert.ok(parts.filter(p=>!p.scenery).length>=3,'at least 3 built sub-components (scenery excluded)');
+  for(let i=0;i<parts.length;i++)for(let j=i+1;j<parts.length;j++)
+    assert.equal(rectsOverlap(parts[i].footprint,parts[j].footprint),false,`${parts[i].name} overlaps ${parts[j].name}`);
+  const {paths,plaza}=entry.connectors,links=[...(plaza?[{name:'plaza',...plaza}]:[]),...paths.map((p,i)=>({name:`path-${i}`,...p}))];
+  assert.ok(links.length>=1,'needs a path or plaza');
+  // graph: every built part reaches every other through connector rectangles
+  const nodes=[...parts.filter(p=>!p.scenery).map(p=>({name:p.name,r:p.footprint,part:true})),...links.map(l=>({name:l.name,r:l,part:false}))];
+  const seen=new Set([nodes[0].name]),queue=[nodes[0]];
+  for(let i=0;i<queue.length;i++)for(const n of nodes)
+    if(!seen.has(n.name)&&(queue[i].part!==n.part||(!queue[i].part&&!n.part))&&rectsTouch(queue[i].r,n.r)){seen.add(n.name);queue.push(n);}
+  for(const n of nodes)assert.ok(seen.has(n.name),`${entry.id}: ${n.name} is not connected via paths/plaza`);
+  // the connectors are real voxels in the reference build
+  const cells=new Map(entry.build().map(c=>[key(c),c.block]));
+  for(const l of links){
+    let carpet=0;for(let x=l.x;x<l.x+l.w;x++)for(let z=l.z;z<l.z+l.d;z++)if(/carpet$/.test(cells.get(key({x,y:1,z}))??''))carpet++;
+    assert.ok(carpet>0,`${l.name} has no carpet voxels`);
+  }
+  // each component footprint contains voxels (nothing declared but not built)
+  for(const p of parts){
+    const f=p.footprint;let n=0;for(const c of entry.build())if(c.x>=f.x&&c.x<f.x+f.w&&c.z>=f.z&&c.z<f.z+f.d&&!/carpet$/.test(c.block))n++;
+    assert.ok(n>=8,`${entry.id}/${p.name} empty`);
+  }
+});
+
+test('named compositions in the brief expose the expected sub-components',()=>{
+  const names=id=>getEntry(id).components.map(p=>p.name);
+  assert.ok(['clock-tower','fountain','cottage','forge'].every(n=>names('town-square').includes(n)));
+  assert.ok(['gazebo','pond'].every(n=>names('large-park').includes(n)));
+  assert.ok(['main-lodge','mountain-backdrop'].every(n=>names('mountain-retreat-center').includes(n)));
+  assert.deepEqual(names('connected-twin-houses').filter(n=>n.startsWith('house')).length,2);
+});
+
+// ---- selection / harness
+test('selectEntries supports --case and --tier and rejects unknown input',()=>{
+  assert.deepEqual(selectEntries({case:'lighthouse'}).map(e=>e.id),['lighthouse']);
+  assert.deepEqual(selectEntries({tier:'5'}).map(e=>e.id),REQUIRED[5]);
+  assert.deepEqual(selectEntries({tier:1}).map(e=>e.id),REQUIRED[1]);
+  assert.equal(selectEntries().length,30);
+  for(const bad of [0,6,'x',1.5])assert.throws(()=>selectEntries({tier:bad}),/tier/);
+  assert.throws(()=>selectEntries({case:'nope'}),/unknown/);
+});
+
+test('runner CLI lists, selects and evaluates offline',()=>{
+  const lines=[];
+  assert.equal(runMain(['--list'],l=>lines.push(l)),0);assert.equal(lines.length,30);
+  const out=[];
+  assert.equal(runMain(['--tier','2','--json'],l=>out.push(l)),0);
+  const parsed=JSON.parse(out[0]);assert.equal(parsed.length,6);assert.ok(parsed.every(r=>r.pass&&r.tier===2));
+  assert.equal(runMain(['--case','town-square'],l=>out.push(l)),0);assert.match(out.at(-1),/^PASS town-square tier=5/);
+  assert.equal(runMain([],()=>{}),2);
+  assert.equal(evaluate(getEntry('well')).pass,true);
+});

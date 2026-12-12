@@ -3,6 +3,9 @@
 BQ-2 judge port, frozen scoring policy and calibration: [JUDGES.md](JUDGES.md).
 BQ-3 owned Paper runner and recorded-suite scope: [PAPER.md](PAPER.md).
 
+BQ-4 30-build library (tiers 1-5, reference blueprints, `--case`/`--tier` selector): [catalog/](catalog/index.mjs),
+tested by `test/catalog.test.mjs`; see `docs/skills/craftmax-dogfood/SKILL.md`.
+
 Gate (no network, provider or key):
 
     NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node --test evals/build-quality/test/capture.test.mjs
