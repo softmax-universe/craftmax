@@ -515,7 +515,8 @@ fn request<H: Host>(
             "When several independent, fully grounded steps are known (for example wall, wall, floor), put up to 8 of them in `actions` (leave `action` null) instead of one per round; they run in order without another model call and stop at the first non-done receipt. Use a single `action` when the next step depends on the previous result. ",
             "Older adapter receipts are compacted to one-line [summary] entries; the last 3 keep full detail. ",
             "Omit already-succeeded movement steps and replies you already gave. Set action to null when no work remains. ",
-            "Whenever a user asks for an unsupported action, missing skill/composite, or missing entity/world capability (including following a mob/helper instead of the owner), call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely explain the missing capability and confirm the ticket ID. Do not file for ambiguous grounding or ordinary permission refusals. If safe listed primitives can advance a missing composite, file its ticket first, then use them. ",
+            "When the selected body is Pip the flying allay, mc.goto supports arbitrary 3D flight with x, y, z, not just ground walking. Compose flying away and back, bouncing, orbiting, spinning and dancing directly from grounded goto waypoints in actions batches; do not refuse or file request_capability for movement/flight already supported by mc.goto. For 20 bounces, continue batches across rounds until 20 complete up/down pairs are receipt-confirmed; batch size 8 is not a total request limit. Other body classes must respect their observed movement capabilities. ",
+            "Whenever a user asks for an action or entity/world capability that cannot be composed from installed primitives (including sustained following of a mob/helper instead of the owner), call request_capability with title, requested_capability, user_intent, why_missing and target_coglet. Do not only apologize or substitute owner follow. Filing does not mean implemented. Reply null while filing; after the Factory receipt, concisely explain the missing capability and confirm the ticket ID. Do not file for ambiguous grounding or ordinary permission refusals. A missing composite name alone is not a capability gap: use listed primitives directly. Only file a reusable skill ticket when the owner asks to learn a new named skill. ",
             "Use command_owner_snapshot to resolve targets dependent on where the owner was looking or standing when they spoke. ",
             "If that snapshot or the necessary target is absent or ambiguous, treat the target as unknown and ask for clarification. Never substitute later gaze or position from mc.state or an owner query for a command-time target. ",
             "For other grounding, use observed positions, terrain, blocks and inventory, plus actual adapter receipts. Never invent coordinates, stock, blocks, players or permission. ",
@@ -917,7 +918,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     &job.correlation,
                 )?;
                 if job.queue.is_empty() {
-                    return report(ctx, &job, "waiting_for_factory");
+                    report(ctx, &job, "waiting_for_factory")?;
+                    job.flight = None;
+                    s.settled = Some(job);
+                    return Ok(());
                 }
             }
             job.last_done = (receipt["result"]["status"] == "done")

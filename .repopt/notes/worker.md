@@ -1,5 +1,7 @@
 # CraftMax worker notes
 
+- Factory composites use grounded advertised primitives; `factory_smoke.mjs` covers authored dance ticket → patch → same-turn waypoint execution on real Wasm (not live inference/Paper). `tests/flight.rs` guards L1 3D allay guidance and 20 bounce pairs across batches. A committed failed verifier verdict is not coglet failure.
+
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
 - Mandatory active instructions: [relocated worker notes](../../docs/runbooks/pr86-relocated-worker-notes.md). Relocated verbatim; all remain in force.

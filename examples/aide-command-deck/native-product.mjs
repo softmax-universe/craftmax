@@ -14,7 +14,7 @@ import { performance } from 'node:perf_hooks';
 import { kbSkill, KB_COGLET } from './minecraft-kb.mjs';
 import { CoworldMemoryBridge, blueprintSkill } from './coworld-memory.mjs';
 import { craftmaxMemoryCatalog } from './coworld-catalog.mjs';
-import { generateSkill, hash } from './factory-skills.mjs';
+import { processFactory } from './native-factory-skills.mjs';
 
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
   user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
@@ -349,7 +349,12 @@ export class NativeProduct {
   // Factory ticket commands and their retained record. Queued/building never imply completion.
   async factory(ticket, command) {
     const started = performance.now();
-    const record = await this.host.command(ticket, command);
+    let record;
+    try { record = await this.host.command(ticket, command); }
+    catch (error) {
+      this.tel('guestEvent', { guest:'factory', from:'product', kind:'factory.command', ok:false, error:error.message, correlation_id:ticket });
+      throw error;
+    }
     this.tel('factoryRecord', ticket, record, performance.now() - started);
     return record;
   }
@@ -742,6 +747,7 @@ export class NativeProduct {
     try {
       const document = JSON.parse(prompt);
       this.factoryCatalog = document.catalog;
+      this.factoryGrounding = { observation_wire_json: document.observation_wire_json, command_owner_snapshot: document.command_owner_snapshot, play_profile: this.playProfile };
       document.recent_requests = this.requestMemory?.snapshot().requests ?? [];
       prompt = JSON.stringify(document);
     } catch { /* custom non-JSON prompt */ }
@@ -837,43 +843,7 @@ export class NativeProduct {
       this.tel('turnEnded', this.body, correlation_id, outcome);
     }
   }
-  async processFactory(epoch) {
-    // Serialized after the owner turn. A queued ticket stays visible during generation.
-    const requests = this.requestMemory?.snapshot().requests.filter(r => r.status === 'waiting_for_factory') ?? [];
-    for (const request of requests) {
-      this.check(epoch);
-      const ticket = request.factory_ticket_id;
-      const record = await this.factory(ticket,{op:'result'});
-      if (record.state !== 'queued') continue;
-      const details = JSON.parse(record.request.goal);
-      await this.factory(ticket,{op:'building'});
-      const catalog = this.factoryCatalog ?? {skills:[]};
-      let recipe;
-      try { recipe = await (this.factoryWorker ?? generateSkill)(this.modelPort,ticket,details,catalog); }
-      catch {
-        this.check(epoch);
-        await this.factory(ticket,{op:'failed',reason:'skill_generation_failed'});
-        this.requestMemory.update(request.id,'waiting_for_capability'); continue;
-      }
-      this.check(epoch);
-      if (!recipe) {
-        await this.factory(ticket,{op:'failed',reason:'requires_new_primitive_or_world_capability'});
-        this.requestMemory.update(request.id,'waiting_for_capability'); continue;
-      }
-      await this.factory(ticket,{op:'trial'});
-      // Only the authenticated host can deliver this patch. The guest validates the
-      // entire recipe and installed primitive schemas before committing any memory.
-      await this.run(() => this.native('product', NATIVE_PRODUCT_SOURCES.user, 'factory.patch',
-        {recipe_json:JSON.stringify(recipe)},ticket),epoch);
-      this.check(epoch);
-      this.requestMemory.install({...recipe,ticket_id:ticket,status:'ready'});
-      await this.factory(ticket,{op:'done',completion:{candidate:hash(recipe),proposal_sha256:hash(recipe),reports_sha256:hash({ticket,installed:true})}});
-      this.requestMemory.update(request.id,'completed',{resolution:'skill_ready',skill_id:recipe.id});
-      this.onAction('factory.patch', {body:this.body,ticket,skill:recipe.id,message_id:request.id,status:'applied'});
-      await this.run(() => this.native('face', NATIVE_PRODUCT_SOURCES.user, 'face.say',
-        {text:`The ${details.requested_capability} skill is ready. Ask me to use it.`},request.id),epoch);
-    }
-  }
+  processFactory(epoch) { return processFactory.call(this, epoch, NATIVE_PRODUCT_SOURCES.user); }
   steer(text, { ownerSnapshotJson } = {}) {
     this.check(this.epoch);
     if (!this.turnBusy || this.pausing || this.needsRecovery || !validNativeChat(text))
