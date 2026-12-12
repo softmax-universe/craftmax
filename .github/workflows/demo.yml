@@ -838,6 +838,16 @@ jobs:
           name: build-quality-recorded-paper
           path: evals/out/build-quality/
           if-no-files-found: error
+      - name: CB-7 recorded creative builds on owned survival Paper
+        if: matrix.group == 'stories'
+        timeout-minutes: 15
+        run: CRAFTMAX_CB7_OUT=evals/out/cb7 node --test evals/creative-build/paper.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.group == 'stories'
+        with:
+          name: cb7-recorded-paper
+          path: evals/out/cb7/
+          if-no-files-found: error
       - name: Three-view stories
         if: matrix.group == 'stories'
         run: |
