@@ -17,6 +17,8 @@ import { addressedHelper } from './helper-address.mjs';
 import { spatialTarget } from './spatial-target.mjs';
 import { actionOutcome } from './outcome.mjs';
 import catalog from '../../coglets/minecraft-product/catalog.json' with {type:'json'};
+import { buildPlanSummary } from './architectural-summary.mjs';
+import { projectMemory } from './memory-inspector.mjs';
 import {configuredWorldMemory} from './world-memory.mjs';
 import { BuildRegistry, WORLD_COGLET } from './build-registry.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
@@ -236,7 +238,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       }
     } else if (value.type === 'product.thought' && typeof value.action.args.text === 'string') {
       sidecar.emit('chat.thought', { id: value.action.id, thread: sidecar.thread, role: 'thought',
-        text: value.action.args.text, body: target, at: Date.now(), message_id: value.action.correlation_id });
+        text: buildPlanSummary(value.action.args), body: target, at: Date.now(), message_id: value.action.correlation_id });
+      if (value.action.args.skill) sidecar.emit('skill.recall', { body: target, skill: value.action.args.skill,
+        source: 'native planner', status: 'advisory plan', message_id: value.action.correlation_id });
     } else if (value.type === 'product.report') {
       sidecar.emit('bus', { publisher: 'native/product', event: value.action, direction: '<- Coglet' });
     }
@@ -416,7 +420,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     sidecar.lastCommand = sanitize({ id: correlation, at: Date.now(), thread: sidecar.thread,
       context: { body: target, command_id: correlation, source: 'native', owner, owner_snapshot } });
     faceLabel = undefined;
-    const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson });
+    const memory = projectMemory({ view: { ...sidecar.view, status: { ...sidecar.view.status, body: target } },
+      ...sidecar.memoryContext });
+    const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson,
+      memoryContextJson: JSON.stringify({ world: memory.world, profile: {
+        preferences: memory.profile?.preferences, rules: memory.profile?.rules } }) });
     hud?.admitTurn(turn);
     refresh();
     pending.catch(fail).finally(refresh);

@@ -6,9 +6,7 @@ const panels = [
       <span id="preview-text"></span>
       <button id="preview-clear" type="button">✕ Clear Ghost</button>
     </div>
-    <div class="row build-tools"><button id="orbit" type="button">Orbit · 0°</button>
-    <span class="view-zoom" role="group" aria-label="Zoom 3D view"><button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">-</button><output id="view-zoom" aria-live="off">100%</output><button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button><button id="view-reset" type="button" title="Reset rotation and zoom">Reset</button></span>
-    <label>Y <input id="build-y" type="range" step="1" aria-label="Build elevation"></label><output id="build-elevation"></output></div>
+<div class="row build-tools"><output id="view-zoom" aria-live="off">100%</output><button id="view-reset" type="button" title="Reset rotation and zoom">Reset</button><output id="build-elevation"></output></div>
     <div id="build-parts" class="part-list" aria-label="Isolate part"></div>
     <div id="part-actions" class="row" hidden><span id="part-target"></span>
       <button id="steer-part" type="button">Steer Part…</button>
