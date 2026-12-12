@@ -2188,7 +2188,7 @@
   },
   "connector/voice/client.js": {
     "classification": "reviewed-runtime",
-    "executableSignature": "b300781efd766aebea2045febfeb7b3dea3b4515a33a60d2bce830575c070736",
+    "executableSignature": "da297c5e596404475769aa6ba1491f0809012754199b5bf53138515479970cf8",
     "callsSignature": "8711e577b8c1ea40158c2453bfc043476815bc84d3253db80a6ed38a8b8e4fc6",
     "callCount": 63,
     "sendSites": [
@@ -2219,6 +2219,14 @@
     ],
     "imports": []
   },
+  "connector/voice/limits.mjs": {
+    "classification": "reviewed-runtime",
+    "executableSignature": "639fa1be2367af5deed42417b6dbcaf516fe27fefa7e1bc23add1cc6946611de",
+    "callsSignature": "b62eacf937e9729c6708ac2eb419cf1d93050c18cc3514ec876bd026688d981c",
+    "callCount": 1,
+    "sendSites": [],
+    "imports": []
+  },
   "connector/voice/run.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "996f3eb0d92365a8286bdff28bd605f4c0d901e9f50df86401ddf2f8038fa2e1",
@@ -2242,9 +2250,9 @@
   },
   "connector/voice/sidecar.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ffb0b00e87d539f24c4b98fce53ee0be5a78a3c4afc10edc4429a3eecc547bb9",
-    "callsSignature": "3cb7c457b039fe0c38c1b99c18a7f4d98f8077c46542f09ff50feb7f5562e659",
-    "callCount": 215,
+    "executableSignature": "cec472a7e3ab5af37a231e8c966373226c9573540d17e97745aa8d965bd487cf",
+    "callsSignature": "fd23fe0630fa594fab99ce9b16a0e025de043acf047319ceb81f9112b9b62175",
+    "callCount": 216,
     "sendSites": [
       {
         "context": "<module>/send",
@@ -2355,14 +2363,20 @@
         "specifier": "ws",
         "target": null,
         "signature": "05909a7d33b6d18b3bf41c9176ac66be813d45a92cf975dffb1e43c8b19bbdb3"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "./limits.mjs",
+        "target": "connector/voice/limits.mjs",
+        "signature": "9141bbe3b51ca14a8f0b84e7a67c7235babd3f3d3688a5db099ebc210f6fe6d9"
       }
     ]
   },
   "connector/voice/tts.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "0ba8608958fd07bed471591ac351390e40d08d1f0ae1007de30fe4f25773d236",
-    "callsSignature": "0fd586b84e7c9189a22d35afcaa94a9502e4837271724cc299d3ac46cd6429a3",
-    "callCount": 30,
+    "executableSignature": "56f84c13a00030e5350bca1bb9e6eb1c4bb3fb626d30bc27186423b33df3d105",
+    "callsSignature": "e0d9eb638a1b7b79839d28dd1154e5b6cb565c00933226de67cd2656035417f8",
+    "callCount": 41,
     "sendSites": [],
     "imports": []
   },

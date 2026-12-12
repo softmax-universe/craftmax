@@ -35,13 +35,15 @@ function listen(name) {
   server.listen(Number(process.env[name]), '127.0.0.1', () => record(name + '-listening'));
 }
 record('started');
-listen('MC_PORT');
+if (process.argv.includes('cli')) { listen('MC_PORT'); } else {
+listen('PAPER_MC_PORT');
 if (mode !== 'missing-rcon') listen('RCON_PORT');
 if (mode !== 'delayed-endpoint' && mode !== 'missing-endpoint') listen('ADAPTER_PORT');
 if (mode === 'delayed-endpoint' || mode === 'missing-rcon' || mode === 'missing-endpoint') enabled();
 if (mode === 'missing-rcon') setTimeout(() => {
   console.log('fixture child exited before readiness'); process.exit(0);
 }, 1500);
+}
 `;
 
 async function harness(t, mode) {
@@ -53,11 +55,12 @@ async function harness(t, mode) {
   writeFileSync(java, fakeJava, {mode: 0o755});
   writeFileSync(join(dir, 'paper.jar'), 'fixture');
   writeFileSync(join(dir, 'adapter.jar'), 'fixture');
+  writeFileSync(join(dir, 'proxy.jar'), 'fixture');
   mkdirSync(state);
   // Reserve distinct ephemeral ports together, releasing only immediately before
   // launch. No fixed/shared ports or inherited endpoint overrides are used.
   const reservations = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     const server = createServer();
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -67,8 +70,8 @@ async function harness(t, mode) {
   await Promise.all(reservations.map(server => new Promise(resolve => server.close(resolve))));
   const env = {
     PATH: process.env.PATH, HOME: dir, XDG_CACHE_HOME: join(dir, 'cache'),
-    BIND: '127.0.0.1', MC_PORT: ports[0], RCON_PORT: ports[1], ADAPTER_PORT: ports[2],
-    JAVA: java, PAPER_JAR: join(dir, 'paper.jar'), ADAPTER_JAR: join(dir, 'adapter.jar'),
+    BIND: '127.0.0.1', MC_PORT: ports[0], RCON_PORT: ports[1], ADAPTER_PORT: ports[2], PAPER_MC_PORT: ports[3],
+    JAVA: java, PAPER_JAR: join(dir, 'paper.jar'), PROXY_JAR: join(dir, 'proxy.jar'), ADAPTER_JAR: join(dir, 'adapter.jar'),
     CRAFTMAX_STATE: state, READINESS_CASE: mode, READINESS_EVENTS: events,
     PYTHONDONTWRITEBYTECODE: '1',
   };

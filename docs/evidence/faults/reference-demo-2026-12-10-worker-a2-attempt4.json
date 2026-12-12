@@ -1,0 +1,30 @@
+{
+  "testedCommit": "382774f1d8fcf9ee9b8e940c04c73b38c701fcaa",
+  "worker": "worker-a2",
+  "finishedAt": "2026-12-10T17:20:43.265620+00:00",
+  "command": "demo/run.sh --hold",
+  "bind": "tailnet",
+  "wrapperExit": 1,
+  "tailnetProbeExit": null,
+  "teardownExit": 0,
+  "ports": {
+    "28665": "closed",
+    "28675": "closed",
+    "28680": "closed"
+  },
+  "tapTotals": [
+    "# tests 1898",
+    "# pass 1896",
+    "# fail 1",
+    "# cancelled 0",
+    "# skipped 1",
+    "# todo 0"
+  ],
+  "failedTests": [
+    "not ok 1696 - AST census admits only exact reviewed module, invocation and import identities"
+  ],
+  "heldMarker": false,
+  "status": "paper: stopped\nport 28665: closed\nport 28675: closed\nport 28680: closed",
+  "humanAcceptance": "Supplied operator report, 2026-12-09, vanilla Java 1.21.8 on MBP; separate from automated run.",
+  "accepted": false
+}

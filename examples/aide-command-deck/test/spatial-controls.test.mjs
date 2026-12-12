@@ -27,7 +27,7 @@ test('preview uses Paper expiry and full bounds rather than the current page or 
   assert.ok(frames.some(frame=>frame.includes('event: spatial.update') && frame.includes('pv1')));
 });
 
-test('approval is unavailable and only the exact live draft dispatches Clear',async()=>{
+test('Flightdeck has no approve path and only the exact live draft dispatches Clear',async()=>{
   const s=new Sidecar(), sent=[];
   const run=async r=>{sent.push(r);};
   state(s);
@@ -35,7 +35,7 @@ test('approval is unavailable and only the exact live draft dispatches Clear',as
   for(const patch of [{digest:'0'.repeat(64)},{preview_id:'pv0'},{owner_stop_epoch:'stop-0'},
     {owner_stop_epoch:undefined},{body:'h_b'},{decision:'nope'}])
     await assert.rejects(s.decidePreview({...tuple,...patch},run));
-  await assert.rejects(s.decidePreview({...tuple,decision:'approve'},run),/Approval unavailable/);
+  await assert.rejects(s.decidePreview({...tuple,decision:'approve'},run),/Invalid preview decision/);
   for(const patch of [{state:'confirmed'},{state:'leased'},{expires_at:Date.now()-1},
     {owner_stop_epoch:undefined,expires_at:undefined}]) {
     show(s,draft(patch));

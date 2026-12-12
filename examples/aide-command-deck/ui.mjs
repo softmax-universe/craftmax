@@ -12,17 +12,19 @@ import { vitalsHTML, vitalsScript } from './ui-settings.mjs';
 import { chatHTML, markdownScript, chatScript } from './ui-chat.mjs';
 import { diagnosticsHTML, diagnosticsScript } from './ui-messages.mjs';
 import { domScript, detailsScript } from './ui-dom.mjs';
-import { modelsHTML, modelsStyles, modelsScript } from './ui-models.mjs';
 import { rackHTML, rackScript } from './ui-running.mjs';
+import { factoryScript } from './ui-factory.mjs';
 import { buildScript } from './ui-build.mjs';
 import { busScript } from './ui-bus.mjs';
 import { memoryScript } from './ui-memory.mjs';
+import { timelineScript } from './ui-timeline.mjs';
+import { minecraftKbScript } from './ui-minecraft-kb.mjs';
 
-const deckHTML = native => `<!doctype html>
+const deckHTML = () => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>CraftMax · Flightdeck</title><style>${styles}${modelsStyles}</style></head>
+<title>CraftMax · Flightdeck</title><style>${styles}</style></head>
 <body><main class="flightdeck">
 ${shellHTML}
 <div id="workspace">
@@ -33,7 +35,8 @@ ${shellHTML}
 ${rackHTML}
 </div>
 ${diagnosticsHTML}
-<section id="settings-popover" class="popover" hidden>${native ? nativeModelsHTML : modelsHTML}</section>
+<section id="settings-popover" class="popover" role="dialog" aria-label="Settings" hidden>
+<button id="settings-close" class="popover-close" type="button" aria-label="Close settings">×</button>${nativeModelsHTML}</section>
 </main>
 <script>
 (() => {
@@ -65,8 +68,8 @@ ${diagnosticsHTML}
       getHelpers: () => list(overview.bodies), ...callbacks,
       onStop: () => { callbacks.onStop(); syncVoice(); }})
   });
-  ${markdownScript}${native ? nativeModelsScript : modelsScript}${diagnosticsScript}${vitalsScript}
-  ${shellScript}${chatScript}${rackScript}${buildScript}${busScript}${memoryScript}
+  ${markdownScript}${nativeModelsScript}${diagnosticsScript}${vitalsScript}
+  ${shellScript}${chatScript}${rackScript}${factoryScript}${buildScript}${busScript}${memoryScript}${timelineScript}${minecraftKbScript}
   async function post(path, body) {
     const signal = AbortSignal.timeout(65000);
     try {
@@ -108,10 +111,11 @@ ${diagnosticsHTML}
   function snapshot(event) {
     try {
       const value = object(ingest(event, 'snapshot').data);
-      ${native ? 'observeNativeModels(value.status,true);' : 'observeModels(value.status); modelState++;'}
-      overview = value; invalidateInventory();
-      voice.seed(value.chat);
-      messages = list(value.recent_events).slice(-LIMIT);
+      observeNativeModels(value.status,true);
+      adoptServerSession(value.server_session);
+      overview = value;
+      voice.seed(list(value.chat).filter(message => message.role !== 'thought' && message.type !== 'chat.thought'));
+      messages = []; for (const entry of list(value.recent_events)) appendFeed(messages,entry);
       seen = new Set(messages.filter(item => item.id != null).map(item => String(item.id)));
       mergeErrors(list(value.errors));
       actions = new Map();
@@ -127,37 +131,50 @@ ${diagnosticsHTML}
       const entry = ingest(event, type), data = object(entry.data);
       if (entry.id != null && seen.has(String(entry.id))) return;
       if (entry.id != null) seen.add(String(entry.id));
-      messages.push(entry);
-      if (messages.length > LIMIT) messages.shift();
+      appendFeed(messages,entry);
       if (seen.size > LIMIT * 4) seen = new Set(messages.filter(item => item.id != null).map(item => String(item.id)));
       lastEventAt = Date.now();
       switch (entry.type) {
         case 'state.update': {
           const before = selectedId();
           if (data.status !== undefined) {
-            ${native ? 'observeNativeModels(data.status);' : 'observeModels(data.status); modelState++;'}
+            observeNativeModels(data.status);
             overview.status = {...object(overview.status), ...object(data.status)};
           }
           for (const key of ['bodies','state','memory','coglets']) if (Object.hasOwn(data,key)) overview[key] = data[key];
           if (before !== selectedId()) {
             overview.status = {...overview.status,hud:'',hud_source:null,hud_mood:null};
             overview.presence = null; slowData = null;
-            invalidateInventory(); refreshInstruments();
+            refreshInstruments();
           }
-          else if (data.state !== undefined && selectedState().inventory !== undefined) invalidateInventory();
           break;
         }
-        case 'memory.update': overview.memory = data; break;
+        case 'memory.update': overview.memory = {...data,'memory/timeline':object(overview.memory)['memory/timeline']}; break;
         case 'coglet.status':
           overview.coglets = [...list(overview.coglets).filter(item => item.name !== data.name),data]; break;
+        case 'memory.timeline': {
+          const {body,...timeline} = data;
+          if (typeof body === 'string') overview.memory = {...object(overview.memory),
+            [timeline.coglet ?? 'memory/timeline']:{...object(object(overview.memory)[timeline.coglet ?? 'memory/timeline']),[body]:timeline}};
+          break;
+        }
+        case 'native.context': overview.native = data; break;
         case 'task.update':
           for (const key of ['tasks','goals']) if (Object.hasOwn(data,key)) overview[key] = data[key];
           break;
-        case 'chat.message': {
-          const chat = [...list(overview.chat)];
+        case 'chat.message': case 'chat.thought': {
+          const key = type === 'chat.thought' ? 'thoughts' : 'chat';
+          if (type === 'chat.thought') data.role = 'thought';
+          const chat = [...list(overview[key])];
           const index = chat.findIndex(item => data.id != null && item.id === data.id);
           if (index < 0) chat.push(data); else chat[index] = data;
-          overview.chat = chat.slice(-LIMIT); if (data.role === 'user') clearMirror(); voice.reply(data); refreshSlow(); break;
+          overview[key] = chat.slice(-LIMIT);
+          if (type === 'chat.message') {
+            if (data.role === 'user') clearMirror();
+            voice.reply(data);
+            refreshSlow();
+          }
+          break;
         }
         case 'action.start': case 'action.result': recordAction(entry); break;
         case 'voxel.delta': applyVoxelDelta(data); break;
@@ -181,7 +198,7 @@ ${diagnosticsHTML}
   const stream = new EventSource('/api/stream');
   stream.addEventListener('open', () => { transport = 'Stream open'; scheduleRender(); });
   stream.addEventListener('snapshot', snapshot);
-  for (const type of ['state.update','coglet.status','task.update','chat.message','action.start','action.result','hud.update','presence.update','bus','voxel.delta','spatial.update','memory.update'])
+  for (const type of ['state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','bus','voxel.delta','spatial.update','memory.update','memory.timeline'])
     stream.addEventListener(type, event => receive(event, type));
   stream.addEventListener('error', event => {
     if (typeof event.data === 'string' && event.data.length) return receive(event,'error');
@@ -208,5 +225,5 @@ ${diagnosticsHTML}
 })();
 </script></body></html>`;
 
-export const sidecarHTML = deckHTML(false);
-export const nativeSidecarHTML = deckHTML(true);
+export const nativeSidecarHTML = deckHTML();
+export const sidecarHTML = nativeSidecarHTML;

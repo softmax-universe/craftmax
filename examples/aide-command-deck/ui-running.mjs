@@ -1,44 +1,44 @@
 import {memoryHTML} from './ui-memory.mjs';
+import { factoryHTML } from './ui-factory.mjs';
 const panels = [
   ['memory','Memory',memoryHTML],
   ['build','Build Plan',`<div id="preview-bar" class="preview-bar" role="group" aria-label="Ghost preview approval" hidden>
       <span id="preview-text"></span>
-      <button id="preview-approve" type="button" disabled title="Confirm as the authenticated owner in Minecraft">Approval unavailable</button>
       <button id="preview-clear" type="button">✕ Clear Ghost</button>
     </div>
     <div class="row build-tools"><button id="orbit" type="button">Orbit · 0°</button>
+    <span class="view-zoom" role="group" aria-label="Zoom 3D view"><button id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">-</button><output id="view-zoom" aria-live="off">100%</output><button id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">+</button><button id="view-reset" type="button" title="Reset rotation and zoom">Reset</button></span>
     <label>Y <input id="build-y" type="range" step="1" aria-label="Build elevation"></label><output id="build-elevation"></output></div>
     <div id="build-parts" class="part-list" aria-label="Isolate part"></div>
     <div id="part-actions" class="row" hidden><span id="part-target"></span>
       <button id="steer-part" type="button">Steer Part…</button>
       <button id="retry-stance" type="button" hidden>Retry from Stance</button></div>
-    <figure><figcaption>Isometric · Y cutaway</figcaption><canvas id="build-iso" width="640" height="300" aria-label="Isometric build projection"></canvas></figure>
+    <figure><figcaption>Isometric · Y cutaway · drag to rotate, scroll or pinch to zoom</figcaption><canvas id="build-iso" width="640" height="300" aria-label="Isometric build projection"></canvas></figure>
     <figure><figcaption>Floorplan · Y layer</figcaption><canvas id="build-floor" width="640" height="300" aria-label="Build layer with helper reach and owner gaze"></canvas></figure>
     <small id="build-legend">Confirmed · dashed planned · amber in flight · pink refused · cyan helper reach (all helpers, 4.0 m) · amber dashed claim · violet floor_y · white gaze</small>
-    <p id="voxel-hover" role="status"></p><pre id="voxel-inspection" hidden></pre>
+    <p id="voxel-hover" role="status"></p><div id="voxel-inspection" hidden></div>
     <details id="materials"><summary>Materials</summary><ul id="material-list"></ul></details>`],
-  ['work','Work & Factory',`<h2 id="work-goal"></h2>
+  ['work','Work',`<h2 id="work-goal"></h2>
     <label><input id="hide-housekeeping" type="checkbox" checked> Hide craftmax.md syncs</label>
+    <div id="loop-context"></div>
     <div id="worker-cards"></div><h3>Task dependencies</h3><div id="task-dag"></div><div id="task-inspector"></div>`],
+  ['factory','Factory',factoryHTML],
   ['slow','Slow Prompt',`<div id="grounding" class="grounding"></div><div id="slow-layers"></div>`],
   ['bus','Coglets & Bus',`<div id="topology"></div><div id="coglet-inspector" hidden></div>
     <div class="row bus-filters" role="group" aria-label="Bus filters">
     ${['All','Intent','Adapter','Presence','Errors'].map(name =>
-      `<button id="bus-${name.toLowerCase()}" type="button" aria-pressed="${name === 'All'}">${name}</button>`).join('')}
-    </div><div id="bus-waterfall"></div>`]
+      `<button id="bus-${name.toLowerCase()}" type="button" aria-pressed="${['Intent','Adapter','Errors'].includes(name)}">${name}</button>`).join('')}
+    </div><div id="bus-waterfall"></div>`],
 ];
 export const rackHTML = `<aside id="instrument-rack" aria-label="Instrument rack">
-  <nav class="rack-actions" aria-label="Panel actions"><button id="rack-expand" type="button">Expand All</button>
-    <button id="rack-minimize" type="button">Minimize All</button></nav>
   ${panels.map(([id,name,body]) => `<section class="instrument">
-    <header><button id="${id}-toggle" class="disclosure" type="button" aria-controls="${id}-body" aria-expanded="false">${name}</button>
-    <button id="${id}-solo" type="button" aria-label="Solo ${name}">Solo</button></header>
+    <header><button id="${id}-toggle" class="disclosure" type="button" aria-controls="${id}-body" aria-expanded="false">${name}</button></header>
     <div id="${id}-body" class="instrument-body" hidden>${body}</div></section>`).join('')}
 </aside>`;
 
 export const rackScript = String.raw`
-  const panelIds = ['memory','build','work','slow','bus'];
-  const panelNames = ['Memory','Build Plan','Work & Factory','Slow Prompt','Coglets & Bus'];
+  const panelIds = ['memory','build','work','factory','slow','bus'];
+  const panelNames = ['Memory','Build Plan','Work','Factory','Slow Prompt','Coglets & Bus'];
   const panelOpen = Object.fromEntries(panelIds.map(id => [id,loadPref(id,id === 'work') === true]));
   function setDisclosure(id,open,persist = true) {
     $(id === 'vitals' ? id : id + '-body').hidden = !open;
@@ -54,15 +54,7 @@ export const rackScript = String.raw`
   for (const id of panelIds) {
     setDisclosure(id,panelOpen[id],false);
     $(id + '-toggle').addEventListener('click',() => { setDisclosure(id,!panelOpen[id]); renderRack(); });
-    $(id + '-solo').addEventListener('click',() => {
-      for (const other of panelIds) setDisclosure(other,other === id);
-      renderRack();
-    });
   }
-  for (const [button,open] of [['rack-expand',true],['rack-minimize',false]]) $(button).addEventListener('click',() => {
-    for (const id of panelIds) setDisclosure(id,open);
-    renderRack();
-  });
   function rackSummary(id,summary) {
     const button = $(id + '-toggle');
     const label = panelNames[panelIds.indexOf(id)] + ' · ' + summary;
@@ -70,7 +62,7 @@ export const rackScript = String.raw`
     button.title = label;
   }
   function renderRack() {
-    renderBuild(); renderWork(); renderSlow(); renderBus(); renderMemory();
+    renderBuild(); renderWork(); renderFactory(); renderSlow(); renderBus(); renderMemory(); renderTimeline(); renderKb();
   }
   let slowData = null, slowUnavailable = false, slowBusy = false, slowAgain = false;
   let slowTurn, slowBaseline = new Map(), slowCurrent = new Map(), changedLayers = new Set(), slowPaint;
@@ -100,6 +92,16 @@ export const rackScript = String.raw`
       if (slowAgain) { slowAgain = false; void refreshSlow(); }
     }
   }
+  // Standing policy reads as prose, not a metadata table; size/source stay as a caption.
+  function policyDetails(item) {
+    const key = 'xray:' + item.id, node = make('details');
+    node.dataset.key = key; node.open = expanded.get(key) === true;
+    const policy = item.policy, body = make('div',undefined,'inspection');
+    body.append(make('div',policy.text,'policy-text'),make('p',[policy.source,policy.estimate?.count != null ? '~' + policy.estimate.count + ' tok' : null,
+      policy.truncated ? 'truncated' : null].filter(Boolean).join(' · '),'muted'));
+    node.append(make('summary',item.id + ' · ' + item.title),body);
+    return node;
+  }
   function refreshInstruments() {
     void refreshBuild();
     void refreshSlow();
@@ -119,7 +121,7 @@ export const rackScript = String.raw`
     const captured = command.owner_snapshot?.captured_at;
     const ageLabel = prewarm != null ? 'prewarm ' + age(Date.now()-stamp({at:prewarm})) :
       'prewarm —' + (captured != null ? ' · snapshot ' + age(Date.now()-stamp({at:captured})) : '');
-    const model = overview.status?.speaker_model ?? slowData?.model ?? 'Model unknown';
+    const model = overview.status?.speaker_model ?? slowData?.model ?? 'Model —';
     rackSummary('slow',[model, slowData ? slowData.total?.estimate?.count + ' est. tok' :
       slowUnavailable ? 'X-ray unavailable' : 'Awaiting X-ray', gazeLabel,
       changedLayers.size + ' changed', inbox.counts ? steer.length + ' steer queued' : 'steer —'].join(' · '));
@@ -127,7 +129,7 @@ export const rackScript = String.raw`
     const capabilities = [...list(registration.actuators),...list(registration.sensors)];
     const strips = [
       ['Gaze Anchor · ' + gazeLabel + ' · ' + ageLabel,command.owner_snapshot],
-      ['Play profile · ' + (body?.play_profile ?? selectedBody().play_profile ?? '—') + ' · ' + capabilities.length + ' capabilities',capabilities],
+      ['Play profile · ' + (body?.play_profile ?? selectedBody().play_profile ?? '—') + ' · ' + capabilities.length + (capabilities.length === 1 ? ' capability' : ' capabilities'),capabilities],
       ['Inbox · ' + (inbox.counts ? pending + ' queued · ' + (inbox.counts.active ?? 0) + ' active · ' + steer.length + ' steer' : 'Unavailable'),
         {counts:inbox.counts,steer,direct_requests:inbox.direct_requests}]
     ];
@@ -142,7 +144,8 @@ export const rackScript = String.raw`
       return node;
     }));
     target.replaceChildren(...layers.map(item => {
-      const node = details(item.id + ' · ' + item.title,item,'xray:' + item.id);
+      const node = item.id === 'L1' && typeof item.policy?.text === 'string' && item.policy.available !== false ? policyDetails(item) :
+        details(item.id + ' · ' + item.title,item,'xray:' + item.id);
       if (changedLayers.has(item.id)) node.firstChild.append(make('span','CHANGED','badge'));
       return node;
     }));
@@ -152,10 +155,40 @@ export const rackScript = String.raw`
     ['ended','canceled'].includes(task.status ?? task.state) || task.loop?.phase === 'ended';
   const phases = ['cond','work','verify','deliver','ended'];
   const taskName = task => task.title ?? task.name ?? task.description ?? task.id;
-  let pickedTask, workPaint;
+  let pickedTask, workPaint, loopPaint;
+  // Live Fast/Slow loop context and the Factory task list + results queue, all as labelled rows.
+  function renderLoops() {
+    const native = object(overview.native), fast = object(native.fast_loop), slow = object(native.slow_loop);
+    const key = JSON.stringify(native);
+    if (key === loopPaint) return;
+    loopPaint = key;
+    const point = value => value && Number.isFinite(value.x) ? value.x + ',' + value.y + ',' + value.z : undefined;
+    const motion = object(fast.motion), budget = object(fast.tick_budget), op = fast.active_op;
+    const fastRows = make('dl');
+    fields(fastRows,[['Active op',op ? op.op + ' ' + (op.args ?? '') : 'idle'],
+      ['Position',point(motion.position)],['Owner distance',motion.owner_distance == null ? undefined : motion.owner_distance + ' blocks'],
+      ['Activity',motion.activity],['Tick budget',budget.deadline_ms == null ? undefined :
+        (budget.state === 'running' ? 'running · ' : 'last ' + (budget.used_ms ?? '—') + 'ms of ') + budget.deadline_ms + 'ms'],
+      ['Recent receipts',list(fast.receipts).slice(0,4).map(item => item.op + ' ' + item.status + (item.ms == null ? '' : ' ' + item.ms + 'ms')).join(' · ') || undefined]],true);
+    const goal = object(slow.active_goal), plan = object(slow.plan), prompt = object(slow.prompt_xray);
+    const slowRows = make('dl');
+    fields(slowRows,[['Goal',goal.title ? goal.title + ' · ' + goal.status : undefined],
+      ['Plan',plan.action ? plan.action.skill + ' ' + plan.action.args : plan.reply || undefined],
+      ['Plan model time',plan.model_ms == null ? undefined : plan.model_ms + 'ms'],
+      ['Prompt X-ray',list(prompt.layers).length ? list(prompt.layers).map(layer => layer.id + (layer.available === false ? ' (n/a)' : layer.size_est == null ? '' : ' ~' + layer.size_est + 'tok')).join(' · ') : undefined],
+      ['Recent observations',list(slow.observations).slice(0,3).map(item => item.summary).join(' | ') || undefined]],true);
+    const xray = make('div',undefined,'native-xray');
+    for (const layer of list(prompt.layers)) {
+      const section = make('details'), title = layer.id + ' · ' + layer.title;
+      section.append(make('summary',title),(layer.available === false || layer.content == null) ? make('p',layer.available === false ? 'Not part of the native planner input' : 'No content reported') : structured(layer.content,'content'));
+      xray.append(section);
+    }
+    $('loop-context').replaceChildren(make('h3','Fast Loop'),fastRows,make('h3','Slow Loop'),slowRows,xray);
+  }
   $('hide-housekeeping').addEventListener('change',renderWork);
   function renderWork() {
-    const tasks = list(overview.tasks);
+    // Factory patch tasks belong to the Factory panel, not Work.
+    const tasks = list(overview.tasks).filter(task => task.loop?.worker !== 'factory');
     const goal = list(overview.goals).find(item => ['active','running','open','pending'].includes(item.status ?? item.state));
     const goalName = goal ? taskName(goal) : 'No active goal';
     const work = projectWork({...overview,tasks:[]},[...actions.values()],Date.now(),!streamStale);
@@ -180,6 +213,7 @@ export const rackScript = String.raw`
       ...(currentWork ? [currentWork] : []),
       realTasks.filter(rejection).length + ' verifier rejects'].join(' · '));
     if (!panelOpen.work) return;
+    renderLoops();
     const visible = tasks.filter(task => !$('hide-housekeeping').checked || !task.housekeeping);
     const key = JSON.stringify([goal,visible,pickedTask]);
     if (key === workPaint) return;
@@ -243,6 +277,7 @@ export const rackScript = String.raw`
     fields(readout,[['Task',taskName(selected)],['Done condition',selected.doneCondition ?? selected.done_condition],
       ['Handoff',selected.handoff ?? selected.loop?.handoff],['Claim',selected.claim ?? selected.loop?.claim],
       ['Verdict',selected.verdict ?? selected.verification?.args ?? selected.verification]],true);
-    inspector.append(readout);
+    const all = make('details'); all.append(make('summary','All fields'),structured(selected));
+    inspector.append(copyJSON(selected),readout,all);
   }
 `;

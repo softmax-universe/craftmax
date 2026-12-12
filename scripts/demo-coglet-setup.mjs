@@ -21,10 +21,13 @@ export function setupCommands(player, adapter = 'fabric') {
     ...rules.map(rule => `gamerule ${rule} false`)];
 }
 // Run when the owner is online and has no helper; spawn fails harmlessly if one already exists.
-export function joinCommands(player, helper = 'Pip') {
+export function joinCommands(player, helper = 'Pip', away = 'on') {
   validPlayer(player);
+  if (!['on', 'off'].includes(away)) throw Error('Invalid away work setting');
   const as = command => `execute as ${player} at ${player} run ${command}`;
-  return [`gamemode creative ${player}`, as('helper claim'), as(`helper spawn ${helper}`)];
+  // The helper can spawn as public-minor before the owner record exists, so re-apply adult after spawn.
+  const adult = `helper class ${player} adult`;
+  return [`gamemode creative ${player}`, adult, as('helper claim'), as(`helper spawn ${helper}`), adult, as(`helper away ${away}`)];
 }
 export async function setupDemo(env = process.env, connect = Rcon.connect) {
   const commands = setupCommands(env.CRAFTMAX_PLAYER, adapterOf(env));
@@ -43,7 +46,7 @@ export async function onJoinDemo(env = process.env, { connect = Rcon.connect, wa
     for (let i = 0; i < attempts; i++) {
       if (online(await rcon.run('list'), player)) {
         const results = [];
-        for (const command of joinCommands(player)) {
+        for (const command of joinCommands(player, 'Pip', env.CRAFTMAX_AWAY_WORK ?? 'on')) {
           let output; try { output = await rcon.run(command); } catch (error) { output = error.message; }
           results.push([command, output]);
         }

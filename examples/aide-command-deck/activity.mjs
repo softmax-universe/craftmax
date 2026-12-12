@@ -16,39 +16,7 @@ export function appendActivity(activity, event) {
   if(event.kind==='summary')activity.last_thought=event.summary;
   return activity;
 }
-export function builderActivity(records, {phase,started_at,truncated=false,publisher='unknown'}={}) {
-  const activity=emptyActivity(phase,started_at), calls=new Map();
-  activity.truncated=truncated;
-  if(truncated)activity.counts.scope='partial recorded window (transcript truncated)';
-  for(const {session,record} of records) {
-    const message=record?.message, at=timestamp(record?.timestamp);
-    if(message?.role==='assistant')for(const part of Array.isArray(message.content)?message.content:[]) {
-      if(part.type==='text') {
-        const summary=activityText(part.text);if(summary)appendActivity(activity,{kind:'summary',at,summary});
-      }
-      if(part.type==='toolCall' && typeof part.name==='string') {
-        const tool=activityText(part.name,80), event={kind:'tool',at,tool,status:'pending'};
-        if(typeof part.id==='string')calls.set(session+'\0'+part.id,event);
-        appendActivity(activity,event);
-      }
-    }
-    if(message?.role==='toolResult' && typeof message.toolCallId==='string') {
-      const key=session+'\0'+message.toolCallId, call=calls.get(key);
-      if(!call || call.status==='pending') {
-        const status=message.isError===true?'failed':'succeeded';
-        const tool=call?.tool ?? (activityText(message.toolName,80) || 'unknown tool');
-        calls.set(key,{tool,status});
-        activity.counts[status]++;
-        // Results remain observable even if their start is outside the byte window.
-        appendActivity(activity,{kind:'result',at,tool,status});
-      }
-    }
-  }
-  activity.counts.pending=[...calls.values()].filter(call=>call.status==='pending').length;
-  activity.tool_activity=correlateToolActivity(records,{publisher});
-  return activity;
-}
-// Pure FD-2 API for FD-5: correlateToolActivity(transcripts), correlateBusActivity
+// Pure FD-2 API for FD-5: correlateBusActivity
 // (Sidecar events or Controller observations), attributePublisher, classifyStreamItem.
 // Every returned worker window is <=64 entries. Inputs are never mutated.
 const object = value => value && typeof value==='object' && !Array.isArray(value);
@@ -81,6 +49,7 @@ function publicArgs(value) {
 export function attributePublisher(publisher) {
   if(publisher==='speaker')return {publisher,worker:'speaker',task_id:null,origin:'speaker'};
   if(publisher==='deck')return {publisher,worker:'deck',task_id:null,origin:'deck'};
+  if(publisher==='adapter')return {publisher,worker:'adapter',task_id:null,origin:'adapter'};
   const task=typeof publisher==='string' && /^factory\/builder\/([\w-]{1,120})$/.exec(publisher);
   if(task)return {publisher,worker:publisher,task_id:task[1],origin:'builder'};
   return {publisher:token(publisher),worker:'unknown',task_id:null,origin:'unknown'};
@@ -131,35 +100,6 @@ function bounded(entries) {
     if(rows.length>64)rows.shift();workers.set(entry.worker,rows);
   }
   const retained=new Set([...workers.values()].flat());return entries.filter(e=>retained.has(e));
-}
-function parsedResult(message) {
-  for(const part of Array.isArray(message.content)?message.content:[]) {
-    if(part.type!=='text' || typeof part.text!=='string' || part.text.length>32768)continue;
-    try {const value=JSON.parse(part.text);if(object(value))return value;}catch { /* not a structured receipt */ }
-  }
-  return null;
-}
-export function correlateToolActivity(records, {publisher='unknown'}={}) {
-  const entries=[],calls=new Map();
-  for(const {session,record} of records) {
-    const m=record?.message,at=timestamp(record?.timestamp);
-    if(m?.role==='assistant')for(const part of Array.isArray(m.content)?m.content:[]) {
-      if(part.type!=='toolCall' || !['aide_act','aide_pull'].includes(part.name))continue;
-      const id=identifier(part.id);if(!id)continue;
-      const key=String(session)+'\0'+id;if(calls.has(key))continue;
-      const entry={...attributePublisher(publisher),tool:part.name,id,correlation_id:id,at,
-        ...requestFields(object(part.arguments)?part.arguments:{}),status:'pending',code:null,latency_ms:null};
-      entry.kind=classifyStreamItem(entry);calls.set(key,entry);entries.push(entry);
-    }
-    if(m?.role==='toolResult' && typeof m.toolCallId==='string') {
-      const entry=calls.get(String(session)+'\0'+m.toolCallId);if(!entry || entry.result_at)continue;
-      const value=parsedResult(m);
-      Object.assign(entry,receiptFields(value),{result_at:at,latency_ms:latency(entry.at,at)});
-      if(m.isError===true)entry.status='failed';
-      entry.correlation_id=identifier(value?.request_id) ?? entry.correlation_id;
-    }
-  }
-  return bounded(entries);
 }
 export function correlateBusActivity(items) {
   const entries=[],calls=new Map(),seen=new Set();

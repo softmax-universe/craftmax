@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: shipped
 priority: high
 issue: 310
 source: CraftMax Flightdeck spatial UX audit (build-plan.mjs + build-approval.mjs + adapter/preview.md)
@@ -24,7 +24,7 @@ With `FD-3` (`build-plan.mjs`) and `FD-5`, Flightdeck renders a live 3D Isometri
 
 1. **Exact-digest `mc.preview` Ghost Approval Bar:**
    - Project active `mc.preview` lease metadata (`preview_id`, `digest`, `body`, `bbox`, `expires_at`) to `GET /api/build-plan` / SSE.
-   - When an active preview exists for `CRAFTMAX_OWNER`, render a pinned banner inside `Build Plan` with **`[✓ Approve Preview]`** and **`[✕ Clear Ghost]`**, binding approval strictly to the exact displayed `(body, preview_id, digest, owner_stop_epoch)` tuple so stale clicks after a preview revision or `stop_epoch` rotation fail closed.
+   - When an active preview exists for `CRAFTMAX_OWNER`, render a pinned banner inside `Build Plan` with **`[✕ Clear Ghost]`** and the in-game confirm instruction (`/helper preview <id> confirm`), binding Clear strictly to the exact displayed `(body, preview_id, digest, owner_stop_epoch)` tuple so stale clicks after a preview revision or `stop_epoch` rotation fail closed.
 2. **Click-Part & Click-Refusal Spatial Steering:**
    - Selecting a horizontal Part chip (e.g. `[■ Spruce Roof 54%]`) or clicking a refused voxel cluster surfaces quick actions: **`[Steer Part…]`** (focusing the composer with a structured part-context pill bound to `{part_id, bbox}` without raw coordinate typing) and, for transient `out_of_reach` clusters, **`[Retry from Stance]`** (submitting a bounded follow-up steer to Speaker/Builder).
 3. **All-Fleet 2D Reach + Pre-Flight `claim` & `floor_y` Constraint Overlay:**
@@ -38,12 +38,14 @@ With `FD-3` (`build-plan.mjs`) and `FD-5`, Flightdeck renders a live 3D Isometri
 
 ## Acceptance Criteria
 
-- [ ] Flightdeck owner approval is pending an architectural decision for authenticating the player from the Deck.
-- [ ] Sidecar, Connector admission and Paper verify draft Clear against the exact `(body, preview_id, digest, owner_stop_epoch)`.
-- [ ] UI tests verify clicking a Part chip or refused voxel populates a structured part/cell steer target in the composer and renders all live owner helpers' 4.0 m reach circles on the 2D floorplan.
-- [ ] Canvas projection tests verify `claim` boundary rectangles, `floor_y` datum lines, and out-of-claim `looking_at` warnings render accurately when claim/floor metadata is present and hide cleanly when claims are off.
-- [ ] `node --test examples/aide-command-deck/test/*.test.mjs` and `node --test driver/test/send-site-census.test.mjs` pass.
+- [x] Narrowed (owner decision): Flightdeck shows the exact preview and the in-game owner-confirm instruction; there is no Approve button and no new owner-confirmation transport. A Deck-side authenticated-owner confirm transport is a separate, unscheduled idea.
+- [x] Sidecar, Connector admission and Paper verify draft Clear against the exact `(body, preview_id, digest, owner_stop_epoch)`.
+- [x] UI tests verify clicking a Part chip or refused voxel populates a structured part/cell steer target in the composer and renders all live owner helpers' 4.0 m reach circles on the 2D floorplan.
+- [x] Canvas projection tests verify `claim` boundary rectangles, `floor_y` datum lines, and out-of-claim `looking_at` warnings render accurately when claim/floor metadata is present and hide cleanly when claims are off.
+- [x] `node --test examples/aide-command-deck/test/*.test.mjs` and `node --test driver/test/send-site-census.test.mjs` pass.
 
 ## Current status
 
-Flightdeck displays **Approval unavailable**. The authenticated owner can confirm via `/helper preview <id> confirm` in Minecraft. Flightdeck Clear applies only to the exact current draft. Spatial overlays are display-only and steering submits a pinned request through the existing native product.
+Flightdeck shows the exact ghost and the confirm instruction; it has no Approve button. The authenticated owner confirms via `/helper preview <id> confirm` in Minecraft. Flightdeck Clear applies only to the exact current draft. Spatial overlays are display-only and steering submits a pinned request through the existing native product.
+
+Closes #310.

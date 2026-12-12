@@ -56,16 +56,18 @@ jobs:
       - name: Product policy and bounded model bridge
         run: |
           npm --prefix minds ci --ignore-scripts
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
           node --test examples/aide-command-deck/test/native-product*.test.mjs examples/aide-command-deck/test/native-stop-races.test.mjs
       - name: Pinned library and production guest build
         run: bash examples/coglet-companion/build.sh --release
       - name: Install Deck integration dependencies
         run: npm --prefix driver ci --no-audit --no-fund && npm --prefix connector ci --no-audit --no-fund
-      - name: Real native Deck restart against a loopback adapter
+      - name: Real native Deck restart and Factory patches against a loopback adapter
         run: |
           export COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion"
           test -x "$COGLET_BIN"
-          node --test examples/aide-command-deck/test/native-restart.test.mjs
+          node --test examples/aide-command-deck/test/native-restart.test.mjs examples/aide-command-deck/test/native-factory-patches.test.mjs
       - name: Build the Paper adapter
         run: |
           export JAVA_HOME="$(demo/jdk.sh home)"

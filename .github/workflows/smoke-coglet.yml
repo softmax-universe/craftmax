@@ -1,0 +1,116 @@
+name: Coglet Flightdeck smoke
+# PR-gating deterministic S0/S1/S2/S8 suite: real Connector + Sidecar + Flightdeck + real Rust/Wasm Coglets,
+# headless Chromium, deterministic block-world adapter and mock planner (no secrets, no model spend).
+# The live-LLM job runs only on schedule/dispatch; it is never PR-gating and never sees secrets on pull_request.
+on:
+  pull_request:
+    paths:
+      - 'scripts/smoke-coglet*/**'
+      - 'scripts/smoke-coglet-demo.mjs'
+      - 'scripts/scenarios/**'
+      - 'scripts/demo-coglet*'
+      - 'examples/aide-command-deck/**'
+      - 'examples/coglet-companion/**'
+      - 'coglets/**'
+      - 'connector/**'
+      - 'driver/**'
+      - 'spec/**'
+      - 'minds/**'
+      - '.github/workflows/smoke-coglet.yml'
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+    inputs:
+      live:
+        description: 'Also run the live-LLM job (needs OPENROUTER_API_KEY)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: smoke-coglet-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  smoke-deterministic:
+    name: S0/S1/S2/S8 deterministic
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 40
+    env:
+      CARGO_BUILD_JOBS: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          targets: wasm32-wasip1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Node dependencies
+        run: |
+          npm --prefix minds ci --ignore-scripts
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+          npm --prefix scripts/smoke-coglet ci --no-audit --no-fund
+      - name: Pinned library and production guest build
+        run: bash examples/coglet-companion/build.sh --release
+      - name: Install headless Chromium
+        run: npx --prefix scripts/smoke-coglet playwright-core install --with-deps chromium
+      - name: Smoke harness unit tests
+        run: node --test scripts/smoke-coglet/*.test.mjs
+      - name: Memory panel DOM check (tabs, collapsed skill rows, update log)
+        env:
+          PLAYWRIGHT_USE_BUNDLED: '1'
+        run: node scripts/smoke-coglet/memory-ui.mjs
+      - name: S0 S1 S2 S8 (fresh isolated stack per scenario)
+        env:
+          COGLET_BIN: ${{ github.workspace }}/examples/coglet-companion/target/release/craftmax-coglet-companion
+          PLAYWRIGHT_USE_BUNDLED: '1'
+        run: node scripts/smoke-coglet-demo.mjs --scenario all
+      - name: Upload smoke evidence
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-coglet-evidence
+          path: ${{ runner.temp }}/coglet-smoke-*
+          if-no-files-found: ignore
+  smoke-live-llm:
+    name: Live LLM (OpenRouter)
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.live) }}
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@1.100.0
+        with:
+          targets: wasm32-wasip1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Node dependencies and build
+        run: |
+          npm --prefix minds ci --ignore-scripts
+          npm --prefix driver ci --no-audit --no-fund
+          npm --prefix connector ci --no-audit --no-fund
+          npm --prefix scripts/smoke-coglet ci --no-audit --no-fund
+          bash examples/coglet-companion/build.sh --release
+          npx --prefix scripts/smoke-coglet playwright-core install --with-deps chromium
+      - name: Live scenarios against a fresh Fabric 26.4 server
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          LLM_MODEL: ${{ vars.SMOKE_LLM_MODEL || 'openai/gpt-4.1-mini' }}
+          CRAFTMAX_PLAYER: smokeplayer
+          PLAYWRIGHT_USE_BUNDLED: '1'
+        run: |
+          test -n "$OPENROUTER_API_KEY" || { echo '::error::OPENROUTER_API_KEY is not configured for this repository'; exit 1; }
+          bash scripts/demo-coglet.sh --smoke
+      - name: Upload live evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-coglet-live-evidence
+          path: ~/.cache/craftmax/coglet-demo/run.*/deck
+          if-no-files-found: ignore

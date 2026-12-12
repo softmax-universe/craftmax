@@ -24,6 +24,7 @@ export const shellScript = String.raw`
     renderDiagnostics();
   }
   for (const [button,panel] of popovers) $(button).addEventListener('click', () => openPopover($(panel).hidden ? panel : null));
+  $('settings-close').addEventListener('click', () => { openPopover(null); $('settings').focus(); });
   const roster = $('roster'), splitter = $('splitter'), workspace = $('workspace');
   let rosterKey, selecting = false;
   function renderIdentity() {

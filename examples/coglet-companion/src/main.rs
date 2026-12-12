@@ -167,6 +167,11 @@ enum Request {
         #[serde(rename = "id")]
         _id: Value,
     },
+    #[serde(rename = "reset_product")]
+    ResetProduct {
+        #[serde(rename = "id")]
+        _id: Value,
+    },
     #[serde(rename = "reopen")]
     Reopen {
         #[serde(rename = "id")]
@@ -238,6 +243,11 @@ fn run(root: PathBuf) -> Result<()> {
                     return Err("already booted".into());
                 }
                 companion = Some(Companion::open(&root)?);
+                Ok(json!({"revision":REVISION,"state":"ready"}))
+            }
+            Request::ResetProduct { _id: _ } => {
+                let owner = companion.as_mut().ok_or("not booted")?;
+                owner.event_host.reset_product(&root)?;
                 Ok(json!({"revision":REVISION,"state":"ready"}))
             }
             Request::Reopen { _id: _ } => {

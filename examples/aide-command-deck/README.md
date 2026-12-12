@@ -82,7 +82,6 @@ Suggested mechanism: edit the focused zero-dependency source-fragment module:
 - `ui-chat.mjs`: chat/composer markup, safe Markdown, action chips and chat events.
 - `ui-telemetry.mjs`: header/loops/mission, selected-helper state, vitals and actions.
 - `ui-settings.mjs`: helper controls, identity, selection and mobile drawer.
-- `ui-models.mjs`: Speaker/Factory model settings form and same-origin transport.
 - `ui-running.mjs`: coglets, policies, goals and tasks.
 - `ui-messages.mjs`: messages, filters, errors and unread badges.
 - `ui-dom.mjs`: shared text-only DOM helpers and retained details state.
@@ -122,6 +121,13 @@ trusted live discovery (not display names or account UUIDs). SIGINT/SIGTERM clos
 the native companion, FSF bindings, HUD, Connector and SSE clients. Existing
 native state is reopened, never deleted/reset after an uncertain failure.
 
+If the companion reports that the retained product guest differs from the
+bundled revision, stop the helper in Minecraft and shut down Flightdeck.
+Keep the prior state directory. For an upgrade, start Flightdeck with
+`CRAFTMAX_STATE_ROOT` pointing to a new directory and `CRAFTMAX_INIT=1`,
+then omit `CRAFTMAX_INIT` on subsequent launches. The fresh deployment starts
+with its own history and does not resume work from the previous deployment.
+
 Settings → Models offers Fast/Slow/Face/Factory selections from the host catalog
 `CRAFTMAX_MODELS` (comma-separated). Defaults are `LLM_MODEL`, with optional
 `CRAFTMAX_{FAST,SLOW,FACE,FACTORY}_MODEL` overrides. Choices persist privately in
@@ -140,6 +146,28 @@ These offline proofs do not claim live inference, acoustic or rendered Paper pro
 ## Build consent, World-Memory and operator controls
 
 AIDE Harness V4 (`run-v4.mjs`, `relay.mjs`, `factory.mjs`) was removed; the Deck runs only on the native Coglet host (`run.mjs`). Launch it locally with `scripts/demo-coglet.sh`.
+
+### Factory patch API
+
+Send JSON to `POST /api/factory/patches` with the exact Deck Origin while the
+selected helper is live and idle. Supply a draft or request Factory-generated
+planner guidance from the configured Factory model.
+
+```json
+{"generate_skill":"goto"}
+```
+```json
+{"kind":"memory","target":"journal","op":"add","summary":"Record a local journal note","payload":{"text":"The east path ends at a spruce gate."}}
+```
+
+A skill `update` draft takes `payload.guidance` and applies advisory guidance
+to the next planner prompt for the selected product session. The installed skill,
+operation and argument contract remain fixed. A journal `add` commits the exact
+text to the selected helper's native Memory index. Code promotion and other
+unbound operations return rejected receipts. The Factory panel shows the
+process-local proposal audit and settlement. The journal is separate from the
+episodic timeline and prompt recall.
+
 
 For trusted local creative/Command Deck sessions only, explicitly set
 `CRAFTMAX_AUTO_APPROVE_BUILD=1` before launch to grant standing build consent
@@ -198,21 +226,10 @@ and projects public shared-thread history; it never sends history to the bridge.
 Factory observation is read-only and optional when its SQLite store is absent.
 Terminal transcript projections are cached; active transcripts remain live.
 
-The Settings tab shows Speaker and Factory / Builder models, with four presets
-and custom provider/model names, plus Speaker thinking (off, low, medium).
-Apply uses loopback-fenced GET/POST `/api/settings`. It updates the Controller's
-child environment and persists selections in `registry.json`; Paper stays up.
-Existing observed Speaker/Builder work must finish first; refusal preserves edits.
-The idle Speaker process is replaced to discard its cached model, while Factory
-orchestrator and memory config stay intact. Subsequent builders inherit the new
-model. Model names are not credentials: configure provider access separately.
-Telemetry is published only after Controller accepts the new registration and
-qualifies the replacement Speaker as started (bounded eight-second wait). A spawn
-attempt alone cannot publish success. Settings survive Deck relaunch and take priority
-over model environment defaults. A second Controller must not own this workspace.
+Model selection lives in the native model panel (`native-models.mjs`, `POST /api/models`).
 
-Fast settings/API/UI regression (no Paper or inference):
-`node --test examples/aide-command-deck/test/settings.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
+Fast model/UI regression (no Paper or inference):
+`node --test examples/aide-command-deck/test/native-launch.test.mjs examples/aide-command-deck/test/ui.test.mjs`.
 
 Optional Paper ActionBar intent: configure both `RCON_PORT` and `RCON_PASSWORD`
 in the launcher's environment (`MC_HOST` defaults to `127.0.0.1`). Without both,
@@ -282,6 +299,15 @@ is session/task elapsed, not an inferred per-phase duration.
 See also [Connector](../../connector/README.md)
 for transport/owner-text custody. Do not attach two Connectors to one adapter:
 a second adapter connection replaces the first.
+
+## Memory navigation and search
+
+Click any `memory/*` graph node to open its compact view and focus Memory Search.
+The shared search bar filters collapsed entry text immediately; choose Active coglet
+or All Memory (Timeline, World & Builds, Skills, Profile, Minecraft KB, Updates).
+Counts show matching entries, not occurrences. Clear restores the current scope.
+Minecraft KB renders the bundled Java 26.4 entries from `minecraft-kb.mjs`;
+references and remembered context remain advisory, never action authority.
 
 ## Optional push-to-talk and spoken replies
 
@@ -437,3 +463,26 @@ speaker acoustics, and require no inference credentials or network provider.
 Timing assertions measure local chat admission (<15ms) and warmed loopback direct
 admission (<50ms), not Speaker inference or Paper completion; host load affects
 latency. CI runs the default suite in `driver-unit`.
+## Episodic Narrative Memory (`memory/timeline`)
+
+The Fast Loop observer (`episodic-timeline.mjs`) diffs consecutive `mc.state` ticks and helper action receipts into a
+bounded rolling timeline (default 100 entries, `CRAFTMAX_TIMELINE_LIMIT`): owner walking, explicit observed block changes,
+gaze fixations (>= 2 s), helper actions, owner/Pip chat and presence. Rapid repeats coalesce into one summary entry
+(walk 20 s, dig/place 15 s, gaze/action 30 s windows) so there is no 1 Hz spam. State persists under
+`CRAFTMAX_STATE_ROOT/episodic-timeline/<sha256(owner,body)>.json` (atomic, 0600). `outcome.mjs` is fixture-only, so receipts are read locally.
+
+Slow Loop recall: the native planner prompt gains a `recent_timeline` field (oldest first, with `ago_s`) so "what
+happened recently?" is answered from observed facts only. It is advisory memory and never grants Minecraft authority.
+
+Flightdeck: `/api/overview` carries `memory["memory/timeline"][body]`, SSE emits `memory.timeline`, and the Memory
+panel renders time/icon/narrative rows with a Copy JSON pill. The coglet also appears in Coglets & Bus as a Memory node.
+
+## Memory panel tabs and Update Log
+
+The Memory panel is organised in tabs, each with a color-coded count pill: Timeline, World & Builds, Skills, Profile
+and Updates (selection persists in localStorage; arrow keys move between tabs). Skills render as one auto-collapsed
+`<details>` row per skill (operation pill, name, installed/verified badge); expanding shows Version, Description,
+Args schema and Verification. `memory-updates.mjs` diffs consecutive read-only projections per body (timeline, world,
+skills, profile) into a bounded chronological log, exposed as `memory["memory/updates"]` and shown on the Updates tab
+(timestamp, target memory coglet pill, concise summary/diff). It records observed mutations only and grants no
+recall/write/action authority. DOM check: `node scripts/smoke-coglet/memory-ui.mjs [screenshot.png]`.

@@ -45,8 +45,17 @@ test('native WAV reaches multipart STT with the correct MIME and filename under 
   const s=await serve(t,{transcribe});
   assert.equal((await s.post('stt',Buffer.from('mock wav'),{'content-type':'audio/wav',origin:s.origin})).status,200);
   assert.equal(uploads[0].name,'turn.wav');assert.equal(uploads[0].type,'audio/wav');
-  assert.equal((await s.post('stt',Buffer.alloc(1_000_001),{'content-type':'audio/wav'})).status,400);
+  assert.equal((await s.post('stt',Buffer.alloc(24_000_001),{'content-type':'audio/wav'})).status,400);
   assert.equal((await s.post('stt','bad',{'content-type':'audio/mp3'})).status,400);assert.equal(uploads.length,1);
+});
+test('120 s push-to-talk WAV (48 kHz stereo, >11 MB) is accepted and forwarded intact to STT',async t=>{
+  const sizes=[];const transcribe=providerSTT({key:'server-only',silenceRms:0,transport:async(_url,p)=>{sizes.push(p.body.get('file').size);return Response.json({text:'Long speech'});}});
+  const s=await serve(t,{transcribe});
+  const header=Buffer.alloc(44);header.write('RIFF');header.write('WAVE',8);
+  const long=Buffer.concat([header,Buffer.alloc(120*48000*2*2,1)]);
+  assert.ok(long.length>11_000_000);
+  assert.equal((await s.post('stt',long,{'content-type':'audio/wav',origin:s.origin})).status,200);
+  assert.deepEqual(sizes,[long.length]);
 });
 test('TTS uses server-retained cogent reply ID, returns bounded MP3 and never reads caller text',async t=>{
   const requests=[];
@@ -56,7 +65,8 @@ test('TTS uses server-retained cogent reply ID, returns bounded MP3 and never re
   assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'audio/mpeg');assert.equal(r.headers.get('cache-control'),'no-store');assert.equal(await r.text(),'mock MP3');
   const {p}=requests[0];assert.equal(p.headers.Authorization,'Bearer tts-private');assert.deepEqual(JSON.parse(p.body),{model:'gpt-4o-mini-tts',voice:'alloy',speed:1.25,input:'Hello, owner.',response_format:'mp3',instructions:'Speak briskly, naturally, and concisely.'});
   s.store.emit('chat.message',{thread:'shared-thread',id:'user',role:'user',text:'private input'});
-  for(const body of [{text:'arbitrary'},{id:'user'},{id:'unknown'}])assert.equal((await s.post('tts',JSON.stringify(body))).status,400);
+  s.store.emit('chat.thought',{id:'thought',thread:s.store.thread,role:'thought',text:'Checking ground'});
+  for(const body of [{text:'arbitrary'},{id:'user'},{id:'unknown'},{id:'thought'}])assert.equal((await s.post('tts',JSON.stringify(body))).status,400);
   assert.equal(requests.length,1);
 });
 test('voice endpoints preserve Host/Origin/method/content-type and request bounds before provider work',async t=>{
@@ -69,7 +79,7 @@ test('voice endpoints preserve Host/Origin/method/content-type and request bound
     assert.equal((await fetch(s.origin+'/api/voice/'+path)).status,400);
     assert.equal((await s.post(path,'bad',{'content-type':'text/plain'})).status,400);
   }
-  assert.equal((await s.post('stt',Buffer.alloc(1_000_001))).status,400);
+  assert.equal((await s.post('stt',Buffer.alloc(24_000_001))).status,400);
   assert.equal((await s.post('stt',Buffer.alloc(0))).status,400);
   assert.equal((await s.post('tts','{')).status,400);
   assert.equal((await s.post('tts','x'.repeat(4097))).status,400);
@@ -126,6 +136,7 @@ test('STT sends a language hint (default en, explicit override, or disabled)',as
   await providerSTT({key:'k',language:'ko',transport})(loud,opts);
   await providerSTT({key:'k',language:'',transport})(loud,opts);
   assert.deepEqual(forms.map(f=>f.get('language')),['en','ko',null]);
+  assert.match(forms[0].get('prompt'),/follow me, come here/);
   assert.equal(typeof configuredVoice({OPENAI_API_KEY:'k',VOICE_STT_LANGUAGE:'es'}).transcribe,'function');
 });
 test('near-silent WAV returns empty without calling the STT provider; speech still transcribes',async()=>{

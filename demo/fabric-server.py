@@ -5,6 +5,7 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import shlex
 import shutil
@@ -263,7 +264,15 @@ def up():
     (config / 'token').chmod(0o600)
     claims = 'false' if creative else 'true'
     helper = 'true' if creative else 'false'
-    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\nenforce-claims={claims}\ndemo-overlapping-claims={claims}\ncreative-helper={helper}\noptional-area-acts={helper}\n')
+    away = os.environ.get('CRAFTMAX_AWAY_WORK', 'on' if creative else 'off')
+    if away not in ('on', 'off'):
+        raise ValueError('CRAFTMAX_AWAY_WORK must be on or off')
+    away_default = str(away == 'on').lower()
+    # Conformance keeps the single-helper default; the creative demo allows a small team. An explicit env value wins.
+    max_helpers = os.environ.get('CRAFTMAX_MAX_HELPERS_PER_OWNER') or ('8' if creative else '1')
+    if not re.fullmatch(r'[1-9][0-9]*', max_helpers):
+        raise RuntimeError('CRAFTMAX_MAX_HELPERS_PER_OWNER must be a positive integer')
+    (config / 'adapter.properties').write_text(f'bind=127.0.0.1\nport={p["ADAPTER_PORT"]}\nserver-name=fabric-a\nauth=token\ntransport=ws\ntoken-file=token\nenforce-claims={claims}\ndemo-overlapping-claims={claims}\ncreative-helper={helper}\naway-work-default={away_default}\noptional-area-acts={helper}\nmax-helpers-per-owner={max_helpers}\n')
     (STATE / 'ports.json').write_text(json.dumps(p))
     try:
         server = launch('fabric', [java, '-Xms512M', '-Xmx' + os.environ.get('FABRIC_XMX', '2G'),

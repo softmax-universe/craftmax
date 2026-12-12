@@ -2,6 +2,12 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { until } from '../../../connector/test/endpoint.mjs';
+import { COGLET_REVISION } from '../coglet-host.mjs';
+import { nativeDeck } from '../native-deck.mjs';
 import { NativeProduct, NATIVE_PRODUCT_SOURCES as sources } from '../native-product.mjs';
 
 const corr = '1'.repeat(32), requestId = '2'.repeat(32), actionId = '3'.repeat(32);
@@ -53,6 +59,268 @@ function fixture(t, { dispatch, act, handle, initiallyOnline = true } = {}) {
   return { product, connector, calls, events, outputs, modelCalls, actionResults, notify, isClosed: () => closed };
 }
 
+for (const mode of ['metadata', 'offline', 'route', 'closed', 'closed-chat']) test(`Deck reacquires custody for the next chat (${mode})`, async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'native-reannounce-'));
+  const connector = new EventEmitter(), errors = [], calls = [], hosts = [];
+  connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
+  connector.act = async (op, body, args, options) => {
+    assert.equal(options.admit()(), true);
+    calls.push(op);
+    if (op === 'mc.follow') return { source: 'adapter', result: { status: 'done', code: 'started' } };
+    return op === 'mc.stop' ? { source: 'adapter', result: { status: 'done', code: 'stopped' } } : outcome;
+  };
+  const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: 'h_pip', owner: 'p_owner',
+    sidecar: { thread: 'reannounce', view: {}, emit() {}, projectPresence() {}, error(e) { errors.push(e.message); } },
+    modelPort: { dispatch() { assert.fail('unexpected model'); } },
+    createHost({ onOutput }) {
+      const host = { closed: false, boot: async () => {}, close() { this.closed = true; }, trace: () => [],
+        async event(guest, event) {
+          if (event.kind === 'user.request') onOutput({ guest, type: 'minecraft.act',
+            action: { id: actionId, correlation_id: event.correlation_id, args: { op: 'mc.goto', args_json: '{}' } } });
+        } };
+      hosts.push(host); return host;
+    },
+  });
+  t.after(async () => { await deck.close(); rmSync(directory, { recursive: true, force: true }); });
+  let seq = 0;
+  const notify = (method, data) => connector.emit('notification', { server: 'paper',
+    message: { method, params: { body: 'h_pip', seq: ++seq, data } } });
+  const owner = { player: 'p_owner', online: true, data_class: 'public-minor' };
+  notify('body.appeared', { owner });
+  await deck.controls.chat('Come here.');
+  await new Promise(setImmediate);
+  const old = deck.products.get('h_pip'), fence = old.fencedConnector;
+  if (mode === 'metadata') {
+    assert.equal(deck.controls.action('mc.follow', { player: owner.player }).accepted, true);
+    await new Promise(setImmediate);
+    await assert.rejects(deck.controls.chat('Come here.'), /Native product busy/);
+  }
+  if (mode === 'route') connector.routes.set('h_pip', { server: 'paper', generation: 2 });
+  if (mode.startsWith('closed')) await old.close();
+  else if (mode === 'offline') {
+    notify('body.appeared', { owner: { ...owner, online: false } });
+    assert.equal(deck.products.has('h_pip'), false);
+  } else notify('body.appeared', { owner: { ...owner, data_class: 'adult' }, play_profile: 'creative-sandbox' });
+  if (mode !== 'closed-chat') notify('mc.state', { owner: mode === 'offline' ? owner : { ...owner, data_class: 'adult' } });
+  assert.equal((await deck.controls.chat('Come here.')).accepted, true);
+  await new Promise(setImmediate);
+  assert.notEqual(deck.products.get('h_pip'), old);
+  assert.equal(old.closed, true);
+  assert.equal(hosts[0].closed, true);
+  assert.equal(old.current(old.epoch), false);
+  assert.notEqual(deck.products.get('h_pip').fencedConnector, fence);
+  assert.deepEqual(calls, ['mc.goto', ...(mode === 'metadata' ? ['mc.follow'] : []), 'mc.stop', 'mc.goto']);
+  assert.deepEqual(errors, []);
+});
+
+test('reannouncement during configured helper boot returns the successor Deck without leaking listeners', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'native-boot-reannounce-'));
+  const connector = new EventEmitter(), entered = deferred(), boot = deferred();
+  connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
+  connector.act = async () => ({ source: 'adapter', result: { status: 'done', code: 'stopped' } });
+  const hosts = [];
+  const pending = nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: 'h_pip', owner: 'p_owner',
+    sidecar: { thread: 'boot', view: {}, emit() {}, projectPresence() {}, error() {} },
+    modelPort: { dispatch() { assert.fail('unexpected model'); } },
+    createHost() {
+      const index = hosts.length;
+      const host = { closed: false, async boot() { if (!index) { entered.resolve(); await boot.promise; } },
+        close() { this.closed = true; }, event: async () => {}, trace: () => [] };
+      hosts.push(host); return host;
+    },
+  });
+  await entered.promise;
+  const announce = data_class => connector.emit('notification', { server: 'paper', message: {
+    method: 'body.appeared', params: { body: 'h_pip', data: { owner: { player: 'p_owner', online: true, data_class } } } } });
+  announce('public-minor'); announce('adult');
+  await new Promise(setImmediate);
+  assert.equal(hosts.length, 1, 'replacement cannot open the journal before the old boot settles');
+  boot.resolve();
+  const deck = await pending;
+  t.after(async () => { await deck.close(); rmSync(directory, { recursive: true, force: true }); });
+  assert.equal(hosts.length, 2);
+  assert.equal(hosts[0].closed, true);
+  assert.equal(hosts[1].closed, false);
+  assert.equal((await deck.controls.chat('Come here.')).accepted, true);
+  await new Promise(setImmediate);
+  await deck.close();
+  assert.ok(hosts.every(host => host.closed));
+  assert.equal(connector.listenerCount('notification'), 0);
+  assert.equal(connector.listenerCount('transport-closed'), 0);
+});
+
+for (const loss of ['offline', 'gone']) test(`failed configured boot closes its already-booted successor (${loss})`, async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'native-boot-loss-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const connector = new EventEmitter(), entered = deferred(), boot = deferred(), hosts = [];
+  connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
+  connector.act = async () => { assert.fail('unexpected action during boot'); };
+  const pending = nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: 'h_pip', owner: 'p_owner',
+    sidecar: { thread: 'boot-loss', view: {}, emit() {}, projectPresence() {}, error() {} },
+    modelPort: { dispatch() { assert.fail('unexpected model'); } },
+    createHost() {
+      const first = !hosts.length;
+      const host = { closed: false, async boot() { if (first) { entered.resolve(); await boot.promise; } },
+        close() { this.closed = true; }, event: async () => {}, trace: () => [] };
+      hosts.push(host); return host;
+    },
+  });
+  const rejected = assert.rejects(pending, /custody changed during startup/);
+  await entered.promise;
+  const announce = (data_class, online = true) => connector.emit('notification', { server: 'paper', message: {
+    method: 'body.appeared', params: { body: 'h_pip', data: { owner: { player: 'p_owner', online, data_class } } } } });
+  announce('public-minor'); announce('adult');
+  await new Promise(setImmediate);
+  assert.equal(hosts.length, 1, 'successor waits for the superseded startup');
+  if (loss === 'offline') announce('adult', false);
+  else {
+    connector.routes.delete('h_pip');
+    connector.emit('notification', { server: 'paper', message: { method: 'body.gone', params: { body: 'h_pip' } } });
+  }
+  boot.resolve();
+  await rejected;
+  assert.ok(hosts.every(host => host.closed));
+  assert.equal(connector.listenerCount('notification'), 0);
+  assert.equal(connector.listenerCount('transport-closed'), 0);
+});
+
+test('failed automatic replacement waits for explicit chat or fresh custody, not state ticks', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'native-failed-replacement-'));
+  const connector = new EventEmitter(), errors = [], hosts = [];
+  connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
+  connector.act = async () => ({ source: 'adapter', result: { status: 'done', code: 'stopped' } });
+  let failBoot = false, holdClose = false;
+  const cleanup = deferred();
+  const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: 'h_pip', owner: 'p_owner',
+    sidecar: { thread: 'failed', view: {}, emit() {}, projectPresence() {}, error(e) { errors.push(e.message); } },
+    modelPort: { dispatch() { assert.fail('unexpected model'); } },
+    createHost() {
+      const index = hosts.length;
+      const host = { boot: async () => { if (failBoot) throw Error('boot failed'); },
+        close() { if (holdClose && index === 1) return cleanup.promise; }, event: async () => {}, trace: () => [] };
+      hosts.push(host); return host;
+    },
+  });
+  t.after(async () => { await deck.close(); rmSync(directory, { recursive: true, force: true }); });
+  const notify = (method, data) => connector.emit('notification', { server: 'paper', message: {
+    method, params: { body: 'h_pip', data } } });
+  const owner = { player: 'p_owner', online: true };
+  notify('body.appeared', { owner: { ...owner, data_class: 'public-minor' } });
+  failBoot = true; holdClose = true;
+  notify('body.appeared', { owner: { ...owner, data_class: 'adult' } });
+  await new Promise(setImmediate);
+  notify('mc.state', { owner });
+  await new Promise(setImmediate);
+  assert.equal(hosts.length, 2, 'held cleanup must not clear the automatic attempt marker');
+  cleanup.resolve();
+  await new Promise(setImmediate);
+  for (let seq = 1; seq <= 3; seq++) {
+    notify('mc.state', { owner });
+    await new Promise(setImmediate);
+  }
+  assert.equal(hosts.length, 2);
+  assert.deepEqual(errors, ['boot failed']);
+  await assert.rejects(deck.controls.chat('Come here.'), /boot failed/);
+  assert.equal(hosts.length, 3);
+  notify('mc.state', { owner });
+  await new Promise(setImmediate);
+  assert.equal(hosts.length, 3, 'failed chat-triggered boot also suppresses automatic retry');
+  failBoot = false;
+  assert.equal((await deck.controls.chat('Come here.')).accepted, true);
+  assert.equal(hosts.length, 4);
+  await new Promise(setImmediate);
+  failBoot = true;
+  notify('body.appeared', { owner: { ...owner, data_class: 'public-minor' } });
+  await new Promise(setImmediate);
+  assert.equal(hosts.length, 5, 'fresh custody permits one new automatic attempt');
+});
+
+test('Deck close awaits superseded fresh initialization after body removal', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'native-init-removal-'));
+  const bin = join(directory, 'init-fixture'), entered = join(directory, 'entered'), release = join(directory, 'release');
+  writeFileSync(bin, `#!${process.execPath}\nimport {existsSync, appendFileSync} from 'node:fs';\nappendFileSync(${JSON.stringify(entered)}, 'ready\\n');\nconst timer = setInterval(() => { if (existsSync(${JSON.stringify(release)})) clearInterval(timer); }, 10);\n`, { mode: 0o755 });
+  const connector = new EventEmitter();
+  connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
+  connector.act = async () => { assert.fail('unexpected action'); };
+  const deck = await nativeDeck({ env: { LLM_MODEL: 'test', CRAFTMAX_INIT: '1', COGLET_BIN: bin }, directory, connector, owner: 'p_owner',
+    sidecar: { thread: 'init', view: {}, emit() {}, projectPresence() {}, error() {} },
+    modelPort: { dispatch() { assert.fail('unexpected model'); } },
+  });
+  t.after(async () => { writeFileSync(release, 'go'); await deck.close(); rmSync(directory, { recursive: true, force: true }); });
+  connector.emit('notification', { server: 'paper', message: { method: 'body.appeared', params: {
+    body: 'h_pip', data: { owner: { player: 'p_owner', online: true } } } } });
+  const deadline = Date.now() + 5000;
+  while (!existsSync(entered) && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(existsSync(entered), true, 'real initialization process entered');
+  connector.emit('notification', { server: 'paper', message: { method: 'body.appeared', params: {
+    body: 'h_pip', data: { owner: { player: 'p_owner', online: true, data_class: 'adult' } } } } });
+  connector.emit('notification', { server: 'paper', message: { method: 'mc.heard', params: {
+    body: 'h_pip', seq: 1, data: { player: 'p_owner', text: 'Come here.' } } } });
+  await new Promise(resolve => setTimeout(resolve, 50));
+  assert.equal(readFileSync(entered, 'utf8'), 'ready\n', 'no parallel initialization on reannouncement/chat');
+  connector.routes.delete('h_pip');
+  connector.emit('notification', { server: 'paper', message: { method: 'body.gone', params: { body: 'h_pip' } } });
+  let closed = false;
+  const closing = deck.close().then(() => { closed = true; });
+  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(closed, false, 'shutdown retains superseded startup until subprocess exit');
+  writeFileSync(release, 'go');
+  await closing;
+  assert.equal(connector.listenerCount('notification'), 0);
+});
+
+test('online state queues one recovery behind superseded pre-host initialization', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'native-init-recovery-'));
+  const bin = join(directory, 'companion'), entered = join(directory, 'entered'), release = join(directory, 'release');
+  const commands = join(directory, 'commands'), body = 'h_pip', owner = 'p_owner';
+  writeFileSync(bin, `#!${process.execPath}
+import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
+import { createInterface } from 'node:readline';
+import { setTimeout as sleep } from 'node:timers/promises';
+if (process.argv[2] === '--init') {
+  appendFileSync(${JSON.stringify(entered)}, 'init\\n');
+  while (!existsSync(${JSON.stringify(release)})) await sleep(5);
+  mkdirSync(process.argv[4]);
+} else {
+  for await (const line of createInterface({ input: process.stdin })) {
+    const { id, op, guest, event } = JSON.parse(line);
+    appendFileSync(${JSON.stringify(commands)}, (event?.kind ?? op) + '\\n');
+    console.log(JSON.stringify({ id, ok: true, result: { revision: '${COGLET_REVISION}',
+      state: 'ready', guest, committed: { journal: { status: 'committed', record_hash: 'a'.repeat(64), actions: [] } } } }));
+  }
+}
+`, { mode: 0o755 });
+  const connector = new EventEmitter();
+  connector.routes = new Map([[body, { server: 'paper', generation: 1 }]]);
+  connector.act = async () => { assert.fail('unexpected action'); };
+  const deck = await nativeDeck({ env: { LLM_MODEL: 'test', CRAFTMAX_INIT: '1', COGLET_BIN: bin }, directory, connector, owner,
+    sidecar: { thread: 'init-recovery', view: {}, emit() {}, projectPresence() {}, error() {} },
+    modelPort: { dispatch() { assert.fail('unexpected model'); } },
+  });
+  t.after(async () => { writeFileSync(release, 'go'); await deck.close(); rmSync(directory, { recursive: true, force: true }); });
+  let seq = 0;
+  const send = (method, online) => connector.emit('notification', { server: 'paper', message: {
+    method, params: { body, seq: ++seq, at: Date.now(), data: { owner: { player: owner, online } } },
+  } });
+  send('body.appeared', true);
+  await until(() => existsSync(entered));
+  connector.routes.set(body, { server: 'paper', generation: 2 });
+  send('body.appeared', false);
+  assert.equal(deck.isLive(body), false);
+  send('mc.state', true);
+  send('mc.state', true);
+  assert.equal(deck.isLive(body), true);
+  assert.equal(deck.products.has(body), false);
+  writeFileSync(release, 'go');
+  await until(() => deck.products.get(body)?.host.ready);
+  const product = deck.products.get(body);
+  await product.idle;
+  assert.equal(product.current(product.epoch), true);
+  assert.equal(product.needsRecovery, true);
+  assert.equal(readFileSync(entered, 'utf8'), 'init\n');
+  assert.deepEqual(readFileSync(commands, 'utf8').trim().split('\n').filter(kind => kind !== 'world.observation'), ['boot']);
+});
+
 test('reconnect retires held inference and commits cancellation before a fresh turn without replay', async t => {
   const waiting = deferred(), entered = deferred();
   const f = fixture(t, { dispatch: async (_message, _options, count) => {
@@ -94,7 +362,7 @@ test('model -> committed policy action -> FSF receipt -> next model -> committed
   assert.deepEqual(JSON.parse(receipt.payload.outcome_json), outcome);
   assert.equal(f.modelCalls.length, 2);
   assert.equal(f.modelCalls[0].message.payload.prompt, 'native prompt');
-  assert.deepEqual(f.modelCalls[0].message.payload.schema.required, ['reply', 'action']);
+  assert.deepEqual(f.modelCalls[0].message.payload.schema.required, ['action']);
   assert.equal(f.outputs[0].type, 'speech.speak_chunk');
   assert.equal(f.outputs[0].action.args.text, 'I arrived.');
   assert.ok(f.events.every(e => e.correlation_id === corr));
@@ -545,4 +813,148 @@ test('dense Paper evidence is projected only for guest continuation', async t =>
   assert.deepEqual(f.actionResults.map(data => data.receipt), [original]);
   assert.deepEqual(full, original);
   assert.equal(f.isClosed(), false);
+});
+
+test('installed area and implicit-owner follow skills dispatch through FSF after the query receipt', async t => {
+  const box = { x: 0, y: 70, z: 0, x2: 1, y2: 70, z2: 0 };
+  const placed = y => ({ completed: 2, skipped: [], changed: [0, 1].map(x => ({
+    pos: { x, y, z: 0 }, from: 'minecraft:air', to: 'minecraft:stone',
+  })) });
+  const steps = [
+    ['query', { what: 'ground' }, 'queried', { what: 'ground', ground: { pos: { x: 0, y: 69, z: 0 }, block: 'minecraft:stone' } }],
+    ['clear_area', { ...box, floor_y: 69 }, 'area_cleared', { completed: 0, changed: [],
+      skipped: [0, 1].map(x => ({ pos: { x, y: 70, z: 0 }, code: 'already_air' })) }],
+    ['fill_area', { ...box, block: 'minecraft:stone' }, 'area_filled', placed(70)],
+    ['blueprint', { x: 0, y: 71, z: 0, shape: 'wall', block: 'minecraft:stone', size: { x: 2, y: 1, z: 1 } },
+      'blueprint_built', placed(71)],
+    ['follow', { dist: 3, seconds: 12 }, 'deadline_reached', { pos: { x: 0, y: 70, z: 0 } }],
+  ];
+  const spoken = 'I built the platform and wall, then followed you.';
+  let receiptIndex = 0, sendIndex = 0;
+  const f = fixture(t, {
+    act({ op, args, options }) {
+      const [skill, expected, code, evidence] = steps[sendIndex++];
+      assert.equal(op, 'mc.' + skill);
+      assert.deepEqual(args, expected);
+      assert.equal(options.admit()(), true);
+      assert.equal(options.deadline_s, op === 'mc.follow' ? 12 : 10);
+      return { source: 'adapter', result: { status: 'done', code, evidence } };
+    },
+    dispatch(message, _options, count) {
+      const step = steps[count - 1];
+      if (count > 1) assert.match(message.payload.prompt, new RegExp(steps[count - 2][2]));
+      if (!step) return { reply: spoken, action: null };
+      assert.ok(message.payload.schema.properties.action.anyOf[1].properties.skill.enum.includes(step[0]));
+      return { thought: 'Working on ' + step[0], reply: null, action: { skill: step[0], args_json: JSON.stringify(step[1]) } };
+    },
+    handle({ guest, event, model, output }) {
+      if (guest === 'face') output('speech.speak_chunk', event.payload, 'face');
+      else if (event.kind === 'user.request') {
+        assert.equal(event.payload.play_profile, 'creative-sandbox');
+        assert.deepEqual(event.payload.advertised_ops, steps.map(([skill]) => 'mc.' + skill));
+        model();
+      } else if (event.kind === 'body.receipt') {
+        const { action_id, outcome_json } = event.payload;
+        assert.equal(action_id, actionId);
+        assert.equal(JSON.parse(outcome_json).result.code, steps[receiptIndex++][2]);
+        model(outcome_json);
+      } else if (event.kind === 'model.result') {
+        const { thought, reply, action } = JSON.parse(event.payload.decision_json);
+        if (thought) output('product.thought', { text: thought });
+        if (reply) output('face.say', { text: reply });
+        if (action) output('minecraft.act', { op: 'mc.' + action.skill, args_json: action.args_json });
+      }
+    },
+  });
+  f.connector.routes.get('h_pip').capabilities = { ops: steps.map(([skill]) => 'mc.' + skill) };
+  f.notify('body.appeared', { owner: { player: 'p_owner', online: true, data_class: 'adult' },
+    capabilities: { creative: true } });
+  await f.product.chat('Clear and build a platform with a wall, then follow me.', { correlation_id: corr });
+  assert.equal(receiptIndex, steps.length);
+  assert.equal(f.modelCalls.length, steps.length + 1);
+  assert.deepEqual(f.events.filter(e => e.guest === 'face').map(e => e.payload.text), [spoken]);
+  assert.deepEqual(f.outputs.map(o => o.type), [...steps.map(() => 'product.thought'), 'speech.speak_chunk']);
+  assert.ok(f.events.every(e => e.correlation_id === corr));
+});
+
+test('only the authenticated route supplies planner operations', async t => {
+  const f = fixture(t, {
+    dispatch(message) {
+      const action = message.payload.schema.properties.action.anyOf[1];
+      assert.deepEqual(action.properties.skill.enum, ['query', 'place', 'blueprint', 'kb_search', 'kb_read']);
+      return { action: null };
+    },
+  });
+  f.connector.routes.get('h_pip').capabilities = { ops: ['mc.place', 'mc.query', 'mc.blueprint', 'mc.reply'] };
+  f.notify('body.appeared', { owner: { player: 'p_owner', online: true },
+    capabilities: { ops: ['mc.fill_area', 'mc.clear_area'] } });
+  await f.product.deliver({ source: sources.user, kind: 'user.request', seq: 1, correlation_id: corr,
+    payload: { intent: 'Build a platform', advertised_ops: ['mc.fill_area'] } });
+  const request = f.events.find(event => event.kind === 'user.request');
+  assert.deepEqual(request.payload.advertised_ops, ['mc.place', 'mc.query', 'mc.blueprint']);
+  assert.equal(f.calls.length, 0);
+});
+
+test('malformed committed area payloads and explicit follow players never reach the connector', async t => {
+  for (const args of [
+    { op: 'mc.fill_area', args_json: '[]' },
+    { op: 'mc.clear_area', args_json: '{' },
+    { op: 'mc.follow', args_json: '{"dist":3,"seconds":12,"player":"p_other"}' },
+    { op: 'mc.follow', args_json: '{"dist":3,"seconds":61}' },
+  ]) {
+    const f = fixture(t, { handle({ event, output }) {
+      if (event.kind === 'user.request') output('minecraft.act', args);
+    } });
+    await assert.rejects(f.product.chat('Run a skill', { correlation_id: corr }));
+    assert.equal(f.calls.length, 0);
+  }
+});
+
+test('native pump drains 64 full eight-step rounds with speech and terminal report', async t => {
+  let rounds = 0, actions = 0;
+  const step = { skill: 'come', args_json: '{}' };
+  const f = fixture(t, {
+    dispatch: () => ({ action: null, actions: Array(8).fill(step), reply: 'Working.', thought: 'Working' }),
+    handle({ event, guest, model, output }) {
+      const dispatchStep = () => {
+        output('minecraft.act', { op: 'mc.goto', args_json: '{}' });
+        output('product.report', { status: 'working' });
+      };
+      if (event.kind === 'user.request') { output('product.report', { status: 'planning' }); model(); }
+      if (event.kind === 'model.result') {
+        rounds++;
+        output('product.thought', { text: 'Working' });
+        output('face.say', { text: 'Working.' });
+        dispatchStep();
+      }
+      if (guest === 'face') output('speech.speak_chunk', event.payload, 'face');
+      if (event.kind === 'body.receipt') {
+        actions++;
+        if (actions === 64 * 8) {
+          output('face.say', { text: 'Reached the limit.' });
+          output('product.report', { status: 'bounded' });
+        } else if (actions % 8 === 0) model();
+        else dispatchStep();
+      }
+    },
+  });
+  await f.product.chat('Build', { correlation_id: corr });
+  assert.equal(rounds, 64);
+  assert.equal(f.calls.length, 512);
+  assert.equal(f.outputs.at(-1).action.args.status, 'bounded');
+  assert.equal(f.isClosed(), false);
+});
+
+test('oversized serialized model decisions become a guest failure without retiring the host', async t => {
+  const step = { skill: 'come', args_json: '{}'.padEnd(4096) };
+  const f = fixture(t, {
+    dispatch: (_message, _options, attempt) => ({ action: null, actions: Array(attempt === 1 ? 8 : 7).fill(step) }),
+    handle({ event, model }) { if (event.kind === 'user.request') model(); },
+  });
+  await f.product.chat('Oversized plan', { correlation_id: corr });
+  assert.deepEqual(f.events.at(-1).payload, { request_id: requestId, error: 'model_failure' });
+  assert.equal(f.isClosed(), false);
+  assert.equal(f.calls.length, 0);
+  await f.product.chat('Smaller plan', { correlation_id: corr });
+  assert.equal(JSON.parse(f.events.at(-1).payload.decision_json).actions.length, 7);
 });

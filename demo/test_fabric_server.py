@@ -98,6 +98,18 @@ class FixtureTests(unittest.TestCase):
             self.assertEqual(list(target.parent.glob('*.part')), [])
 
     def test_up_installs_separate_protection_jar_and_disposable_claim_policy(self):
+        for profile, override, expected in [('conformance', None, 'false'),
+                                             ('creative-sandbox', None, 'true'),
+                                             ('creative-sandbox', 'off', 'false')]:
+            env = dict(os.environ)
+            env['CRAFTMAX_FABRIC_PROFILE'] = profile
+            env.pop('CRAFTMAX_AWAY_WORK', None)
+            if override is not None:
+                env['CRAFTMAX_AWAY_WORK'] = override
+            with self.subTest(profile=profile, override=override), patch.dict(os.environ, env, clear=True):
+                self.check_up_configuration(profile, expected)
+
+    def check_up_configuration(self, profile, away_default):
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)
             adapter = state / 'craftmax-fabric-adapter.jar'
@@ -123,8 +135,10 @@ class FixtureTests(unittest.TestCase):
             self.assertEqual((mods / 'fabric-api.jar').read_bytes(), b'api')
             self.assertIn('max-tick-time=-1\n', (state / 'fabric/server.properties').read_text())
             properties = (state / 'fabric/config/craftmax/adapter.properties').read_text()
-            self.assertIn('enforce-claims=true\n', properties)
-            self.assertIn('demo-overlapping-claims=true\n', properties)
+            claims = 'false' if profile == 'creative-sandbox' else 'true'
+            self.assertIn(f'enforce-claims={claims}\n', properties)
+            self.assertIn(f'demo-overlapping-claims={claims}\n', properties)
+            self.assertIn(f'away-work-default={away_default}\n', properties)
             self.assertIn('bind=127.0.0.1\n', properties)
             proxy_command = launch.call_args_list[1].args[1]
             self.assertEqual(proxy_command[proxy_command.index('--backend-version') + 1], '"26.4"',
@@ -139,6 +153,36 @@ class FixtureTests(unittest.TestCase):
             for name in ['adapter.token', 'rcon.secret']:
                 self.assertEqual((state / name).stat().st_mode & 0o777, 0o600)
                 self.assertNotIn((state / name).read_text(), output.getvalue())
+
+    def _up_properties(self, env):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp)
+            for name, data in [('craftmax-fabric-adapter.jar', b'a'), ('craftmax-fabric-protection-fixture.jar', b'f'), ('api.jar', b'p')]:
+                (state / name).write_bytes(data)
+            base = {'ADAPTER_JAR': str(state / 'craftmax-fabric-adapter.jar'), 'JAVA': '/fixture/java', 'BIND': '127.0.0.1'}
+            with patch.object(fixture, 'STATE', state), patch.object(fixture, 'SERVER', state / 'fabric'), \
+                 patch.object(fixture, 'PROXY', state / 'proxy'), \
+                 patch.dict(os.environ, {**base, **env}), \
+                 patch.object(fixture, 'process', return_value=None), \
+                 patch.object(fixture, 'listening', side_effect=[False]*4 + [True]*4), \
+                 patch.object(fixture, 'download', return_value=state / 'api.jar'), \
+                 patch.object(fixture, 'digest', return_value=fixture.PINS['loader'][1]), \
+                 patch.object(fixture.subprocess, 'run'), patch.object(fixture, 'launch') as launch, \
+                 patch('sys.stdout', new_callable=io.StringIO):
+                launch.return_value.poll.return_value = None
+                fixture.up()
+            return (state / 'fabric/config/craftmax/adapter.properties').read_text()
+
+    def test_helper_cap_defaults_to_one_for_conformance_and_eight_for_creative_demo(self):
+        self.assertIn('max-helpers-per-owner=1\n', self._up_properties({}))
+        self.assertIn('max-helpers-per-owner=8\n', self._up_properties({'CRAFTMAX_FABRIC_PROFILE': 'creative-sandbox'}))
+
+    def test_explicit_helper_cap_wins_and_invalid_cap_fails_closed(self):
+        self.assertIn('max-helpers-per-owner=1\n', self._up_properties(
+            {'CRAFTMAX_FABRIC_PROFILE': 'creative-sandbox', 'CRAFTMAX_MAX_HELPERS_PER_OWNER': '1'}))
+        self.assertIn('max-helpers-per-owner=2\n', self._up_properties({'CRAFTMAX_MAX_HELPERS_PER_OWNER': '2'}))
+        with self.assertRaisesRegex(RuntimeError, 'positive integer'):
+            self._up_properties({'CRAFTMAX_MAX_HELPERS_PER_OWNER': '0'})
 
     def test_unmarked_server_is_never_adopted_or_wiped(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -127,6 +127,20 @@ class HelperBodiesCommandTest {
         helpers.handle(new Action("other-world","mc.query",body,5,Map.of("what","owner")),result::set);
         assertNull(result.get().evidence().get("owner_snapshot"));
     }
+    @Test @SuppressWarnings("unchecked") void demoAwayDefaultPreservesExplicitOwnerOptOut() throws Exception {
+        // Load the launcher's YAML path rather than setting an already typed string.
+        String launcher=Files.readString(Path.of("../demo/server.sh"));
+        String setting=launcher.lines().filter(line->line.startsWith("  default: ")).findFirst().orElseThrow();
+        var generated=new YamlConfiguration();
+        generated.loadFromString("away-work:\n"+setting.replace("${CRAFTMAX_AWAY_WORK:-off}","on")+"\n");
+        config.set("away-work.default",generated.get("away-work.default"));
+        var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
+        String id=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
+        Object body=((Map<String,Object>)field(helpers,"bodies")).get(id);
+        assertEquals("on",((com.softmax.craftmax.adapter.core.AwayWork)field(body,"away")).setting());
+        command(helpers,owner,"away","off");
+        assertEquals("off",((com.softmax.craftmax.adapter.core.AwayWork)field(body,"away")).setting());
+    }
     @Test @SuppressWarnings("unchecked") void coalescedOwnerQuitJoinRetainsPresenceEpochWithoutStoppingAwayWork() throws Exception {
         var helpers=new HelperBodies(plugin);command(helpers,owner,"spawn","Pip");
         String id=persisted().getConfigurationSection("helpers").getKeys(false).iterator().next();
@@ -198,7 +212,13 @@ class HelperBodiesCommandTest {
             if(mode.equals("login")) {
                 var quit=mock(org.bukkit.event.player.PlayerQuitEvent.class);when(quit.getPlayer()).thenReturn(owner);helpers.quit(quit);
                 UUID loginId=owner.getUniqueId();var replacement=mock(Player.class);when(replacement.getUniqueId()).thenReturn(loginId);
+                // A join may publish state when the cadence interval elapses.
+                // Model a real joined player rather than relying on publication being skipped.
+                when(replacement.getWorld()).thenReturn(world);when(replacement.getLocation()).thenReturn(new Location(world,0,78,0));
+                when(replacement.getEyeLocation()).thenReturn(new Location(world,0,79.62,0));
                 bukkit.when(()->Bukkit.getPlayer(owner.getUniqueId())).thenReturn(replacement);
+                Object body=((Map<?,?>)field(helpers,"bodies")).values().iterator().next();
+                ((com.softmax.craftmax.adapter.core.StateCadence)field(body,"stateCadence")).reset();
                 var join=mock(org.bukkit.event.player.PlayerJoinEvent.class);when(join.getPlayer()).thenReturn(replacement);helpers.joined(join);
             } else if(!mode.equals("same"))field(helpers,"connection",new Object());
             clearInvocations(owner,endpoint);queued.removeFirst().run();

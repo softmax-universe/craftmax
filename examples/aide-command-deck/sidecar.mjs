@@ -1,14 +1,15 @@
 // Read-only observation projection. This store never grants Minecraft authority.
 import { voiceRoutes } from './voice.mjs';
 import {projectMemory} from './memory-inspector.mjs';
+import {kbSearch,kbRead} from './minecraft-kb.mjs';
 import {memoryCogletStatuses} from './memory-coglets.mjs';
+import {MemoryUpdateLog} from './memory-updates.mjs';
 import {voiceHudLabel,voiceHudMirror,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
 import {slowActivity,attributePublisher} from './activity.mjs';
 import {createBuildPlanTracker} from './build-plan.mjs';
 import {projectSlowLoopXRay} from './slow-xray.mjs';
-import {validateSettings} from './model-settings.mjs';
 
 import {createFaceObserver} from './face-presence.mjs';
 import {createTrace,traceMarkdown} from './trace.mjs';
@@ -136,7 +137,7 @@ export class Sidecar {
   constructor(limit = 500, {now=()=>performance.now()}={}) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 2000) throw Error('Invalid buffer limit');
     this.thread = null; this.noticePairs = [];
-    this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
+    this.memoryUpdates = new MemoryUpdateLog(); this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
     this.progress = createProgressTracker(limit);
     this.buildPlan = createBuildPlanTracker();
     this.buildViews = new Map();
@@ -145,7 +146,8 @@ export class Sidecar {
     this.face = createFaceObserver({now});
     this.trace = createTrace({sanitize,limit});
     this.traceTasks = new Map(); this.traceChat = new Map(); this.traceSlow = null;
-    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
+    this.serverSession = crypto.randomUUID(); // lets browsers detect a restarted server and drop stale errors
+    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],memory:{},tasks:[],goals:[],chat:[],thoughts:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
   }
   pinThread(thread) {
     if (typeof thread !== 'string' || !thread) throw Error('Expected conversation thread');
@@ -166,7 +168,7 @@ export class Sidecar {
     if(duplicate>=0) {this.noticePairs.splice(duplicate,1);return true;}
     this.noticePairs.push({source,key});this.noticePairs=this.noticePairs.slice(-32);
     const p = message.params;
-    if (message.method === 'chat.message' && p.message) this.emit('chat.message',{
+    if (['chat.message','chat.thought'].includes(message.method) && p.message) this.emit(message.method,{
       ...p.message,id:p.message.id ?? `${p.thread}:${p.message.seq}`,time:p.message.at,thread:p.thread,
     });
     if (message.method === 'chat.state') this.emit('state.update',{status:{...this.view.status,busy:p.busy,
@@ -267,7 +269,6 @@ export class Sidecar {
   async decidePreview(request,execute) {
     if(!request || typeof request!=='object' || Array.isArray(request))throw Error('Expected preview decision');
     const {decision,body,preview_id,digest,owner_stop_epoch}=request;
-    if(decision==='approve')throw Error('Approval unavailable in Flightdeck. Confirm as the owner in Minecraft.');
     if(decision!=='clear' || typeof body!=='string')throw Error('Invalid preview decision');
     const tuple={body,preview_id,digest,owner_stop_epoch};
     if(!this.previewMatches(tuple))throw Error('Stale preview or unavailable draft; refresh before clearing');
@@ -377,14 +378,32 @@ export class Sidecar {
     const xray=projectSlowLoopXRay({activeBody:body,
       bodies:v.bodies,states:v.state?[v.state]:[],registration:this.registration,
       ...context,workspaceDir:this.thread ? context.workspaceDir : undefined,
-      lastCommand:admitted ?? (this.thread ? {thread:this.thread} : null),sanitize});
-    if(!admitted)xray.layers[2]={id:'L3',title:'Command-Time Envelope & Gaze Grounding',available:false,owner_snapshot:null};
+      lastCommand:admitted ?? (this.thread && context.nativePrompt===undefined ? {thread:this.thread} : null),sanitize});
+    // Native layers come from the live native.slow_loop.prompt_xray; only AIDE v4 needs the admitted-command guard.
+    if(context.nativePrompt===undefined && !admitted)xray.layers[2]={id:'L3',title:'Command-Time Envelope & Gaze Grounding',available:false,owner_snapshot:null};
     return xray;
   }
-  memorySnapshot() { return sanitize(projectMemory({view:this.view,...this.memoryContext})); }
+  observeMemory(body) {
+    const view = body ? {...this.view,status:{...this.view.status,body}} : this.view;
+    const projection = sanitize(projectMemory({view,...this.memoryContext}));
+    // An unrelated helper's state is unavailable, not an ownership revocation.
+    const owner = view.bodies.find(b=>b.body===projection.body)?.owner?.player;
+    this.memoryUpdates.bind(projection.body,owner);
+    if (projection.owner) {
+      this.memoryUpdates.observe(projection.body,sanitize(projectMemory({view,...this.memoryContext,forLog:true})));
+      const timeline = this.view.memory?.['memory/timeline']?.[projection.body];
+      if (timeline) this.memoryUpdates.observeTimeline(projection.body,timeline.entries);
+    }
+    return projection;
+  }
+  memorySnapshot() {
+    const projection = this.observeMemory();
+    return {...projection,'memory/timeline':this.view.memory?.['memory/timeline'] ?? {},
+      'memory/updates':sanitize(this.memoryUpdates.list(projection.body))};
+  }
   snapshot() {
     const memory=this.memorySnapshot();
-    return structuredClone({...this.view,memory,coglets:[...this.view.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(memory)],build_plan:this.buildSnapshot()});
+    return structuredClone({...this.view,server_session:this.serverSession,memory,coglets:[...this.view.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(memory)],build_plan:this.buildSnapshot()});
   }
   traceSnapshot() {
     const body=this.view.status.body;
@@ -418,7 +437,9 @@ export class Sidecar {
   }
   shown(data) {return this.emit('chat.message',{...data,receipt:true},shownAuthority);}
   emit(type, data, authority) {
-    if (type === 'chat.message' && !this.acceptThread(data.thread)) return null;
+    const chat = type === 'chat.message' || type === 'chat.thought';
+    if (chat && !this.acceptThread(data.thread)) return null;
+    if (type === 'chat.thought') data = {...data,role:'thought'};
     if(type==='chat.message' && authority!==shownAuthority) {
       const {receipt,source,command_id,...ordinary}=data;
       data={...ordinary,...(String(ordinary.id).startsWith('shown:')?{id:`conversation:${ordinary.id}`}:{})};
@@ -426,13 +447,15 @@ export class Sidecar {
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
     if(type==='hud.update')data={...data,body:data.body ?? bodyId(this.view.status.body)};
     const v = this.view, d = sanitize(data);
-    if (type === 'chat.message') {
-      const messages = [...v.chat];
+    let timelineMutated = false;
+    if (chat) {
+      const key = type === 'chat.thought' ? 'thoughts' : 'chat';
+      const messages = [...v[key]];
       const at = messages.findIndex(m => m.id === d.id);
       if (at < 0) messages.push(d); else messages[at] = d;
       const next = messages.slice(-this.limit);
-      this.persistChat?.(next);
-      v.chat = next;
+      if (type === 'chat.message') this.persistChat?.(next);
+      v[key] = next;
     }
     const event = {id:++this.sequence,type,time:new Date().toISOString(),data:d};
     this.recordTrace(type,d,event.time);
@@ -448,7 +471,18 @@ export class Sidecar {
     if (type === 'state.update') {
       const status={...v.status,...d.status};
       if(bodyId(status.body)!==bodyId(v.status.body))Object.assign(status,{hud:'',hud_source:null,hud_mood:null});
+      if (d.bodies) {
+        const changed = new Set(v.bodies.filter(old => old.owner?.player && old.owner.player !== d.bodies.find(b=>b.body===old.body)?.owner?.player).map(b=>b.body));
+        if (changed.size) {
+          v.chat=v.chat.filter(m=>!changed.has(m.body));
+          v.recent_events=v.recent_events.filter(e=>!changed.has(e.data?.body));
+          for (const body of changed) {this.memoryUpdates.bind(body,null); delete v.memory?.['memory/timeline']?.[body];}
+        }
+      }
       Object.assign(v,d);v.status=status;
+      for (const state of (Array.isArray(d.state?.bodies) ? d.state.bodies : [d.state])) {
+        if (state?.body) this.observeMemory(state.body);
+      }
       d.memory = this.memorySnapshot(); v.memory = d.memory;
       d.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(d.memory)];
       v.coglets = d.coglets;
@@ -458,15 +492,27 @@ export class Sidecar {
     }
     if (type === 'presence.update') v.presence = d;
     if (type === 'memory.update') {
-      v.memory = d;
-      v.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(d)];
+      v.memory = {...d,'memory/timeline':v.memory?.['memory/timeline']};
+      v.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/') || c.name === 'memory/timeline'),...memoryCogletStatuses(d)];
+    }
+    // Fast Loop episodic timeline projection: latest bounded snapshot per body, keyed by coglet name.
+    if (type === 'memory.timeline' && typeof d.body === 'string') {
+      const {body,...snapshot} = d;
+      // Bound the aggregate reconnect projection as well as each persisted timeline.
+      const timelines = {...v.memory?.['memory/timeline']}; delete timelines[body];
+      timelines[body] = {...snapshot,entries:(snapshot.entries ?? []).slice(-100)};
+      v.memory = {...v.memory,'memory/timeline':Object.fromEntries(Object.entries(timelines).slice(-8))};
+      const owner=v.bodies.find(b=>b.body===body)?.owner?.player;
+      this.memoryUpdates.bind(body,owner);
+      timelineMutated = owner && this.memoryUpdates.observeTimeline(body,snapshot.entries) > 0;
     }
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
+    if (type === 'native.context') v.native = d;
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
-    if (type !== 'memory.update' && type !== 'state.update' && type !== 'task.update' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
+    if (type !== 'memory.update' && type !== 'memory.timeline' && type !== 'state.update' && type !== 'task.update' && type !== 'native.context' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
     // No subscriber needs a wire frame yet; the sanitized projection above is
     // still retained for reconnect snapshots.
     if (this.clients.size) {
@@ -476,7 +522,10 @@ export class Sidecar {
     this.projectPresence(type,d);
     this.projectBuild(type,d);
     this.projectSpatial(type,d);
-    if (['chat.message','action.result','skill.recall'].includes(feedEvent.type)) this.emit('memory.update',this.memorySnapshot());
+    if (timelineMutated || ['chat.message','action.result','skill.recall'].includes(feedEvent.type)) {
+      if (d.body) this.observeMemory(d.body);
+      this.emit('memory.update',this.memorySnapshot());
+    }
     return event;
   }
   projectPresence(type,data={}) {
@@ -532,22 +581,22 @@ export class Sidecar {
   }
   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
-export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoiceChat,prewarm,cancel,history,selectHelper,action,previewDecision,getState,getTasks,getSettings,applySettings,getModels,setModels,getSlowLoop,voiceHud=()=>{},voice={}}) {
+export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoiceChat,prewarm,cancel,history,selectHelper,action,previewDecision,getState,getTasks,getModels,setModels,getSlowLoop,proposeFactoryPatch,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,captureVoiceChat,...voice});
   const handleRealtime=realtimeRoutes({sidecar,chat,captureVoiceChat,...voice});
   return async (req,res) => {
     const path = req.url;
     const traceRequest=path==='/api/trace' || path==='/api/trace?format=md';
-    if (path === '/api/settings' && !(req.method === 'GET' ? getSettings : applySettings)) return false;
     if (path === '/api/models' && !(req.method === 'GET' ? getModels : (setModels ?? getModels))) return false;
-    if (!traceRequest && path !== '/' && !['/api/build-plan','/api/introspect/slow-loop','/api/models','/api/settings','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/preview','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
+    if (path === '/api/factory/patches' && !(req.method === 'POST' && proposeFactoryPatch)) return false;
+    const kbRequest=req.method==='GET' && /^\/api\/kb\/(search|read)(\?|$)/.test(path);
+    if (!traceRequest && !kbRequest && path !== '/' && !['/api/build-plan','/api/factory/patches','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/preview','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
       // Defend localhost endpoints against DNS rebinding as well as cross-origin writes.
       if (origin && req.headers.host !== new URL(origin).host) throw Error('Foreign host');
-      if(path==='/api/settings' && req.method==='POST' && req.headers.origin!==origin)throw Error('Exact settings Origin required');
       voiceTurnId(req.headers['x-craftmax-voice-turn']);
       if(path === '/api/voice/hud') {
         if(req.headers.origin !== origin)throw Error('Exact voice Origin required');
@@ -564,7 +613,13 @@ export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoi
       if (path==='/api/voice/prewarm' && req.headers.origin!==origin)throw Error('Exact voice Origin required');
       if (path.startsWith('/api/voice/') && path!=='/api/voice/prewarm') {await handleVoice(req,res,json);return true;}
       if (req.method === 'GET') {
-        if(traceRequest) {
+        if(kbRequest) {
+          // Offline, read-only memory/minecraft lookup (bounded; never reaches the Minecraft server).
+          const url=new URL(path,origin),q=url.searchParams;
+          if(url.pathname==='/api/kb/search')json(200,kbSearch({q:q.get('q')??'',category:q.get('category')||undefined,k:q.has('k')?Number(q.get('k')):undefined}));
+          else json(200,kbRead(q.get('id')));
+        }
+        else if(traceRequest) {
           const trace=sidecar.traceSnapshot();
           if(path.endsWith('?format=md')) {res.writeHead(200,{'content-type':'text/markdown; charset=utf-8','cache-control':'no-store'});res.end(traceMarkdown(trace));}
           else json(200,trace);
@@ -578,7 +633,6 @@ export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoi
         else if (path === '/api/state') json(200,await getState());
         else if (path === '/api/tasks') json(200,await getTasks());
         else if (path === '/api/models' && getModels) json(200,await getModels());
-        else if (path === '/api/settings') json(200,await getSettings());
         else throw Error('Method not allowed');
       } else if (req.method === 'POST') {
         if ((req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase() !== 'application/json') throw Error('Expected application/json');
@@ -588,6 +642,9 @@ export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoi
         if (path === '/api/models' && setModels) {
           if (req.headers.origin !== origin) throw Error('Exact settings Origin required');
           json(200,await setModels(p));
+        } else if (path === '/api/factory/patches' && proposeFactoryPatch) {
+          if (req.headers.origin !== origin) throw Error('Exact Factory Origin required');
+          json(200,await proposeFactoryPatch(p));
         } else if (path === '/api/chat') {
           if(typeof p.text !== 'string' || !p.text.trim()) throw Error('Expected nonempty text');
           if(Object.hasOwn(p,'steer')) {
@@ -617,7 +674,6 @@ export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoi
           } else json(200,await action(p.op,p.args ?? {}));
         }
         else if (path === '/api/models' && getModels) json(200,await getModels());
-        else if (path === '/api/settings') json(200,await applySettings(validateSettings(p)));
         else throw Error('Method not allowed');
       } else throw Error('Method not allowed');
     } catch(error) {sidecar.error({message:error.message});if(!res.headersSent) json(400,{error:error.message});else res.end();}
@@ -662,22 +718,22 @@ export function observeController(sidecar) {
     const p=event.params ?? {};
     // Reject before projecting onto any retained or streamed surface, not only
     // the chat transcript. Diagnostics include thread identity, never its text.
-    if(['chat.message','chat.state'].includes(event.type) && !sidecar.notice({method:event.type,params:p},'controller')) return;
-    sidecar.emit('bus',{publisher:name,event,direction:event.from?'-> AIDE':'<- Bus'});
+    if(['chat.message','chat.thought','chat.state'].includes(event.type) && !sidecar.notice({method:event.type,params:p},'controller')) return;
+    sidecar.emit('bus',{publisher:name,event,direction:event.from?'-> Coglet':'<- Bus'});
     if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || ['mc_query','mc_clear_status','mc_build_status'].includes(p.sensor)))) {
       const id=p.request_id ?? event.id, op=p.op ?? (p.actuator ?? p.sensor).replace('_','.');
       const attribution=attributePublisher(name);
-      const message_id = attribution.origin==='builder' ? undefined : [...sidecar.view.chat].reverse().find(m=>m.role==='user')?.id;
+      const message_id = attribution.origin==='builder' || op==='mc.stop' ? undefined : [...sidecar.view.chat].reverse().find(m=>m.role==='user')?.id;
       const envelope = p.args ?? {};
       const {body,deadline_s,wait_for,landmark,...flatArgs} = envelope;
       const args = ['act','pull'].includes(event.type) ? envelope.args ?? flatArgs : p.args;
       actions.set(id,{id,op,body:p.body ?? body,args,...attribution,message_id,started:Date.now()});
       if(actions.size>500)actions.delete(actions.keys().next().value);
-      sidecar.emit('action.start',{...actions.get(id),direction:'-> Paper',status:'running'});
+      sidecar.emit('action.start',{...actions.get(id),direction:'-> Minecraft',status:'running'});
     }
     if(event.type === 'craftmax.act.result' || event.type === 'answered') {
       const id=p.request_id, start=actions.get(id);
-      if(start) {const outcome=actionOutcome(p);if(['done','rejected','failed','stuck','cancelled','timed_out'].includes(outcome.status))actions.delete(id);sidecar.emit('action.result',{...start,receipt:p,...outcome,latency_ms:Date.now()-start.started,direction:'<- Paper'});if(unsuccessful(outcome.status))sidecar.error({op:start.op,receipt:p});}
+      if(start) {const outcome=actionOutcome(p);if(['done','rejected','failed','stuck','cancelled','timed_out'].includes(outcome.status))actions.delete(id);sidecar.emit('action.result',{...start,receipt:p,...outcome,latency_ms:Date.now()-start.started,direction:'<- Minecraft'});if(unsuccessful(outcome.status))sidecar.error({op:start.op,receipt:p});}
     }
     const bad=failure(p);if(bad && !['answered','craftmax.act.result'].includes(event.type))sidecar.error({event:event.type,receipt:bad});
   };

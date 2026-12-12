@@ -53,11 +53,12 @@ test('creative-sandbox demo classifies the owner adult and locks creative day/cl
   assert.ok(script.indexOf('demo-coglet-owner.mjs') < script.indexOf('demo-coglet-setup.mjs'));
   assert.ok(script.indexOf('demo-coglet-setup.mjs') < script.indexOf('examples/aide-command-deck/run.mjs'));
   assert.match(script, /demo-coglet-setup\.mjs --join &/);
+  assert.ok(script.includes('CRAFTMAX_AWAY_WORK="${CRAFTMAX_AWAY_WORK:-on}"'));
 });
 test('demo waits for the owner, then sets creative and auto-spawns Pip without manual /helper commands', async () => {
   const { joinCommands, onJoinDemo } = await import('./demo-coglet-setup.mjs');
-  assert.deepEqual(joinCommands('Notch'), ['gamemode creative Notch', 'execute as Notch at Notch run helper claim',
-    'execute as Notch at Notch run helper spawn Pip']);
+  assert.deepEqual(joinCommands('Notch'), ['gamemode creative Notch', 'helper class Notch adult', 'execute as Notch at Notch run helper claim',
+    'execute as Notch at Notch run helper spawn Pip', 'helper class Notch adult', 'execute as Notch at Notch run helper away on']);
   const ran = []; let lists = 0, closed = false;
   const results = await onJoinDemo({ CRAFTMAX_PLAYER: 'Notch', RCON_PORT: '1', RCON_PASSWORD: 'pw' }, {
     wait: async () => {}, connect: async () => ({ close: () => { closed = true; }, run: async c => {
@@ -68,7 +69,9 @@ test('demo waits for the owner, then sets creative and auto-spawns Pip without m
     } }) });
   assert.equal(lists, 3); assert.equal(closed, true);
   assert.deepEqual(ran.slice(3), joinCommands('Notch'));
-  assert.equal(results.length, 3);
+  assert.equal(results.length, 6);
+  assert.ok(joinCommands('Notch', 'Pip', 'off').at(-1).endsWith('helper away off'));
+  assert.throws(() => joinCommands('Notch', 'Pip', 'invalid'), /Invalid away/);
   const never = await onJoinDemo({ CRAFTMAX_PLAYER: 'Notch' }, { attempts: 2, wait: async () => {},
     connect: async () => ({ close() {}, run: async () => 'There are 0 of a max of 20 players online: ' }) });
   assert.equal(never, null);
@@ -77,4 +80,14 @@ test('creative-sandbox fixture keeps claims off by default', () => {
   const py = readFileSync('demo/fabric-server.py', 'utf8');
   assert.match(py, /claims = 'false' if creative else 'true'/);
   assert.match(py, /enforce-claims=\{claims\}/);
+});
+
+test('demo launcher defaults to eight helpers per player but respects an explicit cap', () => {
+  const src = readFileSync('scripts/demo-coglet.sh', 'utf8');
+  assert.match(src, /export CRAFTMAX_MAX_HELPERS_PER_OWNER="\$\{CRAFTMAX_MAX_HELPERS_PER_OWNER:-8\}"/);
+  assert.ok(src.indexOf('CRAFTMAX_MAX_HELPERS_PER_OWNER') < src.indexOf('bash "$SERVER" up'), 'cap exported before server start');
+  const run = env => spawnSync('bash', ['-c', 'set -euo pipefail; eval "$(grep "^export CRAFTMAX_MAX_HELPERS_PER_OWNER" scripts/demo-coglet.sh)"; echo "$CRAFTMAX_MAX_HELPERS_PER_OWNER"'],
+    { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' }).stdout.trim();
+  assert.equal(run({}), '8');
+  assert.equal(run({ CRAFTMAX_MAX_HELPERS_PER_OWNER: '1' }), '1');
 });
