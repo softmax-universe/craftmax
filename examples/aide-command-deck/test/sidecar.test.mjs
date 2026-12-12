@@ -10,6 +10,7 @@ import {sidecarHTML} from '../ui.mjs';
 import {builderDetail,cachedBuilderDetail} from '../factory.mjs';
 import {deckControls} from '../controls.mjs';
 import {launch} from '../run.mjs';
+import {DatabaseSync} from 'node:sqlite';
 
 async function serve(t,store,controls={}) {
   let handler;
@@ -378,6 +379,57 @@ test('FD-5 build snapshot and voxel.delta are receipt-backed and switch with tar
   assert.equal(store.snapshot().build_plan.done,1);
   store.emit('state.update',{status:{body:'h_b'}});assert.equal(store.snapshot().build_plan.total,0);
 });
+test('FD-5 admitted design cells and bodyless bridge termination share a receipt-backed build stream',()=>{
+  const store=new Sidecar(),observe=observeController(store),deltas=[];
+  store.clients.add({writableLength:0,write(frame){
+    if(frame.includes('event: voxel.delta'))deltas.push(JSON.parse(frame.split('data: ')[1]).data);
+    return true;
+  }});
+  let next=0;
+  const send=(type,params)=>observe({kind:'event',name:'speaker',event:{id:++next,type,params}});
+  const origin={x:30,y:64,z:-5};
+  const cells=[
+    {x:0,y:0,z:0,block:'minecraft:stone',part:'wall'},
+    {x:2,y:0,z:0,block:'minecraft:glass',part:'wall'},
+    {x:1,y:2,z:0,block:'minecraft:oak_planks',part:'roof'},
+  ];
+  const design={revision:'design-1',origin,cells};
+  const start=body=>send('act',{request_id:body,actuator:'mc_build',args:{body,design}});
+  const answer=(request_id,job_id,status='running')=>send('answered',{request_id,result:{source:'controller',job_id,status,total:3,cells:[
+    {...origin,block:cells[0].block,outcome:'placed',receipt:{id:'wire-1',op:'mc.place',status:'done'}},
+    {x:32,y:64,z:-5,block:cells[1].block,outcome:'placed'},
+  ]}});
+  store.emit('state.update',{status:{body:'h_a'}});
+  start('h_a');
+  assert.equal(deltas.length,0);
+  answer('h_a','build-a');
+  assert.equal(deltas.length,1);
+  const first=deltas[0];
+  assert.equal(first.job_status,'running');
+  assert.deepEqual(first.parts.map(p=>p.name),['wall','wall','roof']);
+  assert.deepEqual(first.upserts.map(c=>[c.x,c.y,c.z,c.state]),[
+    [30,64,-5,'confirmed'],[32,64,-5,'planned'],[31,66,-5,'planned'],
+  ]);
+  start('h_b');answer('h_b','build-b');
+  store.emit('state.update',{status:{body:'h_b'}});
+  store.emit('controller.job.ended',{body:'h_b',kind:'build',job_id:'build-a',status:'cancelled'});
+  assert.equal(deltas.length,2);
+  store.emit('controller.job.ended',{kind:'build',job_id:'build-a',status:'cancelled'});
+  const terminal=deltas.at(-1);
+  assert.deepEqual([terminal.body,terminal.job_status,terminal.base_revision,terminal.done,terminal.upserts],
+    ['h_a','cancelled',first.revision,1,[]]);
+  assert.equal(store.snapshot().build_plan.job_status,'running');
+  assert.deepEqual(store.buildSnapshot('h_a').voxels,first.upserts);
+  send('pull',{request_id:'poll',sensor:'mc_build_status',args:{body:'h_a',job_id:'build-a'}});
+  answer('poll','build-a');
+  assert.equal(store.buildSnapshot('h_a').job_status,'cancelled');
+  assert.equal(deltas.length,3);
+  start('h_c');
+  store.emit('controller.job.ended',{kind:'build',job_id:'build-c',status:'cancelled'});
+  answer('h_c','build-c');
+  assert.equal(deltas.at(-1).job_status,'cancelled');
+  assert.equal(deltas.at(-1).done,1);
+});
 test('FD-5 prompt route is guarded, no-store and sanitized on the final boundary',async t=>{
   const store=new Sidecar(),origin=await serve(t,store,{getSlowLoop:()=>({layers:[{id:'L1',text:'Bearer opaque-test-value'}]})});
   for(const path of ['/api/build-plan','/api/introspect/slow-loop']) {
@@ -433,7 +485,24 @@ test('FD-5 prompt fallback never guesses the launch workspace from ambient env',
   const unbound=store.slowSnapshot();
   assert.equal(unbound.layers[0].policy.available,false);
   assert.ok(!JSON.stringify(unbound).includes('ambient workspace policy'));
+  store.pinThread('thread');
   assert.equal(store.slowSnapshot({workspaceDir:directory}).layers[0].policy.text,'ambient workspace policy');
+});
+test('FD-5 prompt inbox is unavailable before pinning and scoped before any command',t=>{
+  const directory=mkdtempSync(join(tmpdir(),'deck-scoped-inbox-'));
+  t.after(()=>rmSync(directory,{recursive:true,force:true}));
+  mkdirSync(join(directory,'data/speaker'),{recursive:true});
+  const db=new DatabaseSync(join(directory,'data/speaker/speaker.sqlite'));
+  db.exec('CREATE TABLE inbox(id TEXT,conversation TEXT,run TEXT,stage TEXT,completed INTEGER,payload TEXT)');
+  for(const thread of ['one','foreign'])db.prepare('INSERT INTO inbox VALUES(?,?,?,?,?,?)').run(thread,thread,'run-'+thread,'queued',0,JSON.stringify({metadata:{context:{body:'h_'+thread,owner_snapshot:{version:1,looking_at:{x:99}}}}}));
+  db.close();
+  const store=new Sidecar();
+  assert.equal(store.slowSnapshot({workspaceDir:directory}).layers[4].available,false);
+  store.pinThread('one');
+  const xray=store.slowSnapshot({workspaceDir:directory});
+  assert.equal(xray.layers[2].available,false);assert.equal(xray.layers[4].counts.queued,1);
+  assert.deepEqual(xray.layers[4].recent.map(r=>r.conversation),['one']);
+  assert.ok(!JSON.stringify(xray).includes('foreign'));
 });
 test('FD-5 launcher binds prompt reads to its env workspace and owner memory',async t=>{
   const root=mkdtempSync(join(tmpdir(),'deck-launch-xray-')),directory=join(root,'workspace'),harness=join(root,'harness');
@@ -446,6 +515,7 @@ test('FD-5 launcher binds prompt reads to its env workspace and owner memory',as
   t.after(async()=>{await runtime?.close();rmSync(root,{recursive:true,force:true});});
   runtime=await launch({AIDE2_HARNESS_V4:harness,AIDE_WORKSPACE:directory,CRAFTMAX_OWNER:'p_owner',
     ADAPTER_TOKEN_FILE:join(root,'token'),ADAPTER_URL:'ws://127.0.0.1:1',COMMAND_DECK_PORT:'0',CRAFTMAX_WORLD:'launch-world'});
+  runtime.sidecar.pinThread('thread');
   runtime.sidecar.emit('state.update',{status:{body:'h_a'},bodies:[{body:'h_a',owner:{player:'p_owner'}}]});
   const response=await fetch(runtime.origin+'/api/introspect/slow-loop');
   assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');

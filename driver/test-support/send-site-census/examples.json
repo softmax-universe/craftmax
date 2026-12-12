@@ -732,9 +732,9 @@
   },
   "examples/aide-command-deck/sidecar.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "9947f954d7a6bee6572ba63242f1f589d3eab282b33e5ed8da6c3895a6c06479",
-    "callsSignature": "4863505e780bf739c5ddb986a96e627554f8b7d539b7d04127854de8b8b3ad48",
-    "callCount": 349,
+    "executableSignature": "ebc4b3e5e2aea660553afd956d20a5984f1ee37d64a9d28dd346a13c11a45de4",
+    "callsSignature": "60e82bc8d0fb35f31afcbf06aedd1ee41f5d1a26995a31d5c877606d8f32d03d",
+    "callCount": 398,
     "sendSites": [
       {
         "context": "<module>/Sidecar/emit",
@@ -909,8 +909,8 @@
   },
   "examples/aide-command-deck/ui-build.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "c97bef0052bd3832d6b298132368b16f89787528e882c28f00f6370bda137991",
-    "callsSignature": "a8f0c7c8b5762e19328aaf8ad830340858124c16827c0c414af41091cf8e4bd5",
+    "executableSignature": "347dbd1752a32201868b2cb11348f25d1cde8ebc8185654fcae0d16ac663f0c3",
+    "callsSignature": "3dde50f0241a395a2849ce936e9b11459077214466a071b47658fa145ae7850f",
     "callCount": 1,
     "sendSites": [],
     "imports": []
@@ -925,8 +925,8 @@
   },
   "examples/aide-command-deck/ui-chat.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "4499bb0b614a93f349f07b8d3d38641edea210fe34291509d63278c1b2d07f30",
-    "callsSignature": "0f53a27984be976bf288cef8de05debf291902d8679acc21c17910200ad81a45",
+    "executableSignature": "a688bc5beee2db80db031d18d79e8b60ff7c3c55350da6b6e614b7392145e9e9",
+    "callsSignature": "c722415c2ed4f2e4626f63cada981d528ccde25b08180f442c1163ce87940597",
     "callCount": 2,
     "sendSites": [],
     "imports": []
@@ -989,7 +989,7 @@
   },
   "examples/aide-command-deck/ui.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "1108a0a11a5fbbf434fcb1912e07fc6eb5b3c3ab28be52ef01672daa2c008c9e",
+    "executableSignature": "dc7e08aefd39ccef911a63ab93d3e24830e3178dd896a632071f8ab5e8a05c23",
     "callsSignature": "da20362c2418c6d7afccf487c31bb2b845ad6a215cb569f9fb5cefcbcd1aba37",
     "callCount": 8,
     "sendSites": [],

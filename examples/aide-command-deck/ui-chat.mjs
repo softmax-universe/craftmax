@@ -102,7 +102,7 @@ export const chatScript = String.raw`
       const previous = new Map();
       for (const entry of messages) {
         const data = object(entry.data), body = data.body ?? null;
-        if (!layers.scope && body != null && body !== selectedId()) continue;
+        if (!layers.scope && (body == null || body !== selectedId())) continue;
         const milestone = entry.type === 'presence.update' && data.milestoneText;
         if (!milestone && (entry.type !== 'hud.update' || typeof data.text !== 'string')) continue;
         const label = milestone || data.text || 'clear';

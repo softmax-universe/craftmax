@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync, readdirSync } from 'node:fs';
 import { sidecarHTML as html } from '../ui.mjs';
+import { Sidecar, observeController } from '../sidecar.mjs';
 
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const now = 1797000000000;
@@ -325,6 +326,66 @@ test('work groups live workers and follows task dependency links with housekeepi
   assert.match(h.$('task-inspector').textContent,/Protect entrance.*inspection requested.*owned.*rejected/);
   h.$('hide-housekeeping').checked = false; await h.$('hide-housekeeping').fire('change');
   assert.match(dag.textContent,/craftmax.md/);
+});
+
+test('live sidecar build deltas group design chips and close the cancelled build summary',async () => {
+  const sidecar = new Sidecar(), observe = observeController(sidecar);
+  sidecar.emit('state.update',{status:fixture().status,bodies:fixture().bodies});
+  const h = harness({boot:sidecar.snapshot()});
+  sidecar.clients.add({writableLength:0,write(frame){
+    const {type,data,id} = JSON.parse(frame.split('data: ')[1]);
+    if (type === 'voxel.delta') h.event(type,data,id);
+    return true;
+  }});
+  const build = (id,type,params) => observe({kind:'event',name:'speaker',event:{id,type,params}});
+  const cells = [
+    {x:0,y:0,z:0,block:'minecraft:stone',part:'base'},
+    {x:2,y:0,z:0,block:'minecraft:glass',part:'base'},
+    {x:1,y:3,z:0,block:'minecraft:stone',part:'tower'},
+  ];
+  build('start','act',{request_id:'r',actuator:'mc_build',args:{body:'h_a',
+    design:{revision:'v1',origin:{x:10,y:64,z:20},cells}}});
+  assert.equal(h.$('build-body').hidden,true);
+  build('ack','answered',{request_id:'r',result:{source:'controller',job_id:'j',status:'running',total:3,cells:[]}});
+  assert.equal(h.$('build-body').hidden,false);
+  assert.deepEqual(h.$('build-parts').children.map(node=>node.textContent),['All parts','base','tower']);
+  await h.$('build-parts').children[1].fire('click');
+  assert.equal(h.$('build-y').max,'64');
+  sidecar.emit('controller.job.ended',{kind:'build',job_id:'j',status:'cancelled'});
+  assert.match(h.$('build-toggle').textContent,/Build Plan · Idle/);
+  assert.equal(h.$('build-body').hidden,true);
+  await h.$('build-toggle').fire('click');
+  assert.deepEqual(h.$('build-parts').children.map(node=>node.textContent),['All parts','base','tower']);
+});
+
+test('live HUD and presence history follows the selected helper and dedupes per body',async () => {
+  const sidecar = new Sidecar();
+  sidecar.emit('state.update',{status:fixture().status,bodies:fixture().bodies});
+  const h = harness({boot:sidecar.snapshot()});
+  sidecar.clients.add({writableLength:0,write(frame){
+    const {type,data,id} = JSON.parse(frame.split('data: ')[1]);
+    if (['state.update','hud.update','presence.update'].includes(type)) h.event(type,data,id);
+    return true;
+  }});
+  await h.$('filter-hud').fire('click');
+  sidecar.emit('hud.update',{text:'Working',source:'task'});
+  sidecar.emit('hud.update',{text:'Working',source:'task'});
+  const build = {id:'build-a',op:'mc.build',body:'h_a'};
+  sidecar.emit('action.start',build);
+  sidecar.emit('action.result',{...build,receipt:{source:'controller',job_id:'j',status:'running'}});
+  sidecar.emit('controller.job.ended',{kind:'build',job_id:'j',status:'cancelled'});
+  const milestone = sidecar.snapshot().recent_events.findLast(entry=>entry.type==='presence.update');
+  assert.equal(milestone.data.body,'h_a');
+  const chat = h.$('chat-list');
+  assert.match(chat.textContent,/HUD · Working/);
+  assert.ok(chat.textContent.includes(milestone.data.milestoneText));
+  sidecar.emit('state.update',{status:{body:'h_b'}});
+  assert.doesNotMatch(chat.textContent,/HUD · Working/);
+  assert.ok(!chat.textContent.includes(milestone.data.milestoneText));
+  sidecar.emit('hud.update',{text:'Working',source:'task'});
+  assert.equal(chat.textContent.match(/HUD · Working/g)?.length,1);
+  await h.$('filter-scope').fire('click');
+  assert.equal(chat.textContent.match(/HUD · Working/g)?.length,2);
 });
 
 test('slow X-ray renders sanitized layers closed by default and badges changed layers on a new turn',async () => {

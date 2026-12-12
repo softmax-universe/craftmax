@@ -136,7 +136,11 @@ ${diagnosticsHTML}
             overview.status = {...object(overview.status), ...object(data.status)};
           }
           for (const key of ['bodies','state']) if (Object.hasOwn(data,key)) overview[key] = data[key];
-          if (before !== selectedId()) { invalidateInventory(); refreshInstruments(); }
+          if (before !== selectedId()) {
+            overview.status = {...overview.status,hud:'',hud_source:null,hud_mood:null};
+            overview.presence = null;
+            invalidateInventory(); refreshInstruments();
+          }
           else if (data.state !== undefined && selectedState().inventory !== undefined) invalidateInventory();
           break;
         }
@@ -153,9 +157,13 @@ ${diagnosticsHTML}
         }
         case 'action.start': case 'action.result': recordAction(entry); break;
         case 'voxel.delta': applyVoxelDelta(data); break;
-        case 'presence.update': overview.presence = data; break;
+        case 'presence.update':
+          if (data.body == null || data.body === selectedId()) overview.presence = data;
+          break;
         case 'hud.update':
-          overview.status = {...object(overview.status),hud:data.text,hud_source:data.source,hud_mood:data.mood}; break;
+          if (data.body == null || data.body === selectedId())
+            overview.status = {...object(overview.status),hud:data.text,hud_source:data.source,hud_mood:data.mood};
+          break;
         case 'error': mergeErrors([entry]); break;
       }
       scheduleRender();

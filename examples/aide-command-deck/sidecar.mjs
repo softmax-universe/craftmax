@@ -12,6 +12,19 @@ import {validateSettings} from './model-settings.mjs';
 import {createFaceObserver} from './face-presence.mjs';
 import {createTrace,traceMarkdown} from './trace.mjs';
 const shownAuthority=Symbol('host shown receipt');
+const bodyId=value=>value?.body ?? value;
+const buildTerminals=new Set(['done','failed','cancelled','stopped']);
+const axes=['x','y','z'];
+function designParts(design) {
+  if(!design?.origin || !Array.isArray(design.cells) || design.cells.length>4096 ||
+    !design.cells.some(cell=>cell?.part))return null;
+  // The tracker accepts solid, single-material boxes. A one-cell box preserves
+  // holes and mixed materials; the panel groups these boxes by semantic name.
+  return design.cells.map((cell,index)=>{
+    const point=Object.fromEntries(axes.map(axis=>[axis,design.origin[axis]+cell[axis]]));
+    return {id:String(index),name:cell.part ?? 'Unlabelled cells',block:cell.block,min:point,max:point};
+  });
+}
 // Read-only progress: planned blocks versus receipt-confirmed mutations.
 import {planOptional,validateCompositeReceipt} from '../../driver/src/optional-acts.mjs';
 import {validateParams,validateResult} from '../../driver/src/schema.mjs';
@@ -110,6 +123,8 @@ export class Sidecar {
     this.limit = limit; this.sequence = 0; this.clients = new Set();this.draining = new Map();
     this.progress = createProgressTracker(limit);
     this.buildPlan = createBuildPlanTracker();
+    this.buildViews = new Map();
+    this.buildEndings = new Map();
     this.face = createFaceObserver({now});
     this.trace = createTrace({sanitize,limit});
     this.traceTasks = new Map(); this.traceChat = new Map(); this.traceSlow = null;
@@ -147,17 +162,97 @@ export class Sidecar {
   }
   buildSnapshot(body=this.view.status.body) {
     const id=typeof body==='string'?body:body?.body;
-    return this.buildPlan.snapshot(id) ?? {body:id??null,total:0,done:0,counts:{planned:0,inflight:0,confirmed:0,refused:0},parts:[],materials:[],voxels:[],revision:0};
+    const plan=this.buildPlan.snapshot(id);
+    return plan ? this.decorateBuild(plan) : {body:id??null,total:0,done:0,counts:{planned:0,inflight:0,confirmed:0,refused:0},parts:[],materials:[],voxels:[],revision:0};
+  }
+  decorateBuild(plan) {
+    const view=this.buildViews.get(plan.body);
+    if(!view)return plan;
+    const life=view.job && (!plan.job_id || plan.job_id===view.job.id) ? view.job : null;
+    return {...plan,revision:view.revision,...(life?{job_id:life.id,job_status:life.status}:{})};
+  }
+  publishBuild(plan,view) {
+    const base_revision=view.revision++;
+    this.emit('voxel.delta',{...this.decorateBuild(plan),base_revision});
+  }
+  projectBuild(type,d) {
+    if(type==='controller.job.ended') {
+      if(d.kind!=='build' || !buildTerminals.has(d.status) || typeof d.job_id!=='string')return;
+      const match=[...this.buildViews].find(([,view])=>view.job?.id===d.job_id);
+      if(!match) {
+        // A fast job can settle before Controller publishes its admission page.
+        this.buildEndings.set(d.job_id,{body:d.body,status:d.status});
+        if(this.buildEndings.size>this.limit)this.buildEndings.delete(this.buildEndings.keys().next().value);
+        return;
+      }
+      const [body,view]=match;
+      if((d.body!=null && d.body!==body) || view.job.ended)return;
+      view.job={id:d.job_id,status:d.status,ended:true};
+      const {voxels,...summary}=this.buildPlan.snapshot(body);
+      this.publishBuild({...summary,reset:false,upserts:[]},view);
+      return;
+    }
+    if(!['action.start','action.result','trace.action'].includes(type))return;
+    const op=String(d.op ?? '').replace(/^mc_/,'mc.');
+    const outcome=type==='action.result' && ['mc.build','mc.build_status'].includes(op) ? actionOutcome(d.receipt) : null;
+    const id=typeof outcome?.job_id==='string' && outcome.job_id.length<=256 ? outcome.job_id : null;
+    const existing=this.buildViews.get(d.body);
+    if(id && op==='mc.build_status' && existing?.job && existing.job.id!==id)return;
+    let partsDelta;
+    if(id && op==='mc.build' && id!==existing?.job?.id) {
+      try {
+        const parts=designParts(d.args?.design);
+        if(parts)partsDelta=this.buildPlan.setParts(d,parts);
+      } catch { /* Unprojectable design metadata must not suppress receipts. */ }
+      if(partsDelta) {
+        // setParts advances the tracker epoch. Correlate the accepted page in
+        // that epoch with a fresh projection-only request ID.
+        d={...d,id:randomUUID()};
+        this.buildPlan.consume('action.start',d);
+      }
+    }
+    const delta=this.buildPlan.consume(type,d);
+    if(!delta && !id)return;
+    const plan=delta ?? this.buildPlan.snapshot(d.body);
+    if(!plan || (!existing && !delta && !partsDelta))return;
+    const view=existing ?? {revision:0};
+    this.buildViews.set(plan.body,view);
+    const previous=view.job;
+    if(id && plan.job_id===id && !(previous?.id===id && previous.ended)) {
+      const status=outcome.status==='unknown' ? outcome.controller_status : outcome.status;
+      const ending=this.buildEndings.get(id);
+      // A late running page can contribute receipts without reactivating a terminal job.
+      if(ending && (ending.body==null || ending.body===plan.body)) {
+        this.buildEndings.delete(id);
+        view.job={id,status:ending.status,ended:true};
+      } else if(previous?.id!==id || previous.status==='running' || status!=='running')view.job={id,status};
+    }
+    if(partsDelta && delta) {
+      const key=cell=>axes.map(axis=>cell[axis]).join(',');
+      const cells=new Map([...partsDelta.upserts,...delta.upserts].map(cell=>[key(cell),cell]));
+      this.publishBuild({...delta,reset:true,upserts:[...cells.values()]},view);
+    } else if(partsDelta || delta)this.publishBuild(partsDelta ?? delta,view);
+    else if(view.job?.status!==previous?.status) {
+      const {voxels,...summary}=plan;
+      this.publishBuild({...summary,reset:false,upserts:[]},view);
+    }
   }
   slowSnapshot(context={}) {
     const v=this.view, body=typeof v.status.body==='string'?v.status.body:v.status.body?.body;
     // Only host-bound context may select disk-backed diagnostic sources. The
     // launch(env) workspace can differ from process.env; guessing can show a
     // different workspace as though it were the live helper's prompt.
-    return projectSlowLoopXRay({activeBody:body,
+    const command=this.lastCommand ?? [...v.chat].reverse().find(m=>m.role==='user' && m.context);
+    const admitted=command?.thread===this.thread ? command : null;
+    // The projector derives its conversation scope from lastCommand.thread.
+    // Pin that scope even before the first command; until pinning, do not open
+    // disk sources that otherwise fall back to workspace-wide conversations.
+    const xray=projectSlowLoopXRay({activeBody:body,
       bodies:v.bodies,states:v.state?[v.state]:[],registration:this.registration,
-      lastCommand:this.lastCommand ?? [...v.chat].reverse().find(m=>m.role==='user' && m.context),
-      ...context,sanitize});
+      ...context,workspaceDir:this.thread ? context.workspaceDir : undefined,
+      lastCommand:admitted ?? (this.thread ? {thread:this.thread} : null),sanitize});
+    if(!admitted)xray.layers[2]={id:'L3',title:'Command-Time Envelope & Gaze Grounding',available:false,owner_snapshot:null};
+    return xray;
   }
   snapshot() { return structuredClone({...this.view,build_plan:this.buildSnapshot()}); }
   traceSnapshot() {
@@ -198,14 +293,21 @@ export class Sidecar {
       data={...ordinary,...(String(ordinary.id).startsWith('shown:')?{id:`conversation:${ordinary.id}`}:{})};
     }
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
+    if(type==='hud.update')data={...data,body:data.body ?? bodyId(this.view.status.body)};
     const event = {id:++this.sequence,type,time:new Date().toISOString(),data:sanitize(data)};
     this.recordTrace(type,event.data,event.time);
     const v = this.view, d = event.data;
     if (type === 'action.start' || type === 'action.result') {
       v.progress = this.progress.update(type,d); d.progress ??= v.progress;
     }
-    if (type === 'state.update') {const status={...v.status,...d.status};Object.assign(v,d);v.status=status;}
-    if (type === 'hud.update') {v.status.hud = d.text;v.status.hud_source=d.source;v.status.hud_mood=d.mood;}
+    if (type === 'state.update') {
+      const status={...v.status,...d.status};
+      if(bodyId(status.body)!==bodyId(v.status.body))Object.assign(status,{hud:'',hud_source:null,hud_mood:null});
+      Object.assign(v,d);v.status=status;
+    }
+    if (type === 'hud.update' && (d.body==null || d.body===bodyId(v.status.body))) {
+      v.status.hud=d.text;v.status.hud_source=d.source;v.status.hud_mood=d.mood;
+    }
     if (type === 'presence.update') v.presence = d;
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
     if (type === 'coglet.status') {
@@ -225,10 +327,7 @@ export class Sidecar {
       for (const res of this.clients) this.write(res,frame);
     }
     this.projectPresence(type,d);
-    if(['action.start','action.result','trace.action'].includes(type)) {
-      const delta=this.buildPlan.consume(type,d);
-      if(delta)this.emit('voxel.delta',delta);
-    }
+    this.projectBuild(type,d);
     return event;
   }
   projectPresence(type,data={}) {
@@ -244,8 +343,9 @@ export class Sidecar {
     } else if(!['action.start','state.update','task.update','intent.report','loop.activity','controller.job.ended','tick'].includes(type))return;
     const presence=this.face.consume(input,d,this.view);
     const previous=this.view.presence;
-    if(presence.mood!==previous.mood || presence.label!==previous.label || presence.detail!==previous.detail || presence.milestoneText)
-      this.emit('presence.update',presence);
+    const body=bodyId(this.view.status.body);
+    if(body!==previous.body || presence.mood!==previous.mood || presence.label!==previous.label || presence.detail!==previous.detail || presence.milestoneText)
+      this.emit('presence.update',{...presence,body});
   }
   write(res,frame) {
     if (res.writableLength + Buffer.byteLength(frame) > 1048576) {res.destroy();return;}

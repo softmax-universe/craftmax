@@ -152,7 +152,9 @@ export const buildScript = String.raw`
   function renderBuild() {
     const plan = plans.get(selectedId());
     const cells = list(plan?.voxels), parts = list(plan?.parts);
-    const active = cells.some(cell => ['planned','inflight'].includes(cell.state));
+    const active = plan?.job_status === undefined
+      ? cells.some(cell => ['planned','inflight'].includes(cell.state))
+      : plan.job_status === 'running';
     const job = active ? JSON.stringify([plan.body,plan.job_id ?? parts.map(part => part.id)]) : null;
     if (job !== buildJob) {
       const oldJob = buildJob;
@@ -161,18 +163,19 @@ export const buildScript = String.raw`
       if (job || oldJob) setDisclosure('build',job === saved?.job ? saved.open : Boolean(job),false);
       if (!job) savePref('build-job',null);
     }
-    const byPart = buildPart == null ? cells : cells.filter(cell => cell.part === buildPart);
+    const partNames = new Map(parts.map(part => [part.id,part.name]));
+    const byPart = buildPart == null ? cells : cells.filter(cell => partNames.get(cell.part) === buildPart);
     const working = byPart.findLast(cell => cell.state === 'inflight') ??
       byPart.findLast(cell => cell.state === 'planned') ?? byPart.at(-1);
-    const part = parts.find(p => p.id === (buildPart ?? working?.part));
+    const part = buildPart ?? partNames.get(working?.part);
     const total = plan?.reported_total ?? plan?.total ?? 0, done = plan?.done ?? 0;
     const operation = [...actions.values()].findLast(action =>
       (action.body ?? action.args?.body) === selectedId() && /^(mc[._])(build|place|fill_area|blueprint)$/.test(action.op));
     const name = plan?.name ?? plan?.landmark?.name ?? (typeof plan?.landmark === 'string' ? plan.landmark : null) ??
       operation?.landmark?.name ?? operation?.args?.landmark?.name ??
-      part?.name ?? plan?.job_id ?? 'Build';
+      part ?? plan?.job_id ?? 'Build';
     rackSummary('build',active && total ? [name,done + '/' + total + ' blocks (' + Math.round(done/total*100) + '%)',
-      working && ('Y ' + working.y),part && part.name !== name && part.name,(plan.counts?.refused ?? 0) + ' refused',
+      working && ('Y ' + working.y),part && part !== name && part,(plan.counts?.refused ?? 0) + ' refused',
       plan.truncated && 'projection limited'].filter(Boolean).join(' · ') : planUnavailable ? 'Unavailable' : 'Idle');
     if (!panelOpen.build) return;
     const y = $('build-y');
@@ -183,16 +186,18 @@ export const buildScript = String.raw`
     $('build-elevation').textContent = byPart.length ? String(buildY) : '—';
     $('orbit').textContent = 'Orbit · ' + orbit*90 + '°';
     $('orbit').disabled = !cells.length;
-    const partKey = JSON.stringify([buildPart,parts]);
+    const labels = [...new Set(partNames.values())];
+    const partKey = JSON.stringify([buildPart,labels]);
     if (partKey !== partPaint) {
       partPaint = partKey;
-      $('build-parts').replaceChildren(...(parts.length ? [{name:'All parts'},...parts] : []).map(item => {
-        const button = make('button',item.name); button.type = 'button'; button.title = item.name;
-        button.setAttribute('aria-pressed',String(item.id === buildPart));
+      $('build-parts').replaceChildren(...(labels.length ? [undefined,...labels] : []).map(label => {
+        const name = label ?? 'All parts';
+        const button = make('button',name); button.type = 'button'; button.title = name;
+        button.setAttribute('aria-pressed',String(label === buildPart));
         button.addEventListener('click',() => {
-          buildPart = item.id; buildY = selectedVoxel = undefined;
+          buildPart = label; buildY = selectedVoxel = undefined;
           renderBuild();
-          $('build-parts').children[parts.findIndex(part => part.id === item.id)+1]?.focus();
+          $('build-parts').children[labels.indexOf(label)+1]?.focus();
         });
         return button;
       }));
