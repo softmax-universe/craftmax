@@ -115,12 +115,21 @@ export function createFacePresence({now=()=>0, milestoneIntervalMs=1500}={}) {
 // Compatibility edge for observed Loop/Connector events. No dependency on AIDE.
 export function createFaceObserver({now=()=>0}={}) {
   const face=createFacePresence({now});
-  let slowBusy=false, taskStamps=new Map(), activeTask, activeJob, stopped=false;
+  let selectedBody, slowBusy=false, taskStamps=new Map(), activeTask, activeJob, stopped=false;
   const jobs=new Map(), pending=new Set(), outstanding=new Set(), retired=new Set(), retiredTasks=new Set();
   const reconcileIdle=result=>!slowBusy && !activeTask && !activeJob && !pending.size && ['thinking','revising','working'].includes(result.mood)
     ?face.consume('loop.activity',{phase:'idle'}):result;
   function reset() {slowBusy=false;taskStamps.clear();activeTask=undefined;activeJob=undefined;jobs.clear();pending.clear();outstanding.clear();retired.clear();retiredTasks.clear();stopped=false;return face.consume('reset');}
   return {snapshot:face.snapshot,consume(type,d={},view={}) {
+    const selected=view.status?.body?.body ?? view.status?.body;
+    if (selected!==selectedBody) {
+      const switched=selectedBody!==undefined || face.snapshot().mood!=='idle';
+      selectedBody=selected;
+      if (switched) {
+        const idle=reset();
+        if (type==='state.update') return idle;
+      }
+    }
     if(type==='state.update' && d.status?.connected===false)return reset();
     if(type==='state.update' && typeof d.status?.busy==='boolean') {
       const started=d.status.busy && !slowBusy, ended=!d.status.busy && slowBusy;slowBusy=d.status.busy;
@@ -152,10 +161,10 @@ export function createFaceObserver({now=()=>0}={}) {
     }
     // Logical controller IDs differ from Connector wire IDs. Retire their
     // pending lifetime without counting a duplicate adapter receipt.
+    if(['action.start','action.result','action.settled','controller.job.ended'].includes(type) &&
+      d.body!=null && selected!=null && d.body!==selected)return face.snapshot();
     if(type==='action.settled') {pending.delete(d.id);outstanding.delete(d.id);return reconcileIdle(face.snapshot());}
     if(type==='action.start' || type==='action.result') {
-      const selected=view.status?.body?.body ?? view.status?.body;
-      if(d.body!=null && selected!=null && d.body!==selected)return face.snapshot();
       if(d.id!=null && retired.has(d.id))return face.snapshot();
       if(type==='action.start') {
         if(d.id!=null)outstanding.add(d.id);

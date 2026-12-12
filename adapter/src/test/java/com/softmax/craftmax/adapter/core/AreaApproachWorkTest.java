@@ -65,16 +65,44 @@ class AreaApproachWorkTest {
         assertTrue(w.moves.isEmpty());assertEquals("interrupted",w.results.getFirst().code());
         assertEquals(0,w.results.getFirst().evidence().get("completed"));
     }
-    @Test void arrivalLosChangeFailsWithoutTryingOtherOffsetsOrReadingTarget() {
+    @Test void arrivalLosChangeExhaustsAlternatesWithoutReadingTarget() {
         Vec3 target=new Vec3(.5,3.1,.5);
         FlyingWorld w=new FlyingWorld(){
             public String observeCheck(Action a){return "out_of_reach";}
             public String observeCheckFrom(Action a,Vec3 feet){return null;}
             public String block(Action a){fail("arrival must recheck actual LOS");return null;}
         };
-        w.submit(new Action("changed","mc.clear_area","h_one",10,box(0,1,0,0,1,0)));w.tick(30);
+        w.submit(new Action("changed","mc.clear_area","h_one",60,box(0,1,0,0,1,0)));w.tick(1000);
+        assertEquals(1,w.results.size());
+        assertEquals("failed",w.results.getFirst().status());
         assertEquals("interrupted",w.results.getFirst().code());
-        assertTrue(target.distance(w.moves.getLast())<.001);assertEquals(0,w.count);
+        assertEquals("out_of_reach",w.results.getFirst().note());
+        assertTrue(w.moves.stream().anyMatch(p->target.distance(p)<.001),"first try the preferred endpoint");
+        assertTrue(target.distance(w.moves.getLast())>.001,"then try alternate endpoints");
+        assertEquals(0,w.count);
+    }
+    @Test void expiryDuringApproachProbeNeverMovesBody() {
+        for (boolean expireInCollision : List.of(false,true)) {
+            boolean[] active={true},expire={false};
+            FlyingWorld w=new FlyingWorld(){
+                public String observeCheck(Action a){
+                    if(expire[0] && !expireInCollision) active[0]=false;
+                    return "out_of_reach";
+                }
+                public String observeCheckFrom(Action a,Vec3 feet){return null;}
+                public boolean blocked(Vec3 p){
+                    if(expire[0] && expireInCollision) active[0]=false;
+                    return false;
+                }
+            };
+            AreaWork work=new AreaWork(w,new Action("expire","mc.clear_area","h_one",60,box(0,1,0,0,1,0)));
+            assertNull(work.tick(0,()->active[0])); // Plan the approach while active.
+            expire[0]=true;
+            Result result=work.tick(50,()->active[0]);
+            assertTrue(w.moves.isEmpty(),"no move after probe expires active");
+            assertNotNull(result);assertEquals("interrupted",result.code());
+            assertEquals("task inactive",result.note());assertEquals(0,w.count);
+        }
     }
     @Test void selfOccupiedFillSidestepsOutOfCellAndCompletes() {
         FlyingWorld w=new FlyingWorld(){

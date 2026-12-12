@@ -1,107 +1,134 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { once } from 'node:events';
-import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { WebSocketServer } from 'ws';
-import { Connector } from '../index.mjs';
 import { Aide2Bridge, AIDE_VERSION, AIDE_SUBPROTOCOL, registration, registrationDigest, relayURL, companionReplyGuide } from '../aide2.mjs';
 import { actionSchema, opNames, validateMessage } from '../../driver/src/schema.mjs';
 import Ajv from '../../driver/node_modules/ajv/dist/2020.js';
 import { endpoint, until, bodyId } from './endpoint.mjs';
 import { playProfile } from '../play-profile.mjs';
-
-// Loopback AIDE 2 relay/backend peer. Every frame traverses real WebSockets;
-// Adapter endpoint below validates requests and emits spec-conforming receipts.
-async function relay(t, { holdHello = false } = {}) {
-  const wss = new WebSocketServer({ host: '127.0.0.1', port: 0, handleProtocols: p => p.has('aide.2') ? 'aide.2' : false });
-  await once(wss, 'listening');
-  const r = { wss, messages: [], connections: 0, holdHello,
-    platformURL: `http://127.0.0.1:${wss.address().port}` };
-  r.notices = [];
-  r.send = m => {
-    if (['aide.presence', 'chat.message', 'chat.state'].includes(m.method)) {
-      m = { id: randomUUID(), ...m }; r.notices.push(m);
-    }
-    r.ws.send(JSON.stringify(m));
-  };
-  r.reply = (m, result) => r.send({ jsonrpc: '2.0', id: m.id, result });
-  r.hello = m => r.reply(m, { chat: { thread: r.thread ?? 'fixture-thread', busy: false } });
-  r.request = async (method, params, id = `backend-${++r.nextId}`) => {
-    const start = r.messages.length;
-    r.send({ jsonrpc: '2.0', id, method, params });
-    await until(() => r.messages.slice(start).some(m => m.id === id && !m.method));
-    return r.messages.slice(start).find(m => m.id === id && !m.method);
-  };
-  r.nextId = 0;
-  wss.on('connection', (ws, req) => {
-    assert.equal(req.url, '/v2/workspaces/fixture/aide/2/frontend');
-    assert.equal(ws.protocol, 'aide.2');
-    r.ws = ws; r.connections++;
-    ws.once('message', data => {
-      assert.deepEqual(JSON.parse(data), { auth: { token: 'relay-fixture' } });
-      r.send({ binding: { frontend_id: 'fixture-front', version: '2', max_message_bytes: 1048576 } });
-      r.send({ jsonrpc: '2.0', method: 'aide.presence', params: { present: true } });
-      ws.on('message', data => {
-        const m = JSON.parse(data); r.messages.push(m);
-        if (m.method === 'hello' && !r.holdHello) r.hello(m);
-        if (m.method === 'chat.send') r.reply(m, { seq: 1 });
-        if (m.method === 'controller.job.ended' && !r.holdTerminal) r.reply(m, { thread: r.thread ?? 'fixture-thread', message_id: m.params.job_id });
-      });
-    });
-  });
-  t.after(async () => { for (const ws of wss.clients) ws.terminate(); await new Promise(resolve => wss.close(resolve)); });
-  return r;
-}
-const example = op => JSON.parse(readFileSync(new URL(`../../spec/v0.1/examples/valid/event.${op}.json`, import.meta.url))).message;
-function event(e, op, mutate = () => {}) {
-  const m = op === 'body.gone' ? { jsonrpc: '2.0', method: op, params: { data: { reason: 'removed' } } } : example(op);
-  Object.assign(m.params, { body: bodyId(1), seq: ++e.latest.seq, at: Date.now() });
-  mutate(m.params); e.latest.send(JSON.stringify(m));
-  return m;
-}
-async function setup(t, options = {}) {
-  const e = await endpoint(t, { hold: true, ...options.endpoint });
-  e.hold = false;
-  e.respond = (ws, m) => {
-    assert.equal(validateMessage('to_adapter', m).ok, true);
-    const result = m.method === 'mc.query'
-      ? { status: 'done', code: 'queried', note: '', evidence: { what: m.params.args.what, inventory: [] } }
-      : m.method === 'mc.goto'
-        ? { status: 'done', code: 'arrived', note: '', evidence: { pos: { x: 1, y: 78, z: 2 } } }
-      : m.method === 'mc.reply'
-        ? { status: 'done', code: 'shown', note: '', evidence: { shown: m.params.args.text, moderation: 'passed' } }
-        : { status: 'done', code: 'stopped', note: '', evidence: { cancelled: null } };
-    ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }));
-  };
-  const r = await relay(t, options);
-  const c = new Connector({ servers: [e.config], minIntervalMs: 1, random: () => 0, ...options.connector });
-  const b = new Aide2Bridge({ connector: c, platformURL: r.platformURL, workspaceId: 'fixture', token: 'relay-fixture', reconnectMs: 20, timeoutMs: 1000, ...options.bridge });
-  t.after(() => b.stop()); b.start();
-  await until(() => c.routes.size === 1 && (options.holdHello || b.ready));
-  if (!options.holdHello) await until(() => r.messages.filter(m => m.method === 'hello').at(-1)?.params.actuators.length > 0 && b.ready);
-  return { e, r, c, b };
-}
+import { event, example, setup } from './aide2-fixture.mjs';
 const args = (args = {}, body = bodyId(1)) => ({ body, deadline_s: 10, args });
 const requests = r => r.messages.filter(m => m.method === 'hello');
-
+test('overlapping multi-message turns use explicit body-bound replies, never latest-helper conversation routing',async t=>{
+  const ledger=mkdtempSync(path.join(tmpdir(),'multi-replies-'));t.after(()=>rmSync(ledger,{recursive:true,force:true}));
+  const {e,r,b}=await setup(t,{bridge:{chatBody:bodyId(1)},connector:{textSafety:{root:ledger,context:()=>({owner:'p_19c2b04d',available:true,policy:{data_class:'adult',mode:'blocklist-moderation',owner_online:true,reply_allowed:true}})}}});
+  event(e,'body.appeared',p=>{p.body=bodyId(2);});await until(()=>b.bodies.size===2&&b.ready);
+  const shown=[];
+  // Model replies are answers, not trusted receipt-backed templates.
+  for(const [seq,body,text] of [[1,bodyId(1),'First helper response.'],[2,bodyId(2),'Second helper response.'],[3,bodyId(1),'Another first helper response.']]) {
+    if(seq<3)assert.equal(b.prepareCommand(null,undefined,()=>true,body).commit(),true);
+    b.chatBody=bodyId(2);
+    await new Promise(resolve=>setTimeout(resolve,60)); // Respect advertised connection/body pacing.
+    r.send({jsonrpc:'2.0',method:'chat.message',params:{thread:b.thread,message:{role:'cogent',seq,text:'Deck only'}}});
+    const receipt=await r.request('act',{actuator:'mc_reply',args:args({text},body)});
+    assert.equal(receipt.result.result.source,'adapter',JSON.stringify(receipt));
+    assert.equal(receipt.result.result.result.code,'shown');
+    assert.equal(receipt.result.result.result.evidence.shown,text);
+    shown.push(body);
+  }
+  assert.deepEqual(e.applications.filter(m=>m.method==='mc.reply').map(m=>m.params.body),shown);
+  assert.deepEqual(shown,[bodyId(1),bodyId(2),bodyId(1)]);
+  // Idle/roster removal must not re-enable uncorrelated historical prose.
+  r.send({jsonrpc:'2.0',method:'chat.state',params:{thread:b.thread,busy:false}});
+  event(e,'body.gone',p=>{p.body=bodyId(1);});
+  await until(()=>b.bodies.size===1);
+  r.send({jsonrpc:'2.0',method:'chat.message',params:{thread:b.thread,message:{role:'cogent',seq:4,text:'Late first-helper update'}}});
+  await r.request('pull',{sensor:'mc_bodies'});
+  assert.equal(e.applications.filter(m=>m.method==='mc.reply').length,3);
+});
+test('build and clear status cannot disclose a now-foreign helper',async t=>{
+  const {r,b}=await setup(t);let reads=0;
+  b.builds={status:()=>{reads++;return {};},close(){}};b.clears={status:()=>{reads++;return {};},close(){}};
+  b.owners.set(bodyId(1),'p_foreign');
+  for(const sensor of ['mc_build_status','mc_clear_status'])assert.ok((await r.request('pull',{sensor,args:{body:bodyId(1),job:'known'}})).error);
+  assert.equal(reads,0);
+});
+for(const bridge of [{chatOwner:'p_19c2b04d'},{chatBody:bodyId(1),chatOwner:undefined},{chatOwner:undefined}])test(`body removal preserves prior scope ${JSON.stringify(bridge)}`,async t=>{
+  const {e,r,b}=await setup(t,{bridge});
+  await r.request('subscribe',{sensor:'body_gone'});
+  event(e,'body.gone');
+  await until(()=>r.messages.some(m=>m.method==='sense'&&m.params.sensor==='body_gone'));
+  assert.equal(r.messages.find(m=>m.method==='sense'&&m.params.sensor==='body_gone').params.events[0].body,bodyId(1));
+  assert.equal(b.bodies.has(bodyId(1)),false);
+});
+test('body-only bridge remains scoped to its pinned body without an owner',async t=>{
+  const {e,r,b}=await setup(t,{bridge:{chatBody:bodyId(1),chatOwner:undefined}});
+  event(e,'body.appeared',p=>{p.body=bodyId(2);});
+  await until(()=>b.bodies.size===2);
+  assert.deepEqual((await r.request('pull',{sensor:'mc_bodies',args:{}})).result.value.bodies.map(b=>b.body),[bodyId(1)]);
+  assert.equal((await r.request('act',{actuator:'mc_stop',args:args({},bodyId(1))})).result.result.result.code,'stopped');
+  const before=e.applications.length;
+  assert.ok((await r.request('act',{actuator:'mc_stop',args:args({},bodyId(2))})).error);
+  assert.equal(e.applications.length,before,'sibling must not reach the adapter');
+  assert.throws(()=>new Aide2Bridge({connector:b.connector,platformURL:r.platformURL,workspaceId:'fixture',token:'relay-fixture',chatOwner:null}),/pin chatOwner/);
+});
+test('unpinned non-chat bridges retain live discovery and actuator compatibility',async t=>{
+  const {e,r}=await setup(t,{bridge:{chatOwner:undefined}});
+  assert.deepEqual((await r.request('pull',{sensor:'mc_bodies',args:{}})).result.value.bodies.map(b=>b.body),[bodyId(1)]);
+  assert.equal((await r.request('act',{actuator:'mc_stop',args:args()})).result.result.result.code,'stopped');
+  assert.equal(e.applications.at(-1).method,'mc.stop');
+});
+test('owner-wide roster accepts siblings, rejects foreign pulls, acts and notifications',async t=>{
+  const {e,r,b}=await setup(t,{bridge:{chatBody:bodyId(1)}});
+  event(e,'body.appeared',p=>{p.body=bodyId(2);p.data.name='[AI] Dot';});
+  event(e,'body.appeared',p=>{p.body=bodyId(3);p.data.owner.player='p_foreign';});
+  await until(()=>b.bodies.size===3);
+  const bodies=(await r.request('pull',{sensor:'mc_bodies',args:{}})).result.value.bodies;
+  assert.deepEqual(bodies.map(b=>b.body),[bodyId(1),bodyId(2)]);
+  await r.request('subscribe',{sensor:'mc_state',interval_ms:50});
+  await r.request('subscribe',{sensor:'mc_heard',interval_ms:50});
+  const connections=r.connections, foreign=(p,i)=>{p.body=bodyId(i);p.data.owner.player='p_foreign';};
+  for(let i=3;i<260;i++){
+    if(i!==3)event(e,'body.appeared',p=>foreign(p,i));
+    event(e,'mc.state',p=>foreign(p,i));
+  }
+  event(e,'mc.heard',p=>{p.body=bodyId(3);p.data.player='p_foreign';});
+  event(e,'mc.state',p=>{p.body=bodyId(2);}); // Same socket, after the foreign flood.
+  await until(()=>b.states.has(bodyId(2))&&b.ready);
+  assert.equal(r.connections,connections);assert.equal(b.states.size,1);
+  const state=(await r.request('pull',{sensor:'mc_state',args:{}})).result.value.bodies;
+  assert.deepEqual(state.map(s=>s.body),[bodyId(2)]);
+  assert.ok((await r.request('act',{actuator:'mc_stop',args:{body:bodyId(3)}})).error);
+  assert.ok((await r.request('act',{actuator:'mc_stop',args:{body:bodyId(2)}})).result);
+  assert.equal(e.applications.filter(a=>a.params.body===bodyId(3)).length,0);
+  await new Promise(r=>setTimeout(r,80));
+  assert.ok(r.messages.filter(m=>m.method==='sense').every(m=>!(m.params.events??m.params.value?.bodies??[]).some(e=>e.body===bodyId(3))));
+});
+test('grounding availability blips preserve one registration, native owner loss revokes immediately',async t=>{
+  const root=mkdtempSync(path.join(tmpdir(),'fd1-grounding-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const {e,r,b,c}=await setup(t,{bridge:{chatBody:bodyId(1)},connector:{textSafety:{root,context:()=>({owner:'p_19c2b04d',available:true,policy:{data_class:'adult',owner_online:true,reply_allowed:true}})}}});
+  const hellos=requests(r).length;
+  c.canGround=()=>false;event(e,'mc.state');
+  await until(()=>b.states.size===1);
+  c.canGround=()=>true;event(e,'mc.state');
+  await new Promise(r=>setTimeout(r,80));assert.equal(requests(r).length,hellos);
+  const command=b.prepareCommand(null);assert.equal(command.commit(),true);
+  event(e,'mc.state',p=>{p.data.owner.online=false;});
+  await until(()=>!b.grounding.latest.has(bodyId(1)));
+  assert.equal(requests(r).length,hellos,'revocation is independent of catalog churn');
+});
 test('authoritative owner change removes old adult profile from App and Face metadata',async t=>{
   const {e,b,r}=await setup(t);
   event(e,'body.appeared',p=>{p.data.owner.data_class='adult';p.data.capabilities.creative=true;});
   await until(()=>b.bodies.get(bodyId(1))?.play_profile==='creative-sandbox');
+  event(e,'mc.state');await until(()=>b.states.has(bodyId(1)));
+  await r.request('subscribe',{sensor:'mc_state',interval_ms:50});
+  await until(()=>r.messages.some(m=>m.method==='sense'&&m.params.value?.bodies.length===1));
   event(e,'mc.state',p=>{p.data.owner.player='p_newowner';});
-  await until(()=>b.ready&&b.states.get(bodyId(1))?.play_profile==='public-minor');
-  const projected=(await r.request('pull',{sensor:'mc_bodies',args:{}})).result.value.bodies[0];
-  assert.equal(projected.owner.player,'p_newowner');assert.equal(projected.owner.data_class,null);
-  assert.equal(playProfile(projected),'public-minor');
-  event(e,'mc.state',p=>{p.data.owner.player='p_oldowner';}); // Returning never restores classification.
-  await until(()=>b.bodies.get(bodyId(1)).owner.player!=='p_newowner');
+  await until(()=>b.ready&&b.owners.get(bodyId(1))==='p_newowner');
+  assert.equal(b.states.has(bodyId(1)),false);
+  await until(()=>r.messages.some(m=>m.method==='sense'&&m.params.value?.bodies.length===0));
+  const projected=(await r.request('pull',{sensor:'mc_bodies',args:{}})).result.value.bodies;
+  assert.deepEqual(projected,[],'foreign-owner body is revoked from the pinned conversation');
+  assert.equal(b.bodies.get(bodyId(1)).owner.data_class,null);
+  assert.equal(playProfile(b.bodies.get(bodyId(1))),'public-minor');
+  event(e,'mc.state',p=>{p.data.owner.player=b.chatOwner;}); // Returning never restores classification.
+  await until(()=>b.states.get(bodyId(1))?.play_profile==='public-minor');
   assert.equal(b.bodies.get(bodyId(1)).play_profile,'public-minor');
 });
-
-
 test('App discovery and state project independent profiles without changing adapter events', async t => {
   const {e,r,b} = await setup(t);
   await r.request('subscribe', {sensor:'body_appeared',interval_ms:50});
@@ -136,7 +163,6 @@ test('App discovery and state project independent profiles without changing adap
   await until(() => b.bodies.get(bodyId(1)).play_profile === 'public-minor');
   assert.equal(b.bodies.get(bodyId(2)).play_profile, 'survival');
 });
-
 test('pinned conversation scopes owner pose across state pull, push, events and fresh query',async t=>{
   const {snapshot}=await import('./owner-grounding-recording.mjs');
   const owner=example('body.appeared').params.data.owner.player;
@@ -144,7 +170,7 @@ test('pinned conversation scopes owner pose across state pull, push, events and 
   event(e,'body.appeared',p=>{p.body=bodyId(2);p.data.owner.player='p_otherowner';});
   for(const [body,player] of [[bodyId(1),owner],[bodyId(2),'p_otherowner']])
     event(e,'mc.state',p=>{p.body=body;p.data.owner.player=player;p.data.owner.snapshot=structuredClone(snapshot);});
-  await until(()=>b.states.size===2);
+  await until(()=>b.states.has(bodyId(1)));
   for(const args of [{},{body:bodyId(1)},{body:bodyId(2)}]) {
     const response=await r.request('pull',{sensor:'mc_state',args});
     assert.deepEqual(response.result.value.bodies.map(s=>s.body),args.body===bodyId(2)?[]:[bodyId(1)]);
@@ -194,7 +220,6 @@ test('recorded deictic decisions receive exact command snapshots through game an
     if(sample.name==='nothing')assert.equal(answer.payload.reply.op,null);
   }
 });
-
 test('online owner with away off sees the actual clear task, not an away-mode blocker', async t => {
   const {e,r,b,c} = await setup(t);
   e.hold = true;
@@ -225,7 +250,6 @@ test('online owner with away off sees the actual clear task, not an away-mode bl
   await until(() => b.states.get(bodyId(1))?.data.task === null);
   assert.equal(b.states.get(bodyId(1)).activity,undefined);
 });
-
 test('recorded whole-clear tool reply starts one job, polls real progress and preempts through public bridge', async t => {
   const {r,e,b}=await setup(t);
   // Recorded tool selection, no live model and no intent regex. The discovered
@@ -258,7 +282,6 @@ test('recorded whole-clear tool reply starts one job, polls real progress and pr
   assert.equal(status.result.value.status,'cancelled');assert.equal(status.result.value.cells_done,0);
   assert.equal(b.clears.active(recorded.body),false);
 });
-
 for (const terminal of ['done','failed','cancelled','stopped']) test(`settled ${terminal} clear crosses authenticated bridge exactly once`, async t => {
   const {r,e,b}=await setup(t);
   event(e,'body.appeared',p=>{p.data.owner.stop_epoch='fixture-epoch';p.data.capabilities.ops=['mc.clear_area','mc.stop','mc.query'];});
@@ -288,9 +311,7 @@ for (const terminal of ['done','failed','cancelled','stopped']) test(`settled ${
   assert.equal(r.messages.filter(m=>m.method==='controller.job.ended').length,1);
   assert.equal(r.messages.filter(m=>m.method==='chat.send').length,0,'terminal observation is not owner prose');
 });
-
 const terminalRequests = r => r.messages.filter(m => m.method === 'controller.job.ended');
-
 for (const mode of ['lost ack', 'busy', 'reconnect', 'other thread', 'other app', 'missing capability']) {
   test(`terminal outbox fences retry after ${mode}`, async t => {
     const { r, e, b } = await setup(t, { bridge: { timeoutMs: 400 },
@@ -316,7 +337,6 @@ for (const mode of ['lost ack', 'busy', 'reconnect', 'other thread', 'other app'
     const [first] = terminalRequests(r);
     assert.deepEqual(first.params, {job_id:created.result.result.job_id,status:'done',kind:'clear',code:'done'});
     assert.equal(observed.length, 0);
-
     if (mode === 'busy') r.reply(first, {busy:true});
     if (['reconnect', 'other thread', 'other app', 'missing capability'].includes(mode)) {
       const before = r.messages.length;
@@ -354,7 +374,6 @@ for (const mode of ['lost ack', 'busy', 'reconnect', 'other thread', 'other app'
     assert.equal(r.messages.filter(m => m.method === 'chat.send').length, 0);
   });
 }
-
 test('recorded pip come here needs only mc_state; wrong target retries without owner denial', async t => {
   const { createModelPort, recordedBackend } = await import('../../minds/model-port/index.js');
   const { followRequest } = await import('./owner-follow-recording.mjs');
@@ -393,7 +412,6 @@ test('recorded pip come here needs only mc_state; wrong target retries without o
   assert.ok(!e.applications.some(m => m.method === 'mc.reply'), 'no owner-denial chat');
 });
 
-
 test('mc_recipe is local, read-only, available without bodies, and uses normal duplicate-ID custody', async t => {
   const { r, e, c, b } = await setup(t);
   const before = e.applications.length;
@@ -414,7 +432,6 @@ test('mc_recipe is local, read-only, available without bodies, and uses normal d
   assert.equal((await r.request('pull', { sensor: 'mc_recipe', args: { item: 'oak_door' } })).result.value.recipes[0].output.count, 3);
   assert.equal(e.applications.length, before, 'recipe pulls never reach Connector.act or the adapter');
 });
-
 test('catalog-only hello preserves subscriptions and sequence; presence revokes them', async t => {
   const { r, e, b } = await setup(t);
   await r.request('subscribe', { sensor: 'mc_state' });
@@ -442,7 +459,6 @@ for (const code of [1008, 4001, 4003]) test(`relay refusal ${code} permanently s
   assert.equal(b.pending.size, 0); assert.equal(b.subscriptions.size, 0);
   assert.equal(e.applications.length, 0);
 });
-
 test('duplicate pull/subscribe/unsubscribe IDs retain original result and subscription state', async t => {
   const { r, b, e } = await setup(t);
   for (const [method, params] of [
@@ -459,7 +475,6 @@ test('duplicate pull/subscribe/unsubscribe IDs retain original result and subscr
   assert.equal(failed.error.code, -32000); assert.equal(failed.error.data.code, 'unsupported');
   assert.equal(e.applications.length, 0);
 });
-
 test('discovery pulls expose live metadata and latest filtered state, pruning gone/disconnected/reset bodies', async t => {
   const { r, e, b, c } = await setup(t);
   const pull = async (sensor, args = {}) => (await r.request('pull', { sensor, args })).result.value.bodies;
@@ -492,7 +507,6 @@ test('discovery pulls expose live metadata and latest filtered state, pruning go
   await until(() => b.ready && b.bodies.size === 2);
   assert.deepEqual(await pull('mc_state'), []);
 });
-
 test('pull arguments match published schemas and reject null, arrays, unknown fields and invalid IDs', async t => {
   const { r } = await setup(t);
   for (const sensor of ['mc_bodies', 'mc_state']) {
@@ -506,7 +520,6 @@ test('pull arguments match published schemas and reject null, arrays, unknown fi
     }
   }
 });
-
 test('ergonomic act schemas and dispatch accept canonical/defaulted/flat args without weakening wire validation', async t => {
   const { r, e, c } = await setup(t);
   event(e, 'body.appeared', p => { p.data.capabilities.ops = ['mc.stop', 'mc.goto']; });
@@ -556,7 +569,6 @@ test('ergonomic act schemas and dispatch accept canonical/defaulted/flat args wi
   assert.equal(limited.result.result.result.code, 'limit_exceeded');
   assert.equal(e.applications.length, before);
 });
-
 test('idle ping/pong keeps registration stable; missing pong still enters backoff', async t => {
   // Default is a fast real-socket regression. Set 310000 for a >5 minute run
   // with production Connector ping/silence intervals and no application events.
@@ -581,7 +593,6 @@ test('idle ping/pong keeps registration stable; missing pong still enters backof
   await until(() => status.some(s => s.state === 'backoff'), long ? 45000 : 2000);
   assert.equal(c.routes.size, 0);
 });
-
 test('AIDE 2 constants, TLS URL fence and schema/capability-derived registration', async t => {
   assert.equal(AIDE_VERSION, '2'); assert.equal(AIDE_SUBPROTOCOL, 'aide.2');
   assert.equal(relayURL('https://platform.example', 'abc'), 'wss://platform.example/v2/workspaces/abc/aide/2/frontend');
@@ -604,7 +615,6 @@ test('AIDE 2 constants, TLS URL fence and schema/capability-derived registration
   c.routes.get(bodyId(1)).capabilities.ops = opNames();
   assert.equal(registration(c).actuators.length, opNames().length); // wire minus query, plus mc_clear; grounding needs host authority
 });
-
 test('act/pull preserve adapter receipt, validate args and never replay duplicate IDs', async t => {
   const { r, e } = await setup(t);
   const p = { actuator: 'mc_stop', args: args() };
@@ -636,7 +646,6 @@ test('act/pull preserve adapter receipt, validate args and never replay duplicat
   }
   assert.equal(e.applications.length, 2);
 });
-
 test('subscribe latest state, ordered bounded event batches and unsubscribe', async t => {
   const { r, e } = await setup(t);
   event(e, 'mc.state'); await new Promise(resolve => setTimeout(resolve, 10));
@@ -664,7 +673,6 @@ test('subscribe latest state, ordered bounded event batches and unsubscribe', as
   for (const frame of frames) assert.match(frame.id, uuid);
   assert.equal(new Set(frames.map(m => m.id)).size, frames.length);
 });
-
 test('capability change and endpoint disconnect withdraw stale registration/routes', async t => {
   const { r, e, c, b } = await setup(t);
   const before = requests(r).length;
@@ -677,7 +685,6 @@ test('capability change and endpoint disconnect withdraw stale registration/rout
   assert.deepEqual(requests(r).at(-1).params.actuators, []);
   assert.equal((await r.request('act', { actuator: 'mc_stop', args: args() })).error.data.code, 'not_found');
 });
-
 test('relay loss cancels uncertain work; reconnect registers anew with no replay/subscriptions', async t => {
   const { r, e, b, c } = await setup(t);
   await r.request('subscribe', { sensor: 'mc_state', interval_ms: 50 });
@@ -692,7 +699,6 @@ test('relay loss cancels uncertain work; reconnect registers anew with no replay
   assert.equal(c.running, false); assert.equal(c.routes.size, 0); assert.equal(b.pending.size, 0);
   assert.equal(c.listenerCount('notification'), 0);
 });
-
 test('backend presence replacement fences old actions and registers again', async t => {
   const { r, e, b } = await setup(t);
   await r.request('subscribe', { sensor: 'mc_heard', interval_ms: 50 });
@@ -702,7 +708,6 @@ test('backend presence replacement fences old actions and registers again', asyn
   r.send({ jsonrpc: '2.0', method: 'aide.presence', params: { present: true } });
   await until(() => requests(r).length > before && b.ready && e.connections === 2);
 });
-
 test('bidirectional pinned owner chat uses text gate; no user echo, history or duplicate delivery', async t => {
   const ledger = mkdtempSync(path.join(tmpdir(), 'aide2-text-'));
   t.after(() => rmSync(ledger, { recursive: true, force: true }));
@@ -736,7 +741,6 @@ test('bidirectional pinned owner chat uses text gate; no user echo, history or d
   assert.equal(r.messages.some(m => r.notices.some(n => n.id !== same && n.id === m.id)), false,
     'presence, chat.message and chat.state never receive replies');
 });
-
 test('every event sensor uses its spec-derived value shape', async t => {
   const { r, e } = await setup(t);
   for (const op of ['menu.chosen', 'villager.clicked', 'body.appeared', 'body.gone']) {
@@ -752,7 +756,6 @@ test('every event sensor uses its spec-derived value shape', async t => {
     assert.equal(new Ajv({ strict: false }).compile(schema)(got), true);
   }
 });
-
 test('duplicate in-flight acts dispatch only once; bounded ID cache fails closed', async t => {
   const { r, e } = await setup(t, { bridge: { maxRequests: 2 } });
   e.hold = true;
@@ -772,7 +775,6 @@ test('duplicate in-flight acts dispatch only once; bounded ID cache fails closed
   assert.deepEqual(await r.request('act',request.params,'emergency-stop'),stopped);
   assert.equal(e.applications.length,2);
 });
-
 test('late hello on a lost connection cannot revive it; stop cancels handshake/RPCs', async t => {
   const { r, b, c } = await setup(t, { holdHello: true });
   await until(() => requests(r).length === 1);
@@ -788,14 +790,12 @@ test('late hello on a lost connection cannot revive it; stop cancels handshake/R
   await new Promise(resolve => setTimeout(resolve, 50));
   assert.equal(r.connections, 2); assert.equal(c.running, false); assert.equal(b.pending.size, 0);
 });
-
 test('hostile relay binary input fences the adapter session and reconnects cleanly', async t => {
   const { r, b, e } = await setup(t);
   r.ws.send(Buffer.from('{"jsonrpc":"2.0"}'));
   await until(() => r.connections === 2 && b.ready && e.connections === 2);
   assert.equal(e.applications.length, 0);
 });
-
 test('chat cannot bypass missing OwnerTextGate context or pinned owner', async t => {
   const owner = example('body.appeared').params.data.owner.player;
   const { r, e } = await setup(t, { bridge: { chatBody: bodyId(1), chatOwner: owner } });
@@ -804,7 +804,6 @@ test('chat cannot bypass missing OwnerTextGate context or pinned owner', async t
   await new Promise(resolve => setTimeout(resolve, 65));
   assert.equal(e.applications.length, 0); assert.equal(r.messages.some(m => m.method === 'chat.send'), false);
 });
-
 test('registration digest ignores route/ops/key ordering, retaining schema changes', () => {
   const a = { routes: new Map([['one', { capabilities: { ops: ['mc.stop', 'mc.goto'] } }], ['two', { capabilities: { ops: ['mc.stop'] } }]]) };
   const b = { routes: new Map([...a.routes].reverse().map(([k, v]) => [k, { capabilities: { ops: [...v.capabilities.ops].reverse() } }])) };
@@ -815,7 +814,6 @@ test('registration digest ignores route/ops/key ordering, retaining schema chang
   b.routes.get('one').capabilities.ops = ['mc.stop'];
   assert.notEqual(registrationDigest(reg), registrationDigest(registration(b)));
 });
-
 test('live multi-server union refresh dedupes repeats and preserves another server capabilities', async t => {
   const second = await endpoint(t, { id: 'b', bodies: [bodyId(2)] });
   const { c, r, e, b } = await setup(t);
@@ -847,7 +845,6 @@ test('live multi-server union refresh dedupes repeats and preserves another serv
   assert.deepEqual(requests(r).at(-1).params.actuators.map(a => a.name), ['mc_stop']);
   e.announce = announce;
 });
-
 test('capability changes during in-flight hello converge once; unchanged events do not clear subscriptions', async t => {
   const { r, e, b } = await setup(t);
   await r.request('subscribe', { sensor: 'mc_state' });
@@ -900,7 +897,6 @@ for (const flat of [false, true]) test(`follow start confirmation (${flat ? 'fla
   assert.deepEqual(await r.request('act', params, 'follow-start'), reply, 'late terminal does not rewrite start receipt');
   assert.equal(e.applications.length, 1);
 });
-
 test('follow start refuses a too-short duration deadline and preserves pre-start refusal', async t => {
   const { r, e } = await setup(t);
   const params = { actuator: 'mc_follow', args: { ...args({ player: example('body.appeared').params.data.owner.player, dist: 3, seconds: 60 }), wait_for: 'started' } };

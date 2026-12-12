@@ -117,6 +117,23 @@ test('partial terminal receipts retain confirmed prefix and original refusal cod
     assert.equal(c.calls.filter(a=>a.op==='mc.clear_area').length,1);
   }
 });
+test('reach interruption survives mc_clear_status with partial prefix and original receipt',async t=>{
+  const {c,m,start}=setup(t);
+  c.handler=a=>a.op==='mc.stop'?adapter(a,stopResult):adapter(a,{
+    status:'failed',code:'interrupted',note:'out_of_reach',evidence:{
+      changed:[{pos:pos(a.args.x,a.args.y,a.args.z),from:'minecraft:dirt',to:'minecraft:air'}],
+      skipped:[],completed:1}});
+  const {status}=start({min:pos(0,1,0),max:pos(11,1,21)});
+  await until(()=>!m.active(body));
+  const s=status();
+  assert.equal(s.status,'out_of_reach');assert.equal(s.code,'out_of_reach');
+  assert.equal(s.done,false);assert.equal(s.total,264);assert.equal(s.cells_done,1);
+  assert.equal(s.cells[0].receipt.code,'interrupted');
+  assert.equal(s.cells[0].outcome,'removed');assert.equal(s.cells[1].outcome,'unknown');
+  assert.equal(c.calls.filter(a=>a.op==='mc.clear_area').length,1);
+  assert.equal(s.stop_unconfirmed,false);
+});
+
 test('negotiated deadline caps constrain child and emergency Stop deadlines',async t=>{
   const {c,m,start}=setup(t);c.servers.get('s').hello={limits:{deadline_s_max:5}};
   c.handler=a=>{assert.ok(a.options.deadline_s<=5);return a.op==='mc.stop'?adapter(a,stopResult):adapter(a,{status:'rejected',code:'invalid_region',evidence:{}});};

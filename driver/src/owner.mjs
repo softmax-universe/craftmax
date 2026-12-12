@@ -48,7 +48,9 @@ export async function joinOwner({ host = '127.0.0.1', port, username = 'Owner', 
       cleanup();
       // Before login Mineflayer has not injected bot.quit yet. End the protocol client
       // and destroy the socket rather than waiting for its graceful-close deadline.
-      bot.end('owner join failed');
+      // end() arms a graceful-close timer. After the protocol already emitted
+      // end, no later end event remains to clear that timer.
+      if (!bot._client.ended) bot.end('owner join failed');
       if (bot._client.socket) bot._client.socket.destroy();
       else /** @type {import('node:events').EventEmitter} */ (bot._client).once('connect', () => bot._client.socket?.destroy());
       reject(error);

@@ -127,6 +127,29 @@ test('malformed CLI after success invalidates all old scorecard artifacts',async
     }
   }
 });
+test('required workflows run under merge_group with the queue base/head, not PR-only context',async()=>{
+  const read=async f=>parse(await readFile(new URL('../../.github/workflows/'+f,import.meta.url),'utf8'));
+  const demo=await read('demo.yml'),repopt=await read('repopt.yml'),villager=await read('villager.yml');
+  for(const [name,w] of [['demo',demo],['repopt',repopt],['villager',villager]])
+    assert.ok('merge_group' in w.on,`${name}.yml must trigger on merge_group`);
+  const queueBase=/merge_group\.base_sha/,queueHead=/merge_group\.head_sha/;
+  for(const job of ['regression-gate','regression-gate-physical']) {
+    assert.match(demo.jobs[job].env.CRAFTMAX_GATE_BASE,queueBase);
+    assert.match(demo.jobs[job].steps[0].with.ref,queueHead);
+  }
+  assert.match(repopt.jobs['repopt-hygiene'].env.CRAFTMAX_GATE_BASE,queueBase);
+  const scope=demo.jobs['regression-gate-physical'].steps.find(s=>s.id==='scope');
+  assert.match(scope.env.BASE_SHA,queueBase);assert.match(scope.env.HEAD_SHA,queueHead);
+  assert.match(scope.run,/merge_group/);
+  const filter=demo.jobs.changes.steps.find(s=>s.id==='filter');
+  assert.match(filter.env.BASE_SHA,queueBase);assert.match(filter.env.HEAD_SHA,queueHead);
+  assert.match(filter.run,/merge_group/);
+  assert.match(demo.jobs.changes.steps[0].if,/merge_group/);
+  // Heavy push/schedule-only steps must stay out of the queue path, like PRs.
+  for(const s of demo.jobs['driver-unit'].steps.filter(s=>/ops\/(load|fleet)/.test(s.run??'')))
+    assert.match(s.if,/merge_group/);
+  assert.ok(demo.jobs.demo.needs.includes('regression-gate-physical'));
+});
 test('CI runs offline and physical gates before landing; retains full shards',async()=>{
   const workflow=parse(await readFile(new URL('../../.github/workflows/demo.yml',import.meta.url),'utf8'));
   const gate=workflow.jobs['regression-gate'];assert.equal(gate.if,undefined);assert.ok(gate['timeout-minutes']<=5);
@@ -151,11 +174,11 @@ test('CI runs offline and physical gates before landing; retains full shards',as
     const actual=spawnSync('bash',['-e','-c',script],{encoding:'utf8'});
     assert.equal(actual.status,result==='success'?0:1,`${result}: ${actual.stderr}`);
   }
-  const fabric=workflow.jobs['fabric-26-3-smoke'];
+  const fabric=workflow.jobs['fabric-26-4-smoke'];
   assert.ok(fabric['timeout-minutes']<=20);
-  assert.ok(workflow.jobs.demo.needs.includes('fabric-26-3-smoke'));
+  assert.ok(workflow.jobs.demo.needs.includes('fabric-26-4-smoke'));
   for(const result of ['failure','cancelled','']) {
-    const script=aggregate.replace(/\$\{\{ needs\.fabric-26-3-smoke\.result \}\}/g,result)
+    const script=aggregate.replace(/\$\{\{ needs\.fabric-26-4-smoke\.result \}\}/g,result)
       .replace(/\$\{\{ needs\.[a-z0-9-]+\.result \}\}/g,'success');
     assert.equal(spawnSync('bash',['-e','-c',script],{encoding:'utf8'}).status,1);
   }

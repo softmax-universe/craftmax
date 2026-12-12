@@ -107,7 +107,7 @@ final class FabricMenus {
             // Do not call vanilla: every inventory mutation path (including bottom slots/drag/drop) is inert.
             if(player!=this.player || this.player.containerMenu!=this || consumed || input!=ContainerInput.PICKUP || button<0 || button>1) return;
             if(slot==26) {
-                consumed=true;body.cancel("stopped");close(this.player.getUUID());return;
+                consumed=true;body.ownerStop();close(this.player.getUUID());return;
             }
             Choice choice=choices.get(slot);
             if(!enabled || choice==null || views.get(this.player.getUUID())!=view || !valid(body,this.player,session)) return;
