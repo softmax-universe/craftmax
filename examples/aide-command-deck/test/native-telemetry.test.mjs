@@ -91,6 +91,10 @@ test('Fast and Slow loop context snapshots follow observation, plan, action and 
   assert.match(slow.prompt_xray.layers[0].content, /Use receipts/);
   assert.equal(telemetry.plannerInput('h_pip').owner_request, 'come here');
   assert.equal(telemetry.plannerInput('h_other'), null);
+  telemetry.clearPlannerInput('h_pip');
+  assert.equal(telemetry.plannerInput('h_pip'), null);
+  telemetry.plannerRequest('h_pip', JSON.stringify({owner_request:'fresh request'}));
+  assert.equal(telemetry.plannerInput('h_pip').owner_request,'fresh request');
   assert.equal(Object.hasOwn(sidecar.view.native.slow_loop, 'input'), false, 'raw planner input is not broadcast');
   assert.equal(slow.prompt_xray.layers[2].content, 'come here');
   assert.ok(slow.prompt_xray.layers.every(layer => layer.size_est > 0));

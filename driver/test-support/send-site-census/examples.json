@@ -202,9 +202,9 @@
   },
   "examples/aide-command-deck/diagnostic-sanitize.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "1e70b64d58c8b266ff49d9640ef318d71c88415345f13901133c999ebd706140",
-    "callsSignature": "8ec8d73a6d3238cf49d09367b81866208b01e050a8b2091cc5e509cbb40d0878",
-    "callCount": 21,
+    "executableSignature": "6c8956c997d06d81d434dfa567e1e8c9a76b8ec2144e8207a6616e91413abd8b",
+    "callsSignature": "b57326070070d46bcd931b8b576a77ba0ef838b530649bd88f15a66ff811fbb9",
+    "callCount": 22,
     "sendSites": [],
     "imports": []
   },
@@ -489,9 +489,9 @@
   },
   "examples/aide-command-deck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "24efecbefa9cdc87f87a52e0b17f1b19007ecba3a27f1594e9b09a9bb2b93ac8",
-    "callsSignature": "742c5953ee2a70d6a0541491ed045aacc43cfbb3276b2a293d80d5a1f0ec72a2",
-    "callCount": 606,
+    "executableSignature": "816e79253b7f04378020d7e90aa461f2478221638c4a82e2238d833100179077",
+    "callsSignature": "c3d0250462b68795f9dc94f46a940e19f24acf0c82d28d6ee8bc4352730605b5",
+    "callCount": 609,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
@@ -833,9 +833,9 @@
   },
   "examples/aide-command-deck/native-telemetry.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "8829734c52d9c7b17c65d77a821c10ffc674e8b7f02b2956bf18d0696ef0fa3f",
-    "callsSignature": "b34ad71fd688fe01331f54dfd42f82c9ad512c2e4ad5b040cadcf8ddf184cc12",
-    "callCount": 195,
+    "executableSignature": "1232d4bdffc897be5a1c3fdd62044dc512f8ae07e57f9f3380fdb05656126b1e",
+    "callsSignature": "8b41fa3237872d8829f337811e77873e6859abd0beea2736f6ffc9104106f191",
+    "callCount": 196,
     "sendSites": [],
     "imports": [
       {

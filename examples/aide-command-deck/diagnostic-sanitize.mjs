@@ -18,7 +18,8 @@ export function sanitize(value, env = process.env) {
     if(typeof item==='string')return redact(item);
     // Native observations/receipts may carry arbitrary object keys too.
     if(item && typeof item==='object' && !Array.isArray(item))
-      return Object.fromEntries(Object.entries(item).map(([name,value])=>[redact(name),value]));
+      return Object.fromEntries(Object.entries(item).map(([name,value])=>[redact(name),
+        /secret|token|password|credential|authorization|api.?key/i.test(name)?'[redacted]':value]));
     return item;
   }));
 }

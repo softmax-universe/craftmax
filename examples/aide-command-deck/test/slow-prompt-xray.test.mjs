@@ -139,9 +139,10 @@ test('native decoded observation and receipt keys are redacted with the producti
   const secret='native-key-secret-123456789',previous=process.env.FD4_TEST_SECRET;
   process.env.FD4_TEST_SECRET=secret;
   t.after(()=>{if(previous===undefined)delete process.env.FD4_TEST_SECRET;else process.env.FD4_TEST_SECRET=previous;});
-  const value=JSON.stringify({[secret]:secret,nested:{[secret]:'safe'}});
+  const value=JSON.stringify({[secret]:secret,nested:{[secret]:'safe'},['api_key_'+secret]:'DO-NOT-EXPOSE'});
   const view=project({nativePrompt:{...nativePrompt,observation_wire_json:value,adapter_receipts_json:[value]}});
   assert.ok(!JSON.stringify(view).includes(secret));
+  assert.ok(!JSON.stringify(view).includes('DO-NOT-EXPOSE'));
   assert.ok(JSON.stringify(layer(view,'L4')).includes('[redacted]'));
   assert.ok(JSON.stringify(layer(view,'L5')).includes('[redacted]'));
 });

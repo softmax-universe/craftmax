@@ -144,6 +144,7 @@ export class NativeTelemetry {
   }
   // Latest live planner input for a body, or null before its first planner request.
   plannerInput(body = this.body()) { return this.bodies.get(body ?? '_')?.input ?? null; }
+  clearPlannerInput(body) { const ctx = this.bodies.get(body ?? '_'); if (ctx) ctx.input = null; }
   xrayLayers() {
     const view = this.xray();
     if (!Array.isArray(view?.layers)) return null;
