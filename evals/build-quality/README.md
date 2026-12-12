@@ -37,12 +37,15 @@ minimum occupied dimensions and cell count, maximum fill, minimum silhouette
 deficit and minimum number of distinct scanned block types. The materials list
 describes the reference palette. For compositions, gray carpet, light gray carpet
 and dirt path voxels at `groundY + 1` must form one face-connected route of at least
-two cells, reaching at least three occupied non-scenery component lots by interior
+two cells, reaching the first three declared non-scenery component lots by interior
 or face contact (diagonal contact does not count). Lots use the declared reference
 footprints relative to `region.min`; each must contain at least eight non-route
 voxels. Only route voxels participate in connectivity. Exact reference voxels and
 palettes are not required, but these capture-relative lot offsets are a catalog
-composition contract.
+composition contract. Live chat requests name those three lots and a gray-carpet
+route, plus the plot origin, in one message within Paper's 256-character limit;
+light gray carpet and dirt paths are accepted alternatives. Registered nested
+metadata is frozen so ports cannot change grading thresholds during a run.
 
 Required invariants
 

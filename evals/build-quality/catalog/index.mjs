@@ -28,6 +28,14 @@ function realise(id) {
   }
   return cache.get(id);
 }
+function deepFreeze(value) {
+  if(value&&typeof value==='object'&&!Object.isFrozen(value)){
+    for(const child of Object.values(value))deepFreeze(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+export const gradedLots=entry=>entry.components.filter(p=>!p.scenery).slice(0,3);
 function makeEntry(spec) {
   const entry={...spec,sizeClass:SIZE_CLASS_BY_TIER[spec.tier]};
   Object.defineProperty(entry,'build',{enumerable:false,value:()=>realise(spec.id).cells.map(c=>({...c}))});
@@ -36,11 +44,12 @@ function makeEntry(spec) {
     entry.components=r.placed.map(p=>({name:p.name,scenery:p.scenery===true,footprint:p.footprint}));
     entry.connectors={paths:r.paths,plaza:r.plaza};
   }
-  return Object.freeze(entry);
+  return deepFreeze(entry);
 }
 export const CATALOG=Object.freeze(SPECS.map(makeEntry));
 export const getEntry=id=>{const e=CATALOG.find(c=>c.id===id);if(!e)throw new RangeError(`unknown build-quality catalog id: ${id}`);return e;};
 export const selectEntries=({case:id,tier}={})=>{
+  if(id!==undefined&&tier!==undefined)throw new RangeError('choose case or tier, not both');
   if(id!==undefined)return [getEntry(id)];
   if(tier!==undefined){const t=Number(tier);if(!Number.isInteger(t)||t<1||t>5)throw new RangeError(`tier must be 1..5, got ${tier}`);return CATALOG.filter(e=>e.tier===t);}
   return [...CATALOG];
@@ -50,10 +59,12 @@ export function caseSpec(entry) {
   const h=entry.hardChecks,rules=[];
   if(h.entrance)rules.push({type:'entrance'});
   if(h.symmetric)rules.push({type:`symmetric:${h.symmetric.axis}`,threshold:h.symmetric.threshold});
-  const layout=entry.tier===5?' Required lots (x,z,width,depth relative to plot origin): '+
-    entry.components.filter(p=>!p.scenery).map(p=>`${p.name}=(${p.footprint.x},${p.footprint.z},${p.footprint.w},${p.footprint.d})`).join('; ')+
-    '. Join at least three occupied lots by one continuous ground-level gray_carpet, light_gray_carpet or dirt_path route; face contact, not corners.': '';
-  return {id:entry.id,request:entry.prompt+layout,category:entry.tier<=2?'objects':entry.tier<=4?'buildings':'open-ended',
+  // A single mc.heard message is capped at 256 characters. Grade three named
+  // lots and disclose their coordinates in the actual delivered request.
+  const request=entry.tier===5?`Build ${entry.name}. Lots x,z,w,d: `+
+    gradedLots(entry).map(p=>`${p.name}=(${p.footprint.x},${p.footprint.z},${p.footprint.w},${p.footprint.d})`).join(';')+
+    '. Join all by face-connected ground gray_carpet.':entry.prompt;
+  return {id:entry.id,request,category:entry.tier<=2?'objects':entry.tier<=4?'buildings':'open-ended',
     label:entry.tier===5?null:entry.name,synonyms:entry.tier===5?[]:(entry.synonyms??[]),
     budget:{dimensions:{...entry.expectedBounds.max},cells:Math.min(4096,h.maxCells)},rules};
 }
@@ -72,7 +83,7 @@ export function checkCatalogCapture(capture,entry) {
     const route=cells.filter(c=>c.y===capture.groundY+1&&routeMaterials.has(c.block));
     // Catalog composition footprints are relative to the capture region. Count
     // real ground-layer parts reached by the route, never empty declarations.
-    const reached=entry.components.filter(p=>!p.scenery).filter(({footprint:f})=>{
+    const reached=gradedLots(entry).filter(({footprint:f})=>{
       const part=cells.filter(c=>!routeMaterials.has(c.block)&&
         c.x>=capture.region.min.x+f.x&&c.x<capture.region.min.x+f.x+f.w&&
         c.z>=capture.region.min.z+f.z&&c.z<capture.region.min.z+f.z+f.d);

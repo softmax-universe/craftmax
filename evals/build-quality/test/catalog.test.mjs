@@ -1,7 +1,7 @@
 import '../../../minds/test-support/no-network.cjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CATALOG,TIERS,getEntry,selectEntries,caseSpec,referenceCapture,checkCatalogCapture} from '../catalog/index.mjs';
+import {CATALOG,TIERS,getEntry,selectEntries,caseSpec,referenceCapture,checkCatalogCapture,gradedLots} from '../catalog/index.mjs';
 import {main as runMain,evaluate} from '../catalog/run.mjs';
 import {checkCapture} from '../checks.mjs';
 import {planRun} from '../run.mjs';
@@ -146,6 +146,20 @@ test('selectEntries supports --case and --tier and rejects unknown input',()=>{
   assert.throws(()=>selectEntries({case:'nope'}),/unknown/);
 });
 
+test('registered grading metadata cannot be changed by callers',()=>{
+  const well=getEntry('well');
+  assert.throws(()=>{well.hardChecks.minMaterials=1;},TypeError);
+  assert.throws(()=>{well.expectedBounds.min.x=0;},TypeError);
+  assert.throws(()=>{getEntry('town-square').components[0].footprint.x=99;},TypeError);
+  assert.throws(()=>{well.materials.push('minecraft:stone');},TypeError);
+});
+
+test('offline CLI rejects conflicting, duplicate, unknown and incomplete selectors',()=>{
+  for(const args of [[],['--case'],['--tier'],['--all','--case'],['--case','lighthouse','--tier','5'],
+    ['--case','well','--case','well'],['--all','--list'],['--unknown'],['--tier','6']])
+    assert.equal(runMain(args,()=>{}),2,JSON.stringify(args));
+});
+
 test('runner CLI lists, selects and evaluates offline',()=>{
   const lines=[];
   assert.equal(runMain(['--list'],l=>lines.push(l)),0);assert.equal(lines.length,30);
@@ -201,11 +215,12 @@ test('farmstead accepts an alternate palette and route, and rejects a missing pa
 test('composition instructions disclose all graded lot offsets and route materials',()=>{
   for(const e of CATALOG.filter(e=>e.tier===5)){
     const request=caseSpec(e).request;
-    for(const p of e.components.filter(p=>!p.scenery)){
+    for(const p of gradedLots(e)){
       const f=p.footprint;
       assert.ok(request.includes(`${p.name}=(${f.x},${f.z},${f.w},${f.d})`));
     }
-    for(const material of ['gray_carpet','light_gray_carpet','dirt_path'])assert.ok(request.includes(material));
+    assert.ok(request.includes('gray_carpet'));
+    assert.ok((request+' Origin x,y,z=(-29999984,319,-29999984).').length<=256,e.id);
   }
 });
 

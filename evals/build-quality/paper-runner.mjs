@@ -179,8 +179,10 @@ async function captureCase({physicalPort:physical,sample,caseSpec,entry,worlds,c
       return bounded(signal=>physical[method]({...args,signal}),remaining,controller);
     };
     phase='chat';
-    const origin=entry?` Plot origin (x,y,z) is (${geometry.region.min.x},${geometry.region.min.y},${geometry.region.min.z}); groundY=${geometry.groundY}.`:'';
-    await build('sendOwnerChat',{fixture,text:caseSpec.request+origin});
+    const origin=entry?` Origin x,y,z=(${geometry.region.min.x},${geometry.region.min.y},${geometry.region.min.z}).`:'';
+    const text=caseSpec.request+origin;
+    if(entry&&text.length>256)throw new RangeError('catalog owner request exceeds mc.heard limit');
+    await build('sendOwnerChat',{fixture,text});
     for(;;) {
       phase='event';const event=clone(await build('nextEvent',{fixture}));
       if(event?.type==='progress')continue;
