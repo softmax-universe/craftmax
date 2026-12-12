@@ -10,8 +10,8 @@ async function setup(t,{goal=false}={}) {
   const task={id:'task',conversation_id:'thread',status:'in_progress',revision:1};
   const goals=goal?[{id:'goal',status:'active'}]:[];
   if(goal)Object.assign(task,{goal_id:'goal',goal_status:'active'});
-  const jobs=new Map(),stops=[],updates=[];
-  const fixture={task,jobs,stops,updates,owned:true};
+  const jobs=new Map(),stops=[],updates=[],detections=[];
+  const fixture={task,jobs,stops,updates,detections,owned:true};
   const builds={
     status:({job_id})=>({status:jobs.get(job_id),stop_unconfirmed:jobs.get(job_id)==='unconfirmed'}),
     active:(body,id)=>jobs.get(id)==='unconfirmed',
@@ -29,6 +29,7 @@ async function setup(t,{goal=false}={}) {
     let answer={};
     if(type==='task.list')answer={tasks:[{...task}]};
     if(type==='goal.list')answer={goals};
+    if(type==='watchdog.stall')detections.push(params);
     if(type==='task.update'){
       assert.equal(params.revision,task.revision);
       updates.push(params.revision);
@@ -44,7 +45,10 @@ async function setup(t,{goal=false}={}) {
     } catch(error) {return {error:{message:error.message,data:{code:error.code}}};}
   }};
   const watchdog=ownerWatchdogs({sidecar,bridge:{builds},isOwned:()=>fixture.owned,
-    resolveTask:id=>id===task.id?{...task}:undefined,
+    resolveTask:id=>{
+      if(fixture.lookupFailed)throw Error('Factory lookup unavailable');
+      return id===task.id?{...task}:undefined;
+    },
     startWatchdog:options=>startWatchdog({...options,schedule:()=>0,unschedule:()=>{}}),
     pause:retireJobs=>watchdogPause(controller,{token:'token',getThread:()=>sidecar.thread,retireJobs}),
   });
@@ -56,6 +60,9 @@ async function setup(t,{goal=false}={}) {
   const result=(id,value)=>observe({kind:'event',name:'relay',
     event:{id:'reply-'+id,type:'answered',params:{request_id:id,value}}});
   fixture.begin=id=>start(id,'mc_build');
+  fixture.beginZero=id=>start(id,'mc_torch');
+  fixture.zero=id=>result(id,{source:'adapter',result:{status:'done',code:'lit',evidence:{placed:false}}});
+  fixture.project=()=>sidecar.emit('task.update',{tasks:[{...task}],goals});
   fixture.admit=id=>{
     jobs.set(id,'running');
     result(id,{source:'controller',job_id:id,status:'running',placed:0});
@@ -64,8 +71,8 @@ async function setup(t,{goal=false}={}) {
   fixture.tick=()=>watchdog.tick();
   fixture.zeros=prefix=>{
     for(let i=0;i<15;i++){
-      start(prefix+i,'mc_torch');
-      result(prefix+i,{source:'adapter',result:{status:'done',code:'lit',evidence:{placed:false}}});
+      fixture.beginZero(prefix+i);
+      fixture.zero(prefix+i);
     }
   };
   fixture.zeros('zero-');
@@ -130,5 +137,55 @@ test('an existing observer reconciles an admission result during route loss',asy
   f.owned=true;
   await f.tick();
   assert.deepEqual(f.stops,['during-outage']);
+  assert.equal(f.paused(),true);
+});
+
+test('delayed ordinary zeros cannot retire a resumed producer',async t=>{
+  const f=await setup(t);
+  for(let i=0;i<15;i++)f.beginZero('old-'+i);
+  Object.assign(f.task,{status:'blocked',revision:2});f.project();
+  f.resume();f.project();
+  f.begin('successor');f.admit('successor');
+  for(let i=0;i<15;i++)f.zero('old-'+i);
+  await f.tick();
+  assert.deepEqual(f.updates,[]);
+  assert.deepEqual(f.stops,[]);
+  assert.equal(f.jobs.get('successor'),'running');
+  f.zeros('fresh-');await f.tick();
+  assert.deepEqual(f.updates,[3]);
+  assert.deepEqual(f.stops,['successor']);
+});
+
+test('a correlated live admission reconciles after lookup fails at start',async t=>{
+  const f=await setup(t);
+  f.lookupFailed=true;f.begin('typed');f.lookupFailed=false;
+  f.admit('typed');
+  f.zeros('after-lookup-');
+  await f.tick();await f.tick();
+  assert.deepEqual(f.updates,[1]);
+  assert.deepEqual(f.stops,['typed']);
+  assert.equal(f.jobs.get('typed'),'done');
+  assert.equal(f.paused(),true);
+});
+
+test('delayed zeros from an ACKed goal producer cannot restart retirement',async t=>{
+  const f=await setup(t,{goal:true});
+  for(let i=0;i<15;i++)f.beginZero('late-'+i);
+  await f.tick();
+  assert.equal(f.paused(),true);
+  assert.deepEqual(f.updates,[1]);
+  for(let i=0;i<15;i++)f.zero('late-'+i);
+  await f.tick();
+  assert.deepEqual(f.updates,[1]);
+  assert.equal(f.detections.length,1);
+});
+
+test('a typed answer received during the lookup outage is reconciled on inspection',async t=>{
+  const f=await setup(t);
+  f.lookupFailed=true;f.begin('typed');f.admit('typed');f.lookupFailed=false;
+  f.zeros('after-lookup-');
+  await f.tick();
+  assert.deepEqual(f.updates,[1]);
+  assert.deepEqual(f.stops,['typed']);
   assert.equal(f.paused(),true);
 });

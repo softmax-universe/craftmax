@@ -1,5 +1,5 @@
 # Worker notes
-- Watchdog Stop binds admission-time Factory revision; resumed successors are not the old retirement scope. Existing observers reconcile outage receipts, but Stop still requires live ownership. Regression: `examples/aide-command-deck/test/watchdog-producer-fence.test.mjs`.
+- Watchdog ordinary evidence binds to the action-start Factory revision, while typed Stop binds to the admission and exact live job ID. A correlated typed answer can reconcile after a lookup outage. Blocked producers cannot seed new goal stalls, and terminal completed work still contributes to goal evidence. Existing observers reconcile route-outage receipts, but Stop requires live ownership. Regression: `examples/aide-command-deck/test/watchdog-producer-fence.test.mjs`.
 - Required: [active worker integration notes](../../docs/runbooks/watchdog-integration-note-continuity.md#worker-integration-notes); relocated verbatim, all remain active.
 
 - Grounding: commit tokens on admission; pin receipt epoch/route/owner/thread; host marks shown.
