@@ -80,7 +80,7 @@ test('small advisory memory remains available to the native planner', async t =>
   assert.equal(f.events.find(e => e.kind === 'user.request').payload.memory_context_json, memoryContextJson);
 });
 
-for (const mode of ['metadata', 'offline', 'route', 'closed', 'closed-chat']) test(`Deck reacquires custody for the next chat (${mode})`, async t => {
+for (const mode of ['metadata' , 'offline', 'route', 'closed', 'closed-chat']) test(`Deck reacquires custody for the next chat (${mode})`, async t => {
   const directory = mkdtempSync(join(tmpdir(), 'native-reannounce-'));
   const connector = new EventEmitter(), errors = [], calls = [], hosts = [];
   connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);

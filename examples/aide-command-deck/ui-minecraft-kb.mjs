@@ -1,6 +1,6 @@
 // Flightdeck Memory panel: browsable/searchable `memory/minecraft` Knowledge Base. Structured cards only
 // (text nodes, no raw JSON). Lookups hit the sidecar's offline /api/kb routes, never the Minecraft server.
-export const minecraftKbHTML = `<section id="memory-minecraft"><h2>Minecraft KB</h2>
+export const minecraftKbHTML = `<section id="kb-browser"><h2>Minecraft KB</h2>
   <small id="kb-summary">memory/minecraft · offline read-only reference</small>
   <form id="kb-form" class="row" role="search" aria-label="Search Minecraft knowledge base">
     <input id="kb-query" type="search" placeholder="Search blocks, recipes, mechanics, palettes" aria-label="Search Minecraft KB" maxlength="200">
@@ -79,7 +79,7 @@ export const minecraftKbScript = String.raw`
     $('kb-summary').textContent = kb.available
       ? 'memory/minecraft · ' + kbScalar(kb.version) + ' · ' + kbScalar(counts.block) + ' blocks · ' + kbScalar(counts.recipe) + ' recipes · ' +
         kbScalar(counts.mechanic) + ' mechanics · ' + kbScalar(counts.palette) + ' palettes · offline, read-only'
-      : 'memory/minecraft · not observed';
+      : 'No Minecraft knowledge catalog loaded';
     if (kb.available && panelOpen.memory && !$('kb-results').children.length) kbRun('','palette');
   }
 `;

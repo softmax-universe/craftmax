@@ -171,7 +171,9 @@ final class ContainerWorld implements ContainerWork.Port {
     }
     private boolean unchanged(Action a,BooleanSupplier active,Block b,String blockData,Inventory inv,ItemStack[] contents,ItemStack[] before,Player player) {
         return live(active) && owner.get()==player && check(a)==null && b.getBlockData().getAsString().equals(blockData)
-            && Arrays.equals(contents,snapshot(inv)) && Arrays.equals(before,inventory.snapshot())
+            && Arrays.equals(before,inventory.snapshot())
+            // Compare the LIVE tile inventory. A protection callback may replace the tile entity with identical
+            // data; Paper 26.x empties the detached old tile's inventory, so the captured `inv` cannot be compared.
             && Arrays.equals(contents,snapshot(((Container)b.getState()).getInventory()));
     }
     /** Marker only suppresses our vanilla-click UI listener, never protection listeners. */

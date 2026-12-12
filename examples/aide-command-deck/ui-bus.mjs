@@ -123,7 +123,7 @@ export const busScript = String.raw`
         for (const item of group.nodes) {
           const [x,nodeY] = coords.get(item.name);
           const node = svg('g',{role:'button',tabindex:0,'aria-label':displayName(item.name),
-            'aria-pressed':String(pickedCoglet === item.name),class:'topology-node','data-health':cogletTone(item)});
+            'aria-pressed':String(pickedCoglet === item.name),class:'topology-node','data-coglet-name':item.name,'data-health':cogletTone(item)});
           const title = svg('title'); title.textContent = displayName(item.name);
           const name = svg('text',{x:x-56,y:nodeY+4});
           const label = String(displayName(item.name));
@@ -140,7 +140,8 @@ export const busScript = String.raw`
           const select = () => {
             pickedCoglet = pickedCoglet === item.name ? undefined : item.name;
             renderBus();
-            topologyButtons.get(item.name)?.focus?.();
+            if (item.name.startsWith('memory/')) openMemoryCoglet(item.name);
+            else topologyButtons.get(item.name)?.focus?.();
           };
           node.addEventListener('click',select);
           node.addEventListener('keydown',event => {
@@ -197,7 +198,7 @@ export const busScript = String.raw`
       inspector.replaceChildren(...sections,copyJSON(item));
       if (item.name.startsWith('memory/')) {
         const open = make('button','Inspect ' + (item.title ?? item.name)); open.type = 'button';
-        open.addEventListener('click',() => { setDisclosure('memory',true); showMemoryTab(item.name.split('/')[1]); renderMemory(); $('memory-' + item.name.split('/')[1])?.scrollIntoView?.({block:'nearest'}); });
+        open.addEventListener('click',() => openMemoryCoglet(item.name));
         inspector.append(open);
       }
     }
@@ -215,7 +216,7 @@ export const busScript = String.raw`
   }
   function renderBus() {
     const status = object(overview.status), coglets = list(overview.coglets);
-    const mode = /native|fsf|coglet/i.test(status.mode) ? 'Native FSF' : 'Runtime unknown';
+    const mode = /native|fsf|coglet/i.test(status.mode) ? 'Native FSF' : 'Coglet runtime';
     const hops = busHops();
     const presenceHop = hops.findLast(hop => hop.tags.includes('presence') && hop.entry.type === 'bus');
     const presenceEvent = presenceHop?.entry.data.event;

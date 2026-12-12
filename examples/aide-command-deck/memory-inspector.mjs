@@ -19,7 +19,7 @@ export function projectMemory({view, worldMemory, skills = [], owner:boundOwner,
   const executions = events.filter(e => e.type === 'action.result').slice(-32).map(e => {
     const receipt = e.data.receipt;
     return {op:e.data.op,at:e.time,message_id:e.data.message_id,
-      status:receipt?.source === 'adapter' ? receipt.result?.status ?? 'unknown' : 'unconfirmed'};
+      status:receipt?.source === 'adapter' ? receipt.result?.status ?? 'unconfirmed' : 'unconfirmed'};
   });
   const episodes = (matches ? rows(view?.chat) : []).filter(m => m.body === body).slice(-16).map(m => pick(m,['id','role','text','at','message_id']));
   const requests = episodes.filter(m => m.role === 'user').map(m => ({...m,
@@ -28,7 +28,7 @@ export function projectMemory({view, worldMemory, skills = [], owner:boundOwner,
   const exposed = matches ? state?.data?.memory : null;
   const windowed = (items,cap) => forLog ? rows(items) : cap > 0 ? rows(items).slice(0,cap) : rows(items).slice(cap);
   return {version:1,read_only:true,body:body ?? null,owner:matches ? owner : null,
-    world:{available:!!board,source:state?.data?.blackboard ? 'Native blackboard' : 'Historical configured store · not maintained by native runtime',world:board?.world ?? null,
+    world:{available:!!board,source:state?.data?.blackboard ? 'Native blackboard' : 'Configured store · not maintained by native runtime',world:board?.world ?? null,
       landmarks:windowed(board?.pinned,-32).map(compact),builds:windowed(board?.recentBuilds,-10).map(compact),
       gaze:{selected:board?.landmarks?.selected ?? null,question:board?.landmarks?.question ?? null,
         candidates:rows(board?.landmarks?.candidates).slice(0,3).map(compact)}},

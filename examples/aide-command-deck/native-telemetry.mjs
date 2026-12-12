@@ -8,6 +8,17 @@ const clip = (value, limit = 160) => {
   const text = typeof value === 'string' ? value : JSON.stringify(value) ?? '';
   return text.length > limit ? text.slice(0, limit - 1) + '…' : text;
 };
+// A short "Yes, that's what I meant" reply is never a goal: the Slow Loop keeps
+// working on the preceding request. Mirrors `is_confirmation` in minecraft-product.
+const FILLER = new Set(('yes yeah yep yup ya ok okay sure correct right exactly absolutely definitely affirmative indeed please do it go ahead ' +
+  'that that\'s thats this is was what i meant mean want wanted thanks thank you so just the one sir thing proceed continue of sounds good great fine perfect alright').split(' '));
+const CONFIRM = new Set('yes yeah yep yup ya ok okay sure correct right exactly absolutely definitely affirmative indeed meant mean want wanted go do proceed continue good great fine perfect alright'.split(' '));
+export const isConfirmation = text => {
+  const words = String(text ?? '').toLowerCase().replace(/\u2019/g, "'").split(/[^\p{L}\p{N}']+/u).filter(Boolean);
+  return words.length > 0 && words.length <= 12 && words.every(word => FILLER.has(word)) && words.some(word => CONFIRM.has(word));
+};
+// Progress such as "2/5 stories complete, starting story 3/5" -> "2/5" (the completed count).
+const progressOf = thought => { const m = /(\d{1,3})\s*\/\s*(\d{1,3})/.exec(String(thought ?? '')); return m && +m[2] > 0 && +m[1] <= +m[2] ? `${m[1]}/${m[2]}` : undefined; };
 const round = ms => Number.isFinite(ms) ? Math.max(0, Math.round(ms)) : null;
 const one = value => Number.isFinite(value) ? Math.round(value * 10) / 10 : null;
 const quantile = (samples, q) => {
@@ -36,9 +47,14 @@ const CONSENT = 10_000; // Matches the native action deadline_s (10).
 
 export class NativeTelemetry {
   constructor({ emit, outcome = () => ({ status: 'unknown' }), body = () => undefined, xray = () => null, factoryTickets = () => [],
-    clock = Date.now, limit = 8 } = {}) {
+    skills = [], patchSnapshot = () => undefined, clock = Date.now, limit = 8 } = {}) {
     if (typeof emit !== 'function') throw new TypeError('NativeTelemetry requires emit');
-    Object.assign(this, { emit, outcome, body, xray, factoryTickets, clock, limit });
+    Object.assign(this, { emit, outcome, body, xray, factoryTickets, patchSnapshot, clock, limit });
+    // Installed skill catalog the Factory observes: [{ id, op }]. Usage/failures accumulate per skill/op.
+    this.skillCatalog = skills.filter(skill => typeof skill?.id === 'string').map(skill => ({ id: skill.id, op: skill.op }));
+    this.skillUse = new Map();
+    this.skillFailures = new Map();
+    this.attributed = new Map();
     this.seq = 0;
     this.epoch = clock().toString(36);
     this.coglets = new Map(NATIVE_COGLETS.map(def => [def.name, { ...def, health: 'starting', status: 'starting',
@@ -113,26 +129,45 @@ export class NativeTelemetry {
     this.publish();
   }
   goal(body, text, correlation_id) {
-    const ctx = this.ctx(body);
-    ctx.goal = { id: `goal-${correlation_id ?? ++this.seq}`, title: clip(text, 120), status: 'active', at: this.clock() };
+    const ctx = this.ctx(body), previous = ctx.goal;
+    // Never show a raw confirmation as the goal: keep the request it confirms.
+    const carried = isConfirmation(text) && previous?.title ? previous : undefined;
+    ctx.goal = { id: `goal-${correlation_id ?? ++this.seq}`, title: carried ? carried.title : isConfirmation(text) ? 'Awaiting goal context' : clip(text, 240), status: 'active', at: this.clock(),
+      ...(carried?.synthesized && { synthesized: true }), ...(carried?.progress && { progress: carried.progress }) };
     ctx.goals = [ctx.goal];
     ctx.plan = null;
     this.activeGoal = ctx.goal;
-    this.setContext('product', { active_goal: ctx.goal.title });
+    this.setContext('product', { active_goal: this.goalLabel(ctx.goal) });
     this.publish();
   }
+  cancelGoal(body) {
+    const ctx = this.ctx(body), previous = ctx.goal;
+    ctx.goal = null; ctx.goals = [];
+    if (this.activeGoal?.id === previous?.id) { this.activeGoal = undefined; this.setContext('product', { active_goal: null }); }
+    this.publish();
+  }
+  goalLabel(goal) { return goal.progress ? `${goal.title} (${goal.progress})` : goal.title; }
   plannerRequest(body, prompt) {
     const ctx = this.ctx(body), bytes = Buffer.byteLength(String(prompt));
     ctx.prompt = { bytes, size_est: Math.ceil(bytes / 4), excerpt: clip(String(prompt).slice(-400), 400), at: this.clock() };
     // Inspect the actual native planner input, not the optional legacy Speaker workspace.
     // Native product policy serializes these five sections in its llm.complete prompt.
     let input; try { input = JSON.parse(String(prompt)); } catch { /* Non-JSON/custom model input. */ }
+    // The guest pins the original request across confirmations; show that as the goal.
+    const pinned = typeof input?.active_request === 'string' ? input.active_request.trim() : '';
+    if (pinned && ctx.goal?.status === 'active' && !ctx.goal.synthesized && ctx.goal.title !== clip(pinned, 240) && !isConfirmation(pinned)) {
+      ctx.goal = { ...ctx.goal, title: clip(pinned, 240) };
+      if (this.activeGoal?.id === ctx.goal.id) { this.activeGoal = ctx.goal; this.setContext('product', { active_goal: this.goalLabel(ctx.goal) }); }
+    }
     // Raw planner input feeds the Slow Prompt panel (sanitized there); it is never part of snapshot().
     ctx.input = input && typeof input === 'object' ? input : null;
     const sections = [
       ['L1', 'Standing policy & output contract', input ? policyText({ instruction: input.instruction, output: input.output, finish: input.finish }) : undefined],
       ['L2', 'Installed skill catalog', input?.catalog],
-      ['L3', 'Owner request', input?.owner_request],
+      ['L3', 'Owner request', input?.active_request ? {
+        active_request: input.active_request, owner_request: input.owner_request,
+        recent_user_requests: input.recent_user_requests,
+      } : input?.owner_request],
       ['L4', 'World observation', input?.observation_wire_json],
       ['L5', 'Adapter receipts', input?.adapter_receipts_json],
     ];
@@ -160,17 +195,41 @@ export class NativeTelemetry {
     this.setContext('slow', { plan: ctx.plan.action ? `${ctx.plan.action.skill} ${ctx.plan.action.args}` : 'reply only' });
     this.hop('slow', 'product', 'plan.decision', ctx.plan.action ? `${ctx.plan.action.skill} ${ctx.plan.action.args}` : clip(ctx.plan.reply, 80), { ms });
   }
+  // Only the guest's validated, committed event can change goal/progress.
+  acceptedGoal(body, decision, correlation_id) {
+    const ctx = this.ctx(body);
+    if (ctx.goal?.id !== `goal-${correlation_id}`) return;
+    const progress = progressOf(decision?.text);
+    const title = typeof decision?.goal_title === 'string' && decision.goal_title.trim()
+      && !isConfirmation(decision.goal_title) ? clip(decision.goal_title.trim(), 240) : undefined;
+    if (ctx.goal?.status === 'active' && (title || progress)) {
+      ctx.goal = { ...ctx.goal, ...(title && { title, synthesized: true }), ...(progress && { progress }) };
+      if (this.activeGoal?.id === ctx.goal.id) { this.activeGoal = ctx.goal; this.setContext('product', { active_goal: this.goalLabel(ctx.goal) }); }
+    }
+    this.publish();
+  }
   actionStart(body, { id, op, args }) {
     const ctx = this.ctx(body);
+    const skill = this.skillCatalog.find(item => item.id === ctx.plan?.action?.skill && item.op === op);
+    if (skill) this.skillUsed(skill.id);
     ctx.active_op = { id, op, args: clip(args ?? {}, 120), started_at: this.clock(), deadline_ms: CONSENT };
+    // Attribute the eventual receipt to the same planned skill that was counted as used,
+    // not to every installed skill sharing the primitive op.
+    if (skill) this.attributed.set(String(id), skill.id);
     this.setContext('fast', { active_op: op });
     this.hop('product', 'fast', 'primitive.start', `${op} ${clip(args ?? {}, 80)}`, { correlation_id: String(id) });
   }
   actionResult(body, { id, op, receipt, ms }) {
     const ctx = this.ctx(body), outcome = this.outcome(receipt);
+    const skillId = this.attributed.get(String(id));
+    this.attributed.delete(String(id));
     push(ctx.receipts, { id: String(id).slice(0, 12), op, status: outcome.status, code: outcome.code, ms: round(ms),
       at: this.clock() }, this.limit);
     ctx.active_op = null;
+    if (['failed', 'timed_out', 'refused'].includes(outcome.status)) {
+      if (skillId) this.skillFailures.set(skillId, (this.skillFailures.get(skillId) ?? 0) + 1);
+      this.factoryChanged();
+    }
     ctx.last_budget = { deadline_ms: CONSENT, used_ms: round(ms), pct: Number.isFinite(ms) ? Math.min(100, Math.round(ms / CONSENT * 100)) : null };
     this.setContext('fast', { active_op: null, last_status: outcome.status });
     this.hop('fast', 'paper', op, `${op} -> ${outcome.status}${outcome.code ? ' (' + outcome.code + ')' : ''}`,
@@ -207,6 +266,38 @@ export class NativeTelemetry {
     }
     this.hop('product', 'factory', 'factory.' + state, task.title, { ms, ok: state !== 'failed', correlation_id: ticket });
   }
+  // Count installed skills that reached committed primitive dispatch.
+  skillUsed(skill) {
+    const previous = this.skillUse.get(skill) ?? { count: 0 };
+    this.skillUse.set(skill, { count: previous.count + 1, last_at: this.clock() });
+    this.factoryChanged();
+  }
+  factoryChanged() { this.publish(); }
+  patchEvent(type, patch, receipt) {
+    if (!['proposed', 'settled'].includes(type)) { this.publish(); return; }
+    const id = patch.id;
+    if (type === 'proposed') {
+      this.hop('factory', 'fast', 'patch.proposal', `${patch.kind}:${patch.target} ${patch.summary}`, { correlation_id: id });
+      return;
+    }
+    const ok = receipt.status === 'applied';
+    this.result({ kind: 'patch', ticket: id, outcome: receipt.status, summary: patch.summary, op: patch.target, code: receipt.code });
+    this.hop('fast', 'factory', 'patch.receipt', `${patch.kind}:${patch.target} -> ${receipt.status}`,
+      { ms: receipt.ms, correlation_id: id, ok, error: receipt.code });
+  }
+  // Observed skill library: installed, used, failing, plus gaps/candidates the Factory could patch.
+  skillsSnapshot(gaps) {
+    const installed = this.skillCatalog.map(skill => ({ id: skill.id, op: skill.op, uses: this.skillUse.get(skill.id)?.count ?? 0,
+      failures: this.skillFailures.get(skill.id) ?? 0 }));
+    const candidates = [];
+    for (const gap of gaps) candidates.push({ id: gap.id, kind: 'skill', op: 'add', target: gap.capability_gap.op,
+      reason: `missing primitive ${gap.capability_gap.op}`, code: gap.capability_gap.code });
+    for (const skill of installed) if (skill.failures >= 2) candidates.push({ id: 'fix-' + skill.id, kind: 'skill', op: 'update',
+      target: skill.id, reason: `${skill.failures} failed ${skill.op} receipts` });
+    for (const skill of installed) if (installed.length > 3 && skill.uses === 0 && this.skillUse.size >= 3) candidates.push({ id: 'unused-' + skill.id,
+      kind: 'skill', op: 'update', target: skill.id, reason: 'installed but never planned' });
+    return { installed, used: installed.filter(skill => skill.uses).length, candidates: candidates.slice(0, 16) };
+  }
   result(...entries) {
     for (const entry of entries) push(this.results, { ...entry, at: this.clock() }, 32);
   }
@@ -227,7 +318,7 @@ export class NativeTelemetry {
     const results = [...this.results].reverse().slice(0, 16);
     for (const gap of requested) results.push({ kind: 'capability_gap', ticket: gap.id, outcome: 'requested',
       summary: gap.title, op: gap.capability_gap.op, code: gap.capability_gap.code });
-    return { counts, tasks: all.slice(0, 48), results };
+    return { counts, tasks: all.slice(0, 48), results, skills: this.skillsSnapshot(requested), patches: this.patchSnapshot() };
   }
   snapshot() {
     const ctx = this.ctx();
@@ -239,7 +330,8 @@ export class NativeTelemetry {
         tick_budget: ctx.active_op ? { deadline_ms: ctx.active_op.deadline_ms, state: 'running' }
           : { ...(ctx.last_budget ?? { deadline_ms: CONSENT }), state: 'idle' },
         receipts: last },
-      slow_loop: { active_goal: ctx.goal ? { title: ctx.goal.title, status: ctx.goal.status } : null,
+      slow_loop: { active_goal: ctx.goal ? { title: this.goalLabel(ctx.goal), status: ctx.goal.status,
+        ...(ctx.goal.progress && { progress: ctx.goal.progress }) } : null,
         prompt_xray: ctx.xray, planner_prompt: ctx.prompt ? { ...ctx.prompt, at: undefined } : null,
         observations: [...ctx.observations].reverse(), plan: ctx.plan ? { ...ctx.plan, at: undefined } : null },
       factory: this.factorySnapshot(),
@@ -266,7 +358,7 @@ export class NativeTelemetry {
     const ctx = this.ctx();
     const tasks = snapshot.factory.tasks.map(task => ({ id: task.id, title: task.title, status: task.status,
       goal_id: ctx.goal?.id, depends_on: [], progress: task.progress, loop: { phase: task.phase, worker: 'factory' } }));
-    const goals = ctx.goal ? [ctx.goal].map(({ id, title, status }) => ({ id, title, status })) : [];
+    const goals = ctx.goal ? [ctx.goal].map(goal => ({ id: goal.id, title: this.goalLabel(goal), status: goal.status })) : [];
     const tasksStamp = JSON.stringify([tasks, goals]);
     if (tasksStamp !== this.tasksStamp) { this.tasksStamp = tasksStamp; this.emit('task.update', { tasks, goals }); }
   }

@@ -21,6 +21,7 @@ import { projectMemory } from './memory-inspector.mjs';
 import {configuredWorldMemory} from './world-memory.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
 import { NativeTelemetry } from './native-telemetry.mjs';
+import { NativeFactoryPatches } from './native-factory-patches.mjs';
 import { capabilityTickets } from './factory-tickets.mjs';
 import { COGLET_REVISION } from './coglet-host.mjs';
 import { sanitize } from './diagnostic-sanitize.mjs';
@@ -35,13 +36,15 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
   const voiceTurns = new Map(), custody = new Map();
+  const factoryPatches = new NativeFactoryPatches();
   const telemetry = new NativeTelemetry({ body: () => activeBody, outcome: actionOutcome,
     emit: (type, data) => sidecar.emit(type, data),
-    xray: () => sidecar.slowSnapshot(nativeSlowContext()), factoryTickets: () => capabilityTickets(directory, { limit: 16 }) });
+    xray: () => sidecar.slowSnapshot(nativeSlowContext()), factoryTickets: () => capabilityTickets(directory, { limit: 16 }),
+    skills: catalog.skills, patchSnapshot: () => factoryPatches.snapshot() });
   telemetry.start();
   let hud = body ? hudFor(body) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
-  const queuedChat = new Map(), retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
+  const retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
   const pendingStartups = new Set(), startupTails = new Map(), automaticAttempts = new Map();
   function retire(target) {
     telemetry.clearPlannerInput(target);
@@ -50,7 +53,6 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (superseded || product) recoveries.add(target);
     if (!product) return false;
     products.delete(target);
-    queuedChat.delete(target);
     ingresses.get(target)?.close(); ingresses.delete(target);
     const retirement = product.close();
     retiring.set(target, retirement);
@@ -159,9 +161,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       inventories.delete(activeBody);
     const projected = inventories.has(activeBody) && current
       ? { ...current, data: { ...current.data, inventory: inventory.value } } : current;
+    const models = port.snapshot();
     sidecar.emit('state.update', { status: { body: activeBody, mode: 'coglet', connected: isLive(activeBody),
       busy: product?.turnBusy === true || !!product?.pausing || directWork.has(activeBody), adapter: env.ADAPTER_URL ?? 'local Fabric',
-      speaker_model: port.snapshot().selected.slow, factory_model: 'native Factory', models: port.snapshot(),
+      speaker_model: models.selected.slow, factory_model: models.selected.factory, models,
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
       bodies: roster(), state: projected ?? null });
     sidecar.projectPresence('tick');
@@ -208,7 +211,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         sidecar.emit('presence.update', { mood: 'done', label: shownText, detail: '', milestoneText: null });
         hud?.syncHud(sidecar.view);
       }
-    } else if (value.type === 'product.thought') {
+    } else if (value.type === 'product.thought' && typeof value.action.args.text === 'string') {
       sidecar.emit('chat.thought', { id: value.action.id, thread: sidecar.thread, role: 'thought',
         text: buildPlanSummary(value.action.args), body: target, at: Date.now(), message_id: value.action.correlation_id });
       if (value.action.args.skill) sidecar.emit('skill.recall', { body: target, skill: value.action.args.skill,
@@ -348,38 +351,19 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       observe({ server: 'paper', message: { jsonrpc: '2.0', method: 'mc.state', params: state } });
     return product;
   }
-  // Drain one owner turn at a time, keeping its original command-time snapshot.
-  const MAX_QUEUED_CHAT = 4;
+  // Mid-turn input updates the active goal, never a second deferred turn.
   function queueWhileBusy(target, text, ownerSnapshotJson) {
     const product = products.get(target);
-    const waiting = queuedChat.get(target);
-    const generation = custody.get(target);
-    const queued = waiting?.admission === chatAdmission && waiting.generation === generation;
-    if (!product || (!product.turnBusy && !queued) || product.pausing || product.closed || product.needsRecovery || transitioning ||
+    if (!product?.turnBusy || product.pausing || product.closed || product.needsRecovery || transitioning ||
       startups.has(target) || directWork.has(target) || !product.current(product.epoch) ||
       [...products.values()].some(p => p !== product && isLive(p.body) && (p.turnBusy || p.pausing)) ||
       [...directWork].some(([, work]) => work.live() && !work.stopping)) return undefined;
-    const entry = queued ? waiting : { messages: [], admission: chatAdmission, generation };
-    queuedChat.set(target, entry);
-    if (entry.messages.length >= MAX_QUEUED_CHAT) throw Error('Too many owner messages queued behind the active turn');
-    entry.messages.push({ text, ownerSnapshotJson });
-    return { accepted: true, queued: true, thread: sidecar.thread, position: entry.messages.length };
-  }
-  function drainQueuedChat(target, product) {
-    if (products.get(target) !== product) return;
-    const entry = queuedChat.get(target);
-    if (!entry) return;
-    if (closing || closed || product.closed || entry.admission !== chatAdmission ||
-      entry.generation !== custody.get(target) || !isLive(target)) {
-      queuedChat.delete(target);
-      return;
-    }
-    const { text, ownerSnapshotJson } = entry.messages.shift();
-    if (!entry.messages.length) queuedChat.delete(target);
-    chatTo(target, text, undefined, ownerSnapshotJson, { drain: true }).catch(error => {
-      if (queuedChat.get(target) === entry) queuedChat.delete(target);
-      fail(error);
-    });
+    const pending = product.steer(text, { ownerSnapshotJson });
+    const correlation = randomBytes(16).toString('hex');
+    sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text,
+      body: target, at: Date.now(), steering: true });
+    pending.catch(fail);
+    return { accepted: true, steering: true, id: correlation, thread: sidecar.thread };
   }
   async function admit(target, text, turn, ownerSnapshotJson) {
     const product = products.get(target);
@@ -417,7 +401,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         preferences: memory.profile?.preferences, rules: memory.profile?.rules } }) });
     hud?.admitTurn(turn);
     refresh();
-    pending.catch(fail).finally(() => { refresh(); drainQueuedChat(target, product); });
+    pending.catch(fail).finally(refresh);
     return { accepted: true, id: correlation, thread: sidecar.thread };
   }
   const notification = ({ server, message }) => {
@@ -578,6 +562,22 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return admit(target, text, turn, ownerSnapshotJson);
   }
   const controls = {
+    proposeFactoryPatch: async draft => {
+      const target = activeBody, pin = pinSelected(target), product = products.get(target);
+      if (!pin() || transitioning || occupied() || startups.has(target) || !product ||
+          product.busy || product.needsRecovery || product.needsCancel || product.guestFailed ||
+          !product.current(product.epoch)) throw Error('Native product unavailable for Factory patch');
+      const epoch = product.epoch;
+      const live = () => pin() && product.current(epoch);
+      transitioning = true;
+      try {
+        const observedSkills = telemetry.skillsSnapshot([]).installed.map(skill => ({
+          ...catalog.skills.find(installed => installed.id === skill.id), ...skill,
+        }));
+        return await factoryPatches.propose(draft, { product, live, observedSkills,
+          dispatch: port.dispatchFactory, notify: telemetry.patchEvent.bind(telemetry) });
+      } finally { transitioning = false; refresh(); }
+    },
     getSlowLoop: () => sidecar.slowSnapshot(nativeSlowContext()),
     getModels: () => port.snapshot(),
     setModels: async value => {
