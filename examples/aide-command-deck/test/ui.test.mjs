@@ -607,7 +607,7 @@ test('FD-5 Ops shows sanitized adapter-only receipts at boot and live, coalescin
   const sidecar = new Sidecar(), body = 'h_a', trace = observeTraceConnector(sidecar,body);
   sidecar.emit('state.update',{status:{body}});
   const receipt = (id,op,code) => ({
-    id,body,op,source:'adapter',result:{status:'done',code,note:'«redacted:sk-…»'}
+    id,body,op,source:'adapter',result:{status:'done',code,note:'sk-fixturePrivate'}
   });
   trace.outcome(receipt('boot-wire','mc.place','placed'));
   const h = harness({boot:sidecar.snapshot()});
@@ -616,7 +616,7 @@ test('FD-5 Ops shows sanitized adapter-only receipts at boot and live, coalescin
   assert.equal(chips().length,1);
   assert.match(chips()[0].textContent,/mc.place · done · placed/);
   assert.match(chips()[0].textContent,/publisheradapter/);
-  assert.doesNotMatch(chips()[0].textContent,/«redacted:sk-…»/);
+  assert.doesNotMatch(chips()[0].textContent,/sk-fixturePrivate/);
 
   sidecar.clients.add({writableLength:0,write(frame) {
     const event = JSON.parse(frame.split('data: ')[1]);
