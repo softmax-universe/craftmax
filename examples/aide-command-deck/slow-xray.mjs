@@ -55,8 +55,8 @@ function standing(root,clean) {
       {encoding:'utf8',timeout:500,maxBuffer:256,stdio:['ignore','pipe','ignore'],env:{PATH:process.env.PATH,GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:'/dev/null'}}).trim();
     if(/^[a-f0-9]{40,64}$/.test(sha))speaker_sha=sha;
   }catch{ /* No shared Git branch; never initialize or fetch. */ }
-  return {policy:policy??{available:false,source:null,reason:'Standing policy not observed (native /code or non-v4 workspace)'},
-    speaker_sha,revision_scope:'refs/heads/speaker; not proof of running code'};
+  return {policy:policy??{available:false,source:null,reason:'No standing policy file; the native Speaker prompt is built in code'},
+    ...(speaker_sha?{speaker_sha,revision_scope:'Speaker branch of the shared coglets store; not proof of running code'}:{})};
 }
 function cleanText(text,clean) {
   const safe=String(clean(String(text))), measured=size(safe), buffer=Buffer.from(safe);

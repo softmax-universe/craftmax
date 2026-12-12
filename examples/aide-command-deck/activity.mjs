@@ -81,6 +81,7 @@ function publicArgs(value) {
 export function attributePublisher(publisher) {
   if(publisher==='speaker')return {publisher,worker:'speaker',task_id:null,origin:'speaker'};
   if(publisher==='deck')return {publisher,worker:'deck',task_id:null,origin:'deck'};
+  if(publisher==='adapter')return {publisher,worker:'adapter',task_id:null,origin:'adapter'};
   const task=typeof publisher==='string' && /^factory\/builder\/([\w-]{1,120})$/.exec(publisher);
   if(task)return {publisher,worker:publisher,task_id:task[1],origin:'builder'};
   return {publisher:token(publisher),worker:'unknown',task_id:null,origin:'unknown'};

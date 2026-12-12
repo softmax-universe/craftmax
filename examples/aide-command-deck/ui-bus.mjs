@@ -193,7 +193,7 @@ export const busScript = String.raw`
   }
   function renderBus() {
     const status = object(overview.status), coglets = list(overview.coglets);
-    const mode = /native|fsf|coglet/i.test(status.mode) ? 'Native FSF' : /aide|v4/i.test(status.mode) ? 'AIDE v4' : 'Runtime unknown';
+    const mode = /native|fsf|coglet/i.test(status.mode) ? 'Native FSF' : 'Coglet runtime';
     const hops = busHops();
     const presenceHop = hops.findLast(hop => hop.tags.includes('presence') && hop.entry.type === 'bus');
     const presenceEvent = presenceHop?.entry.data.event;

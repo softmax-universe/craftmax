@@ -54,18 +54,18 @@ export const memoryScript = String.raw`
       ['Build',typeof item.complete === 'boolean' ? item.complete ? 'Complete (remembered)' : 'Partial (remembered)' : undefined],
       ['Recorded',item.built_at || item.taught_at ? time(item.built_at ?? item.taught_at) : undefined],
       ['Gaze',item.gaze ? scalar(item.gaze) + (Number.isFinite(item.distance) ? ' · ' + item.distance + ' blocks' : '') : undefined]]);
-    target.append(make('p',streamStale ? 'Stream stale · showing last observed memory' : 'Live observations · ' + (world.world ?? 'World not observed'),'empty'));
+    target.append(make('p',streamStale ? 'Stream stale · showing last observed memory' : 'Live observations' + (world.world ? ' · ' + world.world : ''),'empty'));
     memoryGroup('world','Build History & World-Memory',world);
     group.append(make('p',scalar(world.source),'empty'));
-    section('World-Memory · Landmarks',landmarks,world.available ? 'No remembered landmarks' : 'World-Memory not observed',place);
+    section('World-Memory · Landmarks',landmarks,world.available ? 'No remembered landmarks' : 'No World-Memory exposed by this runtime',place);
     section('Recent builds',builds,'No remembered builds',place);
     const gaze = object(world.gaze);
     section('Gaze-grounded references',list(gaze.candidates),'No grounded references',place);
     if (gaze.selected) group.append(make('p','Selected reference · ' + scalar(gaze.selected)));
     if (gaze.question) group.append(make('p',scalar(gaze.question)));
     memoryGroup('skills','Skill Library',skills);
-    section('Learned / verified skills',list(skills.learned),'No learned or verified skill records exposed',s => card(s.id,[['Description',scalar(s.description)],['Verification',scalar(s.status)],['Verified at',s.verified_at ? time(s.verified_at) : 'Not observed']]));
-    section('Skill-Memory · Installed skills',known,'Skill catalog not observed',s => card(s.id,[
+    section('Learned / verified skills',list(skills.learned),'No learned or verified skill records exposed',s => card(s.id,[['Description',scalar(s.description)],['Verification',scalar(s.status)],['Verified at',s.verified_at ? time(s.verified_at) : '—']]));
+    section('Skill-Memory · Installed skills',known,'No skill catalog exposed by this runtime',s => card(s.id,[
       ['Version',scalar(s.version)],['Operation',scalar(s.op)],['Description',scalar(s.description)],['Verification','Installed, not execution-verified']]));
     section('Active Recall · Recent selections / retrievals',list(skills.recalls),'No skill selections or retrievals observed',s => card(s.skill,[
       ['Source',scalar(s.source)],['Status',scalar(s.status)],['Time',time(s.at)]]));

@@ -632,7 +632,7 @@ test('Work & Factory renders live Fast/Slow loop context, Factory task list and 
   assert.match(fast,/Recent receipts.*mc\.goto done 812ms/s);assert.match(fast,/Goal.*come here · active/s);
   assert.match(fast,/Prompt X-ray.*L1 ~300tok · L3 \(n\/a\)/s);assert.match(fast,/Plan.*come \{\}/s);
   assert.match(fast,/L1 · Standing policy.*Use exact receipt evidence <b>safely<\/b>/s);
-  assert.match(fast,/L3 · Owner request.*Not observed in native planner input/s);
+  assert.match(fast,/L3 · Owner request.*Not part of the native planner input/s);
   assert.equal(walk(h.$('loop-context')).some(node => node.tagName === 'B'),false);
   assert.match(h.$('factory-tasks').textContent,/1 queued · 1 running · 1 done · 0 failed/);
   assert.match(h.$('factory-tasks').textContent,/running · Add mc\.sleep · 66%/);
