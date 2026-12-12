@@ -72,6 +72,21 @@ test('TLS framing accepts proxy ws binary options and optional completion callba
  assert.equal(f.frames.filter(m=>m.id==='proxy').length,2);
 });
 
+for(const withOptions of [false,true])test(`tracked TLS preserves caller completion, options=${withOptions}`,async t=>{
+ const f=await fixture(t),tasks=new NativeTasks(),socket=tasks.tlsSocket(f.url,{ca:f.cert});
+ t.after(()=>{tasks.close();socket.terminate();});socket.on('error',()=>{});await once(socket,'open');
+ let callbacks=0;
+ const send=()=>new Promise((resolve,reject)=>{
+  const callback=error=>{callbacks++;error?reject(error):resolve();};
+  if(withOptions)socket.send('{}',{binary:false},callback);else socket.send('{}',callback);
+ });
+ await send();assert.equal(callbacks,1);
+ const write=socket._socket.write;socket._socket.write=(_data,callback)=>{process.nextTick(()=>callback(new Error('fixture write failure')));return false;};
+ await assert.rejects(send(),/fixture write failure/);socket._socket.write=write;
+ assert.equal(callbacks,2);assert.equal(socket._socket.destroyed,true);
+ assert.throws(()=>tasks.register({id:'later'}),/native task correlation unavailable/);
+});
+
 test('AgentSession selects tracked TLS factory rather than bypassing it',async t=>{
  const f=await fixture(t);let constructions=0;
  const original=NativeTasks.prototype.tlsSocket;

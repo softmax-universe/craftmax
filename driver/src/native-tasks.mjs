@@ -14,12 +14,15 @@ export class NativeTasks {
     const tasks=this;
     const Tracked=class extends TlsSocket {
       constructor(){super(url,options);this.on('message',raw=>tasks.#incoming(this,raw));}
-      send(data){
-        super.send(data,error=>{
-          if(error){tasks.close();this.terminate();return;}
+      send(data,options=undefined,callback=undefined){
+        if(typeof options==='function'){callback=options;options=undefined;}
+        return super.send(data,options,error=>{
+          let failure=error;
           // Local native write completion is not a remote action receipt.
-          try{tasks.#committed(this,String(data));}
-          catch{tasks.close();this.terminate();}
+          try{if(!failure)tasks.#committed(this,String(data));}
+          catch(error){failure=error;}
+          if(failure){tasks.close();this.terminate();}
+          callback?.(failure);
         });
       }
     };
