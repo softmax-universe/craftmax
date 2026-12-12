@@ -2085,7 +2085,7 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
 
 ### mc.preview
 
-Optional non-mutating owner-confirmed voxel mask. Source may be omitted for a trusted live creative helper only; survival requires a source chest. Results explicitly report source:null for source-less creative previews. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.
+Optional non-mutating owner-confirmed voxel mask. Source may be omitted for a trusted live creative helper only; survival requires a source chest. Results explicitly report source:null for source-less creative previews. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Draft cancel can be scoped to the exact preview ID, digest and originating Stop epoch. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.
 
 Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
 
@@ -2127,12 +2127,15 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
                 {
                   "additionalProperties": false,
                   "properties": {
+                    "bbox": {},
                     "cells": {},
                     "count": {},
                     "cursor": {},
                     "digest": {},
+                    "expires_at": {},
                     "id": {},
                     "next_cursor": {},
+                    "owner_stop_epoch": {},
                     "revision": {},
                     "source": {},
                     "state": {
@@ -2155,12 +2158,15 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
                   "additionalProperties": false,
                   "properties": {
                     "approval": {},
+                    "bbox": {},
                     "cells": {},
                     "count": {},
                     "cursor": {},
                     "digest": {},
+                    "expires_at": {},
                     "id": {},
                     "next_cursor": {},
+                    "owner_stop_epoch": {},
                     "revision": {},
                     "source": {},
                     "state": {
@@ -2183,14 +2189,17 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
                 {
                   "additionalProperties": false,
                   "properties": {
+                    "bbox": {},
                     "cells": {},
                     "context": {},
                     "count": {},
                     "cursor": {},
                     "digest": {},
+                    "expires_at": {},
                     "id": {},
                     "lease": {},
                     "next_cursor": {},
+                    "owner_stop_epoch": {},
                     "revision": {},
                     "source": {},
                     "state": {
@@ -2227,6 +2236,9 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
                 "approval": {
                   "maxLength": 128,
                   "type": "string"
+                },
+                "bbox": {
+                  "$ref": "../defs.json#/$defs/block_box"
                 },
                 "cells": {
                   "items": {
@@ -2281,6 +2293,9 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
                   "pattern": "^[0-9a-f]{64}$",
                   "type": "string"
                 },
+                "expires_at": {
+                  "$ref": "../defs.json#/$defs/at"
+                },
                 "id": {
                   "type": "string"
                 },
@@ -2295,6 +2310,11 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
                     "integer",
                     "null"
                   ]
+                },
+                "owner_stop_epoch": {
+                  "maxLength": 36,
+                  "minLength": 1,
+                  "type": "string"
                 },
                 "received": {
                   "maximum": 4096,
@@ -2375,7 +2395,7 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.preview.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Optional non-mutating owner-confirmed voxel mask. Source may be omitted for a trusted live creative helper only; survival requires a source chest. Results explicitly report source:null for source-less creative previews. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.",
+  "description": "Optional non-mutating owner-confirmed voxel mask. Source may be omitted for a trusted live creative helper only; survival requires a source chest. Results explicitly report source:null for source-less creative previews. Small show (<=256 cells), or begin(count<=4096), ordered append chunks (<=256), commit. No rendering/approval until complete validated commit. Upload ID and exact offset fence stale/gapped appends. Uploads share preview capacity and fixed lifetime; cancel accepts expected upload ID. Draft cancel can be scoped to the exact preview ID, digest and originating Stop epoch. Authenticated owner UI alone confirms/edits. Status cells paginated at 64; no transport limit change.",
   "properties": {
     "args": {
       "additionalProperties": false,
@@ -2497,6 +2517,23 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
           "required": [
             "op"
           ]
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "digest": {},
+            "op": {
+              "const": "cancel"
+            },
+            "owner_stop_epoch": {},
+            "preview_id": {}
+          },
+          "required": [
+            "op",
+            "preview_id",
+            "digest",
+            "owner_stop_epoch"
+          ]
         }
       ],
       "properties": {
@@ -2539,6 +2576,11 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
             "cancel"
           ]
         },
+        "owner_stop_epoch": {
+          "maxLength": 36,
+          "minLength": 1,
+          "type": "string"
+        },
         "placements": {
           "items": {
             "additionalProperties": false,
@@ -2575,6 +2617,11 @@ Kind: instant. Done code: `previewed`. Source: `spec/v0.1/ops/mc.preview.json`.
           "maxItems": 256,
           "minItems": 1,
           "type": "array"
+        },
+        "preview_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
         },
         "revision": {
           "pattern": "^(?:[A-Za-z0-9_-]{1,128}|sha256:[0-9a-f]{64})$",
@@ -5029,6 +5076,23 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
       "minimum": 0,
       "type": "integer"
     },
+    "block_box": {
+      "additionalProperties": false,
+      "description": "Inclusive integer block bounds; ordering is enforced by producers and consumers.",
+      "properties": {
+        "max": {
+          "$ref": "#/$defs/integer_point"
+        },
+        "min": {
+          "$ref": "#/$defs/integer_point"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "type": "object"
+    },
     "block_change": {
       "additionalProperties": false,
       "properties": {
@@ -5126,6 +5190,26 @@ Kind: instant. Done code: `shown`. Source: `spec/v0.1/ops/villager.say_local.jso
           "type": "null"
         }
       ]
+    },
+    "integer_point": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "integer"
+        },
+        "y": {
+          "type": "integer"
+        },
+        "z": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "type": "object"
     },
     "look_vector": {
       "additionalProperties": false,

@@ -197,10 +197,10 @@ class GhostPreviewsSupportTest {
     }
 
     @Test void exactDraftCancellationUsesNativeIdentityAndMetadata() {
-        long before = System.currentTimeMillis();
+        long before = System.nanoTime()/1_000_000L;
         var first = show();
         long expires = ((Number)first.get("expires_at")).longValue();
-        assertTrue(expires >= before + 10_000 && expires <= System.currentTimeMillis() + 10_000);
+        assertTrue(expires >= before + 10_000 && expires <= System.nanoTime()/1_000_000L + 10_000);
         assertEquals("stop",first.get("owner_stop_epoch"));
         assertEquals(Map.of("min",Map.of("x",0,"y",78,"z",0),"max",Map.of("x",1,"y",78,"z",0)), first.get("bbox"));
         var exact = new HashMap<String,Object>(Map.of("op","cancel","preview_id",first.get("id"),
