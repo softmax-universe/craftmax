@@ -914,6 +914,14 @@ for (const [type, ok] of [['state.update', true], ['snapshot', false]]) test('na
   assert.equal(h.$('model-slow').value,'three');
 });
 
+test('native IntentReport projection reaches the Work rack summary and clears when absent',async () => {
+  const h = harness();
+  h.event('state.update',{intent:{inspectors:[{id:'slow',status:'running',intent:'build a hut',progress:{done:3,total:12,unit:'blocks'}}]}});
+  assert.match(h.$('work-toggle').textContent,/Mission running 3\/12 blocks/);
+  h.event('state.update',{intent:null});
+  assert.doesNotMatch(h.$('work-toggle').textContent,/Mission/);
+});
+
 test('macos-ptt voice.hud partials mirror in the composer preview without becoming chat, and clear on clear/admission/TTL',async () => {
   const h = harness();await wait();
   const before = h.$('chat-list').textContent;

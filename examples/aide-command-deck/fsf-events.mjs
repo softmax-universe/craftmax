@@ -4,6 +4,14 @@ import { randomBytes } from 'node:crypto';
 const sourceId = /^(surface|coglet|hub):[0-9a-f]{64}$/;
 const bodyId = /^h_[0-9A-Za-z_-]{1,70}$/;
 const ownerId = /^p_[0-9A-Za-z_-]{1,70}$/;
+const surpriseText = (value, cap) => typeof value === 'string' && value.trim().length > 0 &&
+  Buffer.byteLength(value, 'utf8') <= cap && !/\p{Cc}/u.test(value);
+
+export function validFsfSurprise(payload) {
+  return payload !== null && typeof payload === 'object' && !Array.isArray(payload) &&
+    Object.keys(payload).length === 2 && Object.hasOwn(payload, 'reason') && Object.hasOwn(payload, 'key') &&
+    surpriseText(payload.reason, 64) && surpriseText(payload.key, 128);
+}
 
 /** Attach before starting Connector. Host configuration pins all identity; wire
  * data cannot choose an ingress source. `deliver` synchronously accepts one event
@@ -50,6 +58,9 @@ export function bindFsfEvents({ connector, server, body, owner, userSource, worl
       if (p.data?.player !== owner || typeof p.data.text !== 'string' || !p.data.text.length) return;
       // Exact owner text, never a regex intent classifier or Factory command.
       emit('user.request', { intent: p.data.text });
+    } else if (message.method === 'mc.stuck') {
+      const payload = { reason: p.data?.reason, key: p.data?.task };
+      if (validFsfSurprise(payload)) emit('world.surprise', payload);
     } else {
       if (message.method === 'body.gone') live = false;
       // Common CDDL excludes floats. Keep the original wire JSON as an opaque

@@ -34,6 +34,16 @@ test('deadline and process exit never replay uncertain commands', async t => {
   const q = harness(t, `process.exit(1)`);
   await assert.rejects(q.request({ op: 'boot' }), /exited/);
 });
+test('idle subprocess exit notifies its owner once', async t => {
+  const failures = [];
+  const p = harness(t, echo, { onFailure: error => failures.push(error.message) });
+  assert.equal(await p.request({ op: 'boot' }), 'boot');
+  p.child.kill();
+  await p.exited;
+  await p.close();
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /exited/);
+});
 const nativeStub = `let b='';process.stdin.on('data',c=>{b+=c;let n;while((n=b.indexOf('\\n'))>=0){let r=JSON.parse(b.slice(0,n));b=b.slice(n+1);const result=r.op==='boot'?{revision:${JSON.stringify(COGLET_REVISION)},state:'ready'}:{revision:${JSON.stringify(COGLET_REVISION)},guest:r.guest,committed:{journal:{status:'committed',record_hash:'a'.repeat(64),actions:[{id:'1'.repeat(32),capability:'slow.route',args:{event:r.event}}]}}};process.stdout.write(JSON.stringify({id:r.id,ok:true,result})+'\\n');}});`;
 function hostHarness(t, script = nativeStub, options = {}) {
   const host = new CogletHost({ stateRoot: '/not-used-by-stub', bin: process.execPath, args: ['-e', script], ...options });

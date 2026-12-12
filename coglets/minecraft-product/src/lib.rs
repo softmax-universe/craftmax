@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 pub mod architecture;
+mod receipts;
+pub use receipts::compact_receipts;
 
 pub const ID: &str = "coglet:9999999999999999999999999999999999999999999999999999999999999999";
 pub const USER: &str = "hub:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
@@ -24,7 +26,6 @@ const MAX_ARGS_BYTES: usize = 4096;
 pub const MAX_BATCH: usize = 8;
 /// Receipts at the end of the list that keep full detail in the prompt.
 pub const FULL_RECEIPTS: usize = 3;
-
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct State {
@@ -32,6 +33,10 @@ struct State {
     requests: Vec<String>,
     observation: Option<String>,
     active: Option<Job>,
+    // Newest world surprises (reason/key only). Data for the next plan, never
+    // authority: they emit nothing and cannot start or retry an action.
+    #[serde(default)]
+    surprises: Vec<String>,
     #[serde(default)]
     learned: Vec<learned::Recipe>,
     settled: Option<Job>,
@@ -120,6 +125,13 @@ pub struct Decision {
     /// Bounded sequential batch (at most `MAX_BATCH` steps). Mutually exclusive with `action`.
     #[serde(default)]
     pub actions: Option<Vec<Step>>,
+    pub disposition: Option<Disposition>,
+}
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Disposition {
+    Done,
+    NeedsHelp,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -306,11 +318,85 @@ fn say<H: Host>(ctx: &mut Context<'_, H>, reply: &str, corr: &str) -> Result<(),
     }
     Ok(())
 }
+/// Reconciled single-mission progress: `mission` is the owner request's correlation id, and
+/// terminal statuses (`done`, `failed`) are never followed by another report. Progress counts
+/// exact adapter receipts (`done`) against rounds requested; not proof of physical completion.
+pub fn intent_status(status: &str) -> (&'static str, &'static str) {
+    match status {
+        "planning" => ("working", "planning"),
+        "working" => ("working", "acting"),
+        "uncertain" => ("needs_help", "unconfirmed"),
+        "answered" => ("done", "answered"),
+        "needs_help" => ("needs_help", "needs help"),
+        _ => ("failed", "stopped"),
+    }
+}
+fn receipt_done(row: &Value) -> bool {
+    row["outcome"]["source"] == "adapter" && row["outcome"]["result"]["status"] == "done"
+}
+/// A composite that skipped cells left part of the request unconfirmed (`done`, not complete).
+fn receipt_complete(row: &Value) -> bool {
+    let truncated = row["outcome"]["truncated"] == true;
+    let skipped = row["outcome"]["result"]["evidence"]["skipped"].as_array();
+    receipt_done(row)
+        && match skipped {
+            // A truncated projection keeps only a prefix, so only an empty list proves nothing skipped.
+            Some(list) if truncated => list.is_empty(),
+            // Cells already satisfied (already air / outside a clear filter) are not unfinished work.
+            Some(list) => list.iter().all(|cell| matches!(cell["code"].as_str(), Some("already_air" | "filtered"))),
+            None => {
+                let composite = matches!(row["op"].as_str(), Some("mc.fill_area" | "mc.clear_area" | "mc.blueprint"));
+                !(composite && truncated)
+            }
+        }
+}
+
+fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -> &'static str {
+    let receipts = || {
+        job.receipts
+            .iter()
+            .map(|raw| serde_json::from_str::<Value>(raw).unwrap_or(Value::Null))
+    };
+    let done = match disposition {
+        Some(Disposition::NeedsHelp) => false,
+        // Done is always spoken (a silent reply is never a completion). A retried action
+        // (same op and args) is judged by its latest receipt; an unretried failure blocks.
+        Some(Disposition::Done) => !reply.trim().is_empty() && {
+            let mut latest: Vec<(String, bool)> = Vec::new();
+            for row in receipts() {
+                let key = format!("{}\u{0}{}", row["op"], row["args_json"]);
+                let ok = receipt_complete(&row);
+                match latest.iter_mut().find(|(k, _)| *k == key) {
+                    Some(slot) => slot.1 = ok,
+                    None => latest.push((key, ok)),
+                }
+            }
+            latest.iter().all(|(_, ok)| *ok)
+        },
+        // Completion is a structured planner claim, never inferred from receipts.
+        None => false,
+    };
+    if done { "answered" } else { "needs_help" }
+}
+
 fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<(), HostError> {
+    let (intent_status, phase) = intent_status(status);
+    let intent: String = job.intent.chars().take(256).collect();
+    let done = job
+        .receipts
+        .iter()
+        .filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
+        .filter(receipt_done)
+        .count();
+    // A terminal `done` reads as complete, not "0/1 steps", for an answer-only mission.
+    let total = job.rounds.max(job.receipts.len() as u64);
+    let done = if intent_status == "done" { total.max(done as u64) } else { done as u64 };
     emit(
         ctx,
         "product.report",
-        json!({"status":status,"rounds":job.rounds,"receipts":job.receipts.len()}),
+        json!({"status":status,"rounds":job.rounds,"receipts":job.receipts.len(),
+            "mission":job.correlation,"intent":intent,"intent_status":intent_status,
+            "progress":{"done":done,"total":total,"unit":"steps","phase":phase}}),
         &job.correlation,
     )?;
     Ok(())
@@ -319,70 +405,6 @@ fn is_world_state(wire: &str) -> bool {
     serde_json::from_str::<Value>(wire).is_ok_and(|value| value["method"] == "mc.state")
 }
 
-/// Target geometry comes before optional block/filter detail. Flatten blueprint
-/// dimensions, and count filter lists instead of letting them crowd out targets.
-fn summarize_args(raw: &str) -> String {
-    let Ok(Value::Object(mut map)) = serde_json::from_str::<Value>(raw) else {
-        return raw.chars().take(150).collect();
-    };
-    let mut fields = Vec::new();
-    for key in ["x", "y", "z", "x2", "y2", "z2", "floor_y", "size"] {
-        if let Some(value) = map.remove(key) { fields.push(format!("{key}={value}")); }
-    }
-    for (key, value) in map {
-        match value {
-            Value::Array(items) => fields.push(format!("{key}=[{}]", items.len())),
-            other => fields.push(format!("{key}={other}")),
-        }
-    }
-    fields.join(",").chars().take(150).collect()
-}
-/// One-line projection of an adapter receipt for older prompt entries.
-fn summarize_receipt(raw: &str) -> String {
-    let Ok(v) = serde_json::from_str::<Value>(raw) else {
-        return raw.chars().take(240).collect();
-    };
-    let result = &v["outcome"]["result"];
-    let mut line = format!(
-        "[summary] {} {} -> {}",
-        v["op"].as_str().unwrap_or("?"),
-        summarize_args(v["args_json"].as_str().unwrap_or("{}")),
-        result["status"].as_str().unwrap_or("?")
-    );
-    if let Some(code) = result["code"].as_str() {
-        line.push_str(&format!("/{code}"));
-    }
-    let evidence = &result["evidence"];
-    let truncated = v["outcome"]["truncated"] == true || evidence["truncated"] == true;
-    if let Some(completed) = evidence["completed"].as_u64() {
-        line.push_str(&format!(" completed={completed}"));
-    }
-    if truncated {
-        line.push_str(" truncated=true");
-    }
-    for key in ["changed", "skipped", "placed", "cleared"] {
-        if let Some(n) = evidence.get(key) {
-            let n = n.as_array().map_or_else(|| n.to_string(), |a| a.len().to_string());
-            let label = if truncated && evidence[key].is_array() {
-                format!("{key}_samples")
-            } else {
-                key.to_string()
-            };
-            line.push_str(&format!(" {label}={n}"));
-        }
-    }
-    line.chars().take(320).collect()
-}
-/// Keep full detail only for the newest `FULL_RECEIPTS`; older ones collapse to
-/// one line. Idempotent: summaries are not JSON objects and stay unchanged.
-pub fn compact_receipts(receipts: &mut [String]) {
-    let older = receipts.len().saturating_sub(FULL_RECEIPTS);
-    for raw in &mut receipts[..older] {
-        if raw.starts_with('{') {
-            *raw = summarize_receipt(raw);
-        }
-    }
-}
 /// Validate a decision's step(s) into `(op, args)` pairs for this job.
 fn calls(
     job: &Job,
@@ -430,6 +452,7 @@ fn dispatch<H: Host>(
     op: &str,
     args_json: String,
 ) -> Result<(), HostError> {
+    report(ctx, job, "working")?;
     let id = emit(
         ctx,
         if op == "factory.request" {
@@ -441,7 +464,7 @@ fn dispatch<H: Host>(
         &job.correlation,
     )?;
     job.flight = Some(Flight { id, op: op.into(), args_json });
-    report(ctx, job, "working")
+    Ok(())
 }
 
 // Skip satisfied movement at the dispatch boundary, including inside a batch.
@@ -464,6 +487,7 @@ fn request<H: Host>(
     job: &mut Job,
     observation: &Option<String>,
     learned: &[learned::Recipe],
+    surprises: &[String],
 ) -> Result<(), HostError> {
     if job.rounds >= MAX_ROUNDS {
         return Err(HostError::ResourceExhausted);
@@ -521,15 +545,17 @@ fn request<H: Host>(
         "play_profile": job.play_profile,
         "catalog": catalog,
         "observation_wire_json": observation,
+        "recent_world_surprises": surprises,
         "adapter_receipts_json": job.receipts,
         "output": {
             "goal_title": "Synthesize a clear human-readable goal from active_request, recent_user_requests and this turn: retain original quantities and grounded target details, e.g. Add 5 stories with windows and doors to the 5x5 stone-brick house. Never use a raw confirmation as the goal. Do not invent target details. Use null only if no goal is known.",
             "thought": "Short internal operational status (at most 160 characters). For quantified or multi-part requests include receipt-confirmed progress, e.g. 2/5 stories complete, starting story 3/5. No detailed reasoning. Use null only if unnecessary.",
             "reply": "Concise first-person text only when explicitly speaking to the owner. Use null for intermediate steps.",
             "action": "{\"skill\":\"installed id\",\"args_json\":\"JSON object\"} or null when the request is satisfied",
+            "disposition": "done or needs_help",
             "actions": "optional array of up to 8 such steps run sequentially; null when using action"
         },
-        "finish": "Set action to null when the active_request is satisfied (for example after a done/arrived receipt), finished, or unable to continue. For a quantified or multi-part request that means all N parts confirmed by receipts, not the first part. Be truthful about refusals or uncertainty."
+        "finish": "With an action, use needs_help while work is pending. With action null, use done only when the active_request is satisfied (for example after a done/arrived receipt) or all requested work is confirmed complete by receipts; for a quantified or multi-part request that means all N parts confirmed by receipts, not the first part. Use needs_help for clarification, refusals, uncertainty, inability to continue or unfinished work. Be truthful about refusals or uncertainty."
     }).to_string();
     let input = BTreeMap::from([("prompt".into(), Cbor::Text(prompt))]);
     ctx.llm(&LlmRequest {
@@ -545,7 +571,7 @@ fn request<H: Host>(
 fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<(), HostError> {
     let source = match e.kind.as_str() {
         "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" | "factory.patch" => USER,
-        "world.observation" => WORLD,
+        "world.observation" | "world.surprise" => WORLD,
         "model.result" => PLANNER,
         "body.receipt" | "body.not_dispatched" => BODY,
         _ => return Err(bad()),
@@ -581,8 +607,19 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.observation = Some(wire.into());
             }
         }
+        "world.surprise" => {
+            let (reason, key) = (text(e, "reason")?, text(e, "key")?);
+            if !bounded(reason, 64) || !bounded(key, 128) {
+                return Err(bad());
+            }
+            if s.surprises.len() >= 8 {
+                s.surprises.remove(0);
+            }
+            s.surprises.push(format!("{reason}:{key}"));
+        }
         "host.cancel" => {
             s.observation = None;
+            s.surprises.clear();
             s.settled = None;
             s.goal = None;
             s.goal_snapshot = None;
@@ -684,7 +721,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 finishing_plan: None,
                 queue: vec![],
             };
-            request(ctx, &mut job, &s.observation, &s.learned)?;
+            request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
             report(ctx, &job, "planning")?;
             s.active = Some(job);
         }
@@ -712,7 +749,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             job.queue.clear();
             job.model = None; // Any already-running draft belongs to the old goal.
             job.last_reply = None;
-            if job.flight.is_none() { request(ctx, &mut job, &s.observation, &s.learned)?; }
+            if job.flight.is_none() { request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?; }
             report(ctx, &job, "steering")?;
             s.active = Some(job);
         }
@@ -770,14 +807,10 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     &job.correlation,
                 )?;
             }
-            if let Some(reply) = decision
-                .reply
-                .filter(|_| !call.iter().any(|(op, _)| *op == "factory.request"))
-            {
-                if job.last_reply.as_deref() != Some(reply.as_str()) {
-                    say(ctx, &reply, &job.correlation)?;
-                    job.last_reply = Some(reply);
-                }
+            let reply = decision.reply.unwrap_or_default();
+            if !call.iter().any(|(op, _)| *op == "factory.request") && !reply.is_empty() && job.last_reply.as_deref() != Some(reply.as_str()) {
+                say(ctx, &reply, &job.correlation)?;
+                job.last_reply = Some(reply.clone());
             }
             if let Some(("local.plan", args)) = call.first() {
                 let name = &decision.action.as_ref().ok_or_else(bad)?.skill;
@@ -792,7 +825,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 else { job.build_plan = Some(plan.clone()); job.finishing_plan = None; }
                 emit(ctx, "product.thought", json!({"text":format!("Build Plan · {}", plan["kind"].as_str().unwrap_or("draft")),"skill":name,"build_plan":plan}), &job.correlation)?;
                 if job.rounds >= MAX_ROUNDS { report(ctx, &job, "bounded")?; }
-                else { request(ctx, &mut job, &s.observation, &s.learned)?; s.active = Some(job); }
+                else { request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?; s.active = Some(job); }
                 return Ok(());
             }
             job.queue = call.into_iter()
@@ -801,7 +834,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             if dispatch_next(ctx, &mut job)? {
                 s.active = Some(job);
             } else {
-                report(ctx, &job, "answered")?;
+                report(ctx, &job, completion_status(&job, &reply, decision.disposition))?;
                 // Retain the settled goal for steering admitted during this commit.
                 // A fresh user.request replaces this dormant job.
                 s.settled = Some(job);
@@ -815,7 +848,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 // This is not an adapter receipt and never counts as completion.
                 job.flight = None;
                 job.queue.clear();
-                request(ctx, &mut job, &s.observation, &s.learned)?;
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
             }
             s.active = Some(job);
         }
@@ -908,7 +941,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 )?;
                 report(ctx, &job, "bounded")?;
             } else {
-                request(ctx, &mut job, &s.observation, &s.learned)?;
+                request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
+                report(ctx, &job, "planning")?;
                 s.active = Some(job);
             }
         }

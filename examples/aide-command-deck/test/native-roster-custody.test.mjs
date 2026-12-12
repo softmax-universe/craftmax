@@ -19,7 +19,7 @@ async function setup(t, { plan = false, bootDot, createHud } = {}) {
   const deck = await nativeDeck({ env: { LLM_MODEL: 'test' }, directory, connector, body: pip, owner, createHud,
     sidecar: {
       thread: 'roster', view: {}, projectPresence() {}, error(error) { errors.push(error.message); },
-      emit(type, data) { if (type === 'state.update') selected = data.status.body; },
+      emit(type, data) { if (type === 'state.update' && data.status) selected = data.status.body; },
     },
     modelPort: { async dispatch(request) {
       const {recent_requests, ...prompt} = JSON.parse(request.payload.prompt);

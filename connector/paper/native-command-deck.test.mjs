@@ -54,7 +54,7 @@ test('native Deck HTTP chat commits Wasm action, Paper receipt, Face, HUD and he
         assert.equal(receipts.at(-1).outcome.result.code, 'arrived');
       }
       return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: {
-        reply: receipts.length ? { reply: replyText, action: null }
+        reply: receipts.length ? { reply: replyText, action: null, disposition: 'done' }
           : { reply: '', action: { skill: 'come', args_json: '{}' } } } };
     } },
   });
