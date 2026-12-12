@@ -109,7 +109,7 @@ export function watchdogJobRetirement(bridge,body,checkOwned=()=>{}) {
       // Check the controller's current job identity, not merely body activity.
       const unconfirmed=current.stop_unconfirmed===true && owner.active?.(body,id)===true;
       if(!LIVE.includes(current.status) && !unconfirmed)continue;
-      const receipt=await owner.stop(body);
+      const receipt=await owner.stopJob(body,id);
       if(receipt?.source!=='adapter' || receipt.result?.status!=='done' || receipt.result.code!=='stopped')
         throw Error('Typed watchdog job Stop was not acknowledged');
       const after=owner.status({body,job_id:id});

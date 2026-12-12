@@ -125,7 +125,7 @@ test('active goal retains its receipt window between sequential jobs',async()=>{
  await s.watchdog.tick();assert.equal(calls.length,0);
  s.sidecar.emit('task.update',{tasks:[{...a,status:'done'},{...a,id:'next'}],goals});
  s.action(14,receipt(0),{task_id:'next'});await s.watchdog.tick();
- assert.deepEqual(calls.map(({task_ids,...c})=>c),[{kind:'goal',id:'goal'}]);s.watchdog.close();
+ assert.deepEqual(calls,[{kind:'goal',id:'goal',task_ids:['job','next']}]);s.watchdog.close();
 });
 test('detected stall is visible before pending retirement resolves',async()=>{
  let resolve;const s=setup(()=>new Promise(r=>{resolve=r;}));

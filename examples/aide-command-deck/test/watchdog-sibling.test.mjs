@@ -7,16 +7,20 @@ import {controlHandler} from '../watchdog-control-coglet.mjs';
 const receipt=changed=>({source:'adapter',result:{status:'done',evidence:{changed}}});
 const task=id=>({id,goal_id:'goal',status:'in_progress',conversation_id:'thread',revision:1});
 
-test('goal stall names only producers whose receipts form the streak',async t=>{
+test('a healthy sibling with eight changes and one no-op is not blocked by another producer',async t=>{
   const sidecar=new Sidecar();sidecar.pinThread('thread');
-  const calls=[];
-  const w=startWatchdog({sidecar,body:'body',schedule:()=>0,unschedule:()=>{},pause:async p=>{calls.push(p);return {paused:true};}});
+  const c=control([task('spinner'),task('healthy')]);
+  const w=startWatchdog({sidecar,body:'body',schedule:()=>0,unschedule:()=>{},
+    pause:p=>c.handle(request(p.task_ids))});
   t.after(()=>{w.close();sidecar.close();});
-  sidecar.emit('task.update',{tasks:[task('spinner'),task('sibling')],goals:[{id:'goal',status:'active'}]});
-  sidecar.emit('action.result',{id:'s0',task_id:'sibling',body:'body',receipt:receipt(1)});
+  sidecar.emit('task.update',{tasks:c.tasks,goals:[{id:'goal',status:'active'}]});
+  for(let i=0;i<8;i++)sidecar.emit('action.result',{id:'h'+i,task_id:'healthy',body:'body',receipt:receipt(1)});
   for(let i=0;i<15;i++)sidecar.emit('action.result',{id:'z'+i,task_id:'spinner',body:'body',receipt:receipt(0)});
+  sidecar.emit('action.result',{id:'noop',task_id:'healthy',body:'body',receipt:receipt(0)});
   await w.tick();
-  assert.deepEqual(calls,[{kind:'goal',id:'goal',task_ids:['spinner']}]);
+  assert.deepEqual(c.updates,['spinner']);
+  assert.equal(c.tasks.find(x=>x.id==='healthy').status,'in_progress');
+  assert.equal(sidecar.view.status.watchdog.consecutive,16);
 });
 
 function control(tasks) {

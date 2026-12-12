@@ -25,8 +25,8 @@ test('Face consumes detected watchdog stalls and clears them',()=>{
 test('pause waits for typed controller retirement and refuses failed Stop',async()=>{
   for(const succeeds of [true,false]) {
     const calls=[];let status='running';
-    const clears={status:()=>({status}),stop:async body=>{
-      calls.push(body);if(succeeds)status='cancelled';
+    const clears={status:()=>({status}),stopJob:async (body,id)=>{
+      calls.push([body,id]);if(succeeds)status='cancelled';
       return {source:'adapter',result:{status:succeeds?'done':'rejected',code:succeeds?'stopped':'not_in_claim'}};
     }};
     const pause=watchdogPause({request:async()=>({result:{ready:true,kind:'task',id:'task',request_id:'ack'}})},
@@ -34,13 +34,13 @@ test('pause waits for typed controller retirement and refuses failed Stop',async
     const request={kind:'task',id:'task',jobs:[{controller:'clears',id:'job'}]};
     if(succeeds)assert.equal((await pause(request)).paused,true);
     else await assert.rejects(pause(request),/not acknowledged/);
-    assert.deepEqual(calls,['body']);
+    assert.deepEqual(calls,[['body','job']]);
   }
 });
 
 test('old completed job never authorizes stopping unrelated work',async()=>{
   let stopped=false;
-  await watchdogJobRetirement({clears:{status:()=>({status:'done'}),stop:()=>{stopped=true;}}},'body')([{controller:'clears',id:'old'}]);
+  await watchdogJobRetirement({clears:{status:()=>({status:'done'}),stopJob:()=>{stopped=true;}}},'body')([{controller:'clears',id:'old'}]);
   assert.equal(stopped,false);
 });
 
@@ -59,14 +59,14 @@ test('watchdog passes receipt-correlated typed jobs to retirement',async t=>{
 test('waiting-material and stopping-material builds receive a scoped Stop; settling cleanup never Stops a successor',async()=>{
   for(const live of ['waiting-material','stopping-material']) {
     let status=live;const calls=[];
-    const builds={status:()=>({status}),stop:async body=>{calls.push(body);status='cancelled';return {source:'adapter',result:{status:'done',code:'stopped'}};}};
+    const builds={status:()=>({status}),stopJob:async (body,id)=>{calls.push([body,id]);status='cancelled';return {source:'adapter',result:{status:'done',code:'stopped'}};}};
     await watchdogJobRetirement({builds},'body')([{controller:'builds',id:'job'}]);
-    assert.deepEqual(calls,['body']);
+    assert.deepEqual(calls,[['body','job']]);
   }
 });
 test('settled-cleanup status is not a live producer to Stop',async()=>{
   let stopped=false;
-  await watchdogJobRetirement({builds:{status:()=>({status:'settling'}),stop:async()=>{stopped=true;}}},'body')([{controller:'builds',id:'old'}]);
+  await watchdogJobRetirement({builds:{status:()=>({status:'settling'}),stopJob:async()=>{stopped=true;}}},'body')([{controller:'builds',id:'old'}]);
   assert.equal(stopped,false);
 });
 
@@ -74,7 +74,7 @@ test('stale unconfirmed jobs never Stop an active sibling on the same body',asyn
   for(const controller of ['builds','clears']) {
     let stops=0;
     const owner={status:()=>({status:'cancelled',stop_unconfirmed:true}),
-      active:(body,id)=>id===undefined||id==='sibling',stop:async()=>{stops++;}};
+      active:(body,id)=>id===undefined||id==='sibling',stopJob:async()=>{stops++;}};
     await watchdogJobRetirement({[controller]:owner},'body')([{controller,id:'old'}]);
     assert.equal(stops,0);
     assert.equal(owner.active('body','sibling'),true);
@@ -84,11 +84,11 @@ test('stale unconfirmed jobs never Stop an active sibling on the same body',asyn
 test('refused Stop under a cancelled-looking status stays unretired; released body never Stops a successor',async()=>{
   let stops=0;
   const refused={status:()=>({status:'cancelled',stop_unconfirmed:true}),active:(body,id)=>id==='j',
-    stop:async()=>{stops++;return {source:'adapter',result:{status:'rejected',code:'not_in_claim'}};}};
+    stopJob:async()=>{stops++;return {source:'adapter',result:{status:'rejected',code:'not_in_claim'}};}};
   await assert.rejects(watchdogJobRetirement({clears:refused},'body')([{controller:'clears',id:'j'}]),/not acknowledged/);
   assert.equal(stops,1);
   let stopped=false;
-  await watchdogJobRetirement({builds:{status:()=>({status:'cancelled',stop_unconfirmed:true}),active:()=>false,stop:async()=>{stopped=true;}}},'body')([{controller:'builds',id:'old'}]);
+  await watchdogJobRetirement({builds:{status:()=>({status:'cancelled',stop_unconfirmed:true}),active:()=>false,stopJob:async()=>{stopped=true;}}},'body')([{controller:'builds',id:'old'}]);
   assert.equal(stopped,false);
 });
 
@@ -107,8 +107,8 @@ for(const phase of ['Stop','confirmation','continuous admissions'])test(`late ty
   let confirms=0;
   const builds={
     status:({job_id})=>({status:live.has(job_id)?'waiting-material':'done'}),
-    stop:async()=>{
-      const id=live.values().next().value;
+    stopJob:async (body,id)=>{
+      assert.ok(live.has(id));
       await Promise.resolve();
       if(phase==='Stop' && id==='first')admit('during-stop');
       stopped.push(id);live.delete(id);

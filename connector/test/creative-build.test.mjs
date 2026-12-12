@@ -17,6 +17,7 @@ import {BuildObservations} from '../creative-build-context.mjs';
 import {buildRequest} from '../../driver/src/creative-build-job.mjs';
 import {createArtifact,validateArtifact} from '../../minds/design/index.js';
 import {localBuildApproval} from '../../examples/aide-command-deck/build-approval.mjs';
+import {watchdogJobRetirement} from '../../examples/aide-command-deck/watchdog-control.mjs';
 import {world,placements,source,body,contextFor} from '../../driver/test-support/creative-build-fixture.mjs';
 import {endpoint,until} from './endpoint.mjs';
 async function setup(t,{approve,buildConsentGuide,nativeApproval=false,maxRequests=1024,connectionRate=1000,creative=false,fabric=false,dataClass='adult'}={}) {
@@ -790,4 +791,84 @@ test('standing consent permits approval-free snapshot dry run but not execution'
  assert.ok(out.result,JSON.stringify(out));assert.equal(e.applications.length,0);
  assert.equal((await relay.request('act',{actuator:'mc_build',args:{...args,dry:false}})).error.data.code,'approval_required');
  assert.equal(e.applications.length,0);
+});
+
+for(const scope of ['epoch','preview','direct'])test(`watchdog retries the original build ${scope} Stop and leaves the successor alone`,async t=>{
+  const scopeId='12345678-1234-1234-1234-123456789012';
+  const lease=scope==='preview'?{previewLease:scopeId}:{stopArgs:{owner_stop_epoch:scopeId}};
+  const {start,b,e,relay}=await setup(t,{creative:scope==='direct',
+    approve:()=>({...lease,context:contextFor(placements),valid:()=>true})});
+  const respond=e.respond;let stopCount=0;
+  const queries=[];
+  e.respond=async(ws,m)=>{
+    if(m.method==='mc.query')await new Promise(resolve=>queries.push(resolve));
+    if(m.method==='mc.stop'&&++stopCount===1){
+      ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'authority_revoked',note:'',evidence:{}}}));
+      return;
+    }
+    return respond(ws,m);
+  };
+  t.after(()=>queries.forEach(resolve=>resolve()));
+  const admit=async()=>scope==='direct'
+    ?(await relay.request('act',{actuator:'mc_build',args:{body,placements}})).result.result
+    :(await start()).result.result;
+  const job=await admit();await until(()=>queries.length===1);
+  const retire=watchdogJobRetirement(b,body), jobs=[{controller:'builds',id:job.job_id}];
+  await assert.rejects(retire(jobs),/not acknowledged/);
+  assert.equal(b.builds.status({body,job_id:job.job_id}).stop_unconfirmed,true);
+  await retire(jobs);
+  const successor=await admit();await until(()=>queries.length===2);
+  await retire(jobs);
+  assert.equal(b.builds.active(body,successor.job_id),true);
+  const stops=()=>e.applications.filter(m=>m.method==='mc.stop').map(m=>m.params);
+  assert.equal(stops().length,2);
+  for(const params of stops()){
+    assert.deepEqual(params.args,scope==='preview'?{}:{owner_stop_epoch:scope==='direct'?'epoch-one':scopeId});
+    assert.equal(params.preview_lease,scope==='preview'?scopeId:undefined);
+  }
+  const emergency=await relay.request('act',{actuator:'mc_stop',args:{body,args:{}}});
+  assert.equal(emergency.result.result.result.code,'stopped');
+  assert.deepEqual(stops().at(-1).args,{});
+  assert.equal(stops().at(-1).preview_lease,undefined);
+});
+
+test('a delayed watchdog Stop keeps the old build epoch after native owner Stop and successor admission',async t=>{
+  const oldEpoch=randomUUID(),nextEpoch=randomUUID();
+  let currentEpoch=oldEpoch;
+  const {start,b,c,e}=await setup(t,{approve:()=>({
+    stopArgs:{owner_stop_epoch:currentEpoch},context:contextFor(placements),valid:()=>true,
+  })});
+  const respond=e.respond;
+  const queries=[];let deliverStop,successorStopped=false;
+  e.respond=async(ws,m)=>{
+    if(m.method==='mc.query')await new Promise(resolve=>queries.push(resolve));
+    if(m.method==='mc.stop'){
+      await new Promise(resolve=>deliverStop=resolve);
+      if(m.params.args.owner_stop_epoch!==undefined && m.params.args.owner_stop_epoch!==currentEpoch){
+        ws.send(JSON.stringify({jsonrpc:'2.0',id:m.id,result:{status:'rejected',code:'authority_revoked',note:'',evidence:{}}}));
+        return;
+      }
+      successorStopped=true;
+    }
+    return respond(ws,m);
+  };
+  t.after(()=>{deliverStop?.();queries.forEach(resolve=>resolve());});
+  const old=(await start()).result.result;
+  await until(()=>queries.length===1);
+  const retire=watchdogJobRetirement(b,body),jobs=[{controller:'builds',id:old.job_id}];
+  const retirement=assert.rejects(retire(jobs),/not acknowledged/);
+  await until(()=>deliverStop);
+  currentEpoch=nextEpoch;
+  b.builds.observeStop('body.stopped',{body,data:{reason:'owner_stop',stop_epoch:nextEpoch}});
+  b.builds.observeStop('mc.state',{body,data:{owner:{stop_epoch:nextEpoch}}});
+  const route=c.routes.get(body);
+  const successor=(await start()).result.result;
+  await until(()=>queries.length===2);
+  deliverStop();
+  await retirement;
+  await retire(jobs);
+  assert.equal(successorStopped,false);
+  assert.equal(c.routes.get(body),route);
+  assert.equal(b.builds.active(body,successor.job_id),true);
+  assert.deepEqual(e.applications.filter(m=>m.method==='mc.stop').map(m=>m.params.args),[{owner_stop_epoch:oldEpoch}]);
 });

@@ -21,7 +21,7 @@ test('owner-only startup discovers watchdogs and a Deck switch retains per-body 
     bodies:new Map(),
     builds:{
       status:({body,job_id})=>({status:jobs.get(body)===job_id?'running':'done'}),
-      stop:async body=>{stopped.push(body);jobs.delete(body);return {source:'adapter',result:{status:'done',code:'stopped'}};},
+      stopJob:async (body,id)=>{assert.equal(jobs.get(body),id);stopped.push(body);jobs.delete(body);return {source:'adapter',result:{status:'done',code:'stopped'}};},
     },
   };
   const controller={request:async ({params})=>{

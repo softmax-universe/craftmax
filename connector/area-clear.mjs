@@ -85,7 +85,7 @@ export class AreaClears {
     const job={id:randomUUID(),body:e.body,request:e,route,owner:trusted?.owner?.player??route.owner?.player,
       stopEpoch:trusted?.owner?.stop_epoch,
       cells:plan(e,origin),onEnded,active:true,status:'running',code:null,version:0,terminal:false,
-      stop_unconfirmed:false,stopTask:null,stopAttempts:0,barrierRoute:null,inflight:null,
+      stop_unconfirmed:false,stopTask:null,stopAttempts:0,scopedStopAttempts:0,barrierRoute:null,inflight:null,
       deadline:performance.now()+e.deadline_s*1000};
     job.timer=setTimeout(()=>this.#cancel(job,'deadline'),e.deadline_s*1000);
     job.timer.unref?.();
@@ -101,14 +101,21 @@ export class AreaClears {
     if(!job||job.body!==p.body)throw fail('not_found');
     return this.#snapshot(job,p.cursor??0);
   }
-  stop(body) {
+  stop(body) {return this.#stop(this.#bodies.get(body),false);}
+  stopJob(body,id) {
     const j=this.#bodies.get(body);
+    if(j?.id!==id)return Promise.resolve(null);
+    // Keep this scope if a route change triggers another barrier for this job.
+    j.scopedStop=true;
+    return this.#stop(j,true);
+  }
+  #stop(j,scoped) {
     if(!j?.active)return Promise.resolve(null);
     if(!j.terminal) {
       this.#fence(j);j.terminal=true;j.status='cancelled';j.code='cancelled';
       clearTimeout(j.timer);
     }
-    return this.#barrier(j,false);
+    return this.#barrier(j,false,scoped);
   }
   gone(body,terminal=false) {
     const j=this.#bodies.get(body);
@@ -187,16 +194,19 @@ export class AreaClears {
     // The barrier binds the CURRENT route, never the disconnected generation.
     void this.#barrier(j,!j.terminal);
   }
-  #barrier(j,resume) {
+  #barrier(j,resume,scoped=j.scopedStop===true) {
     j.stop_unconfirmed=true;
     const route=this.#connector.routes.get(j.body);
-    if(j.stopTask&&j.stopRoute===route)return j.stopTask;
+    if(j.stopTask&&j.stopRoute===route&&j.stopScoped===scoped)return j.stopTask;
     if(!route)return Promise.resolve(local('disconnected'));
-    if(j.stopAttempts>=8)return Promise.resolve(local('capacity'));
-    j.stopAttempts++;
+    const attempts=scoped?'scopedStopAttempts':'stopAttempts';
+    if(j[attempts]>=8)return Promise.resolve(local('capacity'));
+    j[attempts]++;
     const version=j.version;
     j.stopRoute=route;
-    const task=Promise.resolve().then(()=>this.#connector.act('mc.stop',j.body,{}, {
+    j.stopScoped=scoped;
+    const args=scoped?{owner_stop_epoch:j.stopEpoch}:{};
+    const task=Promise.resolve().then(()=>this.#connector.act('mc.stop',j.body,args, {
       deadline_s:Math.min(10,this.#connector.servers.get(route.server)?.hello?.limits?.deadline_s_max??60),safetyStop:true,admit:()=>j.active&&this.#connector.routes.get(j.body)===route
     })).catch(()=>local('uncertain')).then(outcome=>{
       if(!stopped(outcome)||this.#connector.routes.get(j.body)!==route||!j.active)return outcome;

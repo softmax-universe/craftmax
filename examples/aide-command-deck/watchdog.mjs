@@ -219,9 +219,15 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
         if(flights.has(id))continue;
         if(!active.has(id) && !pending.has(id))continue;
         let streak=0;for(let i=h.receipts.length-1;i>=0 && h.receipts[i]==='zero';i--)streak++;
-        // Only producers whose own receipts form the stall may be retired; a goal's sibling
-        // task without stall evidence keeps running.
-        const stalled=[...new Set(h.owners.slice(h.owners.length-streak))];
+        // Preserve shared zero evidence across producers, including sequential tasks.
+        // A producer with progress in the window must earn its own zero streak.
+        const zeros=new Map(), progressing=new Set();
+        for(let i=0;i<h.receipts.length;i++){
+          const owner=h.owners[i];
+          if(h.receipts[i]==='progress')progressing.add(owner);
+          if(i>=h.receipts.length-streak)zeros.set(owner,(zeros.get(owner)??0)+1);
+        }
+        const stalled=[...zeros.keys()].filter(owner=>!progressing.has(owner)||zeros.get(owner)>=15);
         // A still-active producer may recover after a refused/uncertain pause.
         // Inactive pending work must still retry its unacknowledged retirement.
         // Pending goal custody is scoped to the stalled producers: a healthy sibling's
@@ -236,7 +242,7 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
           }
           if(remaining.length)custody={...custody,task_ids:remaining};
         }
-        if(!custody && streak<15)continue;
+        if(!custody && (streak<15 || !stalled.length))continue;
         // Pending custody remembers the stalled producers so an inactive retry stays scoped.
         const target=custody ?? {...h.target,...(h.target.kind==='goal' && stalled.length?{task_ids:stalled}:{})};pending.set(id,target);
         const task_id=target.task_ids?.[0] ?? target.id;
