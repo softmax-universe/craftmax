@@ -77,7 +77,7 @@ export const buildScript = String.raw`
     });
     context.clearRect(0,0,width,height);
     drawing.set(canvas,[]);
-    if (!faces.length) return;
+    if (!faces.length && (iso || (!helper && !gaze))) return;
     let center, scale;
     if (iso) {
       const all = frame?.length ? frame : cells;
@@ -148,7 +148,7 @@ export const buildScript = String.raw`
     });
     canvas.addEventListener('pointerleave',() => { $('voxel-hover').textContent = ''; });
     canvas.addEventListener('click',event => {
-      if (suppressClick) { suppressClick = false; return; }
+      if (id === 'build-iso' && suppressClick) { suppressClick = false; return; }
       const cell = hitVoxel(canvas,event);
       selectedVoxel = cell ? voxelKey(cell) : undefined;
       renderBuild();
@@ -195,7 +195,8 @@ export const buildScript = String.raw`
   });
   const endPointer = (event,released) => {
     pointers.delete(event.pointerId ?? 0);
-    if (gesture?.dragging && released) suppressClick = true;
+    if (released && gesture && (gesture.dragging ||
+      Math.hypot(event.clientX-gesture.startX,event.clientY-gesture.startY) > VIEW.dragPx)) suppressClick = true;
     if (!pointers.size) { gesture = undefined; isoCanvas.style.cursor = ''; }
   };
   isoCanvas.addEventListener('pointerup',event => endPointer(event,true));
@@ -205,7 +206,7 @@ export const buildScript = String.raw`
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 100 : 1;
     setView(viewYaw,viewPitch,viewZoom*Math.exp(-event.deltaY*unit*(event.ctrlKey ? 0.01 : 0.0015)));
   },{passive:false});
-  $('orbit').addEventListener('click',() => setView((Math.round((viewYaw-VIEW.yaw)/90)+1)*90+VIEW.yaw,viewPitch,viewZoom));
+  $('orbit').addEventListener('click',() => setView(viewYaw+90,viewPitch,viewZoom));
   $('zoom-in').addEventListener('click',() => setView(viewYaw,viewPitch,viewZoom*VIEW.step));
   $('zoom-out').addEventListener('click',() => setView(viewYaw,viewPitch,viewZoom/VIEW.step));
   $('view-reset').addEventListener('click',() => setView(VIEW.yaw,VIEW.pitch,VIEW.zoom));

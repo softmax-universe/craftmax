@@ -1162,8 +1162,8 @@
   },
   "examples/aide-command-deck/ui-build.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "62884a834e9887c0cb79125826d15efe306ccaebefff701efd4221c15f8ea81f",
-    "callsSignature": "00d5143a0ca335c7d530b1a0006610fe7915b24e632868e412b39aa0f5134a8e",
+    "executableSignature": "a6a05e815c288a1213c18bcd49a14180ff18c293ab68e91ff59343642311686a",
+    "callsSignature": "0a5bebf3105619d49f5d066f25fc484e84bddd3bc32572c149b91efeb97219a1",
     "callCount": 1,
     "sendSites": [],
     "imports": []

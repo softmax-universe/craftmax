@@ -401,6 +401,10 @@ test('3D build view: drag rotates yaw and clamps pitch, wheel and buttons zoom w
   assert.notEqual(h.$('orbit').textContent.match(/\d+/)[0],'0');
   await pointer('pointerup',340,150);
   assert.equal(iso.style.cursor,'');
+  const angle = () => Number(h.$('orbit').textContent.match(/\d+/)[0]);
+  const draggedAngle = angle();
+  await h.$('orbit').fire('click');
+  assert.equal(angle(),(draggedAngle+90)%360,'Orbit adds exactly 90 degrees after a free drag');
   // vertical drag clamps pitch: huge drags down then up never throw and stay paintable
   for (const y of [100000,-100000]) {
     await pointer('pointerdown',300,150); await pointer('pointermove',300,150+y); await pointer('pointerup',300,150+y);
@@ -448,6 +452,11 @@ test('3D build view: a click selects a voxel but a drag past 4px does not; Y cut
   await pointer('pointerup',pick.clientX+20,pick.clientY);
   await iso.fire('click',{clientX:pick.clientX+20,clientY:pick.clientY});
   assert.equal(h.$('voxel-inspection').hidden,true);
+  // Pointerup must enforce the threshold even if no move event arrived.
+  await pointer('pointerdown',pick.clientX,pick.clientY);
+  await pointer('pointerup',pick.clientX+5,pick.clientY);
+  await iso.fire('click',pick);
+  assert.equal(h.$('voxel-inspection').hidden,true);
   // 3px jitter stays under the threshold: it is a click
   await pointer('pointerdown',pick.clientX,pick.clientY);
   await pointer('pointermove',pick.clientX+2,pick.clientY+2);
@@ -469,6 +478,23 @@ test('3D build view: a click selects a voxel but a drag past 4px does not; Y cut
   floor.canvasCalls.length = 0; await h.$('build-floor').fire('click',{clientX:320,clientY:150});
   assert.equal(h.$('voxel-inspection').hidden,false);
   assert.ok(fills(floor).length > 0);
+});
+
+test('3D drag suppression is local to iso, and empty Y layers retain floorplan overlays',async () => {
+  const h = harness(), iso = h.$('build-iso'), floor = h.$('build-floor');
+  const cell = y => ({x:0,y,z:0,block:'minecraft:stone',state:'planned'});
+  h.event('voxel.delta',{body:'h_a',job_id:'job',base_revision:0,revision:1,reset:true,total:2,done:0,
+    parts:[],materials:[],upserts:[cell(64),cell(66)]});
+  for (const [type,x] of [['pointerdown',300],['pointermove',330],['pointerup',330]]) {
+    await iso.fire(type,{clientX:x,clientY:150,pointerId:1,button:0});
+  }
+  // A drag released elsewhere need not produce a click on iso.
+  await floor.fire('click',{clientX:320,clientY:150});
+  assert.equal(h.$('voxel-inspection').hidden,false,'next floorplan click must not be swallowed');
+  floor.canvasCalls.length = 0;
+  h.$('build-y').value = '65'; await h.$('build-y').fire('input');
+  assert.equal(h.$('build-elevation').textContent,'65');
+  assert.ok(floor.canvasCalls.some(call => call[0] === 'arc'),'helper reach remains on empty layer');
 });
 
 test('work groups live workers and follows task dependency links with housekeeping hidden by default',async () => {
