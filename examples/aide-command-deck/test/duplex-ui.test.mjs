@@ -229,3 +229,33 @@ test('an idle interruption cannot suppress a second barge-in before the next spe
   assert.equal(h.sent('response.cancel').at(-1).response_id,'new_reply');
   assert.equal(h.sent('output_audio_buffer.clear').length,before+1);h.duplex.stop();
 });
+
+test('stale Duplex admission ends capture and requires manual rearm without replay', async () => {
+  const pending = deferred();
+  let turns = 0;
+  const h = harness({ fetcher: async path => path.endsWith('/turn') && ++turns === 1 ? pending.promise : null });
+  h.mount(); h.select('duplex'); await flush(); h.open();
+  const say = (id, text) => {
+    h.event('input_audio_buffer.committed', { item_id: id });
+    h.event('conversation.item.input_audio_transcription.completed', { item_id: id, transcript: text });
+  };
+  say('old', 'Spoke before switching');
+  pending.resolve(Response.json({ code: 'voice_session_ended',
+    error: 'Helper selection or custody changed. Transcript discarded. Select Duplex again to rearm.' }, { status: 409 }));
+  await flush();
+  assert.equal(h.nodes.get('voice-mode').value, 'off');
+  assert.match(h.nodes.get('voice-status').textContent, /Select Duplex again to rearm/);
+  assert.equal(h.tracks[0].stopped, true);
+  assert.equal(h.peers[0].connectionState, 'closed');
+  assert.equal(h.calls.filter(c => c.path.endsWith('/end')).length, 1);
+  say('late', 'Late transcript from the old session');
+  assert.equal(turns, 1);
+
+  h.select('duplex'); await flush(); h.open();
+  say('fresh', 'New turn after rearming');
+  say('fresh', 'New turn after rearming');
+  await flush();
+  assert.deepEqual(h.calls.filter(c => c.path.endsWith('/turn')).map(c => JSON.parse(c.body).text),
+    ['Spoke before switching', 'New turn after rearming']);
+  h.window.fire('pagehide');
+});

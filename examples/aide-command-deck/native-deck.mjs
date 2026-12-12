@@ -6,6 +6,8 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { NativeProduct, NATIVE_PRODUCT_SOURCES } from './native-product.mjs';
+import { validNativeChat } from './native-chat-text.mjs';
+import { StaleVoiceCapture } from './voice-session.mjs';
 import { nativeModels } from './native-models.mjs';
 import { bindFsfEvents } from './fsf-events.mjs';
 import { addressedHelper } from './helper-address.mjs';
@@ -309,14 +311,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     }
   }
   async function chat(text, turn, voiceRoster, voiceCustody) {
-    if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 4096) throw Error('Invalid native owner chat');
+    if (!validNativeChat(text)) throw Error('Invalid native owner chat');
     const target = addressedHelper(text, voiceRoster ?? roster()) ?? activeBody;
     if (voiceCustody && !voiceCustody.get(target)?.())
-      throw Error('Addressed helper route changed or custody revoked; discarded transcript');
+      throw new StaleVoiceCapture('Addressed helper route changed or custody revoked; discarded transcript');
     return chatTo(target, text, turn);
   }
   async function chatTo(target, text, turn) {
-    if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 4096) throw Error('Invalid native owner chat');
+    if (!validNativeChat(text)) throw Error('Invalid native owner chat');
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
     if (!products.has(target)) {
       if (transitioning || occupied()) throw Error('Native product unavailable or busy');
@@ -346,7 +348,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       const helpers = roster();
       const pins = new Map(helpers.map(b => [b.body, pinHelper(b.body)]));
       return (text, _options, turn) => {
-        if (!live()) throw Error('Helper selection or route changed; discarded transcript');
+        if (!live()) throw new StaleVoiceCapture('Helper selection or route changed; discarded transcript');
         return chat(text, turn, helpers, pins);
       };
     },

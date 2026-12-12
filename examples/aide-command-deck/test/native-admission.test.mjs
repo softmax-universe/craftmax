@@ -1,6 +1,8 @@
 // Pure-Node deferred transport/host probes for native Deck admission.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Readable } from 'node:stream';
+import { realtimeRoutes } from '../voice-session.mjs';
 import { EventEmitter } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -257,4 +259,56 @@ test('lost Follow stays fenced on its helper while a reconnect can work a siblin
   assert.equal((await controls.cancel()).paused, true);
   assert.equal((await controls.chat('Pip after confirmed Stop')).accepted, true);
   assert.deepEqual(calls, [['mc.follow', pip], ['mc.query', dot], ['mc.stop', pip]]);
+});
+
+test('unsupported chat controls never persist or reach the guest and the next turn is admitted', async t => {
+  const requests = [];
+  const { deck, connector, events } = await setup(t, { event: async (_guest, event) => {
+    if (event.kind === 'user.request') requests.push(event.payload.intent);
+  } });
+  const controls = deck.controls;
+  for (const text of ['first\tsecond', 'first\rsecond', 'a\u007fb', 'a\u0085b', 'a\0b', 'a\ud800b']) {
+    await assert.rejects(controls.chat(text), /Invalid native owner chat/);
+  }
+  connector.emit('notification', { server: 'paper', message: { method: 'mc.heard',
+    params: { body: 'h_pip', seq: 1, data: { player: 'p_owner', text: 'First\tsecond' } } } });
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, []);
+  assert.equal(events.filter(e => e.type === 'chat.message').length, 0);
+  const valid = 'First line\nSecond line 🌱';
+  assert.equal((await controls.chat(valid)).accepted, true);
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, [valid]);
+  assert.deepEqual(events.filter(e => e.type === 'chat.message').map(e => e.data.text), [valid]);
+});
+
+test('Duplex retires the old server session after a helper switch and requires fresh speech', async t => {
+  const { deck, events } = await setup(t);
+  const handle = realtimeRoutes({ sidecar: { thread: 'admission' }, ...deck.controls,
+    realtime: { mint: async () => ({ value: 'ephemeral', expires_at: Date.now() / 1000 + 60 }) } });
+  async function post(path, data) {
+    const req = Object.assign(Readable.from([Buffer.from(JSON.stringify(data))]),
+      { method: 'POST', url: '/api/voice/' + path, headers: { 'content-type': 'application/json' } });
+    let response;
+    await handle(req, new EventEmitter(), (status, body) => { response = { status, body }; });
+    return response;
+  }
+  const old = (await post('session', { consent: true })).body.id;
+  const late = { session: old, id: 'late-transcript', text: 'Spoke to Pip before switching' };
+  await assert.rejects(post('turn', { ...late, text: '\tLeading tab' }), /Invalid voice turn/);
+  await deck.controls.selectHelper('h_dot');
+  const refused = await post('turn', late);
+  assert.equal(refused.status, 409);
+  assert.equal(refused.body.code, 'voice_session_ended');
+  assert.match(refused.body.error, /Select Duplex again to rearm/);
+  assert.equal((await post('turn', late)).body.code, 'voice_session_ended');
+  assert.equal((await post('turn', { ...late, id: 'another-old-turn' })).status, 400);
+  assert.equal(events.filter(e => e.type === 'chat.message').length, 0);
+
+  const fresh = (await post('session', { consent: true })).body.id;
+  const turn = { session: fresh, id: 'new-transcript', text: 'Hello Dot' };
+  assert.equal((await post('turn', turn)).body.accepted, true);
+  await assert.rejects(post('turn', turn), /already consumed/);
+  assert.deepEqual(events.filter(e => e.type === 'chat.message').map(e => [e.data.body, e.data.text]),
+    [['h_dot', 'Hello Dot']]);
 });

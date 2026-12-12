@@ -12,7 +12,7 @@ const outcome = { id: 'wire-1', source: 'adapter', result: { status: 'done', cod
 function fixture(t, { dispatch, act, handle, initiallyOnline = true } = {}) {
   const connector = new EventEmitter();
   connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
-  const calls = [], events = [], outputs = [], modelCalls = [];
+  const calls = [], events = [], outputs = [], modelCalls = [], actionResults = [];
   let emit, closed = false;
   connector.act = async (op, body, args, options) => {
     const call = { op, body, args, options }; calls.push(call);
@@ -23,8 +23,8 @@ function fixture(t, { dispatch, act, handle, initiallyOnline = true } = {}) {
   };
   const output = (type, args, guest = 'product') => emit({ type, guest, record_hash: 'a'.repeat(64),
     action: { id: actionId, correlation_id: corr, args } });
-  const model = () => emit({ type: 'llm.complete', guest: 'product', record_hash: 'b'.repeat(64),
-    request: { id: requestId, model: 'minecraft-planner', correlation_id: corr, input: { prompt: 'native prompt' } } });
+  const model = (prompt = 'native prompt') => emit({ type: 'llm.complete', guest: 'product', record_hash: 'b'.repeat(64),
+    request: { id: requestId, model: 'minecraft-planner', correlation_id: corr, input: { prompt } } });
   const host = { boot: async () => ({ state: 'ready' }), close: () => { closed = true; }, trace: () => structuredClone(events),
     event: async (guest, event) => {
       events.push({ guest, ...event });
@@ -44,13 +44,13 @@ function fixture(t, { dispatch, act, handle, initiallyOnline = true } = {}) {
       const reply = dispatch ? await dispatch(message, options, modelCalls.length) : modelCalls.length === 1
         ? { reply: '', action: { skill: 'come', args_json: '{}' } } : { reply: 'I arrived.', action: null };
       return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply } };
-    } }, onOutput: o => outputs.push(o), createHost: options => { emit = options.onOutput; return host; } });
+    } }, onOutput: o => outputs.push(o), onAction: (type, data) => { if (type === 'action.result') actionResults.push(data); }, createHost: options => { emit = options.onOutput; return host; } });
   const notify = (method, data, from = 'paper') => connector.emit('notification', {
     server: from, message: { method, params: { body: 'h_pip', data } },
   });
   notify('body.appeared', { owner: { player: 'p_owner', online: initiallyOnline } });
   t.after(() => product.close());
-  return { product, connector, calls, events, outputs, modelCalls, notify, isClosed: () => closed };
+  return { product, connector, calls, events, outputs, modelCalls, actionResults, notify, isClosed: () => closed };
 }
 
 test('reconnect retires held inference and commits cancellation before a fresh turn without replay', async t => {
@@ -493,4 +493,56 @@ test('committed Face child speech drains before a following immediate action', a
   f.product.onOutput = output => order.push(output.action.args.text);
   await f.product.chat('Come');
   assert.deepEqual(order, ['Coming', 'action', 'Arrived']);
+});
+
+test('NativeProduct rejects unsupported chat controls before guest ingress and keeps the next turn live', async t => {
+  const f = fixture(t);
+  await assert.rejects(f.product.chat('a\tb'), /invalid native owner chat/);
+  const request = { source: sources.user, kind: 'user.request', seq: 1, correlation_id: corr };
+  await assert.rejects(f.product.deliver({ ...request, payload: { intent: 'a\u009fb' } }), /invalid native owner chat/);
+  assert.deepEqual(f.events, []);
+  assert.equal(f.isClosed(), false);
+  await f.product.deliver({ ...request, payload: { intent: 'a\nb' } });
+  assert.equal(f.events[0].payload.intent, 'a\nb');
+  assert.equal(f.modelCalls.length, 2);
+  assert.equal(f.isClosed(), false);
+});
+
+test('dense Paper evidence is projected only for guest continuation', async t => {
+  const blocks = Array.from({ length: 256 }, (_, i) => ({
+    pos: { x: i % 16, y: 69, z: Math.floor(i / 16) }, block: 'minecraft:stone',
+  }));
+  const full = { id: 'scan', source: 'adapter', result: {
+    status: 'done', code: 'queried', evidence: { what: 'nearest_blocks', blocks },
+  } };
+  const original = structuredClone(full);
+  assert.ok(Buffer.byteLength(JSON.stringify(full)) > 8192);
+  const f = fixture(t, {
+    act: () => full,
+    handle({ event, model, output }) {
+      if (event.kind === 'user.request') model();
+      if (event.kind === 'model.result' && JSON.parse(event.payload.decision_json).action)
+        output('minecraft.act', { op: 'mc.query', args_json: '{"what":"nearest_blocks"}' });
+      if (event.kind === 'body.receipt') {
+        const wire = event.payload.outcome_json;
+        assert.ok(Buffer.byteLength(wire) <= 8192);
+        model(wire);
+      }
+    },
+  });
+  await f.product.chat('Scan nearby blocks', { correlation_id: corr });
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.modelCalls.length, 2);
+  const receipt = JSON.parse(f.modelCalls[1].message.payload.prompt);
+  assert.equal(receipt.truncated, true);
+  assert.equal(receipt.source, 'adapter');
+  assert.equal(receipt.result.status, 'done');
+  assert.equal(receipt.result.code, 'queried');
+  assert.equal(receipt.result.evidence.what, 'nearest_blocks');
+  const kept = receipt.result.evidence.blocks;
+  assert.ok(kept.length > 0 && kept.length < 256);
+  assert.deepEqual(kept, blocks.slice(0, kept.length));
+  assert.deepEqual(f.actionResults.map(data => data.receipt), [original]);
+  assert.deepEqual(full, original);
+  assert.equal(f.isClosed(), false);
 });

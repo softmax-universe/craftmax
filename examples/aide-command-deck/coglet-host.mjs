@@ -5,8 +5,9 @@ export const COGLET_REVISION = 'ec14f14f32c92c58e2412e94c305baea4963e6d8';
 
 // Trusted-local JSONL only. Never retry a command whose commit is uncertain.
 export class CogletProcess {
-  constructor({ bin, args = [], maxBytes = 32768, timeoutMs = 5000, maxPending = 16 }) {
+  constructor({ bin, args = [], maxBytes = 32768, maxResponseBytes = maxBytes, timeoutMs = 5000, maxPending = 16 }) {
     this.maxBytes = maxBytes;
+    this.maxResponseBytes = maxResponseBytes;
     this.timeoutMs = timeoutMs;
     this.maxPending = maxPending;
     this.pending = new Map();
@@ -37,7 +38,7 @@ export class CogletProcess {
     this.buffer = Buffer.concat([this.buffer, chunk]);
     let end;
     while ((end = this.buffer.indexOf(10)) >= 0) {
-      if (end + 1 > this.maxBytes) return this.fail(new Error('oversized coglet response'));
+      if (end + 1 > this.maxResponseBytes) return this.fail(new Error('oversized coglet response'));
       const line = this.buffer.subarray(0, end);
       this.buffer = this.buffer.subarray(end + 1);
       let reply;
@@ -52,7 +53,7 @@ export class CogletProcess {
       if (reply.ok) resolve(reply.result);
       else reject(new Error(typeof reply.error === 'string' ? reply.error : 'coglet command refused'));
     }
-    if (this.buffer.length >= this.maxBytes) this.fail(new Error('oversized coglet response'));
+    if (this.buffer.length >= this.maxResponseBytes) this.fail(new Error('oversized coglet response'));
   }
 
   request(command) {

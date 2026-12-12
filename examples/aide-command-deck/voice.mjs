@@ -1,4 +1,5 @@
 // Voice is another ingress to host-pinned chat, never mc.heard or a new app.
+import {unsupportedChatControl} from './native-chat-text.mjs';
 import {providerSTT} from '../../connector/voice/sidecar.mjs'; import {providerTTS} from '../../connector/voice/tts.mjs';
 import {openAIProvider} from '../voice-companion/provider.mjs';
 import {deckSessionConfig} from './voice-session.mjs';
@@ -64,7 +65,7 @@ export function voiceRoutes({sidecar,chat,captureVoiceChat,transcribe,speak,time
       if (stt) {
         let text; try {text=await provider(body,{signal,contentType:type === 'audio/wav' ? 'audio/wav' : 'audio/webm'});} catch {throw Error('STT failed; check server configuration or retry a new turn');}
         signal.throwIfAborted(); if (sidecar.thread !== thread)throw Error('Conversation changed; discarded transcript');
-        if (typeof text !== 'string' || !text.trim() || text.length>4096)throw Error('Invalid or empty transcript');
+        if (typeof text !== 'string' || !text.trim() || text.length>4096 || unsupportedChatControl.test(text))throw Error('Invalid or empty transcript');
         text=text.trim(); // chat() rechecks live helper/owner and relay custody at actual admission.
         const receipt=await admit(text,{source:'voice'},req.headers['x-craftmax-voice-turn']); json(200,{text,...receipt});
       } else {

@@ -77,6 +77,9 @@ export function mountDuplex({window,fetch,DuplexSpeech,VoiceTurns,meter,display,
         try {
           const r=await post('turn',{session:s.id,id,text:args.text},s.abort.signal);
           const result=await r.json();if(s!==current)return;
+          if(result.code==='voice_session_ended'){
+            failed(s,result.error);return;
+          }
           if(!r.ok || result.error || result.accepted!==true)throw Error('Not admitted');
           display('You said: '+args.text+' · admitted to helper chat.');
         } catch {if(s===current){display('Voice send uncertain or refused; never replay automatically.');onError('Voice send failed','Check text chat before a new turn.');}}

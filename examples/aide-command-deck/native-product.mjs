@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { capState } from '../../driver/src/adapter-limits.mjs';
 import { CogletHost } from './coglet-host.mjs';
+import { validNativeChat } from './native-chat-text.mjs';
+import { guestReceipt } from './native-receipt.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
 
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
@@ -12,6 +14,9 @@ const ops = new Set(['mc.goto', 'mc.query', 'mc.dig', 'mc.place', 'mc.give', 'mc
 const id = () => randomBytes(16).toString('hex');
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 const observationBytes = 16384; // Matches the Minecraft product guest's wire_json limit.
+// The planner reply can carry a JSON-escaped observation and up to 15 receipts
+// plus their arguments in one prompt. The companion's input frame stays 32 KiB.
+const plannerResponseBytes = 1024 * 1024;
 export const NATIVE_DECISION_SCHEMA = Object.freeze({
   type: 'object', additionalProperties: false, required: ['reply', 'action'],
   properties: {
@@ -77,7 +82,7 @@ export class NativeProduct {
     this.live = false;
     this.epoch = 0;
     this.dispatchAbort = new AbortController();
-    this.host = createHost({ ...hostOptions, onOutput: output => {
+    this.host = createHost({ maxResponseBytes: hostOptions.maxBytes ?? plannerResponseBytes, ...hostOptions, onOutput: output => {
       if (this.closed || !this.busy || this.outputs.length >= 128) throw Error('native output outside bounded product pump');
       this.outputs.push(structuredClone(output));
     } });
@@ -197,6 +202,7 @@ export class NativeProduct {
     }
     if (input.kind !== 'user.request' || input.source !== NATIVE_PRODUCT_SOURCES.user ||
       typeof input.payload?.intent !== 'string') throw Error('unbound native product ingress');
+    if (!validNativeChat(input.payload.intent)) throw Error('invalid native owner chat');
     if (this.turnBusy || this.pausing) throw Error('native product busy');
     this.ingressSeq = input.seq;
     return this.chat(input.payload.intent, { correlation_id: input.correlation_id });
@@ -259,7 +265,7 @@ export class NativeProduct {
           await this.flushObservation(output.action.correlation_id);
           this.check(epoch);
           await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
-            action_id: output.action.id, outcome_json: JSON.stringify(outcome),
+            action_id: output.action.id, outcome_json: guestReceipt(outcome),
           }, output.action.correlation_id);
         } else if (output.type === 'face.say') {
           if (output.guest !== 'product') throw Error('unbound native Face request');
@@ -300,7 +306,7 @@ export class NativeProduct {
   async chat(text, { correlation_id = id() } = {}) {
     this.check();
     if (this.turnBusy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');
-    if (typeof text !== 'string' || !text.trim() || Buffer.byteLength(text) > 4096 ||
+    if (!validNativeChat(text) ||
       !/^[a-f0-9]{32}$/.test(correlation_id)) throw Error('invalid native owner chat');
     // Reserve the turn before waiting for an observation commit. Stop still
     // waits only for the current guest pump and can fence this queued turn.

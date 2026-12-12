@@ -406,8 +406,9 @@ for (const change of ['selection', 'route']) test('HTTP Duplex discards a transc
   assert.equal(stale.status, 200);
   const submit = (session, text) => runtime.post('/api/voice/turn', { session, id: 'turn-1', text });
   const result = await submit(stale.data.id, 'Old transcript');
-  assert.equal(result.status, 400);
-  assert.match(result.data.error, /discarded transcript/);
+  assert.equal(result.status, 409);
+  assert.equal(result.data.code, 'voice_session_ended');
+  assert.match(result.data.error, /Transcript discarded.*Select Duplex again/);
   assert.equal(runtime.sidecar.view.chat.length, 0);
   assert.equal(events.some(event => event.kind === 'user.request'), false);
   const fresh = await runtime.post('/api/voice/session', { consent: true });

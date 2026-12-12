@@ -2,7 +2,8 @@
 // This proves real commits and routing, NOT live inference or a Minecraft world.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { EventEmitter } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,21 +13,23 @@ import { NativeProduct, NATIVE_PRODUCT_SOURCES as sources } from '../aide-comman
 
 const bin = process.env.COGLET_BIN ?? fileURLToPath(new URL('target/release/craftmax-coglet-companion', import.meta.url));
 const corr = '7'.repeat(32);
-async function trial(t, { uncertain = false, invalidSkill = false } = {}) {
+const blocks = Array.from({ length: 256 }, (_, i) => ({
+  pos: { x: i % 16 - 8, y: 69, z: Math.floor(i / 16) - 8 }, block: 'minecraft:stone',
+}));
+async function trial(t, { uncertain = false, invalidSkill = false, dense = false, status = 'done' } = {}) {
+  const intent = dense ? 'Scan nearby blocks.' : 'Come beside me and confirm when you arrive.';
+  const firstAction = dense ? { skill: 'query', args_json: '{"what":"nearest_blocks"}' }
+    : { skill: invalidSkill ? 'goto' : 'come', args_json: '{}' };
+  const completionText = dense ? 'I scanned nearby blocks.' : 'I arrived beside you.';
   const tmp = mkdtempSync(join(tmpdir(), 'native-product-'));
   const stateRoot = join(tmp, 'state');
   let product;
   t.after(async () => {
-    if (product) {
-      const child = product.host.process.child;
-      const exited = child.exitCode !== null || child.signalCode !== null ? Promise.resolve()
-        : new Promise(resolve => child.once('exit', resolve));
-      product.close(); await exited;
-    }
+    await product?.close();
     rmSync(tmp, { recursive: true, force: true });
   });
-  execFileSync(bin, ['--init', '--approve-bootstrap', stateRoot], { timeout: 60000 });
-  const connector = new EventEmitter(), calls = [], outputs = [], prompts = [];
+  await promisify(execFile)(bin, ['--init', '--approve-bootstrap', stateRoot], { timeout: 60000 });
+  const connector = new EventEmitter(), calls = [], outputs = [], prompts = [], actionReceipts = [];
   connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);
   connector.act = async (op, body, args, options) => {
     const final = options.admit(); assert.equal(final(), true);
@@ -34,32 +37,37 @@ async function trial(t, { uncertain = false, invalidSkill = false } = {}) {
     assert.ok(product.trace().some(e => e.guest === 'product' && e.kind === 'model.result' &&
       e.actions.some(a => a.capability === 'minecraft.act')), 'real native COMMIT must precede body transport');
     return { id: 'adapter-request', source: uncertain ? 'local' : 'adapter',
-      result: { status: 'done', code: 'arrived', evidence: { pos: { x: 1.25, y: 70, z: -0.001 } } } };
+      result: dense ? { status, code: 'queried', evidence: { what: 'nearest_blocks', blocks } }
+        : { status, code: 'arrived', evidence: { pos: { x: 1.25, y: 70, z: -0.001 } } } };
   };
   product = new NativeProduct({ connector, server: 'paper', body: 'h_pip', owner: 'p_owner', bin, stateRoot, timeoutMs: 30000,
     modelPort: { dispatch: async message => {
       const prompt = JSON.parse(message.payload.prompt); prompts.push(prompt);
-      assert.equal(prompt.owner_request, invalidSkill && prompts.length > 1
-        ? 'Can you answer now?' : 'Come beside me and confirm when you arrive.');
+      assert.equal(prompt.owner_request, invalidSkill && prompts.length > 1 ? 'Can you answer now?' : intent);
       assert.equal(prompt.catalog.skills[0].id, 'come');
       const reply = prompts.length === 1
-        ? { reply: '', action: { skill: invalidSkill ? 'goto' : 'come', args_json: '{}' } }
-        : { reply: invalidSkill ? 'Yes, I can answer.' : 'I arrived beside you.', action: null };
-      if (!invalidSkill && prompts.length === 2) {
+        ? { reply: '', action: firstAction }
+        : { reply: invalidSkill ? 'Yes, I can answer.' : completionText, action: null };
+      if (!invalidSkill && !dense && prompts.length === 2) {
         const receipt = JSON.parse(prompt.adapter_receipts_json[0]);
         assert.equal(receipt.outcome.source, 'adapter');
         assert.equal(receipt.outcome.result.code, 'arrived');
         assert.equal(receipt.outcome.result.evidence.pos.x, 1.25);
       }
       return { kind: 'llm.reply', correlation_id: message.correlation_id, payload: { reply } };
-    } }, onOutput: output => outputs.push(output) });
+    } }, onOutput: output => outputs.push(output),
+    onAction: (type, data) => { if (type === 'action.result') actionReceipts.push(data.receipt); } });
   await product.boot();
   connector.emit('notification', { server: 'paper', message: { method: 'body.appeared',
     params: { body: 'h_pip', data: { owner: { player: 'p_owner', online: true } } } } });
+  const pos = { x: 1.25, y: 70, z: -0.001 };
+  const data = dense && !uncertain && status === 'done' ? { pos, entities: [], near: [],
+    scan: Array.from({ length: 500 }, (_, x) => ({ pos: { x, y: 69, z: 0 }, block: 'minecraft:stone' })) } : { pos };
+  const wire_json = JSON.stringify({ method: 'mc.state', params: { body: 'h_pip', data } });
   await product.deliver({ source: sources.world, kind: 'world.observation', seq: 1, correlation_id: corr,
-    payload: { state: { wire_json: '{"method":"mc.state","params":{"body":"h_pip","data":{"pos":{"x":1.25,"y":70,"z":-0.001}}}}' } } });
-  await product.chat('Come beside me and confirm when you arrive.', { correlation_id: corr });
-  return { product, calls, outputs, prompts };
+    payload: { state: { wire_json } } });
+  await product.chat(intent, { correlation_id: corr });
+  return { product, calls, outputs, prompts, actionReceipts };
 }
 
 test('real product Wasm commits model request, installed action, exact FSF receipt and Face speech', async t => {
@@ -104,3 +112,36 @@ test('real product Wasm commits an invalid skill refusal and accepts the next tu
   assert.equal(outputs.findLast(o => o.type === 'product.report').action.args.status, 'answered');
   assert.equal(outputs.findLast(o => o.type === 'speech.speak_chunk').action.args.text, 'Yes, I can answer.');
 });
+
+test('dense Paper-shaped query receipt reaches real Wasm second inference with bounded evidence', async t => {
+  const { calls, prompts, actionReceipts, product, outputs } = await trial(t, { dense: true });
+  assert.deepEqual(calls, [{ op: 'mc.query', body: 'h_pip', args: { what: 'nearest_blocks' } }]);
+  assert.equal(prompts.length, 2);
+  const state = prompts[1].observation_wire_json;
+  assert.ok(Buffer.byteLength(state) <= 16384);
+  assert.equal(JSON.parse(state).params.data.truncated, true);
+  const [full] = actionReceipts;
+  assert.deepEqual(full.result.evidence.blocks, blocks);
+  assert.ok(Buffer.byteLength(JSON.stringify(full)) > 8192);
+  const { outcome } = JSON.parse(prompts[1].adapter_receipts_json[0]);
+  assert.ok(Buffer.byteLength(JSON.stringify(outcome)) <= 8192);
+  assert.equal(outcome.truncated, true);
+  assert.equal(outcome.source, full.source);
+  assert.equal(outcome.result.status, full.result.status);
+  assert.equal(outcome.result.code, full.result.code);
+  assert.equal(outcome.result.evidence.what, 'nearest_blocks');
+  const retained = outcome.result.evidence.blocks;
+  assert.ok(retained.length > 0 && retained.length < blocks.length);
+  assert.deepEqual(retained, blocks.slice(0, retained.length));
+  assert.equal(outputs.findLast(o => o.type === 'product.report').action.args.status, 'answered');
+  assert.equal(product.closed, false);
+});
+
+for (const fence of [{ uncertain: true }, { status: 'started' }]) {
+  test('oversized receipt preserves the real Wasm ' + Object.keys(fence)[0] + ' fence', async t => {
+    const { calls, prompts, outputs } = await trial(t, { dense: true, ...fence });
+    assert.equal(calls.length, 1);
+    assert.equal(prompts.length, 1);
+    assert.equal(outputs.findLast(o => o.type === 'product.report').action.args.status, 'uncertain');
+  });
+}
