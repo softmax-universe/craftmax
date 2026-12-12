@@ -231,6 +231,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
           ...(value.receipt ? actionOutcome(value.receipt) : {}) };
         sidecar.emit(type, event);
         if (task_id) {
+          turn.bind();
           turn.observer.emit(type, event);
           // Inspect before forwarding this receipt to the guest. Fast loops can
           // exhaust their entire action budget between scheduled inspections.
@@ -295,10 +296,16 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return product;
   }
   function watchTurn(target, product, id) {
-    const thread = sidecar.thread, route = ownedRoute(target), epoch = product.epoch;
+    const thread = sidecar.thread, route = ownedRoute(target);
+    // chat() may run its own recovery Stop (epoch+1) before the first action; the
+    // turn binds its epoch at that first action, never earlier.
+    let epoch = product.epoch;
     const stopEpoch = bodies.get(target)?.owner?.stop_epoch;
     const task = { id, conversation_id: thread, status: 'in_progress', revision: epoch };
-    const turn = { id, product };
+    const turn = { id, product, bound: false, bind() {
+      if (turn.bound) return;
+      turn.bound = true; epoch = product.epoch; task.revision = epoch;
+    } };
     const ownsTurn = () => !closing && watchdogTurns.get(target) === turn && products.get(target) === product;
     const ownsRoute = () => ownsTurn() && isLive(target) && ownedRoute(target) === route && !directWork.has(target);
     const canStop = () => ownsRoute() && typeof stopEpoch === 'string' && stopEpoch.length > 0 &&

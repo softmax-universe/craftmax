@@ -54,6 +54,13 @@ export function progressEvidence(receipt, totals, jobKey='', op='') {
       const r=value.result, changed=r?.evidence?.changed;
       if(Array.isArray(changed))return changed.length ? 'progress' : 'zero';
       if(typeof changed==='number' && Number.isFinite(changed) && changed>=0)return changed ? 'progress' : 'zero';
+      // Paper reports goto arrival with the final position only. A repeat arrival at the
+      // exact same position is a spin; the first sighting or a move is not a verdict.
+      if(op==='mc.goto' && totals && r?.status==='done' && r.code==='arrived' && r.evidence?.pos && typeof r.evidence.pos==='object') {
+        const key=`pos:${jobKey}`, now=JSON.stringify(r.evidence.pos), before=totals.get(key);
+        totals.set(key,now);
+        return before===undefined?'unknown':before===now?'zero':'progress';
+      }
       if(op==='mc.torch' && r?.status==='done' && r.code==='lit' && typeof r.evidence?.placed==='boolean') {
         return r.evidence.placed ? 'progress' : 'zero';
       }
@@ -376,5 +383,5 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
       await Promise.all(inspections);
   }
   const timer=schedule(()=>{void tick().catch(()=>sidecar.error({code:'watchdog.error',message:'Watchdog inspection failed'}));},20000);timer?.unref?.();
-  return {tick,close(){closed=true;unschedule(timer);sidecar.emit=original;histories.clear();pending.clear();admissions.clear();starts.clear();deferredAdmissions.clear();}};
+  return {tick,close(){closed=true;unschedule(timer);sidecar.emit=original;histories.clear();pending.clear();jobOwners.clear();flights.clear();admissions.clear();starts.clear();deferredAdmissions.clear();}};
 }
