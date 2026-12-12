@@ -3,7 +3,6 @@
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { actionOutcome } from './outcome.mjs';
 
 export const TIMELINE_LIMIT = 100;
 export const TIMELINE_COGLET = 'memory/timeline';
@@ -11,6 +10,11 @@ export const TIMELINE_TITLE = 'Recent Timeline';
 export const TIMELINE_INSTRUCTION = 'Observed recent events (oldest first), distilled by the Fast Loop from ticks, ' +
   'block changes, gaze, my actions and chat. When the owner asks what happened recently or what they were just doing, ' +
   'answer in natural first person using only these entries. Never invent events; if nothing relevant is listed, say I have not noticed anything.';
+// Receipts are only trusted when an adapter says so; anything else is not narrated as an outcome.
+const receiptStatus = receipt => {
+  const result = receipt?.source === 'adapter' ? receipt.result : receipt?.error ? { status: 'failed' } : undefined;
+  return typeof result?.status === 'string' ? result.status : 'unknown';
+};
 const ICONS = { move: '🚶', dig: '⛏', place: '🧱', gaze: '👁', action: '🤖', chat: '💬', presence: '👤' };
 const COALESCE_MS = { move: 20_000, dig: 15_000, place: 15_000, gaze: 30_000, action: 30_000, chat: 0, presence: 0 };
 const MIN_STEP = 2, DWELL_MS = 2000, ACTION_SETTLE_MS = 2000, TEXT_MAX = 140, TARGETS_MAX = 4;
@@ -208,7 +212,7 @@ export class EpisodicTimeline {
     if (type === 'action.start') { this.active.add(id); return; }
     this.active.delete(id);
     this.settleUntil = this.now() + ACTION_SETTLE_MS;
-    const status = d.status ?? actionOutcome(d.receipt).status;
+    const status = d.status ?? receiptStatus(d.receipt);
     if (!['done', 'started', 'rejected', 'failed', 'stuck', 'cancelled', 'timed_out', 'deadline'].includes(status)) return;
     const ok = status === 'done' || status === 'started';
     this.record('action', { op: d.op, args: clipArgs(d.args), ok: ok ? 1 : 0, failed: ok ? 0 : 1, status: verbal[status] ?? status }, (m, n) => {

@@ -442,7 +442,7 @@ The Fast Loop observer (`episodic-timeline.mjs`) diffs consecutive `mc.state` ti
 bounded rolling timeline (default 100 entries, `CRAFTMAX_TIMELINE_LIMIT`): owner walking, digging/placing near the owner,
 gaze fixations (>= 2 s), helper actions, owner/Pip chat and presence. Rapid repeats coalesce into one summary entry
 (walk 20 s, dig/place 15 s, gaze/action 30 s windows) so there is no 1 Hz spam. State persists under
-`CRAFTMAX_STATE_ROOT/episodic-timeline/<sha256(owner,body)>.json` (atomic, 0600).
+`CRAFTMAX_STATE_ROOT/episodic-timeline/<sha256(owner,body)>.json` (atomic, 0600). `outcome.mjs` is fixture-only, so receipts are read locally.
 
 Slow Loop recall: the native planner prompt gains a `recent_timeline` field (oldest first, with `ago_s`) so "what
 happened recently?" is answered from observed facts only. It is advisory memory and never grants Minecraft authority.
