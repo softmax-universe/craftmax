@@ -52,7 +52,12 @@ export function progressEvidence(receipt, totals, jobKey='', op='') {
         if(op==='mc.build_status' && value.status==='needs-help' && value.stop_unconfirmed===false && Object.hasOwn(counts,'placed'))return 'zero';
         return ['failed','rejected','stuck','cancelled','deadline','timeout'].includes(value.status)?'zero':'unknown';
       }
-      if(value.source!=='adapter')return unsuccessful(actionOutcome(value).status)?'zero':'unknown';
+      if(value.source!=='adapter') {
+        // A disconnect can settle dispatched work whose physical result was lost.
+        // It is not a confirmed refusal and must break a zero-progress streak.
+        if(value.source==='local' && value.result?.code==='disconnected')return 'unknown';
+        return unsuccessful(actionOutcome(value).status)?'zero':'unknown';
+      }
       const r=value.result, changed=r?.evidence?.changed;
       if(Array.isArray(changed))return changed.length ? 'progress' : 'zero';
       if(typeof changed==='number' && Number.isFinite(changed) && changed>=0)return changed ? 'progress' : 'zero';

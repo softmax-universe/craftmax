@@ -458,11 +458,33 @@ export class NativeProduct {
     // Revocation/abort is synchronous, before a pending model can publish. Stop
     // is a separate safety transport and only its exact adapter receipt confirms.
     if (explicit && this.recoveryStop) this.recoveryStop.cancelled = true;
-    if (this.pausing) return this.pausing;
+    if (this.pausing) {
+      if (!explicit || this.pauseStopEpoch === undefined) return this.pausing;
+      // An epoch-scoped watchdog barrier cannot consume the owner's bare Stop.
+      // Preserve producer retirement custody, but dispatch the emergency barrier
+      // independently so a revoked scoped request cannot swallow owner intent.
+      if (this.ownerPausing) return this.ownerPausing;
+      const route = authority?.route ?? this.route;
+      const permitted = authority?.admit ?? (() => this.live && this.route === route);
+      if (!route || this.connector.routes.get(this.body) !== route || !permitted()) throw Error('native Stop custody revoked');
+      const binding = bindFsfBody({ body: this.body, connector: {
+        routes: this.connector.routes, on: this.connector.on.bind(this.connector), off: this.connector.off.bind(this.connector),
+        act: (op, body, args, options) => this.connector.act(op, body, args, { ...options,
+          admit: () => { const fence = options.admit(); return () => fence() && permitted() && this.connector.routes.get(body) === route; } }),
+      } });
+      const pending = this.pausing;
+      const emergency = binding.pause(binding.acquire('slow'));
+      this.ownerPausing = Promise.all([pending, emergency]).then(([retired, stopped]) => ({
+        ...retired, paused: retired.paused === true && stopped.paused === true,
+      })).finally(() => { binding.close(); this.ownerPausing = undefined; this.pausing = undefined; this.stopFence = undefined; });
+      this.pausing = this.ownerPausing;
+      return this.ownerPausing;
+    }
     const route = authority?.route ?? this.route;
     const stopArgs = authority?.stopEpoch === undefined ? {} : { owner_stop_epoch: authority.stopEpoch };
     const permitted = authority?.admit ?? (() => this.live && this.route === route);
     if (!route || this.connector.routes.get(this.body) !== route || !permitted()) throw Error('native Stop custody revoked');
+    this.pauseStopEpoch = authority?.stopEpoch;
     this.stopFence = () => this.connector.routes.get(this.body) === route && permitted();
     if (this.closed) {
       // A failed guest cannot resume, but operator Stop must still reach Paper.
@@ -497,7 +519,9 @@ export class NativeProduct {
       await this.confirmGuestCancellation(epoch);
       return result;
     };
-    this.pausing = Promise.resolve().then(operation).finally(() => { this.pausing = undefined; this.stopFence = undefined; });
+    this.pausing = Promise.resolve().then(operation).finally(() => {
+      if (!this.ownerPausing) { this.pausing = undefined; this.stopFence = undefined; }
+    });
     return this.pausing;
   }
   trace() { return this.host.trace(); }

@@ -1,6 +1,7 @@
 # Worker notes
 - Episodic Deck memory: `test/{episodic-timeline,native-timeline}.test.mjs`; `memory/timeline` is host advisory recall. Preserve it across memory/state projections and subscribe its SSE event. Block absence/nearby owner never proves air/authorship; need explicit same-cell changes.
 - Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
+- Deck watchdog: `examples/aide-command-deck/WORKER.md`; 20s/15 confirmed-zero window, unknown/lost receipts separate streaks; scoped retirement ACK precedes paused:true. A pending epoch-scoped watchdog Stop must not consume an explicit bare owner Stop. Guards: `test/watchdog-{owner-stop,settled-polls}.test.mjs`; refresh AST census after executable changes.
 - Stale product WAL: fresh deployment; keep old state.
 - Native Deck: optional body, owned routes/prefixes, fenced voice/HUD; Deck `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.

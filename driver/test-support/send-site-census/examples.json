@@ -726,9 +726,9 @@
   },
   "examples/aide-command-deck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "793909097473a985b7b9294c023c0e942ac01a91eec4e7ca5eba5e6534709439",
-    "callsSignature": "e3ddba2ca4046a3aaf437dfa51abcca19420d5d70ffc7de2200bc0eff56b3931",
-    "callCount": 254,
+    "executableSignature": "161432dc51a462bf8d64eb5e0b8b62cd1cb60cef5924c70b96bd027124e072d4",
+    "callsSignature": "107ee826d4dc1cf6e4e20bde0692075d379da97727106e1e3fb02a70428fef86",
+    "callCount": 271,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/constructor",
@@ -759,6 +759,12 @@
         "callee": "this.bodyBinding.act",
         "type": "CallExpression",
         "signature": "6bd77a832b8fb4b993a27741ac6c996edc775d2e11b0503df7df9fc2dc6df640"
+      },
+      {
+        "context": "<module>/NativeProduct/pause/binding",
+        "callee": "this.connector.act",
+        "type": "CallExpression",
+        "signature": "c25f80c2a11f5cefe339559bfedb8a947182759aa127eecbfa160e4e1c2ccbb6"
       },
       {
         "context": "<module>/NativeProduct/pause",
@@ -1570,7 +1576,7 @@
   },
   "examples/aide-command-deck/watchdog.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "a0ba2bcd476786fab6dbf0b908f3b48d382459bc5bbc0e7ee3518cbeba8db222",
+    "executableSignature": "44061cb089fbe001e73ba4750c8b9a1f9b8bdf78ae3b893b0b465005a172eeab",
     "callsSignature": "fd2374b1aec1e2f824da7dce88c6bd4d3e422350292a5ac12b610e7de83fc5ed",
     "callCount": 265,
     "sendSites": [],
