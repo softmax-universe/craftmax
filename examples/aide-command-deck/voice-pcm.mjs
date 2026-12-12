@@ -16,7 +16,7 @@ export function pcmVoiceRoute({sidecar,chat,captureVoiceChat,streamTranscribe,tr
     let stream,unavailable=false,bytes=0,committed=false,tail='',text='';const chunks=[];
     const valid=()=>{signal.throwIfAborted();if(thread!==sidecar.thread)throw Error('Conversation changed');};
     const send=value=>{valid();if(res.writableLength>65536)throw Error('Voice client stalled');res.write(JSON.stringify(value)+'\n');};
-    const partial=value=>{try {valid();if(typeof value!=='string' || value.length>4096)throw Error('Invalid transcript');text=value;send({type:'partial',text});}catch{abort.abort();}};
+    const partial=value=>{if(unavailable || committed)return;try {valid();if(typeof value!=='string' || value.length>4096)throw Error('Invalid transcript');text=value;send({type:'partial',text});}catch{abort.abort();}};
     try {
       res.writeHead(200,{'content-type':'application/x-ndjson','cache-control':'no-store'});res.flushHeaders();
       try {stream=streamTranscribe?.({onPartial:partial,signal});}catch{unavailable=true;}
@@ -35,14 +35,15 @@ export function pcmVoiceRoute({sidecar,chat,captureVoiceChat,streamTranscribe,tr
         if(tail.length>8192)throw Error('PCM frame too large');
       }
       valid();if(!committed || tail || !bytes)throw Error('Incomplete PCM turn');
-      if(stream && !unavailable)try {text=await stream.finish();}catch {signal.throwIfAborted();unavailable=true;}
+      if(stream && !unavailable)try {text=await stream.finish();}catch {signal.throwIfAborted();unavailable=true;stream.close();}
       if(!stream || unavailable){
         if(!transcribe)throw Error('Realtime unavailable');
         text=await transcribe(pcmWav(Buffer.concat(chunks)),{signal,contentType:'audio/wav'});
       }
       valid();if(typeof text!=='string' || !text.trim() || text.length>4096 || unsupportedChatControl.test(text))throw Error('Invalid transcript');
       // No HTTP/provider fallback after admission: an uncertain send is never replayed.
-      const receipt=await admit(text.trim(),{source:'voice'},turn);valid();send({type:'result',text:text.trim(),...receipt});res.end();
+      const finalText=text.trim();
+      const receipt=await admit(finalText,{source:'voice'},turn);valid();send({type:'result',text:finalText,...receipt});res.end();
     } catch {if(!res.destroyed){res.end(JSON.stringify({type:'error',error:'Voice failed; do not replay an uncertain turn'})+'\n');}}
     finally {abort.abort();stream?.close();clearTimeout(timer);res.off('close',disconnected);busy=false;}
   };

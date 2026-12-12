@@ -28,6 +28,24 @@ test('unavailable Realtime falls back once to same-turn PCM WAV',async t=>{
   f.c.append(Buffer.alloc(2400,7).toString('base64'));await f.c.finish();
   assert.equal(wav.toString('ascii',0,4),'RIFF');assert.equal(wav.readUInt32LE(24),24000);assert.equal(wav.length,2444);assert.deepEqual(f.calls,['fallback']);
 });
+test('late Realtime callbacks cannot replace batch transcript during admission',async t=>{
+  let partial,release,closed=false;
+  const admitting=new Promise(resolve=>{release=resolve;});
+  let started;const admissionStarted=new Promise(resolve=>{started=resolve;});
+  const admitted=[];
+  const f=await fixture(t,{
+    streamTranscribe:({onPartial})=>{partial=onPartial;return {
+      append:async()=>{},finish:async()=>{throw Error('final timeout');},close(){closed=true;},
+    };},
+    transcribe:async()=>{partial('late during fallback');return 'batch final';},
+    chat:async text=>{admitted.push(text);started();await admitting;return {accepted:true};},
+  });
+  f.c.append(Buffer.alloc(4800).toString('base64'));const result=f.c.finish();
+  await admissionStarted;
+  assert.equal(closed,true);partial('late realtime words');
+  release();assert.equal((await result).text,'batch final');
+  assert.deepEqual(admitted,['batch final']);assert.deepEqual(f.partials,[]);
+});
 test('120-second padded PCM frames count decoded bytes, not base64 padding',async t=>{
   const f=await fixture(t);const frame=Buffer.alloc(1024).toString('base64');
   for(let i=0;i<5625;i++){

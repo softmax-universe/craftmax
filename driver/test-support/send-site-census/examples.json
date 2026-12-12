@@ -3226,8 +3226,8 @@
   },
   "examples/aide-command-deck/voice-pcm.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "ae4372cd7b3b3c29a9307d0f88ff6f7e5222fe854919d3bd8d09ceffdb060ef0",
-    "callsSignature": "97e809ca3ab16081e431b54064fdce053a46cde6460bb0ff78726a58aebd69e2",
+    "executableSignature": "81d2f5c7624572e16606c98393e904bca214f65c2098eef68b6cb3425be1cc18",
+    "callsSignature": "061009971caa17d7ef187d095fa8bca424fff5908a5429c41be8baa3438962ef",
     "callCount": 67,
     "sendSites": [
       {
@@ -3246,7 +3246,7 @@
         "context": "<module>/pcmVoiceRoute",
         "callee": "send",
         "type": "CallExpression",
-        "signature": "749ed254f1929904fda3a75e333af1ea8073709b2d6041f5fbb81648836be60c"
+        "signature": "9352b354ac8cb00018f075330c5e6bdb37f3a700dda32e1400fd6ff297e111ba"
       }
     ],
     "imports": [
