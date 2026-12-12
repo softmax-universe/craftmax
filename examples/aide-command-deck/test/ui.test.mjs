@@ -783,7 +783,7 @@ test('Work renders live Fast/Slow loop context and Factory is a separate panel',
   assert.match(fast,/Recent receipts.*mc\.goto done 812ms/s);assert.match(fast,/Goal.*come here · active/s);
   assert.match(fast,/Prompt X-ray.*L1 ~300tok · L3 \(n\/a\)/s);assert.match(fast,/Plan.*come \{\}/s);
   assert.match(fast,/L1 · Standing policy.*Use exact receipt evidence <b>safely<\/b>/s);
-  assert.match(fast,/L3 · Owner request.*Not observed in native planner input/s);
+  assert.match(fast,/L3 · Owner request.*Not part of the native planner input/s);
   assert.equal(walk(h.$('loop-context')).some(node => node.tagName === 'B'),false);
   // Work carries no Factory content; Factory content only lives in the Factory panel.
   assert.doesNotMatch(fast,/Add mc\.sleep|Results queue|Factory tasks/);
