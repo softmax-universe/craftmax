@@ -16,9 +16,12 @@ async function fixture(t){
  t.after(()=>rmSync(dir,{recursive:true,force:true}));
  assert.equal(spawnSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',join(dir,'key'),'-out',join(dir,'cert'),'-days','1','-subj','/CN=localhost','-addext','subjectAltName=IP:127.0.0.1'],{stdio:'ignore'}).status,0);
  const cert=readFileSync(join(dir,'cert')),peers=new Set(),frames=[];
+ let frameWaiter;
+ const waitForFrames=count=>frames.length>=count?Promise.resolve():new Promise(resolve=>{frameWaiter={count,resolve};});
  const server=tls.createServer({cert,key:readFileSync(join(dir,'key'))},peer=>{
   let buffer='';peer.on('data',bytes=>{buffer+=bytes;let end;
    while((end=buffer.indexOf('\n'))>=0){const m=JSON.parse(buffer.slice(0,end));buffer=buffer.slice(end+1);frames.push(m);
+    if(frameWaiter&&frames.length>=frameWaiter.count){frameWaiter.resolve();frameWaiter=undefined;}
     if(m.method==='hello')peer.write(JSON.stringify({jsonrpc:'2.0',id:m.id,result:example('hello.result').result})+'\n');
    }
   });
@@ -26,7 +29,7 @@ async function fixture(t){
  server.on('connection',p=>{peers.add(p);p.on('error',()=>{});p.on('close',()=>peers.delete(p));});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  t.after(async()=>{for(const p of peers)p.destroy();await new Promise(r=>server.close(r));});
- return {url:`tls://127.0.0.1:${server.address().port}`,cert,frames,server};
+ return {url:`tls://127.0.0.1:${server.address().port}`,cert,frames,server,waitForFrames};
 }
 test('TLS exact payload commits once; authenticated stuck is consumed and terminal retires correlation',async t=>{
  const f=await fixture(t),tasks=new NativeTasks(),socket=tasks.tlsSocket(f.url,{ca:f.cert});
@@ -62,13 +65,13 @@ test('TLS asynchronous write failure never commits and closes tracking',async t=
  assert.throws(()=>tasks.register({id:'later'}),/native task correlation unavailable/);
 });
 
-test('TLS framing accepts proxy ws binary options and optional completion callback',async t=>{
+test('TLS framing accepts proxy ws binary options and optional completion callback',{timeout:5000},async t=>{
  const f=await fixture(t),socket=new TlsSocket(f.url,{ca:f.cert});
  t.after(()=>socket.terminate());socket.on('error',()=>{});await once(socket,'open');
  const frame=JSON.stringify({id:'proxy',method:'mc.stop',params:{body:'h_body',args:{}}});
  socket.send(frame,{binary:false});
  await new Promise((resolve,reject)=>socket.send(frame,{binary:false},error=>error?reject(error):resolve()));
- await new Promise(r=>setTimeout(r,20));
+ await f.waitForFrames(2);
  assert.equal(f.frames.filter(m=>m.id==='proxy').length,2);
 });
 
