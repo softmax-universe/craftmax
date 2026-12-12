@@ -1,22 +1,5 @@
 # craftmax Judge Craft (`.repopt/notes/judge.md`)
-- Deck watchdog acceptance: `examples/aide-command-deck/WORKER.md`; run `test/watchdog*.test.mjs` with native v4. Require steady progress, scoped retirement, late admissions, settled needs-help, Face failure and sibling-resume guards.
-- Native boot Stop evidence needs dispatch before boot resolves, a single dispatch for repeated requests, stale-route rejection, and guest cancellation before new work. Factory CI checks release restart against loopback and physical Deck behavior against owned Paper.
-- Deck: same scope/thread/history and read-only WAL reuse; missing or ambiguous scope rejected. Projection restore≠effects. `test/native-launch.test.mjs`: restart/removal/Duplex.
-- CB-7: require four exact PNG/request/rubric bindings, independent full-plot server/client equality, chest+hand+drop conservation and consumed-approval rejection. Authored judgments are fixed-case regression only.
-- Fabric upgrades: verify published proxy digest and explicit 26.4 (778), not auto-detect fallback; native full-suite proof remains required.
-- Fabric live-loop: `demo/fabric-server.md#one-command-creative-deck-loop`; require native gaze/HUD, distant chat admission, fill receipt+client blocks and reconnect. Status fixture≠LLM grounding.
-- BQ-1: `evals/build-quality/README.md` owns scan-only capture, raw receipts and halo validation. Scans≠Paper proof.
-- Mandatory repaired-main review instructions: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`; all remain active.
-
-- Required Deck HUD/trace/FSF review instructions: `docs/runbooks/build-quality-note-continuity.md#judge-deck-hud-trace-and-fsf`; all remain active.
-
-- Required rendered-critique review instructions: `docs/runbooks/build-quality-note-continuity.md#rendered-critique`; relocated instructions remain active.
-- Terminal wakes: lost-ACK/reconnect must preserve payload and app/thread/capability fences. Require settlement+cleanup, one Router/Speaker system input, intact chat provenance.
-- Required reading for trace, FSF, Deck HUD/voice, CB-4 and usage: [active judge fixture notes](../../docs/judge-fixture-notes.md). Verbatim relocation with provenance; all safety instructions still apply.
-
-## Review gotchas
-
-- Clear: distinguish roofs/null from confirmed surface; test reversed overlaps/full-depth stone. Recordings are not live-model proof. Skills: test state-near/query conflicts and harvest/smelt/sow-only production retrieval.
+- Required: [active judge integration notes](../../docs/runbooks/watchdog-integration-note-continuity.md#judge-integration-notes); relocated verbatim, all remain active.
 - Neutral-harness acceptance: run CraftMax-owned forbidden-identifier mutants and recorded-Pi Paper follow/goto/stop/build; admission or scripted decisions alone are not physical success or model-grounding proof.
 - Product AIDE2 proof: distinguish admission ACK from frontend.answered terminal receipt; compare original journal SDK envelope and exercise kill/EOF. Public relay/session tests are not private-backend/Paper acceptance.
 

@@ -1273,6 +1273,40 @@
       }
     ]
   },
+  "examples/aide-command-deck/test-support/ui-harness.mjs": {
+    "classification": "fixture-only",
+    "executableSignature": "e81b488ab695da73e9f0b6c97b1cde9aff006d2a49c1206e015a083257e6a7fa",
+    "callsSignature": "b70ace77780d650ea6ec2b029811c8ab3c9297d3adbe9eba3d973aa47be057da",
+    "callCount": 73,
+    "sendSites": [
+      {
+        "context": "<module>/harness/context",
+        "callee": "fetcher",
+        "type": "CallExpression",
+        "signature": "8e9aecb59f913cf90695569af3dcd4aeca4e437a7afb53dd1fc2f6e95655c22d"
+      }
+    ],
+    "imports": [
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:assert/strict",
+        "target": null,
+        "signature": "5f2256393e037332c49d8adc583be8cc8432c7eba86d2b455375d5b741631d71"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "node:vm",
+        "target": null,
+        "signature": "2c01db97f098c0745ffcbbc9ae3cb9ffb7d95c4d906a1a61ee43bf84b7603dec"
+      },
+      {
+        "kind": "ImportDeclaration",
+        "specifier": "../ui.mjs",
+        "target": "examples/aide-command-deck/ui.mjs",
+        "signature": "e33f3d0eaff9ce32834f2c135770e06c5ff0d58ccc37393b4da8564c854e1bbc"
+      }
+    ]
+  },
   "examples/aide-command-deck/trace.mjs": {
     "classification": "reviewed-runtime",
     "executableSignature": "3e1e5af89dba53ae80e0c079b2c93f8ea1772b8c09a68183c08328e827eeee9a",
