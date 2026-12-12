@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://softmax.com/craftmax/spec/v0.1/ops/mc.goto.json",
   "title": "mc.goto params",
-  "description": "Move within r blocks of integer coordinates or the visible owner (player), however the body moves. Omit both coordinates and player to target the body owner; partial coordinates are invalid.",
+  "description": "Move within r blocks of coordinates or a live entity/player. Omit all targets to come to the owner. r is arrival tolerance, not travel distance. Creative sandbox permits long-range travel; host world and permission restrictions still apply. Resolve named landmarks to observed coordinates.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -44,6 +44,9 @@
         },
         "player": {
           "$ref": "../defs.json#/$defs/player_id"
+        },
+        "entity": {
+          "$ref": "../defs.json#/$defs/entity_id"
         }
       },
       "oneOf": [
@@ -53,18 +56,74 @@
             "y",
             "z"
           ],
-          "not": {
-            "required": [
-              "player"
-            ],
-            "properties": {
-              "player": {}
-            }
-          },
           "properties": {
             "x": {},
             "y": {},
             "z": {}
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {}
+                }
+              },
+              {
+                "required": [
+                  "player"
+                ],
+                "properties": {
+                  "player": {}
+                }
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "entity"
+          ],
+          "properties": {
+            "entity": {}
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "x"
+                ],
+                "properties": {
+                  "x": {}
+                }
+              },
+              {
+                "required": [
+                  "y"
+                ],
+                "properties": {
+                  "y": {}
+                }
+              },
+              {
+                "required": [
+                  "z"
+                ],
+                "properties": {
+                  "z": {}
+                }
+              },
+              {
+                "required": [
+                  "player"
+                ],
+                "properties": {
+                  "player": {}
+                }
+              }
+            ]
           }
         },
         {
@@ -93,11 +152,16 @@
                 "properties": {
                   "z": {}
                 }
+              },
+              {
+                "required": [
+                  "entity"
+                ],
+                "properties": {
+                  "entity": {}
+                }
               }
             ]
-          },
-          "properties": {
-            "player": {}
           }
         }
       ]

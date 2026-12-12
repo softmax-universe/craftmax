@@ -12,6 +12,11 @@ public interface BodyPort {
     String ownerId();
     /** Null when the owner is offline or in another world. */
     Vec3 ownerPosition();
+    /** Resolve a current same-world target by its observed wire ID; null if unavailable. */
+    default Vec3 targetPosition(String id) { return ownerId().equals(id) ? ownerPosition() : null; }
+    /** Host-enabled creative travel, still subject to roam, collision and work policy. */
+    default boolean fastTravel() { return false; }
+    default void prepareTravel(Vec3 target) {}
     /** Fresh adapter-captured owner command context; null when unavailable. */
     default java.util.Map<String,Object> ownerSnapshot() { return null; }
     boolean canRoam(Vec3 to);

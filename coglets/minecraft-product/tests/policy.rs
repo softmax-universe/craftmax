@@ -73,6 +73,31 @@ fn installed_skills_reject_capability_injection_and_malformed_args() {
     }
 }
 #[test]
+fn general_follow_and_long_range_goto_preserve_observed_targets() {
+    for args in [json!({"entity":"h_dot","dist":2,"seconds":60}),
+        json!({"entity":"e_cow","dist":3,"seconds":30}),
+        json!({"player":"p_friend","dist":2,"seconds":10})] {
+        assert_eq!(skill(&step("follow", args.clone())).unwrap(), ("mc.follow", args));
+    }
+    for args in [json!({"x":10000,"y":88,"z":-10000}), json!({"entity":"h_dot"}), json!({"player":"p_friend"})] {
+        assert_eq!(skill(&step("goto", args.clone())).unwrap(), ("mc.goto", args));
+    }
+    for args in [json!({"entity":"Dot","dist":2,"seconds":30}),
+        json!({"entity":"h_dot","player":"p_friend","dist":2,"seconds":30}),
+        json!({"entity":12,"dist":2,"seconds":30})] {
+        assert!(skill(&step("follow",args)).is_err());
+    }
+    for args in [json!({"entity":"h_dot","x":1,"y":2,"z":3}),json!({"y":88}),json!({"x":30000001,"y":88,"z":0})] {
+        assert!(skill(&step("goto",args)).is_err());
+    }
+    let catalog: Value = serde_json::from_str(include_str!("../catalog.json")).unwrap();
+    let skills=catalog["skills"].as_array().unwrap();
+    let follow=skills.iter().find(|s|s["id"]=="follow").unwrap()["description"].as_str().unwrap();
+    assert!(follow.contains("[AI] Dot") && follow.contains("entity"));
+    let go=skills.iter().find(|s|s["id"]=="goto").unwrap()["description"].as_str().unwrap();
+    assert!(go.contains("NOT travel distance"));
+}
+#[test]
 fn owner_request_stages_real_sdk_llm_without_world_effects() {
     let mut h = MemoryHost::default(); let req = h.request();
     assert_eq!(req.len(), 32);
@@ -439,7 +464,7 @@ fn native_composites_reject_invalid_arguments_and_geometry() {
         step("blueprint", json!({"x":0,"y":70,"z":0,"shape":"floor","block":"minecraft:stone","size":{"x":2,"y":2,"z":2}})),
         step("blueprint", json!({"x":0,"y":70,"z":0,"shape":"floor","block":"minecraft:stone","size":{"x":2,"y":1,"z":2,"roof":false}})),
         step("blueprint", json!({"x":30_000_000,"y":70,"z":0,"shape":"floor","block":"minecraft:stone","size":{"x":2,"y":1,"z":2}})),
-        step("follow", json!({"dist":3,"seconds":4,"player":"p_other"})),
+        step("follow", json!({"player":"Dot","dist":3,"seconds":4})),
         step("follow", json!({"dist":9,"seconds":4})),
         step("follow", json!({"dist":3,"seconds":61})),
         step("follow", json!({"dist":3,"seconds":1.5})),

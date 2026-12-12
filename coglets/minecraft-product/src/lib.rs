@@ -266,7 +266,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
     let m = args.as_object().ok_or_else(bad)?;
     let (op, allowed): (&str, &[&str]) = match step.skill.as_str() {
         "come" => ("mc.goto", &[]),
-        "goto" => ("mc.goto", &["x", "y", "z", "r"]),
+        "goto" => ("mc.goto", &["x", "y", "z", "r", "entity", "player"]),
         "query" => ("mc.query", &["what"]),
         "dig" => ("mc.dig", &["x", "y", "z", "expectedBlock"]),
         "place" => ("mc.place", &["x", "y", "z", "block", "face"]),
@@ -279,7 +279,7 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
             &["x", "y", "z", "x2", "y2", "z2", "blocks", "floor_y"],
         ),
         "blueprint" => ("mc.blueprint", &["x", "y", "z", "shape", "block", "size"]),
-        "follow" => ("mc.follow", &["dist", "seconds"]),
+        "follow" => ("mc.follow", &["dist", "seconds", "entity", "player"]),
         "give" => ("mc.give", &["count"]),
         "stop" => ("mc.stop", &[]),
         "kb_search" => ("kb.search", &["q", "category", "k"]),
@@ -289,9 +289,27 @@ pub fn skill(step: &Step) -> Result<(&'static str, Value), HostError> {
     if m.keys().any(|k| !allowed.contains(&k.as_str())) {
         return Err(bad());
     }
-    if matches!(step.skill.as_str(), "goto" | "dig" | "place") {
+    if matches!(step.skill.as_str(), "dig" | "place") || (step.skill == "goto" && m.contains_key("x")) {
         for (key, low, high) in AXES {
             integer(m, key, low, high)?;
+        }
+    }
+    if matches!(step.skill.as_str(), "goto" | "follow") {
+        let selectors = ["entity", "player"].iter().filter(|k| m.contains_key(**k)).count();
+        let coordinates = ["x", "y", "z"].iter().filter(|k| m.contains_key(**k)).count();
+        if selectors > 1 || (selectors > 0 && coordinates > 0) || (coordinates > 0 && coordinates != 3) {
+            return Err(bad());
+        }
+        for key in ["entity", "player"] {
+            if let Some(v) = m.get(key) {
+                let id = v.as_str().ok_or_else(bad)?;
+                let prefix_ok = if key == "player" { id.starts_with("p_") }
+                    else { id.starts_with("e_") || id.starts_with("h_") };
+                if !prefix_ok || id.len() < 3 || id.len() > 72
+                    || !id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-') {
+                    return Err(bad());
+                }
+            }
         }
     }
     match step.skill.as_str() {
