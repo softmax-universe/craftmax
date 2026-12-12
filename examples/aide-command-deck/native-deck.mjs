@@ -191,7 +191,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         faceLabel = { body: target, text: shownText, until: Date.now() + 3000 };
         sidecar.emit('presence.update', { mood: 'done', label: shownText, detail: '', milestoneText: null });
         hud?.syncHud(sidecar.view);
-      } else if (shown && missionNow === 'working') {
+      } else if (!shown) {
+        heldReply.delete(target); // A refused reply must not let an earlier interim one stand in for it.
+      } else if (missionNow === 'working') {
         // Speech precedes the terminal report: keep it so a finished mission shows the owner's exact reply.
         heldReply.set(target, { mission: value.action.correlation_id, text: shownText });
       }

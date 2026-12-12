@@ -395,3 +395,18 @@ test('selecting a helper with a retained needs_help mission restores its presenc
   assert.equal(slow(f.sidecar.view).status, 'needs_help');
   assert.equal(f.sidecar.view.presence.mood, 'snag');
 });
+
+test('a refused final reply never promotes an earlier interim reply to the done label', async t => {
+  const f = await setup(t);
+  f.connector.act = async (op, _b, args) => ({ source: 'adapter', result: op !== 'mc.reply' ? { status: 'done', code: 'stopped' }
+    : args.text === 'I will check.' ? { status: 'done', code: 'shown', evidence: { shown: args.text } }
+      : { status: 'rejected', code: 'moderation_dropped' } });
+  const say = (text, id) => ({ type: 'speech.speak_chunk', guest: 'face', action: { id: id.repeat(32), correlation_id: mission, args: { text } } });
+  await f.say(emit => { emit(report('planning', 'working', 0, 1, 'planning')); emit(say('I will check.', 'b')); });
+  await new Promise(r => setTimeout(r, 20));
+  await f.say(emit => emit(say('Final answer.', 'c')), 'again');
+  await new Promise(r => setTimeout(r, 20));
+  await f.say(emit => emit(report('answered', 'done', 1, 1, 'answered')), 'again');
+  await new Promise(r => setTimeout(r, 20));
+  assert.notEqual(f.sidecar.view.presence.label, 'I will check.');
+});

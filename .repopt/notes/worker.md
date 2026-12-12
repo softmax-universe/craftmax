@@ -96,7 +96,7 @@
 
 - Deck `test/{progress,inspector,ui}.test.mjs`: counts≠ACKs. Select tab before expanding; only visible Errors read. UI/ARIA: README#ui-module-ownership.
 
-- Native Deck: README, `test/native-*.test.mjs`; release/`CRAFTMAX_INIT=1`. Node≠Paper/acoustics. Intent regressions: `test/{fsf-intent,native-intent,native-product-model}.test.mjs` and product Rust `--test policy`. Final Stop pins owner/route; reconnect drops old inventory.
+- Native Deck: README, `test/native-*.test.mjs`; release/`CRAFTMAX_INIT=1`. Node≠Paper/acoustics. Final Stop pins owner/route; reconnect drops old inventory.
 - Native Paper: guest state ≤16 KiB, receipt ≤8 KiB with truncation marker. Full action trace. Prose proof needs adult custody and committed observation. Cold WAMR setup may time out.
 
 - Inventory epochs fence snapshots/helper ABA; position updates preserve custody. POST timeout65s uncertain; never auto-retry.

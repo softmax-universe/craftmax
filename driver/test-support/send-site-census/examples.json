@@ -508,9 +508,9 @@
   },
   "examples/aide-command-deck/native-deck.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "f67ac2fbf47b1c4eed571a1739a9e2d34c09d032dea5e711f63d8282242a810d",
-    "callsSignature": "86b7b77d8dc685e84d807797f893b2ae828380bfb8f30f1da5d5f1e2eea56f3b",
-    "callCount": 524,
+    "executableSignature": "85095fec700f834463e81da54109b5e6983fd8502367334386c195ab79f3653b",
+    "callsSignature": "5ff8b45542db648844043f5c17db88ea369a909fd5f2bdc86a277c90c0391625",
+    "callCount": 525,
     "sendSites": [
       {
         "context": "<module>/nativeDeck/stop/binding",
