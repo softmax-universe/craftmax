@@ -97,7 +97,7 @@
 
 - Deck `test/{progress,inspector,ui}.test.mjs`: counts≠ACKs; only visible Errors read. UI: README#ui-module-ownership.
 
-- Native Deck: README, `test/native-*.test.mjs`; release/`CRAFTMAX_INIT=1`. Node≠Paper/acoustics. Final Stop pins owner/route; reconnect drops old inventory.
+- Deck: `test/native-*.test.mjs`; release/`CRAFTMAX_INIT=1`. Node≠Paper. Stop pins owner/route; reconnect drops inventory.
 - Native: state≤16KiB, receipts≤8KiB; summaries keep totals/truncation. Chat FIFO≤4 pins each snapshot. Plans fit32KiB frames. Full trace; prose needs adult custody/committed observations. Cold WAMR may time out.
 
 - Inventory epochs fence snapshots/helper ABA; position updates preserve custody. POST timeout65s uncertain; never auto-retry.
