@@ -3,6 +3,7 @@
 // retries any effect. Field names avoid token/secret/key words because the
 // sidecar sanitizer redacts such keys.
 
+import { policyText } from './prompt-text.mjs';
 const clip = (value, limit = 160) => {
   const text = typeof value === 'string' ? value : JSON.stringify(value) ?? '';
   return text.length > limit ? text.slice(0, limit - 1) + '…' : text;
@@ -126,8 +127,10 @@ export class NativeTelemetry {
     // Inspect the actual native planner input, not the optional legacy Speaker workspace.
     // Native product policy serializes these five sections in its llm.complete prompt.
     let input; try { input = JSON.parse(String(prompt)); } catch { /* Non-JSON/custom model input. */ }
+    // Raw planner input feeds the Slow Prompt panel (sanitized there); it is never part of snapshot().
+    ctx.input = input && typeof input === 'object' ? input : null;
     const sections = [
-      ['L1', 'Standing policy & output contract', input ? { instruction: input.instruction, output: input.output, finish: input.finish } : undefined],
+      ['L1', 'Standing policy & output contract', input ? policyText({ instruction: input.instruction, output: input.output, finish: input.finish }) : undefined],
       ['L2', 'Installed skill catalog', input?.catalog],
       ['L3', 'Owner request', input?.owner_request],
       ['L4', 'World observation', input?.observation_wire_json],
@@ -139,6 +142,9 @@ export class NativeTelemetry {
     })) };
     this.hop('product', 'slow', 'plan.request', `planner prompt ${bytes} bytes`, { correlation_id: undefined });
   }
+  // Latest live planner input for a body, or null before its first planner request.
+  plannerInput(body = this.body()) { return this.bodies.get(body ?? '_')?.input ?? null; }
+  clearPlannerInput(body) { const ctx = this.bodies.get(body ?? '_'); if (ctx) ctx.input = null; }
   xrayLayers() {
     const view = this.xray();
     if (!Array.isArray(view?.layers)) return null;
