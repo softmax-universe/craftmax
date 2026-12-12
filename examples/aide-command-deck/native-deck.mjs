@@ -254,14 +254,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       sidecar.emit('bus', { publisher: 'native/product', event: { ...value.action, args: busArgs }, direction: '<- Coglet' });
       // Cancellation reconciles a retired guest job. Its trace remains visible.
       // A report for a mission no owner request admitted is never displayed or tracked.
-      if (isLive(target) && admitted) {
-        const cancelled = value.action.args?.status === 'cancelled';
+      const cancelled = value.action.args?.status === 'cancelled';
+      const projected = isLive(target) && admitted && !cancelled && intents.report(target, value.action);
+      if (isLive(target) && admitted && (cancelled || projected)) {
         lastDisposition.set(target, cancelled ? undefined : value.action.args?.intent_status);
         if (cancelled) lastMission.delete(target); else lastMission.set(target, value.action.args?.mission);
       }
-      if (isLive(target) && admitted && value.action.args?.status !== 'cancelled') {
+      if (projected) {
         const args = value.action.args, mission = args?.mission;
-        intents.report(target, value.action);
         if (['needs_help', 'failed'].includes(args?.intent_status)) heldReply.delete(target);
         if (['needs_help', 'failed'].includes(args?.intent_status) && faceLabel?.body === target) {
           faceLabel = undefined; sidecar.projectPresence('tick');

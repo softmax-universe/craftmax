@@ -59,7 +59,8 @@ export function createNativeIntentFeed(sidecar, { selected, pinCustody }) {
       const admitted = state.projection.accept(event(missionSource, 'intent.report',
         { mission: a.mission, intent: String(a.intent ?? ''), status: a.intent_status, progress: a.progress }, ++state.mission));
       if (admitted && target === selected()) {
-        sidecar.emit('intent.report', { mission: a.mission, status: a.intent_status, progress: a.progress });
+        const slow = state.projection.snapshot().inspectors.find(i => i.id === 'slow');
+        sidecar.emit('intent.report', { mission: a.mission, status: slow.status, progress: slow.progress });
         show(target, state);
       }
       return admitted;

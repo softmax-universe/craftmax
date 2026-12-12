@@ -114,8 +114,15 @@ export class NativeProduct {
     this.epoch = 0;
     this.dispatchAbort = new AbortController();
     this.closeAbort = new AbortController();
-    this.host = createHost({ maxResponseBytes: hostOptions.maxBytes ?? plannerResponseBytes, ...hostOptions, onFailure: () => {
+    this.host = createHost({ maxResponseBytes: hostOptions.maxBytes ?? plannerResponseBytes, ...hostOptions, onFailure: error => {
       if (this.closed) return;
+      if (error && recoverableGuestError(error)) {
+        this.guestFailed = error;
+        this.needsRecovery = true;
+        this.needsCancel = true;
+        this.outputs.length = 0;
+        return; // Only a confirmed Paper Stop may reset this failed journal.
+      }
       // An owner Stop in flight keeps its custody until Paper's receipt settles; teardown follows it.
       if (this.pausing) this.pausing.catch(() => {}).finally(() => { if (!this.closed) this.close(); });
       else this.close();
@@ -335,6 +342,7 @@ export class NativeProduct {
       await this.host.resetProduct(() => this.check(epoch, stopFence));
       this.check(epoch, stopFence);
       this.outputs.length = 0;
+      this.pendingSurprises.length = 0;
       this.committedObservation = undefined;
     }
     this.check(epoch, stopFence);

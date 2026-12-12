@@ -291,6 +291,36 @@ test('a shown clarification never publishes done presence while the mission is w
   assert.equal(slow(f.sidecar.view).status, 'needs_help');
 });
 
+test('rejected terminal reports cannot promote a held Face reply', async t => {
+  const f = await setup(t);
+  f.connector.act = async (op, _b, args) => ({ source: 'adapter', result: op === 'mc.reply'
+    ? { status: 'done', code: 'shown', evidence: { shown: args.text } } : { status: 'done', code: 'stopped' } });
+  await f.say(emit => {
+    emit(report('working', 'working', 1));
+    emit({ type: 'speech.speak_chunk', guest: 'face', action: { id: 'b'.repeat(32), correlation_id: mission,
+      args: { text: 'Still building' } } });
+    const invalid = report('answered', 'done', 3);
+    invalid.action.args.progress.extra = true;
+    emit(invalid);
+  });
+  f.deck.refresh();
+  assert.equal(slow(f.sidecar.view).status, 'working');
+  assert.notEqual(f.sidecar.view.presence.mood, 'done');
+});
+
+test('Face and the inspector consume the same sanitized progress prose', async t => {
+  const f = await setup(t);
+  await f.say(emit => {
+    const r = report('working', 'working', 1);
+    r.action.args.progress.unit = 'private/internal_path';
+    emit(r);
+  });
+  assert.equal(slow(f.sidecar.view).progress.unit, 'items');
+  const events = f.sidecar.view.recent_events.filter(e => e.type === 'intent.report');
+  assert.equal(events.at(-1).data.progress.unit, 'items');
+  assert.equal(JSON.stringify(f.sidecar.view.presence).includes('internal_path'), false);
+});
+
 test('an answer-only mission never announces blocks placed', async t => {
   const f = await setup(t);
   await f.say(emit => { emit(report('planning', 'working', 0, 1, 'planning')); emit(report('answered', 'done', 0, 1, 'answered')); });

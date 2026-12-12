@@ -84,7 +84,11 @@ for(const error of ['recovered pending guest events require explicit reconciliat
     await assert.rejects(f.observe(1), /recovered pending|coglet deadline/);
     assert.equal(f.product.closed,false);
     assert.equal(f.product.needsRecovery,true);
+    await f.product.deliver({source:sources.world,kind:'world.surprise',seq:2, correlation_id:'1'.repeat(32),
+      payload:{reason:'blocked',key:'old-mission'}});
+    assert.equal(f.product.pendingSurprises.length,1);
     assert.equal((await f.product.pause()).paused,true);
+    assert.equal(f.product.pendingSurprises.length,0);
     assert.equal(f.resets(),1);
     assert.equal(f.product.busy,false);
     assert.equal(f.product.needsRecovery,false);
@@ -93,7 +97,7 @@ for(const error of ['recovered pending guest events require explicit reconciliat
   });
 }
 
-test('a real companion process refusal allows recovery after confirmed Paper Stop', async t => {
+for (const failure of ['refusal', 'deadline']) test(`a real companion process ${failure} allows recovery after confirmed Paper Stop`, async t => {
   const connector = new EventEmitter();
   const route = { server: 'paper', generation: 1 };
   connector.routes = new Map([['h_pip', route]]);
@@ -107,6 +111,7 @@ test('a real companion process refusal allows recovery after confirmed Paper Sto
     const { createInterface } = require('node:readline');
     createInterface({ input: process.stdin }).on('line', line => {
       const { id, op } = JSON.parse(line);
+      if (${JSON.stringify(failure)} === 'deadline' && op === 'event') return;
       console.log(JSON.stringify({ id, ok: op !== 'event',
         result: { revision: ${JSON.stringify(COGLET_REVISION)}, state: 'ready' },
         error: 'recovered pending guest events' }));
@@ -114,13 +119,13 @@ test('a real companion process refusal allows recovery after confirmed Paper Sto
   `;
   const product = new NativeProduct({ connector, server: 'paper', body: 'h_pip', owner: 'p_owner',
     modelPort: { dispatch() { assert.fail('unexpected model'); } },
-    stateRoot: '/unused', bin: process.execPath, args: ['-e', script] });
+    stateRoot: '/unused', bin: process.execPath, args: ['-e', script], timeoutMs: 300 });
   t.after(() => product.close());
   await product.boot();
   connector.emit('notification', { server: 'paper', message: { method: 'body.appeared',
     params: { body: 'h_pip', data: { owner: { player: 'p_owner', online: true } } } } });
   const refused = product.host.process;
-  await assert.rejects(product.chat('Hello'), /recovered pending guest events/);
+  await assert.rejects(product.chat('Hello'), /recovered pending guest events|coglet deadline/);
   await refused.exited;
   assert.equal(product.closed, false);
   assert.equal(product.needsRecovery, true);
