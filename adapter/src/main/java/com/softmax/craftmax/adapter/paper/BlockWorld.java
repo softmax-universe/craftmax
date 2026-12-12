@@ -334,7 +334,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         Block block = world.getBlockAt(x, y, z);
         if (scanAir(block.getType())) air.add(block);
     }
-    private List<Map<String,Object>> blocks(boolean near, int max, boolean explicitAir) {
+    private List<Map<String,Object>> blocks(boolean near, int max, boolean explicitAir, boolean includeState) {
         Location eye=entity.getEyeLocation(); int radius=near?(int)Math.ceil(reach()):SCAN_RADIUS;
         List<Block> candidates=new ArrayList<>(); World w=entity.getWorld();
         for(int x=eye.getBlockX()-radius;x<=eye.getBlockX()+radius;x++)
@@ -392,7 +392,7 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             candidates.addAll(0, recentAir);
         }
         // Deduplicate overlapping recent/support/log air before truncation.
-        return candidates.stream().map(b -> observation(b, explicitAir)).distinct().limit(max).toList();
+        return candidates.stream().map(b -> observation(b, includeState)).distinct().limit(max).toList();
     }
     static Map<String,Object> observation(Block block, boolean includeState) {
         String id = scanAir(block.getType()) ? "minecraft:air" : block.getType().getKey().toString();
@@ -405,8 +405,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         }
         return result;
     }
-    List<Map<String,Object>> near() { return blocks(true, 128, false); }
-    List<Map<String,Object>> stateScan() { return blocks(false, Integer.MAX_VALUE, false); }
+    List<Map<String,Object>> near() { return blocks(true, 128, false, false); }
+    List<Map<String,Object>> stateScan() { return blocks(false, Integer.MAX_VALUE, false, false); }
     List<Map<String,Object>> entities() {
         return entity.getNearbyEntities(16,16,16).stream()
             .filter(e -> !GolemVisual.isPart(e, new NamespacedKey(plugin, "golem_part")))
@@ -437,6 +437,9 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
         });
     }
     @Override public Map<String,Object> query(String what, Map<String,Object> args) {
+        if (what.equals("nearest_blocks")) {
+            return Map.of("what", what, "blocks", blocks(false, QUERY_LIMIT, true, Boolean.TRUE.equals(args.get("include_state"))));
+        }
         if (!what.equals("structure")) return query(what);
         Location feet=entity.getLocation(); World world=entity.getWorld();
         return StructureQuery.observe(new StructureQuery.Cell(feet.getBlockX(),feet.getBlockY(),feet.getBlockZ()), args,
@@ -453,10 +456,9 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             });
     }
     public Map<String,Object> query(String what) {
-        if (what.equals("structure")) return query(what,Map.of());
+        if (what.equals("structure") || what.equals("nearest_blocks")) return query(what,Map.of());
         return switch(what) {
             case "ground" -> ground();
-            case "nearest_blocks" -> Map.of("what",what,"blocks",blocks(false, QUERY_LIMIT, true));
             case "inventory" -> Map.of("what",what,"inventory",inventory());
             case "entities" -> Map.of("what",what,"entities",entities());
             case "clear_path" -> Map.of("what",what,"clear",owner.get()!=null && owner.get().isOnline() && visible(owner.get()));

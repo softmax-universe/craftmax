@@ -155,6 +155,21 @@ test('query requires a supported question and returns its typed answer, not an e
   }
 });
 
+test('nearest_blocks alone accepts an opt-in for strict property-bearing query rows', () => {
+  for (const include_state of [false, true]) accepts('mc.query', {what: 'nearest_blocks', include_state});
+  for (const include_state of ['true', 1, null]) refuses('mc.query', {what: 'nearest_blocks', include_state});
+  for (const what of ['inventory', 'entities', 'clear_path', 'ground', 'owner', 'structure']) {
+    for (const include_state of [false, true]) refuses('mc.query', {what, include_state});
+  }
+  const row = {pos: point, block: 'minecraft:oak_log'};
+  const query = block => validateResult('mc.query', result({what: 'nearest_blocks', blocks: [block]})).ok;
+  assert.equal(query(row), true);
+  assert.equal(query({...row, state: 'minecraft:oak_log[axis=x]'}), true);
+  for (const state of [null, true, '', 'x'.repeat(513)]) assert.equal(query({...row, state}), false);
+  assert.equal(query({...row, extra: true}), false);
+  assert.equal(query({...row, block: 'minecraft:oak_log[axis=x]'}), false);
+});
+
 test('state requires the complete pushed observation with strict nested shapes', () => {
   const data = { pos: point, hp: 20, inventory: [], owner: { online: true, pos: point },
     near: answers.nearest_blocks.blocks, scan: [], entities: answers.entities.entities, task: null };

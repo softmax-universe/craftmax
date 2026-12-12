@@ -97,6 +97,8 @@ class BlockWorldTest {
         when(world.getMaxHeight()).thenReturn(65);
         when(world.isChunkLoaded(anyInt(), anyInt())).thenReturn(true);
         Block log = block(world, 0, 0, Material.OAK_LOG);
+        String logState = "minecraft:oak_log[axis=x]";
+        when(log.getBlockData().getAsString(true)).thenReturn(logState);
         Block nextToLog = block(world, -1, 0, Material.CAVE_AIR);
         Block recent = block(world, -2, 1, Material.AIR);
         Block occluded = block(world, 1, 0, Material.AIR);
@@ -133,7 +135,14 @@ class BlockWorldTest {
         assertEquals(blocks.size(), blocks.stream().distinct().count());
         assertFalse(blocks.contains(wire(1, 0, "minecraft:air")));
         assertFalse(blocks.contains(wire(-2, 0, "minecraft:air")));
-        assertEquals(List.of(wire(0, 0, "minecraft:oak_log")), port.stateScan());
+        var plainLog = wire(0, 0, "minecraft:oak_log");
+        assertTrue(blocks.contains(plainLog));
+        assertEquals(blocks, port.query("nearest_blocks", Map.of("include_state", false)).get("blocks"));
+        var enrichedLog = new java.util.HashMap<>(plainLog);
+        enrichedLog.put("state", logState);
+        var expected = blocks.stream().map(row -> row.equals(plainLog) ? enrichedLog : row).toList();
+        assertEquals(expected, port.query("nearest_blocks", Map.of("include_state", true)).get("blocks"));
+        assertEquals(List.of(plainLog), port.stateScan());
         assertEquals(port.stateScan(), port.near());
 
         for (int x = 32; x < 64; x++) port.rememberMutation(block(world, x, 0, Material.AIR));

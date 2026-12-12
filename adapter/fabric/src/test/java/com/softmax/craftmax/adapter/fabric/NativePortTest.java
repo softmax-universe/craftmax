@@ -535,6 +535,23 @@ class NativePortTest {
         assertEquals("interrupted",body.commit(place(),Blocks.AIR.defaultBlockState().toString(),()->true).code());
         verify(level,never()).setBlock(any(),any(),anyInt()); assertEquals(3,hand.get().getCount());
     }
+    @Test void explicitPlacementStateIsRefusedBeforeWorldOrCargoWrites() {
+        when(level.getBlockState(target)).thenReturn(Blocks.AIR.defaultBlockState());
+        hand.set(new ItemStack(Blocks.DIRT,3));
+        allowed(true);
+        var args = new HashMap<>(place().args());
+        args.put("state", "minecraft:dirt");
+        var action = new Action("state", "mc.place", "h_native", 10, args);
+        var receipt = new AtomicReference<Result>();
+        body.submit(action, receipt::set);
+        assertEquals("rejected", receipt.get().status());
+        assertEquals("unsupported", receipt.get().code());
+        assertEquals("interrupted", body.commit(action, Blocks.AIR.defaultBlockState().toString(), () -> true).code());
+        verify(body, never()).useAllowed(any(), any());
+        verify(level, never()).setBlock(any(), any(), anyInt());
+        verify(entity, never()).setItemSlot(any(), any());
+        assertEquals(3, hand.get().getCount());
+    }
     @Test void placementConsumesExactlyOne() {
         when(level.getBlockState(target)).thenReturn(Blocks.AIR.defaultBlockState()); hand.set(new ItemStack(Blocks.DIRT,3)); allowed(true);
         assertEquals("placed",body.commit(place(),Blocks.AIR.defaultBlockState().toString(),()->true).code());

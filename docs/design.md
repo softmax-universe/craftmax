@@ -250,9 +250,12 @@ material restrictions, inventory accounting and protection callbacks are unchang
 
 Placement still writes one cell: door halves (`half=lower|upper`) and bed parts
 (`part=foot|head`) must be placed separately under the normal safety rules.
-`mc.query nearest_blocks` includes a canonical Bukkit `state` string on observed
-blocks with properties, while `block` remains the plain resource ID. Periodic
-`mc.state` near/scan shapes remain unchanged. No hidden blocks become observable.
+Fabric and the client adapter refuse `mc.place.state` with `unsupported` before
+placement. Query `nearest_blocks` with `include_state: true` to get a canonical
+Bukkit `state` string from Paper on visible blocks with properties. When the flag
+is omitted or false, rows contain only `pos` and the plain resource ID `block`.
+Fabric and the client adapter always return plain rows. Periodic `mc.state`
+near/scan entries retain their strict `{pos, block}` shape.
 
 ## Checked job programs (#88)
 

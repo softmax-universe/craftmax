@@ -267,6 +267,7 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
     @Override public String block(Action a) { return claimed(at(a)) ? blockId(level().getBlockState(at(a))) : "minecraft:air"; }
     @Override public String snapshot(Action a) { return claimed(at(a)) ? level().getBlockState(at(a)).toString() : "unclaimed"; }
     @Override public String check(Action a, String original) {
+        if (a.op().equals("mc.place") && a.args().containsKey("state")) return "unsupported";
         BlockPos p = at(a); String refusal = access(p); if (refusal != null) return refusal;
         BlockState current = level().getBlockState(p);
         if (original != null && !current.toString().equals(original)) return "target_changed";

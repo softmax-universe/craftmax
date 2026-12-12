@@ -33,6 +33,10 @@
             "structure"
           ]
         },
+        "include_state": {
+          "type": "boolean",
+          "description": "nearest_blocks only. Paper includes canonical block properties when true. Omitted or false returns plain pos/block rows."
+        },
         "seed": {
           "$ref": "../defs.json#/$defs/pos",
           "description": "Optional structure seed; must be a solid loaded claimed block."
@@ -52,14 +56,23 @@
           "properties": {
             "what": {
               "const": "structure"
-            }
+            },
+            "include_state": false
+          }
+        },
+        {
+          "properties": {
+            "what": {
+              "const": "nearest_blocks"
+            },
+            "seed": false,
+            "floor_y": false
           }
         },
         {
           "properties": {
             "what": {
               "enum": [
-                "nearest_blocks",
                 "inventory",
                 "entities",
                 "clear_path",
@@ -68,7 +81,8 @@
               ]
             },
             "seed": false,
-            "floor_y": false
+            "floor_y": false,
+            "include_state": false
           }
         }
       ]
@@ -134,7 +148,7 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 512,
-                    "description": "Canonical Bukkit block-data string when this observed block has state properties. block remains the plain resource ID."
+                    "description": "Canonical Bukkit block-data string for Paper include_state queries when this observed block has properties. block remains the plain resource ID."
                   }
                 }
               },
