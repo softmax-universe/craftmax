@@ -1,5 +1,5 @@
 # Worker notes
-- Deck Memory: shared view/search; counts include gaze/receipts. KB=`docs/knowledge`. Test: `test/ui-memory-search.test.mjs`; DOM: `scripts/smoke-coglet/memory-ui.mjs`.
+- Deck Memory: shared view/search; counts include gaze/receipts. KB=`minecraft-kb.mjs` (26.4). Test: `test/ui-memory-search.test.mjs`; DOM: `scripts/smoke-coglet/memory-ui.mjs`.
 - Timeline: `test/{episodic-timeline,native-timeline}.test.mjs`; preserve recall/SSE. Absence≠air/authorship; require same-cell changes.
 - Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
 - Stale WAL: deploy fresh; retain old state.
@@ -95,7 +95,6 @@
 
 - PCM ≤2MB; cancel on disconnect/deadline. TTS max2 retries (network/429/5xx), status retained/body redacted. Busy chat <=4/4096 bytes, discarded on Stop/custody loss. Tests≠acoustics.
 
-- Deck `test/{progress,inspector,ui}.test.mjs`: counts≠ACKs; expand selected tab. UI/ARIA: README#ui-module-ownership.
 - Deck `test/{progress,inspector,ui}.test.mjs`: counts≠ACKs; only visible Errors read. UI: README#ui-module-ownership.
 
 - Deck: `test/native-*.test.mjs`; release/`CRAFTMAX_INIT=1`. Node≠Paper. Stop pins owner/route; reconnect drops inventory.

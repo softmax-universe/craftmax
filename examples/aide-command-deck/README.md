@@ -284,7 +284,7 @@ Click any `memory/*` graph node to open its compact view and focus Memory Search
 The shared search bar filters collapsed entry text immediately; choose Active coglet
 or All Memory (Timeline, World & Builds, Skills, Profile, Minecraft KB, Updates).
 Counts show matching entries, not occurrences. Clear restores the current scope.
-Minecraft KB renders the curated Java 1.21.8 mechanics pages from `docs/knowledge`;
+Minecraft KB renders the bundled Java 26.4 entries from `minecraft-kb.mjs`;
 references and remembered context remain advisory, never action authority.
 
 ## Optional push-to-talk and spoken replies
