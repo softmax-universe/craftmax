@@ -2029,7 +2029,7 @@ Kind: task. Done code: `placed`. Source: `spec/v0.1/ops/mc.place.json`.
           "type": "string"
         },
         "state": {
-          "description": "Optional Bukkit block-data string (minecraft:oak_stairs[facing=north,half=top]) or property suffix ([facing=north,half=top]). Must match block; explicit properties override face. Invalid properties/values reject with bad_args. Places one cell only: door halves and bed parts must be placed separately within normal safety rules.",
+          "description": "Paper-only Bukkit block-data string (minecraft:oak_stairs[facing=north,half=top]) or property suffix ([facing=north,half=top]). Fabric and the client adapter reject it with unsupported. Must match block; explicit properties override face. Invalid properties/values reject with bad_args. Places one cell only: door halves and bed parts must be placed separately within normal safety rules.",
           "maxLength": 512,
           "minLength": 1,
           "type": "string"
@@ -2872,7 +2872,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
                     "$ref": "../defs.json#/$defs/pos"
                   },
                   "state": {
-                    "description": "Canonical Bukkit block-data string when this observed block has state properties. block remains the plain resource ID.",
+                    "description": "Canonical Bukkit block-data string for Paper include_state queries when this observed block has properties. block remains the plain resource ID.",
                     "maxLength": 512,
                     "minLength": 1,
                     "type": "string"
@@ -3053,6 +3053,7 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
       "oneOf": [
         {
           "properties": {
+            "include_state": false,
             "what": {
               "const": "structure"
             }
@@ -3063,8 +3064,17 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
             "floor_y": false,
             "seed": false,
             "what": {
+              "const": "nearest_blocks"
+            }
+          }
+        },
+        {
+          "properties": {
+            "floor_y": false,
+            "include_state": false,
+            "seed": false,
+            "what": {
               "enum": [
-                "nearest_blocks",
                 "inventory",
                 "entities",
                 "clear_path",
@@ -3081,6 +3091,10 @@ Kind: instant. Done code: `queried`. Source: `spec/v0.1/ops/mc.query.json`.
           "maximum": 2048,
           "minimum": -2048,
           "type": "integer"
+        },
+        "include_state": {
+          "description": "nearest_blocks only. Paper includes canonical block properties when true. Omitted or false returns plain pos/block rows.",
+          "type": "boolean"
         },
         "seed": {
           "$ref": "../defs.json#/$defs/pos",
