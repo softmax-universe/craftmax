@@ -4,6 +4,7 @@ import { playProfile } from '../../connector/play-profile.mjs';
 import { CogletHost } from './coglet-host.mjs';
 import { validNativeChat } from './native-chat-text.mjs';
 import { guestReceipt } from './native-receipt.mjs';
+import { actWithApproach } from './native-approach.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
 import { TIMELINE_INSTRUCTION } from './episodic-timeline.mjs';
 import { performance } from 'node:perf_hooks';
@@ -26,15 +27,20 @@ const observationBytes = 16384; // Matches the Minecraft product guest's wire_js
 // The planner reply can carry a JSON-escaped observation and up to 15 receipts
 // plus their arguments in one prompt. The companion's input frame stays 32 KiB.
 const plannerResponseBytes = 1024 * 1024;
+const MAX_BATCH = 8;
+const STEP_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['skill', 'args_json'],
+  properties: { skill: { type: 'string', enum: skills }, args_json: { type: 'string', maxLength: maxArgsBytes } },
+};
 export const NATIVE_DECISION_SCHEMA = Object.freeze({
   type: 'object', additionalProperties: false, required: ['action'],
   properties: {
     thought: { description: 'Brief internal operational status, without detailed reasoning.', anyOf: [{ type: 'string', minLength: 1, maxLength: 160 }, { type: 'null' }] },
     reply: { description: 'Explicit owner-facing speech, or null for silent steps.', anyOf: [{ type: 'string', maxLength: 1024 }, { type: 'null' }] },
-    action: { anyOf: [{ type: 'null' }, {
-      type: 'object', additionalProperties: false, required: ['skill', 'args_json'],
-      properties: { skill: { type: 'string', enum: skills }, args_json: { type: 'string', maxLength: maxArgsBytes } },
-    }] },
+    action: { anyOf: [{ type: 'null' }, STEP_SCHEMA] },
+    // Bounded sequential batch run by the Fast Loop without a planner call per step.
+    actions: { description: 'Up to 8 grounded steps run in order; null when using action.',
+      anyOf: [{ type: 'null' }, { type: 'array', maxItems: MAX_BATCH, items: STEP_SCHEMA }] },
   },
 });
 
@@ -43,8 +49,13 @@ function decisionSchema(advertisedOps) {
   const available = skills.filter(skill => allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
   const schema = structuredClone(NATIVE_DECISION_SCHEMA);
   const [noAction, action] = schema.properties.action.anyOf;
-  if (available.length) action.properties.skill.enum = available;
-  else schema.properties.action = noAction;
+  if (available.length) {
+    action.properties.skill.enum = available;
+    schema.properties.actions.anyOf[1].items.properties.skill.enum = available;
+  } else {
+    schema.properties.action = noAction;
+    delete schema.properties.actions;
+  }
   return schema;
 }
 
@@ -378,8 +389,10 @@ export class NativeProduct {
           try {
             // The successor reconciles with Paper Stop. A late receipt must not
             // hold the retired journal owner open or reach the guest.
+            const act = (o, a, d) => this.bodyBinding.act(this.lease, o, a, { deadline_s: d });
             outcome = await Promise.race([retired,
-              (async () => this.bodyBinding.act(this.lease, op, args, { deadline_s }))()]);
+              (async () => actWithApproach({ act, op, args, deadline_s, playProfile: this.playProfile,
+                onStep: info => this.tel('hop', 'fast', 'paper', 'mc.goto', info.note, info) }))()]);
           } finally {
             signal.removeEventListener('abort', abandonReceipt);
             this.timeline?.active?.delete(output.action.id);

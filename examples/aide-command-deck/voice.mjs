@@ -8,10 +8,15 @@ import {pipeline} from 'node:stream/promises';
 import {randomUUID} from 'node:crypto';
 export function configuredVoice(env=process.env) {
   if (!env.OPENAI_API_KEY) return {}; return {transcribe:providerSTT({key:env.OPENAI_API_KEY,endpoint:env.VOICE_STT_ENDPOINT,model:env.VOICE_STT_MODEL,language:env.VOICE_STT_LANGUAGE,prompt:env.VOICE_STT_PROMPT}),
-    speak:providerTTS({key:env.OPENAI_API_KEY,endpoint:env.VOICE_TTS_ENDPOINT,model:env.VOICE_TTS_MODEL,voice:env.VOICE_TTS_VOICE,speed:env.VOICE_TTS_SPEED}),
+    speak:providerTTS({key:env.OPENAI_API_KEY,endpoint:env.VOICE_TTS_ENDPOINT,model:env.VOICE_TTS_MODEL,voice:env.VOICE_TTS_VOICE,speed:env.VOICE_TTS_SPEED,retries:env.VOICE_TTS_RETRIES===undefined?undefined:Number(env.VOICE_TTS_RETRIES)}),
     realtime:openAIProvider({key:env.OPENAI_API_KEY,config:deckSessionConfig}),
   }; }
-export function voiceRoutes({sidecar,chat,captureVoiceChat,transcribe,speak,timeoutMs=15000}) {
+export const voiceFailure=(kind,error,tail,log=console.warn)=>{
+  const status=Number.isInteger(error?.status)?error.status:undefined;
+  log(`[voice] ${kind} failed: status=${status??'none'} attempts=${error?.attempts??1} ${error?.message??error}`);
+  return Error(`${kind} failed${status?` (HTTP ${status})`:''}; ${tail}`);
+};
+export function voiceRoutes({sidecar,chat,captureVoiceChat,transcribe,speak,timeoutMs=15000,log=console.warn}) {
   const busy=new Set(), recordings=new Map();
   return async (req,res,json) => {
     const stt=req.url === '/api/voice/stt', kind=stt?'STT':'TTS';
@@ -63,7 +68,7 @@ export function voiceRoutes({sidecar,chat,captureVoiceChat,transcribe,speak,time
       const thread=recording?.thread ?? sidecar.thread; if (!thread)throw Error('CraftMax conversation not ready');
       if (sidecar.thread!==thread)throw Error('Conversation changed; discarded recording');
       if (stt) {
-        let text; try {text=await provider(body,{signal,contentType:type === 'audio/wav' ? 'audio/wav' : 'audio/webm'});} catch {throw Error('STT failed; check server configuration or retry a new turn');}
+        let text; try {text=await provider(body,{signal,contentType:type === 'audio/wav' ? 'audio/wav' : 'audio/webm'});} catch(error) {throw voiceFailure('STT',error,'check server configuration or retry a new turn',log);}
         signal.throwIfAborted(); if (sidecar.thread !== thread)throw Error('Conversation changed; discarded transcript');
         if (typeof text !== 'string' || !text.trim() || text.length>4096 || unsupportedChatControl.test(text))throw Error('Invalid or empty transcript');
         text=text.trim(); // chat() rechecks live helper/owner and relay custody at actual admission.
@@ -76,7 +81,7 @@ export function voiceRoutes({sidecar,chat,captureVoiceChat,transcribe,speak,time
         const message=sidecar.view.chat.find(m=>m.id===p.id && m.thread===thread);
         if (!message || !['cogent','assistant'].includes(message.role) || typeof message.text !== 'string' ||
             !message.text.trim() || message.text.length>4096)throw Error('Expected a retained helper reply (max 4096 characters)');
-        let audio; try {audio=await provider(message.text,{signal,format});} catch {throw Error('TTS failed; check server configuration');}
+        let audio; try {audio=await provider(message.text,{signal,format});} catch(error) {throw voiceFailure('TTS',error,'check server configuration',log);}
         if (format === 'pcm') {
           signal.throwIfAborted();
           // pipeline owns drain/backpressure, upstream cancellation and socket

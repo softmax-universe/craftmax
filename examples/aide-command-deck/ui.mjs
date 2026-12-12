@@ -111,6 +111,7 @@ ${diagnosticsHTML}
     try {
       const value = object(ingest(event, 'snapshot').data);
       ${native ? 'observeNativeModels(value.status,true);' : 'observeModels(value.status); modelState++;'}
+      adoptServerSession(value.server_session);
       overview = value; invalidateInventory();
       voice.seed(list(value.chat).filter(message => message.role !== 'thought' && message.type !== 'chat.thought'));
       messages = []; for (const entry of list(value.recent_events)) appendFeed(messages,entry);

@@ -57,10 +57,10 @@ for (const stopQueued of [false, true]) test('idle observation admits settings a
   const voiceChat = c.captureVoiceChat();
   if (stopQueued) {
     assert.equal((await voiceChat('Queued transcript')).accepted, true);
-    await assert.rejects(c.chat('Competing owner chat'), /busy/);
+    assert.equal((await c.chat('Competing owner chat')).queued, true);
   } else {
     assert.equal((await c.chat('Queued owner turn')).accepted, true);
-    await assert.rejects(voiceChat('Competing transcript'), /busy/);
+    assert.equal((await voiceChat('Competing transcript')).queued, true);
   }
   await assert.rejects(c.setModels(models), /active turn/);
   assert.throws(() => c.action('mc.query', { what: 'owner' }), /Stop before replacing/);
@@ -75,7 +75,7 @@ for (const stopQueued of [false, true]) test('idle observation admits settings a
   if (stopped) assert.equal((await stopped).paused, true);
   await new Promise(setImmediate);
   assert.deepEqual(delivered.map(e => e.kind), stopQueued
-    ? ['world.observation', 'host.cancel'] : ['world.observation', 'world.observation', 'user.request']);
+    ? ['world.observation', 'host.cancel'] : ['world.observation', 'world.observation', 'user.request', 'user.request']);
   const errors = events.filter(e => e.type === 'error').map(e => e.data.message);
   if (stopQueued) assert.deepEqual(errors, ['native product custody revoked']);
   else {
@@ -313,4 +313,27 @@ test('Duplex retires the old server session after a helper switch and requires f
   await assert.rejects(post('turn', turn), /already consumed/);
   assert.deepEqual(events.filter(e => e.type === 'chat.message').map(e => [e.data.body, e.data.text]),
     [['h_dot', 'Hello Dot']]);
+});
+
+test('owner chat during an active turn is queued, coalesced, bounded and delivered as one follow-up', async t => {
+  const entered = deferred(), commit = deferred(), delivered = [];
+  const { deck, connector } = await setup(t, {
+    async event(_guest, event) {
+      delivered.push(event);
+      if (delivered.length === 1) { entered.resolve(); await commit.promise; }
+    },
+  });
+  connector.emit('notification', { server: 'paper', message: { method: 'body.appeared', params: { body: 'h_pip', seq: 1,
+    data: { owner: { player: 'p_owner', online: true } } } } });
+  connector.emit('notification', { server: 'paper', message: { method: 'mc.state', params: { body: 'h_pip', seq: 2,
+    data: { pos: { x: 2, y: 64, z: 0 }, owner: { player: 'p_owner', online: true } } } } });
+  await entered.promise;
+  const c = deck.controls;
+  assert.equal((await c.chat('first')).accepted, true);
+  for (const text of ['second', 'third', 'fourth', 'fifth']) assert.equal((await c.chat(text)).queued, true);
+  await assert.rejects(c.chat('sixth'), /Too many owner messages queued/);
+  commit.resolve();
+  for (let i = 0; i < 5; i++) await new Promise(setImmediate);
+  const requests = delivered.filter(e => e.kind === 'user.request');
+  assert.equal(requests.length, 2, 'first turn plus one coalesced follow-up');
 });

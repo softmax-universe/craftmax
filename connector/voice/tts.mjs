@@ -1,17 +1,37 @@
 // OpenAI-compatible audio egress. Credentials and endpoint are host configuration only.
 export function providerTTS({key, endpoint='https://api.openai.com/v1/audio/speech',
-  model='gpt-4o-mini-tts', voice='alloy', speed=1.25, transport=fetch}) {
+  model='gpt-4o-mini-tts', voice='alloy', speed=1.25, transport=fetch,
+  retries=2, backoffMs=250, sleep=ms=>new Promise(r=>setTimeout(r,ms))}) {
   if (!key || new URL(endpoint).protocol !== 'https:') throw Error('HTTPS TTS and server key required');
   if (!['number','string'].includes(typeof speed) || String(speed).trim()==='' || !Number.isFinite(Number(speed)))
     throw Error('Finite TTS speed required');
   speed=Math.max(0.5,Math.min(2.0,Number(speed)));
   return async (text,{signal,format='mp3'}) => {
     if (!['mp3','pcm'].includes(format)) throw Error('Unsupported TTS format');
-    const response = await transport(endpoint,{method:'POST',signal,redirect:'error',
-      headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},
-      body:JSON.stringify({model,voice,speed,input:text,response_format:format,
-        ...(model==='gpt-4o-mini-tts'?{instructions:'Speak briskly, naturally, and concisely.'}:{})})});
-    if (!response.ok) {await response.body?.cancel();throw Error('TTS failed');}
+    // Bounded retry for transient provider/network faults only (429, 5xx, transport
+    // errors). Auth/validation failures (other 4xx) are not retried. The real HTTP
+    // status is preserved on the error (never the provider body or credentials).
+    let response, failure;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      if (attempt) await sleep(backoffMs * 2 ** (attempt - 1));
+      signal?.throwIfAborted();
+      failure = undefined;
+      try {
+        response = await transport(endpoint,{method:'POST',signal,redirect:'error',
+          headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},
+          body:JSON.stringify({model,voice,speed,input:text,response_format:format,
+            ...(model==='gpt-4o-mini-tts'?{instructions:'Speak briskly, naturally, and concisely.'}:{})})});
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        failure = Object.assign(Error('TTS failed (network error)'),{attempts:attempt+1,cause:error?.code ?? error?.name});
+        continue;
+      }
+      if (response.ok) break;
+      await response.body?.cancel();
+      failure = Object.assign(Error(`TTS failed (HTTP ${response.status})`),{status:response.status,attempts:attempt+1});
+      if (response.status !== 429 && response.status < 500) break;
+    }
+    if (failure) throw failure;
     // PCM is raw 24 kHz signed 16-bit LE mono, not a WAV container. Bound it
     // incrementally; cancellation/backpressure propagate to the provider body.
     if (format === 'pcm') {

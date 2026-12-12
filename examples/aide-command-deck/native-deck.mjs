@@ -338,6 +338,34 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       observe({ server: 'paper', message: { jsonrpc: '2.0', method: 'mc.state', params: state } });
     return product;
   }
+  // Owner chat that arrives while this helper's own turn is running is queued
+  // (bounded, coalesced) and admitted as one follow-up turn when it ends, instead
+  // of being rejected. Stop, custody changes and other busy states still reject.
+  const queuedChat = new Map(), MAX_QUEUED_CHAT = 4;
+  function queueWhileBusy(target, text, ownerSnapshotJson) {
+    const product = products.get(target);
+    if (!product?.turnBusy || product.pausing || product.closed || product.needsRecovery || transitioning ||
+      startups.has(target) || directWork.has(target) || !product.current(product.epoch) ||
+      [...products.values()].some(p => p !== product && isLive(p.body) && (p.turnBusy || p.pausing)) ||
+      [...directWork].some(([, work]) => work.live() && !work.stopping)) return undefined;
+    const entry = queuedChat.get(target) ?? { texts: [], ownerSnapshotJson, admission: chatAdmission, generation: custody.get(target) };
+    if (entry.admission !== chatAdmission || entry.generation !== custody.get(target)) { entry.texts = []; entry.admission = chatAdmission; entry.generation = custody.get(target); }
+    if (entry.texts.length >= MAX_QUEUED_CHAT) throw Error('Too many owner messages queued behind the active turn');
+    entry.texts.push(text);
+    entry.ownerSnapshotJson = ownerSnapshotJson ?? entry.ownerSnapshotJson;
+    queuedChat.set(target, entry);
+    return { accepted: true, queued: true, thread: sidecar.thread, position: entry.texts.length };
+  }
+  function drainQueuedChat(target) {
+    const entry = queuedChat.get(target);
+    if (!entry) return;
+    queuedChat.delete(target);
+    if (closing || closed || !entry.texts.length || entry.admission !== chatAdmission ||
+      entry.generation !== custody.get(target) || !isLive(target)) return; // Stop/custody change discards queued input.
+    const text = entry.texts.join('\n');
+    if (!validNativeChat(text)) return;
+    chatTo(target, text, undefined, entry.ownerSnapshotJson, { drain: true }).catch(fail);
+  }
   async function admit(target, text, turn, ownerSnapshotJson) {
     const product = products.get(target);
     const check = () => {
@@ -370,7 +398,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson });
     hud?.admitTurn(turn);
     refresh();
-    pending.catch(fail).finally(refresh);
+    pending.catch(fail).finally(() => { refresh(); drainQueuedChat(target); });
     return { accepted: true, id: correlation, thread: sidecar.thread };
   }
   const notification = ({ server, message }) => {
@@ -504,9 +532,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       throw new StaleVoiceCapture('Addressed helper route changed or custody revoked; discarded transcript');
     return chatTo(target, text, turn);
   }
-  async function chatTo(target, text, turn, ownerSnapshotJson) {
+  async function chatTo(target, text, turn, ownerSnapshotJson, { drain = false } = {}) {
     if (!validNativeChat(text)) throw Error('Invalid native owner chat');
     if (!isLive(target)) throw Error('Pinned helper/owner is not live');
+    if (!drain) { const queued = queueWhileBusy(target, text, ownerSnapshotJson); if (queued) return queued; }
     // A failed pump is terminal for that host, not for the live helper.
     // Fresh chat may recover it, but never retries the failed turn.
     if (products.get(target)?.closed) retire(target);
