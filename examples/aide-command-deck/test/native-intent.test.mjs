@@ -252,3 +252,32 @@ test('a needs_help report is not painted over by a shown Face reply as done', as
   assert.equal(slow(f.sidecar.view).status, 'needs_help');
   assert.notEqual(f.sidecar.view.presence.mood, 'done');
 });
+
+test('reports the projection would reject (extra progress field, oversized intent) never retire the focused mission', async t => {
+  const f = await setup(t);
+  await f.say(emit => emit(report('working', 'working', 1)));
+  const before = f.sidecar.view.intent, other = '9'.repeat(32);
+  const extra = report('working', 'working', 1); extra.action.correlation_id = other;
+  Object.assign(extra.action.args, { mission: other, progress: { done: 1, total: 3, unit: 'steps', phase: 'x', extra: 1 } });
+  const long = report('working', 'working', 1), third = 'a'.repeat(32); long.action.correlation_id = third;
+  Object.assign(long.action.args, { mission: third, intent: 'x'.repeat(4097) });
+  await f.say(emit => { emit(extra); emit(long); }, 'again');
+  assert.deepEqual(f.sidecar.view.intent, before);
+  await f.say(emit => emit(report('working', 'working', 2)), 'continue');
+  assert.equal(slow(f.sidecar.view).progress.done, 2);
+});
+
+test('a shown clarification never publishes done presence while the mission is working or needs help', async t => {
+  const f = await setup(t);
+  f.connector.act = async (op, _b, args) => ({ source: 'adapter', result: op === 'mc.reply'
+    ? { status: 'done', code: 'shown', evidence: { shown: args.text } } : { status: 'done', code: 'stopped' } });
+  await f.say(emit => {
+    emit(report('planning', 'working', 0, 1, 'planning'));
+    emit({ type: 'speech.speak_chunk', guest: 'face', action: { id: 'b'.repeat(32), correlation_id: mission,
+      args: { text: 'Where should I build?' } } });
+    emit(report('needs_help', 'needs_help', 0, 1, 'needs help'));
+  });
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(f.sidecar.view.recent_events.some(e => e.type === 'presence.update' && e.data.mood === 'done'), false);
+  assert.equal(slow(f.sidecar.view).status, 'needs_help');
+});

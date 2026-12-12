@@ -11,7 +11,9 @@ const uint = v => Number.isSafeInteger(v) && v >= 0;
 const small = v => typeof v === 'string' && Buffer.byteLength(v, 'utf8') <= 128;
 const validProgress = a => statuses.has(a.intent_status) && a.progress !== null && typeof a.progress === 'object' &&
   uint(a.progress.done) && uint(a.progress.total) && a.progress.done <= a.progress.total &&
-  small(a.progress.unit) && small(a.progress.phase) && (a.intent == null || typeof a.intent === 'string');
+  Object.keys(a.progress).length === 4 && Object.hasOwn(a.progress, 'unit') && Object.hasOwn(a.progress, 'phase') &&
+  small(a.progress.unit) && small(a.progress.phase) && (a.intent == null || (typeof a.intent === 'string' &&
+  Buffer.byteLength(a.intent, 'utf8') <= 4096));
 
 /** `sidecar` supplies emit(type, data). One feed serves many helpers, one
  * projection per body, so a helper's mission never displays for another. */

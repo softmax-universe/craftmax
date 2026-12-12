@@ -204,15 +204,9 @@ fn completion_status(job: &Job, disposition: Option<Disposition>) -> &'static st
     let done = match disposition {
         Some(Disposition::NeedsHelp) => false,
         Some(Disposition::Done) => receipts().all(|row| receipt_done(&row)),
-        None => {
-            receipts().all(|row| receipt_done(&row))
-                && receipts().any(|row| {
-                    matches!(
-                        row["op"].as_str(),
-                        Some("mc.goto" | "mc.dig" | "mc.place" | "mc.give" | "mc.stop")
-                    )
-                })
-        }
+        // Completion is a structured planner claim. A reply without one is
+        // never inferred done from earlier receipts: the owner can ask for help.
+        None => false,
     };
     if done { "answered" } else { "needs_help" }
 }

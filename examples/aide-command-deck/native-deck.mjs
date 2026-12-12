@@ -169,7 +169,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (shown) sidecar.shown({ ...message, text: shownText, source: 'adapter',
         ...(capped ? { id: `shown:${message.id}`, supplemental: true } : {}) });
       sidecar.emit('bus', { publisher: 'native/face', receipt, direction: '<- Paper' });
-      if (shown && target === activeBody) {
+      // Speech precedes the mission disposition: only an idle or finished mission may show the reply as `done`.
+      const missionNow = intents.snapshot(target)?.inspectors.find(i => i.id === 'slow')?.status;
+      if (shown && target === activeBody && (missionNow === undefined || missionNow === 'done')) {
         faceLabel = { body: target, text: shownText, until: Date.now() + 3000 };
         sidecar.emit('presence.update', { mood: 'done', label: shownText, detail: '', milestoneText: null });
         hud?.syncHud(sidecar.view);
