@@ -519,3 +519,25 @@ Args schema and Verification. `memory-updates.mjs` diffs consecutive read-only p
 skills, profile) into a bounded chronological log, exposed as `memory["memory/updates"]` and shown on the Updates tab
 (timestamp, target memory coglet pill, concise summary/diff). It records observed mutations only and grants no
 recall/write/action authority. DOM check: `node scripts/smoke-coglet/memory-ui.mjs [screenshot.png]`.
+
+## Coworld World-Memory / Skill-Memory bridge
+
+`coworld-memory.mjs` builds `memory.command` events for Coglet's coworld-scoped
+Memory guest (`coglets/memory`, FSF-2/FSF-5). It is a trusted-local helper and
+confers no authority; the embedding supplies host-authenticated Connector data
+and the `deliver` path (labels and prior writes are not permission).
+
+- `observeState(mc.state params)`: incremental voxel diffs from `data.scan`/`data.near`
+  (air is explicit emptiness), chunked to 256 voxels, plus a ground-plane estimate.
+  The local mirror advances only after the guest commits.
+- `recordReceipt({id, op, result})`: only `done` receipts with `evidence.changed`
+  become `verified_world` writes pinned to the action id; placements add at most 16
+  `agent_block` attributions per receipt.
+- `indexSkills`: CB-1 blueprints (`blueprintSkill`), the CB-2 palette
+  (`paletteSkill`) and the Cogent skill pack (`loadCogentSkills`, digest-only; code
+  changes go through Optimizer `manage.patch`).
+- `onOutcome` (ExpectedDelta `stall_detected`) and `noteProgress` (goal watchdog)
+  write `set_aside`; `lookupSkills` filters set-aside skills and falls back to a local
+  index if the guest is unreachable. A CAS conflict fails the write and resyncs.
+
+Test: `node --test examples/aide-command-deck/test/coworld-memory.test.mjs` (pure Node, ~0.1s).
