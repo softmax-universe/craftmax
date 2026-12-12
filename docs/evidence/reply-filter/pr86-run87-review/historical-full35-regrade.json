@@ -1,0 +1,17 @@
+{
+  "ids": 35,
+  "invocations": 72,
+  "passingInvocations": 71,
+  "distinctPassing": 70,
+  "complete": true,
+  "failedPrefixes": [
+    {
+      "id": "US-OWN-02",
+      "dataClass": "minor",
+      "error": "US-OWN-02/minor: CLI exit\n\n1 !== 0\n"
+    }
+  ],
+  "sources": [
+    "249c481183bd27d43db74329a630c998045349ea"
+  ]
+}

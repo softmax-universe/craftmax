@@ -1,0 +1,47 @@
+{
+  "verdict": "request_changes",
+  "summary": "Reviewed fixed HEAD 024332758073835e87e3f079e2d95097c8c9566b against origin/main (90a1e648), reading the review bundle and acceptance requirements before author summaries. The product-host changes have substantial focused regression coverage, and the retained full35 captures independently grade as 70 passing ID/class pairs. However, those captures predate the Paper/runtime integration, and this head explicitly lacks a renewed full35 qualification. PR smoke CI cannot supply the missing coverage. I found no genuine credential in the two flagged GitGuardian locations: all 787 sourceSha256 entries independently match source-file hashes.",
+  "AXIS_1_FAITHFUL": "FAIL",
+  "AXIS_2_IMPACT": "WEAK_EVIDENCE",
+  "AXIS_3_REPO": "PASS",
+  "OVERALL_VERDICT": "REVISE",
+  "blocking_findings": [
+    {
+      "priority": "high",
+      "title": "Full35/both-class acceptance does not qualify the integrated runtime at this head",
+      "locations": [
+        "docs/evidence/reply-filter/pr86-run83/README.md:4-15",
+        ".github/workflows/demo.yml:234-242",
+        "evals/gate/story-scope.mjs:4-8"
+      ],
+      "finding": "The retained 72 full35 attempts all identify source 249c4811; independently parsing their transcripts establishes 70 passing ID/class pairs at that historical source. The README explicitly states that full35 was not rerun after integration changed the Paper API version, owner tick_end default, and villager assertions. These are execution-affecting changes, not prose-only drift. The six fresh D1b invocations do not cover the other full35 stories. Moreover, PR CI invokes pr-smoke, which excludes MIN01–05 and GOL01–02, so even green PR checks cannot close this acceptance gap.",
+      "requested_change": "Before landing, execute and retain the full35 public-CLI acceptance under both classes against the integrated source/runtime, with zero failed or skipped selected pairs. Preserve historical attempts and source identities. Keep the recorded/scripted-only constraint and existing assertions; do not substitute D1b or PR-smoke coverage. Confirm required CI success for the final head separately.",
+      "acceptance_basis": "AGENTS.md requires the separate full35/both-class readiness gate before D2 landing; .repopt/notes/judge.md:89 distinguishes historical source-pinned captures from final qualification."
+    }
+  ],
+  "tested": {
+    "passed": [
+      "Focused driver native-task, TLS, basement, mesh cancellation and team regressions: 81/81.",
+      "evals/test/product-*.test.mjs: 288/288.",
+      "Story-readiness, story-scope and retained D1b evidence tests: 106/106.",
+      "minds/villager tests: 35/35.",
+      "Exact reviewed AST send-site census: passed.",
+      "Story coverage: 75 catalog entries, 37 executable, 38 manual, 3 server-dependent.",
+      "Readiness inventory: 35 selected product-executable stories, zero selected deferrals; inventory is not execution acceptance.",
+      "Historical full35 transcript regrade: 70 passing unique ID/class pairs from 72 retained attempts; one failed attempt remains retained.",
+      "repopt doctor . --run-probes --quiz: 164 checks passed.",
+      "File-size ratchet against origin/main: passed.",
+      "GitGuardian investigation: the two flagged first rows are identical; all 787 manifest values match SHA-256 of git show 249c4811:<path>. Credential-pattern scan across retained D1b JSONL found no matching credential strings outside manifests.",
+      "No changes to evals/recordings or minds/model-port relative to origin/main; working tree remained clean."
+    ],
+    "incomplete_or_failed": [
+      "npm --prefix driver test: 2055 passed, 1 failed, 1 skipped. The failure is connector-endpoint.test.mjs importing missing connector dependency ws. Connector source and that test are unchanged relative to origin/main; this is an environment limitation, not an identified PR regression.",
+      "Full minds and evals test invocations timed out; they are not reported as passing.",
+      "No fresh physical full35 execution or adapter build was performed in this review.",
+      "Required hosted CI status was not independently queried because external-service access was prohibited. A local investigation note reports successful required checks, but this is not independently verified hosted evidence.",
+      "The exact GitGuardian service disposition remains unverified; checksum verification supports false-positive classification of these locations, not a blanket secret-scanner waiver.",
+      "No external ROI telemetry was submitted under the read-only/no-external-services restriction."
+    ],
+    "evidence_limits": "Focused offline tests and historical transcript validation do not establish current Paper execution or moderator-rate acceptance. Prior approval at e5a18979 was not treated as approval of this head."
+  }
+}

@@ -1,0 +1,490 @@
+TAP version 13
+# Subtest: D1b retains c689628 executions with their original full source identity
+ok 1 - D1b retains c689628 executions with their original full source identity
+  ---
+  duration_ms: 1510.476883
+  type: 'test'
+  ...
+# Subtest: D1b preserves a211774 integration executions with their original complete source identity
+ok 2 - D1b preserves a211774 integration executions with their original complete source identity
+  ---
+  duration_ms: 1492.849341
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-cleanup review executions without relabeling their source
+ok 3 - D1b preserves pre-cleanup review executions without relabeling their source
+  ---
+  duration_ms: 1496.135862
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-merchant executions at their original exact source identity
+ok 4 - D1b preserves pre-merchant executions at their original exact source identity
+  ---
+  duration_ms: 1651.854688
+  type: 'test'
+  ...
+# Subtest: D1b retained source table has unique labels and evidence files
+ok 5 - D1b retained source table has unique labels and evidence files
+  ---
+  duration_ms: 0.343742
+  type: 'test'
+  ...
+# Subtest: D1b preserves PR86-before-021916c7 executions with their complete original source identity
+ok 6 - D1b preserves PR86-before-021916c7 executions with their complete original source identity
+  ---
+  duration_ms: 3040.994751
+  type: 'test'
+  ...
+# Subtest: D1b preserves PR86-before-e29dd38 executions with their complete original source identity
+ok 7 - D1b preserves PR86-before-e29dd38 executions with their complete original source identity
+  ---
+  duration_ms: 3650.180102
+  type: 'test'
+  ...
+# Subtest: D1b preserves PR86-before-Paper-26.4-merge executions with their complete original source identity
+ok 8 - D1b preserves PR86-before-Paper-26.4-merge executions with their complete original source identity
+  ---
+  duration_ms: 2556.607408
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-Paper-26.4-upgrade executions with their complete original source identity
+ok 9 - D1b preserves main-before-Paper-26.4-upgrade executions with their complete original source identity
+  ---
+  duration_ms: 1957.548603
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-RCON-dispatch-custody executions with their complete original source identity
+ok 10 - D1b preserves main-before-RCON-dispatch-custody executions with their complete original source identity
+  ---
+  duration_ms: 1939.806223
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-final-PR263-shape-fanout-integration executions with their complete original source identity
+ok 11 - D1b preserves main-before-final-PR263-shape-fanout-integration executions with their complete original source identity
+  ---
+  duration_ms: 1962.894532
+  type: 'test'
+  ...
+# Subtest: D1b preserves PR263-before-lamp-repair executions with their complete original source identity
+ok 12 - D1b preserves PR263-before-lamp-repair executions with their complete original source identity
+  ---
+  duration_ms: 1855.72528
+  type: 'test'
+  ...
+# Subtest: D1b preserves PR263-before-final-main-integration executions with their complete original source identity
+ok 13 - D1b preserves PR263-before-final-main-integration executions with their complete original source identity
+  ---
+  duration_ms: 1868.865783
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-final-PR263-integration executions with their complete original source identity
+ok 14 - D1b preserves main-before-final-PR263-integration executions with their complete original source identity
+  ---
+  duration_ms: 1799.592451
+  type: 'test'
+  ...
+# Subtest: D1b preserves PR263-before-delayed-piston-repair executions with their complete original source identity
+ok 15 - D1b preserves PR263-before-delayed-piston-repair executions with their complete original source identity
+  ---
+  duration_ms: 1897.350877
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-PR263-structure-integration executions with their complete original source identity
+ok 16 - D1b preserves main-before-PR263-structure-integration executions with their complete original source identity
+  ---
+  duration_ms: 1856.122722
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-PR263-final-requalification executions with their complete original source identity
+ok 17 - D1b preserves main-before-PR263-final-requalification executions with their complete original source identity
+  ---
+  duration_ms: 1899.062416
+  type: 'test'
+  ...
+# Subtest: D1b preserves PR263-before-native-authority-repair executions with their complete original source identity
+ok 18 - D1b preserves PR263-before-native-authority-repair executions with their complete original source identity
+  ---
+  duration_ms: 1930.47827
+  type: 'test'
+  ...
+# Subtest: D1b preserves PR263-before-gaze-integration executions with their complete original source identity
+ok 19 - D1b preserves PR263-before-gaze-integration executions with their complete original source identity
+  ---
+  duration_ms: 1974.50818
+  type: 'test'
+  ...
+# Subtest: D1b preserves PR263-before-torch-repair executions with their complete original source identity
+ok 20 - D1b preserves PR263-before-torch-repair executions with their complete original source identity
+  ---
+  duration_ms: 1918.825159
+  type: 'test'
+  ...
+# Subtest: D1b preserves PR263-before-roof-main-integration executions with their complete original source identity
+ok 21 - D1b preserves PR263-before-roof-main-integration executions with their complete original source identity
+  ---
+  duration_ms: 1851.789818
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-recipe eddd1b3 executions with their complete original source identity
+ok 22 - D1b preserves pre-recipe eddd1b3 executions with their complete original source identity
+  ---
+  duration_ms: 1802.307481
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-HUD executions with their complete original source identity
+ok 23 - D1b preserves pre-HUD executions with their complete original source identity
+  ---
+  duration_ms: 2006.992898
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-instant-dig executions with their complete original source identity
+ok 24 - D1b preserves pre-instant-dig executions with their complete original source identity
+  ---
+  duration_ms: 1874.461384
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-MCP-resource executions with their complete original source identity
+ok 25 - D1b preserves pre-MCP-resource executions with their complete original source identity
+  ---
+  duration_ms: 1865.7117
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-bubble executions with their complete original source identity
+ok 26 - D1b preserves pre-bubble executions with their complete original source identity
+  ---
+  duration_ms: 1949.503278
+  type: 'test'
+  ...
+# Subtest: D1b preserves roof-before-final-main-integration executions with their complete original source identity
+ok 27 - D1b preserves roof-before-final-main-integration executions with their complete original source identity
+  ---
+  duration_ms: 1929.475688
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-final-roof-integration executions with their complete original source identity
+ok 28 - D1b preserves main-before-final-roof-integration executions with their complete original source identity
+  ---
+  duration_ms: 1949.563104
+  type: 'test'
+  ...
+# Subtest: D1b preserves roof-before-final-active-fence executions with their complete original source identity
+ok 29 - D1b preserves roof-before-final-active-fence executions with their complete original source identity
+  ---
+  duration_ms: 1968.092177
+  type: 'test'
+  ...
+# Subtest: D1b preserves roof-before-structure-integration executions with their complete original source identity
+ok 30 - D1b preserves roof-before-structure-integration executions with their complete original source identity
+  ---
+  duration_ms: 2113.400468
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-structure-roof-integration executions with their complete original source identity
+ok 31 - D1b preserves main-before-structure-roof-integration executions with their complete original source identity
+  ---
+  duration_ms: 2123.439156
+  type: 'test'
+  ...
+# Subtest: D1b preserves roof-before-final-ci-repair executions with their complete original source identity
+ok 32 - D1b preserves roof-before-final-ci-repair executions with their complete original source identity
+  ---
+  duration_ms: 2164.702828
+  type: 'test'
+  ...
+# Subtest: D1b preserves roof-before-dec11-integration executions with their complete original source identity
+ok 33 - D1b preserves roof-before-dec11-integration executions with their complete original source identity
+  ---
+  duration_ms: 2364.288017
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-dec11-roof-integration executions with their complete original source identity
+ok 34 - D1b preserves main-before-dec11-roof-integration executions with their complete original source identity
+  ---
+  duration_ms: 2788.489853
+  type: 'test'
+  ...
+# Subtest: D1b preserves roof-before-gaze-integration executions with their complete original source identity
+ok 35 - D1b preserves roof-before-gaze-integration executions with their complete original source identity
+  ---
+  duration_ms: 2718.770245
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-gaze-roof-integration executions with their complete original source identity
+ok 36 - D1b preserves main-before-gaze-roof-integration executions with their complete original source identity
+  ---
+  duration_ms: 2354.542709
+  type: 'test'
+  ...
+# Subtest: D1b preserves roof-before-mood-integration executions with their complete original source identity
+ok 37 - D1b preserves roof-before-mood-integration executions with their complete original source identity
+  ---
+  duration_ms: 3280.062077
+  type: 'test'
+  ...
+# Subtest: D1b preserves roof-before-transport-integration executions with their complete original source identity
+ok 38 - D1b preserves roof-before-transport-integration executions with their complete original source identity
+  ---
+  duration_ms: 3314.942669
+  type: 'test'
+  ...
+# Subtest: D1b preserves roof-before-live-skill-integration executions with their complete original source identity
+ok 39 - D1b preserves roof-before-live-skill-integration executions with their complete original source identity
+  ---
+  duration_ms: 3475.814341
+  type: 'test'
+  ...
+# Subtest: D1b preserves live-skill-before-roof-integration executions with their complete original source identity
+ok 40 - D1b preserves live-skill-before-roof-integration executions with their complete original source identity
+  ---
+  duration_ms: 3050.677907
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-roof-approach-repair executions with their complete original source identity
+ok 41 - D1b preserves pre-roof-approach-repair executions with their complete original source identity
+  ---
+  duration_ms: 2621.480414
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-connector-auth-and-presence executions with their complete original source identity
+ok 42 - D1b preserves pre-connector-auth-and-presence executions with their complete original source identity
+  ---
+  duration_ms: 2182.78199
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-roof-integration executions with their complete original source identity
+ok 43 - D1b preserves main-before-roof-integration executions with their complete original source identity
+  ---
+  duration_ms: 2544.413725
+  type: 'test'
+  ...
+# Subtest: D1b preserves PR313-before-latest-main executions with their complete original source identity
+ok 44 - D1b preserves PR313-before-latest-main executions with their complete original source identity
+  ---
+  duration_ms: 3414.362155
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-latest-PR313 executions with their complete original source identity
+ok 45 - D1b preserves main-before-latest-PR313 executions with their complete original source identity
+  ---
+  duration_ms: 3296.039434
+  type: 'test'
+  ...
+# Subtest: D1b preserves PR313-before-presence-integration executions with their complete original source identity
+ok 46 - D1b preserves PR313-before-presence-integration executions with their complete original source identity
+  ---
+  duration_ms: 3408.702136
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-PR313-integration executions with their complete original source identity
+ok 47 - D1b preserves main-before-PR313-integration executions with their complete original source identity
+  ---
+  duration_ms: 3784.426489
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-PR313-live-loop executions with their complete original source identity
+ok 48 - D1b preserves pre-PR313-live-loop executions with their complete original source identity
+  ---
+  duration_ms: 3202.911848
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-creative-held executions with their complete original source identity
+ok 49 - D1b preserves pre-creative-held executions with their complete original source identity
+  ---
+  duration_ms: 2866.91471
+  type: 'test'
+  ...
+# Subtest: D1b preserves roof-before-creative-held-integration executions with their complete original source identity
+ok 50 - D1b preserves roof-before-creative-held-integration executions with their complete original source identity
+  ---
+  duration_ms: 2726.852866
+  type: 'test'
+  ...
+# Subtest: D1b preserves creative-held-before-roof-integration executions with their complete original source identity
+ok 51 - D1b preserves creative-held-before-roof-integration executions with their complete original source identity
+  ---
+  duration_ms: 2710.641565
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-survival-break-main-repair executions with their complete original source identity
+ok 52 - D1b preserves pre-survival-break-main-repair executions with their complete original source identity
+  ---
+  duration_ms: 2439.374406
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-claim-radius-main-repair executions with their complete original source identity
+ok 53 - D1b preserves pre-claim-radius-main-repair executions with their complete original source identity
+  ---
+  duration_ms: 2415.201689
+  type: 'test'
+  ...
+# Subtest: D1b preserves PR182-before-main executions with their complete original source identity
+ok 54 - D1b preserves PR182-before-main executions with their complete original source identity
+  ---
+  duration_ms: 2229.693261
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-clear-air-repair executions with their complete original source identity
+ok 55 - D1b preserves pre-clear-air-repair executions with their complete original source identity
+  ---
+  duration_ms: 2493.664602
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-MCP-resource-repair executions with their complete original source identity
+ok 56 - D1b preserves pre-MCP-resource-repair executions with their complete original source identity
+  ---
+  duration_ms: 2481.320461
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-bubbles-and-placement-repair executions with their complete original source identity
+ok 57 - D1b preserves pre-bubbles-and-placement-repair executions with their complete original source identity
+  ---
+  duration_ms: 2242.918625
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-owner-teardown-repair executions with their complete original source identity
+ok 58 - D1b preserves pre-owner-teardown-repair executions with their complete original source identity
+  ---
+  duration_ms: 2487.687189
+  type: 'test'
+  ...
+# Subtest: D1b preserves pre-PR86-dec12-integration executions with their complete original source identity
+ok 59 - D1b preserves pre-PR86-dec12-integration executions with their complete original source identity
+  ---
+  duration_ms: 2411.049384
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-PR260-block-state-integration executions with their complete original source identity
+ok 60 - D1b preserves main-before-PR260-block-state-integration executions with their complete original source identity
+  ---
+  duration_ms: 2417.383525
+  type: 'test'
+  ...
+# Subtest: D1b preserves main-before-PR260-after-RCON-requalification executions with their complete original source identity
+ok 61 - D1b preserves main-before-PR260-after-RCON-requalification executions with their complete original source identity
+  ---
+  duration_ms: 2329.37574
+  type: 'test'
+  ...
+# Subtest: D1b retains exact-source product executions for all three IDs and both authenticated classes
+ok 62 - D1b retains exact-source product executions for all three IDs and both authenticated classes
+  ---
+  duration_ms: 61.524629
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 08aad7d71c5b2f94092dbac9c4cc5611c6a3a4f4 exact-source executions without relabeling them current
+ok 63 - D1b retains historical 08aad7d71c5b2f94092dbac9c4cc5611c6a3a4f4 exact-source executions without relabeling them current
+  ---
+  duration_ms: 2557.457268
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 08662454a24e6510c84ec3933986405cbd6a52d8 exact-source executions without relabeling them current
+ok 64 - D1b retains historical 08662454a24e6510c84ec3933986405cbd6a52d8 exact-source executions without relabeling them current
+  ---
+  duration_ms: 3888.76291
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 1a9a4bb9c001e530a4db94f8ddc0bbe22e72369d exact-source executions without relabeling them current
+ok 65 - D1b retains historical 1a9a4bb9c001e530a4db94f8ddc0bbe22e72369d exact-source executions without relabeling them current
+  ---
+  duration_ms: 4957.119679
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 6e251afb1ae0ff3f6e5dbd3fc178f65cc669bdec exact-source executions without relabeling them current
+ok 66 - D1b retains historical 6e251afb1ae0ff3f6e5dbd3fc178f65cc669bdec exact-source executions without relabeling them current
+  ---
+  duration_ms: 3465.051205
+  type: 'test'
+  ...
+# Subtest: D1b retains historical e4951a6017a9ed80d54a48170abf163e142087c6 exact-source executions without relabeling them current
+ok 67 - D1b retains historical e4951a6017a9ed80d54a48170abf163e142087c6 exact-source executions without relabeling them current
+  ---
+  duration_ms: 3222.97612
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 2670ec1bb45aaa59fb22a6105a3c31c9e4b28ee4 exact-source executions without relabeling them current
+ok 68 - D1b retains historical 2670ec1bb45aaa59fb22a6105a3c31c9e4b28ee4 exact-source executions without relabeling them current
+  ---
+  duration_ms: 3421.407112
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 78ac388c92c21a61d06e4dff3e7100bc3818b10f exact-source executions without relabeling them current
+ok 69 - D1b retains historical 78ac388c92c21a61d06e4dff3e7100bc3818b10f exact-source executions without relabeling them current
+  ---
+  duration_ms: 3746.108014
+  type: 'test'
+  ...
+# Subtest: D1b retains historical eb93706114481139504066a04cd9c49123a145e7 exact-source executions without relabeling them current
+ok 70 - D1b retains historical eb93706114481139504066a04cd9c49123a145e7 exact-source executions without relabeling them current
+  ---
+  duration_ms: 3344.445071
+  type: 'test'
+  ...
+# Subtest: D1b retains historical eb4ce3d3ed69bb97221f073992f4c3a59964ed3c exact-source executions without relabeling them current
+ok 71 - D1b retains historical eb4ce3d3ed69bb97221f073992f4c3a59964ed3c exact-source executions without relabeling them current
+  ---
+  duration_ms: 2822.640087
+  type: 'test'
+  ...
+# Subtest: D1b retains historical a9b3eac4b0ae80f71f7375f8b01304821cb8e237 exact-source executions without relabeling them current
+ok 72 - D1b retains historical a9b3eac4b0ae80f71f7375f8b01304821cb8e237 exact-source executions without relabeling them current
+  ---
+  duration_ms: 2581.826345
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 2ea0174313a199c2e19a88e75b0dc113f944d2bd exact-source executions without relabeling them current
+ok 73 - D1b retains historical 2ea0174313a199c2e19a88e75b0dc113f944d2bd exact-source executions without relabeling them current
+  ---
+  duration_ms: 3255.506137
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 000722abb770332f1ca9276b35d197b7c1c0ea40 exact-source executions without relabeling them current
+ok 74 - D1b retains historical 000722abb770332f1ca9276b35d197b7c1c0ea40 exact-source executions without relabeling them current
+  ---
+  duration_ms: 3426.313398
+  type: 'test'
+  ...
+# Subtest: D1b retains historical a6c6ba91c037fda38796a9ca2b89644d1f782d79 exact-source executions without relabeling them current
+ok 75 - D1b retains historical a6c6ba91c037fda38796a9ca2b89644d1f782d79 exact-source executions without relabeling them current
+  ---
+  duration_ms: 3272.647794
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 731a78156b8a2f3069a63e791e312f65012f1e1d exact-source executions without relabeling them current
+ok 76 - D1b retains historical 731a78156b8a2f3069a63e791e312f65012f1e1d exact-source executions without relabeling them current
+  ---
+  duration_ms: 3728.956569
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 64e08e4f8fffe6f1c9ad91aeed4b79b936d30b91 exact-source executions without relabeling them current
+ok 77 - D1b retains historical 64e08e4f8fffe6f1c9ad91aeed4b79b936d30b91 exact-source executions without relabeling them current
+  ---
+  duration_ms: 3633.227343
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 039843ad868bb2235ed61c40574d1300e1728808 exact-source executions without relabeling them current
+ok 78 - D1b retains historical 039843ad868bb2235ed61c40574d1300e1728808 exact-source executions without relabeling them current
+  ---
+  duration_ms: 3536.754068
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 233de3a8a384d67f9c5c2025f5c376d83a567892 exact-source executions without relabeling them current
+ok 79 - D1b retains historical 233de3a8a384d67f9c5c2025f5c376d83a567892 exact-source executions without relabeling them current
+  ---
+  duration_ms: 3944.353571
+  type: 'test'
+  ...
+# Subtest: D1b retains historical 04d07d79313faf227ffb81354170294966196641 exact-source executions without relabeling them current
+ok 80 - D1b retains historical 04d07d79313faf227ffb81354170294966196641 exact-source executions without relabeling them current
+  ---
+  duration_ms: 2867.877933
+  type: 'test'
+  ...
+1..80
+# tests 80
+# suites 0
+# pass 80
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 203786.401411
