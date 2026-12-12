@@ -58,9 +58,9 @@
   },
   "examples/aide-command-deck/coglet-host.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "74585f19947ca38823de56a555f00df17ec0be5ad19a6e82bfe7311c5c37e783",
-    "callsSignature": "9541afc4205bc78fd4326aeec035adf5bb7f9d52c9dcd77598c18d24874e9ed3",
-    "callCount": 122,
+    "executableSignature": "00bea919938d6b35587b3fb37f5d49c006563271d710c651aa9f3ca8400e46d9",
+    "callsSignature": "c86ada0ca3c00112f5efdbb118eba82a4d1bb90f178c357fe86de2d95f8ccb83",
+    "callCount": 130,
     "sendSites": [
       {
         "context": "<module>/CogletProcess/request",
@@ -85,6 +85,12 @@
         "callee": "this.process.request",
         "type": "CallExpression",
         "signature": "070f6294e5be90fe28d99e3a61927dbe0dffa70f3318e88d062c9f66f7c82e0b"
+      },
+      {
+        "context": "<module>/CogletHost/resetProduct/result",
+        "callee": "this.process.request",
+        "type": "CallExpression",
+        "signature": "2629041c8ff309a4ca986601daacf7e17e251aba52b465f2147dcb7af714aef9"
       }
     ],
     "imports": [
@@ -726,9 +732,9 @@
   },
   "examples/aide-command-deck/native-product.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "e5ea69c234a4f96d31c5b2b6110520842ea4792b890d21bc2e427e04655a11ee",
-    "callsSignature": "f7ef8a9d95c6aff3ecd3bccd7105d2852be1264f85c179ec8fe142b231d10c71",
-    "callCount": 269,
+    "executableSignature": "a3c2835927b5bdd6c6faa88044cbe4cf3343461e6c88f3147268c6434c7d5346",
+    "callsSignature": "65c5bbf97b2f3b87352a8a3ae987fc1c61cb122604175b6aeab3518bb55f5377",
+    "callCount": 289,
     "sendSites": [
       {
         "context": "<module>/NativeProduct/constructor",
