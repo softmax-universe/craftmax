@@ -55,6 +55,8 @@ test('D1b preserves pre-merchant executions at their original exact source ident
  }
 });
 const retainedSources=[
+ ['PR400-before-D2-main-integration','f636e858','d1b-pr400-f636e858-product-stories.jsonl'],
+ ['PR399-before-PTT-HUD-main-integration','be7d0649','d1b-pr399-be7d0649-product-stories.jsonl'],
  ['main-before-Flightdeck-310-integration','3ca86d58','d1b-main-3ca86d58-product-stories.jsonl'],
  ['PR86-before-main-27acdd46-integration','6ac6fdea7f8d3f9da4652df79cc63f0f82927fb0','d1b-pr86-6ac6fdea-product-stories.jsonl'],
  ['PR86-before-021916c7','954bcd370e6c48f04403b526169515e2daa5f866','d1b-main-954bcd37-product-stories.jsonl'],

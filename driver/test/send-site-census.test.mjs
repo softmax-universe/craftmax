@@ -191,15 +191,8 @@ test('vendored parser dependency edges retain fixture fences after snapshot refr
   }
 });
 
-test('multi-owner gateway is product ingress and cannot reach fixture capabilities', () => {
-  for (const name of ['gateway', 'cogent']) {
-    const file = `connector/gateway/${name}.mjs`;
-    assert.equal(census.modules.get(file)?.classification, 'reviewed-runtime');
-    assert(census.reachable.has(file), `missing gateway ingress ${file}`);
-  }
-  const changed = mutate({'connector/gateway/gateway.mjs': 'import "../../driver/src/rcon.mjs";'});
-  assert(audit(changed, snapshot(changed)).some(e => e.includes('product reaches fixture-only:')));
-
+test('retired relay gateway is absent from the product census', () => {
+  assert(![...census.modules.keys()].some(file => file.startsWith('connector/gateway/')));
 });
 
 test('browser voice runtime is inventoried as product ingress, Java bridge fixture stays unreachable', () => {
