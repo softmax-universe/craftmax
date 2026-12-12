@@ -19,6 +19,7 @@ import catalog from '../../coglets/minecraft-product/catalog.json' with {type:'j
 import {configuredWorldMemory} from './world-memory.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
 import { NativeTelemetry } from './native-telemetry.mjs';
+import { NativeFactoryPatches } from './native-factory-patches.mjs';
 import { capabilityTickets } from './factory-tickets.mjs';
 import { COGLET_REVISION } from './coglet-host.mjs';
 import { sanitize } from './diagnostic-sanitize.mjs';
@@ -33,9 +34,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
   const voiceTurns = new Map(), custody = new Map();
+  const factoryPatches = new NativeFactoryPatches();
   const telemetry = new NativeTelemetry({ body: () => activeBody, outcome: actionOutcome,
     emit: (type, data) => sidecar.emit(type, data),
-    xray: () => sidecar.slowSnapshot(nativeSlowContext()), factoryTickets: () => capabilityTickets(directory, { limit: 16 }) });
+    xray: () => sidecar.slowSnapshot(nativeSlowContext()), factoryTickets: () => capabilityTickets(directory, { limit: 16 }),
+    skills: catalog.skills, patchSnapshot: () => factoryPatches.snapshot() });
   telemetry.start();
   let hud = body ? hudFor(body) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
@@ -157,9 +160,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       inventories.delete(activeBody);
     const projected = inventories.has(activeBody) && current
       ? { ...current, data: { ...current.data, inventory: inventory.value } } : current;
+    const models = port.snapshot();
     sidecar.emit('state.update', { status: { body: activeBody, mode: 'coglet', connected: isLive(activeBody),
       busy: product?.turnBusy === true || !!product?.pausing || directWork.has(activeBody), adapter: env.ADAPTER_URL ?? 'local Fabric',
-      speaker_model: port.snapshot().selected.slow, factory_model: 'native Factory', models: port.snapshot(),
+      speaker_model: models.selected.slow, factory_model: models.selected.factory, models,
       play_profile: metadata ? playProfile(metadata) : null, reply_mode: metadata ? replyModeForBody(metadata) : null },
       bodies: roster(), state: projected ?? null });
     sidecar.projectPresence('tick');
@@ -206,7 +210,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         sidecar.emit('presence.update', { mood: 'done', label: shownText, detail: '', milestoneText: null });
         hud?.syncHud(sidecar.view);
       }
-    } else if (value.type === 'product.thought') {
+    } else if (value.type === 'product.thought' && typeof value.action.args.text === 'string') {
       sidecar.emit('chat.thought', { id: value.action.id, thread: sidecar.thread, role: 'thought',
         text: value.action.args.text, body: target, at: Date.now(), message_id: value.action.correlation_id });
     } else if (value.type === 'product.report') {
@@ -570,6 +574,22 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     return admit(target, text, turn, ownerSnapshotJson);
   }
   const controls = {
+    proposeFactoryPatch: async draft => {
+      const target = activeBody, pin = pinSelected(target), product = products.get(target);
+      if (!pin() || transitioning || occupied() || startups.has(target) || !product ||
+          product.busy || product.needsRecovery || product.needsCancel || product.guestFailed ||
+          !product.current(product.epoch)) throw Error('Native product unavailable for Factory patch');
+      const epoch = product.epoch;
+      const live = () => pin() && product.current(epoch);
+      transitioning = true;
+      try {
+        const observedSkills = telemetry.skillsSnapshot([]).installed.map(skill => ({
+          ...catalog.skills.find(installed => installed.id === skill.id), ...skill,
+        }));
+        return await factoryPatches.propose(draft, { product, live, observedSkills,
+          dispatch: port.dispatchFactory, notify: telemetry.patchEvent.bind(telemetry) });
+      } finally { transitioning = false; refresh(); }
+    },
     getSlowLoop: () => sidecar.slowSnapshot(nativeSlowContext()),
     getModels: () => port.snapshot(),
     setModels: async value => {
