@@ -28,8 +28,10 @@ const moodIcon = {done:HUD_ICONS.done,working:HUD_ICONS.working,revising:HUD_ICO
 
 export function hudLabel(view) {
   if (view.presence) {
-    const icon = moodIcon[view.presence.mood];
-    return icon ? withIcon(icon,text(view.presence.label ?? '')) : truncateHud(view.presence.label ?? '');
+    // native-deck reuses mood 'done' to show Pip's spoken reply verbatim; only completion labels get sparkles.
+    const label = text(view.presence.label ?? '');
+    const icon = view.presence.mood === 'done' && !/^Done\b/.test(label) ? undefined : moodIcon[view.presence.mood];
+    return icon ? withIcon(icon,label) : truncateHud(view.presence.label ?? '');
   }
   const task = (view.tasks ?? []).find(t => !housekeeping(t) && !inactive.has(t.status ?? t.state) &&
     t.loop?.phase !== 'ended' && (active.has(t.status ?? t.state) || !!t.loop?.phase));

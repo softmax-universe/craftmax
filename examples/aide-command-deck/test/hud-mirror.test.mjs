@@ -107,3 +107,9 @@ test('Pip HUD reads Heard/Thinking for the internal "sending" wire state, never 
   assert.equal(voiceHudMirror({state:'sending',turn:'t',text:'follow me'}).state,'sending');
   for(const text of ['follow me','']) assert.doesNotMatch(voiceHudLabel({state:'sending',text}),/Sending/);
 });
+
+test('Pip HUD sparkles only completion labels; a spoken reply under mood done stays verbatim',()=>{
+  assert.equal(hudLabel({presence:{mood:'done',label:'Done! (12 blocks placed)'}}),'✨ Done! (12 blocks placed)');
+  assert.equal(hudLabel({presence:{mood:'done',label:'I arrived beside you.'}}),'I arrived beside you.');
+  assert.equal(hudLabel({presence:{mood:'working',label:'Placing blocks'}}),'⛏️ Placing blocks');
+});

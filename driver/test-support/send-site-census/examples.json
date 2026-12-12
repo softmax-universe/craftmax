@@ -350,9 +350,9 @@
   },
   "examples/aide-command-deck/hud.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "24d2165f84b0308f0ff2fde766d76e09f3381fbda4a266d1cbc0031679a7c129",
-    "callsSignature": "718a46d7c2e85bbf7de3ae6d40605e1560376178bef9b276d3468548b0b76f92",
-    "callCount": 109,
+    "executableSignature": "d5fbd3b5d21912f677411fe73a1bcc59b93a9b7e37e942ed299cec7a5cc5953c",
+    "callsSignature": "6f9d0731f3b14ca3568646506fcc66c3b61a33f88b085843efa17e8eed8fdcf5",
+    "callCount": 110,
     "sendSites": [
       {
         "context": "<module>/createHudSync/flush",
