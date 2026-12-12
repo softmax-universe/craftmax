@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {measureFrames} from './stories-paper.mjs';
+const frame=(direction,message,pid=1)=>({direction,message,pid});
+const sent=(id,method='mc.reply',args={text:'I heard you.'})=>frame('out',{id,method,params:{body:'h_test',args}});
+const receipt=(id,result)=>frame('in',{id,result});
+const shown={status:'done',code:'shown',evidence:{shown:'I heard you.',moderation:'passed'}};
+test('raw counts keep actions, fields, drops and rewrites separate',()=>{
+ const rows=[sent('a'),receipt('a',shown),sent('b'),receipt('b',{status:'rejected',code:'moderation_dropped'}),
+ sent('c'),receipt('c',{...shown,evidence:{shown:'Other.',moderation:'rewritten'}}),
+ sent('d','menu.open',{title:'Jobs',items:[{label:'Build'},{label:'Haul'}]}),receipt('d',{status:'done',code:'menu_opened'})];
+ assert.deepEqual(measureFrames(rows),{actions:4,fields:6,drops:1,rewrites:1,menus:1,menuFields:3});
+});
+test('missing, duplicate, uncertain, overflow and unlabelled changes fail closed',()=>{
+ for(const rows of [[sent('a')],[sent('a'),receipt('a',shown),receipt('a',shown)],
+ [sent('a'),receipt('a',{status:'rejected',code:'owner_offline'})],
+ [sent('a'),receipt('a',{...shown,evidence:{shown:'Changed.',moderation:'passed'}})],
+ [frame('trace',{type:'trace_overflow'})],
+ [receipt('a',shown),sent('a')]])assert.throws(()=>measureFrames(rows));
+});
+test('receipt PID prevents a child socket from settling another process',()=>{
+ assert.throws(()=>measureFrames([sent('a'),{...receipt('a',shown),pid:2}]));
+});
+test('capture copies actual redacted SDK records without altering the source',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'reply-capture-test-'));
+ try {
+ const input=path.join(dir,'source'),output=path.join(dir,'copy');
+ const row={pid:1,time:'now',direction:'out',message:{method:'hello',token:'[REDACTED]'}};
+ const result=spawnSync(process.execPath,['--require',new URL('./capture.cjs',import.meta.url).pathname,'--input-type=module','-e',
+ `import {appendFileSync} from 'node:fs';appendFileSync(${JSON.stringify(input)},${JSON.stringify(JSON.stringify(row)+'\n')});appendFileSync(${JSON.stringify(input)},${JSON.stringify('not json\n')});`],
+ {encoding:'utf8',env:{...process.env,CRAFTMAX_REPLY_CAPTURE:output}});
+ assert.equal(result.status,0,result.stderr);
+ assert.equal(fs.readFileSync(output,'utf8'),JSON.stringify(row)+'\n');
+ assert.equal(fs.readFileSync(input,'utf8'),JSON.stringify(row)+'\nnot json\n');
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

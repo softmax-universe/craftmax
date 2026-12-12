@@ -1,0 +1,78 @@
+// Full public product-story execution; no replay and no injected receipts.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {loadStoryMap,validateStoryMap,runStory,checkStoryExecution} from './story-map.mjs';
+const root=fileURLToPath(new URL('../../',import.meta.url));
+export function measureFrames(rows) {
+  assert.ok(!rows.some(r=>r.direction==='trace'),'incomplete wire capture');
+  const sends=rows.filter(r=>r.direction==='out'&&['mc.reply','villager.say','menu.open'].includes(r.message?.method));
+  const counts={actions:sends.length,fields:0,drops:0,rewrites:0,menus:0,menuFields:0};
+  for(const row of sends) {
+    const m=row.message;
+    // Match only within the issuing process and after this actual socket send.
+    // A stale response before issuance is never a moderator observation.
+    const start=rows.indexOf(row);
+    const matches=rows.slice(start+1).filter(r=>r.pid===row.pid&&r.direction==='in'&&r.message?.id===m.id&&r.message.result);
+    assert.equal(matches.length,1,`unmatched or duplicate receipt: ${m.id}`);
+    const result=matches[0].message.result;
+    const menu=m.method==='menu.open';
+    const fields=menu?1+m.params.args.items.length:1;
+    counts.fields+=fields;
+    if(result.code==='moderation_dropped'){counts.drops++;continue;}
+    assert.equal(result.status,'done',`non-moderator refusal: ${m.id} ${result.code}`);
+    assert.equal(result.code,menu?'menu_opened':'shown');
+    if(menu){counts.menus++;counts.menuFields+=fields;}
+    else {
+      assert.ok(['passed','rewritten'].includes(result.evidence?.moderation));
+      if(result.evidence.moderation==='rewritten')counts.rewrites++;
+      else assert.equal(result.evidence.shown,m.params.args.text,'unlabelled rewrite');
+    }
+  }
+  return counts;
+}
+export function main() {
+  const map=loadStoryMap();validateStoryMap(map);
+  const selected=map.stories.filter(s=>s.classification==='measured-player-visible-text');
+  assert.ok(selected.every(s=>s.productReadiness.status==='executable-on-product-path'));
+  const dir=path.resolve(process.env.CRAFTMAX_REPLY_EVIDENCE??'.reply-evidence');fs.mkdirSync(dir,{recursive:true,mode:0o700});
+  const requested=process.env.CRAFTMAX_REPLY_IDS?.split(',');
+  if(requested)assert.ok(requested.every(id=>selected.some(s=>s.id===id)));
+  for(const {id} of selected.filter(s=>!requested||requested.includes(s.id)))for(const dataClass of ['minor','adult']) {
+    const key=`${id}-${dataClass}`,capture=path.join(dir,`${key}.wire.jsonl`),output=path.join(dir,`${key}.json`);
+    // Resume only actual matching-source executions; never reuse another HEAD.
+    const source=spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim();
+    if(fs.existsSync(output)) {
+      const saved=JSON.parse(fs.readFileSync(output));
+      if(saved.status==='passed'&&saved.source===source)continue;
+    }
+    fs.writeFileSync(capture,'',{mode:0o600});
+    process.env.CRAFTMAX_REPLY_CAPTURE=capture;
+    const prior=process.env.NODE_OPTIONS;
+    process.env.NODE_OPTIONS=`${prior??''} --require=${path.join(root,'evals/replies/capture.cjs')}`;
+    console.error(`START ${key}`);
+    const result=runStory(id,dataClass);
+    if(prior===undefined)delete process.env.NODE_OPTIONS;else process.env.NODE_OPTIONS=prior;
+    delete process.env.CRAFTMAX_REPLY_CAPTURE;
+    fs.writeFileSync(path.join(dir,`${key}.stdout`),result.stdout,{mode:0o600});
+    let record;
+    try {
+      checkStoryExecution(id,dataClass,result);
+      const frames=fs.readFileSync(capture,'utf8').split('\n').filter(Boolean).map(JSON.parse);
+      record={id,dataClass,status:'passed',counts:measureFrames(frames)};
+    }catch(e){record={id,dataClass,status:'failed',reason:e.message,exitCode:result.exitCode,error:result.error};}
+    record.source=source;
+    fs.writeFileSync(output,JSON.stringify(record)+'\n',{mode:0o600});console.error(JSON.stringify(record));
+  }
+  const executions=selected.flatMap(({id})=>['minor','adult'].map(dataClass=>{
+    const file=path.join(dir,`${id}-${dataClass}.json`);
+    return fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):{id,dataClass,status:'not-run'};
+  }));
+  const report={source:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).stdout.trim(),executions,
+    complete:executions.length===70&&executions.every(e=>e.status==='passed')};
+  fs.writeFileSync(path.join(dir,'report.json'),JSON.stringify(report,null,2)+'\n',{mode:0o600});
+  console.log(JSON.stringify(report));return report.complete?0:1;
+}
+if(process.argv[1]===fileURLToPath(import.meta.url))process.exitCode=main();

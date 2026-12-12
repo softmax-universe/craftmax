@@ -1,0 +1,21 @@
+// Measurement-only observer: copy the SDK's already-redacted JSONL records.
+// Never change trace destinations, return values, or product dispatch.
+const fs = require('node:fs');
+const {syncBuiltinESMExports} = require('node:module');
+const append = fs.appendFileSync;
+if (process.env.CRAFTMAX_REPLY_CAPTURE) {
+  const destination = process.env.CRAFTMAX_REPLY_CAPTURE;
+  fs.appendFileSync = function(file, data, ...options) {
+    const result = append.call(this, file, data, ...options);
+    if (file !== destination && typeof data === 'string') {
+      let row;
+      try { row = JSON.parse(data); } catch { return result; }
+      if (row && Number.isInteger(row.pid) && typeof row.time === 'string' &&
+          ['in', 'out', 'trace'].includes(row.direction) && Object.hasOwn(row, 'message')) {
+        append(destination, JSON.stringify(row) + '\n', {mode: 0o600});
+      }
+    }
+    return result;
+  };
+  syncBuiltinESMExports();
+}
