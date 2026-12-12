@@ -1,0 +1,33 @@
+{
+  "direction": "to_runtime",
+  "kind": "result",
+  "op": "mc.interact",
+  "message": {
+    "jsonrpc": "2.0",
+    "id": "interact-toggle",
+    "result": {
+      "status": "done",
+      "code": "interacted",
+      "note": "",
+      "evidence": {
+        "pos": {
+          "x": 2,
+          "y": 77,
+          "z": 0
+        },
+        "action": "toggle",
+        "before": {
+          "block": "minecraft:oak_door",
+          "state": "minecraft:oak_door[facing=north,half=lower,hinge=left,open=false,powered=false]",
+          "open": false
+        },
+        "after": {
+          "block": "minecraft:oak_door",
+          "state": "minecraft:oak_door[facing=north,half=lower,hinge=left,open=true,powered=false]",
+          "open": true
+        },
+        "changed": 1
+      }
+    }
+  }
+}

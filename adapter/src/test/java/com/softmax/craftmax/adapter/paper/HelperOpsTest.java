@@ -16,6 +16,14 @@ class HelperOpsTest {
         assertEquals(List.of("mc.harvest"), optional(1));
     }
 
+    @Test void interactIsOptionalForBothFlyingAndWalkingBodies() {
+        assertFalse(HelperOps.advertised(config, 1).contains("mc.interact"));
+        assertFalse(HelperOps.advertised(config, 9).contains("mc.interact"));
+        config.set("optional-acts.interact", true);
+        assertEquals(List.of("mc.interact"), optional(1));
+        assertEquals(List.of("mc.interact"), optional(9));
+    }
+
     @Test void tillingIsOfferedOnlyToABodyThatCanCarryHoeAndSeed() {
         for (String op : HelperOps.OPTIONAL) config.set("optional-acts." + op.substring(3), true);
         List<String> oneStack = optional(1);

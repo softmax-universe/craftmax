@@ -83,7 +83,13 @@ class NoLegacy(importlib.abc.MetaPathFinder):
 sys.meta_path.insert(0, NoLegacy())
 import supervisor
 from test_session import SessionTests
-suite = unittest.TestSuite([SessionTests('test_backend_close_revokes_endpoint_session')])
+# Route readiness must not require a private body.appeared subscription.
+class RouteOnlySessionTests(SessionTests):
+    startup_events = ('mc.state',)
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.assertFalse(any(e['type'] == 'event' for e in self.events))
+suite = unittest.TestSuite([RouteOnlySessionTests('test_backend_close_revokes_endpoint_session')])
 result = unittest.TextTestRunner().run(suite)
 assert not {'aide_session', 'aide_shim'} & sys.modules.keys()
 sys.exit(not result.wasSuccessful())
@@ -568,9 +574,11 @@ class ExclusiveExpiryTests(unittest.IsolatedAsyncioTestCase):
 
 
 class SessionTests(unittest.IsolatedAsyncioTestCase):
+    startup_events = ('body.appeared', 'mc.state')
+
     async def asyncSetUp(self):
         self.h = fixture.RuntimeTests()
-        self.h.setUp()
+        self.h.setUp(events=self.startup_events)
         self.addCleanup(self.h.tearDown)
         self.h.proc = subprocess.Popen([sys.executable, str(fixture.HERE / 'binding.py'),
                          '--config', str(self.h.path), '--state', str(self.h.state)], stderr=subprocess.PIPE)
@@ -587,13 +595,23 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(self.h.proc.poll())
             await asyncio.sleep(.01)
         await self.session.start(str(self.h.state / 'runtime.sock'))
-        # Endpoint startup has its own five-second ready budget plus adapter
-        # negotiation. This is fixture readiness, not the measured kill window.
+        # Probe the actual binding's prepare path, not private event delivery:
+        # it checks the authenticated route/capability BEFORE validating args.
+        # A deliberate invalid argument proves route readiness without admitting
+        # an action or producing an endpoint effect. Startup stays outside the
+        # kill/deadline windows exercised below; all authority clocks stay real.
         end = time.monotonic() + 10
-        while not any(e['type'] == 'event' for e in self.events):
-            self.assertLess(time.monotonic(), end)
+        assert self.session.epoch is not None
+        while True:
+            self.assertLess(time.monotonic(), end, 'fixture route startup timeout')
             self.assertFalse(self.session.stopped, 'surface stopped before fixture route readiness')
+            reply = await self.session.act(request(self.session.epoch, args={'fixture_probe': True}))
+            code = reply['error']['data']['code']
+            if code == 'invalid_argument':
+                break
+            self.assertEqual(code, 'unavailable', reply)
             await asyncio.sleep(.01)
+        self.assertEqual(self.h.control(type='stats')['applications'], [])
 
     async def act(self, req=None):
         return await self.session.act(req or request(self.session.epoch))
