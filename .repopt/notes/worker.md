@@ -11,9 +11,6 @@
 - BQ: `evals/build-quality/{PAPER,README}.md`; restart keeps WAL/custody. Pending≠terminal; owner: ended protocol; RCON owns port/reporter. Catalog preloads network guard.
 - Fabric claims OFF; fixtures `enforce-claims=true`; Creative protected. Bubbles owner-only/pre-spawn/nonpersistent; mocks≠visual proof. HUD: ActionBar, not system chat.
 - FD-1: multi-helper mc_reply; Deck prose; hello owns routes; mc_heard owns speaker.
-- Profiles strip metadata/latch revocation/Stop receipts. ExpectedDelta: `connector/test/expected-delta*.test.mjs`.
-- Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`.
-- Required: `docs/runbooks/build-quality-note-continuity.md#worker-relocated-2026-12-11`; relocated verbatim, all remain active.
 - Profiles strip metadata, latch revocation, cancel via Stop receipts. ExpectedDelta: `connector/test/expected-delta*.test.mjs`.
 - Required: `docs/runbooks/build-quality-note-continuity.md` (all relocated invariants remain active).
 
