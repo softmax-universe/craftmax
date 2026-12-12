@@ -1,9 +1,9 @@
 {
-  "version": "3.0.0",
+  "version": "4.0.0",
   "provenance": "authored scripted replies, not observed provider responses",
   "records": [
     {
-      "requestDigest": "sha256:56c73633530718acd9ce22ab1eb026c0a7e87f5833ed7e70c736fad3397aa23d",
+      "requestDigest": "sha256:1ea389adade18785f3d1d0d4d413b7c08bd25f01aad3118380a17fa82c903331",
       "reply": {
         "binding": {
           "version": 1,
@@ -14,7 +14,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "guesses": [
@@ -23,7 +23,7 @@
       }
     },
     {
-      "requestDigest": "sha256:7f5ceab693bf0666eb87518a7ba54ef8eb4c1506fbe8d0d425b3e043c2a50b98",
+      "requestDigest": "sha256:7339d3529d3d8802842f92144e0e675400feb20c0d4dad40deb885bfdaa02668",
       "reply": {
         "binding": {
           "version": 1,
@@ -34,7 +34,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "scores": {
@@ -66,7 +66,7 @@
       }
     },
     {
-      "requestDigest": "sha256:a68e72e79cfd7ae118b59fd530802beafdee97e5f234cc6f2887591171d0be92",
+      "requestDigest": "sha256:73cd53617189e14eabbeb19a20e2edc8c2e147686953b4e66281bc4173b8a57c",
       "reply": {
         "binding": {
           "version": 1,
@@ -77,7 +77,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "guesses": [
@@ -86,7 +86,7 @@
       }
     },
     {
-      "requestDigest": "sha256:acfc326c4af73f84946c9267b82b4c33af6d095249634839c6df3cc87f5b812d",
+      "requestDigest": "sha256:4dd45dfb32d8d24f205c74248783cc05df9cd21f3b3628b5e770327fee86e941",
       "reply": {
         "binding": {
           "version": 1,
@@ -97,7 +97,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "scores": {
@@ -129,7 +129,7 @@
       }
     },
     {
-      "requestDigest": "sha256:0a8bcf6a79cc95df8dbcc5c1c51ec4a01df53954428732a2dd28ba77372fa23a",
+      "requestDigest": "sha256:b33d8017efedf77a081f5a98614981b2a1980203ad54b111c7666b60d188a1b9",
       "reply": {
         "binding": {
           "version": 1,
@@ -140,7 +140,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "guesses": [
@@ -149,7 +149,7 @@
       }
     },
     {
-      "requestDigest": "sha256:1a1112e9790cabc8172d5d3621070a23ff1d51cc81e8294c00e35a2be16ed7bf",
+      "requestDigest": "sha256:499c7ece3643c72f6c69418f63a5c2e025f4a63a255e4360f7d7018134e4898b",
       "reply": {
         "binding": {
           "version": 1,
@@ -160,7 +160,7 @@
           "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "scores": {
@@ -192,7 +192,7 @@
       }
     },
     {
-      "requestDigest": "sha256:384778b212b92c7287489142978d632da9e4d8590b96690db37e2098fb55bef5",
+      "requestDigest": "sha256:67fbcde5f88b07dca2843a9646c874d7ef486c03393ca2631a521fe73d186d23",
       "reply": {
         "binding": {
           "version": 1,
@@ -203,7 +203,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "guesses": [
@@ -212,7 +212,7 @@
       }
     },
     {
-      "requestDigest": "sha256:a40757c37b3ae221df2d31486fafd39ae5b84c8079a9a5c32bc662dee9785c4f",
+      "requestDigest": "sha256:1690e822ebb3cc9c502a08cb7a3a7e51407b42b485d5bd60863ce7e96540e275",
       "reply": {
         "binding": {
           "version": 1,
@@ -223,7 +223,7 @@
           "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "scores": {
@@ -255,7 +255,7 @@
       }
     },
     {
-      "requestDigest": "sha256:89424a574fee5e566a694e725f1ba6faafb82c67a0e2738bcf4f89025a46fb31",
+      "requestDigest": "sha256:92c7a1c23262fca8b4ff97d45bb66dabebe00895c03620c660ecbc793cd1ebf0",
       "reply": {
         "binding": {
           "version": 1,
@@ -266,7 +266,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "guesses": [
@@ -275,7 +275,7 @@
       }
     },
     {
-      "requestDigest": "sha256:0275d5915454819d9f3d2d4a5896ec298b52f312dbd3502c616597718e852efb",
+      "requestDigest": "sha256:de97d1c0f492373300652e1b04eb57535c47688ee5346012e5bdb67df5976000",
       "reply": {
         "binding": {
           "version": 1,
@@ -286,7 +286,7 @@
           "requestDigest": "sha256:112d5c4e1ee7909ea9d373cfd9e46d7d380029af4f4893e16f6e73671916bcbe",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "scores": {
@@ -318,7 +318,7 @@
       }
     },
     {
-      "requestDigest": "sha256:b0ec7802b0c9ea167a3bf9006c3379617c39f40ddbc2cf50e13e4450295d5c21",
+      "requestDigest": "sha256:c8a86491834502aa34b2b9e06be85196fd4ba2b3c7b69a1678ccc5f018119123",
       "reply": {
         "binding": {
           "version": 1,
@@ -329,7 +329,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "guesses": [
@@ -338,7 +338,7 @@
       }
     },
     {
-      "requestDigest": "sha256:38ed3efab155e4f8692de2b36edfa0b4dcb80ba88ab7511af9344548c8b30411",
+      "requestDigest": "sha256:1c49bad96d7e0fed17e983c7ac1c4ef6047b38075f59d9ec7b18e9c8e951f35c",
       "reply": {
         "binding": {
           "version": 1,
@@ -349,7 +349,7 @@
           "requestDigest": "sha256:112d5c4e1ee7909ea9d373cfd9e46d7d380029af4f4893e16f6e73671916bcbe",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "scores": {
@@ -381,7 +381,7 @@
       }
     },
     {
-      "requestDigest": "sha256:a77d0b19f5868656bf305d059aa316eb7f73721c3911e5a4f08fa42ec6bd7c75",
+      "requestDigest": "sha256:ba5e729b663332da86d3c0ff2dccf1b2783eee48b000ea86c76fee2af4cc72bb",
       "reply": {
         "binding": {
           "version": 1,
@@ -392,7 +392,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "guesses": [
@@ -401,7 +401,7 @@
       }
     },
     {
-      "requestDigest": "sha256:6c08ab2426cfda3da030aa76cb2fc1273c6fc6559f91095c927fbd0dbdd07f7b",
+      "requestDigest": "sha256:32224c7a451421cefed6baf79412e857dc5bef0e9bc5f7a098fa31413a7f4cc1",
       "reply": {
         "binding": {
           "version": 1,
@@ -412,7 +412,7 @@
           "requestDigest": "sha256:64fc5ff8bbfd7d432a04fbb9d1fd4f60078a2b9a5ef4a494b845a13669916e34",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "scores": {
@@ -444,7 +444,7 @@
       }
     },
     {
-      "requestDigest": "sha256:d859ddac0489f871dcbeb1e8eb0fc8f2b0f70efdeb826bf4a213188fe0a64350",
+      "requestDigest": "sha256:dd2ccc7531a803ce865cdc9c62de09ebfd39ed9e9268e14ccc35512b581d70f4",
       "reply": {
         "binding": {
           "version": 1,
@@ -455,7 +455,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "guesses": [
@@ -464,7 +464,7 @@
       }
     },
     {
-      "requestDigest": "sha256:27bc24ca448e6ae63786a1285d2807dfb6734611b55d33e802b39dc15dfcff79",
+      "requestDigest": "sha256:dc52fa9e53434a9fa665e9f90c6e6e4c928257611fc1c8496cd0c98a5a59ef5d",
       "reply": {
         "binding": {
           "version": 1,
@@ -475,7 +475,7 @@
           "requestDigest": "sha256:64fc5ff8bbfd7d432a04fbb9d1fd4f60078a2b9a5ef4a494b845a13669916e34",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "scores": {
@@ -507,7 +507,7 @@
       }
     },
     {
-      "requestDigest": "sha256:aa2762801254e727359951c38a36bdb566e311b2b2ebc470447343c099ed6149",
+      "requestDigest": "sha256:404f7e520796126be54d3204b0bbc6fcd1b3d2112dd6498e3f05cdf4d4458f7f",
       "reply": {
         "binding": {
           "version": 1,
@@ -518,7 +518,7 @@
           "requestDigest": "sha256:c6a1f38cde06e3519f89b019d3b9900753936263ca6676ade90a90c839ff325b",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "scores": {
@@ -550,7 +550,7 @@
       }
     },
     {
-      "requestDigest": "sha256:8c5933f76879f103bac4566368affde458979593ad08b0eb5b4cb32f2894e295",
+      "requestDigest": "sha256:a78d3cc7a6f98ea53ecfdc410ce8336dee59556eab5008cfba74c4697dff22a8",
       "reply": {
         "binding": {
           "version": 1,
@@ -561,7 +561,7 @@
           "requestDigest": "sha256:c6a1f38cde06e3519f89b019d3b9900753936263ca6676ade90a90c839ff325b",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "scores": {
@@ -593,7 +593,7 @@
       }
     },
     {
-      "requestDigest": "sha256:700039beee4fe23d85b0e4578737018718aa162a6233ed67afeec9d9081acbec",
+      "requestDigest": "sha256:d0a5fa9b17e169672cd9fce9065f944da310efc0c49cc2ca66e4191ca382761e",
       "reply": {
         "binding": {
           "version": 1,
@@ -604,7 +604,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "guesses": [
@@ -613,7 +613,7 @@
       }
     },
     {
-      "requestDigest": "sha256:176da08fdf7ed199eb950bd8407669a17d7784d77d8acfcfcd0ced261fc486f3",
+      "requestDigest": "sha256:fceee1c9aa69fcad57024989f78454f76a64ffda9c746db1092ac4bd873588ff",
       "reply": {
         "binding": {
           "version": 1,
@@ -624,7 +624,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "scores": {
@@ -656,7 +656,7 @@
       }
     },
     {
-      "requestDigest": "sha256:929a2bb88126a3d71f825388c018bad7d9cc808c5617b67846ba561805c2537d",
+      "requestDigest": "sha256:d827f9a2a59ff6ce5b94ada501909fb43734c3bb5f4ac23240bbc708203be9d6",
       "reply": {
         "binding": {
           "version": 1,
@@ -668,7 +668,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "winner": "B",
@@ -676,7 +676,7 @@
       }
     },
     {
-      "requestDigest": "sha256:841959443d9376f3af4d8dfbb40fa477948e4a1272121f5c9851f00e25015ffe",
+      "requestDigest": "sha256:5296ef4a384cca731e4abb41890a28310c31248f91cf64a3e1d54b1e4a1d3090",
       "reply": {
         "binding": {
           "version": 1,
@@ -688,7 +688,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "winner": "A",
@@ -696,7 +696,7 @@
       }
     },
     {
-      "requestDigest": "sha256:2830c174b88650aef593a36a9045cc608d9ef9b0a5ca7146841ad6a38a089139",
+      "requestDigest": "sha256:84631ef57dcc410b5d87c36c6f476b836a40bbadefac234732ec57c714f60186",
       "reply": {
         "binding": {
           "version": 1,
@@ -707,7 +707,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "guesses": [
@@ -716,7 +716,7 @@
       }
     },
     {
-      "requestDigest": "sha256:a6afc8635a6873d7688a8b45e34d4ce84f6aee5d7db71d0acb9295b55d097ffb",
+      "requestDigest": "sha256:3e46ce02a773b0cf31903dfac955ea5531019f9dbc44d22856d409c7725bb727",
       "reply": {
         "binding": {
           "version": 1,
@@ -727,7 +727,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "scores": {
@@ -759,7 +759,7 @@
       }
     },
     {
-      "requestDigest": "sha256:9a12ca8d5071fc22eb87414a030fb61bbaa6342274bd572343fd7031a8347d83",
+      "requestDigest": "sha256:59b709b76cc4e621e43ff419fcf5bc7f87ccc2d484bdf2de75a9634fe951a750",
       "reply": {
         "binding": {
           "version": 1,
@@ -771,7 +771,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "winner": "B",
@@ -779,7 +779,7 @@
       }
     },
     {
-      "requestDigest": "sha256:de53cc18418cc29ba8987bc4db96364d3edc59d6ff024d74aa159290987d28ba",
+      "requestDigest": "sha256:b9ab02c267a201cc707a5edf31c477d0094e131152a803cf4a3b4900e85cb066",
       "reply": {
         "binding": {
           "version": 1,
@@ -791,7 +791,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "winner": "A",
@@ -799,7 +799,7 @@
       }
     },
     {
-      "requestDigest": "sha256:a03b39ea25b63d0aa5870bbb7d98e20ccb5591ff35a46290936fb0a94b955db7",
+      "requestDigest": "sha256:c94cbda2d79e3c0668b1064656f9b4caa101a54d0f96ebe96a4a2518baf1b939",
       "reply": {
         "binding": {
           "version": 1,
@@ -810,7 +810,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "guesses": [
@@ -819,7 +819,7 @@
       }
     },
     {
-      "requestDigest": "sha256:458715c537fa21325e20ee21bb87cbeb2198c5863a967350b60fc5e156a362fc",
+      "requestDigest": "sha256:6da117e30bc9cf2463e4ad8256547099747be11d2879134f32b06abf38199cfa",
       "reply": {
         "binding": {
           "version": 1,
@@ -830,7 +830,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "scores": {
@@ -862,7 +862,7 @@
       }
     },
     {
-      "requestDigest": "sha256:e6740946727d32056a50c70fd430086247926e6d45288abbf9e103702c8f1d29",
+      "requestDigest": "sha256:f0c77cd58383444d4fb1e1070d38b1238d82b9ee0e7e91a8bdb095b945650c38",
       "reply": {
         "binding": {
           "version": 1,
@@ -874,7 +874,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "winner": "B",
@@ -882,7 +882,7 @@
       }
     },
     {
-      "requestDigest": "sha256:c766184849d56e30285f87f5d550741d70fa46eebd86f898a00b19ee93258e82",
+      "requestDigest": "sha256:975c31f1391cb55da00224d489e54c8ca1700523109fda4da0f815bc0589df52",
       "reply": {
         "binding": {
           "version": 1,
@@ -894,7 +894,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "winner": "A",
@@ -902,7 +902,7 @@
       }
     },
     {
-      "requestDigest": "sha256:f20f7a2a5fa905a4ab1b21d87c0fb3a0a19c4375eeaf8701cd492141da7a1bf2",
+      "requestDigest": "sha256:adf423294b446fe91e7656ac4fcbf42e0896ce8dbb640cbb9e6c6bacb83f55ca",
       "reply": {
         "binding": {
           "version": 1,
@@ -913,7 +913,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "guesses": [
@@ -922,7 +922,7 @@
       }
     },
     {
-      "requestDigest": "sha256:c3cdf5c67fa75fdfa8b1d6d6cbf57ea6eb435bab6f43c03ec5e01b830cb9cdec",
+      "requestDigest": "sha256:b4a3625bcd061b501b087a1a8089662788b91ac96f912ea79fc9bcb979184841",
       "reply": {
         "binding": {
           "version": 1,
@@ -933,7 +933,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "scores": {
@@ -965,7 +965,7 @@
       }
     },
     {
-      "requestDigest": "sha256:3f7893cdfd702db5c2418fe77dcbedb2bd2fcd321eb099142ad2c6261ec398d8",
+      "requestDigest": "sha256:40f253ac4966e97f4e4dfe431d2fddbb56a10e54f2dc7a762b5946ec9672349a",
       "reply": {
         "binding": {
           "version": 1,
@@ -977,7 +977,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "winner": "B",
@@ -985,7 +985,7 @@
       }
     },
     {
-      "requestDigest": "sha256:2c3c44f777f9b7957f67740baa561d112f148599c3710be52fac3186425f5daa",
+      "requestDigest": "sha256:95d3e8dded3e9efc413502f7b81f82a6f572db6835011f0b0a390178175e2609",
       "reply": {
         "binding": {
           "version": 1,
@@ -997,7 +997,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "winner": "A",
@@ -1005,7 +1005,7 @@
       }
     },
     {
-      "requestDigest": "sha256:cf17e611f8429f9108fcb53f7cecae2b5214963d0f6befce27d7594c589049d6",
+      "requestDigest": "sha256:0135ddb8d293636b078509c612d47b15c4bcc1eb561df093439a1b1761b03e39",
       "reply": {
         "binding": {
           "version": 1,
@@ -1016,7 +1016,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "guesses": [
@@ -1025,7 +1025,7 @@
       }
     },
     {
-      "requestDigest": "sha256:57b3d6014c4eecbedf52b4971952c93bd6494af306d9377841174272758bda69",
+      "requestDigest": "sha256:6e280eb61acc298c7bf5db7000c7044bd81018d18e481a843efc9dbba36cb110",
       "reply": {
         "binding": {
           "version": 1,
@@ -1036,7 +1036,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "scores": {
@@ -1068,7 +1068,7 @@
       }
     },
     {
-      "requestDigest": "sha256:3f9e4514e72db3e401f7cbcb7436f9008ce7afdf4f6dddb60f55874500061971",
+      "requestDigest": "sha256:bbdf951add555d4cc4215854c8d42cdedced132df09588d216fedeea3c9919bb",
       "reply": {
         "binding": {
           "version": 1,
@@ -1080,7 +1080,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "winner": "B",
@@ -1088,7 +1088,7 @@
       }
     },
     {
-      "requestDigest": "sha256:102f206d3f34b1c94e521bc6c78b4ecc268598f262eb50380cdb5d95d87d8c21",
+      "requestDigest": "sha256:0c4f9bd41a12da57ad7882c7320b7975de05fb02d61e7237dcbc46ad46ebb767",
       "reply": {
         "binding": {
           "version": 1,
@@ -1100,7 +1100,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "winner": "A",
@@ -1108,7 +1108,7 @@
       }
     },
     {
-      "requestDigest": "sha256:732c824dd0c4888278db177be62d0ee744f20a24d77730b3d0d3339d0a50e620",
+      "requestDigest": "sha256:9030e1c39e4fc3e0e43f41ea0c271f42dce41cf551209370d93c544637d8d58a",
       "reply": {
         "binding": {
           "version": 1,
@@ -1119,7 +1119,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "guesses": [
@@ -1128,7 +1128,7 @@
       }
     },
     {
-      "requestDigest": "sha256:bda266ec377179255241840f0260e5b4dce87583ed057118cb5badb5f9ffdbb1",
+      "requestDigest": "sha256:3fb0ad7ed4ec31bface6955c16f9f02f7114feeb7f6bc76d568ee31a4f554192",
       "reply": {
         "binding": {
           "version": 1,
@@ -1139,7 +1139,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "scores": {
@@ -1171,7 +1171,7 @@
       }
     },
     {
-      "requestDigest": "sha256:faf7d4555f7399dbd7227ee0a497076ed13b757166379ab6669156ae51d733de",
+      "requestDigest": "sha256:b69d244d0efea71cfbdd065245271fc647607faa6e624de8d01eda4007734458",
       "reply": {
         "binding": {
           "version": 1,
@@ -1183,7 +1183,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "winner": "B",
@@ -1191,7 +1191,7 @@
       }
     },
     {
-      "requestDigest": "sha256:068d6673c3bc2a439a76a50d931d519a1367b11ecf0be4436026762ff53ed8f3",
+      "requestDigest": "sha256:20d534e31c655cc099a5c81461de07d78d288c3916ad44cb0aaff993b3dd3954",
       "reply": {
         "binding": {
           "version": 1,
@@ -1203,7 +1203,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "winner": "A",
@@ -1211,7 +1211,7 @@
       }
     },
     {
-      "requestDigest": "sha256:32f48561f92a362499ba3c6f4b2bd48f8e8f7f636fb2c51d7ae6a95d7e1265b9",
+      "requestDigest": "sha256:af0bdf1e0847ee99aa302e99aa433958fd9b503f87da7d099ee49627c556965d",
       "reply": {
         "binding": {
           "version": 1,
@@ -1222,7 +1222,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "guesses": [
@@ -1231,7 +1231,7 @@
       }
     },
     {
-      "requestDigest": "sha256:6a21947962fc299c4b735ae959e34ab8e8cd3cb21b042897f476a90e2cf4d924",
+      "requestDigest": "sha256:275ca04ce9f1dba2f4e7f22693970df5c36b62dfc042434d8de0ca160cd080fc",
       "reply": {
         "binding": {
           "version": 1,
@@ -1242,7 +1242,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "scores": {
@@ -1274,7 +1274,7 @@
       }
     },
     {
-      "requestDigest": "sha256:6eff7eea81b67b26ecb2a1f1037688807a3dc322f42e220d0cc3a2b8c42b0d81",
+      "requestDigest": "sha256:ac310a8bd7ea47ddde6aef973a63bd989a9a8ce8e78b4b9ffb79b70efeeb7229",
       "reply": {
         "binding": {
           "version": 1,
@@ -1286,7 +1286,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "winner": "B",
@@ -1294,7 +1294,7 @@
       }
     },
     {
-      "requestDigest": "sha256:784e8d1f9d2170288122b6d011d3a9876134694e86cc5ffe09375226d4d31572",
+      "requestDigest": "sha256:44e0e1a4a09ea41be52527476cf55a00ac867500e1741a2ba4e35079107fb18c",
       "reply": {
         "binding": {
           "version": 1,
@@ -1306,7 +1306,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "winner": "A",
@@ -1314,7 +1314,7 @@
       }
     },
     {
-      "requestDigest": "sha256:bd49a76fea712e7c6ed8d33720fa961d8b1100235ac1ffd5964fd415ca80924a",
+      "requestDigest": "sha256:389661a5e3dbb6d162d9b834bd22fdef07aa329532b8fd459d8c7413f7d043ae",
       "reply": {
         "binding": {
           "version": 1,
@@ -1325,7 +1325,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "guesses": [
@@ -1334,7 +1334,7 @@
       }
     },
     {
-      "requestDigest": "sha256:b123499cd7625557d96a6ce7b2cc9e79bc0f7bd91052596449c99fa6aa26e842",
+      "requestDigest": "sha256:0fa7ca3854d2fd9740748a0b5076954fac25a4de8e42a075e22165f02a89eb33",
       "reply": {
         "binding": {
           "version": 1,
@@ -1345,7 +1345,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "scores": {
@@ -1377,7 +1377,7 @@
       }
     },
     {
-      "requestDigest": "sha256:e6295d728fe25b308f31b15bc624402bebf306632de58aab06799e76a950c2ac",
+      "requestDigest": "sha256:56286d5852f68187f16ef319668f80ed565523a99d95743e083c33a33139378d",
       "reply": {
         "binding": {
           "version": 1,
@@ -1389,7 +1389,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "winner": "B",
@@ -1397,7 +1397,7 @@
       }
     },
     {
-      "requestDigest": "sha256:28f6f0438bcaa7f6ed6b19d0f85240d9254935c632f24f6a7450a428996f8951",
+      "requestDigest": "sha256:48e840f725d228c2c93cdd351b3f67e57e5149484919682497f708adf2a3df78",
       "reply": {
         "binding": {
           "version": 1,
@@ -1409,7 +1409,7 @@
           "requestDigest": "sha256:d8982359bb68dc967a5b9b964bc9378b2787ccf52e5d23e874fe4eaeb801f029",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "winner": "A",
@@ -1417,7 +1417,7 @@
       }
     },
     {
-      "requestDigest": "sha256:3e3b4e7089a32e9a4c3b90b7cc1435d0146566e1743c97f5b9e291cd8d9af6da",
+      "requestDigest": "sha256:33a087544c891a2ca94602f430f6937870fc4dcac71dcb93cfb941a2ec6adfed",
       "reply": {
         "binding": {
           "version": 1,
@@ -1428,7 +1428,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "guesses": [
@@ -1437,7 +1437,7 @@
       }
     },
     {
-      "requestDigest": "sha256:373c708f3236fd05fc871a19f74c1aba0c562c9991df555e2cfc3e54f24604ac",
+      "requestDigest": "sha256:f2082c2424b20562fc824a609615968eafe47995256e1790d8445fdafee1bf70",
       "reply": {
         "binding": {
           "version": 1,
@@ -1448,7 +1448,7 @@
           "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "scores": {
@@ -1480,7 +1480,7 @@
       }
     },
     {
-      "requestDigest": "sha256:579ece50346b54736f1c5de63e720a7fe32de16506b63fdeea067e10cb18b872",
+      "requestDigest": "sha256:a1cf146118cbbcc440dcd700585ff3cef3e8afdaa533499dd2354afeed19e5df",
       "reply": {
         "binding": {
           "version": 1,
@@ -1492,7 +1492,7 @@
           "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "winner": "B",
@@ -1500,7 +1500,7 @@
       }
     },
     {
-      "requestDigest": "sha256:4928c2c522d1b341320ce70be5106cb80ee8761321971d627b65b2472a1184cd",
+      "requestDigest": "sha256:1cbed62d9357e49886aeaa275cd94ef931fc27c3bbe6846ae205a7c7a1bdc3c8",
       "reply": {
         "binding": {
           "version": 1,
@@ -1512,7 +1512,7 @@
           "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "winner": "A",
@@ -1520,7 +1520,7 @@
       }
     },
     {
-      "requestDigest": "sha256:8f25abb3f8051903f050ab58612298e700c5a527af084f4ecbd3cc09137f36c9",
+      "requestDigest": "sha256:f2726b7374d7fd3415912581cceb276adbdc7330b4b90d40095d85e41ec69335",
       "reply": {
         "binding": {
           "version": 1,
@@ -1531,7 +1531,7 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "guesses": [
@@ -1540,7 +1540,7 @@
       }
     },
     {
-      "requestDigest": "sha256:a912778ef6e98084d3ccb8beea2cbca9ba73d3fb46c72c856b20c4a4075ba7c2",
+      "requestDigest": "sha256:f6537bc178d30cdf25364f6958b18d35852295dcf97c5379d5fa9a28bfcc938f",
       "reply": {
         "binding": {
           "version": 1,
@@ -1551,7 +1551,7 @@
           "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "scores": {
@@ -1583,7 +1583,7 @@
       }
     },
     {
-      "requestDigest": "sha256:eac337361942561aa302e63563912643284ccc4b71c0e0dec0b389c5c85c8204",
+      "requestDigest": "sha256:b484c6101b448f31b55d6996685a2346d4c0ae93e642e3bff91714e748111d65",
       "reply": {
         "binding": {
           "version": 1,
@@ -1595,7 +1595,7 @@
           "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "winner": "B",
@@ -1603,7 +1603,7 @@
       }
     },
     {
-      "requestDigest": "sha256:e685c401dc42847f8a06d8be9a7ef948adbe9b326ae8059433d70027b6203da3",
+      "requestDigest": "sha256:395c49e410714d8c71655ca7479d20801488b7054a9ba5c93f3c5f316292c299",
       "reply": {
         "binding": {
           "version": 1,
@@ -1615,7 +1615,7 @@
           "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "winner": "A",
@@ -1623,7 +1623,7 @@
       }
     },
     {
-      "requestDigest": "sha256:a0a3d7962c09a3bffa233170c3f931a1c19f5cb3e637ff189e50c829f583f560",
+      "requestDigest": "sha256:aec1a284bdaa9602eda6ad8d1cdfa1b63527b5acdadff7bb085fef02a925722f",
       "reply": {
         "binding": {
           "version": 1,
@@ -1634,16 +1634,16 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "guesses": [
-          "cottage"
+          "abstract noise"
         ]
       }
     },
     {
-      "requestDigest": "sha256:9abaf82144198b2ab4c7d35fc5c40ca5b6ec021cab2c1f077a50dd8c3a96dbd8",
+      "requestDigest": "sha256:1218714197fa0b687cf8ddd83e72541c03874c11db3c2a8f819d9337e9b1d35f",
       "reply": {
         "binding": {
           "version": 1,
@@ -1654,7 +1654,7 @@
           "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "scores": {
@@ -1686,7 +1686,7 @@
       }
     },
     {
-      "requestDigest": "sha256:287a26abdfab4ead4c08f03b1fa84afa38b4b6b490f878114d0e7ca4217230be",
+      "requestDigest": "sha256:24c94dca5113e59d2dcd1cfcbb232543bfb25488c9d30bfdb82161454a1fa45f",
       "reply": {
         "binding": {
           "version": 1,
@@ -1698,7 +1698,7 @@
           "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "winner": "B",
@@ -1706,7 +1706,7 @@
       }
     },
     {
-      "requestDigest": "sha256:cd6a30017ecb799c1aecaddfd68cda6f2ab4c0d638c3a915df73328c0c968f06",
+      "requestDigest": "sha256:41a57df9f30486f0e75cbc4305b6d0a4ecd19475cb95a882fa79c3060359d62d",
       "reply": {
         "binding": {
           "version": 1,
@@ -1718,7 +1718,7 @@
           "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "claude-sonnet-4-5-20250929"
         },
         "winner": "A",
@@ -1726,7 +1726,7 @@
       }
     },
     {
-      "requestDigest": "sha256:960b584ec5cab2f7c1c133acb5fddc87decad4ab85adf6449b365087556ccc37",
+      "requestDigest": "sha256:a0c03f1b4ea5573d2f416c459a5b99cc07f8ff2a7f30ec414b74f47bb9400f00",
       "reply": {
         "binding": {
           "version": 1,
@@ -1737,16 +1737,16 @@
           "requestDigest": null,
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "guesses": [
-          "cottage"
+          "abstract noise"
         ]
       }
     },
     {
-      "requestDigest": "sha256:3f541fb7f9aa639565d622d1705ec017009c374344f95339e561623250ee4129",
+      "requestDigest": "sha256:b9277fc216dfa7fc2c7936a7211423a7a1fecaee2b095ed0b8f8c2ef42b9d829",
       "reply": {
         "binding": {
           "version": 1,
@@ -1757,7 +1757,7 @@
           "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "scores": {
@@ -1789,7 +1789,7 @@
       }
     },
     {
-      "requestDigest": "sha256:9588d4ced9aa8e7d24cc8064f52aae519b7c0b233fa1027386ba26f60161a10a",
+      "requestDigest": "sha256:14b9b8a778d8d5adb57d5e164a19db4c69b6db3e4f7deb1da76d9a7085fe3b37",
       "reply": {
         "binding": {
           "version": 1,
@@ -1801,7 +1801,7 @@
           "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "winner": "B",
@@ -1809,7 +1809,7 @@
       }
     },
     {
-      "requestDigest": "sha256:f51fb47336a8b5e7bea904e02555df936f5832dbac7436eb8cad8af8bb28f848",
+      "requestDigest": "sha256:39a09cd9f5a959c6ad6869baac5a7e144a4bb9532bf79663ca46d507153f3fea",
       "reply": {
         "binding": {
           "version": 1,
@@ -1821,7 +1821,7 @@
           "requestDigest": "sha256:37aff61580b4fa9e28143cd47279a0c8bf64f2e328b77917dfe01116bdff2a34",
           "rubricVersion": "1.0.0",
           "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
-          "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+          "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
           "modelId": "gpt-5.1"
         },
         "winner": "A",

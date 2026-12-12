@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "hardPolicyVersion": "1.0.0",
   "cases": [
     {
@@ -132,7 +132,8 @@
       "category": "buildings",
       "label": "cottage",
       "synonyms": [
-        "small house"
+        "small house",
+        "house"
       ],
       "budget": {
         "dimensions": {

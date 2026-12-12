@@ -28,7 +28,7 @@ const negatives=[
   [fixture('judge-noise',cow,noise),false,1],
   [fixture('judge-half-built',cow,half,cow.expected),true,2],
   [fixture('judge-front-only',cottage,front,cottage.expected),true,2],
-  [fixture('judge-top-only',cottage,top,top),true,2]
+  [fixture('judge-top-only',cottage,top,top),false,2]
 ];
 const specs=[...['cow','cottage','tree','arch','cozy'].map(id=>[read(`reference-${id}.json`),id==='cozy'?null:true,4]),
   [read('negative-cuboid.json'),false,1],...negatives];
@@ -47,6 +47,6 @@ for(const [f,recognition,score] of specs){
     if(baseline)for(const index of [0,1])record(makeRequest('pairwise',judge,index===0?[cap,baseline]:[baseline,cap],c.request),{winner:index===0?'B':'A',reason:'The complete reference better matches the request.'});
   }
 }
-save('judge-manifest.json',{version:'3.0.0',provenance:'authored scripted judge replies; offline contract controls, not live model calibration evidence',
+save('judge-manifest.json',{version:'4.0.0',provenance:'authored scripted judge replies; offline contract controls, not live model calibration evidence',
   corpusDigest:digest(calibrationCorpus),cohort:cohort(defaultPanel),promptSetDigest:digest(promptSet),hardPolicyDigest:digest(hardPolicy),policyDigest:digest(policy),rubricDigest:digest(rubric),entries});
-save('judge-replies.json',{version:'3.0.0',provenance:'authored scripted replies, not observed provider responses',records:[...records.values()]});
+save('judge-replies.json',{version:'4.0.0',provenance:'authored scripted replies, not observed provider responses',records:[...records.values()]});
