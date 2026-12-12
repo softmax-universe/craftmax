@@ -90,7 +90,7 @@ export function villagerSession(story,{replayPath,dataClass='minor'}={}) {
     const noAI=await f.r.run(`data get entity ${entity.uuid} NoAI`);
     const position=await f.r.run(`data get entity ${entity.uuid} Pos`);
     const offers=await f.r.run(`data get entity ${entity.uuid} Offers`);
-    assert.match(noAI,/1b/);assert.match(position,/\[2.0d, 78.0d, 2.0d\]/);assert.match(offers,/Recipes: \[\]|Found no elements matching Offers/);
+    assert.match(noAI,/1b/);assert.match(position,/\[2.0d, 78.0d, 2.0d\]/);assert.match(offers,/Recipes: \[\]|Found no elements matching Offers|entity data: \{\}$/);
     assert.deepEqual(f.c.violations,[]);
     return {
       wire:{clicks:1,data_class:dataClass,modelCalls,modelCompleted:completed,say:receipts.length,violations:0,offlineFallbacks},

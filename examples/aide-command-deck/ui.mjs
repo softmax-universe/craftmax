@@ -16,6 +16,8 @@ import { modelsHTML, modelsStyles, modelsScript } from './ui-models.mjs';
 import { rackHTML, rackScript } from './ui-running.mjs';
 import { buildScript } from './ui-build.mjs';
 import { busScript } from './ui-bus.mjs';
+import { memoryScript } from './ui-memory.mjs';
+import { timelineScript } from './ui-timeline.mjs';
 
 const deckHTML = native => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -65,7 +67,7 @@ ${diagnosticsHTML}
       onStop: () => { callbacks.onStop(); syncVoice(); }})
   });
   ${markdownScript}${native ? nativeModelsScript : modelsScript}${diagnosticsScript}${vitalsScript}
-  ${shellScript}${chatScript}${rackScript}${buildScript}${busScript}
+  ${shellScript}${chatScript}${rackScript}${buildScript}${busScript}${memoryScript}${timelineScript}
   async function post(path, body) {
     const signal = AbortSignal.timeout(65000);
     try {
@@ -109,8 +111,8 @@ ${diagnosticsHTML}
       const value = object(ingest(event, 'snapshot').data);
       ${native ? 'observeNativeModels(value.status,true);' : 'observeModels(value.status); modelState++;'}
       overview = value; invalidateInventory();
-      voice.seed(value.chat);
-      messages = list(value.recent_events).slice(-LIMIT);
+      voice.seed(list(value.chat).filter(message => message.role !== 'thought' && message.type !== 'chat.thought'));
+      messages = []; for (const entry of list(value.recent_events)) appendFeed(messages,entry);
       seen = new Set(messages.filter(item => item.id != null).map(item => String(item.id)));
       mergeErrors(list(value.errors));
       actions = new Map();
@@ -126,8 +128,7 @@ ${diagnosticsHTML}
       const entry = ingest(event, type), data = object(entry.data);
       if (entry.id != null && seen.has(String(entry.id))) return;
       if (entry.id != null) seen.add(String(entry.id));
-      messages.push(entry);
-      if (messages.length > LIMIT) messages.shift();
+      appendFeed(messages,entry);
       if (seen.size > LIMIT * 4) seen = new Set(messages.filter(item => item.id != null).map(item => String(item.id)));
       lastEventAt = Date.now();
       switch (entry.type) {
@@ -137,25 +138,41 @@ ${diagnosticsHTML}
             ${native ? 'observeNativeModels(data.status);' : 'observeModels(data.status); modelState++;'}
             overview.status = {...object(overview.status), ...object(data.status)};
           }
-          for (const key of ['bodies','state']) if (Object.hasOwn(data,key)) overview[key] = data[key];
+          for (const key of ['bodies','state','memory','coglets']) if (Object.hasOwn(data,key)) overview[key] = data[key];
           if (before !== selectedId()) {
             overview.status = {...overview.status,hud:'',hud_source:null,hud_mood:null};
-            overview.presence = null;
+            overview.presence = null; slowData = null;
             invalidateInventory(); refreshInstruments();
           }
           else if (data.state !== undefined && selectedState().inventory !== undefined) invalidateInventory();
           break;
         }
+        case 'memory.update': overview.memory = {...data,'memory/timeline':object(overview.memory)['memory/timeline']}; break;
         case 'coglet.status':
           overview.coglets = [...list(overview.coglets).filter(item => item.name !== data.name),data]; break;
+        case 'memory.timeline': {
+          const {body,...timeline} = data;
+          if (typeof body === 'string') overview.memory = {...object(overview.memory),
+            [timeline.coglet ?? 'memory/timeline']:{...object(object(overview.memory)[timeline.coglet ?? 'memory/timeline']),[body]:timeline}};
+          break;
+        }
+        case 'native.context': overview.native = data; break;
         case 'task.update':
           for (const key of ['tasks','goals']) if (Object.hasOwn(data,key)) overview[key] = data[key];
           break;
-        case 'chat.message': {
-          const chat = [...list(overview.chat)];
+        case 'chat.message': case 'chat.thought': {
+          const key = type === 'chat.thought' ? 'thoughts' : 'chat';
+          if (type === 'chat.thought') data.role = 'thought';
+          const chat = [...list(overview[key])];
           const index = chat.findIndex(item => data.id != null && item.id === data.id);
           if (index < 0) chat.push(data); else chat[index] = data;
-          overview.chat = chat.slice(-LIMIT); if (data.role === 'user') clearMirror(); voice.reply(data); refreshSlow(); break;
+          overview[key] = chat.slice(-LIMIT);
+          if (type === 'chat.message') {
+            if (data.role === 'user') clearMirror();
+            voice.reply(data);
+            refreshSlow();
+          }
+          break;
         }
         case 'action.start': case 'action.result': recordAction(entry); break;
         case 'voxel.delta': applyVoxelDelta(data); break;
@@ -178,7 +195,7 @@ ${diagnosticsHTML}
   const stream = new EventSource('/api/stream');
   stream.addEventListener('open', () => { transport = 'Stream open'; scheduleRender(); });
   stream.addEventListener('snapshot', snapshot);
-  for (const type of ['state.update','coglet.status','task.update','chat.message','action.start','action.result','hud.update','presence.update','bus','voxel.delta'])
+  for (const type of ['state.update','coglet.status','task.update','native.context','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','bus','voxel.delta','memory.update','memory.timeline'])
     stream.addEventListener(type, event => receive(event, type));
   stream.addEventListener('error', event => {
     if (typeof event.data === 'string' && event.data.length) return receive(event,'error');

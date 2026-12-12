@@ -10,9 +10,9 @@ function clock(){let time=0,seq=0;const timers=new Map();return {
   async advance(ms){time+=ms;for(const [id,v] of [...timers])if(v.at<=time){timers.delete(id);v.fn();}await tick();},timers,
 };}
 test('voice HUD is single-line, strips controls/formatting and caps the whole label at 48',()=>{
-  assert.equal(voiceHudLabel({state:'listening'}),'Listening…');
-  assert.equal(voiceHudLabel({state:'partial',text:'build\n\0§\u202e a\t tower'}),'Listening: "build a tower"');
-  assert.equal(voiceHudLabel({state:'sending',text:'tower'}),'Sending: "tower"');
+  assert.equal(voiceHudLabel({state:'listening'}),'🎧 Listening…');
+  assert.equal(voiceHudLabel({state:'partial',text:'build\n\0§\u202e a\t tower'}),'🎧 Listening: "build a tower"');
+  assert.equal(voiceHudLabel({state:'sending',text:'tower'}),'💭 Heard: "tower"');
   for(const state of ['partial','sending'])assert.equal(voiceHudLabel({state,text:'x'.repeat(200)}).length,48);
   for(const v of [null,{},[],{state:'bad'},{state:'partial',text:42}])assert.throws(()=>voiceHudLabel(v));
 });

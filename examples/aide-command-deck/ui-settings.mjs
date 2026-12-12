@@ -2,6 +2,7 @@ export const vitalsHTML = `<div class="filter-strip">
   <div class="row" role="group" aria-label="Chat layers">
     <button id="filter-ops" type="button" aria-pressed="false">Ops</button>
     <button id="filter-tools" type="button" aria-pressed="false">Tools</button>
+    <button id="filter-thought" type="button" aria-pressed="false">💭 Thought</button>
     <button id="filter-hud" type="button" aria-pressed="false">HUD</button>
     <button id="filter-scope" type="button" aria-pressed="false">Helper</button>
   </div>
@@ -12,7 +13,7 @@ export const vitalsHTML = `<div class="filter-strip">
   <div class="row"><button id="action-follow" type="button">Follow</button>
   <button id="action-goto" type="button">Come Here</button>
   <button id="action-inventory" type="button">Sync Inv</button></div>
-  <small id="inventory-status"></small><pre id="inventory"></pre>
+  <small id="inventory-status"></small><div id="inventory"></div>
   <div id="action-notice" class="notice" role="status"></div>
 </div>`;
 
@@ -75,7 +76,7 @@ export const vitalsScript = String.raw`
       ['Play profile',selectedBody().play_profile ?? overview.status?.play_profile]], true);
     const reading = inventoryReading?.body === selectedId() ? inventoryReading : null;
     const inventory = reading?.value ?? state.inventory;
-    $('inventory').textContent = inventory === undefined ? '' : json(inventory);
+    $('inventory').replaceChildren(...(inventory === undefined ? [] : [inspection(inventory)]));
     $('inventory-status').textContent = reading ? 'Inventory synced · ' + time(reading.at) :
       inventory === undefined ? 'Inventory unavailable' : 'Inventory · live state';
     for (const name of ['follow','goto','inventory']) {

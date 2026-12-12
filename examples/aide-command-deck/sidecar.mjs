@@ -1,5 +1,7 @@
 // Read-only observation projection. This store never grants Minecraft authority.
 import { voiceRoutes } from './voice.mjs';
+import {projectMemory} from './memory-inspector.mjs';
+import {memoryCogletStatuses} from './memory-coglets.mjs';
 import {voiceHudLabel,voiceHudMirror,voiceTurnId} from './hud.mjs';
 import { realtimeRoutes } from './voice-session.mjs';
 import { actionOutcome, unsuccessful } from './outcome.mjs';
@@ -135,7 +137,7 @@ export class Sidecar {
     this.face = createFaceObserver({now});
     this.trace = createTrace({sanitize,limit});
     this.traceTasks = new Map(); this.traceChat = new Map(); this.traceSlow = null;
-    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],tasks:[],goals:[],chat:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
+    this.view = {status:{connected:false,flaps:0,hud:''},bodies:[],state:null,coglets:[],memory:{},tasks:[],goals:[],chat:[],thoughts:[],recent_events:[],errors:[],presence:this.face.snapshot(),progress:this.progress.snapshot()};
   }
   pinThread(thread) {
     if (typeof thread !== 'string' || !thread) throw Error('Expected conversation thread');
@@ -156,7 +158,7 @@ export class Sidecar {
     if(duplicate>=0) {this.noticePairs.splice(duplicate,1);return true;}
     this.noticePairs.push({source,key});this.noticePairs=this.noticePairs.slice(-32);
     const p = message.params;
-    if (message.method === 'chat.message' && p.message) this.emit('chat.message',{
+    if (['chat.message','chat.thought'].includes(message.method) && p.message) this.emit(message.method,{
       ...p.message,id:p.message.id ?? `${p.thread}:${p.message.seq}`,time:p.message.at,thread:p.thread,
     });
     if (message.method === 'chat.state') this.emit('state.update',{status:{...this.view.status,busy:p.busy,
@@ -278,7 +280,12 @@ export class Sidecar {
     if(!admitted)xray.layers[2]={id:'L3',title:'Command-Time Envelope & Gaze Grounding',available:false,owner_snapshot:null};
     return xray;
   }
-  snapshot() { return structuredClone({...this.view,build_plan:this.buildSnapshot()}); }
+  memorySnapshot() { return {...sanitize(projectMemory({view:this.view,...this.memoryContext})),
+    'memory/timeline':this.view.memory?.['memory/timeline'] ?? {}}; }
+  snapshot() {
+    const memory=this.memorySnapshot();
+    return structuredClone({...this.view,memory,coglets:[...this.view.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(memory)],build_plan:this.buildSnapshot()});
+  }
   traceSnapshot() {
     const body=this.view.status.body;
     return sanitize({thread:this.thread,body:body?.body ?? body ?? null,entries:this.trace.entries()});
@@ -311,7 +318,9 @@ export class Sidecar {
   }
   shown(data) {return this.emit('chat.message',{...data,receipt:true},shownAuthority);}
   emit(type, data, authority) {
-    if (type === 'chat.message' && !this.acceptThread(data.thread)) return null;
+    const chat = type === 'chat.message' || type === 'chat.thought';
+    if (chat && !this.acceptThread(data.thread)) return null;
+    if (type === 'chat.thought') data = {...data,role:'thought'};
     if(type==='chat.message' && authority!==shownAuthority) {
       const {receipt,source,command_id,...ordinary}=data;
       data={...ordinary,...(String(ordinary.id).startsWith('shown:')?{id:`conversation:${ordinary.id}`}:{})};
@@ -319,13 +328,14 @@ export class Sidecar {
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
     if(type==='hud.update')data={...data,body:data.body ?? bodyId(this.view.status.body)};
     const v = this.view, d = sanitize(data);
-    if (type === 'chat.message') {
-      const messages = [...v.chat];
+    if (chat) {
+      const key = type === 'chat.thought' ? 'thoughts' : 'chat';
+      const messages = [...v[key]];
       const at = messages.findIndex(m => m.id === d.id);
       if (at < 0) messages.push(d); else messages[at] = d;
       const next = messages.slice(-this.limit);
-      this.persistChat?.(next);
-      v.chat = next;
+      if (type === 'chat.message') this.persistChat?.(next);
+      v[key] = next;
     }
     const event = {id:++this.sequence,type,time:new Date().toISOString(),data:d};
     this.recordTrace(type,d,event.time);
@@ -342,17 +352,33 @@ export class Sidecar {
       const status={...v.status,...d.status};
       if(bodyId(status.body)!==bodyId(v.status.body))Object.assign(status,{hud:'',hud_source:null,hud_mood:null});
       Object.assign(v,d);v.status=status;
+      d.memory = this.memorySnapshot(); v.memory = d.memory;
+      d.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/')),...memoryCogletStatuses(d.memory)];
+      v.coglets = d.coglets;
     }
     if (type === 'hud.update' && (d.body==null || d.body===bodyId(v.status.body))) {
       v.status.hud=d.text;v.status.hud_source=d.source;v.status.hud_mood=d.mood;
     }
     if (type === 'presence.update') v.presence = d;
+    if (type === 'memory.update') {
+      v.memory = {...d,'memory/timeline':v.memory?.['memory/timeline']};
+      v.coglets = [...v.coglets.filter(c=>!c.name.startsWith('memory/') || c.name === 'memory/timeline'),...memoryCogletStatuses(d)];
+    }
+    // Fast Loop episodic timeline projection: latest bounded snapshot per body, keyed by coglet name.
+    if (type === 'memory.timeline' && typeof d.body === 'string') {
+      const {body,...snapshot} = d;
+      // Bound the aggregate reconnect projection as well as each persisted timeline.
+      const timelines = {...v.memory?.['memory/timeline']}; delete timelines[body];
+      timelines[body] = {...snapshot,entries:(snapshot.entries ?? []).slice(-100)};
+      v.memory = {...v.memory,'memory/timeline':Object.fromEntries(Object.entries(timelines).slice(-8))};
+    }
     if (type === 'task.update') {v.tasks = d.tasks; v.goals = d.goals;}
+    if (type === 'native.context') v.native = d;
     if (type === 'coglet.status') {
       v.coglets = [...v.coglets.filter(c => c.name !== d.name),{...v.coglets.find(c => c.name === d.name),...d}];
     }
     if (type === 'error') v.errors = [...v.errors,event].slice(-this.limit);
-    if (type !== 'state.update' && type !== 'task.update' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
+    if (type !== 'memory.update' && type !== 'memory.timeline' && type !== 'state.update' && type !== 'task.update' && type !== 'native.context' && (type!=='presence.update' || d.milestoneText)) v.recent_events = [...v.recent_events,feedEvent].slice(-this.limit);
     // No subscriber needs a wire frame yet; the sanitized projection above is
     // still retained for reconnect snapshots.
     if (this.clients.size) {
@@ -361,6 +387,7 @@ export class Sidecar {
     }
     this.projectPresence(type,d);
     this.projectBuild(type,d);
+    if (['chat.message','action.result','skill.recall'].includes(feedEvent.type)) this.emit('memory.update',this.memorySnapshot());
     return event;
   }
   projectPresence(type,data={}) {
@@ -538,7 +565,7 @@ export function observeController(sidecar) {
     const p=event.params ?? {};
     // Reject before projecting onto any retained or streamed surface, not only
     // the chat transcript. Diagnostics include thread identity, never its text.
-    if(['chat.message','chat.state'].includes(event.type) && !sidecar.notice({method:event.type,params:p},'controller')) return;
+    if(['chat.message','chat.thought','chat.state'].includes(event.type) && !sidecar.notice({method:event.type,params:p},'controller')) return;
     sidecar.emit('bus',{publisher:name,event,direction:event.from?'-> AIDE':'<- Bus'});
     if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || ['mc_query','mc_clear_status','mc_build_status'].includes(p.sensor)))) {
       const id=p.request_id ?? event.id, op=p.op ?? (p.actuator ?? p.sensor).replace('_','.');

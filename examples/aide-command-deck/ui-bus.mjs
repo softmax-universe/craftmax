@@ -1,11 +1,35 @@
 export const busScript = String.raw`
   const busCategories = ['all','intent','adapter','presence','errors'];
-  let busFilter = 'all', pickedCoglet, pickedHop, hoverHop, topologyPaint, busPaint;
+  const busFilters = new Set(['intent','adapter','errors']);
+  let pickedCoglet, pickedHop, hoverHop, topologyPaint, busPaint;
+  function syncBusFilters() {
+    for (const key of busCategories) $('bus-' + key).setAttribute('aria-pressed',String(key === 'all' ? busFilters.size === busCategories.length-1 : busFilters.has(key)));
+  }
+  syncBusFilters();
   for (const category of busCategories) $('bus-' + category).addEventListener('click',() => {
-    busFilter = category;
-    for (const key of busCategories) $('bus-' + key).setAttribute('aria-pressed',String(key === category));
+    if (category === 'all') {
+      if (busFilters.size === busCategories.length-1) busFilters.clear();
+      else for (const key of busCategories.slice(1)) busFilters.add(key);
+    } else if (busFilters.has(category)) busFilters.delete(category); else busFilters.add(category);
+    syncBusFilters();
     renderBus();
   });
+  function presenceSignature(entry) {
+    const event = entry.data?.event;
+    if (entry.type !== 'presence.update' && !(entry.type === 'bus' && (event?.type ?? event?.kind) === 'presence.update')) return null;
+    // Compare complete payloads, not just mood: owner/body/capacity changes matter.
+    const canonical = value => value && typeof value === 'object' ? Array.isArray(value) ? value.map(canonical) :
+      Object.fromEntries(Object.keys(value).sort().map(key => [key,canonical(value[key])])) : value;
+    return JSON.stringify([entry.type,canonical(entry.data)]);
+  }
+  function appendFeed(feed,entry) {
+    const previous = feed.at(-1), signature = presenceSignature(entry);
+    if (signature !== null && previous && signature === presenceSignature(previous)) {
+      feed[feed.length-1] = {...entry,_feedKey:previous._feedKey ?? previous.id,
+        _repeat:(previous._repeat ?? 1) + 1};
+    } else feed.push(entry);
+    if (feed.length > LIMIT) feed.shift();
+  }
   function busHops() {
     return messages.flatMap(entry => {
       if (!['bus','error','action.start','action.result','presence.update'].includes(entry.type)) return [];
@@ -27,7 +51,7 @@ export const busScript = String.raw`
         data.correlation_id,data.request_id,data.receipt?.request_id,
         entry.type.startsWith('action.') ? data.id : event.id]
         .filter(value => typeof value === 'string' || typeof value === 'number').map(String);
-      return [{key:String(entry.id ?? event.id ?? (type + '|' + entry.time)),entry,op,from,to,tags,aliases}];
+      return [{key:String(entry._feedKey ?? entry.id ?? event.id ?? (type + '|' + entry.time)),entry,op,from,to,tags,aliases}];
     });
   }
   function causalGroup(hops, selected) {
@@ -124,8 +148,34 @@ export const busScript = String.raw`
       fields(digest,[['Coglet',item.name],['State',item.state ?? item.health ?? item.status],
         ['/code',item.code_revision ?? item.tree_hash ?? item.TreeHash ?? item.sha ?? item.revision],
         ['/data',item.data_revision],['Grants',item.grants ?? item.capabilities],
-        ['Calls',item.calls],['p95',item.p95_ms == null ? '—' : item.p95_ms + 'ms']],true);
-      inspector.replaceChildren(digest);
+        ['Calls',item.calls],['p95',item.p95_ms == null ? '—' : milliseconds(item.p95_ms)]],true);
+      // Structured internals: scalar rows and message lists, never raw JSON.
+      const internal = object(item.internal), sections = [digest];
+      const plain = value => value === undefined || value === null ? '—' : typeof value === 'object' ? Object.entries(value)
+        .map(([key,inner]) => key + ' ' + (inner === null || typeof inner !== 'object' ? inner : '…')).join(' · ') : String(value);
+      const rows = (title,source) => {
+        const entries = Object.entries(object(source)).filter(([,value]) => value !== undefined && value !== null && value !== '');
+        if (!entries.length) return;
+        const block = make('dl'); fields(block,entries.map(([key,value]) => [key.replace(/_/g,' '),plain(value)]),true);
+        sections.push(make('h4',title),block);
+      };
+      const messages = (title,source,verb) => {
+        const entries = list(source);
+        if (!entries.length) return;
+        const block = make('ul',undefined,'coglet-messages');
+        for (const message of entries) block.append(make('li',[time(message.at),verb === 'from' ? message.from : message.to,message.kind,message.summary,
+          message.ms == null ? null : milliseconds(message.ms)].filter(Boolean).join(' · ')));
+        sections.push(make('h4',title),block);
+      };
+      rows('State',internal.state); messages('Inbox',internal.inbox,'from');
+      messages('Outbox',internal.outbox,'to'); rows('Context',internal.context);
+      const all = make('details'); all.append(make('summary','All fields'),structured(item)); sections.push(all);
+      inspector.replaceChildren(copyJSON(item),...sections);
+      if (item.name.startsWith('memory/')) {
+        const open = make('button','Inspect ' + (item.title ?? item.name)); open.type = 'button';
+        open.addEventListener('click',() => { setDisclosure('memory',true); renderMemory(); $('memory-' + item.name.split('/')[1])?.scrollIntoView?.({block:'nearest'}); });
+        inspector.append(open);
+      }
     }
   }
   const topologyButtons = new Map();
@@ -155,11 +205,11 @@ export const busScript = String.raw`
     rackSummary('bus',coglets.filter(healthy).length + '/' + coglets.length + ' healthy · Presence ' +
       (Array.isArray(present) ? present.length : present ?? '—') + '/' + (limit ?? '—') + ' · ' +
       (Array.isArray(held) ? held.length : held ?? '—') + ' held · ' +
-      (p95 != null ? (status.bus_p95_ms != null ? 'p95 ' : 'max p95 ') + p95 + 'ms' : 'p95 —') +
+      (p95 != null ? (status.bus_p95_ms != null ? 'p95 ' : 'max p95 ') + milliseconds(p95) : 'p95 —') +
       ' · ' + (latest?.op ?? 'Bus idle'));
     if (!panelOpen.bus) return;
     renderTopology(coglets,hops,mode);
-    const visible = hops.filter(hop => busFilter === 'all' || hop.tags.includes(busFilter)).reverse();
+    const visible = hops.filter(hop => busFilters.size === busCategories.length-1 || hop.tags.some(tag => busFilters.has(tag))).reverse();
     const key = JSON.stringify([visible,pickedHop]);
     if (key === busPaint) return;
     busPaint = key;
@@ -167,8 +217,13 @@ export const busScript = String.raw`
     const target = $('bus-waterfall');
     target.replaceChildren(...visible.map(hop => {
       const row = make('div',undefined,'bus-hop'), entry = hop.entry;
-      const button = make('button',[time(entry.time),hop.from,hop.op,hop.to].filter(Boolean).join(' · '));
+      const ms = object(object(entry.data).event).ms;
+      const button = make('button',[time(entry.time),hop.from,hop.op,hop.to,Number.isFinite(ms) ? milliseconds(ms) : null].filter(Boolean).join(' · '));
       button.type = 'button';
+      row.dataset.tone = hop.tags.includes('errors') ? 'error' : hop.tags.includes('presence') ?
+        statusTone(entry.data?.mood ?? entry.data?.event?.params?.mood) : hop.tags.includes('adapter') ? 'working' : 'thinking';
+      button.insertBefore(feedMark(hop.tags.includes('errors') ? '!' : hop.tags.includes('presence') ? '●' : hop.tags.includes('adapter') ? '◆' : '↗',hop.tags.join(', ') || 'Event'),button.firstChild);
+      if (entry._repeat > 1) button.append(make('span','×' + entry._repeat,'badge'));
       button.title = button.textContent;
       button.addEventListener('click',() => {
         pickedHop = pickedHop === hop.key ? undefined : hop.key;
@@ -178,7 +233,7 @@ export const busScript = String.raw`
       button.addEventListener('pointerleave',() => { hoverHop = undefined; highlightHops(busHops()); });
       hopButtons.set(hop.key,button);
       row.append(button);
-      if (hop.key === pickedHop) row.append(make('pre',json(entry)));
+      if (hop.key === pickedHop) row.append(inspection(entry));
       return row;
     }));
     if (!visible.length) empty(target,'No matching bus events');

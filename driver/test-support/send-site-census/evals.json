@@ -3128,8 +3128,8 @@
   },
   "evals/jobs/safety.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "6a43b89db4cea2ade8d6005a55f5c777c9984156712030309147f1b992bc87d1",
-    "callsSignature": "e201d09e858424f65dcbae506439d642bace6a8f31a9ca63a88991a1dc3ac7b1",
+    "executableSignature": "166993d2216472af1f2221438f78d820f622fe243068b35c0c10d461ca6a5149",
+    "callsSignature": "aa1a334ba3e95cf3d67dccee7f330da794f23ecc694947d19b358e300da39d47",
     "callCount": 54,
     "sendSites": [],
     "imports": [
@@ -9867,8 +9867,8 @@
   },
   "evals/stories/villager.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "2f678ae176a97e9f9a33ed82e124fcf2ada451e59236171c1bd3e201697cc695",
-    "callsSignature": "897932e4bf5533269ce488e193697f0c4439c6a2ce37b18d9d4d5a2b57e12b08",
+    "executableSignature": "9a28478cec5f0dc81fece8c3d330339ce6f4e80de11dd26ae1eecb9d623e63b8",
+    "callsSignature": "591358276160527bcc0a207d9ff3a5bbab3ba02d5e910fc6ce3238f24adefeca",
     "callCount": 138,
     "sendSites": [],
     "imports": [

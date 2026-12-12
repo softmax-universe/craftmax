@@ -32,7 +32,7 @@ export const diagnosticsScript = String.raw`
     const adapter = /fabric/i.test(adapterKind) ? 'Fabric' : /paper/i.test(adapterKind) ? 'Paper' : 'Adapter';
     const latency = status.latency_ms ?? latest?.latency_ms;
     const connected = !streamStale && status.connected === true;
-    $('connection').textContent = (connected ? '● ' : '○ ') + adapter + (latency != null ? ' · ' + latency + 'ms' : '');
+    $('connection').textContent = (connected ? '● ' : '○ ') + adapter + (latency != null ? ' · ' + milliseconds(latency) : '');
     $('connection').title = transport;
     if (!$('diagnostics').hidden) fields($('diagnostic-fields'),[
       ['Transport',transport],['Adapter',status.connected === true ? 'Connected' : status.connected === false ? 'Disconnected' : 'Unknown'],

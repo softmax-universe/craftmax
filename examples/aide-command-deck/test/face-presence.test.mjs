@@ -234,8 +234,8 @@ test('HUD mood opt-in, safe rejection fallback and mood-only transitions',async(
   const hud=createHudSync({body:'h_pip',supportsMood:true,send:async c=>{commands.push(c);if(c.includes('--mood'))throw Error('old adapter');},schedule:fn=>{timers.push(fn);return timers.length;},unschedule:()=>{}});
   const flush=async()=>{timers.splice(0).forEach(fn=>fn());await new Promise(setImmediate);};
   hud.syncHud({presence:{label:'Revising plan…',mood:'revising'}});await flush();
-  assert.deepEqual(commands,['helper hud h_pip --mood revising Revising plan…','helper hud h_pip Revising plan…']);
+  assert.deepEqual(commands,['helper hud h_pip --mood revising ⛏️ Revising plan…','helper hud h_pip ⛏️ Revising plan…']);
   hud.syncHud({presence:{label:'Revising plan…',mood:'working'}});await flush();
-  assert.equal(commands.at(-1),'helper hud h_pip Revising plan…');
+  assert.equal(commands.at(-1),'helper hud h_pip ⛏️ Revising plan…');
   await hud.close();
 });
