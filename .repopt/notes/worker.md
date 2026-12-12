@@ -1,18 +1,6 @@
 # Worker notes
-- Episodic Deck memory: `test/{episodic-timeline,native-timeline}.test.mjs`; `memory/timeline` is host advisory recall. Preserve across projections; subscribe SSE. Absence/nearby owner never proves air/authorship.
-- Deck watchdog: `examples/aide-command-deck/WORKER.md`; 20s/15 confirmed-zero; lost receipts unknown; ACK precedes paused:true; watchdog Stop≠owner Stop. Tests `test/watchdog-*`.
-- Native Deck: optional body, owned routes/prefixes, fenced voice/HUD; Deck `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
-- Stale product WAL: fresh deployment; keep old state.
-- SDK hello: plain bad_args retry once/same socket; pose opt-in.
-- FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind pre-start, preserve floats/epochs, no replay. Mutations reserve until terminal/Stop/body.gone; Follow60s. Transport loss retains uncertainty; reads release. Inventory pins route/epoch/seq, traces owned routes. Paper HUD needs exact shown.
-- BQ-3: `evals/build-quality/PAPER.md`; restart preserves named WAL/custody; pending≠terminal. Owner uses ended protocol; RCON test owns port/reporter.
-- Fabric claims OFF; fixtures: `enforce-claims=true`. Creative retains protection. Bubbles: owner-only/pre-spawn/nonpersistent; mocks≠visual proof. HUD: ActionBar, not system-chat overlay.
-- FD-1: multi-helper mc_reply; prose stays in Deck. Pinned hello uses owned routes; mc_heard uses owner speaker.
-- Profiles: strip metadata, latch revocation, cancel with Stop receipts.
-- ExpectedDelta: `connector/README.md`, `connector/test/expected-delta*.test.mjs`.
-- Required: `docs/runbooks/build-quality-note-continuity.md#repaired-main-integration-instructions`.
-- Required: `docs/runbooks/build-quality-note-continuity.md#worker-relocated-2026-12-11`; relocated verbatim, all remain active.
 - Paper26.4: getLevel, random_tick_speed; compare live inventories. Restart ports two apart. StartupHoldTest fences adoption+attach/400 ticks; body tickets ref-counted.
+- Watchdog: Deck `WORKER.md`, `test/watchdog-*`.
 - Area: `docs/evidence/area-snake/qualification.md`.
 - Demo away on; `CRAFTMAX_AWAY_WORK=off` opts out. Normal servers off. Offline work ≠ text/HUD/pose (`test/away-work.test.mjs`).
 - Episodic: `test/{episodic-timeline,native-timeline}.test.mjs`; advisory `memory/timeline` survives projections/SSE. Absence/proximity≠air/authorship; require same-cell changes.
