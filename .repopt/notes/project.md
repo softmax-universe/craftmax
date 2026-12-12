@@ -1,6 +1,5 @@
 # CraftMax project notes
 - Boot Stop pins the live route; guest work waits for Paper Stop+guest cancellation.
-- Native planning pins play profile/advertised ops; 4 KiB args fit the clear allowlist. Follow targets the owner. Query/area continuation requires matched adapter receipts. Clear requires floor_y; deictic targets use command-time snapshots. Flightdeck-only status has separate transient retention, never speech.
 - Deck restart preserves custody, rotates credentials and rejects ambiguity. Native chat pins owner/helper/adapter. Retained helpers need Paper Stop+guest cancellation before chat. HUD/STT/Duplex pin selection/route; in-game Stop retires work/leases. Resume requires authenticated owner state matching Stop epoch.
 - Fabric 26.4: API 0.169.3+26.4, ViaProxy 3.5.0, Loader 0.20.1. Label historical FB3 evidence 26.3.
 - CB-7 fixed recorded cow/castle/tree acceptance: `evals/creative-build/README.md`; authored image-bound judgments are not live-model recognition or launch proof.
@@ -48,6 +47,8 @@
 - Village/director/menu: `minds/{village-director,villager,menu}/README.md`; moderated ledger/no raw player memory, body+pack binding, deadline silence preserves fallback; immutable click-only trusted acts, owner/capability/claim/material/delivery gates; no production host/discovery.
 
 ## Runtime, recovery and product contracts
+
+- Native planning pins play profile/advertised ops; 4 KiB args fit the clear allowlist. Follow targets the owner. Query/area continuation requires matched adapter receipts. Clear requires floor_y; deictic targets use command-time snapshots. Flightdeck-only status has separate transient retention, never speech.
 
 - Connector: `connector/README.md` (#41): multi-server WS, jitter reconnect/no uncertain replay/generation-fenced routes; `npm --prefix connector test`. Tickets/CM-1 sinks/digest same README. `connector/runtime/README.md` #41-A: pinned coglet surface-0.1 SDK/authenticated UID+PID Unix CBOR/durable receipts+grant epochs/local kill; this local reference binding does not change partner placement.
 - Programs #88: opt-in `minds/programs/owner.js` reuses #54, trusted context `acts`; recorded owner move-block/come, come waits for real place receipt; exact Stop bypasses model/gate, only fresh world closes goals (`minds/programs/README.md`). Paper holds receipt delivery, not mutation; production/golem/#139 measurements separate. Learning reference: `minds/programs/LEARNING.md`; forestry `minds/core/forestry.README.md`.
