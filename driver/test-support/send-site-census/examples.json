@@ -2250,9 +2250,9 @@
   },
   "examples/coglet-companion/product_smoke.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "598e7b707462495783acd50dc2052a39955b953504cfd5a5d0e2a63c04943564",
-    "callsSignature": "1c1f7a986222e541c12008eabdbb483b401dec638a4fddfe128af369d9f1bcfc",
-    "callCount": 130,
+    "executableSignature": "5929bcfe592c8981904f59a76ef3164727681cf699c834f849b6e4182a139505",
+    "callsSignature": "71c885a05478c4cc3f3a08c9e248fc24142295a04ce41601bb63ce3ec1858cf1",
+    "callCount": 133,
     "sendSites": [
       {
         "context": "<module>/trial",
