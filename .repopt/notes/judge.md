@@ -1,6 +1,6 @@
 # CraftMax judge notes
 
-- Flightdeck spawn fixtures must hold a successful RCON reply before sending an authenticated matching owned appearance. Reject wrong-session or stale-epoch native writes and stale-epoch enrollment/lock even if the owner stays online. Reject fabricated roster/lock updates, foreign owner and missing cap.
+- Spawn: hold RCON success before authenticated owned appearance. Reject wrong-session/stale-epoch writes or enrollment/lock, online ABA, fabricated roster, foreign owner, missing cap.
 
 - Mandatory active instructions: [relocated judge notes](../../docs/runbooks/pr86-relocated-judge-notes.md). Relocated verbatim; all remain in force.
 

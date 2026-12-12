@@ -12,9 +12,14 @@ import java.util.function.Supplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.server.players.PlayerList;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.border.WorldBorder;
+import net.minecraft.world.phys.AABB;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -160,6 +165,67 @@ class FabricCommandsTest {
         assertEquals("helper: spawned h_fixture",success.getLast());
         when(players.getPlayers()).thenReturn(List.of());
         assertEquals(0,dispatcher.execute("helper spawn-for "+args,source));
+    }
+
+    @Test void flightdeckSpawnRollsBackWhenSessionChangesDuringSave() throws Exception {
+        runtime.endpoint.shutdown();
+        var config=new Properties();
+        config.setProperty("port","0");
+        config.setProperty("flightdeck-spawn","true");
+        config.setProperty("max-helpers-per-owner","2");
+        runtime=new FabricRuntime(server,dir,config);
+
+        UUID owner=UUID.randomUUID();
+        var player=mock(ServerPlayer.class);
+        var level=mock(ServerLevel.class);
+        when(player.getUUID()).thenReturn(owner);
+        when(player.level()).thenReturn(level);
+        when(players.getPlayers()).thenReturn(List.of(player));
+        when(players.getPlayer(owner)).thenReturn(player);
+        when(level.dimension()).thenReturn(Level.OVERWORLD);
+        when(level.enabledFeatures()).thenReturn(net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS);
+        when(level.getServer()).thenReturn(server);
+        when(server.debugSubscribers()).thenReturn(mock(net.minecraft.util.debug.ServerDebugSubscribers.class));
+        when(level.isInWorldBounds(any(BlockPos.class))).thenReturn(true);
+        when(level.hasChunkAt(any(BlockPos.class))).thenReturn(true);
+        var border=mock(WorldBorder.class);
+        when(level.getWorldBorder()).thenReturn(border);
+        when(border.isWithinBounds(any(BlockPos.class))).thenReturn(true);
+        when(level.noCollision(any(),any(AABB.class))).thenReturn(true);
+
+        var anchor=rememberHelper(owner,"Pip","allay");
+        var entity=mock(net.minecraft.world.entity.Mob.class);
+        when(entity.level()).thenReturn(level);
+        when(entity.getNavigation()).thenReturn(mock(net.minecraft.world.entity.ai.navigation.PathNavigation.class));
+        var body=new FabricBody(runtime,anchor,entity);
+        runtime.bodies.put(anchor.id(),body);
+        var session=new com.softmax.craftmax.adapter.core.Session(runtime);
+        var replacement=new com.softmax.craftmax.adapter.core.Session(runtime);
+        var endpoint=attachSession(session);
+        when(endpoint.connected(replacement)).thenReturn(true);
+        String args=runtime.state.playerId(owner)+" "+anchor.id()+" "+session.nonce()+" "+body.presenceEpoch+" golem Dot";
+
+        Path stateFile=dir.resolve("state.json");
+        try (var writes=mockStatic(FabricState.class,CALLS_REAL_METHODS)) {
+            writes.when(()->FabricState.atomic(eq(stateFile),any(byte[].class))).thenAnswer(call->{
+                call.callRealMethod();
+                if(runtime.connection==session) {
+                    assertEquals(2,new FabricState(dir).helpers.size());
+                    runtime.connection=replacement;
+                }
+                return null;
+            });
+            assertEquals(0,execute("spawn-for",args));
+            assertEquals("helper: spawn unavailable",failure.getLast());
+            writes.verify(()->FabricState.atomic(eq(stateFile),any(byte[].class)),times(2));
+        }
+        assertSame(replacement,runtime.connection);
+        assertTrue(success.isEmpty());
+        verify(level,never()).addFreshEntity(any());
+        verify(endpoint,never()).event(eq("body.appeared"),anyString(),anyMap());
+        assertEquals(Set.of(anchor.id()),runtime.bodies.keySet());
+        assertEquals(Set.of(anchor.id()),runtime.state.helpers.keySet());
+        assertEquals(Set.of(anchor.id()),new FabricState(dir).helpers.keySet());
     }
 
     private com.softmax.craftmax.adapter.wire.Endpoint attachSession(com.softmax.craftmax.adapter.core.Session session) throws Exception {

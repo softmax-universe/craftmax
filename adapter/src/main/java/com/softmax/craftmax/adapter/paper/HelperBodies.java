@@ -633,6 +633,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             data.set(ownerKey, PersistentDataType.STRING, player.getUniqueId().toString());
             data.set(nameKey, PersistentDataType.STRING, name);
         });
+        if (!al.isValid()) { reply.sendMessage("helper: spawn unavailable"); return; }
         if (mesh != null && !mesh.register(id, serverName)) throw new IllegalStateException("duplicate mesh id");
         adopt(al); save(); reply.sendMessage(reply == player ? "helper: spawned " + name : "helper: spawned " + id);
     }
@@ -665,8 +666,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (known != null) for (String id : known.getKeys(false))
             if (all || id.equals(args[1]) || args[1].equalsIgnoreCase(index.getString("helpers." + id + ".name"))) selectedIds.add(id);
         if (!all && selectedIds.isEmpty()) { sender.sendMessage("helper: no such helper"); return true; }
-        // A released online body must be available immediately; an offline one
-        // may be loaded temporarily, but its away policy still grants no ticket/work.
+        // Release loads the body immediately. An offline body still gains no ticket or work authority.
         if (!kill) for (String id : selectedIds) if (!bodies.containsKey(id)) {
             String path = "helpers." + id;
             World w = Bukkit.getWorld(UUID.fromString(index.getString(path + ".world")));

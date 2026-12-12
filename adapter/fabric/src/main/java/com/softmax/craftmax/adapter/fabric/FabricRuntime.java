@@ -173,6 +173,13 @@ final class FabricRuntime implements ActionHandler {
         if(!admit.getAsBoolean()) throw new IllegalArgumentException("helper: spawn unavailable");
         state.helpers.put(id,h);
         try { state.save(); } catch(IOException e) { state.helpers.remove(id); throw e; }
+        // The endpoint can replace the session while the server thread saves.
+        if(!admit.getAsBoolean()) {
+            state.helpers.remove(id);
+            try { state.save(); }
+            catch(IOException e) { healthy=false; throw e; }
+            throw new IllegalArgumentException("helper: spawn unavailable");
+        }
         // ENTITY_LOAD may run inline during addFreshEntity. Publish one body/runner
         // before insertion so adoption cannot replace it or announce it twice.
         bodies.put(id,body);
