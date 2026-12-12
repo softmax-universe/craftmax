@@ -8,7 +8,7 @@ export async function steeringSmoke(stack, { deck }) {
   const held = new Promise(resolve => { release = resolve; });
   const respond = stack.world.respond.bind(stack.world);
   stack.world.respond = async message => {
-    if (message.method === 'mc.query' && !entered) { entered = true; await held; }
+    if (message.method === 'mc.query' && message.params?.args?.what === 'ground' && !entered) { entered = true; await held; }
     return respond(message);
   };
   const adjustment = 'That park is way too small. Make it five times larger.';
