@@ -53,10 +53,11 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private final MeshRegistry mesh;
     private final FixtureTerrain terrain;
     private final FixtureTerrain.Port terrainPort;
-    private boolean terrainHealthy = true;
+    private boolean terrainHealthy = true; private final StartupHold startup;
     private final String serverName, meshPeer, meshSide;
     HelperBodies(AdapterPlugin plugin) throws IOException {
         this.plugin = plugin;
+        this.startup = new StartupHold(plugin);
         bubbles = new HelperBubbles(plugin);
         maxHelpersPerOwner = plugin.getConfig().getInt("max-helpers-per-owner", 1);
         if (maxHelpersPerOwner < 1) throw new IllegalArgumentException("max-helpers-per-owner must be positive");
@@ -190,7 +191,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (section != null) for (String id : section.getKeys(false)) {
             String path = "helpers." + id;
             World w = Bukkit.getWorld(UUID.fromString(index.getString(path + ".world")));
-            if (w != null) w.getChunkAt(index.getInt(path + ".cx"), index.getInt(path + ".cz"));
+            if (w == null) continue;
+            Chunk c = w.getChunkAt(index.getInt(path + ".cx"), index.getInt(path + ".cz"));
+            startup.hold(c); // Paper 26.x unloads an unticketed chunk before its entities are adopted
         }
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         bubbles.start();
@@ -246,7 +249,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     }
     @EventHandler public void loaded(EntitiesLoadEvent event) {
         sweepParts(event.getEntities());
-        for (Entity e : event.getEntities()) adopt(e);
+        for (Entity e : event.getEntities()) adopt(e); startup.loaded(event.getChunk());
     }
     @EventHandler public void unloaded(org.bukkit.event.world.EntitiesUnloadEvent event) {
         for (Entity e : event.getEntities()) {
@@ -325,6 +328,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         CloseDiagnostic.record("paper-opened", c, "session=" + sessionId);
         villagers.opened(c);
         for (Body b : bodies.values()) { b.stateCadence.reset(); appeared(b); state(b); }
+        startup.attached();
     }
     @Override public void closed(Object c) {
         CloseDiagnostic.record("paper-close-entry", c, "session=" + sessionId + " current=" + (connection == c));

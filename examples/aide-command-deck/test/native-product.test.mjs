@@ -59,7 +59,7 @@ function fixture(t, { dispatch, act, handle, initiallyOnline = true } = {}) {
   return { product, connector, calls, events, outputs, modelCalls, actionResults, notify, isClosed: () => closed };
 }
 
-for (const mode of ['metadata', 'offline', 'route', 'closed', 'closed-chat']) test(`Deck reacquires custody for the next chat (${mode})`, async t => {
+for (const mode of ['metadata' , 'offline', 'route', 'closed', 'closed-chat']) test(`Deck reacquires custody for the next chat (${mode})`, async t => {
   const directory = mkdtempSync(join(tmpdir(), 'native-reannounce-'));
   const connector = new EventEmitter(), errors = [], calls = [], hosts = [];
   connector.routes = new Map([['h_pip', { server: 'paper', generation: 1 }]]);

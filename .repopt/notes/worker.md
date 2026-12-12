@@ -10,6 +10,7 @@
 - FSF: `fsf-body.md`, `test/fsf-*.test.mjs`: pre-bind, floats/epochs, no replay. Reserve mutations until terminal/Stop/body.gone; Follow60s. Lost transport retains uncertainty; reads release. Inventory pins route/epoch/seq, traces owned routes. Paper HUD: exact shown; validate IDs early.
 - BQ: `evals/build-quality/{PAPER,README}.md`; restart keeps WAL/custody. Pending≠terminal; owner: ended protocol; RCON owns port/reporter. Catalog preloads network guard.
 - Fabric claims OFF; fixtures `enforce-claims=true`; Creative protected. Bubbles owner-only/pre-spawn/nonpersistent; mocks≠visual proof. HUD: ActionBar, not system chat.
+- Paper26.4: getLevel, random_tick_speed; compare live inventories. Restart ports two apart. StartupHoldTest fences adoption+attach/400 ticks; body tickets ref-counted.
 - Area: `docs/evidence/area-snake/qualification.md`.
 - Demo away on; `CRAFTMAX_AWAY_WORK=off` opts out. Normal servers off. Offline work ≠ text/HUD/pose (`test/away-work.test.mjs`).
 - Episodic: `test/{episodic-timeline,native-timeline}.test.mjs`; advisory `memory/timeline` survives projections/SSE. Absence/proximity≠air/authorship; require same-cell changes.
@@ -53,7 +54,7 @@
 
 - Kit: tunnels down/unaddressed/unrouted; retain network-none/cap-drop. Sight: predicate-wait; draining misses in-flight states.
 
-- Paper: `AGENTS.md`, `demo/run.sh [--hold]`; retain deadlines/watchdogs. Tailnet/WHITELIST≠auth; no Git secrets. Fabric26.4/proxy3.5: `demo/fabric-server.md`. Await RCON; compare slots (SNBT truncates). Paper1.21.8: lowercase `lock`, summon `+0.5`, separate protection jar; gate inventory by snapshot/access/deadline.
+- Paper: `AGENTS.md`, `demo/run.sh`; retain watchdogs. Tailnet≠auth; no Git secrets. Fabric: `demo/fabric-server.md`. Await RCON; compare slots. Inventory needs snapshot/access/deadline.
 - Creative digging: `creative-helper=true` → `BlockWorld.breakMillis` 1ms. `CreativeDigTimingTest`≠Paper.
 - Blocks: Paper `mc.place.state` overrides facing. Fabric/client refuse it before effects. Paper `nearest_blocks` requires `include_state:true` for properties. Run `block-states-paper.test.mjs` on disposable survival and creative Paper with matching `CRAFTMAX_CREATIVE_HELPER`.
 - `BlockWork`: tick/post-protection generation/cancel checks; count-only hand edits need `sendEquipmentChange`. TaskRunner `stuck`: monotonic 3s. Give: pure StackSlots.transfer, post-callback inventory rechecks; TransferInteraction skips UI only, not protection; full storage never writes/drops. Collection needs delivery capabilities; close controller before Stop grading (follow renewal).
@@ -106,17 +107,17 @@
 
 ## Deck voice
 
-- PCM ≤2MB; cancel on disconnect/deadline. TTS max2 retries (network/429/5xx), status retained/body redacted. Busy chat <=4/4096 bytes, discarded on Stop/custody loss. Tests≠acoustics.
+- PCM ≤2MB; cancel on disconnect/deadline. TTS max2 retries (network/429/5xx), status retained/body redacted. Busy chat steers/echoes/drops batch (4 pending/4096B); follow gets FSF Stop. Stop/loss discard steering.
 
 - Deck `test/{progress,inspector,ui}.test.mjs`: counts≠ACKs; only visible Errors read. UI: README#ui-module-ownership.
 
 - Deck: `test/native-*.test.mjs`; release/`CRAFTMAX_INIT=1`. Node≠Paper. Stop pins owner/route; reconnect drops inventory.
-- Native: state≤16KiB, receipts≤8KiB; summaries keep totals/truncation. Chat FIFO≤4 pins each snapshot. Plans fit32KiB frames. Full trace; prose needs adult custody/committed observations. Cold WAMR may time out.
+- Native: state≤16KiB/receipts≤8KiB; keep totals/truncation. Steering pins snapshots. Plans≤32KiB. Prose requires adult custody/committed observations. Cold WAMR may time out.
 
 - Inventory epochs fence snapshots/helper ABA; position updates preserve custody. POST timeout65s uncertain; never auto-retry.
 - Voice: Deck README; pinned chat/server keys/opt-in/no replay; response-ID/late audio/permission fences, close tracks/context. Mute track `enabled` after late permission, independent TTS/jobs. Consume ignored Pip IDs≠privacy. `outcome.mjs` inner status owns chips; RPC/follow≠completion.
 - PTT: `examples/macos-ptt/README.md`+tests; smoke≠acoustics. Partials display-only; release≤1.5s/latest nonempty else same-turn WAV≤1MB (cloud WAV). Fence callbacks/focus/permission; no retry/client keys. Silent reconnect/loss cancels. Signals/EOF+timed SIGKILL; atomic lock/no blind PID kill.
-- Activity: 8 public text/tool events, windowed counts/byte caps/unknown slow loops, pair Controller/relay and repeated starts. `test/{activity,ui}.test.mjs`.
+- Activity: bounded public events; `test/{activity,ui}.test.mjs`.
 
 - CB-5: `adapter/preview.md`; owner-bound revocable approval, scoped cleanup, bare Stop, retained uncertainty; no kit ghosts.
 - BQ evidence: `evals/build-quality/README.md`; refused/question may lack a target. Match specified target properties to world state; identifier-only receipts never attest property transitions.

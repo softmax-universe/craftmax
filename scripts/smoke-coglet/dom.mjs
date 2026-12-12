@@ -1,6 +1,7 @@
 // Headless Chromium checks of the real Flightdeck page (S8 UI hygiene gate).
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
+import { auditFlightdeck } from './audit.mjs';
 
 export async function openDeck(origin) {
   const { chromium } = await import('playwright-core');
@@ -54,7 +55,9 @@ export async function uiHygiene(page, { expect = {} } = {}) {
   assert.doesNotMatch(dom.body, /HUD · /, 'no literal "HUD · " prefix');
   assert.doesNotMatch(dom.body, /\b\d+\.\d+\s?ms\b/, 'latencies are rounded integers');
   for (const [id, present] of dom.pills) assert.ok(present, `${id} filter pill present`);
-  return { panels: out, dom };
+  // Field-by-field audit: expands every panel/tab/<details>/coglet/hop/task and rejects placeholder or legacy values.
+  const audit = await auditFlightdeck(page);
+  return { panels: out, dom, audit };
 }
 
 // Thought vs Reply filter pills. With thoughts in the feed, toggling the pill must change what is shown and

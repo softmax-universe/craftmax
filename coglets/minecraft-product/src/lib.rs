@@ -31,6 +31,8 @@ struct State {
     // authority: they emit nothing and cannot start or retry an action.
     #[serde(default)]
     surprises: Vec<String>,
+    #[serde(default)]
+    settled: Option<Job>,
     /// Last substantive (non-confirmation) owner request. A bare "Yes, that's
     /// what I meant" resolves to this so the original goal and quantities
     /// (e.g. "five stories") stay pinned across every planner round.
@@ -651,10 +653,10 @@ fn request<H: Host>(
 }
 fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<(), HostError> {
     let source = match e.kind.as_str() {
-        "host.bootstrap" | "user.request" | "host.cancel" => USER,
+        "host.bootstrap" | "user.request" | "user.steer" | "host.cancel" => USER,
         "world.observation" | "world.surprise" => WORLD,
         "model.result" => PLANNER,
-        "body.receipt" => BODY,
+        "body.receipt" | "body.not_dispatched" => BODY,
         _ => return Err(bad()),
     };
     if e.source != source {
@@ -688,6 +690,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
         "host.cancel" => {
             s.observation = None;
             s.surprises.clear();
+            s.settled = None;
             s.goal = None;
             s.goal_snapshot = None;
             s.goal_receipts.clear();
@@ -747,6 +750,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                     snapshot.is_object().then_some(snapshot).ok_or_else(bad)
                 })
                 .transpose()?;
+            s.settled = None;
             s.requests.push(e.correlation_id.clone());
             let continuing = s.goal.is_some() && is_confirmation(intent);
             if !continuing {
@@ -782,6 +786,34 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             };
             request(ctx, &mut job, &s.observation, &s.surprises)?;
             report(ctx, &job, "planning")?;
+            s.active = Some(job);
+        }
+        "user.steer" => {
+            let adjustment = text(e, "text")?;
+            if !bounded(adjustment, 4096) { return Err(bad()); }
+            let snapshot = e.payload.get("owner_snapshot_json").map(|value| {
+                let raw = value.as_text().filter(|s| bounded(s, 4096)).ok_or_else(bad)?;
+                let parsed: Value = serde_json::from_str(raw).map_err(|_| bad())?;
+                parsed.is_object().then_some(parsed).ok_or_else(bad)
+            }).transpose()?;
+            if s.active.as_ref().or(s.settled.as_ref())
+                .is_none_or(|job| job.correlation != e.correlation_id) { return Ok(()); }
+            let Some(mut job) = s.active.take().or_else(|| s.settled.take()) else { return Ok(()); };
+            if job.correlation != e.correlation_id {
+                s.active = Some(job);
+                return Ok(());
+            }
+            if job.intent.len() + adjustment.len() + 80 > 16384 {
+                return Err(HostError::ResourceExhausted);
+            }
+            job.intent.push_str("\nOwner adjustment (supersedes conflicting earlier instructions): ");
+            job.intent.push_str(adjustment);
+            job.command_owner_snapshot = snapshot;
+            job.queue.clear();
+            job.model = None; // Any already-running draft belongs to the old goal.
+            job.last_reply = None;
+            if job.flight.is_none() { request(ctx, &mut job, &s.observation, &s.surprises)?; }
+            report(ctx, &job, "steering")?;
             s.active = Some(job);
         }
         "model.result" => {
@@ -850,7 +882,22 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 s.active = Some(job);
             } else {
                 report(ctx, &job, completion_status(&job, &reply, decision.disposition))?;
+                // Retain the settled goal for steering admitted during this commit.
+                // A fresh user.request replaces this dormant job.
+                s.settled = Some(job);
             }
+        }
+        "body.not_dispatched" => {
+            let Some(mut job) = s.active.take() else { return Ok(()); };
+            if job.correlation == e.correlation_id && job.flight.as_ref()
+                .is_some_and(|flight| Some(flight.id.as_str()) == e.payload.get("action_id").and_then(Cbor::as_text)) {
+                // Host admission suppressed the flight before adapter dispatch.
+                // This is not an adapter receipt and never counts as completion.
+                job.flight = None;
+                job.queue.clear();
+                request(ctx, &mut job, &s.observation, &s.surprises)?;
+            }
+            s.active = Some(job);
         }
         "body.receipt" => {
             let Some(mut job) = s.active.take() else {

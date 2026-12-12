@@ -54,7 +54,7 @@ function standing(root,clean,native) {
     if(match)policy={available:true,source:'instances/speaker/workspace.ts',...cleanText(match[1],clean),
       literal_only:true};
   }catch{ /* Missing or unreadable prompt. */ }
-  return {policy:policy??{available:false,source:null,reason:'No standing policy observed'}};
+  return {policy:policy??{available:false,source:null,reason:'No standing policy file; the native Speaker prompt is built in code'}};
 }
 // Native planner prompt fields arrive as JSON strings or values; unparseable text stays text.
 const decoded=v=>{if(typeof v!=='string')return v;try{return JSON.parse(v);}catch{return v;}};
