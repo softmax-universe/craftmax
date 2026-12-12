@@ -61,6 +61,7 @@ export class TlsSocket extends EventEmitter {
     });
   }
   #fail(code) { this.code = code; this.readyState = 2; this.buffer = Buffer.alloc(0); this._socket.destroy(); }
+  /** @param {any} data @param {(error?: Error | null) => void} [callback] */
   send(data, callback) {
     if (this.readyState !== 1 || this._socket.destroyed || !this._socket.writable)
       throw new Error('TLS socket not open');

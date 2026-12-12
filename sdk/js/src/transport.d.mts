@@ -14,7 +14,8 @@ export declare class TlsSocket extends EventEmitter {
     /** @type {Map<Function, (...args: any[]) => void>} */
     listenersMap: Map<Function, (...args: any[]) => void>;
     constructor(url: any, options?: {});
-    send(data: any, callback: any): void;
+    /** @param {any} data @param {(error?: Error | null) => void} [callback] */
+    send(data: any, callback?: (error?: Error | null) => void): void;
     ping(): void;
     pong(): void;
     close(code?: number): void;
