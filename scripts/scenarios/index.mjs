@@ -81,6 +81,7 @@ export const scenarios = {
     await thoughtReplyFilter(ctx.deck.page, o.thoughts?.length > 0);
     assert.deepEqual(ctx.deck.pageErrors, [], 'no page errors');
     noErrorSignals(o);
+    console.log(`  S8 field audit: ${ui.audit.snapshots} expanded snapshots, ${ui.audit.chars} chars, 0 forbidden values`);
     return ui;
   } },
 };
