@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Connector } from '../index.mjs';
-import { registration, aideName } from '../aide2.mjs';
+import { registration, aideName } from '../capability-catalog.mjs';
 import { opNames, validateParams } from '../../driver/src/schema.mjs';
 import { CogentLink } from './cogent.mjs';
 import { endpoint, until, bodyId } from '../test/endpoint.mjs';

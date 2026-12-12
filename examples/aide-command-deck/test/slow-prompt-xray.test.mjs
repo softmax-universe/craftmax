@@ -8,7 +8,7 @@ import {execFileSync} from 'node:child_process';
 import {DatabaseSync} from 'node:sqlite';
 import {projectSlowLoopXRay} from '../slow-xray.mjs';
 import {sanitize} from '../sidecar.mjs';
-import {registrationDigest} from '../../../connector/aide2.mjs';
+import {registrationDigest} from '../../../connector/capability-catalog.mjs';
 import {WorldMemory} from '../../../connector/world-memory.mjs';
 
 const digest=s=>createHash('sha256').update(s).digest('hex');
@@ -19,7 +19,7 @@ function fixture(t) {
   const write=(path,text)=>{const file=join(root,path);mkdirSync(dirname(file),{recursive:true});writeFileSync(file,text);return file;};
   return {root,write};
 }
-// Schema mirrors aide-harness-v4 speaker/{speaker,direct}.ts, not an invented view.
+// Schema mirrors the speaker/direct schema, not an invented view.
 function database(write) {
   const path=write('data/speaker/speaker.sqlite','');
   const db=new DatabaseSync(path);

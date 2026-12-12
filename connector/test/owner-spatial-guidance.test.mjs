@@ -1,7 +1,7 @@
 // Source guidance contract, not a live-model compliance/accuracy claim.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {clearGuide,groundingGuide,cogentGuides} from '../aide2.mjs';
+import {clearGuide,groundingGuide,cogentGuides} from '../capability-catalog.mjs';
 
 test('Pip resolves spatial bounds by observing, never asks players for numeric corners or floor',()=>{
   for(const guide of [clearGuide,groundingGuide]){

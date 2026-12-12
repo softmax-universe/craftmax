@@ -4,8 +4,7 @@
 mission-to-Deck boundary. It consumes host-authenticated `face.focus` and FSF-3
 `intent.report` events and returns the native `face.deck` inspector shape from
 `snapshot()`. It does not install/execute Fast, Slow or Face, publish native
-capabilities, serve the Deck, or change `run.mjs`. The launcher still uses AIDE.
-There is no aide-harness-v4 task compatibility shim.
+capabilities, serve the Deck, or change `run.mjs`..
 
 ## Required invariants
 

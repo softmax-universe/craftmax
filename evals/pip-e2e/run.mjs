@@ -19,10 +19,7 @@ export async function run({fixture=false,signal}={}){
   let openSession;
   if(fixture)({openFixtureSession:openSession}=await import('./fixture.mjs'));
   else {
-    const {loadHost,openLiveSession}=await import('./live.mjs');
-    const host=await loadHost();
-    if(process.env.EULA!=='TRUE')throw Error('Set EULA=TRUE to accept the Minecraft EULA for this disposable local server');
-    openSession=(definition,arena,signal)=>openLiveSession(definition,arena,signal,{host});
+    ({openLiveSession:openSession}=await import('./live.mjs'));
   }
   return runScenarios(suite,{openSession,mode:fixture?'fixture':'live',commit,signal});
 }

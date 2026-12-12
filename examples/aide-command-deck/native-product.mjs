@@ -269,6 +269,7 @@ export class NativeProduct {
           this.check(epoch);
           this.onAction('action.result', { id: output.action.id, op, args, body: this.body,
             message_id: output.action.correlation_id, receipt: outcome, direction: '<- Paper' });
+          this.check(epoch);
           await this.flushObservation(output.action.correlation_id);
           this.check(epoch);
           await this.native('product', NATIVE_PRODUCT_SOURCES.body, 'body.receipt', {
@@ -350,6 +351,7 @@ export class NativeProduct {
     if (explicit && this.recoveryStop) this.recoveryStop.cancelled = true;
     if (this.pausing) return this.pausing;
     const route = authority?.route ?? this.route;
+    const stopArgs = authority?.stopEpoch === undefined ? {} : { owner_stop_epoch: authority.stopEpoch };
     const permitted = authority?.admit ?? (() => this.live && this.route === route);
     if (!route || this.connector.routes.get(this.body) !== route || !permitted()) throw Error('native Stop custody revoked');
     this.stopFence = () => this.connector.routes.get(this.body) === route && permitted();
@@ -359,7 +361,7 @@ export class NativeProduct {
       if (!authority) throw Error('closed native Stop requires fresh owner authority');
       const binding = this.stopBinding = bindFsfBody({ connector: this.fencedConnector, body: this.body });
       const lease = binding.acquire('slow');
-      this.pausing = Promise.resolve().then(() => binding.pause(lease))
+      this.pausing = Promise.resolve().then(() => binding.pause(lease, stopArgs))
         .finally(() => { binding.close(); this.stopBinding = undefined; this.pausing = undefined; this.stopFence = undefined; });
       return this.pausing;
     }
@@ -376,7 +378,7 @@ export class NativeProduct {
     const operation = async () => {
       // Stop also covers direct-control work, before any wait for native I/O.
       if (binding !== this.bodyBinding) return { paused: false, superseded: true };
-      const result = await binding.pause(lease);
+      const result = await binding.pause(lease, stopArgs);
       // In-game Stop retires the binding even if matching state has already
       // restored the route. Its successor still needs to commit cancellation.
       if (binding !== this.bodyBinding) return { ...result, paused: false, superseded: true };

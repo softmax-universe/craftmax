@@ -1,20 +1,233 @@
-// Running coglets, policies, goals and factory task details.
-// Pure source fragments: ui.mjs composes scripts in one browser IIFE.
-// Browser names resolve in that shared scope, not in this server module.
+const panels = [
+  ['build','Build Plan',`<div class="row build-tools"><button id="orbit" type="button">Orbit · 0°</button>
+    <label>Y <input id="build-y" type="range" step="1" aria-label="Build elevation"></label><output id="build-elevation"></output></div>
+    <div id="build-parts" class="part-list" aria-label="Isolate part"></div>
+    <figure><figcaption>Isometric · Y cutaway</figcaption><canvas id="build-iso" width="640" height="300" aria-label="Isometric build projection"></canvas></figure>
+    <figure><figcaption>Floorplan · Y layer</figcaption><canvas id="build-floor" width="640" height="300" aria-label="Build layer with helper reach and owner gaze"></canvas></figure>
+    <small id="build-legend">Confirmed · dashed planned · amber in flight · pink refused · cyan helper reach · white gaze</small>
+    <p id="voxel-hover" role="status"></p><pre id="voxel-inspection" hidden></pre>
+    <details id="materials"><summary>Materials</summary><ul id="material-list"></ul></details>`],
+  ['work','Work & Factory',`<h2 id="work-goal"></h2>
+    <label><input id="hide-housekeeping" type="checkbox" checked> Hide craftmax.md syncs</label>
+    <div id="worker-cards"></div><h3>Task dependencies</h3><div id="task-dag"></div><div id="task-inspector"></div>`],
+  ['slow','Slow Prompt',`<div id="grounding" class="grounding"></div><div id="slow-layers"></div>`],
+  ['bus','Coglets & Bus',`<div id="topology"></div><div id="coglet-inspector" hidden></div>
+    <div class="row bus-filters" role="group" aria-label="Bus filters">
+    ${['All','Intent','Adapter','Presence','Errors'].map(name =>
+      `<button id="bus-${name.toLowerCase()}" type="button" aria-pressed="${name === 'All'}">${name}</button>`).join('')}
+    </div><div id="bus-waterfall"></div>`]
+];
+export const rackHTML = `<aside id="instrument-rack" aria-label="Instrument rack">
+  <nav class="rack-actions" aria-label="Panel actions"><button id="rack-expand" type="button">Expand All</button>
+    <button id="rack-minimize" type="button">Minimize All</button></nav>
+  ${panels.map(([id,name,body]) => `<section class="instrument">
+    <header><button id="${id}-toggle" class="disclosure" type="button" aria-controls="${id}-body" aria-expanded="false">${name}</button>
+    <button id="${id}-solo" type="button" aria-label="Solo ${name}">Solo</button></header>
+    <div id="${id}-body" class="instrument-body" hidden>${body}</div></section>`).join('')}
+</aside>`;
 
-export const runningHTML = String.raw`  <section id="panel-running" class="panel" role="tabpanel" aria-labelledby="tab-running" hidden>
-    <h2>Coglets</h2><div id="coglets"></div><h2>Running policies</h2><pre id="policies"></pre><h2>Goals</h2><div id="goals"></div><h2>Tasks &amp; factory loops</h2><div id="tasks"></div>
-  </section>
+export const rackScript = String.raw`
+  const panelIds = ['build','work','slow','bus'];
+  const panelNames = ['Build Plan','Work & Factory','Slow Prompt','Coglets & Bus'];
+  const panelOpen = Object.fromEntries(panelIds.map(id => [id,loadPref(id,id === 'work') === true]));
+  function setDisclosure(id,open,persist = true) {
+    $(id === 'vitals' ? id : id + '-body').hidden = !open;
+    $(id + '-toggle').setAttribute('aria-expanded',String(open));
+    if (id !== 'vitals') panelOpen[id] = open;
+    if (persist) {
+      savePref(id,open);
+      if (id === 'build') rememberBuildDisclosure(open);
+    }
+  }
+  setDisclosure('vitals',loadPref('vitals',false) === true,false);
+  $('vitals-toggle').addEventListener('click',() => { setDisclosure('vitals',$('vitals').hidden); renderVitals(); });
+  for (const id of panelIds) {
+    setDisclosure(id,panelOpen[id],false);
+    $(id + '-toggle').addEventListener('click',() => { setDisclosure(id,!panelOpen[id]); renderRack(); });
+    $(id + '-solo').addEventListener('click',() => {
+      for (const other of panelIds) setDisclosure(other,other === id);
+      renderRack();
+    });
+  }
+  for (const [button,open] of [['rack-expand',true],['rack-minimize',false]]) $(button).addEventListener('click',() => {
+    for (const id of panelIds) setDisclosure(id,open);
+    renderRack();
+  });
+  function rackSummary(id,summary) {
+    const button = $(id + '-toggle');
+    const label = panelNames[panelIds.indexOf(id)] + ' · ' + summary;
+    if (button.textContent !== label) button.textContent = label;
+    button.title = label;
+  }
+  function renderRack() {
+    renderBuild(); renderWork(); renderSlow(); renderBus();
+  }
+  let slowData = null, slowUnavailable = false, slowBusy = false, slowAgain = false;
+  let slowTurn, slowBaseline = new Map(), slowCurrent = new Map(), changedLayers = new Set(), slowPaint;
+  async function refreshSlow() {
+    if (slowBusy) { slowAgain = true; return; }
+    slowBusy = true;
+    const body = selectedId();
+    try {
+      const response = await fetch('/api/introspect/slow-loop',{cache:'no-store'});
+      if (!response.ok) throw Error('Unavailable');
+      const data = JSON.parse(await response.text());
+      if (!Array.isArray(data.layers)) throw Error('Unavailable');
+      if (body !== selectedId()) return;
+      slowUnavailable = false;
+      const command = data.layers.find(layer => layer.id === 'L3');
+      const turn = command?.command_id ?? command?.message_id ?? command?.at;
+      if (turn !== slowTurn) { slowTurn = turn; slowBaseline = slowCurrent; }
+      const current = new Map(data.layers.map(layer => [layer.id,JSON.stringify(layer)]));
+      changedLayers = new Set([...current].filter(([id,value]) => slowBaseline.has(id) && slowBaseline.get(id) !== value).map(([id]) => id));
+      if (!slowBaseline.size) slowBaseline = current;
+      slowCurrent = current;
+      slowData = data;
+    } catch (_) { if (body === selectedId()) { slowUnavailable = true; slowData = null; } }
+    finally {
+      slowBusy = false;
+      scheduleRender();
+      if (slowAgain) { slowAgain = false; void refreshSlow(); }
+    }
+  }
+  function refreshInstruments() {
+    void refreshBuild();
+    void refreshSlow();
+  }
+  function renderSlow() {
+    const layers = list(slowData?.layers);
+    const layer = id => layers.find(item => item.id === id) ?? {};
+    const registration = layer('L2'), command = layer('L3'), inbox = layer('L5');
+    const gaze = command.owner_snapshot?.looking_at;
+    const gazeLabel = gaze ? [gaze.block,xyz(gaze)].filter(Boolean).join(' · ') : 'No gaze target';
+    const body = list(registration.bodies).find(item => item.body === selectedId());
+    const pending = Number(inbox.counts?.queued ?? 0) + Number(inbox.counts?.sending ?? 0);
+    const steer = list(inbox.recent).filter(item => (item.type === 'steer' || item.metadata?.source === 'steer') &&
+      ['queued','sending','active'].includes(item.stage));
+    const prewarm = overview.status?.prewarm_at ?? command.prewarm_at ?? prewarmTimes.get(selectedId());
+    const captured = command.owner_snapshot?.captured_at;
+    const ageLabel = prewarm != null ? 'prewarm ' + age(Date.now()-stamp({at:prewarm})) :
+      'prewarm —' + (captured != null ? ' · snapshot ' + age(Date.now()-stamp({at:captured})) : '');
+    const model = overview.status?.speaker_model ?? slowData?.model ?? 'Model unknown';
+    rackSummary('slow',[model, slowData ? slowData.total?.estimate?.count + ' est. tok' :
+      slowUnavailable ? 'X-ray unavailable' : 'Awaiting X-ray', gazeLabel,
+      changedLayers.size + ' changed', inbox.counts ? steer.length + ' steer queued' : 'steer —'].join(' · '));
+    if (!panelOpen.slow) return;
+    const capabilities = [...list(registration.actuators),...list(registration.sensors)];
+    const strips = [
+      ['Gaze Anchor · ' + gazeLabel + ' · ' + ageLabel,command.owner_snapshot],
+      ['Play profile · ' + (body?.play_profile ?? selectedBody().play_profile ?? '—') + ' · ' + capabilities.length + ' capabilities',capabilities],
+      ['Inbox · ' + (inbox.counts ? pending + ' queued · ' + (inbox.counts.active ?? 0) + ' active · ' + steer.length + ' steer' : 'Unavailable'),
+        {counts:inbox.counts,steer,direct_requests:inbox.direct_requests}]
+    ];
+    const key = JSON.stringify([strips,layers,[...changedLayers]]);
+    if (key === slowPaint) return;
+    slowPaint = key;
+    const grounding = $('grounding'), target = $('slow-layers');
+    rememberDetails(grounding); rememberDetails(target);
+    grounding.replaceChildren(...strips.map(([title,value],index) => details(title,value,'grounding:' + index)));
+    target.replaceChildren(...layers.map(item => {
+      const node = details(item.id + ' · ' + item.title,item,'xray:' + item.id);
+      if (changedLayers.has(item.id)) node.firstChild.append(make('span','CHANGED','badge'));
+      return node;
+    }));
+  }
+  const doneTask = task => ['done','completed','succeeded','delivered'].includes(task.status ?? task.state);
+  const terminalTask = task => doneTask(task) || failedStatus(task.status ?? task.state) ||
+    ['ended','canceled'].includes(task.status ?? task.state) || task.loop?.phase === 'ended';
+  const phases = ['cond','work','verify','deliver','ended'];
+  const taskName = task => task.title ?? task.name ?? task.description ?? task.id;
+  let pickedTask, workPaint;
+  $('hide-housekeeping').addEventListener('change',renderWork);
+  function renderWork() {
+    const tasks = list(overview.tasks);
+    const goal = list(overview.goals).find(item => ['active','running','open','pending'].includes(item.status ?? item.state));
+    const goalName = goal ? taskName(goal) : 'No active goal';
+    const work = projectWork({...overview,tasks:[]},[...actions.values()],Date.now(),!streamStale);
+    const currentWork = work.task.startsWith('No current') ? null : work.task;
+    const realTasks = tasks.filter(task => !task.housekeeping);
+    const scoped = goal?.id == null ? realTasks : realTasks.filter(task => String(task.goal_id ?? task.goal) === String(goal.id));
+    const active = realTasks.filter(task => !terminalTask(task) &&
+      (task.loop?.phase || task.live_activity?.phase || ['active','running','working','claimed'].includes(task.status ?? task.state)));
+    const rejection = task => {
+      const verification = task.verification?.args;
+      const verdict = task.verdict ?? verification?.verdict ?? verification?.status ?? verification?.ok;
+      return verdict === false || ['reject','rejected','fail','failed','refused'].includes(verdict);
+    };
+    const digest = task => {
+      const progress = object(task.progress ?? task.loop?.progress);
+      const count = progress.cells_done ?? progress.done ?? progress.done_count;
+      return Number.isFinite(progress.percent) ? Math.round(progress.percent) + '%' :
+        Number.isFinite(count) && progress.total > 0 ? Math.round(count / progress.total * 100) + '%' : null;
+    };
+    rackSummary('work',[goalName,scoped.filter(doneTask).length + '/' + scoped.length + ' tasks',
+      ...active.map(task => taskName(task) + (digest(task) ? ' ' + digest(task) : ' · ' + (task.loop?.phase ?? task.status))),
+      ...(currentWork ? [currentWork] : []),
+      realTasks.filter(rejection).length + ' verifier rejects'].join(' · '));
+    if (!panelOpen.work) return;
+    const visible = tasks.filter(task => !$('hide-housekeeping').checked || !task.housekeeping);
+    const key = JSON.stringify([goal,visible,pickedTask]);
+    if (key === workPaint) return;
+    workPaint = key;
+    $('work-goal').textContent = goalName;
+    const activeCards = active.filter(task => visible.includes(task));
+    $('worker-cards').replaceChildren(...activeCards.map(task => {
+      const card = make('article',undefined,'worker');
+      const loop = object(task.loop), activity = object(task.live_activity);
+      const phase = loop.phase ?? activity.phase;
+      const track = make('div',undefined,'phase-track');
+      for (const step of phases) {
+        const pill = make('span',step);
+        if (step === phase) pill.setAttribute('aria-current','step');
+        track.append(pill);
+      }
+      const digestFields = make('dl');
+      fields(digestFields,[['WHAT',task.what ?? taskName(task)],['WHY',task.why ?? task.doneCondition ?? task.done_condition ?? goalName],
+        ['HOW',task.how ?? activity.last_thought ?? activity.last_tool ?? task.handoff ?? loop.worker]],true);
+      card.append(make('h3',loop.worker ?? task.worker ?? taskName(task)),track,digestFields);
+      return card;
+    }));
+    const dag = $('task-dag');
+    const index = new Map(visible.map(task => [String(task.id),task]));
+    const rank = new Map();
+    function depth(task,route = new Set()) {
+      const id = String(task.id);
+      if (rank.has(id)) return rank.get(id);
+      if (route.has(id)) return 0;
+      const next = new Set([...route,id]);
+      const dependencies = list(task.depends_on).map(id => index.get(String(id))).filter(Boolean);
+      const level = dependencies.length ? 1 + Math.max(...dependencies.map(item => depth(item,next))) : 0;
+      rank.set(id,level); return level;
+    }
+    const ordered = [...visible].sort((a,b) => depth(a)-depth(b));
+    dag.replaceChildren(...ordered.map(task => {
+      const row = make('div',undefined,'dag-row');
+      const select = item => {
+        pickedTask = item.id;
+        renderWork();
+        $('task-inspector').firstChild?.focus();
+      };
+      const node = item => {
+        const button = make('button',taskName(item));
+        button.type = 'button'; button.title = taskName(item);
+        button.setAttribute('aria-pressed',String(item.id === pickedTask));
+        button.addEventListener('click',() => select(item)); return button;
+      };
+      for (const dependency of list(task.depends_on)) {
+        const previous = index.get(String(dependency));
+        row.append(previous ? node(previous) : make('small',dependency),make('span','→'));
+      }
+      row.append(node(task),make('small',task.status ?? task.state ?? '—'));
+      return row;
+    }));
+    if (!ordered.length) empty(dag,'No tasks reported');
+    const selected = index.get(String(pickedTask)), inspector = $('task-inspector');
+    inspector.replaceChildren();
+    if (!selected) return;
+    const readout = make('dl'); readout.tabIndex = -1;
+    fields(readout,[['Task',taskName(selected)],['Done condition',selected.doneCondition ?? selected.done_condition],
+      ['Handoff',selected.handoff ?? selected.loop?.handoff],['Claim',selected.claim ?? selected.loop?.claim],
+      ['Verdict',selected.verdict ?? selected.verification?.args ?? selected.verification]],true);
+    inspector.append(readout);
+  }
 `;
-
-export const runningScript = String.raw`  function renderRunning() { for (const id of ['coglets','goals','tasks']) rememberDetails($(id)); $('policies').textContent = json(selectedState().policies ?? selectedState().policy ?? 'unknown');
-  renderTelemetry(); const coglets = $('coglets'); coglets.replaceChildren(); if (!list(overview.coglets).length) empty(coglets, 'No coglets reported. Health unknown.');
-  for (const coglet of list(overview.coglets)) { const row = make('article', undefined, 'entry'); row.append(make('h3', coglet.name), make('p', 'Health: ' + text(coglet.health) + ' · ' + text(coglet.model), 'muted'));
-  row.append(make('p', 'Calls ' + text(coglet.calls) + ' · p50 ' + text(coglet.p50_ms) + 'ms · p95 ' + text(coglet.p95_ms) + 'ms', 'muted')); row.append(details('Exact coglet', coglet, 'coglet:' + coglet.name)); coglets.append(row); }
-  for (const [key, noun] of [['goals','goals'], ['tasks','tasks']]) { const target = $(key); target.replaceChildren(); if (!list(overview[key]).length) empty(target, 'No ' + noun + ' reported.');
-  for (const item of list(overview[key])) { const data = object(item); const row = make('article', undefined, 'entry');
-  row.append(make('h3', data.title ?? data.name ?? data.goal ?? data.id ?? item)); row.append(make('p', 'Status: ' + text(data.status ?? data.state), 'muted')); if (data.loop) {
-  const loop = make('dl', undefined, 'loop-fields'); const value = object(data.loop); fields(loop, [['Phase', value.phase], ['Worker', value.worker ?? value.worker_id ?? (value.phase === 'work' ? 'active' : 'not active')], ['Verifier', value.verifier ?? value.verifier_id ?? (value.phase === 'verify' ? 'active' : 'not active')]], true); row.append(loop);
-  row.append(details('Loop details', data.loop, key + ':' + data.id + ':loop')); } if (data.log_tail !== undefined) row.append(details('Log tail', data.log_tail, key + ':' + data.id + ':log'));
-  if (data.verification !== undefined || data.links !== undefined) row.append(details('Verification & links', {verification:data.verification, links:data.links}, key + ':' + data.id + ':verification')); row.append(details('Full ' + (key === 'tasks' ? 'task' : 'goal') + ' · JSON', item, key + ':' + (data.id ?? data.name ?? data.title))); target.append(row); }
-  } } `;

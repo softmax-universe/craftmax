@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {SkillController} from '../skill-controller.mjs';
 import {composeComposition} from '../skill-build-profile.mjs';
-import {registration} from '../aide2.mjs';
+import {registration} from '../capability-catalog.mjs';
 import {reloadSynthesizedSkills} from '../../skills/cogent/library.mjs';
 const body='h_composition',owner='p_owner',origin={x:0,y:64,z:0};
 const target={x:2,y:64,z:1};

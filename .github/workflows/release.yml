@@ -89,7 +89,7 @@ jobs:
           cd "$RUNNER_TEMP/connector-install"
           npm init -y >/dev/null
           npm install --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP/release-assets/$connector"
-          node --input-type=module -e "await import('craftmax-connector'); await import('craftmax-connector/gateway'); await import('craftmax-connector/aide2')"
+          node --input-type=module -e "await import('craftmax-connector'); await import('craftmax-connector/gateway'); await import('craftmax-connector/capability-catalog')"
       - name: Retain validated assets (including dry runs)
         uses: actions/upload-artifact@v4
         with:

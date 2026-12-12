@@ -38,23 +38,13 @@ const fixtureTools = new Set([
   // Explicit opt-in disposable village host/provider, not a product mind host.
   'examples/demo-village.mjs', 'examples/village-model.mjs',
   'examples/quickstart-sidecar.mjs', 'examples/village-presence.mjs',
-  // Explicit trusted local protocol demo and offline benchmark, never product ingress.
-  'examples/aide-fast-loop/start.mjs', 'examples/aide-fast-loop/worker.mjs',
-  'examples/aide-fast-loop/bench.mjs', 'examples/aide-fast-loop/offline.mjs',
-  'examples/aide-fast-loop/session.mjs', 'examples/aide-fast-loop/policy.mjs',
-
-  // Owned FL-3 Paper/transport benchmark; never a product policy or inference backend.
-  'examples/aide-fast-loop/launch.mjs', 'examples/aide-fast-loop/benchmark.mjs',
-  'examples/aide-fast-loop/relay.mjs',
-  'examples/aide-fast-loop/daemon.mjs', 'examples/aide-fast-loop/verify-minecraft-bridge.mjs',
-  'examples/aide-fast-loop/processes.mjs',
   // Trusted-local Command Deck composition and observability; never imported
   // by the embedded product runtime or an alternate wire authority.
   'examples/aide-command-deck/native-deck.mjs', 'examples/aide-command-deck/native-models.mjs',
   'examples/aide-command-deck/native-conversation.mjs',
-  'examples/aide-command-deck/run.mjs', 'examples/aide-command-deck/run-v4.mjs', 'examples/aide-command-deck/controls.mjs',
-  'examples/aide-command-deck/relay.mjs', 'examples/aide-command-deck/sidecar.mjs',
-  'examples/aide-command-deck/ui.mjs', 'examples/aide-command-deck/factory.mjs',
+  'examples/aide-command-deck/run.mjs', 'examples/aide-command-deck/controls.mjs',
+  'examples/aide-command-deck/sidecar.mjs',
+  'examples/aide-command-deck/ui.mjs',
   'examples/aide-command-deck/voice.mjs', 'examples/aide-command-deck/voice-ui.mjs',
   'examples/aide-command-deck/voice-session.mjs', 'examples/aide-command-deck/duplex-ui.mjs',
   'examples/aide-command-deck/outcome.mjs', 'examples/aide-command-deck/hud.mjs',
@@ -71,12 +61,7 @@ const fixtureTools = new Set([
   'examples/macos-ptt/process.mjs', 'examples/macos-ptt/state.mjs',
   'examples/macos-ptt/playback.mjs',
   'examples/macos-ptt/instance.mjs', 'examples/macos-ptt/reconnect.mjs',
-  // Opt-in disposable Coglet integration; dynamic sibling imports, local peer,
-  // RCON setup/observation. Exact files only; product closure may not reach them.
-  'examples/cogent-e2e/run.mjs', 'examples/cogent-e2e/live.mjs',
-  'examples/cogent-e2e/offline.mjs', 'examples/cogent-e2e/aide-loopback.mjs',
-  'examples/cogent-e2e/demo-scenarios.mjs', 'examples/cogent-e2e/support.mjs',
-  // Actual native guest smoke owns disposable local state, never product ingress.
+    // Actual native guest smoke owns disposable local state, never product ingress.
   'examples/coglet-companion/host_smoke.mjs',
   'examples/coglet-companion/product_smoke.mjs',
 

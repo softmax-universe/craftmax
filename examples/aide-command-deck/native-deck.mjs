@@ -13,6 +13,7 @@ import { bindFsfBody } from './fsf-body.mjs';
 import { bindFsfEvents } from './fsf-events.mjs';
 import { addressedHelper } from './helper-address.mjs';
 import { actionOutcome } from './outcome.mjs';
+import { startWatchdog } from './watchdog.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
 
 export async function nativeDeck({ env, directory, connector, sidecar, body, owner, modelPort,
@@ -26,14 +27,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const voiceTurns = new Map(), custody = new Map();
   let hud = body ? createHud(body, () => pinSelected(body)) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
-  const retiring = new Map(), startups = new Map(), bootStops = new Map();
-  const occupied = () => [...directWork].some(([target, work]) => work.live() && !work.stopping) ||
+  const retiring = new Map(), startups = new Map(), bootStops = new Map(), watchdogTurns = new Map();
+  const occupied = () => [...watchdogTurns.values()].some(turn => turn.retiring) || [...directWork].some(([target, work]) => work.live() && !work.stopping) ||
     [...products.values()].some(p => isLive(p.body) && (p.turnBusy || p.pausing));
-  const stop = async (target, { recovery = false } = {}) => {
+  const stop = async (target, { recovery = false, scoped = false } = {}) => {
     if (closing || !isLive(target)) throw Error('Pinned helper/owner is not live');
     const route = ownedRoute(target), product = products.get(target);
     const previous = bootStops.get(target);
-    if (!recovery) chatAdmission = {}; // Cancel queued chat even when sharing an in-flight Stop.
+    if (!recovery && !scoped) chatAdmission = {}; // Cancel queued chat even when sharing an in-flight Stop.
     if (previous?.route === route && previous.generation === custody.get(target) &&
       (previous.pending || startups.has(target))) return previous.result;
     const priorGeneration = custody.get(target);
@@ -120,7 +121,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       faceLabel = undefined;
       hudCustody = undefined;
     }
-    if (faceLabel && faceLabel.body === activeBody && faceLabel.until > Date.now() && isLive(activeBody))
+    if (!sidecar.view.status?.watchdog && faceLabel && faceLabel.body === activeBody && faceLabel.until > Date.now() && isLive(activeBody))
       sidecar.emit('presence.update', { mood: 'done', label: faceLabel.text, detail: '', milestoneText: null });
     if (isLive(activeBody)) {
       hudCustody ??= pinSelected(activeBody);
@@ -195,8 +196,20 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     checkStartup();
     const product = new NativeProduct({ connector, server: 'paper', body: target, owner, modelPort: port,
       stateRoot, bin, needsRecovery: retained, ...(createHost ? { createHost } : {}), onOutput: output(target),
-      onAction: (type, value) => { sidecar.emit(type, { ...value,
-        ...(value.receipt ? actionOutcome(value.receipt) : {}) }); refresh(); } });
+      onAction: (type, value) => {
+        const turn = watchdogTurns.get(target);
+        const task_id = turn?.product === product && turn.id === value.message_id ? turn.id : undefined;
+        const event = { ...value, ...(task_id ? { task_id } : {}),
+          ...(value.receipt ? actionOutcome(value.receipt) : {}) };
+        sidecar.emit(type, event);
+        if (task_id) {
+          turn.observer.emit(type, event);
+          // Inspect before forwarding this receipt to the guest. Fast loops can
+          // exhaust their entire action budget between scheduled inspections.
+          if (type === 'action.result') turn.inspection = turn.watchdog.tick();
+        }
+        refresh();
+      } });
     products.set(target, product);
     let appearance;
     try {
@@ -252,6 +265,49 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       observe({ server: 'paper', message: { jsonrpc: '2.0', method: 'mc.state', params: state } });
     return product;
   }
+  function watchTurn(target, product, id) {
+    const thread = sidecar.thread, route = ownedRoute(target), epoch = product.epoch;
+    const stopEpoch = bodies.get(target)?.owner?.stop_epoch;
+    const task = { id, conversation_id: thread, status: 'in_progress', revision: epoch };
+    const turn = { id, product };
+    const ownsTurn = () => !closing && watchdogTurns.get(target) === turn && products.get(target) === product;
+    const ownsRoute = () => ownsTurn() && isLive(target) && ownedRoute(target) === route && !directWork.has(target);
+    const canStop = () => ownsRoute() && typeof stopEpoch === 'string' && stopEpoch.length > 0 &&
+      bodies.get(target)?.owner?.stop_epoch === stopEpoch &&
+      (product.epoch === epoch || product.epoch === epoch + 1);
+    const observer = turn.observer = {
+      thread, view: { goals: [], tasks: [] },
+      emit(type, data) {
+        if (type !== 'watchdog.stall' && type !== 'watchdog.clear') return;
+        if (!ownsTurn()) return;
+        if (target === activeBody) faceLabel = undefined;
+        sidecar.emit(type, data);
+        refresh();
+      },
+      error: data => { if (ownsTurn()) sidecar.error(data); },
+    };
+    turn.watchdog = startWatchdog({ sidecar: observer, body: target,
+      resolveTask: key => key === id ? task : undefined, schedule: () => undefined,
+      pause: async request => {
+        if (request.kind !== 'task' || request.id !== id || !ownsTurn() ||
+          product.epoch !== epoch || !product.turnBusy || !product.busy) throw Error('Native watchdog turn retired');
+        turn.retiring = true;
+        try {
+          if (!canStop()) throw Error('Native watchdog Stop custody revoked');
+          const result = await product.pause({ route, admit: canStop, stopEpoch });
+          if (!result.paused) throw Error('Native watchdog Stop unconfirmed');
+          return { paused: true, isCurrent: () => canStop() && product.epoch === epoch + 1 && !product.closed };
+        } catch (error) {
+          // A refused Stop or failed cancellation must leave this producer
+          // fenced even if Paper or the guest never acknowledged retirement.
+          await product.close();
+          throw error;
+        }
+      },
+    });
+    watchdogTurns.set(target, turn);
+    return turn;
+  }
   async function admit(target, text, turn) {
     const product = products.get(target);
     const check = () => {
@@ -276,10 +332,22 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text, body: target, at: Date.now() });
     currentTurns.set(target, correlation);
     faceLabel = undefined;
+    for (const stall of sidecar.view.watchdog_stalls ?? []) {
+      if (stall.body === target && stall.paused) sidecar.emit('watchdog.clear', stall);
+    }
+    const watch = watchTurn(target, product, correlation);
     const pending = product.chat(text, { correlation_id: correlation });
     hud?.admitTurn(turn);
     refresh();
-    pending.catch(fail).finally(refresh);
+    pending.catch(error => { if (!watch.retiring) fail(error); }).finally(async () => {
+      try { await watch.inspection; }
+      catch { sidecar.error({ code: 'watchdog.error', message: 'Native watchdog inspection failed' }); }
+      finally {
+        watch.watchdog.close();
+        if (watchdogTurns.get(target) === watch) watchdogTurns.delete(target);
+        refresh();
+      }
+    });
     return { accepted: true, id: correlation, thread: sidecar.thread };
   }
   const notification = ({ server, message }) => {
@@ -420,9 +488,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         return { body: target };
       } finally { transitioning = false; refresh(); }
     },
-    cancel: async () => {
-      const target = [...products.values()].find(p => isLive(p.body) && (p.turnBusy || p.pausing))?.body ?? activeBody ?? discoveredBody;
-      const result = await stop(target);
+    cancel: async ({body, fleet = false} = {}) => {
+      if (body !== undefined && !isLive(body)) throw Error('Helper/owner is not live');
+      if (fleet) {
+        const results = await Promise.all(roster().filter(b => isLive(b.body)).map(async b => ({body:b.body,...await stop(b.body, {scoped:true})})));
+        refresh(); return {accepted:true,results};
+      }
+      const target = body ?? [...products.values()].find(p => isLive(p.body) && (p.turnBusy || p.pausing))?.body ?? activeBody ?? discoveredBody;
+      const result = await stop(target, {scoped:body !== undefined});
       refresh(); return { accepted: true, ...result };
     },
     prewarm: () => {
@@ -434,8 +507,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       connector.act('mc.query', target, { what: 'owner' }, { deadline_s: 2, admit: () => permitted() ? permitted : false }).catch(fail);
       return { accepted: true };
     },
-    action: (op, args = {}) => {
-      const target = activeBody ?? (op === 'mc.stop' ? discoveredBody : undefined), product = products.get(target);
+    action: (op, args = {}, explicitBody) => {
+      if (explicitBody !== undefined && (op !== 'mc.stop' || typeof explicitBody !== 'string')) throw Error('Invalid Stop target');
+      const target = explicitBody ?? activeBody ?? (op === 'mc.stop' ? discoveredBody : undefined), product = products.get(target);
       if (!isLive(target)) throw Error('Helper/owner is not live');
       if (!['mc.follow', 'mc.goto', 'mc.stop', 'mc.query'].includes(op)) throw Error('Unknown direct action');
       if (op !== 'mc.stop' && (startups.has(target) || transitioning || occupied() || directWork.has(target) || !product || product.closed || product.needsRecovery)) throw Error('Native product owns this body; Stop before replacing work');
@@ -453,7 +527,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       if (op !== 'mc.stop') directWork.set(target, reservation);
       sidecar.emit('action.start', { id, op, args, body: target, message_id: currentTurns.get(target), status: 'admitted', direction: '-> Paper' });
       const run = async () => {
-        let receipt = op === 'mc.stop' ? (await stop(target)).outcome
+        let receipt = op === 'mc.stop' ? (await stop(target, {scoped:explicitBody !== undefined})).outcome
           : await connector.act(op, target, args, { deadline_s: op === 'mc.follow' ? 60 : 10,
             ...(op === 'mc.follow' ? { onStarted: receipt => {
               if (live()) sidecar.emit('action.result', {
@@ -507,6 +581,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
           closed = true;
           connector.off('notification', notification); connector.off('transport-closed', disconnected);
           for (const binding of ingresses.values()) binding.close();
+          for (const turn of watchdogTurns.values()) turn.watchdog.close();
+          watchdogTurns.clear();
           await Promise.all([Promise.allSettled(startups.values()), ...retiring.values(),
             ...[...products.values()].map(product => product.close())]);
         }

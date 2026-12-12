@@ -1,26 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {DatabaseSync} from 'node:sqlite';
-import {mkdtempSync,mkdirSync,rmSync} from 'node:fs';
-import {join} from 'node:path';
-import {tmpdir} from 'node:os';
-import {factoryTask} from '../factory.mjs';
 import {Sidecar} from '../sidecar.mjs';
 import {startWatchdog} from '../watchdog.mjs';
 
 function setup(t) {
-  const root=mkdtempSync(join(tmpdir(),'deck-correlation-'));
-  const dir=join(root,'data/factory/orchestrator');mkdirSync(dir,{recursive:true});
-  const db=new DatabaseSync(join(dir,'orchestrator.sqlite'));
-  db.exec("CREATE TABLE tasks (id TEXT PRIMARY KEY, status TEXT, goal_id TEXT, conversation_id TEXT); CREATE TABLE goals (id TEXT PRIMARY KEY,status TEXT); INSERT INTO goals VALUES ('goal','active')");
-  const task=(id,status='in_progress',thread='thread')=>db.prepare('INSERT OR REPLACE INTO tasks VALUES (?,?,?,?)').run(id,status,'goal',thread);
+  const tasks=new Map();
+  const task=(id,status='in_progress',thread='thread')=>tasks.set(id,{id,status,goal_id:'goal',
+    goal_status:'active',conversation_id:thread});
   task('old');
   const sidecar=new Sidecar(32),calls=[];sidecar.pinThread('thread');
-  sidecar.emit('task.update',{tasks:[factoryTask(root,'old')],goals:[{id:'goal',status:'active'}]});
+  sidecar.emit('task.update',{tasks:[tasks.get('old')],goals:[{id:'goal',status:'active'}]});
   let broken=false;
-  const watchdog=startWatchdog({sidecar,body:'helper',resolveTask:id=>{if(broken)throw Error('unavailable');return factoryTask(root,id);},pause:async target=>{calls.push(target);return {paused:true};},schedule:()=>1,unschedule:()=>{}});
+  const watchdog=startWatchdog({sidecar,body:'helper',resolveTask:id=>{if(broken)throw Error('unavailable');return tasks.get(id);},pause:async target=>{calls.push(target);return {paused:true};},schedule:()=>1,unschedule:()=>{}});
   const action=(id,task_id='old',changed=0)=>sidecar.emit('action.result',{id,task_id,body:'helper',receipt:{source:'adapter',result:{status:'done',evidence:{changed}}}});
-  t.after(()=>{watchdog.close();db.close();rmSync(root,{recursive:true,force:true});});
+  t.after(()=>{watchdog.close();sidecar.close();});
   return {sidecar,calls,watchdog,action,task,breakLookup:()=>{broken=true;}};
 }
 

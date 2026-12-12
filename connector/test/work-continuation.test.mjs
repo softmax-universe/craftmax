@@ -2,7 +2,7 @@
 // Exercise the real assembled hello and tool grounding used by Speaker/Factory.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { registration, fileCapabilityGap } from '../aide2.mjs';
+import { registration, fileCapabilityGap } from '../capability-catalog.mjs';
 
 const body = 'h_roof';
 const ops = ['mc.query', 'mc.clear_area', 'mc.goto', 'mc.stop'];

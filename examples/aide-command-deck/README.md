@@ -137,47 +137,9 @@ Fast test: `node --test examples/aide-command-deck/test/native-launch.test.mjs`.
 Real Wasm composition: `node examples/coglet-companion/product_smoke.mjs`.
 These offline proofs do not claim live inference, acoustic or rendered Paper proof.
 
-## Historical v4 integration reference (not used by run.mjs)
+## Build consent, World-Memory and operator controls
 
-`run-v4.mjs` is the explicit compatibility entry point for the pre-cutover Fabric
-demo and v4-only verification fixtures, pending their separate cutover. It is
-never imported by native `run.mjs`.
-
-## Goal-serving watchdog (v4 launcher)
-
-The v4 launcher (`run-v4.mjs`) also overlays a per-launch local watchdog control coglet in memory;
-it does not rewrite the prepared registry or provider/model configuration. Every
-20 seconds it checks the last 30 completed, body- and task-attributed receipts
-for each active goal across its in-progress tasks in the pinned conversation,
-or each independent task without an active goal. A suffix of 15 zero-change
-or failed actions blocks the validated tasks through Factory (never globally pauses a goal), awaiting producer retirement
-before reporting a confirmed pause. Positive changes and unknown successful
-receipts break the suffix; admission/observation receipts do not count. Unrelated
-tasks continue. Unattributed work is never guessed into a task. A refused pause
-is reported as unconfirmed and retried through the same scoped route, never
-substituted with a global Controller stop. `watchdog.stall` reaches the bus,
-retained Deck stream and helper HUD; explicit resumed action clears its HUD flag.
-Run `node --test examples/aide-command-deck/test/watchdog.test.mjs` for fast offline
-policy tests; set `AIDE2_HARNESS_V4` with Node24.12+ to run native control-route
-tests in `test/watchdog-control.test.mjs` as well. A fresh source-only harness
-checkout must also resolve its runtime dependencies (`ws` and
-`@softmax-universe/traces-sdk`); setting the harness path alone does not install
-them. For a fresh checkout without `node_modules`, reuse the locked Connector
-installation from the CraftMax root:
-
-    npm --prefix connector ci
-    export AIDE2_HARNESS_V4=/absolute/path/to/aide-harness-v4
-    test ! -e "$AIDE2_HARNESS_V4/node_modules"
-    ln -s "$PWD/connector/node_modules" "$AIDE2_HARNESS_V4/node_modules"
-    node --test examples/aide-command-deck/test/watchdog-control.test.mjs
-
-Use Node >=24.12 for that command. Preserve an existing harness dependency
-installation rather than replacing it. `ERR_MODULE_NOT_FOUND` naming `ws` or
-`@softmax-universe/traces-sdk` from `controller/relay.ts` indicates missing
-harness dependencies, not a watchdog import failure.
-
-The following legacy modules/tests remain for existing embedders; their v4 build,
-World-Memory and Controller behavior is not a native-launch feature claim.
+AIDE Harness V4 (`run-v4.mjs`, `relay.mjs`, `factory.mjs`) was removed; the Deck runs only on the native Coglet host (`run.mjs`). Launch it locally with `scripts/demo-coglet.sh`.
 
 For trusted local creative/Command Deck sessions only, explicitly set
 `CRAFTMAX_AUTO_APPROVE_BUILD=1` before launch to grant standing build consent
@@ -305,8 +267,7 @@ notices contain starts only, so their completion counts remain unavailable.
 The last-event age distinguishes quiet work from recent activity. Elapsed time
 is session/task elapsed, not an inferred per-phase duration.
 
-See also [AIDE fast loop](../aide-fast-loop/README.md) for the separate latency
-benchmark and its physical-proof boundaries, and [Connector](../../connector/README.md)
+See also [Connector](../../connector/README.md)
 for transport/owner-text custody. Do not attach two Connectors to one adapter:
 a second adapter connection replaces the first.
 
@@ -446,11 +407,9 @@ deck session; closing WebRTC stops the provider stream. All voice routes are
 
     node --test examples/aide-command-deck/test/*.test.mjs
     npm --prefix connector test
-    AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/v4.integration.mjs
-    AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs
     repopt doctor . --run-probes --quiz
 
-The default suite runs offline real HTTP/WS + real Connector/Aide2Bridge fixtures,
+The default suite runs offline real HTTP/WS + real Connector fixtures,
 safe-DOM execution tests and redaction/thread/escaping/buffer/cache regressions.
 Voice tests use mocked STT/TTS/Realtime HTTP transports and browser media/audio
 APIs, including VAD speech-only cancellation, once-only transcripts during pending
@@ -459,8 +418,4 @@ mute, serial audio drain, and cleanup controls. They do not prove live provider 
 speaker acoustics, and require no inference credentials or network provider.
 Timing assertions measure local chat admission (<15ms) and warmed loopback direct
 admission (<50ms), not Speaker inference or Paper completion; host load affects
-latency. The separate opt-in `v4.integration.mjs` test exercises the actual Controller and message-router
-with a fake adapter and no inference. It proves shared history for deck/in-game
-owner messages, not live model behavior, physical Minecraft movement or launch
-readiness. The separate `terminal-wake.integration.mjs` test verifies real Router/Speaker
-job wake admission with the same private harness. CI runs the default suite in `driver-unit`.
+latency. CI runs the default suite in `driver-unit`.

@@ -5,7 +5,7 @@ import {localBuildApproval,localBuildConsentGuide} from '../build-approval.mjs';
 import {CreativeBuilds} from '../../../connector/creative-build.mjs';
 import {BUILD_OPS,buildRequest,CreativeBuildJob} from '../../../driver/src/creative-build-job.mjs';
 import {world} from '../../../driver/test-support/creative-build-fixture.mjs';
-import {registration} from '../../../connector/aide2.mjs';
+import {registration} from '../../../connector/capability-catalog.mjs';
 import {deckControls} from '../controls.mjs';
 
 function fixture(env={CRAFTMAX_AUTO_APPROVE_BUILD:'1'}) {
