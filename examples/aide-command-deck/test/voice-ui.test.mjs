@@ -20,7 +20,7 @@ function harness({permission,fetcher,prewarmer=async()=>Response.json({accepted:
   const nodes=new Map(['voice-record','voice-mute','voice-status','voice-mode'].map(id=>[id,new Target(id==='voice-mode'?'SELECT':'BUTTON')]));
   const document=new Target();document.body=new Target('BODY');document.activeElement=document.body;document.getElementById=id=>nodes.get(id);
   nodes.get('voice-mode').value='off';
-  let gum=0;const tracks=[],recorders=[],calls=[],recordingStarts=[],prewarms=[],players=[],urls=new Set(),errors=[],timers=new Set();
+  let gum=0;const tracks=[],recorders=[],calls=[],recordingStarts=[],prewarms=[],players=[],urls=new Set(),errors=[],timers=new Set(),hudUpdates=[];
   const stream=()=>{const track={stopped:false,enabled:true,readyState:'live',stop(){this.stopped=true;this.readyState='ended';}};tracks.push(track);return {getTracks:()=>[track]};};
   class Recorder {
     static isTypeSupported(type){assert.equal(type,'audio/webm;codecs=opus');return supported;}
@@ -40,14 +40,15 @@ function harness({permission,fetcher,prewarmer=async()=>Response.json({accepted:
       recordingStarts.push({path,...options});
       return Response.json({id:'recording-'+recordingStarts.length});
     }
+    if(path==='/api/voice/hud'){hudUpdates.push(JSON.parse(options.body));return Response.json({accepted:true});}
     if(path==='/api/voice/prewarm'){prewarms.push({path,...options});return prewarmer();}
     if(path==='/api/voice/stt' && options.headers?.['X-CraftMax-PTT']==='start')return Response.json({id:'test-recording'});
     calls.push({path,...options});return fetcher?fetcher(path,options):path.endsWith('stt')?Response.json({text:'Follow me',accepted:true}):new Response('mock mp3');
   };
-  const voice=vm.runInNewContext('('+mountVoice.toString()+')',{setTimeout:fn=>{timers.add(fn);return fn;},clearTimeout:fn=>timers.delete(fn)})({window,document,fetch,createDuplex,onError:(...args)=>errors.push(args)});
+  const voice=vm.runInNewContext('('+mountVoice.toString()+')',{setInterval:()=>1,clearInterval:()=>{},setTimeout:fn=>{timers.add(fn);return fn;},clearTimeout:fn=>timers.delete(fn)})({window,document,fetch,createDuplex,onError:(...args)=>errors.push(args)});
   const select=value=>{const node=nodes.get('voice-mode');node.focus();node.value=value;node.fire('change');};
   if(mode!=='off')select(mode);
-  return {voice,window,document,tracks,recorders,calls,recordingStarts,prewarms,players,urls,errors,timers,select,$:id=>nodes.get(id),
+  return {voice,window,document,hudUpdates,tracks,recorders,calls,recordingStarts,prewarms,players,urls,errors,timers,select,$:id=>nodes.get(id),
     down(){return nodes.get('voice-record').fire('pointerdown');},up(){nodes.get('voice-record').fire('pointerup');},
     enable(){nodes.get('voice-mute').fire('click');},reply(id,role='cogent'){voice.reply({id,role,text:'Hello'});}};
 }
@@ -242,4 +243,14 @@ test('PCM TTS plays chunks before EOF, decodes s16le, and barge-in stops sources
   h.down();await flush();
   assert.ok(sources.every(s=>s.stoppedAt));assert.ok(h.calls[0].signal.aborted);
   assert.equal(h.calls.filter(c=>c.path!=='/api/voice/tts'&&!c.path.includes('stt')).length,0,'barge-in touches no world/job endpoint');
+});
+ test('browser PTT immediately publishes listening, optional live partials, then final subtitles',async()=>{
+  const h=harness();let recognition;
+  h.window.SpeechRecognition=class {constructor(){recognition=this;}start(){}stop(){}};
+  h.down();assert.equal(h.hudUpdates.at(-1).state,'listening');
+  const turn=h.hudUpdates.at(-1).turn;await flush();
+  recognition.onresult({results:[[{transcript:'follow'}],[{transcript:'me'}]]});
+  assert.deepEqual(h.hudUpdates.at(-1),{state:'partial',text:'follow me',turn});
+  h.up();await flush();assert.deepEqual(h.hudUpdates.at(-1),{state:'final',text:'Follow me',turn});
+  assert.equal(h.calls[0].headers['X-CraftMax-Voice-Turn'],turn);
 });
