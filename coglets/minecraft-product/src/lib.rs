@@ -740,7 +740,7 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
             let (decision, call) = match validated {
                 Ok(valid) => valid,
                 Err(reason) => {
-                    job.validation_errors.push(json!({"source":"local.validation","code":"invalid_plan","reason":reason}));
+                    job.validation_errors.push(json!({"source":"local.validation","code":"invalid_plan","reason":clip_chars(&reason, 800)}));
                     if job.validation_errors.len() <= 2 && job.rounds < MAX_ROUNDS {
                         request(ctx, &mut job, &s.observation, &s.learned, &s.surprises)?;
                         s.active = Some(job);

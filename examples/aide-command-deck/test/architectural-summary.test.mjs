@@ -13,7 +13,7 @@ test('all architectural skills are exposed in native schema and memory/skills wi
     assert.equal(entry.op,'local.plan');
     assert.equal(entry.category,'architecture');
     assert(entry.tags.includes('build'));
-    assert.equal(entry.input_schema.additionalProperties,false);
+    assert.equal(entry.input_schema.additionalProperties,true); // advisory extras are ignored, never executable
     assert(entry.output_schema.required.includes('kind'));
   }
 });

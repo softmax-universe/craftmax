@@ -102,4 +102,16 @@ fn real_world_advisory_variations_normalize_without_world_authority() {
     let too_many: Vec<_> = (0..13).map(|i| format!("test:block_{i}")).collect();
     assert!(validate("expand_build_brief", &json!({"palette":too_many})).is_err());
     validate("expand_build_brief", &json!({"anchor":null})).unwrap();
+    let args = json!({"style":format!("{}x", " ".repeat(128)),
+        "anchor":{"x":0,"floor_y":77,"z":5},"palette":["minecraft:glass"]});
+    let (_, normalized) = skill(&Step {skill:"expand_build_brief".into(),args_json:args.to_string()}).unwrap();
+    let brief = plan("expand_build_brief", "house", &normalized, None, None);
+    assert_eq!(brief["anchor"], args["anchor"]);
+    assert_eq!(brief["palette"], args["palette"]);
+    assert_eq!(brief["style"], "x");
+    let mut palette: Vec<_> = (0..12).map(|i| format!("test:block_{i}")).collect();
+    palette.push("test:block_0".into());
+    let args = json!({"palette":palette});
+    let (_, normalized) = skill(&Step {skill:"expand_build_brief".into(),args_json:args.to_string()}).unwrap();
+    assert_eq!(normalized["palette"].as_array().unwrap().len(), 12);
 }

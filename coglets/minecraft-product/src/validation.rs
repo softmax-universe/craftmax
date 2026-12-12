@@ -10,7 +10,7 @@ fn skill_contract(id: &str) -> String {
 
 pub(super) fn decision(job: &Job, raw: &str, learned: &[learned::Recipe])
     -> Result<(Decision, Vec<(&'static str, Value)>), String> {
-    let decision: Decision = serde_json::from_str(raw).map_err(|e| format!("Decision: {e}"))?;
+    let decision: Decision = serde_json::from_str(raw).map_err(|e| format!("Decision: {}", clip_chars(&e.to_string(), 300)))?;
     if decision.reply.as_deref().is_some_and(|s| s.len() > 1024 || s.chars().any(|c| c.is_control() && c != '\n')) {
         return Err("Decision.reply: maximum 1024 bytes, no control characters except newline".into());
     }

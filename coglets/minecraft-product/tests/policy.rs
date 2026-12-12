@@ -840,6 +840,8 @@ fn invalid_plan_retries_silently_with_reason_and_round_two_succeeds() {
         (json!({"action":{"skill":"uninstalled","args_json":"{}"}}).to_string(), "uninstalled"),
         (json!({"thought":"x".repeat(161),"action":null}).to_string(), "Decision.thought"),
         ("{bad".into(), "Decision:"),
+        (json!({"action":{"skill":"query","args_json":"{\"what\":\"xray\"}"}}).to_string(), "skill query: invalid arguments"),
+        (json!({"x".repeat(4096):true}).to_string(), "Decision:"),
     ] {
         let mut h = MemoryHost::default(); let req = h.request();
         let initial_actions = h.actions.len();
@@ -847,6 +849,7 @@ fn invalid_plan_retries_silently_with_reason_and_round_two_succeeds() {
         assert_eq!(h.models.len(), 2);
         let p = prompt_json(&h, 1);
         assert_eq!(p["round"], 2);
+        assert!(p["plan_validation_errors"][0]["reason"].as_str().unwrap().chars().count() <= 800);
         assert_eq!(p["owner_request"], prompt_json(&h, 0)["owner_request"]);
         assert!(p["plan_validation_errors"][0]["reason"].as_str().unwrap().contains(reason), "{p}");
         assert_eq!(p["adapter_receipts_json"], json!([]));

@@ -27,7 +27,7 @@ pub fn normalize(id: &str, args: &Value) -> Result<Value, HostError> {
         if let Some(v) = m.get_mut(key) {
             let s = v.as_str().filter(|s| !s.trim().is_empty() && !s.chars().any(char::is_control))
                 .ok_or(HostError::InvalidArgument)?;
-            *v = json!(s.chars().take(128).collect::<String>());
+            *v = json!(s.trim().chars().take(128).collect::<String>());
         }
     }
     if m.get("interior").is_some_and(|v| !v.is_boolean()) { return Err(HostError::InvalidArgument); }
