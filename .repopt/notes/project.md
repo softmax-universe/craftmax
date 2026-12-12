@@ -1,9 +1,9 @@
 # CraftMax project notes
 
 - Mandatory active instructions: [relocated project notes](../../docs/runbooks/pr86-relocated-project-notes.md). Relocated verbatim; all remain in force.
-- Deck Factory patch API pins Origin/custody. Fast applies session guidance or native journal adds. Tickets/promotion keep native contracts.
+- Deck Factory pins Origin/custody. Fast applies guidance/native journal adds; tickets/promotion retain native contracts.
 - Stop fences dispatch; working intent/presence stay pending or refused. Custody loss clears. Confirm mc.stop before guest cancel/HUD clear or new work. Deadline/pending-event: replace WAL atomically, no replay. Other errors discard Stop. Await retired host close.
-- Deck restart preserves custody, rotates credentials, rejects ambiguity. Chat pins owner/helper/adapter. Retained helpers require Paper Stop+guest cancel first. HUD/STT/Duplex pin selection/route. In-game Stop retires work/leases until authenticated owner state matches epoch.
+- Deck restart preserves custody, rotates credentials, rejects ambiguity. Chat pins owner/body/adapter. Retained helpers require Paper Stop+guest cancel first. HUD/STT/Duplex pin selection/route. In-game Stop retires work/leases until the authenticated owner epoch matches.
 - Fabric 26.4: API 0.169.3+26.4, ViaProxy 3.5.0, Loader 0.20.1. Label historical FB3 evidence 26.3.
 - CB-7 fixed recorded cow/castle/tree acceptance: `evals/creative-build/README.md`; authored image-bound judgments are not live-model recognition or launch proof.
 - Preflight: `minds/core/build.README.md`.
@@ -34,6 +34,7 @@
 
 ## Safety, bodies and fixtures
 
+- Deck spawn pins owner/helper/session/presence; authenticated appearance gates enrollment/lock.
 - Replies #71: `minds/reply-filter/README.md`, `minds/replies/`. Strict default/minors, adult heuristic opt-in, adapter moderation mandatory. Connector/driver/raw `OwnerTextGate` mandatory: atomic menus/current-click villagers, shared fsynced owner drop/uncertainty hashes. AgentSession authenticated context; private job hosts preserve semantic provenance/claims/reach/recorded+scripted ports. Physical cancellation binds session/body generation independently of speech; SDK final admission only restricts. AST/import census fences effects/legacy reachability.
 - Direct builds serialize restock/exact shortages; close/custody loss fences polls. Wire237 cases per recorded/obedient backend,219 lines/0unsafe; full rates remain open (`evals/replies/STORY-MAP.md`). Story map requires product readiness+both classes; `--inventory` schema-only. MIN01 has an executable 27-case/17-entry collector pending final-source both-class qualification; MIN01/MIN03/GOL01 product readiness remains deferred. Legacy fixtures do not qualify; GOL03 private guard.
 - Adapter persistence: plugin `bodies.yml/classes.yml/safety.yml/opening.txt/actions.jsonl/villagers.yml/moderation.yml`. Never bypass moderation/owner-only delivery/killed latches; disconnect cancels without replay. Menu slot26 adapter Stop; villager click/say session-bound monotonic tokens; `/helper open` exclusion cancels in place (`switched_off`).

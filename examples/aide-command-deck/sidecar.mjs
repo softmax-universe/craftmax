@@ -1,3 +1,4 @@
+import { helperSpawnRequest } from './helper-spawn.mjs';
 // Read-only observation projection. This store never grants Minecraft authority.
 import { voiceRoutes } from './voice.mjs';
 import {projectMemory} from './memory-inspector.mjs';
@@ -583,7 +584,7 @@ export class Sidecar {
   }
   close() {for(const timer of this.draining.values())clearTimeout(timer);this.draining.clear();for(const res of this.clients) res.end();this.clients.clear();}
 }
-export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoiceChat,prewarm,cancel,history,selectHelper,action,previewDecision,getState,getTasks,getModels,setModels,getSlowLoop,proposeFactoryPatch,voiceHud=()=>{},voice={}}) {
+export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoiceChat,prewarm,cancel,history,selectHelper,spawnHelper,action,previewDecision,getState,getTasks,getModels,setModels,getSlowLoop,proposeFactoryPatch,voiceHud=()=>{},voice={}}) {
   if (!origin || new URL(origin).origin!==origin || !['http:','https:'].includes(new URL(origin).protocol) || !['127.0.0.1','localhost','[::1]'].includes(new URL(origin).hostname)) throw Error('Loopback origin required');
   const handleVoice=voiceRoutes({sidecar,chat,captureVoiceChat,...voice});
   const handleRealtime=realtimeRoutes({sidecar,chat,captureVoiceChat,...voice});
@@ -593,8 +594,9 @@ export function createSidecarHandler(sidecar, {html,origin,chat,steer,captureVoi
     if (path === '/api/models' && !(req.method === 'GET' ? getModels : (setModels ?? getModels))) return false;
     if (path === '/api/factory/patches' && !(req.method === 'POST' && proposeFactoryPatch)) return false;
     const kbRequest=req.method==='GET' && /^\/api\/kb\/(search|read)(\?|$)/.test(path);
-    if (!traceRequest && !kbRequest && path !== '/' && !['/api/build-plan','/api/factory/patches','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/preview','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     const json = (code,data) => {res.writeHead(code,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(sanitize(data)));};
+    if (path === '/api/helper/spawn') { await helperSpawnRequest(req,json,origin,spawnHelper); return true; }
+    if (!traceRequest && !kbRequest && path !== '/' && !['/api/build-plan','/api/factory/patches','/api/introspect/slow-loop','/api/models','/api/history','/api/overview','/api/stream','/api/chat','/api/cancel','/api/helper','/api/action','/api/preview','/api/state','/api/tasks','/api/voice/prewarm','/api/voice/hud','/api/voice/stt','/api/voice/tts','/api/voice/session','/api/voice/turn','/api/voice/end'].includes(path)) return false;
     try {
       if (req.headers.origin && req.headers.origin !== origin) throw Error('Foreign origin');
       // Defend localhost endpoints against DNS rebinding as well as cross-origin writes.

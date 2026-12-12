@@ -1,5 +1,5 @@
 ---
-status: idea
+status: shipped
 priority: medium
 issue: 312
 source: CraftMax Flightdeck multi-helper UX audit (FD-1 + FabricRuntime + Paper HelperBodies)
@@ -34,6 +34,15 @@ Once `FD-1` unpins the Command Deck from a single `CRAFTMAX_BODY` and exposes `m
 
 ## Acceptance Criteria
 
-- [ ] Security & sidecar tests prove `POST /api/helper/spawn` enforces exact loopback `Host`/`Origin`, rejects non-allowlisted `kind` or shell/RCON metacharacters in `name` (`\n`, `\r`, `;`, quotes, selectors `@a`/`@e`), fails closed when RCON/spawn authority is disabled or `max-helpers-per-owner` is reached, and never leaks RCON credentials in errors or traces.
-- [ ] UI & integration fixture tests prove `[+ Helper]` hides when `spawn_available` is false or roster is full, and on valid spawn waits for `mc_bodies` stream confirmation before enrolling and Target-Locking the new helper.
-- [ ] `node --test examples/aide-command-deck/test/*.test.mjs` and `node --test driver/test/send-site-census.test.mjs` pass.
+- [x] Security & sidecar tests prove `POST /api/helper/spawn` enforces exact loopback `Host`/`Origin`, rejects non-allowlisted `kind` or shell/RCON metacharacters in `name` (`\n`, `\r`, `;`, quotes, selectors `@a`/`@e`), fails closed when RCON/spawn authority is disabled or `max-helpers-per-owner` is reached, and never leaks RCON credentials in errors or traces.
+- [x] UI & integration fixture tests prove `[+ Helper]` hides when `spawn_available` is false or roster is full, and on valid spawn waits for `mc_bodies` stream confirmation before enrolling and Target-Locking the new helper.
+- [x] `node --test examples/aide-command-deck/test/*.test.mjs` and `node --test driver/test/send-site-census.test.mjs` pass.
+
+
+## Implementation
+
+Paper and Fabric expose an opt-in console spawn hook that shares their
+player-spawn policy for Allays and Silicon Golems. The picker displays Villager
+as unavailable on both adapters because their existing villager commands create
+unowned fixtures. The Deck uses the authenticated fleet stream for enrollment
+and target locking. [Launcher configuration](../../examples/aide-command-deck/README.md#local-helper-spawning)

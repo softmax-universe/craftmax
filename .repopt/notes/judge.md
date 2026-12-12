@@ -1,5 +1,7 @@
 # CraftMax judge notes
 
+- Spawn: hold RCON success before authenticated owned appearance. Reject wrong-session/stale-epoch writes or enrollment/lock, online ABA, fabricated roster, foreign owner, missing cap.
+
 - Mandatory active instructions: [relocated judge notes](../../docs/runbooks/pr86-relocated-judge-notes.md). Relocated verbatim; all remain in force.
 
 - Mandatory active instructions: [successor integration preamble](../../docs/runbooks/pr86-successor-judge-preamble.md). Relocated verbatim; all remain in force.
