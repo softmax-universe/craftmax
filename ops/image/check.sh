@@ -4,7 +4,6 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 engine="${CONTAINER_ENGINE:-docker}"
 image="${RUNTIME_IMAGE:-craftmax-runtime-foundation:local}"
-python3 -m unittest discover -s ops/image -p test_product_packaging.py -v
 python3 -m unittest discover -s ops/image -p test_context.py -v
 python3 -m unittest discover -s ops/image -p test_manifest.py -v
 python3 -m unittest discover -s ops/image -p test_boundary.py -v

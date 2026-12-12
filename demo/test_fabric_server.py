@@ -17,6 +17,37 @@ spec.loader.exec_module(fixture)
 
 
 class FixtureTests(unittest.TestCase):
+    def test_darwin_preflight_does_not_require_linux_pidfds(self):
+        with patch.object(fixture.sys, 'platform', 'darwin'):
+            fixture.require_pidfds()
+
+    def test_darwin_owned_child_stops_before_record_removal(self):
+        # Exercises the portable path on a real child, even on Linux CI.
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)), \
+             patch.object(fixture.sys, 'platform', 'darwin'):
+            child = fixture.launch('fabric', [sys.executable, '-c', 'import time; time.sleep(60)'], tmp)
+            try:
+                fixture.stop()
+                child.wait(timeout=5)
+                self.assertEqual(child.returncode, -fixture.signal.SIGTERM)
+                self.assertFalse((Path(tmp) / 'fabric.pid').exists())
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                child.wait(timeout=5)
+
+    def test_darwin_refuses_replaced_identity_before_signal(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(fixture, 'STATE', Path(tmp)):
+            record = Path(tmp) / 'fabric.pid'
+            record.write_text(json.dumps({'pid': 1234, 'identity': 'owned'}))
+            with patch.object(fixture, 'alive', return_value=True), \
+                 patch.object(fixture, 'identity', return_value='replacement'), \
+                 patch.object(fixture.os, 'kill') as kill:
+                with self.assertRaisesRegex(RuntimeError, 'custody lost'):
+                    fixture.stop_darwin('fabric', 1234)
+                kill.assert_not_called()
+            self.assertTrue(record.exists())
+
     def test_default_ports_are_distinct(self):
         with patch.dict(os.environ, {}, clear=True):
             self.assertEqual(len(set(fixture.ports().values())), 4)
@@ -90,6 +121,7 @@ class FixtureTests(unittest.TestCase):
             self.assertEqual((mods / adapter.name).read_bytes(), b'adapter')
             self.assertEqual((mods / protection.name).read_bytes(), b'fixture')
             self.assertEqual((mods / 'fabric-api.jar').read_bytes(), b'api')
+            self.assertIn('max-tick-time=-1\n', (state / 'fabric/server.properties').read_text())
             properties = (state / 'fabric/config/craftmax/adapter.properties').read_text()
             self.assertIn('enforce-claims=true\n', properties)
             self.assertIn('demo-overlapping-claims=true\n', properties)

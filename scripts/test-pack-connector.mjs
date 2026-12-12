@@ -23,7 +23,7 @@ try {
   execFileSync(process.execPath, ['--input-type=module', '-e', `
     const gateway = await import('craftmax-connector/gateway');
     await import('craftmax-connector');
-    const {registration} = await import('craftmax-connector/aide2');
+    const {registration} = await import('craftmax-connector/capability-catalog');
     await import('@softmax-universe/aide');
     const hello = registration({routes:new Map()}, undefined, {liveSkills:true, factoryTickets:true});
     for (const name of ['mc_learn_route','mc_learn_composition','factory_ticket']) {

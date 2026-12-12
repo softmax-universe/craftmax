@@ -66,6 +66,39 @@ flowchart LR
 
 ## Quick Start
 
+### Native Coglet Command Deck (local)
+
+Install Node 22+, Rust 1.100.0 with `wasm32-wasip1`, CMake and a C compiler.
+Java is provisioned by `demo/jdk.sh` (25 for the current pinned Fabric release,
+21 for secondary Paper 1.21.8 compatibility).
+
+```sh
+npm --prefix driver ci
+npm --prefix connector ci
+npm --prefix minds ci --ignore-scripts
+bash examples/coglet-companion/build.sh --release
+# Export OPENAI_API_KEY, LLM_MODEL and CRAFTMAX_PLAYER (offline login name).
+scripts/demo-coglet.sh
+```
+
+`OPENAI_API_KEY` configures both inference and voice. `CRAFTMAX_PLAYER` must
+match the name used to join this offline-mode local fixture. The launcher derives
+the adapter pseudonymous owner ID from the fixture's existing player key; it does
+not pass a display name or account UUID to the native runtime.
+The launcher fails before downloads/builds/world creation when credentials,
+model/owner, installed SDK schema parity or native executable are missing.
+`--preflight` performs only these offline checks; it does not validate provider
+billing, network access or native guest execution. No key is printed or passed
+in argv. Set `CRAFTMAX_SERVER_ADAPTER=paper` for Paper compatibility.
+
+Each run creates a new private local world under
+`~/.cache/craftmax/coglet-demo/` (override `CRAFTMAX_DEMO_ROOT`), starts the native
+Command Deck at `http://127.0.0.1:25800`, and retains world/state after Ctrl-C
+stops its owned processes. Join the printed Minecraft endpoint and claim/spawn
+your helper. This is a local demo, not a production installation. The separate
+six-guest village demo remains available as `demo/coglet-village.sh --recorded`.
+
+
 ### Two-minute setup — Docker Compose + optional LLM
 
 With Docker Engine 28+ (or current Docker Desktop), Compose v2+, Buildx/BuildKit,

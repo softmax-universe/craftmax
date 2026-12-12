@@ -1,5 +1,5 @@
 // Recorded regression inputs use fixture-local symbolic bindings, never runtime IDs.
-import { registration } from '../aide2.mjs';
+import { registration } from '../capability-catalog.mjs';
 import { playProfileGuide } from '../play-profile.mjs';
 export const preemptionSchema = { type: 'object', additionalProperties: false,
   required: ['steps'], properties: { steps: { type: 'array', minItems: 1, maxItems: 10,
