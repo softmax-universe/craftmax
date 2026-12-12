@@ -308,3 +308,38 @@ test('a flush drains only the surprises queued at its start, so a sustained stre
   assert.equal(commits, 2);
   assert.deepEqual(product.pendingSurprises.map(x => x.key), ['late-1', 'late-2']);
 });
+
+test('runtime loss during a physical action leaves no stale movement presence', async t => {
+  const f = await setup(t);
+  let release;
+  f.connector.act = () => new Promise(resolve => { release = resolve; });
+  f.script.run = emit => { emit(report('working', 'working', 1));
+    emit({ type: 'minecraft.act', guest: 'product', action: { id: 'b'.repeat(32), correlation_id: mission,
+      args: { op: 'mc.goto', args_json: '{"x":1,"y":64,"z":2}' } } }); };
+  await f.deck.controls.chat('come here');
+  for (let i = 0; i < 50 && !release; i++) await new Promise(r => setTimeout(r, 5));
+  assert.ok(release, 'physical action in flight');
+  assert.notEqual(f.sidecar.view.presence.mood, 'idle');
+  await f.loseRuntime();
+  release({ source: 'adapter', result: { status: 'done' } });
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(f.sidecar.view.intent, null);
+  assert.equal(f.sidecar.view.presence.mood, 'idle');
+});
+
+test('the surprise batch is fixed before the observation commit as well', async t => {
+  const f = await setup(t);
+  await f.say(() => {});
+  const product = f.deck.products.get('h_pip');
+  const native = product.native;
+  product.native = async (guest, source, kind, payload, ...rest) => {
+    if (kind === 'world.observation') product.pendingSurprises.push({ reason: 'block_changed', key: 'during-observation' });
+    return native.call(product, guest, source, kind, payload, ...rest);
+  };
+  product.pendingSurprises.length = 0;
+  product.pendingSurprises.push({ reason: 'block_changed', key: 'queued' });
+  product.observation = JSON.stringify({ method: 'mc.state', params: { body: 'h_pip', data: {} } });
+  product.committedObservation = undefined;
+  await product.flushObservation(mission);
+  assert.deepEqual(product.pendingSurprises.map(x => x.key), ['during-observation']);
+});

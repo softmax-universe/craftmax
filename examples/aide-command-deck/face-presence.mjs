@@ -133,8 +133,14 @@ export function createFaceObserver({now=()=>0}={}) {
       }
     }
     if(type==='state.update' && d.status?.connected===false)return reset();
-    if(type==='state.update' && d.intent===null && !activeTask && !activeJob && !pending.size)
+    // A cleared native mission means its runtime lost custody: its in-flight action will never
+    // report, so retire the pending lifetime too instead of leaving stale movement text.
+    if(type==='state.update' && d.intent===null && !activeTask && !activeJob) {
+      for(const id of outstanding)retired.add(id);
+      while(retired.size>2000)retired.delete(retired.values().next().value);
+      pending.clear();outstanding.clear();
       return face.consume('reset');
+    }
     if(type==='state.update' && typeof d.status?.busy==='boolean') {
       const started=d.status.busy && !slowBusy, ended=!d.status.busy && slowBusy;slowBusy=d.status.busy;
       // Speaker may think again within an already-busy turn after a refusal.

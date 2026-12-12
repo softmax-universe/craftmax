@@ -226,17 +226,19 @@ export class NativeProduct {
   }
   async flushObservation(correlation) {
     const wire_json = this.observation, epoch = this.epoch;
+    // Fixed batch snapshotted before any await: arrivals during the observation or
+    // surprise commits wait for the next flush, so owner requests and body
+    // receipts are never starved by a sustained stream.
+    const batch = this.pendingSurprises.slice(0, 8);
     if (wire_json !== undefined && wire_json !== this.committedObservation) {
       await this.native('product', NATIVE_PRODUCT_SOURCES.world, 'world.observation', { wire_json }, correlation);
       if (this.current(epoch)) this.committedObservation = wire_json;
     }
-    // Bounded per flush: take a fixed batch up front (each surprise is consumed
-    // before its commit, so an uncertain delivery is never replayed). Arrivals
-    // during commits wait for the next flush, so owner requests and body
-    // receipts are never starved.
-    const batch = this.pendingSurprises.splice(0, 8);
     for (const surprise of batch) {
-      if (!this.current(epoch)) break;
+      // Each surprise is consumed before its commit: an uncertain delivery is never replayed.
+      const at = this.pendingSurprises.indexOf(surprise);
+      if (at < 0 || !this.current(epoch)) continue;
+      this.pendingSurprises.splice(at, 1);
       await this.native('product', NATIVE_PRODUCT_SOURCES.world, 'world.surprise', surprise, correlation);
     }
   }
