@@ -94,8 +94,7 @@ before stopping the body; a body Stop alone does not retire Factory producers.
 
 `capability-catalog.mjs` generates the CraftMax `hello` registration (guide text,
 sensor/actuator descriptions and self-contained JSON schemas) and the Factory
-ticket actuator. The AIDE Harness V4 bridge (`aide2.mjs`, `Aide2Bridge`) was
-removed; the native Coglet host in `examples/aide-command-deck/` consumes this
+ticket actuator. The native Coglet host in `examples/flightdeck/` consumes this
 catalog and every world query/act still goes through `Connector.act`:
 advertised body capabilities, schema/length/deadline limits, pacing,
 `OwnerTextGate` and Paper moderation. Never retry an uncertain action or chat
@@ -229,7 +228,6 @@ Verification (fake adapter endpoint, real loopback WebSockets; NOT physical Pape
     npm --prefix connector ci
     npm --prefix connector test
     npm --prefix driver test
-    CRAFTMAX_AIDE_IDLE_MS=310000 node --test --test-name-pattern="idle ping/pong" connector/test/aide2.test.mjs
 
 The blocker regression is also discovered by `npm --prefix connector test`:
 `NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node evals/blockers/run.mjs`.
@@ -311,8 +309,7 @@ Unchanged unions (including reordered ops or another server providing the same
 ops) do not churn subscriptions. Every fresh relay/backend still requires its
 initial hello even if capabilities match the previous connection.
 
-Verification: `node --test connector/test/ticket-sink.test.mjs
-connector/test/aide2.test.mjs` uses local files, child writers and loopback HTTP/WS,
+Verification: `node --test connector/test/ticket-sink.test.mjs` uses local files, child writers and loopback HTTP/WS,
 without external issue creation or live credentials.
 
 ## Mesh membership and bearer files (Part of #45)

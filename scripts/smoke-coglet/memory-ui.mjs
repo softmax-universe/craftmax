@@ -4,8 +4,8 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
-import { Sidecar, createSidecarHandler } from '../../examples/aide-command-deck/sidecar.mjs';
-import { sidecarHTML } from '../../examples/aide-command-deck/ui.mjs';
+import { Sidecar, createSidecarHandler } from '../../examples/flightdeck/sidecar.mjs';
+import { sidecarHTML } from '../../examples/flightdeck/ui.mjs';
 import { WorldMemory } from '../../connector/world-memory.mjs';
 import { openDeck } from './dom.mjs';
 

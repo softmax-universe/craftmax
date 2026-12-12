@@ -66,8 +66,8 @@ terminal missions cannot reopen, no unsolicited chat/voice or Factory activity.
 
 ## Verification and remaining gaps
 
-    node --test examples/aide-command-deck/test/fsf-intent.test.mjs
-    node --test examples/aide-command-deck/test/fsf-*.test.mjs
+    node --test examples/flightdeck/test/fsf-intent.test.mjs
+    node --test examples/flightdeck/test/fsf-*.test.mjs
 
 The focused pure-Node suite runs under two seconds, with no model/network/Paper.
 It verifies shape, identity/sequence/mission fences, terminal rejection/new

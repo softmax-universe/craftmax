@@ -279,7 +279,7 @@ export class Sidecar {
       bodies:v.bodies,states:v.state?[v.state]:[],registration:this.registration,
       ...context,workspaceDir:this.thread ? context.workspaceDir : undefined,
       lastCommand:admitted ?? (this.thread && context.nativePrompt===undefined ? {thread:this.thread} : null),sanitize});
-    // Native layers come from the live native.slow_loop.prompt_xray; only AIDE v4 needs the admitted-command guard.
+    // Native layers come from the live native.slow_loop.prompt_xray.
     if(context.nativePrompt===undefined && !admitted)xray.layers[2]={id:'L3',title:'Command-Time Envelope & Gaze Grounding',available:false,owner_snapshot:null};
     return xray;
   }

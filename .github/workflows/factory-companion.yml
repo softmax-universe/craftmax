@@ -2,7 +2,7 @@ name: Native Factory companion
 on:
   pull_request:
     paths:
-      - 'examples/aide-command-deck/**'
+      - 'examples/flightdeck/**'
       - 'examples/coglet-companion/**'
       - 'examples/voice-companion/**'
       - 'coglets/**'
@@ -19,7 +19,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'examples/aide-command-deck/**'
+      - 'examples/flightdeck/**'
       - 'examples/coglet-companion/**'
       - 'examples/voice-companion/**'
       - 'coglets/**'
@@ -52,13 +52,13 @@ jobs:
         with:
           node-version: '22'
       - name: Bounded offline host and router
-        run: timeout 10 node --test examples/aide-command-deck/test/coglet-host.test.mjs examples/aide-command-deck/test/coglet-router.test.mjs
+        run: timeout 10 node --test examples/flightdeck/test/coglet-host.test.mjs examples/flightdeck/test/coglet-router.test.mjs
       - name: Product policy and bounded model bridge
         run: |
           npm --prefix minds ci --ignore-scripts
           npm --prefix driver ci --no-audit --no-fund
           npm --prefix connector ci --no-audit --no-fund
-          node --test examples/aide-command-deck/test/native-product*.test.mjs examples/aide-command-deck/test/native-stop-races.test.mjs
+          node --test examples/flightdeck/test/native-product*.test.mjs examples/flightdeck/test/native-stop-races.test.mjs
       - name: Pinned library and production guest build
         run: bash examples/coglet-companion/build.sh --release
       - name: Install Deck integration dependencies
@@ -67,7 +67,7 @@ jobs:
         run: |
           export COGLET_BIN="$PWD/examples/coglet-companion/target/release/craftmax-coglet-companion"
           test -x "$COGLET_BIN"
-          node --test examples/aide-command-deck/test/native-restart.test.mjs
+          node --test examples/flightdeck/test/native-restart.test.mjs
       - name: Build the Paper adapter
         run: |
           export JAVA_HOME="$(demo/jdk.sh home)"

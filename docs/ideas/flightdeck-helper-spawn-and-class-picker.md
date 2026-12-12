@@ -18,7 +18,7 @@ Once `FD-1` unpins the Command Deck from a single `CRAFTMAX_BODY` and exposes `m
 
 ## Proposed Design
 
-1. **Opt-In Loopback `POST /api/helper/spawn` Route (`examples/aide-command-deck/`):**
+1. **Opt-In Loopback `POST /api/helper/spawn` Route (`examples/flightdeck/`):**
    - Guarded by exact loopback `Host`/`Origin`, `Cache-Control: no-store`, and enabled **only** when the local deck has configured RCON / local dev-spawn authority (`hud.mjs` RCON client or adapter admin hook); when unconfigured (e.g. hosted/unprivileged client sidecar), the endpoint returns `403 spawn_unavailable` and the UI hides `[+ Helper]` cleanly.
    - Accepts strictly validated JSON `{kind: "allay" | "golem" | "villager", name?: string}`:
      - Validates `name` against a strict short alphanumeric/ASCII display allowlist (`1..16` chars, passed through `OwnerTextGate` / `sanitize()`, zero raw RCON command interpolation or metacharacters).
@@ -36,4 +36,4 @@ Once `FD-1` unpins the Command Deck from a single `CRAFTMAX_BODY` and exposes `m
 
 - [ ] Security & sidecar tests prove `POST /api/helper/spawn` enforces exact loopback `Host`/`Origin`, rejects non-allowlisted `kind` or shell/RCON metacharacters in `name` (`\n`, `\r`, `;`, quotes, selectors `@a`/`@e`), fails closed when RCON/spawn authority is disabled or `max-helpers-per-owner` is reached, and never leaks RCON credentials in errors or traces.
 - [ ] UI & integration fixture tests prove `[+ Helper]` hides when `spawn_available` is false or roster is full, and on valid spawn waits for `mc_bodies` stream confirmation before enrolling and Target-Locking the new helper.
-- [ ] `node --test examples/aide-command-deck/test/*.test.mjs` and `node --test driver/test/send-site-census.test.mjs` pass.
+- [ ] `node --test examples/flightdeck/test/*.test.mjs` and `node --test driver/test/send-site-census.test.mjs` pass.

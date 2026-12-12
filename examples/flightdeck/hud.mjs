@@ -16,7 +16,7 @@ export function truncateHud(value, limit=48) {
 
 export function housekeeping(task) {
   if (task.housekeeping === true || task.kind === 'housekeeping' || task.type === 'housekeeping') return true;
-  // v4's registration-notice tasks have no typed marker: they write app schemas
+  // Registration-notice tasks have no typed marker: they write app schemas
   // into this specific shared-memory subtree, not a player/world objective.
   return /shared\/(?:general|coworlds\/[\w-]+)\/apps\/[^\s]+\.md\b/i.test(task.description ?? '');
 }

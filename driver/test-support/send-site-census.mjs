@@ -40,19 +40,19 @@ const fixtureTools = new Set([
   'examples/quickstart-sidecar.mjs', 'examples/village-presence.mjs',
   // Trusted-local Command Deck composition and observability; never imported
   // by the embedded product runtime or an alternate wire authority.
-  'examples/aide-command-deck/native-deck.mjs', 'examples/aide-command-deck/native-models.mjs',
-  'examples/aide-command-deck/native-conversation.mjs',
-  'examples/aide-command-deck/run.mjs', 'examples/aide-command-deck/controls.mjs',
-  'examples/aide-command-deck/sidecar.mjs',
-  'examples/aide-command-deck/ui.mjs',
-  'examples/aide-command-deck/voice.mjs', 'examples/aide-command-deck/voice-ui.mjs',
-  'examples/aide-command-deck/voice-session.mjs', 'examples/aide-command-deck/duplex-ui.mjs',
-  'examples/aide-command-deck/outcome.mjs', 'examples/aide-command-deck/hud.mjs',
-  'examples/aide-command-deck/ui-styles.mjs', 'examples/aide-command-deck/ui-chat.mjs',
-  'examples/aide-command-deck/ui-telemetry.mjs', 'examples/aide-command-deck/ui-settings.mjs',
-  'examples/aide-command-deck/ui-running.mjs', 'examples/aide-command-deck/ui-messages.mjs',
-  'examples/aide-command-deck/ui-dom.mjs',
-  'examples/aide-command-deck/activity.mjs',
+  'examples/flightdeck/native-deck.mjs', 'examples/flightdeck/native-models.mjs',
+  'examples/flightdeck/native-conversation.mjs',
+  'examples/flightdeck/run.mjs', 'examples/flightdeck/controls.mjs',
+  'examples/flightdeck/sidecar.mjs',
+  'examples/flightdeck/ui.mjs',
+  'examples/flightdeck/voice.mjs', 'examples/flightdeck/voice-ui.mjs',
+  'examples/flightdeck/voice-session.mjs', 'examples/flightdeck/duplex-ui.mjs',
+  'examples/flightdeck/outcome.mjs', 'examples/flightdeck/hud.mjs',
+  'examples/flightdeck/ui-styles.mjs', 'examples/flightdeck/ui-chat.mjs',
+  'examples/flightdeck/ui-telemetry.mjs', 'examples/flightdeck/ui-settings.mjs',
+  'examples/flightdeck/ui-running.mjs', 'examples/flightdeck/ui-messages.mjs',
+  'examples/flightdeck/ui-dom.mjs',
+  'examples/flightdeck/activity.mjs',
   // Opt-in native input companion for the local Command Deck, not product ingress.
   'examples/macos-ptt/client.mjs', 'examples/macos-ptt/companion.mjs',
   'examples/macos-ptt/process.mjs', 'examples/macos-ptt/state.mjs',
@@ -78,7 +78,7 @@ export function classification(file) {
       || /^(?:evals|ops|docs)\//.test(file) || fixtureTools.has(file)
       || ['minds/wasm/aide-policy.mjs', 'minds/wasm/record-aide.mjs'].includes(file)) return 'fixture-only';
   if (legacy.has(file)) return 'legacy-callback';
-  if (['minds/villager/crowd.js', 'minds/away/index.js', 'examples/aide-command-deck/face-presence.mjs'].includes(file)) return 'pure-reducer';
+  if (['minds/villager/crowd.js', 'minds/away/index.js', 'examples/flightdeck/face-presence.mjs'].includes(file)) return 'pure-reducer';
   if (pureDirs.some(dir => file.startsWith(dir)) && !pureExceptions.has(file)) return 'pure-reducer';
   if (file.startsWith('driver/kit/')) return 'reviewed-tooling';
   return 'reviewed-runtime';

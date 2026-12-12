@@ -2,7 +2,7 @@
 
 A local companion for unmodified vanilla Minecraft (1.21.8, 26.4, or Pomme).
 No client mod, injection, Minecraft key automation, or second adapter connection.
-The server still needs CraftMax and a running [Command Deck](../aide-command-deck/README.md)
+The server still needs CraftMax and a running [Command Deck](../flightdeck/README.md)
 with its helper/owner pinned (server-side voice is needed only for cloud STT/TTS). The deck default
 is http://127.0.0.1:25800. Start that first; join the server as the pinned owner.
 This companion does not install/start Paper, the deck, or a model provider.

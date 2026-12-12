@@ -271,7 +271,7 @@ jobs:
         # Product villager hosts reuse the minds pack/schema validator.
         run: npm --prefix minds ci --ignore-scripts --no-audit --no-fund && npm --prefix driver ci --no-audit --no-fund && npm --prefix driver test
       - name: Command Deck local AIDE relay, safe DOM and sidecar regression tests
-        run: node --test examples/aide-command-deck/test/*.test.mjs
+        run: node --test examples/flightdeck/test/*.test.mjs
       - name: Offline helper timeline and reducer stuck-story/privacy checks
         run: node --test ops/timeline/*.test.mjs
       - name: Offline spatial inspector trace and plan checks

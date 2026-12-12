@@ -95,7 +95,7 @@ export async function nativeModelPortFromConfig({ env = process.env, fetchImpl =
 }
 
 /** Product policy runs in real Wasm; this class only transports committed model,
- * skill, receipt and Face messages. No v4/AIDE backend, natural-language routing,
+ * skill, receipt and Face messages. No external backend, natural-language routing,
  * direct model-to-Connector path, action retry, or reference body.advance. */
 export class NativeProduct {
   constructor({ connector, server, body, owner, modelPort, onOutput = () => {},

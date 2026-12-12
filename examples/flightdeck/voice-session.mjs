@@ -8,7 +8,7 @@ const ended = {code:'voice_session_ended',error:'Duplex session ended. Select Du
 
 export function deckSessionConfig() {
   const config=sessionConfig();
-  // The deck's existing AIDE chat remains the only reasoning/action authority.
+  // The deck's existing chat remains the only reasoning/action authority.
   config.instructions='Read supplied helper replies verbatim. Never invent Minecraft actions or completion. Barge-in interrupts speech only.';
   config.tools=[];config.tool_choice='none';
   config.audio.input.turn_detection.create_response=false;

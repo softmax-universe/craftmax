@@ -8,7 +8,7 @@ export function clearRequest(){
   return {purpose:'whole-area-clear-regression',schema:{type:'object',additionalProperties:false,
     required:['actuator','args'],properties:{actuator:{const:'mc_clear'},args:tool.args}},
     // Preserve the historical recording prompt; current profile guidance is
-    // exercised separately by play-profile/AIDE2 tests, not recording refresh.
+    // exercised separately by play-profile tests, not recording refresh.
     prompt:JSON.stringify({guide:catalog.guide.replace(`${playProfileGuide}\n\n`, ''),tool,body:clearExample.body,
       owner_chat:'Clear all dirt in the inclusive 20 by 10 by 20 region from (0,78,0) to (19,87,19). Keep floor y=77 and every other block type. Start one job, not hundreds of little boxes.'})};
 }

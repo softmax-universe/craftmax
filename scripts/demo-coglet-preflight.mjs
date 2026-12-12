@@ -26,7 +26,7 @@ export async function preflight(env = process.env) {
   schemaParity(join(root, 'spec/v0.1'), schema.SPEC_DIR);
   // The actual connector and model dependencies must be importable, not just directories.
   await import('../connector/index.mjs');
-  await import('../examples/aide-command-deck/native-models.mjs');
+  await import('../examples/flightdeck/native-models.mjs');
   accessSync(resolve(env.COGLET_BIN ?? join(root, 'examples/coglet-companion/target/release/craftmax-coglet-companion')), constants.X_OK);
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

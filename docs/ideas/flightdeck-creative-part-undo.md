@@ -38,4 +38,4 @@ Because `FD-3` (`build-plan.mjs`) and terminal adapter receipts (`evidence.chang
 
 - [ ] Unit tests prove the bounded (`<= 4,096`-cell) creative pre-image ledger records observed `prior_block` states before placement/clearing, marks unscanned cells `"unknown"` (never fabricating air), and restricts controls strictly to `capabilities.creative === true`.
 - [ ] Integration fixture tests prove `[↶ Revert Part]` stops in-flight writes on the part's helper first, restores only receipt-confirmed cells with known pre-images in top-down order via normal adapter actuators, updates `build-plan.mjs` voxel states from the resulting adapter receipts, and aborts immediately on `mc.stop` or `stop_epoch` rotation.
-- [ ] `node --test examples/aide-command-deck/test/*.test.mjs connector/test/*.test.mjs` and `node --test driver/test/send-site-census.test.mjs` pass.
+- [ ] `node --test examples/flightdeck/test/*.test.mjs connector/test/*.test.mjs` and `node --test driver/test/send-site-census.test.mjs` pass.
