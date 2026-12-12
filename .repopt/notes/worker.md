@@ -1,5 +1,5 @@
 # Worker notes
-- Native startup Stop regressions live in Deck `test/native-stop-races.test.mjs`. `factory-companion.yml` runs the release companion's loopback restart and owned Paper Deck tests.
+- Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
 - Native Deck: optional startup body, owned routes, per-command prefixes, fenced voice/HUD. Merge checks: Deck `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
 - FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind pre-start, preserve floats, fence old epochs, cancel without replay. Mutations reserve until terminal/Stop/body.gone; Follow60s. Lost transport keeps uncertainty; reads release. Inventory pins route/epoch/seq; query traces pin owned routes. Paper HUD requires exact shown. Validate IDs early.
