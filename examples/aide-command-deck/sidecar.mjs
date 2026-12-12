@@ -363,7 +363,7 @@ export class Sidecar {
       const status={...v.status,...d.status};
       if(bodyId(status.body)!==bodyId(v.status.body))Object.assign(status,{hud:'',hud_source:null,hud_mood:null});
       if (d.bodies) {
-        const changed = new Set(d.bodies.filter(b => {const old=v.bodies.find(x=>x.body===b.body); return old?.owner?.player && old.owner.player !== b.owner?.player;}).map(b=>b.body));
+        const changed = new Set(v.bodies.filter(old => old.owner?.player && old.owner.player !== d.bodies.find(b=>b.body===old.body)?.owner?.player).map(b=>b.body));
         if (changed.size) {
           v.chat=v.chat.filter(m=>!changed.has(m.body));
           v.recent_events=v.recent_events.filter(e=>!changed.has(e.data?.body));

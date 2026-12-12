@@ -15,6 +15,18 @@ test('owner reassignment revokes update history without false removals',() => {
   assert.deepEqual(log(),[]);
   s.close?.();
 });
+test('removing and readding a helper revokes previous owner history',() => {
+  const {s} = setup();
+  s.memoryContext = {};
+  s.emit('chat.message',{id:'private',thread:'thread',body:'h_a',role:'user',text:'secret A'});
+  s.emit('memory.timeline',{body:'h_a',entries:[{id:'private-t',text:'private observation A'}]});
+  s.emit('state.update',{bodies:[]});
+  s.emit('state.update',{status:{body:'h_a'},bodies:[{body:'h_a',owner:{player:'p_b'}}],state:{body:'h_a',data:{owner:{player:'p_b'}}}});
+  const memory=s.snapshot().memory;
+  assert(!JSON.stringify(memory).includes('secret A'));
+  assert(!JSON.stringify(memory).includes('private observation A'));
+  s.close?.();
+});
 test('learned description, replies, outcomes and skill recalls each log changes',() => {
   const {s,emit,log} = setup(); let count = log().length;
   emit('new'); assert(log().length > count); assert(log().some(e => e.diff?.includes('description: old → new')));

@@ -59,6 +59,15 @@ try {
   const body = await page.$eval('#memory-body', n => n.innerText);
   assert.doesNotMatch(body, /\{"|\[object Object\]/); assert.equal(await page.$$eval('#memory-body pre', n => n.length), 0);
   assert.ok((await page.$$eval('#memory-body .badge', n => n.filter(b => b.innerText.includes('Copy JSON')).length)) >= 1);
+  // Inserting a row before the focused skill must not redirect keyboard action.
+  await page.click('#memory-tab-skills');
+  await page.focus('[data-key="memskill:fill_area"] summary');
+  sidecar.memoryContext.skills = [{id:'aaa_inserted',op:'mc.query',description:'Inserted skill',version:1},...catalog];
+  sidecar.emit('memory.timeline',{body:'h_a',entries:[{id:'t2',text:'Inserted skill',count:1}]});
+  await page.waitForSelector('[data-key="memskill:aaa_inserted"]');
+  assert.equal(await page.evaluate(() => document.activeElement.closest('details')?.dataset.key),'memskill:fill_area');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('[data-key="memskill:fill_area"][open]').count(),1);
   assert.deepEqual(deck.pageErrors, []);
   if (process.argv[2]) { await page.click('#memory-tab-skills'); await page.$eval('#memory-skills details.skill-row[data-op=query] summary', n => n.click()); await page.locator('#memory-body').screenshot({ path: process.argv[2] }); }
   console.log('memory-ui ok', JSON.stringify({ tabs, rows: rows.length, updates: log.length }));

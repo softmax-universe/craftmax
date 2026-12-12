@@ -60,7 +60,13 @@ export const memoryScript = String.raw`
     const focused = document.activeElement;
     const walk = node => [node,...Array.from(node.children ?? []).flatMap(walk)];
     const focusables = node => walk(node).filter(n => ['SUMMARY','BUTTON'].includes(n.tagName));
-    const focusIndex = focusables(target).indexOf(focused);
+    const focusIdentity = node => {
+      if (!node) return null;
+      const detail = node.closest?.('details[data-key]');
+      const pane = node.closest?.('.mem-pane');
+      return [node.tagName,detail?.dataset.key ?? pane?.id ?? '',node.textContent].join('|');
+    };
+    const focusKey = focusables(target).includes(focused) ? focusIdentity(focused) : null;
     rememberDetails(target); target.replaceChildren();
     const scalar = value => ['string','number','boolean'].includes(typeof value) ? String(value) : '—';
     const point = value => value && ['x','y','z'].every(k => Number.isFinite(value[k]))
@@ -227,7 +233,7 @@ export const memoryScript = String.raw`
       updatesPane.append(log);
     } else updatesPane.append(emptyState('📝','No memory updates yet'));
     applyMemoryTab();
-    if (focusIndex >= 0) focusables(target)[focusIndex]?.focus();
+    if (focusKey) focusables(target).find(node => focusIdentity(node) === focusKey)?.focus();
     memoryPaint = key;
   }
 `;
