@@ -69,7 +69,12 @@ export const memoryScript = String.raw`
       ['Version',scalar(s.version)],['Operation',scalar(s.op)],['Description',scalar(s.description)],['Verification','Installed, not execution-verified']]));
     section('Active Recall · Recent selections / retrievals',list(skills.recalls),'No skill selections or retrievals observed',s => card(s.skill,[
       ['Source',scalar(s.source)],['Status',scalar(s.status)],['Time',time(s.at)]]));
-    section('Operation receipt observations (not skill verification)',list(skills.executions),'No skill execution receipts observed',s => card(s.op,[
+    const receiptSeen = new Set();
+    const receipts = list(skills.executions).filter(s => {
+      const key = JSON.stringify([s.op,s.status,Math.floor(stamp(s) / 1000)]);
+      return receiptSeen.has(key) ? false : receiptSeen.add(key);
+    });
+    section('Operation receipt observations (not skill verification)',receipts,'No skill execution receipts observed',s => card(s.op,[
       ['Result',scalar(s.status)],['Time',time(s.at)]]));
     const profile = object(memory.profile);
     memoryGroup('profile','User Profile & Requests',profile);

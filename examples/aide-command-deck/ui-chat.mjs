@@ -46,7 +46,7 @@ export const chatScript = String.raw`
     layers[key] = !layers[key];
     const button = $('filter-' + key);
     button.setAttribute('aria-pressed',String(layers[key]));
-    if (key === 'scope') button.textContent = layers[key] ? 'All Fleet' : 'Helper';
+    if (key === 'scope') button.title = layers[key] ? 'Showing the whole fleet' : 'Showing the selected helper only';
     scheduleRender();
   });
   const failedStatus = status => ['refused','rejected','failed','stuck','cancelled','deadline','timed_out'].includes(status);
