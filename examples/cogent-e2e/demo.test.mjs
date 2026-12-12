@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp,readFile,mkdir,writeFile,access,symlink,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
 import {createRequire} from 'node:module';
 import {once} from 'node:events';
@@ -32,7 +33,8 @@ async function peer(t,options={}) {
 test('all three paths use real policy, simulator, bridge receipts and deduplicated JSONL', {timeout:30000},async t=>{
   const parent=await temporary(t),out=join(parent,'fresh');
   // Child isolation matters: the pack deliberately maintains its hot-loaded registry.
-  const {stdout}=await exec(process.execPath,['examples/cogent-e2e/run.mjs','--offline','--out',out],{timeout:25000});
+  const runner=fileURLToPath(new URL('./run.mjs',import.meta.url));
+  const {stdout}=await exec(process.execPath,[runner,'--offline','--out',out],{cwd:parent,timeout:25000});
   assert.match(stdout,/"status":"passed"/);
   const report=await json(join(out,'report.json'));
   assert.deepEqual(report.paths,['recall','synthesis-hot-load','ticket-refresh']);
@@ -46,6 +48,11 @@ test('all three paths use real policy, simulator, bridge receipts and deduplicat
   const pending=await json(join(out,'policy/pending-tickets.json'));
   assert.equal(pending.tickets[0].status,'resolved');
   await assert.rejects(access(join(out,'policy/policy.lock')), {code:'ENOENT'});
+});
+for(const modes of [[],['--offline','--disposable']])test(`explicit exclusive mode required: ${modes.join(' ')||'none'}`,async t=>{
+  const parent=await temporary(t),out=join(parent,'out');
+  await assert.rejects(exec(process.execPath,['examples/cogent-e2e/run.mjs',...modes,'--out',out]),e=>e.code===1&&/choose exactly one mode/.test(e.stderr));
+  await assert.rejects(access(out),{code:'ENOENT'});
 });
 test('removed sibling option is refused before creating output',async t=>{
   const parent=await temporary(t),out=join(parent,'out');

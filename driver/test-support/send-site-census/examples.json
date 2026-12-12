@@ -2228,9 +2228,9 @@
   },
   "examples/cogent-e2e/run.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "df35c635f87afc4ca6231de4283cbc53fa9783931f86cd579752710736615162",
-    "callsSignature": "5ee4d7a41faa39d4ffc0019ee8ba71979188e6b17563f8267c5da9d3f26cca47",
-    "callCount": 154,
+    "executableSignature": "515b867803afca8dc6d601d03656b4e099ab71db005bfbe2991446ade73bc504",
+    "callsSignature": "9f0e62c9f131a35ad2967e27ef12f83cacc7c280be6cc66a866ef89393779286",
+    "callCount": 157,
     "sendSites": [
       {
         "context": "<module>/runDemo",

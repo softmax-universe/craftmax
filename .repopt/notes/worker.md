@@ -114,4 +114,4 @@
 - Deck local-auto: opt-in+marker; custody/presence revokes work; original owner/Stop-epoch cancellation survives presence loss only; no model epochs.
 
 - Fabric epochs match Paper; snapshot fallback is observation-local; only owner Stop rotates stop_epoch.
-- Homestead: `skills/cogent/README.md`; pure Node tests are not Paper qualification.
+- Cogent: `examples/cogent-e2e/EVIDENCE.md`; offline≠Paper.
