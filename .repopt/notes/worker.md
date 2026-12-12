@@ -1,6 +1,6 @@
 # Worker notes
-- Memory graph clicks focus the shared compact panel/search (no second inspector). Search is local text-only across active/all six sections; count rendered entries including gaze/receipts. Curated Minecraft reference comes from docs/knowledge, not private world data. Guards: test/ui-memory-search.test.mjs (both pages), scripts/smoke-coglet/memory-ui.mjs (Chromium); full Deck tests and repopt doctor.
-- Episodic Deck memory: `test/{episodic-timeline,native-timeline}.test.mjs`; `memory/timeline` is host advisory recall. Preserve it across memory/state projections and subscribe its SSE event. Block absence/nearby owner never proves air/authorship; need explicit same-cell changes.
+- Deck Memory: shared view/search; counts include gaze/receipts. KB=`docs/knowledge`. Test: `test/ui-memory-search.test.mjs`; DOM: `scripts/smoke-coglet/memory-ui.mjs`.
+- Timeline: `test/{episodic-timeline,native-timeline}.test.mjs`; preserve recall/SSE. Absence≠air/authorship; require same-cell changes.
 - Deck boot Stop: `test/native-stop-races.test.mjs`; CI `factory-companion.yml` runs native restart+Paper.
 - Stale product WAL: fresh deployment; keep old state.
 - Native Deck: optional body, owned routes/prefixes, fenced voice/HUD; Deck `test/{native-helper-selection,multi-helper,owner-services}.test.mjs`.
@@ -96,7 +96,7 @@
 
 - PCM pre-EOF ≤2MB; cancel reads on disconnect/deadline, redact provider errors. MP3 buffered. `test/voice-pcm.test.mjs`≠acoustic latency.
 
-- Deck `test/{progress,inspector,ui}.test.mjs`: counts≠ACKs. Select tab before expanding; only visible Errors read. UI/ARIA: README#ui-module-ownership.
+- Deck `test/{progress,inspector,ui}.test.mjs`: counts≠ACKs; expand selected tab. UI/ARIA: README#ui-module-ownership.
 
 - Native Deck: README, `test/native-*.test.mjs`; release/`CRAFTMAX_INIT=1`. Node≠Paper/acoustics. Final Stop pins owner/route; reconnect drops old inventory.
 - Native Paper: guest state ≤16 KiB, receipt ≤8 KiB with truncation marker. Full action trace. Prose proof needs adult custody and committed observation. Cold WAMR setup may time out.
