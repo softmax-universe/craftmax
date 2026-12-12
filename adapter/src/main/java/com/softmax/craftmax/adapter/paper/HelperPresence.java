@@ -23,6 +23,16 @@ final class HelperPresence {
         return com.softmax.craftmax.adapter.core.HelperPresenceState.pose(mood, age);
     }
 
+    static boolean sameWorldOwner(Mob body, Player owner) {
+        return owner != null && owner.isOnline() && owner.getWorld().equals(body.getWorld());
+    }
+
+    void subtitle(HelperBodies.Body body, boolean enabled, String text) {
+        Player owner = body.player();
+        if (enabled && body.entity.isValid() && !body.entity.isDead() && body.presentable(owner))
+            HelperHud.renderSubtitle(owner, text);
+    }
+
     void present(HelperBodies.Body body, boolean presentable, boolean hudEnabled, long tick, HelperBubbles bubbles) {
         if (!presentable) body.clearPresence();
         boolean active = body.runner.activeId() != null;

@@ -557,9 +557,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
                 Body target = bodies.get(args[1]);
                 if (target == null) return "helper: unknown body";
                 target.externalStatus = normalized; target.externalMood = mood;
-                Player owner = target.player();
-                if (terrainHealthy && target.entity.isValid() && !target.entity.isDead() && target.presentable(owner)
-                    && plugin.getConfig().getBoolean("status-hud", true)) HelperHud.renderSubtitle(owner, normalized);
+                target.presence.subtitle(target, terrainHealthy && plugin.getConfig().getBoolean("status-hud", true), normalized);
                 return null;
             });
         }
@@ -831,8 +829,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         HelperMood externalMood;
         final HelperPresence presence = new HelperPresence();
         boolean presentable(Player player) {
-            return !kills.killed(id) && opening.allows(owner) && audit.healthy()
-                && player != null && player.isOnline() && player.getWorld().equals(entity.getWorld());
+            return !kills.killed(id) && opening.allows(owner) && audit.healthy() && HelperPresence.sameWorldOwner(entity, player);
         }
         void clearPresence() {
             externalStatus = ""; externalMood = null;
