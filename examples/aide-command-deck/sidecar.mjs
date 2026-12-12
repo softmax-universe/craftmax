@@ -220,8 +220,9 @@ export class Sidecar {
     this.buildViews.set(plan.body,view);
     if(direct) {
       view.pending ??= new Set();
-      if(type==='action.start')view.pending.add(d.id);
-      else if(type==='action.result' && actionOutcome(d.receipt).status!=='running')view.pending.delete(d.id);
+      const phase=type==='trace.action' ? (d.phase==='result'?'action.result':'action.start') : type;
+      if(phase==='action.start')view.pending.add(d.id);
+      else if(phase==='action.result' && actionOutcome(d.receipt).status!=='running')view.pending.delete(d.id);
     }
     const previous=view.job;
     if(id && plan.job_id===id && !(previous?.id===id && previous.ended)) {

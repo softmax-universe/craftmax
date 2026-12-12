@@ -202,6 +202,13 @@ test('FD-5 observed threadless admission pins gaze, rejection does not overwrite
   assert.equal(store.lastCommand.thread,'thread');assert.equal(store.lastCommand.context.owner_snapshot.looking_at.x,1);
   assert.equal(store.view.status.bus_p95_ms,99);
 });
+test('FD-5 connector trace attempts keep the build active until their result',()=>{
+  const store=new Sidecar(),d={id:'trace-fill',body:'a',op:'mc.fill_area',args:{x:0,y:64,z:0,x2:1,y2:64,z2:0,block:'minecraft:stone'}};
+  store.emit('trace.action',{...d,phase:'dispatch'});
+  let plan=store.buildSnapshot('a');assert.equal(plan.job_status,'running');assert.equal(plan.counts.inflight,2);
+  store.emit('trace.action',{...d,phase:'result',receipt:{error:{code:'busy',message:'busy'}}});
+  plan=store.buildSnapshot('a');assert.equal(plan.job_status,'done');assert.equal(plan.done,0);
+});
 test('FD-5 local failure ends anonymous build activity without forging world receipts',()=>{
   const store=new Sidecar(),d={id:'x',body:'a',op:'mc.place',args:{x:1,y:64,z:1,block:'minecraft:stone'}};
   store.emit('action.start',d);assert.equal(store.buildSnapshot('a').job_status,'running');
@@ -561,4 +568,3 @@ test('FD-5 prompt uses acknowledged hello and admitted command-time gaze only',(
   observe({kind:'call.result',name:'speaker',latency_ms:1,event:{type:'chat.send',params:{thread:'foreign',context:{owner_snapshot:{version:1,looking_at:{x:99}}}}},reply:{result:{accepted:true}}});
   assert.equal(store.slowSnapshot().layers[2].owner_snapshot.looking_at.x,2);
 });
-

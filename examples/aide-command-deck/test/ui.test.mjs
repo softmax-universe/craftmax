@@ -518,4 +518,3 @@ test('launcher-shaped adapter URL never invents Paper or Fabric identity', () =>
   h.event('state.update',{status:{adapter_kind:'Fabric'}});
   assert.match(h.$('connection').textContent,/Fabric/);
 });
-
