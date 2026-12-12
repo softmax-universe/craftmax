@@ -242,6 +242,17 @@ test('chat retains keyed bubbles and scroll during rAF bursts, with scoped addit
   assert.equal(chat.replacements,undefined);
 });
 
+test('Tools includes cognitive calls from the bounded activity tail',async()=>{
+  const boot=fixture();
+  boot.status.live_activity={activity_tail:[{kind:'tool',tool:'goal_create',at:iso(1),status:'pending'},
+    {kind:'result',tool:'goal_create',at:iso(2),status:'succeeded'},
+    {kind:'tool',tool:'verdict',at:iso(3),status:'pending'}]};
+  const h=harness({boot});await wait();
+  await h.$('filter-tools').fire('click');
+  assert.match(h.$('chat-list').textContent,/goal_create · succeeded/);
+  assert.match(h.$('chat-list').textContent,/verdict · pending/);
+  assert.equal(walk(h.$('chat-list')).filter(node=>node.tagName==='SUMMARY' && node.textContent==='goal_create · succeeded').length,1);
+});
 test('composer preserves Shift+Enter, submits with Enter, and discloses live voice settings by mode',async () => {
   const h = harness();
   const input = h.$('chat-input');

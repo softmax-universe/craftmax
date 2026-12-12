@@ -73,9 +73,20 @@ export const chatScript = String.raw`
       }
     }
     const sources = [overview.status?.live_activity,...list(overview.tasks).map(task => task.live_activity)];
-    for (const activity of sources) for (const tool of list(activity?.tool_activity)) {
-      if (!combined.has(tool.id) && !combined.has(tool.correlation_id))
-        combined.set(tool.id,{...tool,op:tool.op ?? tool.tool});
+    for (const [sourceIndex,activity] of sources.entries()) {
+      for (const tool of list(activity?.tool_activity)) {
+        if (!combined.has(tool.id) && !combined.has(tool.correlation_id))
+          combined.set(tool.id,{...tool,op:tool.op ?? tool.tool});
+      }
+      const pending=new Map();
+      for (const [index,event] of list(activity?.activity_tail).entries()) {
+        if (!['tool','result'].includes(event.kind) || !event.tool || /^aide_(act|pull)$/.test(event.tool)) continue;
+        const id=event.kind==='result' && pending.get(event.tool) ||
+          'cognitive:' + sourceIndex + ':' + event.tool + ':' + event.at + ':' + index;
+        combined.set(id,{...event,id,op:event.tool,
+          publisher:sourceIndex ? 'factory/builder/' + overview.tasks[sourceIndex-1].id : 'speaker'});
+        if (event.kind==='tool') pending.set(event.tool,id); else pending.delete(event.tool);
+      }
     }
     // Logical actions retain the observed caller's publisher. Compare exact
     // receipt IDs so independent calls with identical arguments remain visible.
