@@ -67,6 +67,10 @@ pub struct Host {
     runtime: tokio::runtime::Runtime,
     receivers: BTreeMap<String, Receiver>,
 }
+// A reopened coworld guest replays its retained voxel/skill state on the first step; this
+// must outlast that cold step on a loaded runner. The Node host still bounds the whole event.
+const EVENT_DEADLINE_MS: u64 = 30_000;
+
 impl Host {
     pub fn new() -> Result<Self> {
         Ok(Self {
@@ -258,7 +262,7 @@ impl Host {
         let receiver = self.receivers.get(name).ok_or("receiver missing")?;
         let identity = digest(&coglet_runtime::cbor(&event)?);
         let request = |method: &str, params: Value| {
-            let mut request = json!({"method":method,"target":receiver.target,"correlation_id":&digest(format!("{method}:{identity}").as_bytes())[..32],"timeout_ms":5000,"params":params});
+            let mut request = json!({"method":method,"target":receiver.target,"correlation_id":&digest(format!("{method}:{identity}").as_bytes())[..32],"timeout_ms":EVENT_DEADLINE_MS,"params":params});
             if method != "hub.inbox" {
                 request["context"] = json!({"actor":guests::USER});
             }
@@ -267,7 +271,7 @@ impl Host {
         let context = || RequestContext {
             peer: receiver.hub,
             local: receiver.device,
-            deadline: tokio::time::Instant::now() + Duration::from_secs(5),
+            deadline: tokio::time::Instant::now() + Duration::from_millis(EVENT_DEADLINE_MS),
             invocation: Arc::new(()),
         };
         let call = |req: Value| -> Result<Value> {

@@ -69,14 +69,14 @@ export class CogletProcess {
     if (this.buffer.length >= this.maxResponseBytes) this.fail(new Error('oversized coglet response'));
   }
 
-  request(command) {
+  request(command, timeoutMs = this.timeoutMs) {
     if (this.closed) return Promise.reject(new Error('coglet process closed'));
     if (this.pending.size >= this.maxPending) return Promise.reject(new Error('coglet queue full'));
     const id = ++this.nextId;
     const line = requestLine(command, id);
     if (Buffer.byteLength(line) > this.maxBytes) return Promise.reject(new Error('oversized coglet request'));
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => this.fail(new Error('coglet deadline; effects uncertain')), this.timeoutMs);
+      const timer = setTimeout(() => this.fail(new Error('coglet deadline; effects uncertain')), timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
       this.child.stdin.write(line);
     });
@@ -88,6 +88,7 @@ export class CogletProcess {
   }
 }
 
+const COWORLD_COLD_MS = 60000;
 const digest = /^[0-9a-f]{64}$/;
 const eventKinds = new Set(['user.request', 'world.observation', 'world.surprise']);
 
@@ -127,7 +128,11 @@ export class CogletHost {
     this.active = true;
     let result;
     try {
-      result = await this.process.request({ op: 'event', guest, event: input });
+      // The first coworld step after open loads the full voxel/skill state and compiles the guest;
+      // measured at >10s on a loaded runner. Later steps keep the normal deadline.
+      const cold = guest === 'coworld' && !this.coworldWarm;
+      result = await this.process.request({ op: 'event', guest, event: input }, cold ? Math.max(this.process.timeoutMs, COWORLD_COLD_MS) : undefined);
+      if (guest === 'coworld') this.coworldWarm = true;
       if (!this.ready || this.process.closed) throw Error('native host closed during event');
       const journal = result?.committed?.journal;
       if (result?.revision !== COGLET_REVISION || result.guest !== guest || journal?.status !== 'committed' ||

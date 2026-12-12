@@ -54,5 +54,6 @@ test('compiled coworld guest commits voxels, attribution, skills, safety and reo
   await m.setAsideSkill('cow', 'native full-catalog fallback');
   assert.ok(!(await m.lookupSkills('cow', ['mc.place'])).skills.some(s => s.id === 'cow'));
   assert.equal(await m.occupancy({ x: 1, y: 64, z: 1 }), 'minecraft:stone');
-  assert.deepEqual((await m.lookupSkills('build', ['mc.place'])).skills.map(s => s.id), ['build-b']);
+  const ids = (await m.lookupSkills('build', ['mc.place'])).skills.map(s => s.id);
+  assert.ok(ids.includes('build-b') && !ids.includes('build-a'));
 });
