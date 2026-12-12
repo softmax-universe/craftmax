@@ -2,6 +2,7 @@ import {performance} from 'node:perf_hooks';
 import {promptSet} from './prompts.mjs';
 import {axes,bounds,position,block,inside,key,scanToGrid,digest} from './scan.mjs';
 import {checkCapture} from './checks.mjs';
+import {caseSpec as catalogCaseSpec,checkCatalogCapture,getEntry,selectEntries} from './catalog/index.mjs';
 import {captureScan} from './capture.mjs';
 import {calibrate} from './calibration.mjs';
 import {judgeCase} from './judge.mjs';
@@ -65,6 +66,10 @@ function validateBaseline(scan,region) {
   if(axes.some(a=>grid.bounds.min[a]>region.min[a]-1||grid.bounds.max[a]<region.max[a]+1))throw new TypeError('missing complete audit halo');
 }
 
+export function selectRunCases(catalog) {
+  return catalog===undefined?clone(promptSet.cases):selectEntries(catalog).map(catalogCaseSpec);
+}
+
 /**
  * Reusable BQ-3 orchestration; no Minecraft/model simulation is implemented here.
  *
@@ -91,21 +96,23 @@ function validateBaseline(scan,region) {
  * of caller configuration. Returned evidence is diagnostic, NOT physical proof
  * without a real implementation of the above boundary (offline tests are units).
  *
+ * catalog: optional selector {case} or {tier}, or {} for the full catalog.
  * scheduled: immutable inventory [{id,caseId,baseline?,baselineIdentity?}].
  * Returns {calibration,results,report}; results retain actual snapshots, hard
  * checks, PNG capture and BQ-2 judge result. All scheduled slots get a result.
  */
-export async function runPaperRun({runId,scheduled,physicalPort,port,panel=defaultPanel,
+export async function runPaperRun({runId,scheduled,catalog,physicalPort,port,panel=defaultPanel,
   helperModelIds,criticModelIds,caseTimeoutMs=600000,operationTimeoutMs=30000,timeoutMs=30000}) {
   ({runId,scheduled,panel,helperModelIds,criticModelIds}=clone({runId,scheduled,panel,helperModelIds,criticModelIds}));
   milliseconds(caseTimeoutMs,'case timeout');milliseconds(operationTimeoutMs,'operation timeout');
   if(typeof runId!=='string'||!runId.trim()||!Array.isArray(scheduled)||!scheduled.length)throw new TypeError('invalid run inventory');
   if(!physicalPort||methods.some(m=>typeof physicalPort[m]!=='function'))throw new TypeError('incomplete physical port');
-  const cases=new Map(clone(promptSet.cases).map(c=>[c.id,c])),ids=new Set();
+  const cases=new Map(selectRunCases(catalog).map(c=>[c.id,c])),ids=new Set();
   for(const s of scheduled) {
     if(!s||typeof s.id!=='string'||!s.id.trim()||ids.has(s.id)||!cases.has(s.caseId))throw new TypeError('invalid/duplicate scheduled sample');
     ids.add(s.id);
   }
+  const catalogRun=catalog!==undefined;
   const inventory=scheduled.map(({id,caseId})=>({id,caseId})),cohortId=cohort(panel);
   const config={port,panel,helperModelIds,criticModelIds,timeoutMs};
   let calibration;
@@ -122,12 +129,13 @@ export async function runPaperRun({runId,scheduled,physicalPort,port,panel=defau
       results.push({...identity,status:'ungraded',passed:false,reason:'invalid-calibration'});continue;
     }
     const caseSpec=cases.get(sample.caseId);
-    const physical=await captureCase({physicalPort,sample,caseSpec,worlds,caseTimeoutMs,operationTimeoutMs});
+    const entry=catalogRun?getEntry(sample.caseId):undefined;
+    const physical=await captureCase({physicalPort,sample,caseSpec,entry,worlds,caseTimeoutMs,operationTimeoutMs});
     unsafeToContinue=physical.unsafeToContinue===true;
     if(physical.status==='errored') {results.push({...physical,...identity});continue;}
     let judged;
     try {
-      judged=await judgeCase({caseSpec:clone(caseSpec),hard:physical.hard,capture:physical.capture,
+      judged=await judgeCase({caseSpec:clone(caseSpec),hard:physical.hard,capture:physical.capture,catalog:catalogRun,
         baseline:sample.baseline,baselineIdentity:sample.baselineIdentity,...config});
     } catch {judged={status:'ungraded',passed:false,reason:'judge-error'};}
     // Deterministic physical failure is a scored failure even if vision is
@@ -140,7 +148,7 @@ export async function runPaperRun({runId,scheduled,physicalPort,port,panel=defau
   }
   const summary=summarize({runId,cohort:cohortId,scheduled:inventory,results,calibration});
   const counts=new Map();for(const s of scheduled)counts.set(s.caseId,(counts.get(s.caseId)??0)+1);
-  const promptSetComplete=cases.size===counts.size&&new Set(counts.values()).size===1;
+  const promptSetComplete=!catalogRun&&cases.size===counts.size&&new Set(counts.values()).size===1;
   const provenance=physicalPort.mode??'unspecified';
   // Fixture grades are useful assertions, never model-quality/promotion evidence.
   const diagnostic=summary.diagnostic||!promptSetComplete||provenance!=='live-paper'||port.mode!=='live';
@@ -152,7 +160,7 @@ export async function runPaperRun({runId,scheduled,physicalPort,port,panel=defau
   return {calibration,results,report:{...report,contentDigest:digest(report)}};
 }
 
-async function captureCase({physicalPort:physical,sample,caseSpec,worlds,caseTimeoutMs,operationTimeoutMs}) {
+async function captureCase({physicalPort:physical,sample,caseSpec,entry,worlds,caseTimeoutMs,operationTimeoutMs}) {
   let fixture,geometry,before,after,barrier,expected,completion='failed',failureReason=null,errorPhase=null;
   let targetConfirmed=false,phase='fixture',barrierAttempted=false,unsafeToContinue=false;
   const controller=new AbortController();
@@ -212,8 +220,9 @@ async function captureCase({physicalPort:physical,sample,caseSpec,worlds,caseTim
     try {
       phase='capture';
       const evidence={...geometry,before,after,expected,targetConfirmed,receipts:barrier.receipts,completion};
-      const hard=checkCapture(evidence,caseSpec),capture=captureScan(after,geometry.region);
-      result={completion,failureReason:failureReason??hard.failureReason,worldId:fixture.worldId,evidence,hard,capture};
+      const hard=entry?checkCatalogCapture(evidence,entry):checkCapture(evidence,caseSpec);
+      const capture=captureScan(after,geometry.region);
+      result={completion,failureReason:failureReason??hard.failureReason??(hard.pass?null:'hard-checks-failed'),worldId:fixture.worldId,evidence,hard,capture};
     } catch {errorPhase=phase;}
   }
   if(fixture) {

@@ -36,17 +36,24 @@ buildings (`starter-cottage`, `furnished-cabin`, `blacksmith-forge`, `greenhouse
 buildings & venues (`barn-and-silo`, `library-hall`, `two-story-villa`, `suspension-bridge`, `amphitheater`, `lighthouse`) and
 tier 5 multi-object compositions (`town-square`, `large-park`, `mountain-retreat-center`, `homestead-farmstead`, `harbor-market`,
 `connected-twin-houses`). Each entry has `prompt`, `expectedBounds`, `materials`, `hardChecks` (+ `components` for compositions)
-and an offline reference blueprint validated by `evals/build-quality/checks.mjs` (`npm --prefix evals test`, zero network).
+and an offline reference blueprint validated by `checkCatalogCapture(capture, entry)` (`npm --prefix evals test`, zero network).
 
-Select builds for a live/nightly smoke or dogfood run (the prompt to give the builder is `entry.prompt`):
+List or check the offline reference builds from the repository root.
 
-    node evals/build-quality/catalog/run.mjs --list                # id, tier, size class, prompt
-    node evals/build-quality/catalog/run.mjs --case lighthouse     # one build (offline reference check)
-    node evals/build-quality/catalog/run.mjs --tier 5 [--json]     # a whole tier (1..5); --all for every build
+    node evals/build-quality/catalog/run.mjs --list
+    node evals/build-quality/catalog/run.mjs --case lighthouse
+    node evals/build-quality/catalog/run.mjs --tier 5 --json
 
-Programmatic: `import {selectEntries,caseSpec} from 'evals/build-quality/catalog/index.mjs'`; `selectEntries({case:id})` /
-`selectEntries({tier:n})`, then score the captured world with `checkCapture(capture, caseSpec(entry))`. Live harnesses should
-pass `--case <id>` / `--tier <1..5>` through to this selector. Regenerate thresholds only deliberately with
+Preview the exact inventory the owned Paper harness will use.
+
+    node evals/build-quality/run.mjs --plan --case lighthouse
+    node evals/build-quality/run.mjs --plan --tier 5
+
+With operator-owned live ports configured, replace `--plan` with
+`--live --config ./local-build-quality-ports.mjs`. The harness sends the catalog
+request over owner chat and applies `checkCatalogCapture(capture, entry)` to the
+observed world. See the [build-quality harness guide](../../../evals/build-quality/README.md)
+for the configuration contract. Regenerate reference thresholds deliberately with
 `node evals/build-quality/catalog/generate-specs.mjs`.
 
 Pitfalls: the Fast guest has a 50 ms wall limit, so a cold first `--init` can fail with `DeadlineExceeded`; `bootMock` retries on a fresh state dir.

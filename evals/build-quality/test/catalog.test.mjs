@@ -1,11 +1,13 @@
+import '../../../minds/test-support/no-network.cjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CATALOG,TIERS,getEntry,selectEntries,caseSpec,referenceCapture} from '../catalog/index.mjs';
+import {CATALOG,TIERS,getEntry,selectEntries,caseSpec,referenceCapture,checkCatalogCapture} from '../catalog/index.mjs';
 import {main as runMain,evaluate} from '../catalog/run.mjs';
 import {checkCapture} from '../checks.mjs';
-import {validateCase} from '../prompts.mjs';
+import {planRun} from '../run.mjs';
+import {promptSet,validateCase} from '../prompts.mjs';
 import {formMetrics,entrance,symmetry} from '../rules.mjs';
-import {key,components,axes} from '../scan.mjs';
+import {key,components,axes,neighbours} from '../scan.mjs';
 
 const REQUIRED={
   1:['park-bench','street-lamp','well','campfire-seating','gazebo-mini','oak-tree-custom'],
@@ -60,7 +62,7 @@ test('size classes grow monotonically with tier (small < medium < large < compos
 });
 
 for(const entry of CATALOG)test(`reference blueprint passes deterministic checks: ${entry.id}`,()=>{
-  const cells=entry.build(),h=entry.hardChecks,input=referenceCapture(entry),r=checkCapture(input,caseSpec(entry));
+  const cells=entry.build(),h=entry.hardChecks,input=referenceCapture(entry),r=checkCatalogCapture(input,entry);
   assert.equal(r.pass,true,`${entry.id} ${JSON.stringify(r.checks)}`);
   assert.deepEqual(Object.values(r.checks).every(Boolean),true);
   assert.equal(new Set(cells.map(key)).size,cells.length,'no duplicate cells');
@@ -88,22 +90,19 @@ for(const entry of CATALOG)test(`reference blueprint passes deterministic checks
 });
 
 test('hard checks have teeth: floating, hollowed, sealed and oversized variants are rejected',()=>{
-  const entry=getEntry('starter-cottage'),c=caseSpec(entry),base=referenceCapture(entry);
-  const mutate=fn=>{const e={...entry,build:()=>fn(entry.build())};return checkCapture(referenceCapture(e),c);};
-  assert.equal(checkCapture(base,c).pass,true);
+  const entry=getEntry('starter-cottage'),base=referenceCapture(entry);
+  const mutate=fn=>{const e={...entry,build:()=>fn(entry.build())};return checkCatalogCapture(referenceCapture(e),entry);};
+  assert.equal(checkCatalogCapture(base,entry).pass,true);
   assert.equal(mutate(cells=>cells.map(x=>({...x,y:x.y+1}))).checks.grounded,false);
   assert.equal(mutate(cells=>[...cells,{x:3,y:1,z:5,block:'minecraft:oak_planks'},{x:3,y:2,z:5,block:'minecraft:oak_planks'}]).checks.structural,false);
   const sym=getEntry('stone-archway');
-  assert.equal(checkCapture(referenceCapture({...sym,build:()=>sym.build().filter(x=>x.x!==8)}),caseSpec(sym)).checks.structural,false);
+  assert.equal(checkCatalogCapture(referenceCapture({...sym,build:()=>sym.build().filter(x=>x.x!==8)}),sym).checks.structural,false);
   const tiny={...getEntry('well'),build:()=>getEntry('well').build().slice(0,5)};
-  assert.equal(checkCapture(referenceCapture(tiny),caseSpec(getEntry('well'))).checks.nontrivial,false);
+  assert.equal(checkCatalogCapture(referenceCapture(tiny),getEntry('well')).checks.nontrivial,false);
 });
 
 // ---- compositions
-const rectsTouch=(a,b)=>{
-  const dx=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),dz=Math.min(a.z+a.d,b.z+b.d)-Math.max(a.z,b.z);
-  return (dx>0&&dz>=0)||(dz>0&&dx>=0);
-};
+const pathVoxels=cells=>cells.filter(c=>c.y===1&&['minecraft:gray_carpet','minecraft:light_gray_carpet'].includes(c.block));
 const rectsOverlap=(a,b)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>0&&Math.min(a.z+a.d,b.z+b.d)-Math.max(a.z,b.z)>0;
 
 for(const entry of CATALOG.filter(e=>e.tier===5))test(`composition is >=3 distinct named parts on disjoint footprints joined by paths/plaza: ${entry.id}`,()=>{
@@ -114,19 +113,13 @@ for(const entry of CATALOG.filter(e=>e.tier===5))test(`composition is >=3 distin
   assert.ok(parts.filter(p=>!p.scenery).length>=3,'at least 3 built sub-components (scenery excluded)');
   for(let i=0;i<parts.length;i++)for(let j=i+1;j<parts.length;j++)
     assert.equal(rectsOverlap(parts[i].footprint,parts[j].footprint),false,`${parts[i].name} overlaps ${parts[j].name}`);
-  const {paths,plaza}=entry.connectors,links=[...(plaza?[{name:'plaza',...plaza}]:[]),...paths.map((p,i)=>({name:`path-${i}`,...p}))];
-  assert.ok(links.length>=1,'needs a path or plaza');
-  // graph: every built part reaches every other through connector rectangles
-  const nodes=[...parts.filter(p=>!p.scenery).map(p=>({name:p.name,r:p.footprint,part:true})),...links.map(l=>({name:l.name,r:l,part:false}))];
-  const seen=new Set([nodes[0].name]),queue=[nodes[0]];
-  for(let i=0;i<queue.length;i++)for(const n of nodes)
-    if(!seen.has(n.name)&&(queue[i].part!==n.part||(!queue[i].part&&!n.part))&&rectsTouch(queue[i].r,n.r)){seen.add(n.name);queue.push(n);}
-  for(const n of nodes)assert.ok(seen.has(n.name),`${entry.id}: ${n.name} is not connected via paths/plaza`);
-  // the connectors are real voxels in the reference build
-  const cells=new Map(entry.build().map(c=>[key(c),c.block]));
-  for(const l of links){
-    let carpet=0;for(let x=l.x;x<l.x+l.w;x++)for(let z=l.z;z<l.z+l.d;z++)if(/carpet$/.test(cells.get(key({x,y:1,z}))??''))carpet++;
-    assert.ok(carpet>0,`${l.name} has no carpet voxels`);
+  const route=pathVoxels(entry.build());
+  assert.ok(route.length>1);
+  assert.equal(components(route).length,1,'all path and plaza voxels must form one route');
+  const routeAndEdges=route.flatMap(c=>[c,...neighbours(c).filter(n=>n.y===1)]);
+  for(const {name,footprint:f} of parts.filter(p=>!p.scenery)) {
+    assert.ok(routeAndEdges.some(c=>c.x>=f.x&&c.x<f.x+f.w&&c.z>=f.z&&c.z<f.z+f.d),
+      `${entry.id}: route does not reach ${name}`);
   }
   // each component footprint contains voxels (nothing declared but not built)
   for(const p of parts){
@@ -162,4 +155,53 @@ test('runner CLI lists, selects and evaluates offline',()=>{
   assert.equal(runMain(['--case','town-square'],l=>out.push(l)),0);assert.match(out.at(-1),/^PASS town-square tier=5/);
   assert.equal(runMain([],()=>{}),2);
   assert.equal(evaluate(getEntry('well')).pass,true);
+});
+
+
+test('catalog predicates supplement the generic checks on the scanned build',()=>{
+  const entry=getEntry('well'),capture=referenceCapture(entry);
+  const original=checkCatalogCapture(capture,entry);
+  const {dimensions,fillRatio,silhouetteComplexity}=original.metrics;
+  const cases=[
+    ['minBounds',{expectedBounds:{...entry.expectedBounds,min:{...dimensions,x:dimensions.x+1}}}],
+    ['minCells',{hardChecks:{...entry.hardChecks,minCells:original.cells.length+1}}],
+    ['maxFill',{hardChecks:{...entry.hardChecks,maxFill:fillRatio-0.01}}],
+    ['minSilhouette',{hardChecks:{...entry.hardChecks,minSilhouette:silhouetteComplexity+0.01}}]
+  ];
+  for(const [check,meta] of cases){
+    const changed={...entry,...meta};
+    assert.equal(checkCapture(capture,caseSpec(changed)).pass,true);
+    const scored=checkCatalogCapture(capture,changed);
+    assert.deepEqual(Object.keys(scored.checks).filter(k=>!scored.checks[k]),[check]);
+    assert.equal(scored.pass,false);
+  }
+  const monochrome=referenceCapture({...entry,build:()=>entry.build().map(c=>({...c,block:'minecraft:stone'}))});
+  assert.equal(checkCapture(monochrome,caseSpec(entry)).pass,true);
+  assert.equal(checkCatalogCapture(monochrome,entry).checks.minMaterials,false);
+});
+
+test('farmstead accepts an alternate palette and route, and rejects a missing path voxel',()=>{
+  const entry=getEntry('homestead-farmstead');
+  const alternate=entry.build().map(c=>({...c,block:c.block==='minecraft:gray_carpet'?'minecraft:dirt_path':c.block}));
+  const split=alternate.filter(c=>key(c)!=='7,1,4');
+  const detour=[...split,...[3,4].map(z=>({x:8,y:1,z,block:'minecraft:dirt_path'}))];
+  const alternateCapture=referenceCapture({...entry,build:()=>detour});
+  assert.equal(checkCatalogCapture(alternateCapture,entry).pass,true);
+  const broken=referenceCapture({...entry,build:()=>split});
+  assert.equal(checkCapture(broken,caseSpec(entry)).pass,true);
+  assert.equal(checkCatalogCapture(broken,entry).checks.connectedRoute,false);
+  assert.equal(checkCatalogCapture(broken,entry).pass,false);
+});
+
+test('live harness plans catalog inventory from caseSpec while retaining the default promptSet',()=>{
+  const single=planRun(['--plan','--case','lighthouse']);
+  assert.deepEqual(single.cases,[caseSpec(getEntry('lighthouse'))]);
+  assert.deepEqual(single.scheduled,[{id:'lighthouse',caseId:'lighthouse'}]);
+  const tier=planRun(['--live','--config','unused.mjs','--tier','5']);
+  assert.deepEqual(tier.cases,REQUIRED[5].map(id=>caseSpec(getEntry(id))));
+  assert.deepEqual(tier.scheduled.map(s=>s.caseId),REQUIRED[5]);
+  assert.deepEqual(planRun(['--plan']).cases,promptSet.cases);
+  for(const args of [['--case','missing'],['--tier','7'],['--case','well','--tier','1']]){
+    assert.throws(()=>planRun(['--plan',...args]));
+  }
 });

@@ -30,7 +30,7 @@ export const mountainRetreatCenter=()=>compose({
   components:[{name:'mountain-backdrop',scenery:true,cells:mountain(),at:{x:0,z:0}},{name:'cottage',cells:starterCottage(),at:{x:0,z:8}},
     {name:'main-lodge',cells:furnishedCabin(),at:{x:7,z:8}},{name:'sun-room',cells:greenhouse(),at:{x:16,z:8}}]});
 export const homesteadFarmstead=()=>compose({
-  paths:[{x:7,z:2,w:5,d:1},{x:3,z:6,w:1,d:7}],
+  paths:[{x:7,z:2,w:5,d:1},{x:7,z:2,w:1,d:4},{x:7,z:5,w:3,d:1},{x:9,z:5,w:1,d:8}],
   components:[{name:'farmhouse',cells:starterCottage(),at:{x:0,z:0}},{name:'barn-and-silo',cells:barnAndSilo(),at:{x:12,z:0}},
     {name:'well',cells:well(),at:{x:4,z:6}},{name:'crop-field',cells:cropField(),at:{x:0,z:13}}]});
 export const harborMarket=()=>compose({

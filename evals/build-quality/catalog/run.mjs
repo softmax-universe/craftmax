@@ -1,11 +1,9 @@
 // Offline selector/runner for the build catalog: `node evals/build-quality/catalog/run.mjs --list|--case <id>|--tier <1..5>|--all [--json]`.
-// Runs the deterministic hard checks on each reference blueprint (no network, no world). Live/dogfood
-// harnesses use selectEntries() to pick the same entries and feed entry.prompt to the builder.
-import {selectEntries,caseSpec,referenceCapture,CATALOG} from './index.mjs';
-import {checkCapture} from '../checks.mjs';
+// Runs the deterministic hard checks on each reference blueprint.
+import {selectEntries,checkCatalogCapture,referenceCapture,CATALOG} from './index.mjs';
 import {pathToFileURL} from 'node:url';
 export function evaluate(entry) {
-  const r=checkCapture(referenceCapture(entry),caseSpec(entry));
+  const r=checkCatalogCapture(referenceCapture(entry),entry);
   return {id:entry.id,tier:entry.tier,pass:r.pass,checks:r.checks,cells:r.cells.length,dimensions:r.metrics.dimensions};
 }
 export function main(argv=process.argv.slice(2),out=console.log) {

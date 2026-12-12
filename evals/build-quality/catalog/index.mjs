@@ -1,7 +1,9 @@
 // 30-entry Build & Composition Benchmark Library. Each entry carries structured metadata
 // plus a deterministic reference blueprint (`build()`), so the deterministic hard checks in
 // ../checks.mjs can be exercised offline (no world, no network). See ../README.md.
-import {key} from '../scan.mjs';
+import {axes,components,key} from '../scan.mjs';
+import {checkCapture} from '../checks.mjs';
+import {PATH,PLAZA} from './compose.mjs';
 import {dimsOf,extent,rectOf,normalize} from './voxel.mjs';
 import * as S from './small.mjs';
 import * as BD from './buildings.mjs';
@@ -51,6 +53,23 @@ export function caseSpec(entry) {
   return {id:entry.id,request:entry.prompt,category:entry.tier<=2?'objects':entry.tier<=4?'buildings':'open-ended',
     label:entry.tier===5?null:entry.name,synonyms:entry.tier===5?[]:(entry.synonyms??[]),
     budget:{dimensions:{...entry.expectedBounds.max},cells:Math.min(4096,h.maxCells)},rules};
+}
+// Score the observed build against the catalog, using the capture's own confirmed target.
+const routeMaterials=new Set([PATH,PLAZA,'minecraft:dirt_path']);
+export function checkCatalogCapture(capture,entry) {
+  const result=checkCapture(capture,caseSpec(entry));
+  const {cells,metrics}=result,{hardChecks:h,expectedBounds:{min}}=entry;
+  const checks={...result.checks,
+    minBounds:axes.every(a=>metrics.dimensions[a]>=min[a]),
+    minCells:cells.length>=h.minCells,
+    maxFill:metrics.fillRatio<=h.maxFill,
+    minSilhouette:metrics.silhouetteComplexity>=h.minSilhouette,
+    minMaterials:new Set(cells.map(c=>c.block)).size>=h.minMaterials};
+  if(entry.sizeClass==='composition') {
+    const route=cells.filter(c=>c.y===capture.groundY+1&&routeMaterials.has(c.block));
+    checks.connectedRoute=route.length>=2&&components(route).length===1;
+  }
+  return {...result,checks,pass:Object.values(checks).every(Boolean)};
 }
 // Complete before/after capture input in the exact shape checkCapture() consumes.
 export function referenceCapture(entry) {

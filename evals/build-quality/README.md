@@ -8,9 +8,37 @@ tested by `test/catalog.test.mjs`; see `docs/skills/craftmax-dogfood/SKILL.md`.
 
 Gate (no network, provider or key):
 
-    NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node --test evals/build-quality/test/capture.test.mjs
+    NODE_OPTIONS=--require=$PWD/minds/test-support/no-network.cjs node --test evals/build-quality/test/{capture,catalog}.test.mjs
 
 Also included in `npm --prefix evals test`.
+
+## Catalog evaluation
+
+Use the offline reference runner or the owned Paper harness planner from the repository root.
+
+    node evals/build-quality/catalog/run.mjs --all
+    node evals/build-quality/run.mjs --plan --case lighthouse
+    node evals/build-quality/run.mjs --plan --tier 5
+
+The harness plan prints the exact case specs and scheduled inventory without starting
+Paper or calling inference. The harness uses the original versioned `promptSet` when
+neither selector is supplied. Catalog selections produce diagnostic reports.
+For a live run, supply an operator-owned module whose default export contains
+`runId`, `physicalPort` (mode `live-paper`), `port` (mode `live`),
+`helperModelIds`, and `criticModelIds`. The ports must implement the Paper
+lifecycle and judge contracts in [PAPER.md](PAPER.md) and [JUDGES.md](JUDGES.md).
+
+    node evals/build-quality/run.mjs --live --config ./local-build-quality-ports.mjs --tier 5
+
+`checkCatalogCapture(capture, entry)` from [catalog/index.mjs](catalog/index.mjs)
+runs the generic evidence, completion, grounding, budget and structural checks
+against the capture's confirmed target. It also enforces the catalog entry's
+minimum occupied dimensions and cell count, maximum fill, minimum silhouette
+deficit and minimum number of distinct scanned block types. The materials list
+describes the reference palette. For compositions, gray carpet, light gray carpet
+and dirt path voxels at `groundY + 1` must form one face-connected route of at least
+two cells. Only those route voxels participate in connectivity. The check is
+independent of the reference coordinates, materials and voxel layout.
 
 Required invariants
 
