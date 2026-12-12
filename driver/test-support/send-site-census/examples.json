@@ -1881,7 +1881,7 @@
   },
   "examples/coglet-companion/product_smoke.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "725b6170de06fa2784057b99656373f8c4cbc481deed19252720eb0391c26a77",
+    "executableSignature": "f768122f163a52a7e386ee48632837292e786cb13fca3e22436d64e0d9bab7a7",
     "callsSignature": "8ad8482ccd4c21716a828805ff95cbcc5535f6524fdbccbe5c3976a2e2935f82",
     "callCount": 129,
     "sendSites": [
