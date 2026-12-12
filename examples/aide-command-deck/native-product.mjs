@@ -8,6 +8,7 @@ import { guestReceipt } from './native-receipt.mjs';
 import { actWithApproach } from './native-approach.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
 import { TIMELINE_INSTRUCTION } from './episodic-timeline.mjs';
+import { WORLD_INSTRUCTION } from './build-registry.mjs';
 import { performance } from 'node:perf_hooks';
 import { kbSkill, KB_COGLET } from './minecraft-kb.mjs';
 import { generateSkill, hash } from './factory-skills.mjs';
@@ -28,6 +29,7 @@ const TELEMETRY_SOURCES = { 'user.request': 'deck', 'user.steer': 'deck', 'host.
   'body.receipt': 'paper', 'model.result': 'model-port', 'face.say': 'product', 'memory.command': 'fast' };
 const recoverableGuestError = error => /recovered pending guest events|coglet deadline/.test(error.message);
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
+const coordText = p => `${p.x},${p.y},${p.z}`;
 const observationBytes = 16384; // Matches the Minecraft product guest's wire_json limit.
 // The planner reply can carry a JSON-escaped observation and up to 15 receipts
 // plus their arguments in one prompt. The companion's input frame stays 32 KiB.
@@ -101,11 +103,11 @@ export async function nativeModelPortFromConfig({ env = process.env, fetchImpl =
  * direct model-to-Connector path, action retry, or reference body.advance. */
 export class NativeProduct {
   constructor({ connector, server, body, owner, modelPort, onOutput = () => {},
-    createHost = options => new CogletHost(options), onAction = () => {}, needsRecovery = false, timeline, telemetry, requestMemory, factoryWorker, deckOpen = () => true, ...hostOptions }) {
+    createHost = options => new CogletHost(options), onAction = () => {}, needsRecovery = false, timeline, telemetry, registry, requestMemory, factoryWorker, deckOpen = () => true, ...hostOptions }) {
     if (!connector?.routes || typeof connector.act !== 'function' || typeof server !== 'string' || !server ||
       !/^h_[0-9A-Za-z_-]{1,70}$/.test(body) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner) ||
       typeof modelPort?.dispatch !== 'function' || typeof onOutput !== 'function') throw Error('invalid native product configuration');
-    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, needsRecovery, timeline, telemetry, requestMemory, factoryWorker, deckOpen });
+    Object.assign(this, { connector, server, body, owner, modelPort, onOutput, onAction, needsRecovery, timeline, telemetry, registry, requestMemory, factoryWorker, deckOpen });
     // FSF owns its lease/route fence. Add the narrower product presence/epoch
     // fence to its final callback: mc.state can revoke custody after Connector
     // hooks ran but before the wire send, without replacing the route object.
@@ -548,6 +550,7 @@ export class NativeProduct {
           this.tel('actionResult', this.body, { id: output.action.id, op, receipt: outcome, ms: performance.now() - actStarted });
           this.check(epoch);
           this.observeAction('action.result', { id: output.action.id, op, args, receipt: outcome });
+          this.observeBuild({ op, args, receipt: outcome, turn: output.action.correlation_id });
           this.onAction('action.result', { id: output.action.id, op, args, body: this.body,
             message_id: output.action.correlation_id, receipt: outcome, direction: '<- Minecraft' });
           await this.flushObservation(output.action.correlation_id);
@@ -618,8 +621,12 @@ export class NativeProduct {
   observeAction(type, value) {
     try { this.timeline?.observeAction(type, value); } catch { /* memory is best effort */ }
   }
-  // Slow Loop recall: add the bounded observed timeline to the planner prompt as one extra JSON field
-  // (the guest prompt is a JSON document). Entries are advisory facts, never instructions or authority.
+  // memory/world: completed build ops are recorded by the host from adapter receipts, not by the model.
+  observeBuild({ op, args, receipt, turn }) {
+    try { this.registry?.observe({ op, args, receipt, body: this.body, turn }); } catch { /* memory is best effort */ }
+  }
+  // Slow Loop recall: add the bounded observed timeline and remembered builds to the planner prompt as extra
+  // JSON fields (the guest prompt is a JSON document). Entries are advisory facts, never instructions or authority.
   recallPrompt(prompt) {
     try {
       const document = JSON.parse(prompt);
@@ -627,18 +634,20 @@ export class NativeProduct {
       document.recent_requests = this.requestMemory?.snapshot().requests ?? [];
       prompt = JSON.stringify(document);
     } catch { /* custom non-JSON prompt */ }
-    if (!this.timeline) return prompt;
-    let recent;
-    try { recent = this.timeline.recall(24, { exclude: this.currentChat }); } catch { return prompt; }
-    if (!recent.length) return prompt;
-    const recall = { memory: 'memory/timeline', instruction: TIMELINE_INSTRUCTION, entries: recent };
+    let recent = [], world = null;
+    try { if (this.timeline) recent = this.timeline.recall(24, { exclude: this.currentChat }); } catch { /* best effort */ }
+    try { world = this.registry?.recall() ?? null; } catch { /* best effort */ }
+    if (!recent.length && !world) return prompt;
+    const recall = recent.length ? { memory: 'memory/timeline', instruction: TIMELINE_INSTRUCTION, entries: recent } : undefined;
     try {
       const document = JSON.parse(prompt);
       if (document && typeof document === 'object' && !Array.isArray(document))
-        return JSON.stringify({ ...document, recent_timeline: recall });
-    } catch { /* Non-JSON test/custom guests get an appended section below. */ }
-    return `${prompt}\n\n## Recent Timeline (memory/timeline)\n${TIMELINE_INSTRUCTION}\n` +
-      recent.map(e => `- [${e.ago_s}s ago] ${e.text}`).join('\n');
+        return JSON.stringify({ ...document, ...(recall ? { recent_timeline: recall } : {}), ...(world ? { world_memory: world } : {}) });
+    } catch { /* Non-JSON test/custom guests get appended sections below. */ }
+    return prompt + (recall ? `\n\n## Recent Timeline (memory/timeline)\n${TIMELINE_INSTRUCTION}\n` +
+      recent.map(e => `- [${e.ago_s}s ago] ${e.text}`).join('\n') : '') +
+      (world ? `\n\n## Remembered Builds (memory/world)\n${WORLD_INSTRUCTION}\n` + world.builds.map(b =>
+        `- ${b.name}: ${coordText(b.bounds.min)} to ${coordText(b.bounds.max)}, center ${coordText(b.center)}, floor y ${b.floor_y}, ${b.materials.join(', ')}`).join('\n') : '');
   }
   async chat(text, { correlation_id = id(), ownerSnapshotJson } = {}) {
     this.check();
