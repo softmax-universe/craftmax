@@ -113,7 +113,7 @@ export const chatScript = String.raw`
   function bubble(message) {
     const user = message.role === 'user';
     const node = make('article',undefined,'bubble ' + (user ? 'user' : 'cogent'));
-    const label = message.receipt === true || message.role === 'shown' ? 'Minecraft shown receipt' :
+    const label = message.role === 'thought' ? 'Helper status' : message.receipt === true || message.role === 'shown' ? 'Minecraft shown receipt' :
       message.role === 'delegation' || message.type === 'delegation' ? 'Task delegation' : user ? 'You' : 'Helper';
     const header = make('header');
     header.append(make('strong',label),make('small',time(message.time ?? message.at)));

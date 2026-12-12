@@ -153,11 +153,17 @@ ${diagnosticsHTML}
         case 'task.update':
           for (const key of ['tasks','goals']) if (Object.hasOwn(data,key)) overview[key] = data[key];
           break;
-        case 'chat.message': {
+        case 'chat.message': case 'chat.thought': {
           const chat = [...list(overview.chat)];
           const index = chat.findIndex(item => data.id != null && item.id === data.id);
           if (index < 0) chat.push(data); else chat[index] = data;
-          overview.chat = chat.slice(-LIMIT); if (data.role === 'user') clearMirror(); voice.reply(data); refreshSlow(); break;
+          overview.chat = chat.slice(-LIMIT);
+          if (type === 'chat.message') {
+            if (data.role === 'user') clearMirror();
+            voice.reply(data);
+            refreshSlow();
+          }
+          break;
         }
         case 'action.start': case 'action.result': recordAction(entry); break;
         case 'voxel.delta': applyVoxelDelta(data); break;
@@ -180,7 +186,7 @@ ${diagnosticsHTML}
   const stream = new EventSource('/api/stream');
   stream.addEventListener('open', () => { transport = 'Stream open'; scheduleRender(); });
   stream.addEventListener('snapshot', snapshot);
-  for (const type of ['state.update','coglet.status','task.update','chat.message','action.start','action.result','hud.update','presence.update','bus','voxel.delta','memory.update'])
+  for (const type of ['state.update','coglet.status','task.update','chat.message','chat.thought','action.start','action.result','hud.update','presence.update','bus','voxel.delta','memory.update'])
     stream.addEventListener(type, event => receive(event, type));
   stream.addEventListener('error', event => {
     if (typeof event.data === 'string' && event.data.length) return receive(event,'error');

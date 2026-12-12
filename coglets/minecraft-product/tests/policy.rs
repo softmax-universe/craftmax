@@ -138,3 +138,89 @@ fn confirmed_failure_statuses_preserve_adapter_reasons() {
         assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 1);
     }
 }
+
+#[test]
+fn native_composites_and_owner_follow_match_the_wire_arguments() {
+    let cases = [
+        ("fill_area", "mc.fill_area", json!({"x":3,"y":70,"z":3,"x2":0,"y2":70,"z2":0,"block":"minecraft:oak_planks","hollow":false})),
+        ("clear_area", "mc.clear_area", json!({"x":0,"y":72,"z":0,"x2":3,"y2":70,"z2":3,"blocks":["minecraft:dirt"],"floor_y":69})),
+        ("blueprint", "mc.blueprint", json!({"x":0,"y":70,"z":0,"shape":"wall","block":"minecraft:oak_planks","size":{"x":4,"y":3,"z":1}})),
+        ("follow", "mc.follow", json!({"dist":2,"seconds":60})),
+    ];
+    for (name, op, args) in cases {
+        let mut h = MemoryHost::default();
+        let req = h.request();
+        h.plan(&req, json!({"skill": name, "args_json": args.to_string()}));
+        let action = h.actions.iter().find(|a| a.capability == "minecraft.act").unwrap();
+        assert_eq!(action.args["op"].as_text(), Some(op));
+        assert_eq!(serde_json::from_str::<Value>(action.args["args_json"].as_text().unwrap()).unwrap(), args);
+    }
+}
+
+#[test]
+fn native_composites_reject_invalid_arguments_and_geometry() {
+    for s in [
+        step("fill_area", json!({"x":0,"y":70,"z":0,"x2":96,"y2":70,"z2":0,"block":"minecraft:stone"})),
+        step("fill_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"block":"minecraft:stone","hollow":"false"})),
+        step("fill_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":2048,"z2":0,"block":"minecraft:stone"})),
+        step("fill_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0})),
+        step("clear_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"blocks":["minecraft:dirt","minecraft:dirt"]})),
+        step("clear_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"blocks":[]})),
+        step("clear_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"floor_y":2048})),
+        step("blueprint", json!({"x":0,"y":70,"z":0,"shape":"roof","block":"minecraft:stone","size":{"x":2,"y":1,"z":2}})),
+        step("blueprint", json!({"x":0,"y":70,"z":0,"shape":"floor","block":"minecraft:stone","size":{"x":2,"y":2,"z":2}})),
+        step("blueprint", json!({"x":0,"y":70,"z":0,"shape":"floor","block":"minecraft:stone","size":{"x":2,"y":1,"z":2,"roof":false}})),
+        step("blueprint", json!({"x":30_000_000,"y":70,"z":0,"shape":"floor","block":"minecraft:stone","size":{"x":2,"y":1,"z":2}})),
+        step("follow", json!({"dist":3,"seconds":4,"player":"p_other"})),
+        step("follow", json!({"dist":9,"seconds":4})),
+        step("follow", json!({"dist":3,"seconds":61})),
+        step("follow", json!({"dist":3,"seconds":1.5})),
+        step("follow", json!({"seconds":1})),
+    ] {
+        assert!(skill(&s).is_err(), "{s:?}");
+    }
+}
+
+#[test]
+fn silent_query_and_build_continue_within_the_turn_then_speak_explicitly() {
+    let mut h = MemoryHost::default();
+    let corr = "1".repeat(32);
+    h.event(USER, "user.request", json!({"intent":"Build a small platform","play_profile":"creative-sandbox"}), &corr).unwrap();
+    let prompt: Value = serde_json::from_str(h.models[0].input["prompt"].as_text().unwrap()).unwrap();
+    assert_eq!(prompt["play_profile"], "creative-sandbox");
+    for (name, args, thought, code, evidence) in [
+        ("query", json!({"what":"ground"}), "Checking ground", "queried", json!({"ground":{"pos":{"x":0,"y":69,"z":0},"block":"minecraft:stone"}})),
+        ("fill_area", json!({"x":0,"y":70,"z":0,"x2":1,"y2":70,"z2":0,"block":"minecraft:stone"}), "Placing the platform", "area_filled",
+            json!({"completed":2,"changed":[{"pos":{"x":0,"y":70,"z":0},"from":"minecraft:air","to":"minecraft:stone"},{"pos":{"x":1,"y":70,"z":0},"from":"minecraft:air","to":"minecraft:stone"}],"skipped":[]})),
+    ] {
+        let req = h.models.last().unwrap().id.clone();
+        let decision = json!({"thought":thought,"reply":null,"action":{"skill":name,"args_json":args.to_string()}});
+        h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
+        assert!(!h.actions.iter().any(|a| a.capability == "face.say"));
+        let status = h.actions.iter().rfind(|a| a.capability == "product.thought").unwrap();
+        assert_eq!(status.args["text"].as_text(), Some(thought));
+        let action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+        let receipt = json!({"source":"adapter","result":{"status":"done","code":code,"evidence":evidence}});
+        h.event(BODY, "body.receipt", json!({"action_id":action,"outcome_json":receipt.to_string()}), &corr).unwrap();
+        let prompt = h.models.last().unwrap().input["prompt"].as_text().unwrap();
+        assert!(prompt.contains(code));
+    }
+    assert_eq!(h.models.len(), 3);
+    assert!(h.models[2].input["prompt"].as_text().unwrap().contains("queried"));
+    let req = h.models[2].id.clone();
+    let decision = json!({"reply":"I placed the two-block platform.","action":null});
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &corr).unwrap();
+    let replies: Vec<_> = h.actions.iter().filter(|a| a.capability == "face.say").collect();
+    assert_eq!(replies.len(), 1);
+    assert_eq!(replies[0].args["text"].as_text(), Some("I placed the two-block platform."));
+}
+
+#[test]
+fn thought_with_omitted_reply_never_speaks() {
+    let mut h = MemoryHost::default();
+    let req = h.request();
+    let decision = json!({"thought":"Waiting for a visible target","action":null});
+    h.event(PLANNER, "model.result", json!({"request_id":req,"decision_json":decision.to_string()}), &"1".repeat(32)).unwrap();
+    assert!(h.actions.iter().any(|a| a.capability == "product.thought"));
+    assert!(!h.actions.iter().any(|a| a.capability == "face.say"));
+}

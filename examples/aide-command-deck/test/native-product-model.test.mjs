@@ -26,7 +26,9 @@ for (const role of ['Fast', 'Slow', 'Face', 'Factory']) {
     const body = JSON.parse(calls[0].options.body);
     assert.equal(body.model, model);
     assert.equal(body.stream, true);
-    assert.deepEqual(body.response_format.json_schema.schema, NATIVE_DECISION_SCHEMA);
+    assert.deepEqual(body.response_format.json_schema.schema, {
+      ...NATIVE_DECISION_SCHEMA, required: ['action', 'reply', 'thought'],
+    });
     assert.equal(calls[0].options.body.includes(key), false);
     assert.equal(JSON.stringify(reply).includes(key), false);
     assert.equal(usage.length, 1);
@@ -45,4 +47,22 @@ test('provider error text is sanitized before becoming a guest model failure', a
     payload: { purpose: 'native-minecraft-plan', prompt: 'Question', schema: NATIVE_DECISION_SCHEMA } });
   assert.equal(reply.payload.error.code, 'MODEL_FAILURE');
   assert.equal(JSON.stringify(reply).includes('private provider detail'), false);
+});
+
+test('decision validation accepts silent status and rejects non-text speech or detailed status payloads', async () => {
+  let decision;
+  const port = await nativeModelPortFromConfig({ env: { OPENAI_API_KEY: 'test-key', LLM_MODEL: 'test-model' },
+    usageLogger: { record: () => {} }, fetchImpl: async () => {
+      const choices = [{ index: 0, delta: { content: JSON.stringify(decision) }, finish_reason: 'stop' }];
+      return new Response(`data: ${JSON.stringify({ choices })}\n\ndata: [DONE]\n\n`,
+        { headers: { 'content-type': 'text/event-stream' } });
+    } });
+  const dispatch = () => port.dispatch({ kind: 'llm.complete', correlation_id: '1'.repeat(32),
+    payload: { purpose: 'native-minecraft-plan', prompt: 'Question', schema: NATIVE_DECISION_SCHEMA } });
+  for (decision of [{ thought: 'Checking ground', action: null }, { thought: 'Checking ground', reply: null, action: null }]) {
+    assert.deepEqual((await dispatch()).payload, { reply: decision });
+  }
+  for (decision of [{ reply: false, action: null }, { thought: 'a'.repeat(161), action: null }]) {
+    assert.equal((await dispatch()).payload.error.code, 'SCHEMA_VIOLATION');
+  }
 });

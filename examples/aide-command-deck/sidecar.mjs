@@ -317,7 +317,9 @@ export class Sidecar {
   }
   shown(data) {return this.emit('chat.message',{...data,receipt:true},shownAuthority);}
   emit(type, data, authority) {
-    if (type === 'chat.message' && !this.acceptThread(data.thread)) return null;
+    const chat = type === 'chat.message' || type === 'chat.thought';
+    if (chat && !this.acceptThread(data.thread)) return null;
+    if (type === 'chat.thought') data = {...data,role:'thought'};
     if(type==='chat.message' && authority!==shownAuthority) {
       const {receipt,source,command_id,...ordinary}=data;
       data={...ordinary,...(String(ordinary.id).startsWith('shown:')?{id:`conversation:${ordinary.id}`}:{})};
@@ -325,12 +327,12 @@ export class Sidecar {
     if(type==='coglet.status')data={...this.view.coglets.find(c=>c.name===data.name.replace(/\/[^/]+$/, '')),...this.view.coglets.find(c=>c.name===data.name),...data};
     if(type==='hud.update')data={...data,body:data.body ?? bodyId(this.view.status.body)};
     const v = this.view, d = sanitize(data);
-    if (type === 'chat.message') {
+    if (chat) {
       const messages = [...v.chat];
       const at = messages.findIndex(m => m.id === d.id);
       if (at < 0) messages.push(d); else messages[at] = d;
       const next = messages.slice(-this.limit);
-      this.persistChat?.(next);
+      if (type === 'chat.message') this.persistChat?.(next.filter(message => message.role !== 'thought'));
       v.chat = next;
     }
     const event = {id:++this.sequence,type,time:new Date().toISOString(),data:d};

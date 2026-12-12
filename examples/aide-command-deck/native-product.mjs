@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { capState } from '../../driver/src/adapter-limits.mjs';
+import { playProfile } from '../../connector/play-profile.mjs';
 import { CogletHost } from './coglet-host.mjs';
 import { validNativeChat } from './native-chat-text.mjs';
 import { guestReceipt } from './native-receipt.mjs';
@@ -9,8 +10,9 @@ export const NATIVE_PRODUCT_SOURCES = Object.freeze({
   user: 'hub:' + 'e'.repeat(64), world: 'surface:' + 'a'.repeat(64),
   planner: 'hub:' + 'd'.repeat(64), body: 'surface:' + 'f'.repeat(64),
 });
-const skills = ['come', 'goto', 'query', 'dig', 'place', 'give', 'stop'];
-const ops = new Set(['mc.goto', 'mc.query', 'mc.dig', 'mc.place', 'mc.give', 'mc.stop']);
+const skills = ['come', 'goto', 'query', 'dig', 'place', 'give', 'stop', 'fill_area', 'clear_area', 'blueprint', 'follow'];
+const ops = new Set(['mc.goto', 'mc.query', 'mc.dig', 'mc.place', 'mc.give', 'mc.stop',
+  'mc.fill_area', 'mc.clear_area', 'mc.blueprint', 'mc.follow']);
 const id = () => randomBytes(16).toString('hex');
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 const observationBytes = 16384; // Matches the Minecraft product guest's wire_json limit.
@@ -18,9 +20,10 @@ const observationBytes = 16384; // Matches the Minecraft product guest's wire_js
 // plus their arguments in one prompt. The companion's input frame stays 32 KiB.
 const plannerResponseBytes = 1024 * 1024;
 export const NATIVE_DECISION_SCHEMA = Object.freeze({
-  type: 'object', additionalProperties: false, required: ['reply', 'action'],
+  type: 'object', additionalProperties: false, required: ['action'],
   properties: {
-    reply: { type: 'string', maxLength: 1024 },
+    thought: { description: 'Brief internal operational status, without detailed reasoning.', anyOf: [{ type: 'string', minLength: 1, maxLength: 160 }, { type: 'null' }] },
+    reply: { description: 'Explicit owner-facing speech, or null for silent steps.', anyOf: [{ type: 'string', maxLength: 1024 }, { type: 'null' }] },
     action: { anyOf: [{ type: 'null' }, {
       type: 'object', additionalProperties: false, required: ['skill', 'args_json'],
       properties: { skill: { type: 'string', enum: skills }, args_json: { type: 'string', maxLength: 2048 } },
@@ -41,9 +44,16 @@ export async function nativeModelPortFromConfig({ env = process.env, fetchImpl =
   const model = env.LLM_MODEL ?? env.OPENAI_MODEL;
   if (!env.OPENAI_API_KEY || !model) throw Error('Native product requires OPENAI_API_KEY and LLM_MODEL (or an explicit live model adapter)');
   const base = (env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, '');
-  const backend = streamingModelBackend({ url: `${base}/chat/completions`, model,
+  const provider = streamingModelBackend({ url: `${base}/chat/completions`, model,
     headers: { authorization: `Bearer ${env.OPENAI_API_KEY}` }, fetchImpl,
     inactivityTimeoutMs: 30_000, maxWallMs: 120_000 });
+  // Strict provider schemas require every property. Null represents omission
+  // on that wire, while the guest and model-port also accept absent text fields.
+  const backend = { ...provider, stream(request, options) {
+    return provider.stream({ ...request, schema: {
+      ...request.schema, required: Object.keys(request.schema.properties),
+    } }, options);
+  } };
   return createModelPort({ mode: 'live', backend, usageLogger, inactivityTimeoutMs: 30_000, maxWallMs: 120_000 });
 }
 
@@ -100,6 +110,7 @@ export class NativeProduct {
           this.lease = undefined; // A retired-route lease cannot authorize replacement-route Stop.
         }
         this.route = route?.server === server && data?.owner?.player === owner ? route : undefined;
+        this.playProfile = this.route ? playProfile(data) : undefined;
         this.live = !!this.route && data.owner.online === true;
         if (!this.live) {
           this.revoke();
@@ -261,14 +272,19 @@ export class NativeProduct {
           if (output.guest !== 'product' || !ops.has(output.action.args?.op) ||
             typeof output.action.args.args_json !== 'string') throw Error('unbound native Minecraft action');
           this.check(epoch);
-          this.lease ??= this.bodyBinding.acquire('slow');
           const { op, args_json } = output.action.args;
           const args = JSON.parse(args_json);
           if (!object(args)) throw Error('invalid native action arguments');
+          if (op === 'mc.follow' && (Object.hasOwn(args, 'player') ||
+            !Number.isInteger(args.seconds) || args.seconds < 1 || args.seconds > 60)) {
+            throw Error('invalid native follow arguments');
+          }
+          this.lease ??= this.bodyBinding.acquire('slow');
           this.onAction('action.start', { id: output.action.id, op, args, body: this.body,
             message_id: output.action.correlation_id, status: 'running', direction: '-> Paper' });
           this.check(epoch);
-          const outcome = await this.bodyBinding.act(this.lease, op, args, { deadline_s: 10 });
+          const deadline_s = op === 'mc.follow' ? Math.max(10, args.seconds) : 10;
+          const outcome = await this.bodyBinding.act(this.lease, op, args, { deadline_s });
           this.check(epoch);
           this.onAction('action.result', { id: output.action.id, op, args, body: this.body,
             message_id: output.action.correlation_id, receipt: outcome, direction: '<- Paper' });
@@ -287,7 +303,7 @@ export class NativeProduct {
         } else if (output.type === 'speech.speak_chunk') {
           if (output.guest !== 'face') throw Error('uncommitted product speech');
           await this.onOutput(structuredClone(output));
-        } else if (output.type === 'product.report' && output.guest === 'product') {
+        } else if (['product.report', 'product.thought'].includes(output.type) && output.guest === 'product') {
           await this.onOutput(structuredClone(output));
         } else throw Error('unbound native product effect');
       }
@@ -343,7 +359,7 @@ export class NativeProduct {
         }
         await this.flushObservation(correlation_id);
         this.check(epoch);
-        await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request', { intent: text }, correlation_id);
+        await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request', { intent: text, play_profile: this.playProfile }, correlation_id);
       }, epoch);
     } finally { this.turnBusy = false; }
   }

@@ -160,6 +160,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
         sidecar.emit('presence.update', { mood: 'done', label: shownText, detail: '', milestoneText: null });
         hud?.syncHud(sidecar.view);
       }
+    } else if (value.type === 'product.thought') {
+      sidecar.emit('chat.thought', { id: value.action.id, thread: sidecar.thread, role: 'thought',
+        text: value.action.args.text, body: target, at: Date.now(), message_id: value.action.correlation_id });
     } else if (value.type === 'product.report') {
       sidecar.emit('bus', { publisher: 'native/product', event: value.action, direction: '<- Coglet' });
     }

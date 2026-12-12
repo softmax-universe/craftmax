@@ -9,7 +9,7 @@ import { nativeDeck } from '../native-deck.mjs';
 import { Sidecar } from '../sidecar.mjs';
 
 const tick = () => new Promise(setImmediate);
-async function setup(t, reply) {
+async function setup(t, reply, { thoughtOnly = false } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'native-face-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const connector = new EventEmitter(), calls = [], hudLabels = [], sidecar = new Sidecar();
@@ -25,6 +25,12 @@ async function setup(t, reply) {
     createHud: () => ({ syncHud(view) { hudLabels.push(JSON.stringify(view.presence)); }, admitTurn() {}, invalidate() {}, close() {} }),
     createHost: options => ({ boot: async () => {}, close() {}, trace: () => [],
       async event(_guest, event) {
+        if (thoughtOnly && event.kind === 'user.request') {
+          options.onOutput({ type: 'product.thought', guest: 'product',
+            action: { id: 'thought-status', correlation_id: event.correlation_id, args: { text: 'Checking the ground' } } });
+          return;
+        }
+        if (thoughtOnly && event.kind === 'face.say') assert.fail('Thought reached Face');
         if (event.kind === 'user.request') options.onOutput({ type: 'speech.speak_chunk', guest: 'face',
           action: { id: `face:${event.correlation_id}`, correlation_id: event.correlation_id, args: { text: 'Face authored text' } } });
       } }),
@@ -92,4 +98,22 @@ test('Stop retires in-flight Face send admission and prevents late receipt proje
   assert.equal((await stopped).paused, true);
   assert.equal(f.sidecar.view.chat.filter(m => m.role === 'cogent').length, 0);
   assert.deepEqual(f.calls.map(c => c.op), ['mc.reply', 'mc.stop']);
+});
+
+test('native operational thought is a Flightdeck-only chat.thought event', async t => {
+  const f = await setup(t, () => assert.fail('Thought reached Minecraft'), { thoughtOnly: true });
+  const events = [], emit = f.sidecar.emit.bind(f.sidecar);
+  f.sidecar.emit = (type, data, authority) => {
+    events.push({ type, data });
+    return emit(type, data, authority);
+  };
+  await f.deck.controls.chat('Build a platform'); await f.deck.products.get('h_pip').idle;
+  assert.equal(f.calls.length, 0);
+  const thought = f.sidecar.view.chat.at(-1);
+  assert.equal(thought.role, 'thought');
+  assert.equal(thought.text, 'Checking the ground');
+  assert.equal(thought.thread, f.sidecar.thread);
+  assert.equal(thought.body, 'h_pip');
+  assert.deepEqual(events.filter(e => e.data.text === thought.text).map(e => e.type), ['chat.thought']);
+  assert.ok(f.hudLabels.every(label => !label?.includes(thought.text)));
 });
