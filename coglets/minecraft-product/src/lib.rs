@@ -290,6 +290,14 @@ pub fn intent_status(status: &str) -> (&'static str, &'static str) {
 fn receipt_done(row: &Value) -> bool {
     row["outcome"]["source"] == "adapter" && row["outcome"]["result"]["status"] == "done"
 }
+/// A composite (`fill_area`, `clear_area`, ...) that skipped cells left part of the request
+/// unconfirmed: the receipt is `done`, but the mission is not complete.
+fn receipt_complete(row: &Value) -> bool {
+    receipt_done(row)
+        && row["outcome"]["result"]["evidence"]["skipped"]
+            .as_array()
+            .is_none_or(|skipped| skipped.is_empty())
+}
 
 fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -> &'static str {
     let receipts = || {
@@ -308,7 +316,7 @@ fn completion_status(job: &Job, reply: &str, disposition: Option<Disposition>) -
             let mut latest: Vec<(String, bool)> = Vec::new();
             for row in receipts() {
                 let key = format!("{}\u{0}{}", row["op"], row["args_json"]);
-                let ok = receipt_done(&row);
+                let ok = receipt_complete(&row);
                 match latest.iter_mut().find(|(k, _)| *k == key) {
                     Some(slot) => slot.1 = ok,
                     None => latest.push((key, ok)),
