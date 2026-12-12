@@ -32,5 +32,10 @@ export async function actWithApproach({ act, op, args, deadline_s, playProfile, 
   try { moved = await act('mc.goto', target, 10); } catch { return outcome; } // unadvertised/revoked: report the original refusal
   const ok = moved?.source === 'adapter' && moved.result?.status === 'done';
   onStep({ note: `auto-approach for ${op}: ${ok ? 'arrived' : 'failed'}`, op, target, ok });
-  return ok && shouldContinue() ? act(op, args, deadline_s) : outcome;
+  if (!ok || !shouldContinue()) return outcome;
+  try { return await act(op, args, deadline_s); }
+  catch (error) {
+    if (error.steeringNotDispatched) return outcome; // The initial refusal really reached Paper.
+    throw error;
+  }
 }

@@ -49,3 +49,16 @@ for (const hold of ['commit', 'dispatch']) test(`steering fences old-plan action
   assert.equal(events.filter(e => e.kind === 'body.receipt').length, 0, 'suppression is not a world receipt');
   assert.equal(drafts, 2, 'suppression triggers a replacement planner round');
 });
+test('approach retry suppression preserves the initial real adapter receipt', async () => {
+  const { actWithApproach } = await import('../native-approach.mjs');
+  let sends = 0;
+  const original = { source: 'adapter', result: { status: 'rejected', code: 'out_of_reach' } };
+  const result = await actWithApproach({ op: 'mc.place', args: { x: 1, y: 70, z: 1 },
+    playProfile: 'creative-sandbox', act: async () => {
+      if (++sends === 1) return original;
+      if (sends === 2) return { source: 'adapter', result: { status: 'done' } };
+      const error = Error('suppressed retry'); error.steeringNotDispatched = true; throw error;
+    } });
+  assert.equal(result, original);
+  assert.equal(sends, 3);
+});

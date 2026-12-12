@@ -606,6 +606,8 @@ fn apply<H: Host>(ctx: &mut Context<'_, H>, s: &mut State, e: &Event) -> Result<
                 let parsed: Value = serde_json::from_str(raw).map_err(|_| bad())?;
                 parsed.is_object().then_some(parsed).ok_or_else(bad)
             }).transpose()?;
+            if s.active.as_ref().or(s.settled.as_ref())
+                .is_none_or(|job| job.correlation != e.correlation_id) { return Ok(()); }
             let Some(mut job) = s.active.take().or_else(|| s.settled.take()) else { return Ok(()); };
             if job.correlation != e.correlation_id {
                 s.active = Some(job);
