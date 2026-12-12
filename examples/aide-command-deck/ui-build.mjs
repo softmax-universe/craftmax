@@ -4,7 +4,9 @@ export const buildScript = String.raw`
   function rememberBuildDisclosure(open) {
     if (buildJob) savePref('build-job',{job:buildJob,open});
   }
-  let planRequest = 0, planUnavailable = false, buildJob, buildPart, buildY, orbit = 0, buildPaint;
+  let planRequest = 0, planUnavailable = false, buildJob, buildPart, buildY, buildPaint;
+  const VIEW = {yaw:45,pitch:30,zoom:1,minPitch:10,maxPitch:80,minZoom:0.4,maxZoom:6,step:1.25,dragPx:4,degPerPx:0.5};
+  let viewYaw = VIEW.yaw, viewPitch = VIEW.pitch, viewZoom = VIEW.zoom, suppressClick = false;
   let drawing = new Map(), selectedVoxel;
   function seedPlans(plan) {
     plans.clear();
@@ -52,52 +54,60 @@ export const buildScript = String.raw`
       alpha:cell.state === 'planned' ? 0.23 : cell.state === 'inflight' ? 0.55 : 1
     };
   }
-  function canvasProjection(canvas, cells, colors, iso, helper, gaze) {
+  function canvasProjection(canvas, cells, colors, iso, helper, gaze, frame) {
     const context = canvas.getContext?.('2d');
     if (!context) return;
     const width = canvas.width, height = canvas.height;
-    const rotate = [[1,0],[0,1],[-1,0],[0,-1]][orbit];
-    const project = (x,y,z) => {
-      if (!iso) return [x,z];
-      const a = rotate[0]*x - rotate[1]*z, b = rotate[1]*x + rotate[0]*z;
-      return [a-b,(a+b)*0.5-y];
-    };
+    const yaw = viewYaw*Math.PI/180, pitch = viewPitch*Math.PI/180;
+    const cosY = Math.cos(yaw), sinY = Math.sin(yaw), cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+    const project = (x,y,z) => iso ? [x*cosY - z*sinY,(x*sinY + z*cosY)*sinP - y*cosP] : [x,z];
     const top = (x,y,z) => [[x,y,z],[x+1,y,z],[x+1,y,z+1],[x,y,z+1]];
-    const ordered = !iso ? cells : [...cells].sort((a,b) => {
-      const depth = c => (rotate[0]+rotate[1])*c.x + (rotate[0]-rotate[1])*c.z + c.y*2;
-      return depth(a) - depth(b);
-    });
+    const near = c => ((c.x+0.5)*sinY + (c.z+0.5)*cosY)*cosP + (c.y+0.5)*sinP;
+    const ordered = !iso ? cells : [...cells].sort((a,b) => near(a) - near(b));
+    const sideFaces = [[1,0,1,2],[-1,0,3,0],[0,1,2,3],[0,-1,0,1]];
     const faces = ordered.map(cell => {
       const {x,y,z} = cell;
       const roof = top(x,y+1,z);
-      if (!iso) return {cell,polygons:[roof]};
-      const corner = [2,1,0,3][orbit];
-      const sides = [-1,1].map(offset => {
-        const a = roof[corner], b = roof[(corner + offset + 4) % 4];
-        return [a,b,[b[0],y,b[2]],[a[0],y,a[2]]];
+      if (!iso) return {cell,polygons:[{points:roof,shade:1}]};
+      const sides = sideFaces.filter(([nx,nz]) => nx*sinY + nz*cosY > 1e-6).map(([nx,nz,i,j]) => {
+        const a = roof[i], b = roof[j];
+        return {points:[a,b,[b[0],y,b[2]],[a[0],y,a[2]]],shade:nx*cosY - nz*sinY > 0 ? 0.84 : 0.68};
       });
-      return {cell,polygons:[...sides,roof]};
+      return {cell,polygons:[...sides,{points:roof,shade:1}]};
     });
-    const points = faces.flatMap(face => face.polygons.flat().map(point => project(...point)));
-    if (!iso && helper) points.push([helper.x - 4,helper.z - 4],[helper.x + 4,helper.z + 4]);
-    if (!iso && gaze) points.push([gaze.x + 0.5,gaze.z + 0.5]);
     context.clearRect(0,0,width,height);
     drawing.set(canvas,[]);
-    if (!points.length) return;
-    const minX = Math.min(...points.map(p => p[0])), maxX = Math.max(...points.map(p => p[0]));
-    const minY = Math.min(...points.map(p => p[1])), maxY = Math.max(...points.map(p => p[1]));
-    const scale = Math.min(42,(width-24)/Math.max(1,maxX-minX),(height-24)/Math.max(1,maxY-minY));
-    const screen = point => [(point[0]-(minX+maxX)/2)*scale+width/2,(point[1]-(minY+maxY)/2)*scale+height/2];
+    if (!faces.length) return;
+    let center, scale;
+    if (iso) {
+      const all = frame?.length ? frame : cells;
+      const lo = [Math.min(...all.map(c => c.x)),Math.min(...all.map(c => c.y)),Math.min(...all.map(c => c.z))];
+      const hi = [Math.max(...all.map(c => c.x))+1,Math.max(...all.map(c => c.y))+1,Math.max(...all.map(c => c.z))+1];
+      const mid = lo.map((n,i) => (n+hi[i])/2);
+      const reach = Math.hypot(hi[0]-lo[0],hi[2]-lo[2])/2, lift = (hi[1]-lo[1])/2;
+      center = project(...mid);
+      const fit = Math.min((width-24)/2/Math.max(0.5,reach),(height-24)/2/Math.max(0.5,reach*sinP + lift*cosP));
+      scale = Math.min(42,fit)*viewZoom;
+    } else {
+      const points = faces.flatMap(face => face.polygons.flatMap(polygon => polygon.points.map(point => project(...point))));
+      if (helper) points.push([helper.x - 4,helper.z - 4],[helper.x + 4,helper.z + 4]);
+      if (gaze) points.push([gaze.x + 0.5,gaze.z + 0.5]);
+      const minX = Math.min(...points.map(p => p[0])), maxX = Math.max(...points.map(p => p[0]));
+      const minY = Math.min(...points.map(p => p[1])), maxY = Math.max(...points.map(p => p[1]));
+      center = [(minX+maxX)/2,(minY+maxY)/2];
+      scale = Math.min(42,(width-24)/Math.max(1,maxX-minX),(height-24)/Math.max(1,maxY-minY));
+    }
+    const screen = point => [(point[0]-center[0])*scale+width/2,(point[1]-center[1])*scale+height/2];
     const hits = drawing.get(canvas);
     for (const face of faces) {
       const paint = paintColor(face.cell,colors);
-      for (const [index,polygon] of face.polygons.entries()) {
-        const vertices = polygon.map(point => screen(project(...point)));
+      for (const polygon of face.polygons) {
+        const vertices = polygon.points.map(point => screen(project(...point)));
         context.beginPath();
         vertices.forEach(([x,y],i) => i ? context.lineTo(x,y) : context.moveTo(x,y));
         context.closePath();
         context.fillStyle = paint.fill;
-        context.globalAlpha = paint.alpha * (iso ? [0.68,0.84,1][index] : 1);
+        context.globalAlpha = paint.alpha * (iso ? polygon.shade : 1);
         context.fill();
         context.globalAlpha = 1;
         context.strokeStyle = voxelKey(face.cell) === selectedVoxel ? '#fff' : paint.stroke;
@@ -138,12 +148,67 @@ export const buildScript = String.raw`
     });
     canvas.addEventListener('pointerleave',() => { $('voxel-hover').textContent = ''; });
     canvas.addEventListener('click',event => {
+      if (suppressClick) { suppressClick = false; return; }
       const cell = hitVoxel(canvas,event);
       selectedVoxel = cell ? voxelKey(cell) : undefined;
       renderBuild();
     });
   }
-  $('orbit').addEventListener('click',() => { orbit = (orbit+1)%4; renderBuild(); });
+  const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
+  const wrapYaw = degrees => ((degrees % 360) + 360) % 360;
+  function setView(yaw,pitch,zoom) {
+    viewYaw = wrapYaw(yaw);
+    viewPitch = clamp(pitch,VIEW.minPitch,VIEW.maxPitch);
+    viewZoom = clamp(zoom,VIEW.minZoom,VIEW.maxZoom);
+    renderBuild();
+  }
+  const pointers = new Map();
+  let gesture;
+  const isoCanvas = $('build-iso');
+  isoCanvas.addEventListener('pointerdown',event => {
+    if (event.button > 0) return;
+    suppressClick = false;
+    pointers.set(event.pointerId ?? 0,{x:event.clientX,y:event.clientY});
+    isoCanvas.setPointerCapture?.(event.pointerId);
+    const points = [...pointers.values()];
+    gesture = {startX:event.clientX,startY:event.clientY,dragging:false,
+      pinch:points.length === 2 ? Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y) : 0};
+    if (gesture.pinch) gesture.dragging = true;
+  });
+  isoCanvas.addEventListener('pointermove',event => {
+    const id = event.pointerId ?? 0, last = pointers.get(id);
+    if (!last || !gesture) return;
+    const dx = event.clientX-last.x, dy = event.clientY-last.y;
+    pointers.set(id,{x:event.clientX,y:event.clientY});
+    if (pointers.size >= 2) {
+      const [a,b] = [...pointers.values()], span = Math.hypot(a.x-b.x,a.y-b.y);
+      if (gesture.pinch > 0 && span > 0) setView(viewYaw,viewPitch,viewZoom*span/gesture.pinch);
+      gesture.pinch = span;
+      return;
+    }
+    if (!gesture.dragging) {
+      if (Math.hypot(event.clientX-gesture.startX,event.clientY-gesture.startY) <= VIEW.dragPx) return;
+      gesture.dragging = true;
+      isoCanvas.style.cursor = 'grabbing';
+    }
+    setView(viewYaw - dx*VIEW.degPerPx,viewPitch + dy*VIEW.degPerPx,viewZoom);
+  });
+  const endPointer = (event,released) => {
+    pointers.delete(event.pointerId ?? 0);
+    if (gesture?.dragging && released) suppressClick = true;
+    if (!pointers.size) { gesture = undefined; isoCanvas.style.cursor = ''; }
+  };
+  isoCanvas.addEventListener('pointerup',event => endPointer(event,true));
+  isoCanvas.addEventListener('pointercancel',event => endPointer(event,false));
+  isoCanvas.addEventListener('wheel',event => {
+    event.preventDefault?.();
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 100 : 1;
+    setView(viewYaw,viewPitch,viewZoom*Math.exp(-event.deltaY*unit*(event.ctrlKey ? 0.01 : 0.0015)));
+  },{passive:false});
+  $('orbit').addEventListener('click',() => setView((Math.round((viewYaw-VIEW.yaw)/90)+1)*90+VIEW.yaw,viewPitch,viewZoom));
+  $('zoom-in').addEventListener('click',() => setView(viewYaw,viewPitch,viewZoom*VIEW.step));
+  $('zoom-out').addEventListener('click',() => setView(viewYaw,viewPitch,viewZoom/VIEW.step));
+  $('view-reset').addEventListener('click',() => setView(VIEW.yaw,VIEW.pitch,VIEW.zoom));
   $('build-y').addEventListener('input',() => {
     buildY = Number($('build-y').value);
     renderBuild();
@@ -184,8 +249,12 @@ export const buildScript = String.raw`
     buildY = Math.max(min,Math.min(max,buildY ?? max));
     y.min = String(min); y.max = String(max); y.value = String(buildY); y.disabled = min === max;
     $('build-elevation').textContent = byPart.length ? String(buildY) : '—';
-    $('orbit').textContent = 'Orbit · ' + orbit*90 + '°';
+    $('orbit').textContent = 'Orbit · ' + Math.round(wrapYaw(viewYaw-VIEW.yaw)) + '°';
     $('orbit').disabled = !cells.length;
+    $('zoom-in').disabled = !cells.length || viewZoom >= VIEW.maxZoom - 1e-9;
+    $('zoom-out').disabled = !cells.length || viewZoom <= VIEW.minZoom + 1e-9;
+    $('view-reset').disabled = !cells.length;
+    $('view-zoom').textContent = Math.round(viewZoom*100) + '%';
     const labels = [...new Set(partNames.values())];
     const partKey = JSON.stringify([buildPart,labels]);
     if (partKey !== partPaint) {
@@ -213,11 +282,11 @@ export const buildScript = String.raw`
     if (inspected) $('voxel-inspection').replaceChildren(inspection(inspected));
     const owner = liveOwner(), helper = position(selectedState().pos);
     const gaze = position(owner.snapshot?.looking_at ?? owner.looking_at);
-    const key = JSON.stringify([plan?.body,plan?.revision,buildPart,buildY,orbit,selectedVoxel,helper,gaze]);
+    const key = JSON.stringify([plan?.body,plan?.revision,buildPart,buildY,viewYaw,viewPitch,viewZoom,selectedVoxel,helper,gaze]);
     if (key === buildPaint) return;
     buildPaint = key;
     const colors = new Map(materials.map(item => [item.block,item.rgb]));
-    canvasProjection($('build-iso'),byPart.filter(cell => cell.y <= buildY),colors,true);
+    canvasProjection($('build-iso'),byPart.filter(cell => cell.y <= buildY),colors,true,undefined,undefined,byPart);
     canvasProjection($('build-floor'),byPart.filter(cell => cell.y === buildY),colors,false,helper,gaze);
   }
 `;
