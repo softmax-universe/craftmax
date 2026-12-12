@@ -78,6 +78,20 @@ test('Factory coglet observes installed and used skills and failing ops become c
   assert.deepEqual(view.skills.candidates.map(c => [c.op, c.target]).slice(0, 1), [['update', 'goto']]);
 });
 
+test('failures are attributed only to the planned skill, not every skill sharing the op', () => {
+  const shared = [{ id: 'goto', op: 'mc.goto' }, { id: 'goto-alt', op: 'mc.goto' }, { id: 'dig', op: 'mc.dig' }, { id: 'query', op: 'mc.query' }];
+  const { telemetry, factory } = fixture({ skills: shared });
+  telemetry.planned('h_pip', JSON.stringify({ reply: 'ok', action: { skill: 'goto', args_json: '{}' } }), 5);
+  for (const id of ['a', 'b']) {
+    telemetry.actionStart('h_pip', { id, op: 'mc.goto', args: {} });
+    telemetry.actionResult('h_pip', { id, op: 'mc.goto', receipt: { status: 'failed', code: 'blocked' }, ms: 4 });
+  }
+  const byId = Object.fromEntries(factory().skills.installed.map(s => [s.id, s]));
+  assert.deepEqual([byId.goto.uses, byId.goto.failures], [2, 2]);
+  assert.deepEqual([byId['goto-alt'].uses, byId['goto-alt'].failures], [0, 0]);
+  assert.deepEqual(factory().skills.candidates.map(c => c.target), ['goto']);
+});
+
 test('capability gaps surface as skill add candidates', () => {
   const { factory } = fixture({ factoryTickets: () => [{ id: 'cap-1', op: 'mc.dance', body: 'h_pip', missing_primitive: { op: 'mc.dance', code: 'not_advertised' } }] });
   const view = factory();

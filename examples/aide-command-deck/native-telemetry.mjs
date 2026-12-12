@@ -41,7 +41,8 @@ export class NativeTelemetry {
     // Installed skill catalog the Factory observes: [{ id, op }]. Usage/failures accumulate per skill/op.
     this.skillCatalog = skills.filter(skill => typeof skill?.id === 'string').map(skill => ({ id: skill.id, op: skill.op }));
     this.skillUse = new Map();
-    this.opFailures = new Map();
+    this.skillFailures = new Map();
+    this.attributed = new Map();
     this.seq = 0;
     this.epoch = clock().toString(36);
     this.coglets = new Map(NATIVE_COGLETS.map(def => [def.name, { ...def, health: 'starting', status: 'starting',
@@ -163,16 +164,21 @@ export class NativeTelemetry {
     const skill = this.skillCatalog.find(item => item.id === ctx.plan?.action?.skill && item.op === op);
     if (skill) this.skillUsed(skill.id);
     ctx.active_op = { id, op, args: clip(args ?? {}, 120), started_at: this.clock(), deadline_ms: CONSENT };
+    // Attribute the eventual receipt to the same planned skill that was counted as used,
+    // not to every installed skill sharing the primitive op.
+    if (skill) this.attributed.set(String(id), skill.id);
     this.setContext('fast', { active_op: op });
     this.hop('product', 'fast', 'primitive.start', `${op} ${clip(args ?? {}, 80)}`, { correlation_id: String(id) });
   }
   actionResult(body, { id, op, receipt, ms }) {
     const ctx = this.ctx(body), outcome = this.outcome(receipt);
+    const skillId = this.attributed.get(String(id));
+    this.attributed.delete(String(id));
     push(ctx.receipts, { id: String(id).slice(0, 12), op, status: outcome.status, code: outcome.code, ms: round(ms),
       at: this.clock() }, this.limit);
     ctx.active_op = null;
     if (['failed', 'timed_out', 'refused'].includes(outcome.status)) {
-      this.opFailures.set(op, (this.opFailures.get(op) ?? 0) + 1);
+      if (skillId) this.skillFailures.set(skillId, (this.skillFailures.get(skillId) ?? 0) + 1);
       this.factoryChanged();
     }
     ctx.last_budget = { deadline_ms: CONSENT, used_ms: round(ms), pct: Number.isFinite(ms) ? Math.min(100, Math.round(ms / CONSENT * 100)) : null };
@@ -233,7 +239,7 @@ export class NativeTelemetry {
   // Observed skill library: installed, used, failing, plus gaps/candidates the Factory could patch.
   skillsSnapshot(gaps) {
     const installed = this.skillCatalog.map(skill => ({ id: skill.id, op: skill.op, uses: this.skillUse.get(skill.id)?.count ?? 0,
-      failures: skill.op ? this.opFailures.get(skill.op) ?? 0 : 0 }));
+      failures: this.skillFailures.get(skill.id) ?? 0 }));
     const candidates = [];
     for (const gap of gaps) candidates.push({ id: gap.id, kind: 'skill', op: 'add', target: gap.capability_gap.op,
       reason: `missing primitive ${gap.capability_gap.op}`, code: gap.capability_gap.code });
