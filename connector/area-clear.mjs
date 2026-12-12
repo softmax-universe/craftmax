@@ -173,7 +173,7 @@ export class AreaClears {
     if(method==='body.appeared') {
       this.#observed.set(p.body,{route,pos:structuredClone(p.data?.pos),owner:structuredClone(p.data?.owner)});
       if(!j?.active)return;
-      if(j.stopEpoch!==undefined&&p.data?.owner?.stop_epoch!==j.stopEpoch){if(!this.#supersedeScoped(j))this.#cancel(j,'owner_stopped');return;}
+      if(j.stopEpoch!==undefined&&p.data?.owner?.stop_epoch!==j.stopEpoch){if(!Object.hasOwn(p.data?.owner??{},'stop_epoch')||!this.#supersedeScoped(j))this.#cancel(j,'owner_stopped');return;}
       j.stopEpoch??=p.data?.owner?.stop_epoch;
       if(p.data?.owner?.online===false||j.owner&&p.data?.owner?.player!==j.owner){this.#cancel(j,'authority_revoked');return;}
       j.owner??=p.data?.owner?.player;

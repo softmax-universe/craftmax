@@ -1570,9 +1570,9 @@
   },
   "examples/aide-command-deck/watchdog.mjs": {
     "classification": "fixture-only",
-    "executableSignature": "a325845d7e9122ed790f0eec14d32b4c540cee70c9a44919518dde5cb95ce86d",
-    "callsSignature": "fe127476e20297554cc24c3811104d60001c7c6c6052b32ee40e036a81ea7313",
-    "callCount": 260,
+    "executableSignature": "2170142e8eb1dcca7ce6faee5d34445d3329bfcc677664d414cbf160b39b9fac",
+    "callsSignature": "a336180022560a5eccdc510b9ac4956876eece80e4196943944218af2277b0a3",
+    "callCount": 264,
     "sendSites": [],
     "imports": [
       {

@@ -46,3 +46,9 @@ test('failed point lookup invalidates stale zero evidence rather than pausing pr
   s.breakLookup();s.action('progress','old',1);
   await s.watchdog.tick();assert.deepEqual(s.calls,[]);
 });
+
+test('a goal producer lookup failure discards its zero streak instead of pausing',async t=>{
+  const s=setup(t);for(let i=0;i<15;i++)s.action('zero'+i);
+  s.breakLookup();
+  await s.watchdog.tick();assert.deepEqual(s.calls,[]);
+});

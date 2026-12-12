@@ -125,7 +125,14 @@ export function startWatchdog({sidecar,pause,body,resolveTask,schedule=setInterv
     for(const [id,h] of histories) {
       if(h.target.kind==='goal') {
         for(const owner of new Set(h.owners.map(p=>p.task_id))) {
-          let task;try{task=lookupTask(owner);}catch{continue;}
+          let task;
+          try{task=lookupTask(owner);}
+          catch{
+            // Correlation failed: this producer's zeros can no longer justify a Stop.
+            const keep=h.owners.map((p,i)=>p.task_id!==owner||h.receipts[i]!=='zero');
+            h.receipts=h.receipts.filter((_,i)=>keep[i]);h.owners=h.owners.filter((_,i)=>keep[i]);h.last.delete(owner);
+            continue;
+          }
           reconcileProducer(h,owner,task);
         }
         // A goal survives turnover in the bounded projection.

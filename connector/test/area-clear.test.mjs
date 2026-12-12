@@ -540,3 +540,21 @@ test('an owner Stop seen only on reappearance supersedes a rejected watchdog Sto
   assert.equal(status().stop_unconfirmed,false);
   held.resolve({source:'local'});
 });
+
+test('a reappearance that omits stop_epoch cannot supersede an unconfirmed scoped Stop',async t=>{
+  const {c,m,start}=setup(t),held=deferred();
+  c.handler=a=>{
+    if(a.op!=='mc.stop')return held.promise;
+    return adapter(a,{status:'rejected',code:'authority_revoked'});
+  };
+  const {initial,status}=start();
+  await until(()=>c.calls.length===1);
+  c.state({owner:{online:true,stop_epoch:'default'}});
+  const retire=watchdogJobRetirement({clears:m},body);
+  await assert.rejects(retire([{controller:'clears',id:initial.job_id}]),/not acknowledged/);
+  assert.equal(status().stop_unconfirmed,true);
+  c.emit('notification',{server:'s',message:{method:'body.appeared',params:{body,data:{pos:{x:0,y:64,z:0},owner:{online:true}}}}});
+  assert.equal(m.active(body,initial.job_id),true,'body stays held without epoch evidence');
+  assert.equal(status().stop_unconfirmed,true);
+  held.resolve({source:'local'});
+});
