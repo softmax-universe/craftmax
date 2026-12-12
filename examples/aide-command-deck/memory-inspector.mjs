@@ -36,7 +36,7 @@ export function projectMemory({view, worldMemory, buildRegistry, skills = [], re
       updates:rows(native?.updates).slice(-100).map(u => pick(u,['timestamp','at','coglet','action','summary','build_id'])),
       gaze:{selected:board?.landmarks?.selected ?? null,question:board?.landmarks?.question ?? null,
         candidates:rows(board?.landmarks?.candidates).slice(0,3).map(compact)}},
-    skills:{available:!!exposed?.skills,learned:windowed(remembered?.skills ?? exposed?.skills?.learned,-32).map(s => pick(s,['id','description','status','verified_at'])),known:windowed(skills,128).map(s => pick(s,['id','version','op','description'])),recalls,executions},
+    skills:{available:!!exposed?.skills,learned:windowed(remembered?.skills ?? exposed?.skills?.learned,-32).map(s => pick(s,['id','description','status','verified_at'])),known:windowed(skills,128).map(s => pick(s,['id','version','op','description','category','tags','input_schema','output_schema'])),recalls,executions},
     profile:{available:!!remembered || !!exposed?.profile,
       preferences:windowed(exposed?.profile?.preferences,-32).filter(v => typeof v === 'string' || v && typeof v === 'object').map(v => typeof v === 'string' ? v : pick(v,['name','value','text'])),
       rules:windowed(exposed?.profile?.rules,-32).filter(v => typeof v === 'string' || v && typeof v === 'object').map(v => typeof v === 'string' ? v : pick(v,['name','value','text'])),requests},

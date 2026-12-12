@@ -13,6 +13,469 @@
     {"id":"follow","version":1,"op":"mc.follow","description":"Follow any observed helper, mob, animal or player. args_json: {entity?,player?,dist,seconds}; choose entity ID from state/query entities (custom name identifies e.g. [AI] Dot), or player ID, never both. Omit both for body owner. dist integer 2..8; seconds integer 1..60."},
     {"id":"give","version":1,"op":"mc.give","description":"Give held items to the implicit owner. args_json: {count}; integer 1..64."},
     {"id":"stop","version":1,"op":"mc.stop","description":"Stop current body activity. args_json must be {}."},
+    {
+      "id": "expand_build_brief",
+      "version": 1,
+      "op": "local.plan",
+      "category": "architecture",
+      "tags": [
+        "build",
+        "planning",
+        "brief"
+      ],
+      "description": "Expand one building request into a cohesive architectural brief before placement; {} selects sensible defaults. Optional style, palette (4–6 block IDs), anchor {x,floor_y,z} from confirmed ground, facing, interior, roof. Context: observed memory/world and memory/profile; advisory only. Optional dimensions {width,depth,height}; site zone_names names the landmark then 3–6 secondary zones. Explicit owner requirements override defaults.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "style": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "palette": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 6,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            }
+          },
+          "anchor": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "floor_y",
+              "z"
+            ],
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": -29999744,
+                "maximum": 29999744
+              },
+              "floor_y": {
+                "type": "integer",
+                "minimum": -2048,
+                "maximum": 1980
+              },
+              "z": {
+                "type": "integer",
+                "minimum": -29999744,
+                "maximum": 29999744
+              }
+            }
+          },
+          "facing": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "interior": {
+            "type": "boolean"
+          },
+          "roof": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "dimensions": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "width",
+              "depth",
+              "height"
+            ],
+            "properties": {
+              "width": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 64
+              },
+              "depth": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 64
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 64
+              }
+            }
+          },
+          "zone_names": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 7,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "kind",
+          "advisory",
+          "request",
+          "style",
+          "silhouette",
+          "roof",
+          "palette",
+          "dimensions",
+          "anchor",
+          "doorway",
+          "exterior",
+          "interior",
+          "world_palette",
+          "profile_preferences",
+          "constraints"
+        ],
+        "properties": {
+          "kind": {
+            "const": "build_brief"
+          },
+          "advisory": {
+            "const": true
+          },
+          "request": {
+            "type": "string"
+          },
+          "style": {
+            "type": "string"
+          },
+          "silhouette": {
+            "type": "string"
+          },
+          "roof": {
+            "type": "string"
+          },
+          "palette": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 6,
+            "items": {
+              "type": "string"
+            }
+          },
+          "dimensions": {
+            "type": "object"
+          },
+          "anchor": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "doorway": {
+            "type": "object"
+          },
+          "exterior": {
+            "type": "array"
+          },
+          "interior": {
+            "type": "array"
+          },
+          "world_palette": {
+            "type": "array"
+          },
+          "profile_preferences": {},
+          "constraints": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "compose_site_plan",
+      "version": 1,
+      "op": "local.plan",
+      "category": "architecture",
+      "tags": [
+        "build",
+        "planning",
+        "composition"
+      ],
+      "description": "Compose a town square, park, retreat center or farmstead into a centerpiece and 3–6 separated sub-structure footprints, paths, lighting and landscaping. Same args as expand_build_brief. Missing anchor yields relative draft bounds, not world targets. Optional dimensions {width,depth,height}; site zone_names names the landmark then 3–6 secondary zones. Explicit owner requirements override defaults.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "style": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "palette": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 6,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+            }
+          },
+          "anchor": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "floor_y",
+              "z"
+            ],
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": -29999744,
+                "maximum": 29999744
+              },
+              "floor_y": {
+                "type": "integer",
+                "minimum": -2048,
+                "maximum": 1980
+              },
+              "z": {
+                "type": "integer",
+                "minimum": -29999744,
+                "maximum": 29999744
+              }
+            }
+          },
+          "facing": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "interior": {
+            "type": "boolean"
+          },
+          "roof": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "dimensions": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "width",
+              "depth",
+              "height"
+            ],
+            "properties": {
+              "width": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 64
+              },
+              "depth": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 64
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 3,
+                "maximum": 64
+              }
+            }
+          },
+          "zone_names": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 7,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "kind",
+          "advisory",
+          "request",
+          "style",
+          "silhouette",
+          "roof",
+          "palette",
+          "dimensions",
+          "anchor",
+          "doorway",
+          "exterior",
+          "interior",
+          "world_palette",
+          "profile_preferences",
+          "constraints",
+          "zones",
+          "paths",
+          "lighting",
+          "landscaping",
+          "order",
+          "coordinate_frame"
+        ],
+        "properties": {
+          "kind": {
+            "const": "site_plan"
+          },
+          "advisory": {
+            "const": true
+          },
+          "request": {
+            "type": "string"
+          },
+          "style": {
+            "type": "string"
+          },
+          "silhouette": {
+            "type": "string"
+          },
+          "roof": {
+            "type": "string"
+          },
+          "palette": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 6,
+            "items": {
+              "type": "string"
+            }
+          },
+          "dimensions": {
+            "type": "object"
+          },
+          "anchor": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "doorway": {
+            "type": "object"
+          },
+          "exterior": {
+            "type": "array"
+          },
+          "interior": {
+            "type": "array"
+          },
+          "world_palette": {
+            "type": "array"
+          },
+          "profile_preferences": {},
+          "constraints": {
+            "type": "string"
+          },
+          "zones": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 7,
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "bounds",
+                "floor_y"
+              ]
+            }
+          },
+          "paths": {
+            "type": "object",
+            "required": [
+              "width",
+              "links",
+              "routing"
+            ]
+          },
+          "lighting": {
+            "type": "string"
+          },
+          "landscaping": {
+            "type": "string"
+          },
+          "order": {
+            "type": "array"
+          },
+          "coordinate_frame": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "refine_build_details",
+      "version": 1,
+      "op": "local.plan",
+      "category": "architecture",
+      "tags": [
+        "build",
+        "planning",
+        "refinement"
+      ],
+      "description": "After confirmed shell receipts, assess missing depth and produce a finishing checklist before completion. args_json: {missing_details?:string[]}. Planning alone never proves details were placed.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "missing_details": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "kind",
+          "advisory",
+          "brief",
+          "assessed_missing_details",
+          "checklist",
+          "completion_rule"
+        ],
+        "properties": {
+          "kind": {
+            "const": "finishing_pass"
+          },
+          "advisory": {
+            "const": true
+          },
+          "brief": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "assessed_missing_details": {
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "completion_rule": {
+            "type": "string"
+          }
+        }
+      }
+    },
     {"id":"kb_search","version":1,"op":"kb.search","description":"Look up the offline Minecraft knowledge base (memory/minecraft): exact block ids, block-state properties, recipes, mechanics and building palettes. Read-only, does not touch the world. args_json: {q?,category?,k?}; category is block, family, recipe, mechanic or palette; k 1..10 (default 5). Returns compact top-K summaries; follow with kb_read."},
     {"id":"kb_read","version":1,"op":"kb.read","description":"Read one full memory/minecraft entry by id from a kb_search result (for example block:oak_stairs, recipe:lantern, palette:cottage, mechanic:gravity). Read-only. args_json: {id}."}
   ]

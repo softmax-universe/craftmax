@@ -21,7 +21,8 @@ const baselineOps = ['mc.goto', 'mc.query', 'mc.dig', 'mc.place', 'mc.give', 'mc
 const ops = new Set([...baselineOps, 'mc.fill_area', 'mc.clear_area', 'mc.blueprint']);
 // memory/minecraft lookups run host-locally against the bundled offline KB: no body capability, no world effect.
 const kbOps = new Map([['kb.search', 'kb_search'], ['kb.read', 'kb_read']]);
-const skills = ['request_capability', 'factory_ticket', 'come', ...Array.from(ops, op => op.slice(3)), ...kbOps.values()];
+const planningSkills = ['expand_build_brief', 'compose_site_plan', 'refine_build_details'];
+const skills = ['request_capability', 'factory_ticket', 'come', ...Array.from(ops, op => op.slice(3)), ...planningSkills, ...kbOps.values()];
 const maxArgsBytes = 4096;
 const id = () => randomBytes(16).toString('hex');
 // Which graph node sends each guest event kind (telemetry only).
@@ -59,12 +60,18 @@ export const NATIVE_DECISION_SCHEMA = Object.freeze({
 
 function decisionSchema(advertisedOps, learned = []) {
   const allowed = advertisedOps ?? baselineOps;
-  const available = skills.filter(skill => ['request_capability', 'factory_ticket'].includes(skill) || [...kbOps.values()].includes(skill) || allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
+  const available = skills.filter(skill => ['request_capability', 'factory_ticket'].includes(skill) || planningSkills.includes(skill) || [...kbOps.values()].includes(skill) || allowed.includes(skill === 'come' ? 'mc.goto' : 'mc.' + skill));
   const schema = structuredClone(NATIVE_DECISION_SCHEMA);
   const [noAction, action] = schema.properties.action.anyOf;
   if (available.length) {
     action.properties.skill.enum = [...available,...learned.map(s => s.id)];
-    schema.properties.actions.anyOf[1].items.properties.skill.enum = [...available,...learned.map(s => s.id)];
+    const physical = [...available.filter(skill => !planningSkills.includes(skill)),...learned.map(s => s.id)];
+    if (physical.length) {
+      // structuredClone preserves the shared STEP_SCHEMA alias; split it before narrowing.
+      schema.properties.actions.anyOf[1].items = structuredClone(action);
+      schema.properties.actions.anyOf[1].items.properties.skill.enum = physical;
+    }
+    else schema.properties.actions = { type: 'null' };
   } else {
     schema.properties.action = noAction;
     delete schema.properties.actions;
@@ -649,7 +656,7 @@ export class NativeProduct {
       (world ? `\n\n## Remembered Builds (memory/world)\n${WORLD_INSTRUCTION}\n` + world.builds.map(b =>
         `- ${b.name}: ${coordText(b.bounds.min)} to ${coordText(b.bounds.max)}, center ${coordText(b.center)}, floor y ${b.floor_y}, ${b.materials.join(', ')}`).join('\n') : '');
   }
-  async chat(text, { correlation_id = id(), ownerSnapshotJson } = {}) {
+  async chat(text, { correlation_id = id(), ownerSnapshotJson, memoryContextJson } = {}) {
     this.check();
     if (this.turnBusy || this.pausing || this.needsRecovery) throw Error('native product busy or awaiting recovery Stop');
     if (!validNativeChat(text) ||
@@ -689,9 +696,18 @@ export class NativeProduct {
         this.check(epoch);
         this.tel('goal', this.body, text, correlation_id);
         const advertised_ops = this.advertisedOps;
-        await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request',
-          { intent: text, play_profile: this.playProfile, ...(advertised_ops && { advertised_ops }),
-            ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) }, correlation_id);
+        const payload = { intent: text, play_profile: this.playProfile, ...(advertised_ops && { advertised_ops }),
+          ...(ownerSnapshotJson !== undefined && { owner_snapshot_json: ownerSnapshotJson }) };
+        if (memoryContextJson !== undefined && Buffer.byteLength(memoryContextJson) <= 16384) {
+          const seq = Number.MAX_SAFE_INTEGER;
+          const event = { source: NATIVE_PRODUCT_SOURCES.user, kind: 'user.request',
+            payload: { ...payload, memory_context_json: memoryContextJson },
+            correlation_id, seq, logical_time: seq };
+          // Advisory recall is optional; never let escaped memory overflow the host frame.
+          if (fitsCogletRequest({ op: 'event', guest: 'product', event }, this.maxRequestBytes))
+            payload.memory_context_json = memoryContextJson;
+        }
+        await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'user.request', payload, correlation_id);
         this.requestCommitted = true;
         await this.flushSteering(epoch);
       }, epoch);
