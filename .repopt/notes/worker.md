@@ -1,6 +1,6 @@
 # CraftMax worker notes
 
-- Product: two local plan-validation retries/turn; errors never count as adapter receipts. Architecture normalizes advisory input; mutation guards stay strict.
+- Product: 2 local plan retries; advisory-only normalization.
 
 - Coworld: durable inbox byte cursor, no cap raises/rewrites. Real Wasm/reopen: `coworld-native.test.mjs`; offline16≠native.
 
