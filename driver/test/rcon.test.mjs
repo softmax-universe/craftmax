@@ -6,7 +6,7 @@ import {once} from 'node:events';
 import { Rcon } from '../src/rcon.mjs';
 
 /** A fake Minecraft RCON server: checks the password, echoes commands, answers unknown types like vanilla. */
-function fakeServer(password, {rejectPipelining = false} = {}) {
+function fakeServer(password, {rejectPipelining = false, disconnectOn = 0} = {}) {
   const server = net.createServer((sock) => {
     let buf = Buffer.alloc(0);
     let responsePending = false;
@@ -22,6 +22,7 @@ function fakeServer(password, {rejectPipelining = false} = {}) {
         const len = buf.readInt32LE(0), id = buf.readInt32LE(4), type = buf.readInt32LE(8);
         const body = buf.toString('utf8', 12, 4 + len - 2);
         buf = buf.subarray(4 + len);
+        if (type === disconnectOn) { sock.destroy(); return; }
         if (type === 3) send(body === password ? id : -1, 2, '');
         else if (type === 2) {
           const reply = () => {
@@ -65,6 +66,24 @@ test('fixture closes acquired RCON when owner join fails (process exits without 
   assert.equal(signal,null,output);
   assert.equal(code,1,output);
   assert.match(output,/Owner disconnected before spawn/);
+});
+
+for (const disconnectOn of [2, 200]) test(`disconnect during RCON ${disconnectOn === 2 ? 'command' : 'marker'} clears its long timer`, async t => {
+  const server = await fakeServer('pw', {disconnectOn});
+  t.after(() => server.close());
+  const module = new URL('../src/rcon.mjs', import.meta.url).href;
+  const child = spawn(process.execPath, ['--input-type=module', '-e', `
+    import assert from 'node:assert/strict';
+    import {Rcon} from ${JSON.stringify(module)};
+    const r = await Rcon.connect({port:${server.address().port},password:'pw',timeoutMs:10000});
+    await assert.rejects(r.run('list'), /connection closed/);
+  `], {stdio:['ignore','ignore','pipe']});
+  let output = ''; child.stderr.on('data', b => output += b);
+  const timer = setTimeout(() => child.kill('SIGKILL'), 750);
+  t.after(() => { clearTimeout(timer); child.kill('SIGKILL'); });
+  const [code, signal] = await once(child, 'exit');
+  assert.equal(signal, null, output || 'RCON timeout retained after disconnect');
+  assert.equal(code, 0, output);
 });
 
 test('runs commands in order and joins split responses', async () => {

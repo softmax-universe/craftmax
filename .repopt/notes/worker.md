@@ -4,6 +4,8 @@
 - SDK hello: plain bad_args retry once/same socket; pose opt-in.
 - FSF: `fsf-body.md`, `test/fsf-*.test.mjs`; bind pre-start, preserve floats/epochs, no replay. Mutations reserve until terminal/Stop/body.gone; Follow60s. Transport loss retains uncertainty; reads release. Inventory pins route/epoch/seq, traces owned routes. Paper HUD needs exact shown; validate IDs early.
 - BQ-3: `evals/build-quality/PAPER.md`; restart preserves named WAL/custody; pending≠terminal. Owner uses ended protocol; RCON test owns port/reporter.
+- BQ-3: `evals/build-quality/PAPER.md`; restart preserves WAL/custody; pending≠terminal. Owner uses ended protocol. RCON settlement clears timers and both IDs; `driver/test/rcon.test.mjs` owns ports/process-exit proof.
+- Terminal wake: Node24, `AIDE2_HARNESS_V4=../aide-harness-v4`; `test/terminal-wake.integration.mjs`.
 - Fabric claims OFF; fixtures: `enforce-claims=true`. Creative retains protection. Bubbles: owner-only/pre-spawn/nonpersistent; mocks≠visual proof. HUD: ActionBar, not system-chat overlay.
 - FD-1: multi-helper mc_reply; prose stays in Deck. Pinned hello uses owned routes; mc_heard uses owner speaker.
 - Profiles: strip metadata, latch revocation, cancel with Stop receipts.

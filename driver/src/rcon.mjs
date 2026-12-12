@@ -71,7 +71,9 @@ export class Rcon {
     const parts = [];
     let markerSent = false;
     const done = new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { this.waiting.delete(id); this.waiting.delete(marker); reject(new Error(`rcon timeout: ${command}`)); }, this.timeoutMs);
+      const cleanup = () => { clearTimeout(timer); this.waiting.delete(id); this.waiting.delete(marker); };
+      const fail = error => { cleanup(); reject(error); };
+      const timer = setTimeout(() => fail(new Error(`rcon timeout: ${command}`)), this.timeoutMs);
       this.waiting.set(id, { push: (body) => {
         parts.push(body);
         // Paper's RCON parser closes when EXEC and marker arrive in one read.
@@ -81,8 +83,8 @@ export class Rcon {
           markerSent = true;
           this.sock.write(packet(marker, 200, ''));
         }
-      }, reject });
-      this.waiting.set(marker, { push: () => { clearTimeout(timer); this.waiting.delete(id); this.waiting.delete(marker); resolve(parts.join('')); }, reject });
+      }, reject: fail });
+      this.waiting.set(marker, { push: () => { cleanup(); resolve(parts.join('')); }, reject: fail });
     });
     this.sock.write(packet(id, EXEC, command));
     return done;
