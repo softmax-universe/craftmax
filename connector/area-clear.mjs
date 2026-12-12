@@ -165,6 +165,9 @@ export class AreaClears {
       this.#observed.set(p.body,{...(old?.route===route?old:{}),route,
         owner:{...(old?.route===route?old.owner:{}),stop_epoch:p.data.stop_epoch}});
       if(j?.active&&!j.terminal)this.#cancel(j,'owner_stopped');
+      // A scoped watchdog Stop that lost the race to an owner Stop under the old epoch is
+      // superseded: the adapter stopped this body, so the fenced job holds nothing.
+      else if(j?.active&&j.terminal&&j.scopedStop&&j.stop_unconfirmed){j.stop_unconfirmed=false;j.active=false;clearTimeout(j.timer);this.#ended(j);}
       return;
     }
     if(method==='body.appeared') {

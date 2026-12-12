@@ -369,7 +369,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     currentTurns.set(target, correlation);
     faceLabel = undefined;
     for (const stall of sidecar.view.watchdog_stalls ?? []) {
-      if (stall.body === target && stall.paused) sidecar.emit('watchdog.clear', stall);
+      if (stall.body === target) sidecar.emit('watchdog.clear', stall);
     }
     const watch = watchTurn(target, product, correlation);
     const pending = product.chat(text, { correlation_id: correlation });

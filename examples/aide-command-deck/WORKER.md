@@ -8,3 +8,5 @@ Required invariants for `watchdog*.mjs`, `native-deck.mjs` (`watchTurn`) and `si
 - Registered control coglet (`watchdog-control-coglet.mjs`, publisher path only) blocks validated task IDs with revision CAS; never a global goal pause or global Controller shutdown. Typed build/clear jobs are retired by exact job ID (`stopJob`).
 - Terminal `timed_out` partial mutations and `unknown` outcomes break stale zero streaks; lookup failures invalidate zero streaks. Missing evidence never pauses.
 - Clear progress counts `cells_done`; controller counters use high-water marks; observation ops never count.
+- Scope note: the native launcher has no `CreativeBuilds`/`AreaClears` bridge, so `watchdog-control*.mjs` typed-job retirement is library-level (tested via `stopJob`) until a native launcher wires those controllers; native turns are covered by `native-deck.mjs` `watchTurn`.
+- A successor turn clears every prior stall for its body, paused or not.

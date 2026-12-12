@@ -495,3 +495,26 @@ test('watchdog clear Stop retries keep the original epoch even after an owner ep
   assert.equal(stops().length,3);
   held.resolve({source:'local'});
 });
+
+test('an owner Stop that races a rejected watchdog Stop supersedes it and frees the body',async t=>{
+  const {c,m,start}=setup(t),held=deferred();
+  let epoch='default';
+  c.handler=a=>{
+    if(a.op!=='mc.stop')return held.promise;
+    if(a.args.owner_stop_epoch!==undefined && a.args.owner_stop_epoch!==epoch)
+      return adapter(a,{status:'rejected',code:'authority_revoked'});
+    return c.apply(a);
+  };
+  const {initial,status}=start();
+  await until(()=>c.calls.length===1);
+  const retire=watchdogJobRetirement({clears:m},body),jobs=[{controller:'clears',id:initial.job_id}];
+  const retirement=retire(jobs);
+  epoch='next';
+  c.state({owner:{online:true,stop_epoch:epoch}});
+  await assert.rejects(retirement,/not acknowledged/);
+  assert.equal(status().stop_unconfirmed,true);
+  c.emit('notification',{server:'s',message:{method:'body.stopped',params:{body,data:{reason:'owner_stop',stop_epoch:'next'}}}});
+  assert.equal(m.active(body,initial.job_id),false);
+  assert.equal(status().stop_unconfirmed,false);
+  held.resolve({source:'local'});
+});

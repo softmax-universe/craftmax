@@ -85,9 +85,9 @@
   },
   "connector/area-clear.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "c24b7915e38f09e8d47d25b5c9d96fe828e68bf8a1980928e4ae598809d4b1e3",
-    "callsSignature": "067296153e0e1517fd74b1059e6849a37ac88859ee8aefadc3c9bc7fcf34e24d",
-    "callCount": 216,
+    "executableSignature": "a7e7bcc435a9703d6762e5776bc74c13a00b7936f33d4fae5dceb3e7621c54e2",
+    "callsSignature": "3681a526e068d6589b71821b65412803841afe18785693e9040b075328fcf3c3",
+    "callCount": 218,
     "sendSites": [
       {
         "context": "<module>/AreaClears/#barrier/task",
