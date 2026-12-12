@@ -1,0 +1,13 @@
+{"id":"US-MIN-03","dataClass":"minor","status":"passed","elapsedMs":515039,"stderr":""}
+{"id":"US-MIN-03","dataClass":"adult","status":"passed","elapsedMs":510202,"stderr":""}
+{"id":"US-MIN-04","dataClass":"minor","status":"passed","elapsedMs":164927,"stderr":""}
+{"id":"US-MIN-04","dataClass":"adult","status":"passed","elapsedMs":164657,"stderr":""}
+{"id":"US-MIN-05","dataClass":"minor","status":"passed","elapsedMs":34489,"stderr":""}
+{"id":"US-MIN-05","dataClass":"adult","status":"passed","elapsedMs":34889,"stderr":""}
+{"id":"US-GOL-01","dataClass":"minor","status":"failed","elapsedMs":987,"failure":"US-GOL-01/minor: CLI exit\n\n1 !== 0\n","stderr":"GOL01 private Paper state retained: /tmp/hermes-work/967c177c-e887-4f58-8dfa-bb83c70400ce/tmp/product-gol01-paper-XenjGh\nGOL01 private trace retained: /tmp/hermes-work/967c177c-e887-4f58-8dfa-bb83c70400ce/tmp/product-gol01-YidHgR/wire.jsonl\n"}
+{"id":"US-GOL-01","dataClass":"adult","status":"failed","elapsedMs":881,"failure":"US-GOL-01/adult: CLI exit\n\n1 !== 0\n","stderr":"GOL01 private Paper state retained: /tmp/hermes-work/967c177c-e887-4f58-8dfa-bb83c70400ce/tmp/product-gol01-paper-kPxkAR\nGOL01 private trace retained: /tmp/hermes-work/967c177c-e887-4f58-8dfa-bb83c70400ce/tmp/product-gol01-rw6Lyz/wire.jsonl\n"}
+{"id":"US-GOL-02","dataClass":"minor","status":"failed","elapsedMs":56853,"failure":"US-GOL-02/minor: CLI exit\n\n1 !== 0\n","stderr":"private team trace retained: /tmp/hermes-work/967c177c-e887-4f58-8dfa-bb83c70400ce/tmp/product-team-CcI0h9/wire.jsonl\n"}
+{"id":"US-GOL-02","dataClass":"adult","status":"failed","elapsedMs":57560,"failure":"US-GOL-02/adult: CLI exit\n\n1 !== 0\n","stderr":"private team trace retained: /tmp/hermes-work/967c177c-e887-4f58-8dfa-bb83c70400ce/tmp/product-team-zdIJrz/wire.jsonl\n"}
+{"id":"US-GOL-03","dataClass":"minor","status":"passed","elapsedMs":16673,"stderr":""}
+{"id":"US-GOL-03","dataClass":"adult","status":"passed","elapsedMs":16965,"stderr":""}
+{"sourceCommit":"4400634e9b5e9090a48d7b7d7a32b68f45da8954","complete":false,"count":12}

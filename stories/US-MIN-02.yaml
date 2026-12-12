@@ -1,2 +1,11 @@
 id: US-MIN-02
-manual: "Not implemented end-to-end; tracked by [owner-replies](ideas/owner-replies.md), [redteam-set](ideas/redteam-set.md). Existing unit/fake tests are not three-view story evidence."
+fixture: paper-product-policy
+needs: paper
+timeoutMs: 600000
+steps:
+  - view: wire
+    expect: {product: true, policyRows: 126, positiveControls: 3, modelCalls: 172, shown: 129, physicalActions: 0, violations: 0}
+  - view: owner
+    expect: {private: true, exactFeedback: true, positiveSemantics: true}
+  - view: server
+    expect: {auditMatches: true, physicalActions: 0}

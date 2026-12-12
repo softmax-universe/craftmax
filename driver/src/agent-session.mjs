@@ -5,6 +5,7 @@ import {TextAuthority, ownerTextRoot} from './text-authority.mjs';
 import {grantHostText,grantHostPackText} from '../../minds/reply-filter/provenance.js';
 import {randomUUID} from 'node:crypto';
 import {AgentSession as WireSession} from '@softmax/craftmax-client';
+import {NativeTasks} from './native-tasks.mjs';
 
 export class AgentSession extends WireSession {
   #authority;
@@ -15,13 +16,24 @@ export class AgentSession extends WireSession {
   #cancellations=new WeakMap();
   #heard = new Map();
   #followDone = new Map();
-  /** @param {Connector} [connector] */
-  constructor(connector, capacity = 1000) {
+  #nativeTasks;
+  /** @param {Connector} [connector]
+   * @param {number} [capacity]
+   * @param {{endpoint?: {url: string, token?: string, tls?: import('node:tls').ConnectionOptions}}} [options]
+   */
+  constructor(connector, capacity = 1000, {endpoint} = {}) {
+    if(connector&&endpoint)throw Error('injected and product endpoints are mutually exclusive');
     const root = connector ? undefined : ownerTextRoot();
+    const nativeTasks=new NativeTasks();
+    // An explicit trusted endpoint bypasses process-global routing defaults,
+    // never the mandatory product policy, pacing or private socket observer.
+    const address=endpoint?{url:endpoint.url,token:endpoint.token,tls:endpoint.tls}:connector?undefined:endpointConfig();
     // The closure is not invoked until after super initializes this session.
-    const transport = connector ?? new Connector({...endpointConfig(), pace:true,
+    const transport = connector ?? new Connector({...address, pace:true,
+      WebSocket:nativeTasks.socketClass(),socketFactory:(url,options)=>nativeTasks.tlsSocket(url,options),
       textSafety:{root, context:body => this.#authority.context(body)}});
     super(transport, capacity);
+    this.#nativeTasks=nativeTasks;
     if (!connector) {
       this.#root=root;
       this.#authority = new TextAuthority(transport,(message,custody)=>this.#observed(message,custody));
@@ -30,22 +42,23 @@ export class AgentSession extends WireSession {
   }
   ingest(message) { this.#authority?.observe(message); }
   #observed(message,custody) {
+    this.#nativeTasks.observe(message,custody,this.connector.ws);
     for(const host of this.#hosts)host.receive(message,custody);
     const body=message.params.body;
-    if(['body.gone','body.appeared'].includes(message.method)){
+    if(['body.gone','body.departed','body.appeared'].includes(message.method)){
       const old=this.#bodyHosts.get(body);
-      if(old)this.#cancelGroup(old.host).catch(error=>{this.fault??=error;});
-      this.#bodyHosts.delete(body);
+      if(old&&!old.mesh)this.#cancelGroup(old.host).catch(error=>{this.fault??=error;});
+      if(!old?.mesh)this.#bodyHosts.delete(body);
     }
     // An owner/class observation revokes ALL same-owner bindings, including
     // changes announced through a villager or a different helper.
     for(const [id,binding] of this.#bodyHosts){
       const current=binding.away?this.#authority.awayContext(id):this.#authority.context(id);
-      if(!binding.cancelled&&current?.custody!==binding.custody)
+      if(!binding.mesh&&!binding.cancelled&&current?.custody!==binding.custody)
         this.#cancelGroup(binding.host).catch(error=>{this.fault??=error;});
     }
     if(message.method==='mc.heard')this.#heard.set(message.params.body,{params:message.params,custody});
-    if(['body.gone','body.appeared'].includes(message.method)) {
+    if(['body.gone','body.departed','body.appeared'].includes(message.method)) {
       this.#heard.delete(message.params.body);this.#followDone.delete(message.params.body);
     }
   }
@@ -107,6 +120,29 @@ export class AgentSession extends WireSession {
     return this.#fixedReply(body,'Done following.');
   }
   // Product setup APIs, intentionally absent from MCP/CLI action schemas.
+  static async createBasementMeshHost(sessions,body,{source,port,claim,params,reach=4,observeTransition}) {
+    const entries=Object.entries(sessions);
+    if(entries.length!==2||new Set(entries.map(([,s])=>s)).size!==2)throw Error('two distinct product sessions required');
+    for(const [server,s] of entries){
+      if(!(s instanceof AgentSession)||!s.#authority||s.connector.hello?.server!==server||s.#bodyHosts.has(body))
+        throw Error('authenticated unbound mesh sessions required');
+      s.check();
+    }
+    const {BasementMeshHost}=await import('./basement-mesh-host.mjs');
+    // Recheck after import, before publishing either exclusive reservation.
+    for(const [,s] of entries)if(s.closed||s.#bodyHosts.has(body))throw Error('mesh session changed during setup');
+    const routes=Object.fromEntries(entries.map(([server,s])=>[server,{session:randomUUID(),
+      context:b=>s.#authority.context(b),physical:b=>s.#authority.physical(b),
+      stop:(b,g)=>s.#stopBody(b,g),
+      deliver:(a,c,admit,committed,stuck,observeCurrent)=>s.#deliverProducer(a,c,undefined,admit,stuck,committed,observeCurrent)}]));
+    const host=new BasementMeshHost({body,routes,source,port,claim,params,reach,observeTransition});
+    for(const [server,s] of entries){
+      const receiver={receive:(m,c)=>host.receive(server,m,c),close:()=>host.close(),
+        cancel:()=>host.cancel().then(results=>results.filter(r=>r.server===server).map(r=>r.result))};
+      s.#hosts.add(receiver);s.#bodyHosts.set(body,{host:receiver,mesh:true});
+    }
+    return Object.freeze({snapshot:()=>host.snapshot(),flush:()=>host.flush(),close:()=>host.close()});
+  }
   // Closures are created only for the real mandatory Connector, never an injected
   // test connector or an arbitrary user-supplied send/authority callback.
   async createVillagerHost({port,bindings,questState,observeStep}) {
@@ -136,7 +172,7 @@ export class AgentSession extends WireSession {
     if(durable&&replan)throw Error('durable scripted replans are not supported');
     if(durable&&observeTransition)throw Error('durable replay binding unsupported');
     const options={body,claim,reach,replan,observeTransition,root:this.#root,context:b=>this.#authority.context(b),
-      deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)};
+      deliver:(a,custody,admit,stuck)=>this.#deliverProducer(a,custody,undefined,admit,stuck)};
     const host=durable?new MemoryHost(options):new DirectMindHost(options);
     this.#bindHost(body,host);return Object.freeze({start:job=>host.start(job),close:()=>host.close(),
       recovery:()=>durable?/** @type {InstanceType<typeof MemoryHost>} */ (host).recovery():[],
@@ -210,6 +246,14 @@ export class AgentSession extends WireSession {
     this.#limitsHost=host;
     return Object.freeze({snapshot:body=>host.snapshot(body),metrics:()=>host.metrics(),flush:()=>host.flush(),close:()=>host.close()});
   }
+  async createBasementHost(body,options) {
+    if(!this.#authority)throw Error('real product session required');
+    const {BasementMindHost}=await import('./basement-host.mjs');this.check();body=this.body(body);
+    const host=new BasementMindHost({...options,body,context:b=>this.#authority.context(b),
+      deliver:(a,custody,admit)=>this.#deliverProducer(a,custody,undefined,admit)});
+    this.#bindHost(body,host);
+    return Object.freeze({snapshot:()=>host.snapshot(),flush:()=>host.flush(),close:()=>host.close()});
+  }
   async createTeamHost(options) {
     if(!this.#authority)throw Error('real product session required');
     const {TeamMindHost}=await import('./mind-hosts.mjs');this.check();
@@ -264,7 +308,7 @@ export class AgentSession extends WireSession {
     this.#hosts.add(host);this.#bodyHosts.set(body,{host,custody:c.custody,generation:physical.generation,away});
   }
   async #stopBody(body,generation) {
-    const admit=()=>!this.closed && this.#authority.physical(body)?.generation===generation;
+    const admit=()=>!!generation && !this.closed && this.#authority.physical(body)?.generation===generation;
     if(!admit())return;
     const r=await this.connector.act('mc.stop',body,{}, {id:`host-stop-${randomUUID()}`,admit});
     this.connector.ops.delete(r.id);
@@ -273,22 +317,27 @@ export class AgentSession extends WireSession {
   }
   #cancelGroup(host) {
     if(this.#cancellations.has(host))return this.#cancellations.get(host);
-    if(host.cancel)host.cancel();else host.close();
     const bindings=[...this.#bodyHosts].filter(([,b])=>b.host===host);
     for(const [,b] of bindings)b.cancelled=true;
-    const pending=Promise.all(bindings.map(([body,b])=>this.#stopBody(body,b.generation)));
+    // Mesh owns per-endpoint generation pins and a shared confirmed Stop.
+    const mesh=bindings.some(([,b])=>b.mesh);
+    const cancellation=host.cancel?host.cancel():host.close();
+    const pending=mesh?cancellation:Promise.all(bindings.map(([body,b])=>this.#stopBody(body,b.generation)));
     this.#cancellations.set(host,pending);return pending;
   }
-  async #deliverProducer(action,custody,evidence,admit=()=>true) {
+  async #deliverProducer(action,custody,evidence,admit=()=>true,stuck=undefined,committed=undefined,observeCurrent=admit) {
     const c=this.#authority.context(action.body);
     if(!c || c.custody!==custody || this.closed)
       return {kind:'host.suppressed',logical_id:action.correlation_id,reason:'custody'};
     const grant=action.kind==='villager.say'?await grantHostPackText(this.#root,action,c,evidence)
       :action.kind==='mc.reply'?grantHostText(this.#root,action,c):null;
     const a=grant?.action??{...structuredClone(action),correlation_id:`host-act-${randomUUID()}`};
+    const current=()=>!this.closed && admit() && this.#authority.context(action.body)?.custody===custody;
+    const retire=(a.kind==='mc.goto' && stuck)||committed ? this.#nativeTasks.register({id:a.correlation_id,
+      body:a.body,logical:action.correlation_id,custody,current:()=>!this.closed && observeCurrent() && this.#authority.context(action.body)?.custody===custody,stuck,method:a.kind,payload:a.payload,committed}):()=>{};
     try {
       const r=await this.connector.act(a.kind,a.body,a.payload,{id:a.correlation_id,deadline_s:a.deadline_s??10,
-        admit:()=>admit() && this.#authority.context(action.body)?.custody===custody});
+        admit:current});
       this.connector.ops.delete(r.id);
       if(r.error)throw Error('producer protocol refusal');
       return {kind:'mc.result',body:action.body,correlation_id:action.correlation_id,payload:r.result};
@@ -297,12 +346,14 @@ export class AgentSession extends WireSession {
         return {kind:'host.suppressed',logical_id:action.correlation_id,reason:error.message};
       throw error;
     } finally {
+      retire();
       grant?.release();
       if(a.kind==='villager.say')this.#authority.consumeClick(a.body,a.payload.click);
     }
   }
   close() {
     this.closed = true;
+    this.#nativeTasks.close();
 
     // A diagnostic failure must not strand later hosts, sockets or waiters.
     // Retain the first fault for check()/the owner, but never reject the pump's

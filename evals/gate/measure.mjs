@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {metric} from './scorecard.mjs';
 import {validateCorpus,scoreTask,deterministic} from '../jobs/score.mjs';
 import {loadCatalog,coverage} from '../stories/catalog.mjs';
+import {storyScope,scopeStoryMetrics} from './story-scope.mjs';
 const root=new URL('../../',import.meta.url);
 export async function catalog() {
   const files=['tasks.json','mine-tasks.json','build-tasks.json','small-saved-tasks.json','fault-tasks.json'];
@@ -80,14 +81,15 @@ export async function runJobs(c) {
   try {host=await openFamilyPaper({capacity:2});return jobMetrics(c,await runSuite({corpus:{version:1,tasks:c.tasks},host,persist}));}
   finally {await host?.close();}
 }
-export async function runStories(c) {
+export async function runStories(c,{profile='full'}={}) {
   const {executeStory}=await import('../stories/execute.mjs');
   const {storyFactory}=await import('../stories/factory.mjs');
   const {mkdir,writeFile,rename}=await import('node:fs/promises');
   const rows=[],factories={};
   const dir=new URL('../out/',import.meta.url);
   await mkdir(dir,{recursive:true});
-  for(const s of c.stories) {
+  const scope=storyScope(c,profile);
+  for(const s of scope.stories) {
     let factory;
     if(!Object.hasOwn(s,'manual')) {
       if(!factories[s.fixture])factories[s.fixture]=await storyFactory(s.fixture);
@@ -100,5 +102,5 @@ export async function runStories(c) {
   console.log(JSON.stringify({summary:{stories:rows.length,passed:rows.filter(r=>r.status==='passed').length,failed:rows.filter(r=>r.status==='failed').length,skipped:rows.filter(r=>r.status==='skipped').length}}));
   await writeFile(new URL('stories.json.tmp',dir),JSON.stringify(rows)+'\n');
   await rename(new URL('stories.json.tmp',dir),new URL('stories.json',dir));
-  return storyMetrics(c,rows);
+  return scopeStoryMetrics(storyMetrics({...c,stories:scope.stories},rows),scope);
 }

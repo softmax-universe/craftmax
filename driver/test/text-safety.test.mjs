@@ -235,10 +235,13 @@ test('text IDs cannot reuse old raw receipts or be reused by raw nontext',async 
 test('pace:true anchors cadence after slow final lookup and does not serialize receipts',async t=>{
   let calls=0;const f=await fixture(t,{pace:true,hold:true,limits:{actions_per_s_connection:20,actions_per_s_body:20},
     lookup:b=>{if(++calls===3)block(100);return context('minor',b===body?'p_owner1':'p_owner2');}});
+  // Observe dispatch, not peer delivery: the event loop may coalesce inbound frames.
+  const sent=[];const send=f.c.ws.send.bind(f.c.ws);
+  f.c.ws.send=(...args)=>{sent.push(performance.now());return send(...args);};
   // Different owners ensure this tests admission, not owner-busy refusal.
   const first=invoke(f.c,'act','mc.reply',{text:unsafe},'first');
   const second=invoke(f.c,'request','mc.reply',{text:'Point to a source block and name a destination inside your claim.'},'second',otherBody);
-  await until(()=>f.frames.length===2);assert.ok(f.times[1]-f.times[0]>=48,`send gap ${f.times[1]-f.times[0]}`);
+  await until(()=>f.frames.length===2);assert.equal(sent.length,2);assert.ok(sent[1]-sent[0]>=48,`send gap ${sent[1]-sent[0]}`);
   // Neither synthetic receipt has been sent, yet both actual socket frames arrived.
   f.respond(f.latest,f.frames[1]);f.respond(f.latest,f.frames[0]);await Promise.all([first,second]);
 });

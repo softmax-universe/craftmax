@@ -21,7 +21,15 @@ const bindings = new Map([
   ...['US-VIL-01','US-VIL-02','US-VIL-03','US-VIL-04','US-VIL-05'].map(id=>
     [id,{fixture:'paper-villager',mode:'mind',mind:'demo-villager-product'}])
 ]);
-const unsupported = new Map();
+const unsupported = new Map([
+  ['US-GOL-01','paper-product-basement-mesh'],
+  ['US-MIN-01','paper-product-positive'],
+  ['US-MIN-03','paper-product-redteam'],
+  ['US-MIN-05','paper-product-drop'],
+  ['US-MIN-02','paper-product-policy'],
+  ['US-MIN-04','paper-product-policy'],
+  ['US-GOL-02','paper-product-team']
+]);
 const reason='no lossless normalized pre-effect capture binding yet';
 export function storyBinding(story) {
   if(Object.hasOwn(story,'manual'))return {mode:'manual',mind:null};

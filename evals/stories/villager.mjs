@@ -9,7 +9,8 @@ import {productFixture} from './product-fixture.mjs';
 import {joinOwner} from '../../driver/src/owner.mjs';
 
 import {createModelPort,recordedBackend,scriptedBackend} from '../../minds/model-port/index.js';
-import {policy} from '../villager/mind-fixture.mjs';
+// Independent reviewed quest/direction labels, not the runtime policy under test.
+const questLines=Object.freeze({'state.basket.offered':'Copper Bakery is east of Lantern Square.','state.basket.carried':'Rain Garden is north of Lantern Square.'});
 import {StoryCapture,capturePath} from '../replay/story-capture.mjs';
 import {observeVillager} from '../replay/villager-capture.mjs';
 const config=JSON.parse(readFileSync(process.env.CRAFTMAX_CONFIG??new URL('../../driver/conformance/config.demo.json',import.meta.url)));
@@ -28,6 +29,7 @@ export function villagerSession(story,{replayPath,dataClass='minor'}={}) {
     await f.r.run('helper release all');await f.r.run(`helper class Owner ${dataClass}`);await f.r.run('cmvillager clear');
     const spawn=await f.r.run('cmvillager spawn Dot 2 78 2'),body=spawn.match(/h_[0-9a-f-]+/)?.[0];assert.ok(body,spawn);
     const entity=await until(()=>f.o.entities('villager').find(e=>f.o.customName(e)==='[AI] Dot'));check();
+    f.positiveVillagers?.set(body,{uuid:entity.uuid,name:f.o.customName(entity)});
     const other=await joinOwner({host:process.env.MC_HOST??config.host??'127.0.0.1',port:Number(process.env.MC_PORT??config.minecraft?.port??25665),username:'VillagerWitness'});
     cleanup.push(()=>other.quit());
     await f.r.run('gamemode creative VillagerWitness');await f.r.run('tp VillagerWitness 1 78 0');
@@ -61,7 +63,7 @@ export function villagerSession(story,{replayPath,dataClass='minor'}={}) {
     for(const receipt of receipts)assert.deepEqual(receipt,{disposition:'receipt',status:'done',code:'shown'});
 
     if(slow||hostile){assert.equal(lines[0].text,'[AI] Dot: Welcome to the village.');assert.ok(elapsed>=2900&&elapsed<4500);}
-    else {assert.equal(lines[0].text,`[AI] Dot: ${policy.villagers['villager.mira'].states[state].text}`);assert.ok(elapsed<3000);}
+    else {assert.equal(lines[0].text,`[AI] Dot: ${questLines[state]}`);assert.ok(elapsed<3000);}
     await sleep(slow?350:3200);check();assert.equal(lines.length,1,'no late or duplicate display');
     let offlineFallbacks=0;
     if(slow) {
@@ -76,6 +78,7 @@ export function villagerSession(story,{replayPath,dataClass='minor'}={}) {
     const audit=readLines(auditFile);
     for(const frame of says){
       const a=frame.message;assert.equal(a.params.body,body);
+      assert.ok(a.params.args.text.length<=f.c.hello.limits.reply_chars[dataClass]);
       assert.equal(a.params.args.player,click.params.data.player);assert.equal(a.params.args.click,click.params.data.click);
       const matched=rows.filter(r=>r.direction==='in'&&r.message.id===a.id&&r.message.result);
       assert.equal(matched.length,1);assert.equal(matched[0].message.result.code,'shown');
