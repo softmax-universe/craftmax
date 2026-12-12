@@ -43,6 +43,7 @@ const fixtureTools = new Set([
   'examples/aide-command-deck/native-deck.mjs', 'examples/aide-command-deck/native-models.mjs',
   'examples/aide-command-deck/native-conversation.mjs',
   'examples/aide-command-deck/run.mjs', 'examples/aide-command-deck/controls.mjs',
+  'examples/aide-command-deck/helper-spawn.mjs',
   'examples/aide-command-deck/sidecar.mjs',
   'examples/aide-command-deck/ui.mjs',
   'examples/aide-command-deck/voice.mjs', 'examples/aide-command-deck/voice-ui.mjs',

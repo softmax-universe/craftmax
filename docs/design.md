@@ -38,6 +38,16 @@ Key decisions on Softmax's side:
 - **AIDE at launch, Wasm coglets next.** Helpers launch on the AIDE backend that already drives coworld-minecraft. The coglet architecture is the target, and the launch build follows rules that keep that move cheap ([The helper runtime](#the-helper-runtime-aide-at-launch-wasm-coglets-next)).
 - **Golems and allays run a guarded fast loop** and call a model only when surprised or given a new instruction; villagers call a model on each click.
 
+## Local Flightdeck helper spawning
+
+An opt-in Flightdeck launcher can ask its local server to add an Allay or
+Silicon Golem for the already pinned owner. The HTTP edge checks exact loopback
+Host and Origin. The server resolves the opaque player ID and enforces native
+spawn policy. The Deck uses the console result to correlate the request with a
+fresh authenticated body announcement. Only the normal owned fleet observation
+can enroll the helper or allow target-lock selection.
+[Flightdeck launcher configuration](../examples/aide-command-deck/README.md#local-helper-spawning)
+
 ## Optional browser voice ingress
 
 `connector/voice/` supplies an opt-in browser audio ingress, not a second action

@@ -189,3 +189,9 @@ All instructions below remain active; backticked paths are repository-root-relat
 - Required owner give: assert exact component/count conservation, implicit owner only, four-block/same-world/both-claim gates and every post-callback fence. Unit wiring≠Paper proof; no partner approval prerequisite (David authorization).
 - Transfer replay: require real OWN07/20 both-class captures, stopped ports and exact guarded offline commands; full reducer receipts/memory, not transfer receipts alone.
 - Stop: hold Paper receipt; verify dispatch fence, working presence on refusal, confirmation clear. Rust: speech dedup across silence.
+
+## Incoming main instructions
+
+- Spawn: hold RCON success before authenticated owned appearance. Reject wrong-session/stale-epoch writes or enrollment/lock, online ABA, fabricated roster, foreign owner, missing cap.
+
+- Mandatory active instructions: [relocated judge notes](../../runbooks/pr86-relocated-judge-notes.md). Relocated verbatim; all remain in force.

@@ -36,3 +36,15 @@ test('creative sandbox goto crosses many former claim widths in one action',asyn
   assert.ok(distance(await serverPos(f),target)<=2.1);
   assert.deepEqual(f.c.violations,[]);
 });
+
+test('creative walker never fast-travels into distant unsupported air',async t=>{
+  const f=await fixture(t,{kind:'golem'});
+  assert.equal(f.data.capabilities.creative,true,'run with creative-helper=true, enforce-claims=false');
+  const start=await serverPos(f),target={x:100,y:180,z:100,r:1};
+  const result=(await f.c.act('mc.goto',f.body,target,{deadline_s:3})).result;
+  assert.notEqual(result.code,'arrived');
+  const end=await serverPos(f);
+  assert.ok(end.y<90,'walker must remain supported, not teleport into air');
+  assert.ok(distance(end,target)>32);
+  assert.ok(distance(start,end)<32);
+});

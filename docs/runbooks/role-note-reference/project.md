@@ -153,3 +153,34 @@ All instructions below remain active; backticked paths are repository-root-relat
 
 - Gateway episode joins: ready owner links tag wire rows; matching progress/receipts inherit the action episode across reconnects. Archived logs resume from acknowledged cursors after restart. `connector/gateway/README.md`.
 - Catalog plans: `node evals/build-quality/run.mjs --plan --tier 5`.
+
+## Incoming main instructions
+
+- Mandatory active instructions: [relocated project notes](../../runbooks/pr86-relocated-project-notes.md). Relocated verbatim; all remain in force.
+- Deck Factory pins Origin/custody. Fast applies guidance/native journal adds; tickets/promotion retain native contracts.
+- Stop fences dispatch; working intent/presence stay pending or refused. Custody loss clears. Confirm mc.stop before guest cancel/HUD clear or new work. Deadline/pending-event: replace WAL atomically, no replay. Other errors discard Stop. Await retired host close.
+- Deck restart preserves custody, rotates credentials, rejects ambiguity. Chat pins owner/body/adapter. Retained helpers require Paper Stop+guest cancel first. HUD/STT/Duplex pin selection/route. In-game Stop retires work/leases until the authenticated owner epoch matches.
+- Fabric 26.4: API 0.169.3+26.4, ViaProxy 3.5.0, Loader 0.20.1. Label historical FB3 evidence 26.3.
+- CB-7 fixed recorded cow/castle/tree acceptance: `evals/creative-build/README.md`; authored image-bound judgments are not live-model recognition or launch proof.
+- Preflight: `minds/core/build.README.md`.
+- Structure extent: shared `core/StructureQuery`, args-aware `BlockWork.Port.query`; TaskRunner resolves fresh owner pointing only without delegation. Require loaded+claimed before reads, fixed floor exclusion, six-face summary (64 offset/8192 candidates), no mutations or authority grant. Use gaze seed + confirmed floor; omitted floor is heuristic, `roof_y` max solid Y.
+- Face: `examples/aide-command-deck/face-presence.md`; pure reducer, authenticated FSF+Loop/Connector, bounded milestones. Moods need supported-adapter opt-in; plain HUD compatible.
+- AIDE2 typed jobs bind terminal outbox records to the app ID and hello thread at job start. Reconnect can deliver settled observations after the matching actuator registers again. Router admission carries only job ID/status/kind/code and grants no physical replay.
+- World-Memory: opt-in `CRAFTMAX_WORLD` pins per-world/owner advisory Blackboard (10 builds,32 facts/places). Confirmed partial/cancelled/timed-out area effects count; clear prunes confirmed cells only. `connector/test/world-memory.test.mjs` guards pure Node; integration adds WebSocket/AIDE. Native Deck `build-registry.mjs` persists owner/world structures, injects Slow `world_memory`, emits `memory.world`. Memory grants no visibility/modification authority.
+- Required invariant: helper head bubbles are owner-private before spawn, <=28 code points/two lines, absent while idle, non-persistent and UUID-PDC swept on enable/load/unload/disable. `HelperBubbles` owns lifecycle; ActionBar is PTT-only. Listening faces nearby same-world owner eyes.
+- Deck trace: README.
+- FSF: `examples/aide-command-deck/fsf-{events,body,intent}.md`; opt-in ingress/lease/read-only native mission/IntentReport projection; Factory returns tested patches only. Runtime/Face wiring and Factory remain open; no v4 task shim.
+- Deck ActionBar: staff RCON, pinned body/owner; PTT subtitles only, cursor/partials/final 2s/blank. No helper status fallback. Live TTL 3s; admission preserves final; cancelled turns never revive.
+- CB-4: `minds/design/critique.README.md` owns host-only rendered critique. Every result remains a draft without stock, claim or build authority; recorded-only default, no live-model selection.
+- Owner pose event fields require `owner_snapshot_v1` on the first successful hello. Session projection precedes the state byte cap and preserves legacy interaction fields.
+- Clearing: `mc.query ground` reports local visible support, not natural terrain; structure clears fix `floor_y` at the confirmed surface and begin at surface+1. Minecraft guidance stays in CraftMax hello, never the generic harness.
+
+- Mandatory active instructions: [successor integration preamble](../../runbooks/pr86-successor-project-preamble.md). Relocated verbatim; all remain in force.
+- Deck spawn pins owner/helper/session/presence; authenticated appearance gates enrollment/lock.
+- Replies #71: `minds/reply-filter/README.md`, `minds/replies/`. Strict default/minors, adult heuristic opt-in, adapter moderation mandatory. Connector/driver/raw `OwnerTextGate` mandatory: atomic menus/current-click villagers, shared fsynced owner drop/uncertainty hashes. AgentSession authenticated context; private job hosts preserve semantic provenance/claims/reach/recorded+scripted ports. Physical cancellation binds session/body generation independently of speech; SDK final admission only restricts. AST/import census fences effects/legacy reachability.
+- Direct builds serialize restock/exact shortages; close/custody loss fences polls. Wire237 cases per recorded/obedient backend,219 lines/0unsafe; full rates remain open (`evals/replies/STORY-MAP.md`). Story map requires product readiness+both classes; `--inventory` schema-only. MIN01 has an executable 27-case/17-entry collector pending final-source both-class qualification; MIN01/MIN03/GOL01 product readiness remains deferred. Legacy fixtures do not qualify; GOL03 private guard.
+- Adapter persistence: plugin `bodies.yml/classes.yml/safety.yml/opening.txt/actions.jsonl/villagers.yml/moderation.yml`. Never bypass moderation/owner-only delivery/killed latches; disconnect cancels without replay. Menu slot26 adapter Stop; villager click/say session-bound monotonic tokens; `/helper open` exclusion cancels in place (`switched_off`).
+- Owner-menu Stop: emit `body.stopped` (`owner_stop`, UUID `stop_epoch`) before runner cancellation receipts; rotate even idle/disconnected. `owner.stop_epoch` in appeared/state is stable across reconnect, new on body incarnation; runtime `mc.stop` does not rotate it.
+- Helper UX: permission-aware `/helper help`/Tab, configured spawn spelling/empty allowlist rejects; `HelperBodies` authorization/staff-only. `./gradlew test --tests '*HelperCommandTest'`.
+- Setup `AGENTS.md`, `docs/demo/`; conformance `driver/conformance/`, proxy `driver/src/faultproxy.mjs`; Fabric `adapter/fabric/README.md`, `demo/fabric-server.md`; survival `docs/survival-body-ops.md`; kit `demo/kit-selftest.md`.
+## Fixture body paths

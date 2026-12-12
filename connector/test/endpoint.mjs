@@ -13,7 +13,7 @@ export async function until(pred, timeout = 5000) {
     await sleep(5);
   }
 }
-export async function endpoint(t, { id = 'a', bodies = [bodyId(1)], hold = false, token = 'fixture-token', limits = {}, ops } = {}) {
+export async function endpoint(t, { id = 'a', bodies = [bodyId(1)], hold = false, token = 'fixture-token', limits = {}, ops, session } = {}) {
   const wss = new WebSocketServer({ host: '127.0.0.1', port: 0 });
   await once(wss, 'listening');
   const state = { id, wss, bodies, hold, limits, tokens: new Set([token]), messages: [], applications: [], connections: 0, latest: null,
@@ -37,7 +37,7 @@ export async function endpoint(t, { id = 'a', bodies = [bodyId(1)], hold = false
       state.messages.push(m);
       if (m.method === 'hello') {
         if (!state.tokens.has(m.params.token)) return ws.close(4001);
-        ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { version: '0.1', server: id,
+        ws.send(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { version: '0.1', server: id, ...(session && { session }),
           limits: { ...referenceLimits, deadline_s_max: 60, scan_radius_max: 16, reply_chars: { minor: 120, adult: 300 }, ...state.limits } } }));
         for (const body of bodies) state.announce(ws, body);
       } else {
