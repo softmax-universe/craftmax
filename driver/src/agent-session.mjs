@@ -30,7 +30,7 @@ export class AgentSession extends WireSession {
     const address=endpoint?{url:endpoint.url,token:endpoint.token,tls:endpoint.tls}:connector?undefined:endpointConfig();
     // The closure is not invoked until after super initializes this session.
     const transport = connector ?? new Connector({...address, pace:true,
-      WebSocket:nativeTasks.socketClass(),
+      WebSocket:nativeTasks.socketClass(),socketFactory:(url,options)=>nativeTasks.tlsSocket(url,options),
       textSafety:{root, context:body => this.#authority.context(body)}});
     super(transport, capacity);
     this.#nativeTasks=nativeTasks;

@@ -36,12 +36,13 @@ for(const dataClass of ['minor','adult']){
   await f.h.flush();assert.equal(calls,0);assert.deepEqual(f.sent,[]);assert.equal(f.h.snapshot().status,'idle');
  });
 }
-for(const fence of ['close','custody','departure','replace','observer-close','observer-throw'])
+for(const fence of ['close','custody','departure','replace','native-stop','observer-close','observer-throw'])
  test(`basement pending model cannot revive after ${fence}`,async()=>{
   let resolve,entered;const ready=new Promise(r=>entered=r),pending=new Promise(r=>resolve=r);let host;
   const f=setup('minor',{port:{dispatch:async a=>{entered(a);await pending;return {kind:'llm.reply',correlation_id:a.correlation_id,payload:{reply:{type:'job',kind:'mine',profile:'basement'}}};}},
    observeTransition:(e)=>{if(e.kind==='llm.reply'&&fence==='observer-close')host.close();if(e.kind==='llm.reply'&&fence==='observer-throw')throw Error('diagnostic failed');}});host=f.h;
   host.receive(message('Pip, dig out a 5 x 5 basement under the house.'),f.c.custody);await ready;
+  if(fence==='native-stop')host.receive({method:'body.stopped',params:{body,data:{}}},f.c.custody);
   if(fence==='close')host.close();if(fence==='custody')f.c.custody='generation:2';
   if(fence==='departure'||fence==='replace')host.receive({method:fence==='departure'?'body.departed':'body.appeared',params:{body,data:{}}},f.c.custody);
   resolve();if(fence==='observer-throw')await assert.rejects(host.flush(),/diagnostic failed/);else await host.flush();assert.deepEqual(f.sent,[]);

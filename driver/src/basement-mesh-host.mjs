@@ -62,6 +62,7 @@ export class BasementMeshHost {
    return;
   }
   const {method,params:p}=message,m=this.#memory;
+  if(method==='body.stopped'){this.cancel();return;}
   if(method==='body.appeared'){
    if(server===m.server&&m.phase==='active'){this.cancel();return;}
    this.#arrivals.set(server,cp(p.data));this.#ready(server);return;

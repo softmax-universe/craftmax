@@ -55,7 +55,7 @@ export class BasementMindHost {
  receive(message,custody){
   if(this.#advancing)this.#rejectReentry();
   if(message.params?.body!==this.#body||this.#closed)return;
-  if(custody!==this.#custody||['body.gone','body.appeared','body.departed'].includes(message.method)){this.close();return;}
+  if(custody!==this.#custody||['body.gone','body.appeared','body.departed','body.stopped'].includes(message.method)){this.close();return;}
   if(!this.#current()){this.close();return;}
   if(message.method==='mc.heard'){
    const c=this.#context(this.#body),data=message.params.data;

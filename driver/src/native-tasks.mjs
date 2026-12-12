@@ -2,6 +2,7 @@
 // Product-only wire/logical correlation. This does not send, admit, retry or
 // authorize an action. A queued action is not a running native task.
 import {WebSocket} from 'ws';
+import {TlsSocket} from './transport.mjs';
 const same=(a,b)=>JSON.stringify(a,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x)
  ===JSON.stringify(b,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
 
@@ -9,6 +10,20 @@ export class NativeTasks {
   #pending=new Map();
   #eligible=new Map();
   #closed=false;
+  tlsSocket(url,options) {
+    const tasks=this;
+    const Tracked=class extends TlsSocket {
+      constructor(){super(url,options);this.on('message',raw=>tasks.#incoming(this,raw));}
+      send(data){
+        super.send(data);
+        // NDJSON/TLS writes synchronously to the bounded Node outbox. This is
+        // local acceptance only; remote completion still requires its receipt.
+        try{tasks.#committed(this,String(data));}
+        catch(error){tasks.close();this.terminate();throw error;}
+      }
+    };
+    return new Tracked();
+  }
   socketClass() {
     const tasks=this;
     return class extends WebSocket {
