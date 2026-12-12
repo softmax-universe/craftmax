@@ -2,6 +2,7 @@
 // Keys come only from the process environment (operator token broker injects them
 // into this one command). Nothing but images, request text and the rubric is sent.
 // Error bodies are never read, logged or returned: they may echo request content.
+import {bindJudgeReply} from './judge-reply.mjs';
 import {accountCall,parseUsage,estimateCost,createUsageLogger,DEFAULT_PRICES} from '../../minds/model-port/usage.js';
 export const JUDGE_PRICES=Object.freeze({
   ...DEFAULT_PRICES,
@@ -27,10 +28,7 @@ function body(request,{maxTokens}) {
 }
 function extract(provider,json) {
   const text=provider==='anthropic'?json?.content?.filter(c=>c.type==='text').map(c=>c.text).join(''):json?.choices?.[0]?.message?.content;
-  if(typeof text!=='string')throw new Error('judge reply missing text');
-  const m=text.match(/\{[\s\S]*\}/);
-  if(!m)throw new Error('judge reply is not JSON');
-  return JSON.parse(m[0]);
+  return text;
 }
 export function liveJudgePort({env=process.env,fetchImpl=globalThis.fetch,ledger,prices=JUDGE_PRICES,
   maxTokens=1500,callTimeoutMs=60000,logger=createUsageLogger({path:env.CRAFTMAX_USAGE_LOG,prices})}={}) {
@@ -58,7 +56,7 @@ export function liveJudgePort({env=process.env,fetchImpl=globalThis.fetch,ledger
           report({usage:json.usage});usd=estimateCost(parseUsage(json.usage),price);
           const reply=extract(provider,json);
           // The transport, not the model, carries the request binding for this exact call.
-          return {...reply,binding:request.binding};
+          return bindJudgeReply(reply,request.binding);
         },{logger});
       } finally {hold.settle(usd);}
     }

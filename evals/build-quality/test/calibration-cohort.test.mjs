@@ -24,9 +24,9 @@ test('v3 uses supported authored materials and preserves strict blind recognitio
 });
 
 test('approved v3 corpus changes comparison identity on version or fixture change',()=>{
- assert.equal(calibrationCorpus.version,'3.0.0');
+ assert.equal(calibrationCorpus.version,'4.0.0');
  assert.ok(Object.isFrozen(calibrationCorpus.entries));
- const changed=structuredClone(calibrationCorpus);changed.version='4.0.0';
+ const changed=structuredClone(calibrationCorpus);changed.version='5.0.0';
  assert.notEqual(cohort(defaultPanel),cohort(defaultPanel,changed));
  changed.version=calibrationCorpus.version;changed.entries[0].fixtureDigest=digest('other scan');
  assert.notEqual(cohort(defaultPanel),cohort(defaultPanel,changed));

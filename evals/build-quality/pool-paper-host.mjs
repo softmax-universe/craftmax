@@ -1,6 +1,7 @@
 // Opt-in subscription runner. Model IDs form a NEW cohort, never default-panel history.
 import {plannedPaperPort} from './planned-paper-port.mjs';
 import {liveHelper,STOCK} from './live-helper.mjs';
+import {bindJudgeReply} from './judge-reply.mjs';
 import {accountCall,createUsageLogger} from '../../minds/model-port/usage.js';
 export const panel=[{provider:'anthropic',modelId:'claude-sonnet-5-5',role:'primary'},{provider:'openai',modelId:'gpt-6.1-sol',role:'second'}];
 export async function provision({signal,ledger}){
@@ -24,9 +25,9 @@ export async function provision({signal,ledger}){
    if(!res.ok)throw Error(`subscription judge status ${res.status}`);
    const json=await res.json();if(json.model!==request.modelId)throw Error('subscription judge identity mismatch');
    report({usage:json.usage});cost=0;
-   const text=responses?(json.output??[]).flatMap(item=>item.type==='message'?(item.content??[]).filter(p=>p.type==='output_text').map(p=>p.text):[]).join(''):(json.choices?.[0]?.message?.content??''),match=text.match(/\{[\s\S]*\}/);
+   const text=responses?(json.output??[]).flatMap(item=>item.type==='message'?(item.content??[]).filter(p=>p.type==='output_text').map(p=>p.text):[]).join(''):(json.choices?.[0]?.message?.content??'');
    // As in liveJudgePort, bind the reply to this call, not a model echo.
-   return {...JSON.parse(match?.[0]??text),binding:request.binding};
+   return bindJudgeReply(text,request.binding);
   },{logger});}finally{hold.settle(cost);}
  }};
  return {spendLedger:ledger,helperModelIds:[helperModel],criticModelIds:[],panel,port,

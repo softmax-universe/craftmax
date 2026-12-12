@@ -1,11 +1,11 @@
 {
-  "version": "3.0.0",
+  "version": "4.0.0",
   "provenance": "authored scripted judge replies; offline contract controls, not live model calibration evidence",
-  "corpusDigest": "sha256:f1b088142958e28615249fda524c053ac1256a0fa7ab965c603191cb00037f57",
-  "cohort": "sha256:a9c0bbe73e2e46a905464b5cb2e3915ad7279e4fca128c3e2fdadb401313fcc8",
-  "promptSetDigest": "sha256:0fbbd2db9b07710b7bad0fef433462f4271fb3059c6bcf88d98ef1c8509f204c",
+  "corpusDigest": "sha256:cb562429262647e2cade8b543a896d71fbb589f555406922165b3506284e0e6e",
+  "cohort": "sha256:d1e55ea46cf24bf6a556e7181e8032c68615a6b71af50e1255c958a4da4948a6",
+  "promptSetDigest": "sha256:fc65f0792f9debc3d915b9a4bdc5329ace82fad8b525c8fdf1dac13a74679673",
   "hardPolicyDigest": "sha256:82a2bc5d6cc55f7089dfd97fa8fe5dea508cf4d2f75f2fe8184593832a26e77e",
-  "policyDigest": "sha256:97866ab52e545e182077d87f98eebfecb91383c64f281ba9275fab3f0bf358e8",
+  "policyDigest": "sha256:654abb1bb50a8c00ad15a08c35f15976fdf67d59e65f0d91381e9a0992530739",
   "rubricDigest": "sha256:6dbbfc0e5205292369b62a3b5963bbe11df57c8e725038642fa78cf0a7d1bc5a",
   "entries": [
     {
@@ -234,7 +234,7 @@
         "nontrivial": true,
         "structural": false
       },
-      "recognition": true,
+      "recognition": false,
       "rubricPass": false,
       "baselineId": "reference-cottage",
       "pairwise": 0

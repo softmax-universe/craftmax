@@ -6,7 +6,7 @@ Gate (offline; also included in `npm --prefix evals test`):
 
 Required invariants
 
-- `scoring-policy.json` v2 (blind-common-nouns-v2) and `rubric.json` v1 are frozen inputs. Calibration corpus v3 uses supported authored materials; see `docs/evidence/aide-scale/bq4-live-20261212/cohort-v3.md`. Six rubric
+- `scoring-policy.json` v3 (blind-common-nouns-v2) and `rubric.json` v1 are frozen inputs. Prompt set 1.1 and calibration corpus v4 prospectively revise cottage vocabulary and the rotated control; supported authored scan materials stay unchanged. See `docs/evidence/aide-scale/bq4-live-20261212/cohort-v4.md`. Six rubric
   dimensions each require an inclusive median >=3. Recognition is exact,
   trimmed, case-insensitive label/synonym matching, with up to three guesses;
   both judges must recognize a closed-label target. A disagreement fails,

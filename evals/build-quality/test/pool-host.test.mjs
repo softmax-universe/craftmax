@@ -33,3 +33,20 @@ test('subscription endpoint preserves native vendor images and transport-bound r
   }
  }finally{globalThis.fetch=oldFetch;if(oldKey===undefined)delete process.env.POOL_LLM_API_KEY;else process.env.POOL_LLM_API_KEY=oldKey;}
 });
+test('subscription malformed text reaches schema retry, with usage settled for both calls',async()=>{
+ const {askJudge,makeRequest}=await import('../judge.mjs');
+ const {captureScan}=await import('../capture.mjs');
+ const {readFileSync}=await import('node:fs');
+ const f=JSON.parse(readFileSync(new URL('../calibration/reference-cow.json',import.meta.url)));
+ const request=makeRequest('recognition',panel[0],[captureScan(f.after,f.region)]);
+ const oldFetch=globalThis.fetch,oldKey=process.env.POOL_LLM_API_KEY;
+ let calls=0;process.env.POOL_LLM_API_KEY='test-only';
+ globalThis.fetch=async()=>({ok:true,json:async()=>({model:panel[0].modelId,usage:{prompt_tokens:10,completion_tokens:5},
+  choices:[{message:{content:++calls===1?'malformed private text':'{"guesses":["cow"]}'}}]})});
+ try{
+  const ledger=createSpendLedger({capUsd:15}),{port}=await provision({signal:new AbortController().signal,ledger});
+  const result=await askJudge(port,request);
+  assert.equal(result.status,'graded');assert.equal(calls,2);assert.equal(ledger.snapshot().calls,2);
+  assert.equal(ledger.snapshot().unknownCostCalls,0);assert.equal(JSON.stringify(result).includes('private'),false);
+ }finally{globalThis.fetch=oldFetch;if(oldKey===undefined)delete process.env.POOL_LLM_API_KEY;else process.env.POOL_LLM_API_KEY=oldKey;}
+});
