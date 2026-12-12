@@ -95,7 +95,12 @@ export function kbRead(id) {
 export function kbProjection() {
   return { available: true, read_only: true, version: KB_VERSION, source: 'Bundled offline reference · no Minecraft server access',
     counts: { ...kbCounts, total: entries.size }, categories: [...KB_CATEGORIES],
-    palettes: palettes.map(p => ({ id: p.id, title: p.title })) };
+    palettes: palettes.map(p => ({ id: p.id, title: p.title })),
+    entries: [...entries.values()].map(({entry,summary}) => ({id:entry.id,title:entry.title,category:entry.category,
+      version:KB_VERSION,summary,text:[entry.text,entry.notes,entry.block,entry.state_spec,
+        ...Object.entries(entry.roles ?? {}).map(([role,ids]) => role + ': ' + ids.join(', ')),
+        ...(entry.ingredients ?? []),...Object.values(entry.key ?? {}),
+        ...(entry.states ?? []).map(s => s.name + ': ' + s.values.join(' | '))].filter(Boolean).join(' · ')})) };
 }
 
 /** Receipt payload for the Slow Loop `kb_search` / `kb_read` skills (host-local; never an adapter action). */

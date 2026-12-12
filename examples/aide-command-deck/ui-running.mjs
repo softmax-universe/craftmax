@@ -1,8 +1,7 @@
 import {memoryHTML} from './ui-memory.mjs';
 import { factoryHTML } from './ui-factory.mjs';
-import { minecraftKbHTML } from './ui-minecraft-kb.mjs';
 const panels = [
-  ['memory','Memory',memoryHTML + minecraftKbHTML],
+  ['memory','Memory',memoryHTML],
   ['build','Build Plan',`<div class="row build-tools"><output id="view-zoom" aria-live="off">100%</output><button id="view-reset" type="button" title="Reset rotation and zoom">Reset</button><output id="build-elevation"></output></div>
     <div id="build-parts" class="part-list" aria-label="Isolate part"></div>
     <figure><figcaption>Isometric · Y cutaway · drag to rotate, scroll or pinch to zoom</figcaption><canvas id="build-iso" width="640" height="300" aria-label="Isometric build projection"></canvas></figure>

@@ -140,7 +140,8 @@ export const busScript = String.raw`
           const select = () => {
             pickedCoglet = pickedCoglet === item.name ? undefined : item.name;
             renderBus();
-            topologyButtons.get(item.name)?.focus?.();
+            if (item.name.startsWith('memory/')) openMemoryCoglet(item.name);
+            else topologyButtons.get(item.name)?.focus?.();
           };
           node.addEventListener('click',select);
           node.addEventListener('keydown',event => {
@@ -216,7 +217,7 @@ export const busScript = String.raw`
       inspector.replaceChildren(...sections);
       if (item.name.startsWith('memory/')) {
         const open = make('button','Inspect ' + (item.title ?? item.name)); open.type = 'button';
-        open.addEventListener('click',() => { setDisclosure('memory',true); showMemoryTab(item.name.split('/')[1]); renderMemory(); $('memory-' + item.name.split('/')[1])?.scrollIntoView?.({block:'nearest'}); });
+        open.addEventListener('click',() => openMemoryCoglet(item.name));
         inspector.append(open);
       }
     }
