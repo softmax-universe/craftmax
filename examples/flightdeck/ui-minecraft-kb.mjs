@@ -79,7 +79,7 @@ export const minecraftKbScript = String.raw`
     $('kb-summary').textContent = kb.available
       ? 'memory/minecraft · ' + kbScalar(kb.version) + ' · ' + kbScalar(counts.block) + ' blocks · ' + kbScalar(counts.recipe) + ' recipes · ' +
         kbScalar(counts.mechanic) + ' mechanics · ' + kbScalar(counts.palette) + ' palettes · offline, read-only'
-      : 'memory/minecraft · not observed';
+      : 'No Minecraft knowledge catalog loaded';
     if (kb.available && panelOpen.memory && !$('kb-results').children.length) kbRun('','palette');
   }
 `;

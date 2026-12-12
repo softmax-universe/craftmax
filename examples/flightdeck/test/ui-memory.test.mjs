@@ -46,7 +46,7 @@ test('Memory renders structured landmarks, build bounds/materials, gaze and inst
 test('Memory empty / unavailable and clipboard refusal are explicit',async () => {
   const h = harness(); await h.$('memory-toggle').fire('click'); await wait();
   const text = h.$('memory-content').textContent;
-  assert.match(text,/World not observed/);
+  assert.match(text,/No World-Memory exposed by this runtime/);
   assert.match(text,/No skills yet/);
   assert.match(text,/No profile or requests yet/);
   assert.match(text,/No memory updates yet/);
@@ -78,7 +78,7 @@ test('actual Sidecar SSE frames update Memory, preserve collapse and replace rec
   s.emit('state.update',{status:{body:'h_b'},state:null});
   assert.doesNotMatch(h.$('memory-content').textContent,/Home <img>|Remember my tower|proposed/);
   h.raw('snapshot',{...fixture(),memory:{}});
-  assert.match(h.$('memory-content').textContent,/World not observed/);
+  assert.match(h.$('memory-content').textContent,/No World-Memory exposed by this runtime/);
 });
 
 test('projection respects body/owner scope, bounds histories and does not mutate memory',() => {

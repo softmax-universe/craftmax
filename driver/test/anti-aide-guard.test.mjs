@@ -30,6 +30,14 @@ const SDK_USERS = new Set([
   'driver/test-support/send-site-census/connector.json',
 ]);
 
+// The smoke audit deliberately lists stale UI strings it must reject in the
+// rendered Flightdeck, including the old speaker ref. Those literals are the
+// denylist, not live usage.
+const STALE_UI_DENYLIST = new Set([
+  'scripts/smoke-coglet/audit.mjs',
+  'scripts/smoke-coglet/audit.test.mjs',
+]);
+
 function activeFiles() {
   const out = execFileSync('git', ['ls-files', '-z'], {cwd: root, maxBuffer: 64 * 1024 * 1024}).toString('utf8');
   return out.split('\0').filter(Boolean).filter(file => file !== SELF && !HISTORICAL.some(re => re.test(file)));
@@ -47,6 +55,7 @@ test('active source files do not reintroduce purged AIDE V4 names', () => {
     const text = bytes.toString('utf8');
     for (const [name, re] of FORBIDDEN) {
       if (name === '@softmax-universe/aide' && SDK_USERS.has(file)) continue;
+      if (name === 'refs/heads/speaker' && STALE_UI_DENYLIST.has(file)) continue;
       if (re.test(text)) hits.push(`${file}: ${name}`);
     }
   }
@@ -55,7 +64,7 @@ test('active source files do not reintroduce purged AIDE V4 names', () => {
 
 test('guard exempts only files that still exist', () => {
   const tracked = new Set(activeFiles());
-  for (const file of SDK_USERS) assert.ok(tracked.has(file), `stale SDK_USERS entry: ${file}`);
+  for (const file of [...SDK_USERS, ...STALE_UI_DENYLIST]) assert.ok(tracked.has(file), `stale SDK_USERS entry: ${file}`);
 });
 
 test('examples/aide-command-deck stays renamed', () => {
