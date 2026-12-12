@@ -90,6 +90,9 @@ export function harness({page=html,boot=fixture(),fetcher,clipboard,holdFrames=f
     node.checked = /(?:^|\s)checked(?:\s|$)/.test(match[2]);
     nodes.set(match[3],node);
   }
+  // Preserve the static Timeline nesting used by Memory search traversal.
+  nodes.get('memory-timeline').append(nodes.get('timeline-list'));
+  nodes.get('memory-minecraft').append(nodes.get('memory-minecraft-entries'));
   nodes.get('voice-mode').value = 'off';
   document = {
     activeElement:null, getElementById:id => nodes.get(id) ?? null,

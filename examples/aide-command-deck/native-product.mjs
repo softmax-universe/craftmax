@@ -45,7 +45,8 @@ const STEP_SCHEMA = {
 export const NATIVE_DECISION_SCHEMA = Object.freeze({
   type: 'object', additionalProperties: false, required: ['action'],
   properties: {
-    thought: { description: 'Brief internal operational status, without detailed reasoning.', anyOf: [{ type: 'string', minLength: 1, maxLength: 160 }, { type: 'null' }] },
+    goal_title: { description: 'Clear synthesized goal retaining original quantities and grounded target details; never a raw confirmation.', anyOf: [{ type: 'string', minLength: 1, maxLength: 240 }, { type: 'null' }] },
+    thought: { description: 'Brief operational status including receipt-confirmed k/N progress for multi-part requests, without detailed reasoning.', anyOf: [{ type: 'string', minLength: 1, maxLength: 160 }, { type: 'null' }] },
     reply: { description: 'Explicit owner-facing speech, or null for silent steps.', anyOf: [{ type: 'string', maxLength: 1024 }, { type: 'null' }] },
     action: { anyOf: [{ type: 'null' }, STEP_SCHEMA] },
     // Bounded sequential batch run by the Fast Loop without a planner call per step.
@@ -340,6 +341,7 @@ export class NativeProduct {
   }
   async cancelGuest() {
     await this.native('product', NATIVE_PRODUCT_SOURCES.user, 'host.cancel', {}, id());
+    this.tel('cancelGoal', this.body);
     this.committedObservation = undefined;
   }
   async confirmGuestCancellation(epoch, stopFence) {
@@ -355,6 +357,7 @@ export class NativeProduct {
       await this.host.resetProduct(() => this.check(epoch, stopFence));
       this.check(epoch, stopFence);
       this.outputs.length = 0;
+      this.tel('cancelGoal', this.body);
       this.committedObservation = undefined;
     }
     this.check(epoch, stopFence);
@@ -514,6 +517,7 @@ export class NativeProduct {
             else if (['failed','refused','uncertain','bounded'].includes(status)) this.requestMemory?.update(corr,'failed');
             else if (status === 'answered' && previous?.status === 'active') this.requestMemory?.update(corr,'completed');
           }
+          if (output.type === 'product.thought') this.tel('acceptedGoal', this.body, output.action?.args, output.action?.correlation_id);
           await this.onOutput(structuredClone(output));
         } else throw Error('unbound native product effect');
       }
