@@ -1,11 +1,6 @@
 # Runtime-image targets (Part of #46)
 
-The v1 foundation documentation below applies to `runtime` and `verification`.
-The separate complete live-job `product` target is documented in
-[PRODUCT.md](PRODUCT.md), with its atomic [v2 config/v1 journal contract](../../connector/runtime/product/CONTRACT.md).
-`ops/image/test.sh` is the actual config-only Paper smoke, not a check.sh alias.
-It qualifies live recorded move-block startup in both placements and stop/canary
-behavior, NOT mid-job replacement or full rollback/no-lost-job acceptance.
+The v1 foundation documentation below applies to the `runtime` and `verification` targets.
 
 ## Foundation
 
@@ -113,22 +108,3 @@ See [operator-facing installation](INSTALL.md), which deliberately names no
 internal component. That document describes the safe drain-only foundation;
 it does not claim active-job deployment is ready.
 
-## Product and remaining completion contract
-
-The complete pinned-backend live product and real `test.sh` are described in
-[PRODUCT.md](PRODUCT.md). That target owns configVersion2/job schemaVersion1;
-foundation v1 enrollment, validation, receipts and explicit provisioning remain
-unchanged. The runtime target contains no Paper, reference adapter, echo policy
-or fake endpoint; the additional backend is only in the `product` target.
-
-Actual N -> N+1 replacement DURING a job remains unqualified. A replacement must
-preserve immutable goal/memory, acquire qualified authoritative custody and fresh
-state/stop barriers without replaying an old SDK envelope. Today all product
-resume is refused under #296/#71, including supplied self-authenticated claims.
-Keep the install/update restriction drain-only. Leaf B consumes the exact landed
-schemas unchanged and owns mid-job/rollback proof, not fixture promotion.
-
-The separate #45 closeout owner can scan the private actual docker-save archive
-and retained logs emitted by test.sh. Registry publication, publisher signing and
-hosted cutover remain separate release work. The install vocabulary box remains
-independently qualified by boundary.py and its regressions.

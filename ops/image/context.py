@@ -6,10 +6,6 @@ from pathlib import Path
 import subprocess
 import sys
 import tarfile
-import os
-import io
-import json
-import hashlib
 
 ROOT = Path(__file__).resolve().parents[2]
 EXACT = {
@@ -30,6 +26,7 @@ EXACT = {
     'skills/cogent/capabilities.mjs', 'skills/cogent/gap-classifier.mjs',
     'skills/cogent/intent.mjs', 'skills/cogent/library.mjs',
     'skills/cogent/live-trial.mjs', 'skills/cogent/policy.mjs',
+    'skills/cogent/verification.mjs', 'skills/cogent/skill-index.mjs',
     'skills/cogent/runner.mjs', 'skills/cogent/schema.mjs',
     'skills/cogent/simulation.mjs', 'skills/cogent/skill-sandbox.mjs',
     'skills/cogent/verification.mjs', 'skills/cogent/skill-index.mjs',
@@ -59,10 +56,8 @@ MIND_DIRS = {'core', 'instructions', 'limits', 'memory', 'menu', 'model-port',
 
 def allowed(name):
     parts = Path(name).parts
-    if name in EXACT or name in {'ops/image/launch.py', 'ops/image/product-version.json'}:
+    if name in EXACT:
         return True
-    if parts[:3] == ('connector', 'runtime', 'product'):
-        return len(parts) == 4 and name.endswith(('.py', '.mjs', '.json')) and not parts[-1].startswith('test_')
     if len(parts) == 2 and parts[0] == 'connector' and name.endswith('.mjs'):
         return True
     if len(parts) == 3 and parts[:2] == ('connector', 'runtime'):
@@ -87,29 +82,6 @@ def main():
             if not path.is_file() or path.is_symlink() or path.resolve() != path:
                 raise RuntimeError('only regular non-symlink build inputs allowed')
             archive.add(path, arcname=name, recursive=False)
-        if os.environ.get('AIDE_SOURCE'):
-            source = Path(os.environ['AIDE_SOURCE']).resolve()
-            pin = 'a95c88151e4b7ad1cbe33f611f37be59cb43a2a1'
-            head = subprocess.check_output(['git', '-C', str(source), 'rev-parse', 'HEAD']).decode().strip()
-            dirty = subprocess.check_output(['git', '-C', str(source), 'status', '--porcelain', '--untracked-files=no'])
-            if head != pin or dirty:
-                raise RuntimeError('clean pinned backend source required')
-            files = subprocess.check_output(['git', '-C', str(source), 'ls-files', '-z']).decode().split('\0')
-            hashes = {}
-            for name in sorted(n for n in files if n and (n == 'registry.json' or
-                    n.startswith(('controller/', 'aide-interface/', 'message-router/')))
-                    and '/test/' not in n and '/node_modules/' not in n):
-                path = source / name
-                if not path.is_file() or not path.resolve().is_relative_to(source):
-                    raise RuntimeError('regular backend source required')
-                hashes[name] = hashlib.sha256(path.read_bytes()).hexdigest()
-                info = archive.gettarinfo(str(path.resolve()), arcname='product-backend/'+name)
-                with path.open('rb') as payload:
-                    archive.addfile(info, payload)
-            raw = json.dumps(dict(revision=pin, files=hashes), sort_keys=True).encode()
-            info = tarfile.TarInfo('product-backend/product-source.json')
-            info.size = len(raw)
-            archive.addfile(info, io.BytesIO(raw))
 
 
 if __name__ == '__main__':

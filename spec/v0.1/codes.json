@@ -38,6 +38,7 @@
       "previewed"
     ],
     "rejected": [
+      "bad_args",
       "unknown_body",
       "not_here",
       "killed",

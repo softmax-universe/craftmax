@@ -20,6 +20,8 @@
 
 ## Required invariants
 
+- Paper block properties require `nearest_blocks.include_state`. Pushed observations keep strict plain rows.
+
 - Mission: Paper helpers (allays/villagers/golems,18+). `docs/design.md`, `docs/{roadmap,stories,tests}.md`. David decides models/launch gates/host deliverables; launch=thousands of real players (`docs/launch.md`).
 - Publication: public `softmax-universe/craftmax`; verify identity/PR target. Never publish private predecessor material/change visibility/bypass holds. Exact-head/setup: `session-gotchas.md`.
 - Partner: host owns server adapter/Java pathfinding/economy/moderation/kill/minor-contact rules; Softmax owns helper runtime/connector/schemas/conformance worlds. Same WebSocket/TLS interface on Softmax or host machines; never co-located Unix socket, server-process runtime or Java SDK. Keep `docs/{integration,interface}.md` and `docs/demo/wire.md` free of internal runtime names.
@@ -47,7 +49,6 @@
 ## Runtime, recovery and product contracts
 
 - Connector: `connector/README.md` (#41): multi-server WS, jitter reconnect/no uncertain replay/generation-fenced routes; `npm --prefix connector test`. Tickets/CM-1 sinks/digest same README. `connector/runtime/README.md` #41-A: pinned coglet surface-0.1 SDK/authenticated UID+PID Unix CBOR/durable receipts+grant epochs/local kill; this local reference binding does not change partner placement.
-- Product image: `ops/image/PRODUCT.md`, `connector/runtime/product/CONTRACT.md`: configVersion2/job schemaVersion1, pinned backend/recorded move-block policy; no resume/reconnect/custody-producer admission. Same image both placements, drain-only updates. Foundation partial#46: `ops/image/README.md` owns packaging/identity/ledger/kill/manifest/install; fresh `IMAGE_EVIDENCE_DIR`, fake endpoints≠Paper/resume; hosted cutover is release work.
 - Programs #88: opt-in `minds/programs/owner.js` reuses #54, trusted context `acts`; recorded owner move-block/come, come waits for real place receipt; exact Stop bypasses model/gate, only fresh world closes goals (`minds/programs/README.md`). Paper holds receipt delivery, not mutation; production/golem/#139 measurements separate. Learning reference: `minds/programs/LEARNING.md`; forestry `minds/core/forestry.README.md`.
 - Memory: `minds/memory/README.md` (atomic/fencing/dedupe/privacy); `evals/jobs/storage-paper.test.mjs`≠production reconciliation. Model-port cache: canonical schema snapshots only, never caller identity; retain mutation/overlap/boolean-schema regressions (`minds/test/model-port.test.js`), no recording refresh.
 - Reference recovery only: `docs/ideas/resume-from-state.md`, `minds/core/haul-resume.README.md`; fixed baseline, fresh stop+container/hand conservation, host-enforced exclusive inventories/immutable custody+claim revisions. No production #296/#71, T-LOAD pass, lease/SIGKILL/fleet claim.

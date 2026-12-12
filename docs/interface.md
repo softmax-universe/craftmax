@@ -64,6 +64,7 @@ Other protocol errors leave the connection open. Replacement closes with `4003`.
 - `near` and `scan`: arrays of `{pos,block}`; `entities`: an array of `{kind,pos,player?,data_class?}`. Blocks/items use namespaced resource IDs. Arrays have schema bounds and share the 64 KB frame cap.
 - `task`: the running action `id` or `null`.
 - Query evidence contains `what` and exactly its answer: `blocks` for `nearest_blocks`, `inventory`, `entities`, boolean `clear` for `clear_path`, nullable `ground` for `ground`, or `owner_snapshot` for `owner`. World answers use the visibility-bounded scan, not a separate event or cursor. Ground is the first visible solid block in the same X/Z column within 16 cells below the helper feet voxel, loaded and claimed only; it is local support (possibly a roof), not natural-terrain classification.
+- `nearest_blocks` accepts optional boolean `include_state`. Omitted or false returns `{pos, block}` rows. With true, Paper can add a canonical `state` string for visible blocks with properties. Other query kinds reject the argument. Fabric and the client adapter return plain rows and reject `mc.place` with `state` as `unsupported`.
 
 Owner context extension (snapshot version 1, additive within the reference profile):
 

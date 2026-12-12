@@ -4,6 +4,17 @@ import { join } from 'node:path';
 import { nativeModelPortFromConfig } from './native-product.mjs';
 import { validateModelIdentifier } from './model-settings.mjs';
 export const MODEL_ROLES = ['fast', 'slow', 'face', 'factory'];
+// Default host-owned catalog when CRAFTMAX_MODELS is unset. Providers are enabled only by their own key;
+// OpenRouter ids contain a vendor prefix and route to OpenRouter with OPENROUTER_API_KEY, never the OpenAI key.
+export const OPENAI_MODELS = Object.freeze(['gpt-4.1', 'gpt-4.1-mini', 'o4-mini']);
+export const OPENROUTER_MODELS = Object.freeze(['openai/gpt-4.1', 'anthropic/claude-sonnet-4', 'google/gemini-2.5-flash']);
+export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
+export const defaultModelCatalog = env => [...(env.OPENAI_API_KEY ? OPENAI_MODELS : []), ...(env.OPENROUTER_API_KEY ? OPENROUTER_MODELS : [])];
+export function providerEnv(env, model) {
+  if (env.OPENROUTER_API_KEY && OPENROUTER_MODELS.includes(model) && !OPENAI_MODELS.includes(model))
+    return { ...env, OPENAI_API_KEY: env.OPENROUTER_API_KEY, OPENAI_BASE_URL: env.OPENROUTER_BASE_URL ?? OPENROUTER_BASE_URL, LLM_MODEL: model };
+  return { ...env, LLM_MODEL: model };
+}
 export async function nativeModels({ env, directory, modelPort, createPort = nativeModelPortFromConfig }) {
   const placeholder = 'host configured';
   const slow = env.CRAFTMAX_SLOW_MODEL ?? env.LLM_MODEL ?? env.OPENAI_MODEL;
@@ -16,7 +27,7 @@ export async function nativeModels({ env, directory, modelPort, createPort = nat
   };
   for (const value of Object.values(defaults)) identifier(value);
   const choices = [...new Set(env.CRAFTMAX_MODELS === undefined
-    ? Object.values(defaults).map(identifier)
+    ? [...Object.values(defaults), ...defaultModelCatalog(env)].map(identifier)
     : env.CRAFTMAX_MODELS.split(',').filter(Boolean).map(identifier))];
   if (!choices.length || choices.length > 64) throw Error('Invalid model catalog');
   const file = join(directory, 'models.json');
@@ -30,7 +41,7 @@ export async function nativeModels({ env, directory, modelPort, createPort = nat
   const ports = new Map();
   async function port(model) {
     if (modelPort) return modelPort;
-    if (!ports.has(model)) ports.set(model, await createPort({ env: { ...env, LLM_MODEL: model } }));
+    if (!ports.has(model)) ports.set(model, await createPort({ env: providerEnv(env, model) }));
     return ports.get(model);
   }
   await port(selected.slow); // Fail launch on missing live credentials, never canned fallback.

@@ -137,14 +137,9 @@ Fast test: `node --test examples/aide-command-deck/test/native-launch.test.mjs`.
 Real Wasm composition: `node examples/coglet-companion/product_smoke.mjs`.
 These offline proofs do not claim live inference, acoustic or rendered Paper proof.
 
-## Historical v4 integration reference (not used by run.mjs)
+## Build consent, World-Memory and operator controls
 
-`run-v4.mjs` is the explicit compatibility entry point for the pre-cutover Fabric
-demo and v4-only verification fixtures, pending their separate cutover. It is
-never imported by native `run.mjs`.
-
-The following legacy modules/tests remain for existing embedders; their v4 build,
-World-Memory and Controller behavior is not a native-launch feature claim.
+AIDE Harness V4 (`run-v4.mjs`, `relay.mjs`, `factory.mjs`) was removed; the Deck runs only on the native Coglet host (`run.mjs`). Launch it locally with `scripts/demo-coglet.sh`.
 
 For trusted local creative/Command Deck sessions only, explicitly set
 `CRAFTMAX_AUTO_APPROVE_BUILD=1` before launch to grant standing build consent
@@ -241,6 +236,18 @@ characters. Voice temporarily overrides task intent, refreshes while PTT is held
 and expires after 3 seconds without updates. Clear or chat/STT admission restores
 the latest task intent. The companion supplies an optional opaque turn ID, also
 sent in `X-Craftmax-Voice-Turn` on admission, to fence delayed HUD requests.
+The same sanitized payload is mirrored once, ephemerally, as a `voice.hud` SSE
+frame (no id, no chat, no snapshot retention) so Flightdeck shows a
+`macos-ptt · Right ⌥` badge and the live partial words above the composer. The
+preview never becomes a chat turn; it clears on `clear`, on chat admission, on a
+snapshot/reconnect, or after 3.5 s without updates.
+
+Look-and-Talk: on PTT key-down the prewarm `mc.query {what:'owner'}` records
+`owner_snapshot.entity`. An unprefixed voice turn routes to that body only if it
+is one of this owner's live helpers and the sample is fresh (<=30 s, taken no
+earlier than 2 s before the press); a spoken name prefix always wins, and foreign,
+non-helper, null or failed samples fall back to the selected helper. The selection
+and Stop/cancel scope are unchanged.
 
 The SLOW cell and mission strip show receipt-driven block progress for clear,
 fill, blueprint, place, dig and collect. Planned blocks are the denominator;
@@ -272,8 +279,7 @@ notices contain starts only, so their completion counts remain unavailable.
 The last-event age distinguishes quiet work from recent activity. Elapsed time
 is session/task elapsed, not an inferred per-phase duration.
 
-See also [AIDE fast loop](../aide-fast-loop/README.md) for the separate latency
-benchmark and its physical-proof boundaries, and [Connector](../../connector/README.md)
+See also [Connector](../../connector/README.md)
 for transport/owner-text custody. Do not attach two Connectors to one adapter:
 a second adapter connection replaces the first.
 
@@ -297,6 +303,7 @@ Optional server-only settings:
 | --- | --- |
 | `VOICE_STT_ENDPOINT` | `https://api.openai.com/v1/audio/transcriptions` |
 | `VOICE_STT_MODEL` | `gpt-4o-mini-transcribe` |
+| `VOICE_STT_LANGUAGE` | `en` (ISO-639-1 hint sent to STT; empty disables). Near-silent WAV captures (RMS < 0.003) return an empty transcript without calling the provider. |
 | `VOICE_TTS_ENDPOINT` | `https://api.openai.com/v1/audio/speech` |
 | `VOICE_TTS_MODEL` | `gpt-4o-mini-tts` |
 | `VOICE_TTS_VOICE` | `alloy` |
@@ -336,7 +343,12 @@ For a global macOS hotkey inside unmodified vanilla Minecraft, see the
 endpoints, not a second adapter connection.
 
 Hold the mic button (mouse/touch), or hold V while outside any editable field.
-Release sends one turn; auto-release is ten seconds. V does not steal composer,
+Release sends one turn; the hold ceiling is 30 seconds (recording is bounded to
+2 MB, a 5-second countdown shows in the last 5 s, and the key/pointer must be
+physically released before PTT re-arms). While `Voice: PTT` is selected one muted
+microphone track stays warm (`track.enabled=false` between holds) so the first
+syllable is not clipped by a cold `getUserMedia`; it is stopped on `Voice: Off`
+and `pagehide`. V does not steal composer,
 search, editable, or modified/repeated key input. WebM/Opus MediaRecorder and
 microphone permission on the localhost secure context are required. Unsupported
 browsers can keep using text. Blur, hidden page, pointer cancellation, and page
@@ -413,11 +425,9 @@ deck session; closing WebRTC stops the provider stream. All voice routes are
 
     node --test examples/aide-command-deck/test/*.test.mjs
     npm --prefix connector test
-    AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/v4.integration.mjs
-    AIDE2_HARNESS_V4=/path/to/aide-harness-v4 node --test examples/aide-command-deck/test/terminal-wake.integration.mjs
     repopt doctor . --run-probes --quiz
 
-The default suite runs offline real HTTP/WS + real Connector/Aide2Bridge fixtures,
+The default suite runs offline real HTTP/WS + real Connector fixtures,
 safe-DOM execution tests and redaction/thread/escaping/buffer/cache regressions.
 Voice tests use mocked STT/TTS/Realtime HTTP transports and browser media/audio
 APIs, including VAD speech-only cancellation, once-only transcripts during pending
@@ -426,8 +436,17 @@ mute, serial audio drain, and cleanup controls. They do not prove live provider 
 speaker acoustics, and require no inference credentials or network provider.
 Timing assertions measure local chat admission (<15ms) and warmed loopback direct
 admission (<50ms), not Speaker inference or Paper completion; host load affects
-latency. The separate opt-in `v4.integration.mjs` test exercises the actual Controller and message-router
-with a fake adapter and no inference. It proves shared history for deck/in-game
-owner messages, not live model behavior, physical Minecraft movement or launch
-readiness. The separate `terminal-wake.integration.mjs` test verifies real Router/Speaker
-job wake admission with the same private harness. CI runs the default suite in `driver-unit`.
+latency. CI runs the default suite in `driver-unit`.
+## Episodic Narrative Memory (`memory/timeline`)
+
+The Fast Loop observer (`episodic-timeline.mjs`) diffs consecutive `mc.state` ticks and helper action receipts into a
+bounded rolling timeline (default 100 entries, `CRAFTMAX_TIMELINE_LIMIT`): owner walking, explicit observed block changes,
+gaze fixations (>= 2 s), helper actions, owner/Pip chat and presence. Rapid repeats coalesce into one summary entry
+(walk 20 s, dig/place 15 s, gaze/action 30 s windows) so there is no 1 Hz spam. State persists under
+`CRAFTMAX_STATE_ROOT/episodic-timeline/<sha256(owner,body)>.json` (atomic, 0600). `outcome.mjs` is fixture-only, so receipts are read locally.
+
+Slow Loop recall: the native planner prompt gains a `recent_timeline` field (oldest first, with `ago_s`) so "what
+happened recently?" is answered from observed facts only. It is advisory memory and never grants Minecraft authority.
+
+Flightdeck: `/api/overview` carries `memory["memory/timeline"][body]`, SSE emits `memory.timeline`, and the Memory
+panel renders time/icon/narrative rows with a Copy JSON pill. The coglet also appears in Coglets & Bus as a Memory node.

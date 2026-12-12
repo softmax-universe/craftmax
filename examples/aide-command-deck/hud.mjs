@@ -21,15 +21,26 @@ export function housekeeping(task) {
   return /shared\/(?:general|coworlds\/[\w-]+)\/apps\/[^\s]+\.md\b/i.test(task.description ?? '');
 }
 
+// Pip's above-head icons. Emoji count against the same 48-unit label budget.
+export const HUD_ICONS = Object.freeze({listening:'🎧',thinking:'💭',done:'✨',working:'⛏️'});
+const withIcon = (icon,label,limit=48) => label ? `${icon} ${truncateHud(label,limit-icon.length-1)}` : label;
+const moodIcon = {done:HUD_ICONS.done,working:HUD_ICONS.working,revising:HUD_ICONS.working,thinking:HUD_ICONS.thinking};
+
 export function hudLabel(view) {
-  if (view.presence) return truncateHud(view.presence.label ?? '');
+  if (view.presence) {
+    // native-deck reuses mood 'done' to show Pip's spoken reply verbatim; only completion labels get sparkles.
+    const label = text(view.presence.label ?? '');
+    const icon = view.presence.mood === 'done' && !/^Done\b/.test(label) ? undefined : moodIcon[view.presence.mood];
+    return icon ? withIcon(icon,label) : truncateHud(view.presence.label ?? '');
+  }
   const task = (view.tasks ?? []).find(t => !housekeeping(t) && !inactive.has(t.status ?? t.state) &&
     t.loop?.phase !== 'ended' && (active.has(t.status ?? t.state) || !!t.loop?.phase));
   // Descriptions/chat/intent may contain raw session rules or multi-sentence
   // prompts, not a task title. Do not echo them into the ActionBar.
   // Tool-call activity is internal bookkeeping, not a player-facing intent.
   let label = task && [task.title,task.name,task.goal].map(text).find(value => value && !/^Using(?:\s|$)/i.test(value));
-  if (!label && (task || view.status?.busy === true)) label = 'Thinking…';
+  const thinking = !label && (task || view.status?.busy === true);
+  if (thinking) label = 'Thinking…';
   if (!label) return '';
   // The staff command reserves a bare, case-insensitive "clear" for idle.
   if (label.toLowerCase() === 'clear') label = `Task: ${label}`;
@@ -37,22 +48,29 @@ export function hudLabel(view) {
   // loop phase/counters and elapsed time must never invent progress.
   const progress = task?.progress_pct ?? task?.progress_percent ?? task?.progress;
   const suffix = typeof progress === 'number' && Number.isFinite(progress) && progress >= 0 && progress <= 100 ? ` (${Math.round(progress)}%)` : '';
-  return truncateHud(label,48-suffix.length) + suffix;
+  return withIcon(thinking ? HUD_ICONS.thinking : HUD_ICONS.working,label,48-suffix.length) + suffix;
 }
 
 export function voiceTurnId(value) {
   if(value !== undefined && (typeof value !== 'string' || !/^[\w-]{1,64}$/.test(value)))throw Error('Invalid voice turn');
   return value;
 }
+// Browser mirror projection of the same bounded payload: sanitized words only, never an admitted chat turn.
+export function voiceHudMirror(value) {
+  voiceHudLabel(value);
+  return {state:value.state,turn:value.turn,text:value.state==='clear'?'':truncateHud(value.text,160),source:'macos-ptt',key:'Right ⌥'};
+}
+
 export function voiceHudLabel(value) {
   if (!value || !['listening','partial','sending','clear'].includes(value.state) ||
       (value.text !== undefined && typeof value.text !== 'string')) throw Error('Invalid voice HUD state');
   voiceTurnId(value.turn);
   const words = text(value.text);
   if (value.state === 'clear') return '';
-  if (value.state === 'listening') return 'Listening…';
-  const prefix = value.state === 'sending' ? 'Sending: ' : 'Listening: ';
-  return words ? `${prefix}"${truncateHud(words,48-prefix.length-2)}"` : value.state === 'sending' ? 'Sending…' : 'Listening…';
+  if (value.state === 'listening') return `${HUD_ICONS.listening} Listening…`;
+  // "sending" is the PTT client's wire state (audio sent to Pip); above Pip's head it reads as heard/thinking.
+  const prefix = value.state === 'sending' ? `${HUD_ICONS.thinking} Heard: ` : `${HUD_ICONS.listening} Listening: `;
+  return words ? `${prefix}"${truncateHud(words,48-prefix.length-2)}"` : value.state === 'sending' ? `${HUD_ICONS.thinking} Thinking…` : `${HUD_ICONS.listening} Listening…`;
 }
 
 export function createHudSync({body,send,capture=()=>()=>true,supportsMood=false,onUpdate=()=>{},delayMs=150,minDwellMs=2000,voiceTtlMs=3000,now=Date.now,onError=()=>{},schedule=setTimeout,unschedule=clearTimeout}) {
