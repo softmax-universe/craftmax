@@ -141,6 +141,9 @@ figcaption {font-size:.85rem;color:var(--muted)}
   padding:9px;box-shadow:0 8px 22px #0009;overflow-wrap:anywhere}
 #copy-trace {margin-top:7px}
 #errors details {border-bottom:1px solid var(--line);padding:4px 0}
+#errors,#errors * {overflow-wrap:break-word;word-break:normal}
+#errors .error-code {font-family:monospace;color:var(--accent)}
+.popover-close {float:right;min-width:0;padding:0 8px;line-height:1.4;font-size:1.1rem}
 @media (max-width:599px) {
   .flightdeck {height:auto;min-height:100dvh}
   .topbar {position:sticky;top:0;z-index:2}
