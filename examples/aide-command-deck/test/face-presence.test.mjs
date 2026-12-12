@@ -239,3 +239,18 @@ test('HUD mood opt-in, safe rejection fallback and mood-only transitions',async(
   assert.equal(commands.at(-1),'helper hud h_pip ⛏️ Revising plan…');
   await hud.close();
 });
+
+
+test('reselected retained work survives a busy Stop refresh and refusal',()=>{
+  const observer=createFaceObserver();
+  const intent={inspectors:[{id:'slow',status:'working',progress:{done:1,total:3,unit:'steps',phase:'acting'}}]};
+  const pip={status:{body:'h_pip',mode:'coglet',connected:true,busy:false},intent};
+  const dot={status:{body:'h_dot',mode:'coglet',connected:true,busy:false},intent:null};
+  observer.consume('state.update',pip,pip);
+  observer.consume('state.update',dot,dot);
+  assert.equal(observer.consume('state.update',pip,pip).mood,'working');
+  const busy={...pip,status:{...pip.status,busy:true}};
+  assert.equal(observer.consume('state.update',busy,busy).mood,'working');
+  assert.equal(observer.consume('action.result',{id:1,body:'h_pip',op:'mc.stop',status:'rejected'},busy).mood,'working');
+  assert.equal(observer.consume('state.update',pip,pip).mood,'working');
+});
