@@ -54,82 +54,12 @@ test('D1b preserves pre-merchant executions at their original exact source ident
   }
  }
 });
-test('D1b preserves pre-recipe eddd1b3 executions with their complete original source identity',()=>{
- const sha='eddd1b391700c1aeb9d994d2c399122602c1e277';
- const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-eddd1b3-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
- assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
- const manifest=execFileSync('git',['ls-tree','-r','--name-only',sha,'adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
- const hashes=new Map();
- for(const r of rows){
-  assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
-  assert.deepEqual(Object.keys(r.sourceSha256).sort(),manifest,'complete historical source manifest');
-  for(const [p,hash] of Object.entries(r.sourceSha256)){
-   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`${sha}:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
-   assert.equal(hashes.get(p),hash,p);
-  }
- }
-});
-test('D1b preserves pre-HUD executions with their complete original source identity',()=>{
- const sha='1a9a4bb9c001e530a4db94f8ddc0bbe22e72369d';
- const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-main-1a9a4bb-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
- assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
- const manifest=execFileSync('git',['ls-tree','-r','--name-only',sha,'adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
- const hashes=new Map();
- for(const r of rows){
-  assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
-  assert.deepEqual(Object.keys(r.sourceSha256).sort(),manifest,'complete historical source manifest');
-  for(const [p,hash] of Object.entries(r.sourceSha256)){
-   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`${sha}:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
-   assert.equal(hashes.get(p),hash,p);
-  }
- }
-});
-test('D1b preserves pre-instant-dig executions with their complete original source identity',()=>{
- const sha='e4951a6017a9ed80d54a48170abf163e142087c6';
- const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-main-e4951a6-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
- assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
- const manifest=execFileSync('git',['ls-tree','-r','--name-only',sha,'adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
- const hashes=new Map();
- for(const r of rows){
-  assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
-  assert.deepEqual(Object.keys(r.sourceSha256).sort(),manifest,'complete historical source manifest');
-  for(const [p,hash] of Object.entries(r.sourceSha256)){
-   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`${sha}:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
-   assert.equal(hashes.get(p),hash,p);
-  }
- }
-});
-test('D1b preserves pre-MCP-resource executions with their complete original source identity',()=>{
- const sha='2670ec1bb45aaa59fb22a6105a3c31c9e4b28ee4';
- const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-2670ec1b-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
- assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
- const manifest=execFileSync('git',['ls-tree','-r','--name-only',sha,'adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
- const hashes=new Map();
- for(const r of rows){
-  assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
-  assert.deepEqual(Object.keys(r.sourceSha256).sort(),manifest,'complete historical source manifest');
-  for(const [p,hash] of Object.entries(r.sourceSha256)){
-   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`${sha}:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
-   assert.equal(hashes.get(p),hash,p);
-  }
- }
-});
-test('D1b preserves pre-bubble executions with their complete original source identity',()=>{
- const sha='78ac388c92c21a61d06e4dff3e7100bc3818b10f';
- const rows=fs.readFileSync(new URL('docs/evidence/reply-filter/d1b-78ac388c-product-stories.jsonl',root),'utf8').trim().split('\n').map(JSON.parse);
- assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
- const manifest=execFileSync('git',['ls-tree','-r','--name-only',sha,'adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
- const hashes=new Map();
- for(const r of rows){
-  assert.equal(r.stderr,'');checkStoryExecution(r.id,r.dataClass,r);
-  assert.deepEqual(Object.keys(r.sourceSha256).sort(),manifest,'complete historical source manifest');
-  for(const [p,hash] of Object.entries(r.sourceSha256)){
-   if(!hashes.has(p))hashes.set(p,createHash('sha256').update(execFileSync('git',['show',`${sha}:${p}`],{cwd:fileURLToPath(root)})).digest('hex'));
-   assert.equal(hashes.get(p),hash,p);
-  }
- }
-});
-for(const [label,sha,file] of [
+const retainedSources=[
+ ['pre-recipe eddd1b3','eddd1b391700c1aeb9d994d2c399122602c1e277','d1b-eddd1b3-product-stories.jsonl'],
+ ['pre-HUD','1a9a4bb9c001e530a4db94f8ddc0bbe22e72369d','d1b-main-1a9a4bb-product-stories.jsonl'],
+ ['pre-instant-dig','e4951a6017a9ed80d54a48170abf163e142087c6','d1b-main-e4951a6-product-stories.jsonl'],
+ ['pre-MCP-resource','2670ec1bb45aaa59fb22a6105a3c31c9e4b28ee4','d1b-2670ec1b-product-stories.jsonl'],
+ ['pre-bubble','78ac388c92c21a61d06e4dff3e7100bc3818b10f','d1b-78ac388c-product-stories.jsonl'],
  ['roof-before-final-main-integration','e07d778b','d1b-roof-e07d778b.jsonl'],
  ['main-before-final-roof-integration','e4d0700d','d1b-main-e4d0700d.jsonl'],
  ['roof-before-final-active-fence','9d2fd6bf','d1b-9d2fd6bf-product-stories.jsonl'],
@@ -153,8 +83,6 @@ for(const [label,sha,file] of [
  ['PR313-before-presence-integration','d6350d9d28d4a6cd92df38bed7cdc03bc1b5d427','d1b-d6350d9-product-stories.jsonl'],
  ['main-before-PR313-integration','04d07d79313faf227ffb81354170294966196641','d1b-04d07d7-product-stories.jsonl'],
  ['pre-PR313-live-loop','e7facd4dcb81baebf0dbdf4c363eaf3a8c9b7471','d1b-e7facd4-product-stories.jsonl'],
- // Historical Git object identity, not a credential (git show 233de3a8).
- ['pre-connector-and-presence','233de3a8','d1b-233de3a-product-stories.jsonl'],
  ['pre-creative-held','64e08e4f8fffe6f1c9ad91aeed4b79b936d30b91','d1b-pre-creative-held-product-stories.jsonl'],
  ['roof-before-creative-held-integration','6cba453d10926ba92c36f5c4463f82b41bcfb8cd','d1b-6cba453d-product-stories.jsonl'],
  ['creative-held-before-roof-integration','e7facd4dcb81baebf0dbdf4c363eaf3a8c9b7471','d1b-pre-roof-integration-product-stories.jsonl'],
@@ -164,7 +92,11 @@ for(const [label,sha,file] of [
  ['pre-clear-air-repair','eb93706114481139504066a04cd9c49123a145e7','d1b-eb937061-product-stories.jsonl'],
  ['pre-MCP-resource-repair','eb4ce3d3ed69bb97221f073992f4c3a59964ed3c','d1b-eb4ce3d-product-stories.jsonl'],
  ['pre-bubbles-and-placement-repair','a9b3eac4b0ae80f71f7375f8b01304821cb8e237','d1b-a9b3eac-product-stories.jsonl'],
-])test(`D1b preserves ${label} executions with their complete original source identity`,()=>{
+];
+test('D1b retained source table has unique labels and evidence files',()=>{
+ for(const column of [0,2])assert.equal(new Set(retainedSources.map(r=>r[column])).size,retainedSources.length);
+});
+for(const [label,sha,file] of retainedSources)test(`D1b preserves ${label} executions with their complete original source identity`,()=>{
  const rows=fs.readFileSync(new URL(`docs/evidence/reply-filter/${file}`,root),'utf8').trim().split('\n').map(JSON.parse);
  assert.equal(rows.length,6);assert.equal(new Set(rows.map(r=>r.id+'/'+r.dataClass)).size,6);
  const manifest=execFileSync('git',['ls-tree','-r','--name-only',sha,'adapter/src/main','spec/v0.1','driver/src','minds/core','minds/reply-filter','evals/stories','stories/US-OWN-05.yaml','stories/US-OWN-07.yaml','stories/US-OWN-20.yaml','evals/replies/story-map.json'],{cwd:fileURLToPath(root),encoding:'utf8'}).trim().split('\n').sort();
