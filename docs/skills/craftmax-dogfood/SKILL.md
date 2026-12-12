@@ -27,5 +27,34 @@ and the planner (`planner.mjs`) are stand-ins. Live mode (`--smoke`) runs S0 + S
 
 Deferred (follow-up cards, need the live world for gaze/dig/stop timing): s3-multi-build, s4-modify-structure, s5-clear-area, s6-stop-recovery, s7-memory-recall.
 
+## Build Quality Library (30 builds, 5 tiers)
+
+`evals/build-quality/catalog/` holds a deterministic 30-entry build & composition benchmark: tier 1 small objects
+(`park-bench`, `street-lamp`, `well`, `campfire-seating`, `gazebo-mini`, `oak-tree-custom`), tier 2 sculptures & landmarks
+(`stone-fountain`, `christmas-tree`, `stone-archway`, `windmill-tower`, `clock-tower`, `pixel-statue-creeper`), tier 3 medium
+buildings (`starter-cottage`, `furnished-cabin`, `blacksmith-forge`, `greenhouse`, `boathouse-dock`, `watchtower`), tier 4 large
+buildings & venues (`barn-and-silo`, `library-hall`, `two-story-villa`, `suspension-bridge`, `amphitheater`, `lighthouse`) and
+tier 5 multi-object compositions (`town-square`, `large-park`, `mountain-retreat-center`, `homestead-farmstead`, `harbor-market`,
+`connected-twin-houses`). Each entry has `prompt`, `expectedBounds`, `materials`, `hardChecks` (+ `components` for compositions)
+and an offline reference blueprint validated by `checkCatalogCapture(capture, entry)` (`npm --prefix evals test`, zero network).
+
+List or check the offline reference builds from the repository root.
+
+    node evals/build-quality/catalog/run.mjs --list
+    node evals/build-quality/catalog/run.mjs --case lighthouse
+    node evals/build-quality/catalog/run.mjs --tier 5 --json
+
+Preview the exact inventory the owned Paper harness will use.
+
+    node evals/build-quality/run.mjs --plan --case lighthouse
+    node evals/build-quality/run.mjs --plan --tier 5
+
+With operator-owned live ports configured, replace `--plan` with
+`--live --config ./local-build-quality-ports.mjs`. The harness sends the catalog
+request over owner chat and applies `checkCatalogCapture(capture, entry)` to the
+observed world. See the [build-quality harness guide](../../../evals/build-quality/README.md)
+for the configuration contract. Regenerate reference thresholds deliberately with
+`node evals/build-quality/catalog/generate-specs.mjs`.
+
 Pitfalls: the Fast guest has a 50 ms wall limit, so a cold first `--init` can fail with `DeadlineExceeded`; `bootMock` retries on a fresh state dir.
 `scripts/smoke-coglet/*.test.mjs` are mutant checks proving the gates reject bad boots.
