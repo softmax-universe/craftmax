@@ -16,6 +16,7 @@ final class FabricMovementTargets {
         else if (id.startsWith("e_")) {
             try { target = body.level().getEntity(UUID.fromString(id.substring(2))); }
             catch (IllegalArgumentException ignored) { return null; }
+            if (target instanceof net.minecraft.server.level.ServerPlayer) return null;
         }
         if (target == null || target == body.entity || target.isRemoved() || !target.isAlive()
             || target.level() != body.level()) return null;

@@ -414,8 +414,8 @@ final class BlockWorld implements BlockWork.Port, SurvivalWork.Port {
             .sorted(Comparator.comparing(e->e.getUniqueId().toString())).limit(128).map(e->{
                 Map<String,Object> data=new LinkedHashMap<>(); data.put("kind",e.getType().getKey().toString());
                 Location l=e.getLocation(); data.put("pos",Map.of("x",l.getBlockX(),"y",l.getBlockY(),"z",l.getBlockZ()));
-                data.put("entity", "e_" + e.getUniqueId());
-                if (e.customName() != null) data.put("name", com.softmax.craftmax.adapter.core.EntityNames.observed(
+                if (!(e instanceof Player)) data.put("entity", "e_" + e.getUniqueId());
+                if (!(e instanceof Player) && e.customName() != null) data.put("name", com.softmax.craftmax.adapter.core.EntityNames.observed(
                     net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(e.customName())));
                 if(e instanceof Player p) { data.put("player",playerId.apply(p.getUniqueId())); data.put("data_class",dataClass.apply(p.getUniqueId())); }
                 return data;

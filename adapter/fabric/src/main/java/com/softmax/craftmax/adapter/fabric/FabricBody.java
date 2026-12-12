@@ -364,8 +364,8 @@ final class FabricBody implements BodyPort, BlockWork.Port, ContainerWork.Port {
         return level().getEntities(entity, entity.getBoundingBox().inflate(16), e -> visible(e.getEyePosition(), null,16))
             .stream().sorted(Comparator.comparing(e -> e.getUUID().toString())).limit(128).map(e -> {
                 Map<String,Object> row = new LinkedHashMap<>(); row.put("kind",BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString()); row.put("pos",pos(e.blockPosition()));
-                row.put("entity", "e_" + e.getUUID());
-                if (e.getCustomName() != null) row.put("name", EntityNames.observed(e.getCustomName().getString()));
+                if (!(e instanceof ServerPlayer)) row.put("entity", "e_" + e.getUUID());
+                if (!(e instanceof ServerPlayer) && e.getCustomName() != null) row.put("name", EntityNames.observed(e.getCustomName().getString()));
                 if (e instanceof ServerPlayer p) { row.put("player",runtime.state.playerId(p.getUUID())); row.put("data_class",runtime.dataClass(p.getUUID())); }
                 return row;
             }).toList();

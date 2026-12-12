@@ -188,7 +188,7 @@ public final class TaskRunner {
             else { t.flight = null; t.lastProgress = now; t.progressPos = body.position(); }
             return;
         }
-        if (body.fastTravel() && body.position().distance(target) > 32) {
+        if (body.fastTravel() && !body.walks() && body.position().distance(target) > 32) {
             Vec3 spot = findOpenNear(target);
             if (spot != null && permitted(t) && clock.getAsLong() < t.deadline) body.move(spot);
         }

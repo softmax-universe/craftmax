@@ -17,6 +17,7 @@ final class MovementTargets {
         else if (id.startsWith("e_")) {
             try { target = body.getWorld().getEntity(UUID.fromString(id.substring(2))); }
             catch (IllegalArgumentException ignored) { return null; }
+            if (target instanceof Player) return null;
         }
         if (target == null || target == body || !target.isValid() || target.isDead()
             || !body.getWorld().equals(target.getWorld()) || (target instanceof Player p && !p.isOnline())) return null;

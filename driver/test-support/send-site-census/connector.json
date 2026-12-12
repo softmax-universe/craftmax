@@ -146,7 +146,7 @@
   },
   "connector/capability-catalog.mjs": {
     "classification": "reviewed-runtime",
-    "executableSignature": "54a4789a104da186d1650c23d85cfb14fd749b9526a6041116a9e633dc3ef5d6",
+    "executableSignature": "bc98e1eb0dc0819b8566dfa836f7753eb8b075d9f050f94006be16e58a7f2242",
     "callsSignature": "9b59798e6d61d69e834530287b16313d15db34b7da04e16233a0140a1d717133",
     "callCount": 122,
     "sendSites": [],

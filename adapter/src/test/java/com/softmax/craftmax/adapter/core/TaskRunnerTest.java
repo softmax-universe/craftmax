@@ -97,6 +97,12 @@ class TaskRunnerTest {
         target[0]=null;r.tick();
         assertEquals("interrupted",results.getFirst().code());
     }
+    @Test void creativeWalkerNeverTeleportsToAnUnsupportedDistantTarget() {
+        World host=new World(){ public boolean fastTravel(){return true;} public boolean walks(){return true;} };
+        var r=new TaskRunner(host,()->now,(id,pos)->{});
+        r.submit(new Action("far-walk","mc.goto","h_1",5,Map.of("x",10000,"y",200,"z",10000)),results::add);
+        r.tick(); assertEquals(0,host.moves); assertTrue(results.isEmpty());
+    }
     @Test void creativeLongRangeGotoUsesOneActionAndStillChecksRoam() {
         World host=new World(){ public boolean fastTravel(){return true;} };
         var r=new TaskRunner(host,()->now,(id,pos)->{});

@@ -28,71 +28,7 @@ import org.mockito.MockedStatic;
 
 /** Exercises the real command, entity configuration/adoption and persisted body index.
  * Only the Paper platform is mocked: no alternate admission implementation. */
-class HelperBodiesCommandTest {
-    @TempDir Path directory;
-    private AdapterPlugin plugin;
-    private YamlConfiguration config;
-    private World world;
-    private Player owner;
-    private MockedStatic<Bukkit> bukkit;
-    private final List<Mob> spawned = new ArrayList<>();
-    private final List<BlockDisplay> displays = new ArrayList<>();
-    private final List<TextDisplay> bubbles = new ArrayList<>();
-
-    @BeforeEach @SuppressWarnings({"unchecked", "rawtypes"}) void setup() throws Exception {
-        PaperAttributes.initialize();
-        plugin = mock(AdapterPlugin.class);
-        when(plugin.chunkTickets()).thenReturn(new ChunkTickets(plugin));
-        config = new YamlConfiguration();
-        config.set("names", List.of("Pip", "Dot", "Zip"));
-        config.set("golem.visual", "scaled-iron");
-        when(plugin.getConfig()).thenReturn(config);
-        when(plugin.getDataFolder()).thenReturn(directory.toFile());
-        when(plugin.getName()).thenReturn("CraftmaxAdapter");
-        when(plugin.namespace()).thenReturn("craftmaxadapter");
-        doAnswer(call -> {
-            String name = call.getArgument(0);
-            try (var input = getClass().getResourceAsStream("/" + name)) {
-                assertNotNull(input);
-                Files.copy(input, directory.resolve(name));
-            }
-            return null;
-        }).when(plugin).saveResource(anyString(), eq(false));
-        world = mock(World.class);
-        var border=mock(WorldBorder.class); when(world.getWorldBorder()).thenReturn(border);
-        when(border.isInside(any(Location.class))).thenReturn(true);
-        when(world.getUID()).thenReturn(UUID.fromString("00000000-0000-0000-0000-000000000001"));
-        owner = player("00000000-0000-0000-0000-000000000002");
-        // Offline lookup keeps this fixture out of unrelated chunk-ticket/observation work.
-        bukkit = mockStatic(Bukkit.class);
-        bukkit.when(() -> Bukkit.createBlockData(any(Material.class))).thenReturn(mock(org.bukkit.block.data.BlockData.class));
-        doAnswer(call -> {
-            Class<? extends Entity> type = call.getArgument(1);
-            Entity body = mock(type);
-            if (body instanceof Mob mob) when(mob.getAttribute(org.bukkit.attribute.Attribute.SCALE)).thenReturn(mock(org.bukkit.attribute.AttributeInstance.class));
-            Map<NamespacedKey, Object> values = new HashMap<>();
-            PersistentDataContainer data = mock(PersistentDataContainer.class);
-            when(data.get(any(NamespacedKey.class), eq(PersistentDataType.STRING)))
-                .thenAnswer(get -> values.get(get.getArgument(0)));
-            doAnswer(set -> { values.put(set.getArgument(0), set.getArgument(2)); return null; })
-                .when(data).set(any(NamespacedKey.class), eq(PersistentDataType.STRING), anyString());
-            when(body.getPersistentDataContainer()).thenReturn(data);
-            when(body.getWorld()).thenReturn(world);
-            when(body.getUniqueId()).thenReturn(UUID.randomUUID());
-            if (body instanceof Mob mob) when(mob.getEyeLocation()).thenAnswer(get -> body.getLocation().add(0, 0.5, 0));
-            Location at = call.getArgument(0);
-            when(body.getLocation()).thenAnswer(get -> at.clone());
-            when(body.isValid()).thenReturn(true);
-            when(data.has(any(NamespacedKey.class), eq(PersistentDataType.STRING))).thenAnswer(get -> values.containsKey(get.getArgument(0)));
-            Consumer configure = call.getArgument(2);
-            configure.accept(body);
-            if (body instanceof Mob mob) spawned.add(mob);
-            else if (body instanceof TextDisplay text) bubbles.add(text);
-            else displays.add((BlockDisplay)body);
-            return body;
-        }).when(world).spawn(any(Location.class), any(Class.class), any(Consumer.class));
-    }
-
+class HelperBodiesCommandTest extends HelperBodiesFixture {
     @Test @SuppressWarnings("unchecked") void creativeTravelRespectsWorldBorderWithoutClaimLimit() throws Exception {
         config.set("creative-helper", true); config.set("enforce-claims", false);
         var border=mock(WorldBorder.class); when(world.getWorldBorder()).thenReturn(border);
@@ -104,18 +40,6 @@ class HelperBodiesCommandTest {
         assertTrue(body.canRoam(new com.softmax.craftmax.adapter.core.Vec3(256,80,0)));
         assertFalse(body.canRoam(new com.softmax.craftmax.adapter.core.Vec3(1001,80,0)));
         assertFalse(body.canRoam(new com.softmax.craftmax.adapter.core.Vec3(256,321,0)));
-    }
-    @AfterEach void cleanup() { if (bukkit != null) bukkit.close(); }
-
-    private Player player(String id) {
-        Player player = mock(Player.class);
-        when(player.getUniqueId()).thenReturn(UUID.fromString(id));
-        when(player.getLocation()).thenAnswer(call -> new Location(world, 0, 77, 0));
-        when(player.getEyeLocation()).thenAnswer(call -> new Location(world, 0, 78.62, 0));
-        return player;
-    }
-    private void command(HelperBodies helpers, Player player, String... args) {
-        assertTrue(helpers.onCommand(player, null, "helper", args));
     }
     @Test @SuppressWarnings("unchecked") void commandAndQueryCaptureFreshOwnerOnlyPose() throws Exception {
         when(owner.isOnline()).thenReturn(true);when(owner.getWorld()).thenReturn(world);

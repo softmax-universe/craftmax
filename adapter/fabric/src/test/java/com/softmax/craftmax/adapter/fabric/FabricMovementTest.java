@@ -17,6 +17,17 @@ class FabricMovementTest {
     @BeforeAll static void bootstrap() { NativePortTest.bootstrap(); }
     @BeforeEach void setup() throws Exception { f=new NativePortTest(); f.dir=dir; f.setup(); }
     @AfterEach void cleanup() throws Exception { f.cleanup(); }
+    @Test void playerObservationAndResolutionPreservePseudonyms() {
+        var player=mock(net.minecraft.server.level.ServerPlayer.class); UUID uuid=UUID.randomUUID();
+        when(player.getUUID()).thenReturn(uuid); when(player.level()).thenReturn(f.level);
+        when(player.isAlive()).thenReturn(true); when(player.getType()).thenAnswer(i->EntityTypes.PLAYER);
+        when(player.blockPosition()).thenReturn(new net.minecraft.core.BlockPos(12,64,0));
+        when(f.level.getEntities(eq(f.entity),any(net.minecraft.world.phys.AABB.class),any(java.util.function.Predicate.class))).thenReturn(List.of(player));
+        when(f.level.getEntity(uuid)).thenReturn(player);
+        var row=f.body.entities().getFirst(); assertFalse(row.containsKey("entity"));
+        assertTrue(row.get("player").toString().startsWith("p_")); assertFalse(row.toString().contains(uuid.toString()));
+        assertNull(f.body.targetPosition("e_"+uuid));
+    }
     @Test void namedHelperObservationCanBeUsedDirectlyAsFollowTarget() {
         Entity dot=mock(Entity.class); UUID uuid=UUID.randomUUID();
         when(dot.getUUID()).thenReturn(uuid); when(dot.level()).thenReturn(f.level);
