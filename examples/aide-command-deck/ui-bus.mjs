@@ -241,14 +241,14 @@ export const busScript = String.raw`
     const data = object(entry.data), event = object(data.event);
     const {event:ignoredEvent,...outer} = meaningful(data);
     const {params,payload,...inner} = meaningful(event);
-    const values = {...outer,...inner,...meaningful(params ?? payload)};
+    const values = {...outer,...inner,...object(params ?? payload)};
     if (values.from === undefined && data.publisher !== undefined) values.from = data.publisher;
     if (!Object.keys(values).length) values.message = 'No event payload';
     root.append(copyJSON(entry),structured(values));
     const metadata = make('details',undefined,'bus-metadata'); metadata.dataset.key = 'bus-metadata:' + entry.id;
     metadata.append(make('summary','Raw metadata'));
     const raw = {};
-    for (const [label,source] of [['envelope',entry],['data',data],['event',event],['payload',params ?? payload]]) {
+    for (const [label,source] of [['envelope',entry],['data',data],['event',event]]) {
       const fields = Object.fromEntries(Object.entries(object(source)).filter(([key]) => metadataKeys.has(key)));
       if (Object.keys(fields).length) raw[label] = fields;
     }

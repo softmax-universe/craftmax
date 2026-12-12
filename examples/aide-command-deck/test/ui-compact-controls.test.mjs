@@ -8,7 +8,7 @@ for (const page of [sidecarHTML,nativeSidecarHTML]) {
     const copies = [], h = harness({page,clipboard:{writeText:async v => copies.push(JSON.parse(v))}});
     await h.$('bus-toggle').fire('click');
     const data = {publisher:'adapter',correlation_id:'corr-7493',event:{type:'mc.failed',from:'planner',to:'adapter',
-      summary:'Could not place block',params:{reason:'Outside claim',args:{x:1},receipt:{status:'refused'}}}};
+      summary:'Could not place block',params:{id:'helper-42',type:'minecraft:stone',kind:'block',reason:'Outside claim',args:{x:1},receipt:{status:'refused'}}}};
     h.event('bus',data,7493);
     await h.$('bus-waterfall').firstChild.firstChild.fire('click');
     const root = h.$('bus-waterfall').firstChild.children[1];
@@ -16,7 +16,8 @@ for (const page of [sidecarHTML,nativeSidecarHTML]) {
     assert.match(fields.textContent,/Could not place block/); assert.match(fields.textContent,/Outside claim/);
     assert.match(fields.textContent,/fromplanner.*toadapter/);
     const labels = fields.children.filter(n => n.tagName === 'DT').map(n => n.textContent);
-    assert.ok(!labels.some(n => ['id','type','time','data','correlation id','publisher','event','params'].includes(n)));
+    assert.ok(!labels.some(n => ['time','data','correlation id','publisher','event','params'].includes(n)));
+    assert.match(fields.textContent,/idhelper-42.*typeminecraft:stone.*kindblock/);
     const metadata = root.children.find(n => n.className === 'bus-metadata');
     assert.equal(metadata.open,false); assert.equal(metadata.firstChild.textContent,'Raw metadata');
     assert.match(metadata.textContent,/7493/); assert.match(metadata.textContent,/corr-7493/);
