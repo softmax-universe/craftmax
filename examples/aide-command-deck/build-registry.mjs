@@ -5,7 +5,27 @@
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { actionOutcome } from './outcome.mjs';
+// Product code must not import the fixture-only Command Deck outcome helper, so this keeps the same
+// authority rule locally: only an adapter/controller receipt that says done counts as completed.
+function actionOutcome(receipt) {
+  let value = receipt;
+  for (let depth = 0; depth < 8 && value && typeof value === 'object'; depth++) {
+    if (value.error) return { status: 'failed' };
+    if (value.source === 'controller') {
+      const progress = {};
+      for (const key of ['placed', 'removed']) if (Number.isSafeInteger(value[key]) && value[key] >= 0) progress[key] = value[key];
+      return { status: value.status === 'done' && value.done === true && !value.stop_unconfirmed ? 'done' : 'unknown', progress };
+    }
+    if (value.source) {
+      const status = value.result && typeof value.result === 'object' ? value.result.status : undefined;
+      return { status: status === 'done' && value.source === 'adapter' ? 'done' : 'unknown' };
+    }
+    if (value.result && typeof value.result === 'object') { value = value.result; continue; }
+    if (value.value && typeof value.value === 'object') { value = value.value; continue; }
+    return { status: 'unknown' };
+  }
+  return { status: 'unknown' };
+}
 
 export const WORLD_COGLET = 'memory/world';
 export const REGISTRY_LIMIT = 24;
