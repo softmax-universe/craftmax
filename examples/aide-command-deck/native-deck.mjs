@@ -16,7 +16,10 @@ import { bindFsfEvents } from './fsf-events.mjs';
 import { addressedHelper } from './helper-address.mjs';
 import { actionOutcome } from './outcome.mjs';
 import catalog from '../../coglets/minecraft-product/catalog.json' with {type:'json'};
+import { buildPlanSummary } from './architectural-summary.mjs';
+import { projectMemory } from './memory-inspector.mjs';
 import {configuredWorldMemory} from './world-memory.mjs';
+import { BuildRegistry, WORLD_COGLET } from './build-registry.mjs';
 import { playProfile, replyModeForBody } from '../../connector/play-profile.mjs';
 import { NativeTelemetry } from './native-telemetry.mjs';
 import { NativeFactoryPatches } from './native-factory-patches.mjs';
@@ -29,7 +32,11 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   const port = await nativeModels({ env, directory, modelPort });
-  sidecar.memoryContext = {owner,skills:catalog.skills,worldMemory:configuredWorldMemory(env,directory,owner)};
+  // memory/world: one registry per owner so every helper knows the structures any helper built.
+  const buildRegistry = new BuildRegistry({ file: join(directory, 'build-registry', `${createHash('sha256').update(JSON.stringify({ owner, world: env.CRAFTMAX_WORLD ?? null })).digest('hex')}.json`),
+    onUpdate: entry => { if (closing) return; sidecar.emit('memory.world', entry);
+      sidecar.emit('coglet.status', { name: WORLD_COGLET, health: 'running', class: 'memory', calls: buildRegistry.builds.length }); } });
+  sidecar.memoryContext = {owner,skills:catalog.skills,worldMemory:configuredWorldMemory(env,directory,owner),buildRegistry};
   const bodies = new Map(), states = new Map(), stateRoutes = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
@@ -42,7 +49,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   telemetry.start();
   let hud = body ? hudFor(body) : null, hudCustody;
   const directWork = new Map(), inventories = new Map(), currentTurns = new Map();
-  const queuedChat = new Map(), retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
+  const retiring = new Map(), startups = new Map(), bootStops = new Map(), recoveries = new Set();
   const pendingStartups = new Set(), startupTails = new Map(), automaticAttempts = new Map();
   function retire(target) {
     telemetry.clearPlannerInput(target);
@@ -51,7 +58,6 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (superseded || product) recoveries.add(target);
     if (!product) return false;
     products.delete(target);
-    queuedChat.delete(target);
     ingresses.get(target)?.close(); ingresses.delete(target);
     const retirement = product.close();
     retiring.set(target, retirement);
@@ -212,7 +218,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       }
     } else if (value.type === 'product.thought' && typeof value.action.args.text === 'string') {
       sidecar.emit('chat.thought', { id: value.action.id, thread: sidecar.thread, role: 'thought',
-        text: value.action.args.text, body: target, at: Date.now(), message_id: value.action.correlation_id });
+        text: buildPlanSummary(value.action.args), body: target, at: Date.now(), message_id: value.action.correlation_id });
+      if (value.action.args.skill) sidecar.emit('skill.recall', { body: target, skill: value.action.args.skill,
+        source: 'native planner', status: 'advisory plan', message_id: value.action.correlation_id });
     } else if (value.type === 'product.report') {
       sidecar.emit('bus', { publisher: 'native/product', event: value.action, direction: '<- Coglet' });
     }
@@ -276,7 +284,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     checkStartup();
     const product = new NativeProduct({ connector, server: 'paper', body: target, owner, modelPort: port,
       deckOpen: () => !closing,
-      stateRoot, bin, needsRecovery: retained || recoveries.has(target), timeline, telemetry, ...(createHost ? { createHost } : {}), onOutput: output(target),
+      stateRoot, bin, needsRecovery: retained || recoveries.has(target), timeline, registry: buildRegistry, telemetry, ...(createHost ? { createHost } : {}), onOutput: output(target),
       onAction: (type, value) => { sidecar.emit(type, { ...value,
         ...(value.receipt ? actionOutcome(value.receipt) : {}) }); refresh(); } });
     products.set(target, product);
@@ -348,38 +356,19 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       observe({ server: 'paper', message: { jsonrpc: '2.0', method: 'mc.state', params: state } });
     return product;
   }
-  // Drain one owner turn at a time, keeping its original command-time snapshot.
-  const MAX_QUEUED_CHAT = 4;
+  // Mid-turn input updates the active goal, never a second deferred turn.
   function queueWhileBusy(target, text, ownerSnapshotJson) {
     const product = products.get(target);
-    const waiting = queuedChat.get(target);
-    const generation = custody.get(target);
-    const queued = waiting?.admission === chatAdmission && waiting.generation === generation;
-    if (!product || (!product.turnBusy && !queued) || product.pausing || product.closed || product.needsRecovery || transitioning ||
+    if (!product?.turnBusy || product.pausing || product.closed || product.needsRecovery || transitioning ||
       startups.has(target) || directWork.has(target) || !product.current(product.epoch) ||
       [...products.values()].some(p => p !== product && isLive(p.body) && (p.turnBusy || p.pausing)) ||
       [...directWork].some(([, work]) => work.live() && !work.stopping)) return undefined;
-    const entry = queued ? waiting : { messages: [], admission: chatAdmission, generation };
-    queuedChat.set(target, entry);
-    if (entry.messages.length >= MAX_QUEUED_CHAT) throw Error('Too many owner messages queued behind the active turn');
-    entry.messages.push({ text, ownerSnapshotJson });
-    return { accepted: true, queued: true, thread: sidecar.thread, position: entry.messages.length };
-  }
-  function drainQueuedChat(target, product) {
-    if (products.get(target) !== product) return;
-    const entry = queuedChat.get(target);
-    if (!entry) return;
-    if (closing || closed || product.closed || entry.admission !== chatAdmission ||
-      entry.generation !== custody.get(target) || !isLive(target)) {
-      queuedChat.delete(target);
-      return;
-    }
-    const { text, ownerSnapshotJson } = entry.messages.shift();
-    if (!entry.messages.length) queuedChat.delete(target);
-    chatTo(target, text, undefined, ownerSnapshotJson, { drain: true }).catch(error => {
-      if (queuedChat.get(target) === entry) queuedChat.delete(target);
-      fail(error);
-    });
+    const pending = product.steer(text, { ownerSnapshotJson });
+    const correlation = randomBytes(16).toString('hex');
+    sidecar.emit('chat.message', { id: correlation, thread: sidecar.thread, role: 'user', text,
+      body: target, at: Date.now(), steering: true });
+    pending.catch(fail);
+    return { accepted: true, steering: true, id: correlation, thread: sidecar.thread };
   }
   async function admit(target, text, turn, ownerSnapshotJson) {
     const product = products.get(target);
@@ -410,10 +399,14 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     sidecar.lastCommand = sanitize({ id: correlation, at: Date.now(), thread: sidecar.thread,
       context: { body: target, command_id: correlation, source: 'native', owner, owner_snapshot } });
     faceLabel = undefined;
-    const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson });
+    const memory = projectMemory({ view: { ...sidecar.view, status: { ...sidecar.view.status, body: target } },
+      ...sidecar.memoryContext });
+    const pending = product.chat(text, { correlation_id: correlation, ownerSnapshotJson,
+      memoryContextJson: JSON.stringify({ world: memory.world, profile: {
+        preferences: memory.profile?.preferences, rules: memory.profile?.rules } }) });
     hud?.admitTurn(turn);
     refresh();
-    pending.catch(fail).finally(() => { refresh(); drainQueuedChat(target, product); });
+    pending.catch(fail).finally(refresh);
     return { accepted: true, id: correlation, thread: sidecar.thread };
   }
   const notification = ({ server, message }) => {

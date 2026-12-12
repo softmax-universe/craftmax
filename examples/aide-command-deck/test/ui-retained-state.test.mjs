@@ -112,13 +112,13 @@ test('Coglet inspector has one compact summary, real SVG histories and collapsed
   assert.equal(summary.length,1); assert.match(summary[0].textContent,/speaker.*7 calls.*1 errors.*p95 620ms.*last 12ms.*Copy JSON/);
   assert.equal(inspector.children.filter(n => n.tagName === 'DL').flatMap(walk).filter(n => n.tagName === 'DT' && /^(Calls|State|p95|health|errors|last ms)$/.test(n.textContent)).length,0);
   const charts = nodes.filter(n => n.tagName === 'SVG'); assert.equal(charts.length,2);
-  assert.deepEqual(charts.map(n => n.getAttribute('aria-label')),['Latency','In / out activity']);
-  assert.ok(nodes.some(n => n.tagName === 'POLYLINE'));
-  for (const tone of ['success','working','error']) assert.ok(nodes.some(n => n.tagName === 'CIRCLE' && n.getAttribute('data-tone') === tone));
-  const recent = disclosure(inspector,'messages:speaker'); assert.equal(recent.open,false);
+  assert.deepEqual(charts.map(n => n.getAttribute('aria-label')),['Message latency','Inbox / Outbox activity']);
+  assert.ok(nodes.some(n => n.tagName === 'LINE'));
+  for (const color of ['#77c9ff','#ffc568','#6ee7b7']) assert.ok(nodes.some(n => n.tagName === 'LINE' && n.getAttribute('stroke') === color));
+  const recent = disclosure(inspector,'coglet-recent:speaker'); assert.equal(recent.open,false);
   assert.match(recent.textContent,/Inbox.*Outbox/s); await open(recent);
   h.event('coglet.status',{...boot.coglets[0],calls:8});
-  assert.equal(disclosure(inspector,'messages:speaker').open,true,'operator drilldown survives updates');
+  assert.equal(disclosure(inspector,'coglet-recent:speaker').open,true,'operator drilldown survives updates');
 });
 
 test('Bus inspector stays open across changed coglet state and does not bleed to another coglet',async () => {
@@ -126,8 +126,8 @@ test('Bus inspector stays open across changed coglet state and does not bleed to
   boot.coglets = [{name:'speaker',health:'healthy',internal:{state:{nested:{count:1}}}},{name:'other',health:'healthy'}];
   const h = harness({boot}); await h.$('bus-toggle').fire('click');
   const select = name => walk(h.$('topology')).find(n => n.getAttribute('aria-label') === name).fire('click');
-  await select('speaker'); await open(disclosure(h.$('coglet-inspector'),'coglet:speaker'));
+  await select('speaker'); await open(disclosure(h.$('coglet-inspector'),'coglet-all:speaker'));
   h.event('state.update',{coglets:[{...boot.coglets[0],calls:2},boot.coglets[1]]});
-  assert.equal(disclosure(h.$('coglet-inspector'),'coglet:speaker').open,true);
-  await select('other'); assert.equal(disclosure(h.$('coglet-inspector'),'coglet:other').open,false);
+  assert.equal(disclosure(h.$('coglet-inspector'),'coglet-all:speaker').open,true);
+  await select('other'); assert.equal(disclosure(h.$('coglet-inspector'),'coglet-all:other').open,false);
 });

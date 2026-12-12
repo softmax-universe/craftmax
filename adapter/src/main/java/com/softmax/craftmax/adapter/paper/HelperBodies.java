@@ -53,10 +53,11 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     private final MeshRegistry mesh;
     private final FixtureTerrain terrain;
     private final FixtureTerrain.Port terrainPort;
-    private boolean terrainHealthy = true;
+    private boolean terrainHealthy = true; private final StartupHold startup;
     private final String serverName, meshPeer, meshSide;
     HelperBodies(AdapterPlugin plugin) throws IOException {
         this.plugin = plugin;
+        this.startup = new StartupHold(plugin);
         bubbles = new HelperBubbles(plugin);
         maxHelpersPerOwner = plugin.getConfig().getInt("max-helpers-per-owner", 1);
         if (maxHelpersPerOwner < 1) throw new IllegalArgumentException("max-helpers-per-owner must be positive");
@@ -190,7 +191,9 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         if (section != null) for (String id : section.getKeys(false)) {
             String path = "helpers." + id;
             World w = Bukkit.getWorld(UUID.fromString(index.getString(path + ".world")));
-            if (w != null) w.getChunkAt(index.getInt(path + ".cx"), index.getInt(path + ".cz"));
+            if (w == null) continue;
+            Chunk c = w.getChunkAt(index.getInt(path + ".cx"), index.getInt(path + ".cz"));
+            startup.hold(c); // Paper 26.x unloads an unticketed chunk before its entities are adopted
         }
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         bubbles.start();
@@ -246,7 +249,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
     }
     @EventHandler public void loaded(EntitiesLoadEvent event) {
         sweepParts(event.getEntities());
-        for (Entity e : event.getEntities()) adopt(e);
+        for (Entity e : event.getEntities()) adopt(e); startup.loaded(event.getChunk());
     }
     @EventHandler public void unloaded(org.bukkit.event.world.EntitiesUnloadEvent event) {
         for (Entity e : event.getEntities()) {
@@ -325,6 +328,7 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
         CloseDiagnostic.record("paper-opened", c, "session=" + sessionId);
         villagers.opened(c);
         for (Body b : bodies.values()) { b.stateCadence.reset(); appeared(b); state(b); }
+        startup.attached();
     }
     @Override public void closed(Object c) {
         CloseDiagnostic.record("paper-close-entry", c, "session=" + sessionId + " current=" + (connection == c));
@@ -917,17 +921,17 @@ final class HelperBodies implements ActionHandler, CommandExecutor, Listener {
             if (p == null || !p.getWorld().equals(entity.getWorld())) return null;
             Location l = p.getLocation(); return new Vec3(l.getX(), l.getY(), l.getZ());
         }
+        public Vec3 targetPosition(String id) { return MovementTargets.resolve(entity, id, HelperBodies.this::playerId, key -> bodies.containsKey(key) ? bodies.get(key).entity : null); }
+        public boolean fastTravel() { return plugin.getConfig().getBoolean("creative-helper", false) && !plugin.getConfig().getBoolean("enforce-claims", true); }
         public boolean canRoam(Vec3 to) {
-            if (!plugin.getConfig().getBoolean("enforce-claims", true)) {
-                return to.y() >= entity.getWorld().getMinHeight() && to.y() < entity.getWorld().getMaxHeight();
-            }
+            if (!entity.getWorld().getWorldBorder().isInside(new Location(entity.getWorld(), to.x(), to.y(), to.z()))) return false;
+            boolean inHeight = to.y() >= entity.getWorld().getMinHeight() && to.y() < entity.getWorld().getMaxHeight(); if (!plugin.getConfig().getBoolean("enforce-claims", true)) return inHeight;
             String path = "claims." + owner;
             if (!entity.getWorld().getUID().toString().equals(index.getString(path + ".world"))) return false;
             int x = index.getInt(path + ".x"), z = index.getInt(path + ".z");
             int margin = away.online() ? plugin.getConfig().getInt("roam-margin", 16) : 0;
             int r = claimRadius();
-            return to.x() >= x-r-margin && to.x() < x+r+margin && to.z() >= z-r-margin && to.z() < z+r+margin
-                && to.y() >= entity.getWorld().getMinHeight() && to.y() < entity.getWorld().getMaxHeight();
+            return to.x() >= x-r-margin && to.x() < x+r+margin && to.z() >= z-r-margin && to.z() < z+r+margin && inHeight;
         }
         public boolean claimedBlock(AreaWork.Cell cell) {
             World w = entity.getWorld();

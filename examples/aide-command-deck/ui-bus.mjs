@@ -160,41 +160,41 @@ export const busScript = String.raw`
     const inspection = JSON.stringify(item);
     if (item && inspection !== cogletPaint) {
       cogletPaint = inspection;
-      const internal = object(item.internal), state = object(internal.state), reason = cogletReason(item);
-      const head = make('div',undefined,'coglet-summary'); head.dataset.health = cogletTone(item);
-      head.setAttribute('aria-label','Coglet summary');
-      const status = make('span',cogletState(item),'status-pill'); status.dataset.tone = healthy(item) ? 'success' : cogletTone(item) === 'warning' ? 'working' : 'error';
-      const errorCount = item.errors ?? state.errors ?? 0;
-      const errorBadge = make('span',errorCount + ' errors','status-pill'); errorBadge.dataset.tone = errorCount || reason ? 'error' : 'info';
-      errorBadge.title = reason || 'No errors reported';
-      head.append(status,make('strong',displayName(item.name)),make('span',(item.calls ?? state.calls ?? '—') + ' calls'),errorBadge,
-        make('span','p95 ' + milliseconds(item.p95_ms ?? state.p95_ms)),make('span','last ' + milliseconds(item.last_ms ?? state.last_ms)),copyJSON(item));
-      if (reason) { const note = make('span',(healthy(item) ? 'Last error (recovered): ' : '') + reason,'coglet-last-error'); note.title = reason; head.append(note); }
-      const sections = [head];
       const digest = make('dl');
-      const present = value => value !== undefined && value !== null && value !== '' && !(Array.isArray(value) && !value.length);
-      const metadata = [['/code',item.code_revision ?? item.tree_hash ?? item.TreeHash ?? item.sha ?? item.revision],
-        ['/data',item.data_revision],['Grants',item.grants ?? item.capabilities]].filter(([,value]) => present(value));
-      if (metadata.length) { fields(digest,metadata,true); sections.push(digest); }
+      rememberDetails(inspector);
+      const internal = object(item.internal), state = object(internal.state);
+      const summary = make('div',undefined,'coglet-summary');
+      const status = make('span',cogletState(item),'coglet-status'); status.dataset.health = cogletTone(item);
+      const errors = make('span',String(item.errors ?? state.errors ?? 0) + ' errors','coglet-errors');
+      errors.title = cogletReason(item) || 'No errors';
+      errors.dataset.health = Number(item.errors ?? state.errors ?? 0) > 0 ? 'error' : 'healthy';
+      summary.append(status,make('strong',displayName(item.name)),make('span',String(item.calls ?? state.calls ?? 0) + ' calls'),errors);
+      summary.append(make('span','p95 ' + (item.p95_ms == null ? '—' : milliseconds(item.p95_ms))));
+      summary.append(make('span','last ' + (item.last_ms == null && state.last_ms == null ? '—' : milliseconds(item.last_ms ?? state.last_ms))));
+      summary.append(copyJSON(item));
+      const spark = (label,series) => {
+        const chart = svg('svg',{viewBox:'0 0 160 24',width:160,height:24,role:'img','aria-label':label,class:'coglet-sparkline'});
+        const title = svg('title'); title.textContent = label; chart.append(title);
+        const peak = Math.max(1,...series.map(s => Number(s.ms) || 1));
+        series.slice(-32).forEach((s,i,all) => {
+          const x = 2 + i*154/Math.max(1,all.length-1), y = 22 - 20*(Number(s.ms) || 1)/peak;
+          chart.append(svg('line',{x1:x,y1:22,x2:x,y2:y,stroke:s.error || /error|failed/i.test(s.kind ?? '') ? '#ff6577' : s.ms > 100 ? '#ffc568' : s.direction === 'in' ? '#77c9ff' : '#6ee7b7'}));
+        });
+        return chart;
+      };
       const inbox = list(internal.inbox), outbox = list(internal.outbox);
-      const history = [...inbox.map(message => ({...message,direction:'in'})),...outbox.map(message => ({...message,direction:'out'}))]
-        .sort((a,b) => stamp(a)-stamp(b)).slice(-32);
-      const charts = make('div',undefined,'coglet-sparks');
-      function spark(label,values,tones) {
-        const chart = svg('svg',{viewBox:'0 0 160 28',role:'img','aria-label':label,class:'coglet-spark'});
-        const title = svg('title'); title.textContent = label + (values.length ? ' · ' + values.length + ' recent observations' : ' · no observations'); chart.append(title);
-        chart.append(svg('path',{d:'M 1 26 H 159',class:'spark-baseline'}));
-        const max = Math.max(1,...values);
-        const points = values.map((value,index) => [4 + index*152/Math.max(1,values.length-1),24-value/max*20]);
-        if (points.length) chart.append(svg('polyline',{points:points.map(p => p.join(',')).join(' '),class:'spark-line'}));
-        points.forEach(([x,y],index) => chart.append(svg('circle',{cx:x,cy:y,r:2,class:'spark-point','data-tone':tones[index]})));
-        charts.append(make('span',label),chart);
-      }
-      const tone = message => /error|failed|refused/.test(String(message.status ?? message.kind)) ? 'error' : message.ms > 500 ? 'working' : 'success';
-      const timed = history.filter(message => Number.isFinite(message.ms));
-      spark('Latency',timed.map(message => message.ms),timed.map(tone));
-      spark('In / out activity',history.map(message => message.direction === 'in' ? 1 : 0.5),history.map(tone));
-      sections.push(charts);
+      const activity = [...inbox.map(s => ({...s,direction:'in'})),...outbox.map(s => ({...s,direction:'out'}))].sort((a,b) => (a.at ?? 0)-(b.at ?? 0));
+      const charts = make('div',undefined,'coglet-charts');
+      charts.append(spark('Message latency',activity),spark('Inbox / Outbox activity',activity.map(s => ({...s,ms:1}))));
+      const recent = details('Recent messages',{},'coglet-recent:' + item.name);
+      recent.className = 'coglet-recent'; recent.replaceChildren(make('summary','Recent messages'));
+      // Host/adapter nodes have no /code, /data or Grants: omit N/A rows rather than print 'unknown'.
+      const present = value => value !== undefined && value !== null && value !== '' && !(Array.isArray(value) && !value.length);
+      fields(digest,[
+        ['/code',item.code_revision ?? item.tree_hash ?? item.TreeHash ?? item.sha ?? item.revision],
+        ['/data',item.data_revision],['Grants',item.grants ?? item.capabilities]].filter(([,value]) => present(value)),true);
+      // Structured internals: scalar rows and message lists, never raw JSON.
+      const sections = [summary,charts,digest,recent];
       const plain = value => value === undefined || value === null ? '—' : typeof value === 'object' ? Object.entries(value)
         .map(([key,inner]) => key + ' ' + (inner === null || typeof inner !== 'object' ? inner : '…')).join(' · ') : String(value);
       const rows = (title,source) => {
@@ -203,19 +203,17 @@ export const busScript = String.raw`
         const block = make('dl'); fields(block,entries.map(([key,value]) => [key.replace(/_/g,' '),plain(value)]),true);
         sections.push(make('h4',title),block);
       };
-      const recent = make('details',undefined,'coglet-recent'); recent.dataset.key = 'messages:' + item.name;
-      recent.append(make('summary','Recent messages · ' + inbox.length + ' in / ' + outbox.length + ' out'));
       const messages = (title,source,verb) => {
+        const entries = list(source);
+        if (!entries.length) return;
         const block = make('ul',undefined,'coglet-messages');
-        for (const message of source) block.append(make('li',[time(message.at),displayName(verb === 'from' ? message.from : message.to),message.kind,message.summary,
+        for (const message of entries) block.append(make('li',[time(message.at),displayName(verb === 'from' ? message.from : message.to),message.kind,message.summary,
           message.ms == null ? null : milliseconds(message.ms)].filter(Boolean).join(' · ')));
         recent.append(make('h4',title),block);
       };
-      messages('Inbox',inbox,'from'); messages('Outbox',outbox,'to'); sections.push(recent);
-      // Health, counters and timings already appear once in the compact summary.
-      rows('State',Object.fromEntries(Object.entries(state).filter(([key]) => !['health','status','calls','errors','last_ms','p95_ms','last_error'].includes(key))));
-      rows('Context',internal.context);
-      const all = make('details'); all.dataset.key = 'coglet:' + item.name; all.append(make('summary','All fields'),structured(item)); sections.push(all);
+      messages('Inbox',internal.inbox,'from');
+      messages('Outbox',internal.outbox,'to'); rows('Context',internal.context);
+      const all = details('All fields',item,'coglet-all:' + item.name); sections.push(all);
       inspector.replaceChildren(...sections);
       if (item.name.startsWith('memory/')) {
         const open = make('button','Inspect ' + (item.title ?? item.name)); open.type = 'button';
@@ -266,7 +264,7 @@ export const busScript = String.raw`
     hopButtons.clear();
     const target = $('bus-waterfall');
     target.replaceChildren(...visible.map(hop => {
-      const row = make('div',undefined,'bus-hop'), entry = hop.entry; row.dataset.key = 'hop:' + hop.key;
+      const row = make('div',undefined,'bus-hop'), entry = hop.entry; row.dataset.key = 'hop:' + hop.seq;
       const ms = object(object(entry.data).event).ms;
       const button = make('button',[time(entry.time),displayName(hop.from),hop.op,displayName(hop.to),Number.isFinite(ms) ? milliseconds(ms) : null].filter(Boolean).join(' · '));
       button.type = 'button';

@@ -23,6 +23,7 @@ and the planner (`planner.mjs`) are stand-ins. Live mode (`--smoke`) runs S0 + S
 | s0-boot | creative-sandbox, blocklist-moderation, `[AI] Pip`, 13/13 coglets healthy (incl. 4 read-only memory projections), 0 errors, Settings table + model catalog |
 | s1-follow | `come here` (within reach, 1-2 natural replies, no duplicates, busy=false), `follow me` across 3 waypoints, memory/timeline + bus hops |
 | s2-build-house | no questionnaire, real `mc.fill_area` done receipts, blocks in world (`mc.query`), Build Plan populated, `what happened recently?` recalled truthfully from memory/timeline |
+| s9-steering | held in-flight op: owner adjustment immediately visible in Flightdeck with steering badge; next planner prompt + memory/timeline include it; remaining batch cancelled (mock mode only) |
 | s8-ui-hygiene | gate run after every scenario: all panels non-empty, no raw `<pre>`, `Copy JSON` pill, no `HUD · `, integer latencies, Thought pill, no bulk panel/direct helper action controls, no page errors, plus the field-by-field audit below |
 
 ## S8 field-by-field Flightdeck audit (mandatory on every manual and CI run)
@@ -45,6 +46,20 @@ adding a forbidden value means adding its mutant. In a manual dogfood session, a
 once: a field that is blank or placeholder here is a bug even if the regexes miss it, so extend `FORBIDDEN`.
 
 Deferred (follow-up cards, need the live world for gaze/dig/stop timing): s3-multi-build, s4-modify-structure, s5-clear-area, s6-stop-recovery, s7-memory-recall.
+
+## Permanent live-session regression gates
+
+Required invariant: every live-dogfood bug gets an automated failing-before/fixed-after check; do not waive gates for empty fixtures or hidden UI. The smoke entrypoint runs these via S2 and the cross-cutting S8 gate.
+
+- S8 opens Standing Policy L1, a previously collapsed Skills row and a coglet inspector disclosure; after >=3.1 seconds and >=2 real SSE events all remain open and the inspector remains selected.
+- Expand every panel, nested disclosure, memory tab and coglet inspector. Reject raw `{"instruction":` wrappers, visible `<pre>` dumps, `unknown`, `available: false`, `not observed`, `AIDE v4` and legacy `Paper` labels. Copy JSON remains an explicit button, never an inline dump.
+- Removed chrome stays absent from the DOM, not merely hidden: Solo, Expand All, Minimize All, Follow, Come Here, Sync Inv, Build Plan Orbit, Y slider, and +/- buttons. Canvas drag/wheel/pinch and reset remain functional.
+- S2 observes real build receipts and world cells, then requires >=1 memory/world build and the same build displayed in Memory / World & Builds; `0 builds` must not survive a completed build.
+- Work / Slow Loop / Goal retains the quantified, multi-part owner request (5x5, stone brick, oak floor, no roof); confirmation-only text such as `Yes, that's what I meant.` is never a goal. Quantified multi-build checks must observe all requested structures, not just a completion reply.
+- A transient coglet error renders a red error status indicator; a later successful call recovers health without hiding the diagnostic history.
+- Each inspector has one compact horizontal summary (status/name/calls/errors/p95/last ms/Copy JSON), two inline SVG sparklines, and one initially collapsed Recent messages disclosure containing Inbox/Outbox. SSE updates preserve the user's disclosure state.
+
+Suggested mechanism: `node --test scripts/smoke-coglet/*.test.mjs` exercises bad-value mutants; `node scripts/smoke-coglet-demo.mjs --scenario s0-boot,s1-follow,s2-build-house,s8-ui-hygiene` runs deterministic Playwright + native integration. CI must run both, including inspector browser checks.
 
 ## Build Quality Library (30 builds, 5 tiers)
 

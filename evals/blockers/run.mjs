@@ -1,3 +1,5 @@
+import {followGuide} from '../../connector/capability-catalog.mjs';
+import {historicalFollowGuide} from '../../connector/test/historical-follow-guide.mjs';
 import {pathToFileURL} from 'node:url';
 import {registration} from '../../connector/capability-catalog.mjs';
 import {playProfileGuide} from '../../connector/play-profile.mjs';
@@ -9,9 +11,12 @@ export function request(c) {
   const app = registration({routes:new Map([['h_00000001',{capabilities:{ops:['mc.clear_area','mc.follow','mc.stop','mc.reply']}}]])});
   // Replay the historical prompt unchanged. Current profile projection has
   // independent public-bridge tests; do not re-key authored recordings.
-  app.guide=app.guide.replace(`${playProfileGuide}\n\n`,'');
+  app.guide=app.guide.replace(`${playProfileGuide}\n\n`,'').replace(followGuide,historicalFollowGuide);
   const sensor=app.sensors.find(s=>s.name==='mc_state');
   delete sensor.value.properties.bodies.items.properties.play_profile;
+  // Entity identity/name observations were added after this frozen corpus.
+  const entities=sensor.value.properties.bodies.items.properties.data.properties.entities.items.properties;
+  delete entities.entity; delete entities.name;
   // This authored corpus predates the native 64-block owner gaze contract.
   // Project only this request-local schema back to its recorded six-block
   // limits; production registration and canonical schemas stay unchanged.
