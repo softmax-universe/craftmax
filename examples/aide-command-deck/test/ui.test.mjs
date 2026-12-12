@@ -147,7 +147,7 @@ test('feed hierarchy uses mood tints, receipt icons and no HUD or clear plumbing
 });
 
 test('model settings render role, model and type/status table for both runtime variants',() => {
-  for (const page of [html,nativeSidecarHTML]) {
+  for (const page of [nativeSidecarHTML]) {
     assert.match(page,/<table class="model-table">/);
     assert.match(page,/<th scope="col">Role<\/th><th scope="col">Model<\/th><th scope="col">Type \/ Status<\/th>/);
   }
@@ -709,6 +709,23 @@ test('runtime topology has one SVG and the waterfall highlights indirect correla
   assert.match(waterfall.textContent,/answered/);
 });
 
+test('coglet inspector omits N/A /code, /data and Grants rows instead of printing unknown',async () => {
+  const boot = fixture();
+  boot.status = {...boot.status,mode:'coglet'};
+  boot.coglets = [{name:'paper',class:'Adapter',health:'healthy',status:'ready',calls:3},
+    {name:'fast',class:'Interface',health:'healthy',code_revision:'rev1'}];
+  const h = harness({boot});
+  await h.$('bus-toggle').fire('click');
+  const open = async name => walk(h.$('topology')).find(node => node.getAttribute('aria-label') === name).fire('click');
+  await open('minecraft');
+  const adapter = h.$('coglet-inspector').textContent;
+  assert.match(adapter,/Coglet.*minecraft/s);assert.match(adapter,/Calls/);
+  assert.doesNotMatch(adapter,/\/code|\/data|Grants/);
+  assert.doesNotMatch(h.$('coglet-inspector').firstChild.nextSibling?.textContent ?? '',/unknown/);
+  await open('minecraft');await open('fast');
+  assert.match(h.$('coglet-inspector').textContent,/\/code.*rev1/s);
+  assert.doesNotMatch(h.$('coglet-inspector').textContent,/\/data|Grants/);
+});
 test('live coglet click-to-inspect renders structured state, inbox, outbox and context without raw JSON',async () => {
   const boot = fixture();
   boot.status = {...boot.status,mode:'coglet'};
@@ -766,33 +783,6 @@ test('source stays bounded and browser code uses safe text/DOM APIs inside the r
   assert.match(html,/grid-template-columns:minmax\(0,var\(--split,50%\)\) 8px minmax\(0,1fr\)/);
   assert.match(html,/@media \(max-width:599px\)/);
   assert.equal([...html.matchAll(/id="stop"/g)].length,1);
-});
-
-test('settings preserve pending edits and reject a stale response after a newer SSE update',async () => {
-  const boot = fixture();
-  boot.status = {...boot.status,factory_model:'model/factory',speaker_thinking:'off'};
-  let finishLoad, finishApply;
-  const h = harness({boot,holdFrames:true,fetcher:request => {
-    if (request.path !== '/api/settings') return;
-    if (request.method === 'POST') return new Promise(resolve => { finishApply = () => resolve(response(request.body)); });
-    return new Promise(resolve => { finishLoad = () => resolve(response({speaker_model:'stale/model'})); });
-  }});
-  await h.$('settings').fire('click');
-  assert.equal(h.$('settings-popover').hidden,false);
-  assert.equal(h.$('panel-settings').hidden,false);
-  h.event('state.update',{status:{speaker_model:'new/model'}});
-  finishLoad(); await wait(); h.flush();
-  assert.equal(h.$('speaker-model-custom').value,'new/model');
-  h.$('speaker-model-custom').value = 'first/model';
-  await h.$('speaker-model-custom').fire('input');
-  const pending = h.$('model-settings').fire('submit');
-  assert.equal(h.$('settings-apply').disabled,true);
-  h.$('speaker-model-custom').value = 'second/model';
-  await h.$('speaker-model-custom').fire('input');
-  finishApply(); await pending;
-  assert.equal(h.calls.at(-1).body.speaker_model,'first/model');
-  assert.equal(h.$('speaker-model-custom').value,'second/model');
-  assert.match(h.$('settings-status').textContent,/Models applied/);
 });
 
 test('a voxel revision gap requests an authoritative snapshot without applying partial deltas',async () => {
