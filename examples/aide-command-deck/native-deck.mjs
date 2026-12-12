@@ -214,7 +214,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     } else if (value.type === 'product.report') {
       // Owner words (`intent`) are display-fenced by the projection; the Bus history never carries them raw.
       // An answer the owner never saw (refused reply) is not a completion: surface it as needs_help.
-      if (value.action.args?.intent_status === 'done' && unshown.get(target)?.has(value.action.args?.mission)) {
+      const admitted = value.action.args?.mission === value.action.correlation_id && products.get(target)?.admitted?.has(value.action.args?.mission);
+      if (admitted && value.action.args?.intent_status === 'done' && unshown.get(target)?.has(value.action.args?.mission)) {
         // The undelivered answer is not progress: reconcile counts and phase with the downgraded status.
         const p = value.action.args.progress;
         const progress = p && typeof p === 'object' ? { ...p, done: Math.max(0, Math.min(p.done, p.total - 1)), phase: 'needs help' } : p;
@@ -224,7 +225,6 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       sidecar.emit('bus', { publisher: 'native/product', event: { ...value.action, args: busArgs }, direction: '<- Coglet' });
       // Cancellation reconciles a retired guest job. Its trace remains visible.
       // A report for a mission no owner request admitted is never displayed or tracked.
-      const admitted = value.action.args?.mission === value.action.correlation_id && products.get(target)?.admitted?.has(value.action.args?.mission);
       if (isLive(target) && admitted) {
         const cancelled = value.action.args?.status === 'cancelled';
         lastDisposition.set(target, cancelled ? undefined : value.action.args?.intent_status);

@@ -529,3 +529,13 @@ test('a report whose mission differs from its correlation never clears a held re
   await new Promise(r => setTimeout(r, 20));
   assert.equal(f.sidecar.view.presence.label, 'Exact reply');
 });
+
+test('a mismatched-correlation report is not downgraded by the refusal ledger', async t => {
+  const f = await setup(t);
+  f.connector.act = async op => ({ source: 'adapter', result: op !== 'mc.reply' ? { status: 'done', code: 'stopped' } : { status: 'rejected', code: 'moderation_dropped' } });
+  const say = { type: 'speech.speak_chunk', guest: 'face', action: { id: 'b'.repeat(32), correlation_id: mission, args: { text: 'x' } } };
+  const bad = report('answered', 'done', 1, 1, 'answered'); bad.action.correlation_id = '9'.repeat(32);
+  await f.say(emit => { emit(report('planning', 'working', 0, 1, 'planning')); emit(say); emit(bad); });
+  const bus = f.sidecar.view.recent_events.filter(e => e.type === 'bus' && e.data.event?.args?.intent_status);
+  assert.equal(bus.at(-1).data.event.args.intent_status, 'done');
+});
