@@ -1,4 +1,7 @@
+import {spatialTarget} from './spatial-target.mjs';
+
 export const buildScript = String.raw`
+  const spatialTarget = ${spatialTarget.toString()};
   const plans = new Map();
   const voxelKey = cell => [cell.x,cell.y,cell.z].join(',');
   function rememberBuildDisclosure(open) {
@@ -7,12 +10,71 @@ export const buildScript = String.raw`
   let planRequest = 0, planUnavailable = false, buildJob, buildPart, buildY, buildPaint;
   const VIEW = {yaw:45,pitch:30,zoom:1,minPitch:10,maxPitch:80,minZoom:0.4,maxZoom:6,step:1.25,dragPx:4,degPerPx:0.5};
   let viewYaw = VIEW.yaw, viewPitch = VIEW.pitch, viewZoom = VIEW.zoom, suppressClick = false;
-  let drawing = new Map(), selectedVoxel;
-  function seedPlans(plan) {
-    plans.clear();
-    planRequest++;
-    if (plan?.body != null) plans.set(plan.body,plan);
+  let drawing = new Map(), selectedVoxel, previewShown = null, partTarget = null;
+  const spatials = new Map();
+  const spatialFor = body => object(spatials.get(body));
+  function applySpatial(data) {
+    if (typeof data?.body !== 'string') return;
+    spatials.set(data.body,{preview:data.preview ?? null,claim:data.claim ?? null,floor_y:data.floor_y ?? null,floor_bounds:data.floor_bounds ?? null});
   }
+  function seedPlans(plan) {
+    plans.clear(); spatials.clear();
+    planRequest++;
+    if (plan?.body != null) { plans.set(plan.body,plan); applySpatial({...object(plan.spatial),body:plan.body}); }
+  }
+  // Display-only: the adapter still enforces claim. Out-of-claim gaze is a pre-flight warning.
+  function gazeOutsideClaim(gaze) {
+    const claim = spatialFor(selectedId()).claim, g = position(gaze);
+    if (!claim || !g) return false;
+    return ['x','y','z'].some(k => Math.floor(g[k]) < claim.min[k] || Math.floor(g[k]) > claim.max[k]);
+  }
+  function livePreview() {
+    const preview = spatialFor(selectedId()).preview;
+    if (!preview || !(preview.expires_at > Date.now())) return null;
+    const epoch = liveOwner().stop_epoch;
+    return typeof epoch === 'string' && epoch && epoch === preview.owner_stop_epoch ? preview : null;
+  }
+  async function clearPreview() {
+    const shown = previewShown;
+    if (!shown || shown.state !== 'draft' || livePreview() !== shown) return;
+    $('preview-clear').disabled = true;
+    try {
+      await post('/api/preview',{decision:'clear',body:shown.body,preview_id:shown.preview_id,digest:shown.digest,owner_stop_epoch:shown.owner_stop_epoch});
+      $('chat-notice').textContent = 'Ghost cleared';
+    } catch (error) {
+      $('chat-notice').textContent = error.message;
+      localError('Ghost clear failed',error.message);
+    } finally { scheduleRender(); }
+  }
+  $('preview-clear').addEventListener('click',clearPreview);
+  function currentPartTarget(plan) {
+    const scope = overview.status?.steering_scope;
+    if (!plan || !scope) return null;
+    const selected = list(plan.voxels).find(cell => voxelKey(cell) === selectedVoxel);
+    const part = list(plan.parts).find(item => item.name === buildPart);
+    const pick = selected?.state === 'refused' ? {seed:selectedVoxel} : {part_id:part?.id};
+    const actual = spatialTarget(plan,pick);
+    if (!actual) return null;
+    const {cells,part_id,name,bbox,reach} = actual;
+    return {name,bbox,reach,request:{body:plan.body,scope,revision:plan.revision,job_id:plan.job_id ?? null,
+      ...pick,part_id,cells}};
+  }
+  function currentSteer(request) {
+    const plan = plans.get(selectedId());
+    return request.body === selectedId() && request.scope === overview.status?.steering_scope &&
+      request.revision === plan?.revision && request.job_id === (plan?.job_id ?? null);
+  }
+  $('steer-part').addEventListener('click',() => { if (partTarget) setSteerTarget(partTarget); });
+  let retryPending = false;
+  $('retry-stance').addEventListener('click',async () => {
+    const target = partTarget;
+    if (!target?.reach || retryPending || !currentSteer(target.request)) return;
+    retryPending = $('retry-stance').disabled = true;
+    try {
+      await post('/api/chat',{text:'Retry from stance',steer:{...target.request,mode:'retry'}});
+    } catch (error) { $('chat-notice').textContent = error.message; localError('Retry from stance failed',error.message); }
+    finally { retryPending = $('retry-stance').disabled = false; }
+  });
   async function refreshBuild() {
     const request = ++planRequest, body = selectedId();
     if (body == null) return;
@@ -24,6 +86,7 @@ export const buildScript = String.raw`
       if (plan.body !== body || !Array.isArray(plan.voxels)) throw Error('Unavailable');
       planUnavailable = false;
       if ((plans.get(body)?.revision ?? -1) <= plan.revision) plans.set(body,plan);
+      applySpatial({...object(plan.spatial),body});
     } catch (_) { if (request === planRequest && body === selectedId()) planUnavailable = !plans.has(body); }
     finally { if (request === planRequest) scheduleRender(); }
   }
@@ -54,7 +117,7 @@ export const buildScript = String.raw`
       alpha:cell.state === 'planned' ? 0.23 : cell.state === 'inflight' ? 0.55 : 1
     };
   }
-  function canvasProjection(canvas, cells, colors, iso, helper, gaze, frame) {
+  function canvasProjection(canvas, cells, colors, iso, fleet, gaze, frame, constraints) {
     const context = canvas.getContext?.('2d');
     if (!context) return;
     const width = canvas.width, height = canvas.height;
@@ -75,14 +138,21 @@ export const buildScript = String.raw`
       });
       return {cell,polygons:[...sides,{points:roof,shade:1}]};
     });
+    const claim = !iso && constraints?.claim, floorY = constraints?.floor_y;
+    const floorBounds = Number.isInteger(floorY) ? constraints?.floor_bounds : null;
     context.clearRect(0,0,width,height);
     drawing.set(canvas,[]);
-    if (!faces.length && (iso || (!helper && !gaze))) return;
+    if (!faces.length && !floorBounds && (iso || (!fleet?.length && !gaze && !claim))) return;
     let center, scale;
     if (iso) {
       const all = frame?.length ? frame : cells;
       const lo = [Math.min(...all.map(c => c.x)),Math.min(...all.map(c => c.y)),Math.min(...all.map(c => c.z))];
       const hi = [Math.max(...all.map(c => c.x))+1,Math.max(...all.map(c => c.y))+1,Math.max(...all.map(c => c.z))+1];
+      if (floorBounds) {
+        lo[0] = Math.min(lo[0],floorBounds.min.x); hi[0] = Math.max(hi[0],floorBounds.max.x + 1);
+        lo[1] = Math.min(lo[1],floorY); hi[1] = Math.max(hi[1],floorY);
+        lo[2] = Math.min(lo[2],floorBounds.min.z); hi[2] = Math.max(hi[2],floorBounds.max.z + 1);
+      }
       const mid = lo.map((n,i) => (n+hi[i])/2);
       const reach = Math.hypot(hi[0]-lo[0],hi[2]-lo[2])/2, lift = (hi[1]-lo[1])/2;
       center = project(...mid);
@@ -90,7 +160,10 @@ export const buildScript = String.raw`
       scale = Math.min(42,fit)*viewZoom;
     } else {
       const points = faces.flatMap(face => face.polygons.flatMap(polygon => polygon.points.map(point => project(...point))));
-      if (helper) points.push([helper.x - 4,helper.z - 4],[helper.x + 4,helper.z + 4]);
+      for (const helper of fleet ?? []) points.push([helper.x - 4,helper.z - 4],[helper.x + 4,helper.z + 4]);
+      if (floorBounds) points.push([floorBounds.min.x,floorBounds.min.z],[floorBounds.max.x + 1,floorBounds.max.z + 1]);
+      if (claim)
+        points.push([claim.min.x,claim.min.z],[claim.max.x + 1,claim.max.z + 1]);
       if (gaze) points.push([gaze.x + 0.5,gaze.z + 0.5]);
       const minX = Math.min(...points.map(p => p[0])), maxX = Math.max(...points.map(p => p[0]));
       const minY = Math.min(...points.map(p => p[1])), maxY = Math.max(...points.map(p => p[1]));
@@ -98,6 +171,19 @@ export const buildScript = String.raw`
       scale = Math.min(42,(width-24)/Math.max(1,maxX-minX),(height-24)/Math.max(1,maxY-minY));
     }
     const screen = point => [(point[0]-center[0])*scale+width/2,(point[1]-center[1])*scale+height/2];
+    if (iso && floorBounds) {
+      const {min,max} = floorBounds;
+      const corners = [[min.x,min.z],[max.x + 1,min.z],[max.x + 1,max.z + 1],[min.x,max.z + 1]];
+      context.beginPath();
+      corners.forEach(([x,z],i) => {
+        const [px,py] = screen(project(x,floorY,z));
+        if (i) context.lineTo(px,py);
+        else context.moveTo(px,py);
+      });
+      context.closePath();
+      context.strokeStyle = '#b48cff';
+      context.setLineDash([2,2]); context.stroke(); context.setLineDash([]);
+    }
     const hits = drawing.get(canvas);
     for (const face of faces) {
       const paint = paintColor(face.cell,colors);
@@ -117,10 +203,23 @@ export const buildScript = String.raw`
       }
     }
     context.setLineDash([]);
-    if (!iso && helper) {
-      const [x,y] = screen([helper.x,helper.z]);
-      context.beginPath(); context.arc(x,y,4*scale,0,2*Math.PI); context.strokeStyle = '#56d8ea'; context.stroke();
-      context.beginPath(); context.arc(x,y,4,0,2*Math.PI); context.fillStyle = '#56d8ea'; context.fill();
+    if (claim) {
+      const [x0,y0] = screen([claim.min.x,claim.min.z]), [x1,y1] = screen([claim.max.x + 1,claim.max.z + 1]);
+      context.setLineDash([6,3]); context.strokeStyle = '#ffd178'; context.strokeRect(x0,y0,x1-x0,y1-y0); context.setLineDash([]);
+      context.fillStyle = '#ffd178'; context.fillText('claim ' + [claim.min.x,claim.min.z].join(',') + '..' + [claim.max.x,claim.max.z].join(','),Math.max(3,x0 + 3),Math.max(11,y0 + 11));
+    }
+    if (!iso && floorBounds) {
+      const [x0,y0] = screen([floorBounds.min.x,floorBounds.min.z]), [x1,y1] = screen([floorBounds.max.x + 1,floorBounds.max.z + 1]);
+      context.strokeStyle = '#b48cff'; context.setLineDash([2,2]);
+      context.strokeRect(x0,y0,x1-x0,y1-y0); context.setLineDash([]);
+      context.fillStyle = '#b48cff'; context.fillText('floor_y ' + floorY + (buildY === floorY ? ' · datum layer' : ' · viewing Y ' + buildY),x0 + 3,y1 - 4);
+    }
+    if (!iso) for (const helper of fleet ?? []) {
+      const [x,y] = screen([helper.x,helper.z]), color = helper.selected ? '#56d8ea' : '#7fa3ad';
+      context.beginPath(); context.arc(x,y,4*scale,0,2*Math.PI); context.strokeStyle = color;
+      context.setLineDash(helper.selected ? [] : [5,3]); context.stroke(); context.setLineDash([]);
+      context.beginPath(); context.arc(x,y,4,0,2*Math.PI); context.fillStyle = color; context.fill();
+      context.fillText((helper.name ?? helper.body) + ' · 4.0 m',x + 7,y - 5);
     }
     if (!iso && gaze && Math.floor(gaze.y) === buildY) {
       const [x,y] = screen([gaze.x+0.5,gaze.z+0.5]);
@@ -151,6 +250,7 @@ export const buildScript = String.raw`
       if (id === 'build-iso' && suppressClick) { suppressClick = false; return; }
       const cell = hitVoxel(canvas,event);
       selectedVoxel = cell ? voxelKey(cell) : undefined;
+      buildPaint = undefined;
       renderBuild();
     });
   }
@@ -208,7 +308,8 @@ export const buildScript = String.raw`
   },{passive:false});
   $('view-reset').addEventListener('click',() => setView(VIEW.yaw,VIEW.pitch,VIEW.zoom));
   let partPaint, materialsPaint;
-  function renderBuild() {
+  function renderBuild() { return retainUI($('build-body'),paintBuild); }
+  function paintBuild() {
     const plan = plans.get(selectedId());
     const cells = list(plan?.voxels), parts = list(plan?.parts);
     const active = plan?.job_status === undefined
@@ -233,14 +334,27 @@ export const buildScript = String.raw`
     const name = plan?.name ?? plan?.landmark?.name ?? (typeof plan?.landmark === 'string' ? plan.landmark : null) ??
       operation?.landmark?.name ?? operation?.args?.landmark?.name ??
       part ?? plan?.job_id ?? 'Build';
-    rackSummary('build',active && total ? [name,done + '/' + total + ' blocks (' + Math.round(done/total*100) + '%)',
+    const preview = livePreview();
+    previewShown = preview;
+    const previewPending = spatialFor(selectedId()).preview != null;
+    rackSummary('build',previewPending ? 'Ghost preview ' + (preview ? 'pending' : 'stale') : active && total ? [name,done + '/' + total + ' blocks (' + Math.round(done/total*100) + '%)',
       working && ('Y ' + working.y),part && part !== name && part,(plan.counts?.refused ?? 0) + ' refused',
       plan.truncated && 'projection limited'].filter(Boolean).join(' · ') : planUnavailable ? 'Unavailable' : 'Idle');
     if (!panelOpen.build) return;
-    buildY = byPart.length ? Math.max(...byPart.map(cell => cell.y)) : 0;
+    const shownPreview = spatialFor(selectedId()).preview;
+    $('preview-bar').hidden = !shownPreview;
+    if (shownPreview) {
+      const sameBar = preview !== null;
+      $('preview-text').textContent = 'Ghost ' + (shownPreview.state ?? 'draft') + ' · ' + shownPreview.preview_id + ' · ' + String(shownPreview.digest).slice(0,12) +
+        (shownPreview.count != null ? ' · ' + shownPreview.count + ' cells' : '') + (shownPreview.bbox ? ' · ' + bboxText(shownPreview.bbox) : '') +
+        (sameBar && shownPreview.state === 'draft' ? ' · confirm in Minecraft: /helper preview ' + shownPreview.preview_id + ' confirm' : '') +
+        (sameBar ? '' : ' · stale — waiting for fresh preview');
+      $('preview-clear').disabled = !sameBar || shownPreview.state !== 'draft';
+    }
+    // The 3D view always shows the whole structure; the floor follows active work.
+    buildY = working?.y ?? 0;
     $('build-elevation').textContent = byPart.length ? String(buildY) : '—';
     $('view-reset').disabled = !cells.length;
-    $('view-zoom').textContent = Math.round(viewZoom*100) + '%';
     const labels = [...new Set(partNames.values())];
     const partKey = JSON.stringify([buildPart,labels]);
     if (partKey !== partPaint) {
@@ -250,7 +364,7 @@ export const buildScript = String.raw`
         const button = make('button',name); button.type = 'button'; button.title = name;
         button.setAttribute('aria-pressed',String(label === buildPart));
         button.addEventListener('click',() => {
-          buildPart = label; buildY = selectedVoxel = undefined;
+          buildPart = label; buildY = selectedVoxel = undefined; buildPaint = undefined;
           renderBuild();
           $('build-parts').children[labels.indexOf(label)+1]?.focus();
         });
@@ -266,13 +380,22 @@ export const buildScript = String.raw`
     const inspected = cells.find(cell => voxelKey(cell) === selectedVoxel);
     $('voxel-inspection').hidden = !inspected;
     if (inspected) $('voxel-inspection').replaceChildren(inspection(inspected));
-    const owner = liveOwner(), helper = position(selectedState().pos);
+    partTarget = currentPartTarget(plan);
+    $('part-actions').hidden = !partTarget;
+    if (partTarget) {
+      $('part-target').textContent = partTarget.name + ' · ' + bboxText(partTarget.bbox) + (partTarget.request.cells.length ? ' · ' + partTarget.request.cells.length + ' refused' : '');
+      $('retry-stance').hidden = !partTarget.reach;
+    }
+    const owner = liveOwner(), selected = selectedId();
+    const fleet = list(overview.bodies).map(body => ({...position(body.pos ?? stateFor(body.body).pos),body:body.body,name:body.name,selected:body.body === selected}))
+      .filter(item => Number.isFinite(item.x));
     const gaze = position(owner.snapshot?.looking_at ?? owner.looking_at);
-    const key = JSON.stringify([plan?.body,plan?.revision,buildPart,buildY,viewYaw,viewPitch,viewZoom,selectedVoxel,helper,gaze]);
+    const spatial = spatialFor(selected), constraints = {claim:spatial.claim,floor_y:spatial.floor_y,floor_bounds:spatial.floor_bounds};
+    const key = JSON.stringify([plan?.body,plan?.revision,buildPart,buildY,viewYaw,viewPitch,viewZoom,selectedVoxel,fleet,gaze,constraints]);
     if (key === buildPaint) return;
     buildPaint = key;
     const colors = new Map(materials.map(item => [item.block,item.rgb]));
-    canvasProjection($('build-iso'),byPart.filter(cell => cell.y <= buildY),colors,true,undefined,undefined,byPart);
-    canvasProjection($('build-floor'),byPart.filter(cell => cell.y === buildY),colors,false,helper,gaze);
+    canvasProjection($('build-iso'),byPart,colors,true,undefined,undefined,byPart,constraints);
+    canvasProjection($('build-floor'),byPart.filter(cell => cell.y === buildY),colors,false,fleet,gaze,undefined,constraints);
   }
 `;

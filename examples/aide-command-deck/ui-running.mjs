@@ -2,11 +2,18 @@ import {memoryHTML} from './ui-memory.mjs';
 import { factoryHTML } from './ui-factory.mjs';
 const panels = [
   ['memory','Memory',memoryHTML],
-  ['build','Build Plan',`<div class="row build-tools"><output id="view-zoom" aria-live="off">100%</output><button id="view-reset" type="button" title="Reset rotation and zoom">Reset</button><output id="build-elevation"></output></div>
+  ['build','Build Plan',`<div id="preview-bar" class="preview-bar" role="group" aria-label="Ghost preview approval" hidden>
+      <span id="preview-text"></span>
+      <button id="preview-clear" type="button">✕ Clear Ghost</button>
+    </div>
+<div class="row build-tools"><span class="viewport-hint">Drag to rotate · scroll or pinch to zoom</span><button id="view-reset" type="button" title="Reset rotation and zoom">Reset</button><output id="build-elevation"></output></div>
     <div id="build-parts" class="part-list" aria-label="Isolate part"></div>
-    <figure><figcaption>Isometric · Y cutaway · drag to rotate, scroll or pinch to zoom</figcaption><canvas id="build-iso" width="640" height="300" aria-label="Isometric build projection"></canvas></figure>
+    <div id="part-actions" class="row" hidden><span id="part-target"></span>
+      <button id="steer-part" type="button">Steer Part…</button>
+      <button id="retry-stance" type="button" hidden>Retry from Stance</button></div>
+    <figure><figcaption>Isometric · full build · drag to rotate, scroll or pinch to zoom</figcaption><canvas id="build-iso" width="640" height="300" aria-label="Isometric build projection"></canvas></figure>
     <figure><figcaption>Floorplan · Y layer</figcaption><canvas id="build-floor" width="640" height="300" aria-label="Build layer with helper reach and owner gaze"></canvas></figure>
-    <small id="build-legend">Confirmed · dashed planned · amber in flight · pink refused · cyan helper reach · white gaze</small>
+    <small id="build-legend">Confirmed · dashed planned · amber in flight · pink refused · cyan helper reach (all helpers, 4.0 m) · amber dashed claim · violet floor_y · white gaze</small>
     <p id="voxel-hover" role="status"></p><div id="voxel-inspection" hidden></div>
     <details id="materials"><summary>Materials</summary><ul id="material-list"></ul></details>`],
   ['work','Work',`<h2 id="work-goal"></h2>
@@ -88,7 +95,8 @@ export const rackScript = String.raw`
     const key = 'xray:' + item.id, node = make('details');
     node.dataset.key = key; node.open = expanded.get(key) === true;
     const policy = item.policy, body = make('div',undefined,'inspection');
-    body.append(make('div',policy.text,'policy-text'),make('p',[policy.source,policy.estimate?.count != null ? '~' + policy.estimate.count + ' tok' : null,
+    const prose = make('div',undefined,'policy-text'); prose.append(structured(policy.text));
+    body.append(prose,make('p',[policy.source,policy.estimate?.count != null ? '~' + policy.estimate.count + ' tok' : null,
       policy.truncated ? 'truncated' : null].filter(Boolean).join(' · '),'muted'));
     node.append(make('summary',item.id + ' · ' + item.title),body);
     return node;
@@ -97,12 +105,14 @@ export const rackScript = String.raw`
     void refreshBuild();
     void refreshSlow();
   }
-  function renderSlow() {
+  function renderSlow() { return retainUI($('slow-body'),paintSlow); }
+  function paintSlow() {
     const layers = list(slowData?.layers);
     const layer = id => layers.find(item => item.id === id) ?? {};
     const registration = layer('L2'), command = layer('L3'), inbox = layer('L5');
     const gaze = command.owner_snapshot?.looking_at;
-    const gazeLabel = gaze ? [gaze.block,xyz(gaze)].filter(Boolean).join(' · ') : 'No gaze target';
+    const outOfClaim = gazeOutsideClaim(gaze);
+    const gazeLabel = (gaze ? [gaze.block,xyz(gaze)].filter(Boolean).join(' · ') : 'No gaze target') + (outOfClaim ? ' · ⚠ outside claim' : '');
     const body = list(registration.bodies).find(item => item.body === selectedId());
     const pending = Number(inbox.counts?.queued ?? 0) + Number(inbox.counts?.sending ?? 0);
     const steer = list(inbox.recent).filter(item => (item.type === 'steer' || item.metadata?.source === 'steer') &&
@@ -123,19 +133,24 @@ export const rackScript = String.raw`
       ['Inbox · ' + (inbox.counts ? pending + ' queued · ' + (inbox.counts.active ?? 0) + ' active · ' + steer.length + ' steer' : 'Unavailable'),
         {counts:inbox.counts,steer,direct_requests:inbox.direct_requests}]
     ];
-    const key = JSON.stringify([strips,layers,[...changedLayers]]);
+    const key = JSON.stringify([strips,layers,[...changedLayers],outOfClaim]);
     if (key === slowPaint) return;
     slowPaint = key;
     const grounding = $('grounding'), target = $('slow-layers');
     rememberDetails(grounding); rememberDetails(target);
-    grounding.replaceChildren(...strips.map(([title,value],index) => details(title,value,'grounding:' + index)));
+    grounding.replaceChildren(...strips.map(([title,value],index) => {
+      const node = details(title,value,'grounding:' + index);
+      if (index === 0 && outOfClaim) { const badge = make('span','OUTSIDE CLAIM','badge warn'); badge.dataset.badge = 'gaze-claim'; node.firstChild.append(badge); }
+      return node;
+    }));
     target.replaceChildren(...layers.map(item => {
       const node = item.id === 'L1' && typeof item.policy?.text === 'string' && item.policy.available !== false ? policyDetails(item) :
         details(item.id + ' · ' + item.title,item,'xray:' + item.id);
-      if (changedLayers.has(item.id)) node.firstChild.append(make('span','CHANGED','badge'));
+      if (changedLayers.has(item.id)) node.firstChild.append(statusPill('Changed','working'));
       return node;
     }));
   }
+  function statusPill(label,tone = 'info') { const pill = make('span',label,'status-pill'); pill.dataset.tone = tone; return pill; }
   const doneTask = task => ['done','completed','succeeded','delivered'].includes(task.status ?? task.state);
   const terminalTask = task => doneTask(task) || failedStatus(task.status ?? task.state) ||
     ['ended','canceled'].includes(task.status ?? task.state) || task.loop?.phase === 'ended';
@@ -166,13 +181,15 @@ export const rackScript = String.raw`
     const xray = make('div',undefined,'native-xray');
     for (const layer of list(prompt.layers)) {
       const section = make('details'), title = layer.id + ' · ' + layer.title;
+      section.dataset.key = 'native-layer:' + layer.id;
       section.append(make('summary',title),(layer.available === false || layer.content == null) ? make('p',layer.available === false ? 'Not part of the native planner input' : 'No content reported') : structured(layer.content,'content'));
       xray.append(section);
     }
     $('loop-context').replaceChildren(make('h3','Fast Loop'),fastRows,make('h3','Slow Loop'),slowRows,xray);
   }
   $('hide-housekeeping').addEventListener('change',renderWork);
-  function renderWork() {
+  function renderWork() { return retainUI($('work-body'),paintWork); }
+  function paintWork() {
     // Factory patch tasks belong to the Factory panel, not Work.
     const tasks = list(overview.tasks).filter(task => task.loop?.worker !== 'factory');
     const goal = list(overview.goals).find(item => ['active','running','open','pending'].includes(item.status ?? item.state));
@@ -268,7 +285,7 @@ export const rackScript = String.raw`
     fields(readout,[['Task',taskName(selected)],['Done condition',selected.doneCondition ?? selected.done_condition],
       ['Handoff',selected.handoff ?? selected.loop?.handoff],['Claim',selected.claim ?? selected.loop?.claim],
       ['Verdict',selected.verdict ?? selected.verification?.args ?? selected.verification]],true);
-    const all = make('details'); all.append(make('summary','All fields'),structured(selected));
+    const all = make('details'); all.dataset.key = 'task:' + selected.id; all.append(make('summary','All fields'),structured(selected));
     inspector.append(copyJSON(selected),readout,all);
   }
 `;
