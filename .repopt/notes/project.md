@@ -1,4 +1,6 @@
 # CraftMax project notes
+
+- Mandatory active instructions: [relocated project notes](../../docs/runbooks/pr86-relocated-project-notes.md). Relocated verbatim; all remain in force.
 - Deck Factory patch API pins Origin/custody. Fast applies session guidance or native journal adds. Tickets/promotion keep native contracts.
 - Confirm mc.stop before guest cancel/HUD clear. Deadline/pending-event: replace WAL atomically, no replay. Other errors discard Stop. Await retired host close.
 - Deck restart preserves custody, rotates credentials, rejects ambiguity. Chat pins owner/helper/adapter. Retained helpers require Paper Stop+guest cancel first. HUD/STT/Duplex pin selection/route. In-game Stop retires work/leases until authenticated owner state matches epoch.
@@ -16,8 +18,6 @@
 - CB-4: `minds/design/critique.README.md` owns host-only rendered critique. Every result remains a draft without stock, claim or build authority; recorded-only default, no live-model selection.
 - Owner pose event fields require `owner_snapshot_v1` on the first successful hello. Session projection precedes the state byte cap and preserves legacy interaction fields.
 - Clearing: `mc.query ground` reports local visible support, not natural terrain; structure clears fix `floor_y` at the confirmed surface and begin at surface+1. Minecraft guidance stays in CraftMax hello, never the generic harness.
-- Minecraft-specific v4/deck integration oracles live in `connector/{test/harness-boundary.test.mjs,paper/command-deck.md}`; the harness has only generic tools and its own CI boundary policy.
-- Usage: `minds/model-port/USAGE.md`; JSONL/metrics, null unknowns, no replay changes. Village zero/unknown/stale presence pauses.
 
 - Mandatory active instructions: [successor integration preamble](../../docs/runbooks/pr86-successor-project-preamble.md). Relocated verbatim; all remain in force.
 ## Required invariants
