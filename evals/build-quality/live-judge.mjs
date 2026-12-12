@@ -3,6 +3,7 @@
 // into this one command). Nothing but images, request text and the rubric is sent.
 // Error bodies are never read, logged or returned: they may echo request content.
 import {bindJudgeReply} from './judge-reply.mjs';
+import {withJudgeMetadata} from './judge-diagnostics.mjs';
 import {accountCall,parseUsage,estimateCost,createUsageLogger,DEFAULT_PRICES} from '../../minds/model-port/usage.js';
 export const JUDGE_PRICES=Object.freeze({
   ...DEFAULT_PRICES,
@@ -56,7 +57,7 @@ export function liveJudgePort({env=process.env,fetchImpl=globalThis.fetch,ledger
           report({usage:json.usage});usd=estimateCost(parseUsage(json.usage),price);
           const reply=extract(provider,json);
           // The transport, not the model, carries the request binding for this exact call.
-          return bindJudgeReply(reply,request.binding);
+          return withJudgeMetadata(bindJudgeReply(reply,request.binding),{stopReason:provider==='anthropic'?json.stop_reason:json.choices?.[0]?.finish_reason});
         },{logger});
       } finally {hold.settle(usd);}
     }

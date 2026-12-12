@@ -2,6 +2,7 @@
 import {plannedPaperPort} from './planned-paper-port.mjs';
 import {liveHelper,STOCK} from './live-helper.mjs';
 import {bindJudgeReply} from './judge-reply.mjs';
+import {withJudgeMetadata} from './judge-diagnostics.mjs';
 import {accountCall,createUsageLogger} from '../../minds/model-port/usage.js';
 // Prospective owner-authorized replacement panel; run34/run36 remain immutable.
 export const panel=[{provider:'anthropic',modelId:'claude-sonnet-5',role:'primary'},{provider:'openai',modelId:'gpt-6-astra',role:'second'}];
@@ -28,7 +29,7 @@ export async function provision({signal,ledger}){
    report({usage:json.usage});cost=0;
    const text=responses?(json.output??[]).flatMap(item=>item.type==='message'?(item.content??[]).filter(p=>p.type==='output_text').map(p=>p.text):[]).join(''):(json.choices?.[0]?.message?.content??'');
    // As in liveJudgePort, bind the reply to this call, not a model echo.
-   return bindJudgeReply(text,request.binding);
+   return withJudgeMetadata(bindJudgeReply(text,request.binding),{stopReason:responses?json.incomplete_details?.reason:json.choices?.[0]?.finish_reason});
   },{logger});}finally{hold.settle(cost);}
  }};
  return {spendLedger:ledger,helperModelIds:[helperModel],criticModelIds:[],panel,port,

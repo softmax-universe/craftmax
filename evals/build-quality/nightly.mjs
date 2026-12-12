@@ -13,6 +13,7 @@ import {compareRuns} from './scoring.mjs';
 import {createSpendLedger} from './spend.mjs';
 import {liveJudgePort} from './live-judge.mjs';
 import {renderReport} from './report.mjs';
+import {invalidAttempts} from './judge-diagnostics.mjs';
 
 const sha=b=>`sha256:${createHash('sha256').update(b).digest('hex')}`;
 const writeAtomic=(path,data)=>{const t=`${path}.${process.pid}.tmp`;writeFileSync(t,data,{mode:0o600});renameSync(t,path);};
@@ -55,7 +56,9 @@ function sanitizedRows(results) {
     recognition:r.recognition??null,quality:Number.isFinite(r.quality)?r.quality:null,pairwise:Number.isFinite(r.pairwise)?r.pairwise:null,
     imageDigest:r.capture?.imageDigest??r.imageDigest??null,
     medians:r.medians??null,
-    rubric:(r.judges??[]).map(j=>({modelId:j.modelId,scores:j.rubric?.scores??null}))}));
+    rubric:(r.judges??[]).map(j=>({modelId:j.modelId,scores:j.rubric?.scores??null})),
+    judgeFailures:(r.judges??[]).map(j=>({modelId:j.modelId,recognition:invalidAttempts(j.recognition),rubric:invalidAttempts(j.rubric),
+      pairwise:(j.pairwise??[]).map(p=>({candidateIndex:p.candidateIndex,failures:invalidAttempts(p)}))}))}));
 }
 export async function runNightly({runId,date,stateDir,outDir,physicalPort,helperModelIds,criticModelIds,port,ledger,panel=defaultPanel,
   caseTimeoutMs=600000,operationTimeoutMs=30000,timeoutMs=60000}) {
@@ -72,12 +75,12 @@ export async function runNightly({runId,date,stateDir,outDir,physicalPort,helper
   writeFileSync(join(outDir,'calibration.json'),JSON.stringify({valid:result.calibration.valid,
     judgeDrift:result.calibration.judgeDrift,hardDrift:result.calibration.hardDrift,ungraded:result.calibration.ungraded,
     controls:(result.calibration.results??[]).map(c=>({id:c.id,hardOK:c.hardOK,recognitionOK:c.recognitionOK,
-      visualOK:c.visualOK,pairwiseOK:c.pairwiseOK,status:c.result.status,medians:c.result.medians??null,
+      visualOK:c.visualOK,pairwiseOK:c.pairwiseOK,panelVisualOK:c.panelVisualOK??null,judgeExpectations:c.judgeExpectations??[],status:c.result.status,medians:c.result.medians??null,
       judges:(c.result.judges??[]).map(j=>({modelId:j.modelId,status:j.status,
-        recognitionStatus:j.recognition?.status??null,recognitionReason:j.recognition?.reason??null,
-        rubricStatus:j.rubric?.status??null,rubricReason:j.rubric?.reason??null,
+        recognitionStatus:j.recognition?.status??null,recognitionReason:j.recognition?.reason??null,recognitionFailures:invalidAttempts(j.recognition),
+        rubricStatus:j.rubric?.status??null,rubricReason:j.rubric?.reason??null,rubricFailures:invalidAttempts(j.rubric),
         guesses:j.recognition?.guesses??null,scores:j.rubric?.scores??null,
-        pairwise:(j.pairwise??[]).map(p=>({winner:p.winner??null,candidateIndex:p.candidateIndex,reason:p.reason??null}))}))}))},null,1)+'\n');
+        pairwise:(j.pairwise??[]).map(p=>({winner:p.winner??null,candidateIndex:p.candidateIndex,reason:p.reason??null,failures:invalidAttempts(p)}))}))}))},null,1)+'\n');
   // Contact sheets are scan-rendered PNGs addressed by digest; nothing else is published.
   const sheets={};
   for(const r of result.results)if(r.capture?.png){
