@@ -518,3 +518,25 @@ test('an owner Stop that races a rejected watchdog Stop supersedes it and frees 
   assert.equal(status().stop_unconfirmed,false);
   held.resolve({source:'local'});
 });
+
+test('an owner Stop seen only on reappearance supersedes a rejected watchdog Stop',async t=>{
+  const {c,m,start}=setup(t),held=deferred();
+  let epoch='default';
+  c.handler=a=>{
+    if(a.op!=='mc.stop')return held.promise;
+    if(a.args.owner_stop_epoch!==undefined && a.args.owner_stop_epoch!==epoch)
+      return adapter(a,{status:'rejected',code:'authority_revoked'});
+    return c.apply(a);
+  };
+  const {initial,status}=start();
+  await until(()=>c.calls.length===1);
+  const retire=watchdogJobRetirement({clears:m},body),jobs=[{controller:'clears',id:initial.job_id}];
+  const retirement=retire(jobs);
+  epoch='next';
+  await assert.rejects(retirement,/not acknowledged/);
+  assert.equal(status().stop_unconfirmed,true);
+  c.appear(body,true,{owner:{stop_epoch:'next'}});
+  assert.equal(m.active(body,initial.job_id),false);
+  assert.equal(status().stop_unconfirmed,false);
+  held.resolve({source:'local'});
+});

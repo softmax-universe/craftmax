@@ -10,3 +10,4 @@ Required invariants for `watchdog*.mjs`, `native-deck.mjs` (`watchTurn`) and `si
 - Clear progress counts `cells_done`; controller counters use high-water marks; observation ops never count.
 - Scope note: the native launcher has no `CreativeBuilds`/`AreaClears` bridge, so `watchdog-control*.mjs` typed-job retirement is library-level (tested via `stopJob`) until a native launcher wires those controllers; native turns are covered by `native-deck.mjs` `watchTurn`.
 - A successor turn clears every prior stall for its body, paused or not.
+- Scope note: a watchdog Stop is an ordinary safety Stop. If the adapter refuses it, Connector's existing fail-closed `safety-stop-refused` transport retirement applies exactly as for an owner Stop; the watchdog adds no softer path (a refused Stop is not physical quiescence).

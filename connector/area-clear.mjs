@@ -167,13 +167,13 @@ export class AreaClears {
       if(j?.active&&!j.terminal)this.#cancel(j,'owner_stopped');
       // A scoped watchdog Stop that lost the race to an owner Stop under the old epoch is
       // superseded: the adapter stopped this body, so the fenced job holds nothing.
-      else if(j?.active&&j.terminal&&j.scopedStop&&j.stop_unconfirmed){j.stop_unconfirmed=false;j.active=false;clearTimeout(j.timer);this.#ended(j);}
+      else this.#supersedeScoped(j);
       return;
     }
     if(method==='body.appeared') {
       this.#observed.set(p.body,{route,pos:structuredClone(p.data?.pos),owner:structuredClone(p.data?.owner)});
       if(!j?.active)return;
-      if(j.stopEpoch!==undefined&&p.data?.owner?.stop_epoch!==j.stopEpoch){this.#cancel(j,'owner_stopped');return;}
+      if(j.stopEpoch!==undefined&&p.data?.owner?.stop_epoch!==j.stopEpoch){if(!this.#supersedeScoped(j))this.#cancel(j,'owner_stopped');return;}
       j.stopEpoch??=p.data?.owner?.stop_epoch;
       if(p.data?.owner?.online===false||j.owner&&p.data?.owner?.player!==j.owner){this.#cancel(j,'authority_revoked');return;}
       j.owner??=p.data?.owner?.player;
@@ -188,6 +188,12 @@ export class AreaClears {
         else if(epoch(p.data.owner.stop_epoch))j.stopEpoch??=p.data.owner.stop_epoch;
       }
     }
+  }
+  // A scoped watchdog Stop whose epoch was superseded by an owner Stop (seen live or on
+  // reappearance after an offline Stop) can never confirm; the owner's Stop freed the body.
+  #supersedeScoped(j) {
+    if(!(j?.active&&j.terminal&&j.scopedStop&&j.stop_unconfirmed))return false;
+    j.stop_unconfirmed=false;j.active=false;clearTimeout(j.timer);this.#ended(j);return true;
   }
   #fresh(j,route) {
     if(j.barrierRoute===route||j.stopTask&&j.stopRoute===route||!j.active||this.#closed||!j.terminal&&route===j.route)return;
