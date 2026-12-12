@@ -12,18 +12,17 @@ import { vitalsHTML, vitalsScript } from './ui-settings.mjs';
 import { chatHTML, markdownScript, chatScript } from './ui-chat.mjs';
 import { diagnosticsHTML, diagnosticsScript } from './ui-messages.mjs';
 import { domScript, detailsScript } from './ui-dom.mjs';
-import { modelsHTML, modelsStyles, modelsScript } from './ui-models.mjs';
 import { rackHTML, rackScript } from './ui-running.mjs';
 import { buildScript } from './ui-build.mjs';
 import { busScript } from './ui-bus.mjs';
 import { memoryScript } from './ui-memory.mjs';
 import { timelineScript } from './ui-timeline.mjs';
 
-const deckHTML = native => `<!doctype html>
+const deckHTML = () => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>CraftMax · Flightdeck</title><style>${styles}${modelsStyles}</style></head>
+<title>CraftMax · Flightdeck</title><style>${styles}</style></head>
 <body><main class="flightdeck">
 ${shellHTML}
 <div id="workspace">
@@ -35,7 +34,7 @@ ${rackHTML}
 </div>
 ${diagnosticsHTML}
 <section id="settings-popover" class="popover" role="dialog" aria-label="Settings" hidden>
-<button id="settings-close" class="popover-close" type="button" aria-label="Close settings">×</button>${native ? nativeModelsHTML : modelsHTML}</section>
+<button id="settings-close" class="popover-close" type="button" aria-label="Close settings">×</button>${nativeModelsHTML}</section>
 </main>
 <script>
 (() => {
@@ -67,7 +66,7 @@ ${diagnosticsHTML}
       getHelpers: () => list(overview.bodies), ...callbacks,
       onStop: () => { callbacks.onStop(); syncVoice(); }})
   });
-  ${markdownScript}${native ? nativeModelsScript : modelsScript}${diagnosticsScript}${vitalsScript}
+  ${markdownScript}${nativeModelsScript}${diagnosticsScript}${vitalsScript}
   ${shellScript}${chatScript}${rackScript}${buildScript}${busScript}${memoryScript}${timelineScript}
   async function post(path, body) {
     const signal = AbortSignal.timeout(65000);
@@ -110,7 +109,7 @@ ${diagnosticsHTML}
   function snapshot(event) {
     try {
       const value = object(ingest(event, 'snapshot').data);
-      ${native ? 'observeNativeModels(value.status,true);' : 'observeModels(value.status); modelState++;'}
+      observeNativeModels(value.status,true);
       adoptServerSession(value.server_session);
       overview = value; invalidateInventory();
       voice.seed(list(value.chat).filter(message => message.role !== 'thought' && message.type !== 'chat.thought'));
@@ -137,7 +136,7 @@ ${diagnosticsHTML}
         case 'state.update': {
           const before = selectedId();
           if (data.status !== undefined) {
-            ${native ? 'observeNativeModels(data.status);' : 'observeModels(data.status); modelState++;'}
+            observeNativeModels(data.status);
             overview.status = {...object(overview.status), ...object(data.status)};
           }
           for (const key of ['bodies','state','memory','coglets']) if (Object.hasOwn(data,key)) overview[key] = data[key];
@@ -224,5 +223,5 @@ ${diagnosticsHTML}
 })();
 </script></body></html>`;
 
-export const sidecarHTML = deckHTML(false);
-export const nativeSidecarHTML = deckHTML(true);
+export const nativeSidecarHTML = deckHTML();
+export const sidecarHTML = nativeSidecarHTML;
