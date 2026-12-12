@@ -56,6 +56,22 @@ test('Slow Prompt keyed layers and lazy nested rows survive changed SSE refreshe
   }
 });
 
+test('Slow Prompt policy.text wrappers render prose and retain L1 across refreshes',async () => {
+  let revision = 0;
+  const h = harness({fetcher:request => request.path.includes('slow-loop') ? response({layers:[
+    {id:'L1',title:'Standing Policy',policy:{available:true,text:JSON.stringify({instruction:'Be kind.\n\n- Respect Stop'}),source:'policy'},revision}
+  ]}) : undefined});
+  await wait(); await h.$('slow-toggle').fire('click');
+  await open(disclosure(h.$('slow-layers'),'xray:L1'));
+  for (revision=1;revision<3;revision++) {
+    h.event('chat.message',{id:'policy' + revision,role:'user',text:'Refresh'}); await wait();
+    assert.equal(disclosure(h.$('slow-layers'),'xray:L1').open,true);
+    assert.doesNotMatch(h.$('slow-layers').textContent,/\{"instruction":/);
+    assert.match(h.$('slow-layers').textContent,/Respect Stop/);
+    assert.ok(walk(h.$('slow-layers')).some(n => n.tagName === 'UL'));
+  }
+});
+
 test('Memory tab, skill disclosure, and scroll remain selected when memory changes',async () => {
   const boot = fixture();
   boot.memory = {skills:{known:[{id:'place',op:'mc.place',description:'Place stock'}]}};

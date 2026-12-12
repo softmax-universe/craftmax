@@ -89,7 +89,7 @@ export const rackScript = String.raw`
     const key = 'xray:' + item.id, node = make('details');
     node.dataset.key = key; node.open = expanded.get(key) === true;
     const policy = item.policy, body = make('div',undefined,'inspection');
-    body.append(make('div',policy.text,'policy-text'),make('p',[policy.source,policy.estimate?.count != null ? '~' + policy.estimate.count + ' tok' : null,
+    body.append(structured(policy.text),make('p',[policy.source,policy.estimate?.count != null ? '~' + policy.estimate.count + ' tok' : null,
       policy.truncated ? 'truncated' : null].filter(Boolean).join(' · '),'muted'));
     node.append(make('summary',item.id + ' · ' + item.title),body);
     return node;
