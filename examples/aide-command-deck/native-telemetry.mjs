@@ -114,7 +114,9 @@ export class NativeTelemetry {
   }
   goal(body, text, correlation_id) {
     const ctx = this.ctx(body);
-    ctx.goal = { id: `goal-${correlation_id ?? ++this.seq}`, title: clip(text, 120), status: 'active', at: this.clock() };
+    const confirmation = /^\s*(?:yes[,!. ]*that's what I meant[.!]?|yes|okay|ok)[\s.!]*$/i.test(text);
+    const title = confirmation && ctx.goal?.title ? ctx.goal.title : clip(text, 240);
+    ctx.goal = { id: `goal-${correlation_id ?? ++this.seq}`, title, status: 'active', at: this.clock() };
     ctx.goals = [ctx.goal];
     ctx.plan = null;
     this.activeGoal = ctx.goal;

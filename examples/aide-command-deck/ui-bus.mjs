@@ -166,9 +166,10 @@ export const busScript = String.raw`
       const status = make('span',cogletState(item),'coglet-status'); status.dataset.health = cogletTone(item);
       const errors = make('span',String(item.errors ?? state.errors ?? 0) + ' errors','coglet-errors');
       errors.title = cogletReason(item) || 'No errors';
+      errors.dataset.health = Number(item.errors ?? state.errors ?? 0) > 0 ? 'error' : 'healthy';
       summary.append(status,make('strong',displayName(item.name)),make('span',String(item.calls ?? state.calls ?? 0) + ' calls'),errors);
-      if (item.p95_ms != null) summary.append(make('span','p95 ' + milliseconds(item.p95_ms)));
-      if (state.last_ms != null || item.last_ms != null) summary.append(make('span','last ' + milliseconds(item.last_ms ?? state.last_ms)));
+      summary.append(make('span','p95 ' + (item.p95_ms == null ? '—' : milliseconds(item.p95_ms))));
+      summary.append(make('span','last ' + (item.last_ms == null && state.last_ms == null ? '—' : milliseconds(item.last_ms ?? state.last_ms))));
       summary.append(copyJSON(item));
       const spark = (label,series) => {
         const chart = svg('svg',{viewBox:'0 0 160 24',width:160,height:24,role:'img','aria-label':label,class:'coglet-sparkline'});

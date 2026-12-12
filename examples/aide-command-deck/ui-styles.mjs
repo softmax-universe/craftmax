@@ -227,7 +227,7 @@ figcaption {font-size:.85rem;color:var(--muted)}
 }
 .coglet-summary {display:flex;flex-wrap:nowrap;align-items:center;gap:8px;overflow-x:auto;white-space:nowrap}
 .coglet-status,.coglet-errors {border-radius:10px;padding:2px 6px;background:#203b34;color:#6ee7b7}
-.coglet-status[data-health=error] {color:#ff6577;background:#391f2b}
+.coglet-status[data-health=error],.coglet-errors[data-health=error] {color:#ff6577;background:#391f2b}
 .coglet-status[data-health=warning] {color:#ffc568;background:#392e20}
 .coglet-charts {display:flex;gap:12px;align-items:center}
 .coglet-sparkline {display:inline-block;max-width:45%}
