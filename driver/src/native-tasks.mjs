@@ -15,11 +15,12 @@ export class NativeTasks {
     const Tracked=class extends TlsSocket {
       constructor(){super(url,options);this.on('message',raw=>tasks.#incoming(this,raw));}
       send(data){
-        super.send(data);
-        // NDJSON/TLS writes synchronously to the bounded Node outbox. This is
-        // local acceptance only; remote completion still requires its receipt.
-        try{tasks.#committed(this,String(data));}
-        catch(error){tasks.close();this.terminate();throw error;}
+        super.send(data,error=>{
+          if(error){tasks.close();this.terminate();return;}
+          // Local native write completion is not a remote action receipt.
+          try{tasks.#committed(this,String(data));}
+          catch{tasks.close();this.terminate();}
+        });
       }
     };
     return new Tracked();

@@ -34,7 +34,7 @@ test('TLS exact payload commits once; authenticated stuck is consumed and termin
  const commits=[],seen=[],entry={id:'task',body:'h_body',logical:'logical',custody:'c',current:()=>true,stuck:e=>seen.push(e),payload:{x:1},committed:()=>commits.push('sent')};
  tasks.register(entry);
  socket.send(JSON.stringify({id:'task',method:'mc.goto',params:{body:'h_body',args:{x:2}}}));assert.deepEqual(commits,[]);
- const frame=JSON.stringify({id:'task',method:'mc.goto',params:{body:'h_body',args:{x:1}}});socket.send(frame);socket.send(frame);assert.deepEqual(commits,['sent']);
+ const frame=JSON.stringify({id:'task',method:'mc.goto',params:{body:'h_body',args:{x:1}}});socket.send(frame);socket.send(frame);await new Promise(r=>setImmediate(r));assert.deepEqual(commits,['sent']);
  const receive=async m=>{const arrived=once(socket,'message');peer.write(JSON.stringify(m)+'\n');await arrived;return m;};
  const stuck=seq=>({method:'mc.stuck',params:{body:'h_body',seq,data:{task:'task',pos:{x:1,y:64,z:1},reason:'blocked'}}});
  const m=await receive(stuck(1));tasks.observe(m,'c',socket);tasks.observe(m,'c',socket);assert.equal(seen.length,1);
@@ -48,6 +48,17 @@ test('TLS destroyed write side cannot publish a local commitment before close ev
  socket._socket.destroy();assert.equal(socket.readyState,1);
  assert.throws(()=>socket.send(JSON.stringify({id:'task',method:'mc.goto',params:{body:'h_body',args:{x:1}}})),/TLS socket not open/);
  assert.deepEqual(commits,[]);
+});
+
+test('TLS asynchronous write failure never commits and closes tracking',async t=>{
+ const f=await fixture(t),tasks=new NativeTasks(),socket=tasks.tlsSocket(f.url,{ca:f.cert});
+ t.after(()=>{tasks.close();socket.terminate();});socket.on('error',()=>{});await once(socket,'open');
+ const commits=[];tasks.register({id:'task',body:'h_body',logical:'logical',custody:'c',current:()=>true,payload:{x:1},committed:()=>commits.push('sent')});
+ const write=socket._socket.write;socket._socket.write=function(_data,callback){process.nextTick(()=>callback(new Error('fixture write failure')));return false;};
+ socket.send(JSON.stringify({id:'task',method:'mc.goto',params:{body:'h_body',args:{x:1}}}));
+ await new Promise(r=>setImmediate(r));socket._socket.write=write;
+ assert.deepEqual(commits,[]);assert.equal(socket._socket.destroyed,true);
+ assert.throws(()=>tasks.register({id:'later'}),/native task correlation unavailable/);
 });
 
 test('AgentSession selects tracked TLS factory rather than bypassing it',async t=>{
