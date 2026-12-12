@@ -158,7 +158,7 @@ export class Sidecar {
     if(duplicate>=0) {this.noticePairs.splice(duplicate,1);return true;}
     this.noticePairs.push({source,key});this.noticePairs=this.noticePairs.slice(-32);
     const p = message.params;
-    if (message.method === 'chat.message' && p.message) this.emit('chat.message',{
+    if (['chat.message','chat.thought'].includes(message.method) && p.message) this.emit(message.method,{
       ...p.message,id:p.message.id ?? `${p.thread}:${p.message.seq}`,time:p.message.at,thread:p.thread,
     });
     if (message.method === 'chat.state') this.emit('state.update',{status:{...this.view.status,busy:p.busy,
@@ -565,7 +565,7 @@ export function observeController(sidecar) {
     const p=event.params ?? {};
     // Reject before projecting onto any retained or streamed surface, not only
     // the chat transcript. Diagnostics include thread identity, never its text.
-    if(['chat.message','chat.state'].includes(event.type) && !sidecar.notice({method:event.type,params:p},'controller')) return;
+    if(['chat.message','chat.thought','chat.state'].includes(event.type) && !sidecar.notice({method:event.type,params:p},'controller')) return;
     sidecar.emit('bus',{publisher:name,event,direction:event.from?'-> AIDE':'<- Bus'});
     if(event.type === 'craftmax.act' || (['act','pull'].includes(event.type) && (p.actuator?.startsWith('mc_') || ['mc_query','mc_clear_status','mc_build_status'].includes(p.sensor)))) {
       const id=p.request_id ?? event.id, op=p.op ?? (p.actuator ?? p.sensor).replace('_','.');
