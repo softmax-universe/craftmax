@@ -23,11 +23,11 @@ The original AIDE 1.0.0 seam is retired after the shipped product migration in
 
 ## Proposed Design
 
-Use [`connector/aide2.mjs`](../../connector/aide2.mjs), exclusively speaking
+Use [`connector/capability-catalog.mjs`](../../connector/capability-catalog.mjs), exclusively speaking
 AIDE 2 **0.6.0** (`aide.2`, first-frame authentication, `hello`, `act`, `pull`,
 `subscribe`, `unsubscribe`). The [bridge documentation](../../connector/README.md#aide-2-app-bridge)
 owns schemas, examples, bounds, verification commands and evidence limitations.
-The [product](../../ops/image/PRODUCT.md) uses the same AIDE 2 contract and its
+The retired product image (`ops/image/PRODUCT.md`) used the same AIDE 2 contract and its
 AIDE-neutral authenticated surface session; it does not import the removed shim.
 
 Required invariant: Minecraft/CraftMax guidance comes from CraftMax's own

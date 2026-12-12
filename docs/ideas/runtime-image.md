@@ -78,7 +78,7 @@ story smoke (T-OPS-image / US-CKE-06 / US-OPS-05 per Repo Manager ruling) and
 N -> N+1 mid-job replacement remain open; there is still no `ops/image/test.sh`.
 ## Complete live product / config-only Paper smoke (Part of #46)
 
-[Product target and reproducible command](../../ops/image/PRODUCT.md):
+Product target and reproducible command (`ops/image/PRODUCT.md`, since removed):
 `AIDE_SOURCE=/absolute/clean/pinned/backend bash ops/image/test.sh` builds the
 actual pinned backend plus product supervisor, verifies its docker-save manifest
 before loading, and starts from one config plus external credentials/state. The
@@ -109,7 +109,7 @@ Atomic leaf-A contract pins (B consumes these exact schemas unchanged):
   `5d607aab36c7058e90a58812159978649fb3fe8c729ca789cc626132d8e985a2`.
 - `connector/runtime/product/job-v1.schema.json`: SHA-256
   `7d7a65db6d87c78a4fd9cb0fec0c5bd91cc42b7e03a275591e26f4a4fab5ef00`.
-- [Field/error/migration/uncertainty definitions](../../connector/runtime/product/CONTRACT.md).
+- Field/error/migration/uncertainty definitions (`connector/runtime/product/CONTRACT.md`, since removed).
 
 `ObservedJobRuntime` stays legacy-callback/product-unreachable. No fabricated
 claim/custody revision or resource identity is supplied: all resume is refused
