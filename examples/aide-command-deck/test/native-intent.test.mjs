@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { nativeDeck } from '../native-deck.mjs';
+import { createNativeIntentFeed } from '../native-intent.mjs';
 import { NATIVE_PRODUCT_SOURCES as sources } from '../native-product.mjs';
 import { Sidecar } from '../sidecar.mjs';
 
@@ -15,7 +16,7 @@ const report = (status, intent_status, done, total = 3, phase = 'acting') => ({ 
     intent: 'build me a small house', intent_status, progress: { done, total, unit: 'steps', phase } } } });
 
 async function setup(t) {
-  const script = { run: () => {} };
+  const script = { run: () => {}, cancel: () => {} };
   const directory = mkdtempSync(join(tmpdir(), 'native-intent-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const connector = new EventEmitter(), sidecar = new Sidecar(), events = [];
@@ -27,12 +28,20 @@ async function setup(t) {
     modelPort: { dispatch() { throw Error('unexpected inference'); } },
     createHud: () => ({ syncHud() {}, admitTurn() {}, invalidate() {}, close() {} }),
     createHost: options => { emit = options.onOutput; return { boot: async () => {}, close() {}, trace: () => events,
-      async event(guest, event) { events.push({ guest, ...event }); if (guest === 'product' && event.kind === 'user.request') script.run(emit); } }; } });
+      async event(guest, event) {
+        events.push({ guest, ...event });
+        if (guest === 'product' && event.kind === 'user.request') script.run(emit);
+        if (guest === 'product' && event.kind === 'host.cancel') script.cancel(emit);
+      } }; } });
   t.after(async () => { await deck.close(); sidecar.close(); });
-  connector.emit('notification', { server: 'paper', message: { method: 'body.appeared',
-    params: { body: 'h_pip', data: { owner: { player: 'p_owner', online: true } } } } });
-  const say = async (run, text = 'build me a small house') => { script.run = run; await deck.controls.chat(text); await deck.products.get('h_pip').idle; };
-  return { deck, sidecar, connector, events, say };
+  let seq = 0;
+  const notify = (method, data, body = 'h_pip', server = 'paper', wireSeq = ++seq) =>
+    connector.emit('notification', { server, message: { method, params: { body, data, seq: wireSeq } } });
+  notify('body.appeared', { owner: { player: 'p_owner', online: true } });
+  const say = async (run, text = 'build me a small house', target = 'h_pip') => {
+    script.run = run; await deck.controls.chat(text); await deck.products.get(target).idle;
+  };
+  return { deck, sidecar, connector, events, say, notify, script };
 }
 const slow = view => view.intent.inspectors.find(i => i.id === 'slow');
 
@@ -70,7 +79,95 @@ test('body removal clears the IntentReport view', async t => {
   assert.equal(f.sidecar.view.intent, null);
 });
 
-test('world.surprise is accepted from the world source, routed to the product guest, and bad shapes refuse', async t => {
+test('only the selected helper publishes shared intent presence', async t => {
+  const f = await setup(t);
+  f.connector.routes.set('h_dot', { server: 'paper', generation: 1 });
+  f.notify('body.appeared', { name: 'Dot', owner: { player: 'p_owner', online: true } }, 'h_dot');
+  await f.deck.controls.selectHelper('h_dot');
+  await f.deck.controls.selectHelper('h_pip');
+  await f.say(emit => emit(report('working', 'working', 1)));
+  const before = f.sidecar.view.intent;
+  await f.say(emit => emit(report('answered', 'done', 3)), 'Dot, build a house', 'h_dot');
+  assert.deepEqual(f.sidecar.view.intent, before);
+  assert.equal(f.sidecar.view.recent_events.some(e => e.type === 'intent.report' && e.data.status === 'done'), false);
+  assert.equal(f.sidecar.view.recent_events.some(e => e.type === 'presence.update' && e.data.mood === 'done'), false);
+  await f.deck.controls.selectHelper('h_dot');
+  assert.equal(slow(f.sidecar.view).status, 'done');
+});
+
+const owner = { player: 'p_owner', online: true };
+for (const [transition, revoke] of Object.entries({
+  'owner offline': f => f.notify('mc.state', { owner: { ...owner, online: false } }),
+  'owner replacement': f => f.notify('mc.state', { owner: { ...owner, player: 'p_other' } }),
+  'in-game Stop': f => f.notify('body.stopped', { reason: 'owner_stop', stop_epoch: 'stopped' }),
+  'Deck Stop': f => f.deck.controls.cancel(),
+  'transport loss': f => {
+    f.connector.routes.delete('h_pip');
+    f.connector.emit('transport-closed', { server: 'paper', generation: 1 });
+  },
+  'route replacement': f => {
+    f.connector.routes.set('h_pip', { server: 'paper', generation: 2 });
+    f.notify('body.appeared', { owner });
+  },
+})) {
+  test(`${transition} clears the visible intent while fresh same-custody state preserves it`, async t => {
+    const f = await setup(t);
+    await f.say(emit => emit(report('working', 'working', 1)));
+    f.notify('mc.state', { owner });
+    assert.equal(slow(f.sidecar.view).status, 'working');
+    const pending = revoke(f);
+    assert.equal(f.sidecar.view.intent, null);
+    await pending;
+  });
+}
+
+test('guest cancellation after Stop cannot republish the retired mission', async t => {
+  const f = await setup(t);
+  await f.say(emit => emit(report('working', 'working', 1)));
+  f.script.cancel = emit => emit(report('cancelled', 'failed', 1));
+  await f.deck.controls.cancel();
+  assert.equal(f.sidecar.view.intent, null);
+});
+
+test('mission correlation must match and the ledger fails closed without forgetting retired missions', () => {
+  const feed = createNativeIntentFeed({ emit() {} }, { selected: () => 'h_pip', pinCustody: () => () => true });
+  const publish = (id, status = 'working', correlation = id) => {
+    const { action } = report('working', status, 1);
+    return feed.report('h_pip', { ...action, correlation_id: correlation, args: { ...action.args, mission: id } });
+  };
+  const id = n => n.toString(16).padStart(32, '0');
+  assert.equal(publish(id(1), 'done', id(2)), false);
+  assert.equal(feed.snapshot('h_pip'), undefined);
+  assert.equal(publish(id(1), 'done'), true);
+  for (let n = 2; n <= 128; n++) assert.equal(publish(id(n)), true);
+  assert.equal(publish(id(129)), false);
+  assert.equal(publish(id(1)), false);
+  assert.equal(publish(id(128), 'done'), true);
+  assert.equal(publish(id(128)), false);
+});
+
+test('authenticated mc.stuck delivers bounded surprise data through the installed Deck binding', async t => {
+  const f = await setup(t);
+  const product = f.deck.products.get('h_pip');
+  const stuck = (task, body, server, seq) => f.notify('mc.stuck', { reason: 'blocked', task,
+    pos: { x: 1, y: 64, z: 2 } }, body, server, seq);
+  stuck('live-task', 'h_pip', 'paper', 2);
+  await product.idle;
+  stuck('replay', 'h_pip', 'paper', 2);
+  stuck('foreign-server', 'h_pip', 'other', 3);
+  stuck('foreign-body', 'h_other', 'paper', 3);
+  stuck('é'.repeat(65), 'h_pip', 'paper', 3);
+  stuck('é'.repeat(64), 'h_pip', 'paper', 4);
+  await product.idle;
+  f.notify('mc.state', { owner: { ...owner, online: false } }, 'h_pip', 'paper', 5);
+  stuck('offline', 'h_pip', 'paper', 6);
+  const routed = f.events.filter(e => e.kind === 'world.surprise');
+  assert.deepEqual(routed.map(e => [e.guest, e.source, e.payload]), ['live-task', 'é'.repeat(64)]
+    .map(key => ['product', sources.world, { reason: 'blocked', key }]));
+  assert.equal(product.closed, false);
+});
+
+test('direct surprise ingress rejects foreign sources and malformed or oversized byte payloads', async t => {
   const f = await setup(t);
   await f.say(() => {});
   const product = f.deck.products.get('h_pip');
@@ -82,5 +179,9 @@ test('world.surprise is accepted from the world source, routed to the product gu
   await assert.rejects(deliver({ reason: 'x', key: 'k' }, 2, sources.user), /ingress/);
   await assert.rejects(deliver({ reason: '', key: 'k' }, 3), /surprise/);
   await assert.rejects(deliver({ reason: 'x', key: 'k', extra: 1 }, 4), /surprise/);
-  assert.equal(f.events.filter(e => e.kind === 'world.surprise').length, 1);
+  await assert.rejects(deliver({ reason: 'é'.repeat(33), key: 'k' }, 5), /surprise/);
+  await assert.rejects(deliver({ reason: 'x', key: 'é'.repeat(65) }, 6), /surprise/);
+  await deliver({ reason: 'é'.repeat(32), key: 'é'.repeat(64) }, 7);
+  assert.equal(product.closed, false);
+  assert.equal(f.events.filter(e => e.kind === 'world.surprise').length, 2);
 });

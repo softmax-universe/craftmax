@@ -123,7 +123,9 @@ fn rolling_dedupe_accepts_more_than_128_turns_without_replaying_old_sequences() 
 
 #[test]
 fn confirmed_failure_statuses_preserve_adapter_reasons() {
-    for (status, reason) in [("failed", "no_path"), ("stuck", "navigation_stuck"), ("timed_out", "deadline")] {
+    for (status, reason) in [("failed", "no_path"), ("stuck", "navigation_stuck"),
+        ("timed_out", "deadline"), ("timeout", "deadline"), ("cancelled", "stopped"),
+        ("rejected", "not_in_claim"), ("error", "internal_error")] {
         let mut h = MemoryHost::default();
         let req = h.request();
         h.plan(&req, json!({"skill":"come","args_json":"{}"}));
@@ -135,6 +137,10 @@ fn confirmed_failure_statuses_preserve_adapter_reasons() {
         let prompt: Value = serde_json::from_str(h.models[1].input["prompt"].as_text().unwrap()).unwrap();
         let receipt: Value = serde_json::from_str(prompt["adapter_receipts_json"][0].as_str().unwrap()).unwrap();
         assert_eq!(receipt["outcome"], outcome);
+        let report = h.actions.iter().rfind(|a| a.capability == "product.report").unwrap();
+        let progress = report.args["progress"].as_map().unwrap();
+        let done = progress.iter().find(|(k, _)| k.as_text() == Some("done")).unwrap();
+        assert_eq!(i128::from(done.1.as_integer().unwrap()), 0, "{status}");
         assert!(!h.actions.iter().any(|a| a.args.get("status").and_then(|v| v.as_text()) == Some("uncertain")));
         assert_eq!(h.actions.iter().filter(|a| a.capability == "minecraft.act").count(), 1);
     }
@@ -161,7 +167,12 @@ fn reports_carry_one_reconciled_mission_progress_per_request() {
     )
     .unwrap();
     let second = h.models.last().unwrap().id.clone();
-    h.plan(&second, json!(null));
+    h.plan(&second, json!({"skill":"come","args_json":"{}"}));
+    let second_action = h.actions.iter().rfind(|a| a.capability == "minecraft.act").unwrap().id.clone();
+    let rejected = json!({"source":"adapter","result":{"status":"rejected","code":"not_in_claim"}});
+    h.event(BODY, "body.receipt", json!({"action_id":second_action,"outcome_json":rejected.to_string()}), &"1".repeat(32)).unwrap();
+    let third = h.models.last().unwrap().id.clone();
+    h.plan(&third, json!(null));
     let reports: Vec<_> = h
         .actions
         .iter()
@@ -169,8 +180,8 @@ fn reports_carry_one_reconciled_mission_progress_per_request() {
         .collect();
     assert_eq!(
         reports.len(),
-        4,
-        "planning, working, working (next round), answered"
+        6,
+        "planning, two action/receipt pairs, answered"
     );
     let uint = |v: &Cbor| u64::try_from(i128::from(v.as_integer().unwrap())).unwrap();
     let mut last_done = 0;
@@ -201,12 +212,13 @@ fn reports_carry_one_reconciled_mission_progress_per_request() {
         (first["status"].as_text(), first["intent_status"].as_text()),
         (Some("planning"), Some("working"))
     );
-    let last = &reports[3].args;
+    let last = &reports[5].args;
     assert_eq!(
         (last["status"].as_text(), last["intent_status"].as_text()),
         (Some("answered"), Some("done"))
     );
     assert_eq!(last_done, 1);
+    assert_eq!(uint(&last["receipts"]), 2);
 }
 #[test]
 fn intent_status_maps_every_product_status_to_native_vocabulary() {

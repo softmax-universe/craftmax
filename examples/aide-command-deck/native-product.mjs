@@ -3,6 +3,7 @@ import { capState } from '../../driver/src/adapter-limits.mjs';
 import { CogletHost } from './coglet-host.mjs';
 import { validNativeChat } from './native-chat-text.mjs';
 import { guestReceipt } from './native-receipt.mjs';
+import { validFsfSurprise } from './fsf-events.mjs';
 import { bindFsfBody } from './fsf-body.mjs';
 
 export const NATIVE_PRODUCT_SOURCES = Object.freeze({
@@ -203,13 +204,10 @@ export class NativeProduct {
     }
     if (input.kind === 'world.surprise' && input.source === NATIVE_PRODUCT_SOURCES.world) {
       // Data for the next plan, never authority: it cannot start, retry or cancel work.
-      const { reason, key } = input.payload ?? {};
-      if (!object(input.payload) || Object.keys(input.payload).some(k => k !== 'reason' && k !== 'key') ||
-        typeof reason !== 'string' || !reason || reason.length > 64 || /\p{Cc}/u.test(reason) ||
-        typeof key !== 'string' || !key || key.length > 128 || /\p{Cc}/u.test(key)) throw Error('invalid native product surprise');
+      if (!validFsfSurprise(input.payload)) throw Error('invalid native product surprise');
       this.ingressSeq = input.seq;
       if (this.pendingSurprises.length >= 8) this.pendingSurprises.shift();
-      this.pendingSurprises.push({ reason, key });
+      this.pendingSurprises.push(input.payload);
       if (this.busy || this.turnBusy || this.pausing || this.needsCancel || this.needsRecovery || !this.live) return { surprise: 'coalesced' };
       const epoch = this.epoch;
       try { return await this.run(async () => this.flushObservation(input.correlation_id), epoch); }

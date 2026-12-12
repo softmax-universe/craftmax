@@ -21,7 +21,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   if ((body !== undefined && !/^h_[0-9A-Za-z_-]{1,70}$/.test(body)) || !/^p_[0-9A-Za-z_-]{1,70}$/.test(owner))
     throw Error('Invalid native body/owner identity');
   const port = await nativeModels({ env, directory, modelPort });
-  const intents = createNativeIntentFeed(sidecar, { selected: () => activeBody });
+  const intents = createNativeIntentFeed(sidecar, { selected: () => activeBody, pinCustody });
   const bodies = new Map(), states = new Map(), stateRoutes = new Map(), products = new Map(), ingresses = new Map(), appearances = new Map();
   let activeBody = body, selection = {}, closed = false, faceLabel, transitioning = false;
   let chatAdmission = {}, autoSelect = body === undefined, discoveredBody, closing;
@@ -39,7 +39,10 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
     if (previous?.route === route && previous.generation === custody.get(target) &&
       (previous.pending || startups.has(target))) return previous.result;
     const priorGeneration = custody.get(target);
-    if (!recovery) custody.set(target, {});
+    if (!recovery) {
+      custody.set(target, {});
+      intents.close(target);
+    }
     const generation = custody.get(target);
     const admit = () => !closing && isLive(target) && ownedRoute(target) === route &&
       custody.get(target) === generation;
@@ -83,12 +86,15 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   const roster = () => [...bodies.values()].filter(b => ownedRoute(b.body));
   const isLive = target => !!ownedRoute(target) &&
     appearances.get(target)?.stoppedEpoch === undefined && bodies.get(target)?.owner?.online === true && states.get(target)?.data?.owner?.online !== false;
-  function pinHelper(target) {
+  function pinCustody(target) {
     const route = ownedRoute(target), generation = custody.get(target);
-    const product = products.get(target), epoch = product?.epoch;
     const available = isLive(target);
     return () => available && isLive(target) && ownedRoute(target) === route &&
-      custody.get(target) === generation && (!product || (products.get(target) === product && product.epoch === epoch));
+      custody.get(target) === generation;
+  }
+  function pinHelper(target) {
+    const live = pinCustody(target), product = products.get(target), epoch = product?.epoch;
+    return () => live() && (!product || (products.get(target) === product && product.epoch === epoch));
   }
   function pinSelected(target) {
     const selected = selection, live = pinHelper(target);
@@ -103,6 +109,7 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
   }
   function refresh() {
     if (closed) return;
+    intents.reconcile();
     const metadata = ownedRoute(activeBody) ? bodies.get(activeBody) : undefined, product = products.get(activeBody);
     const current = metadata && stateRoutes.get(activeBody) === connector.routes.get(activeBody)
       ? states.get(activeBody) : undefined, inventory = inventories.get(activeBody);
@@ -161,8 +168,8 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       }
     } else if (value.type === 'product.report') {
       sidecar.emit('bus', { publisher: 'native/product', event: value.action, direction: '<- Coglet' });
-      // Only the committed guest report reaches the read-only IntentReport projection.
-      if (isLive(target)) intents.report(target, value.action);
+      // Cancellation reconciles a retired guest job. Its trace remains visible.
+      if (isLive(target) && value.action.args?.status !== 'cancelled') intents.report(target, value.action);
     }
   };
   function productFor(target) {
@@ -246,8 +253,9 @@ export async function nativeDeck({ env, directory, connector, sidecar, body, own
       userSource: NATIVE_PRODUCT_SOURCES.user, worldSource: NATIVE_PRODUCT_SOURCES.world,
       initialAppearance: appearance,
       deliver: event => {
-        if (event.kind === 'world.observation' && event.payload.state.method === 'mc.state' &&
-          isLive(target) && stateRoutes.get(target) === ownedRoute(target))
+        const state = event.kind === 'world.observation' && event.payload.state.method === 'mc.state' &&
+          stateRoutes.get(target) === ownedRoute(target);
+        if (isLive(target) && (state || event.kind === 'world.surprise'))
           product.deliver(event).catch(error => { if (products.get(target) === product && !closed) fail(error); });
       },
     }));

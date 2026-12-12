@@ -186,12 +186,21 @@ pub fn intent_status(status: &str) -> (&'static str, &'static str) {
 fn report<H: Host>(ctx: &mut Context<'_, H>, job: &Job, status: &str) -> Result<(), HostError> {
     let (intent_status, phase) = intent_status(status);
     let intent: String = job.intent.chars().take(256).collect();
+    let done = job
+        .receipts
+        .iter()
+        .filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
+        .filter(|row| {
+            let outcome = &row["outcome"];
+            outcome["source"] == "adapter" && outcome["result"]["status"] == "done"
+        })
+        .count();
     emit(
         ctx,
         "product.report",
         json!({"status":status,"rounds":job.rounds,"receipts":job.receipts.len(),
             "mission":job.correlation,"intent":intent,"intent_status":intent_status,
-            "progress":{"done":job.receipts.len(),"total":job.rounds.max(job.receipts.len() as u64),
+            "progress":{"done":done,"total":job.rounds.max(job.receipts.len() as u64),
                 "unit":"steps","phase":phase}}),
         &job.correlation,
     )?;
